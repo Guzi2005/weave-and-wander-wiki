@@ -1,3 +1,4 @@
+import {colorChip,syncChip} from './color-chip.js';
 import {lineIcon} from './line-icons.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {heroFields,heroChoices,heroColors} from './hero-settings.js';
@@ -23,7 +24,7 @@ function page(){
     <label>参考款<select name="preset">${presets.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
     ${heroChoices.map(([key,label,opts])=>`<label>${label}<select name="${key}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>`).join('')}
     ${heroFields.map(([key,label,min,max,step])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
-    ${Object.keys(heroColors).map((k,i)=>`<label>${['带色','包边色','圆片色','穗色'][i]}<input type="color" name="${k}"></label>`).join('')}
+    <div class="node-color-list">${Object.keys(heroColors).map((k,i)=>colorChip(['带色','包边色','圆片色','穗色'][i],heroColors[k],'name="'+k+'"')).join('')}</div>
     </fieldset>
     <fieldset hidden data-garment><legend></legend><label>颜色<input type="color" data-dye></label></fieldset>
     <output role="status"></output></div></div>
@@ -60,6 +61,7 @@ async function mount(root,signal){
     for(const el of fields.querySelectorAll('[name]')){
       if(el.name==='preset')continue;
       el.value=params[el.name];
+      if(el.type==='color')syncChip(el);
       if(el.type==='range')el.nextElementSibling.value=el.value;
       el.parentElement.style.display=(['heroLength','heroSpread','heroSwing','heroSoftness','heroDamping'].includes(el.name)&&params.heroFringe==='off'||el.name==='heroSilk'&&params.heroFringe==='off'&&params.heroBeads==='off'||el.name==='heroTrim'&&!params.heroEdge)?'none':'';
     }

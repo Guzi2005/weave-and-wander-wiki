@@ -1,3 +1,4 @@
+import {syncChip} from './color-chip.js';
 import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {fabricEditor,fabricFields} from './estonian-fabric.js';
 import {beltFields,bindBeltFields,waistBandPage,mountWaistBand} from './waist-band.js';
@@ -186,6 +187,7 @@ async function mount(root,signal,id){
        part[k]=defaults[k];
        if(el.type==='checkbox')el.checked=part[k];
        else el.value=part[k];
+       if(el.dataset.dye)syncChip(el);
        if(el.type==='range')el.nextElementSibling.value=el.value+el.dataset.unit;
      }
      if(e.dataset.resetNode==='hat'){
@@ -209,7 +211,7 @@ async function mount(root,signal,id){
      viewer?.invalidate?.();return;
    }
    if(e.matches('[data-sleeve-end]'))part.sleeveEnd=e.value;
-   if(e.dataset.dye)part[e.dataset.dye]=e.value;
+   if(e.dataset.dye){part[e.dataset.dye]=e.value;syncChip(e);}
    if(e.matches('[data-fabric]')){params.skirt.fabric=structuredClone(fabrics.find(f=>f.id===e.value));if(textile){textile.start();return}}
    if(e.matches('[data-tie]')){
      Object.assign(part,{tie:e.value},ties.find(([id])=>id===e.value)[2]);

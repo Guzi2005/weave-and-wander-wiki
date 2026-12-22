@@ -450,3 +450,27 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view button.node-reset-icon{display:inline-grid;place-items:center;justify-self:end;flex:none;width:34px;height:34px;min-width:0;padding:0}
 #view button.node-reset-icon .ui-line-icon{display:block;width:19px;height:19px}
 #view .outfit-fields .modern-acc-actions button.node-reset-icon .ui-line-icon{display:block}
+
+#view .node-color-list,
+#view .outfit-fields .node-color-list {
+  display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 .2rem; clear:both;
+}
+#view .node-color-list label.node-color-chip:not([hidden]) {
+  position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center;
+  white-space:nowrap; min-height:30px; padding:0 .55em; margin:0; font:500 13px/1.2 var(--sans);
+  cursor:pointer; border-radius:99px; overflow:hidden;
+}
+#view .node-color-list .node-color-chip input[type=color] {
+  position:absolute; inset:0; padding:0; margin:0; border:0; width:100%; height:100%;
+  border-radius:inherit; appearance:none; box-shadow:none; cursor:pointer;
+}
+#view .node-color-chip > span { position:relative; z-index:1; pointer-events:none; color:inherit }
+#view .node-color-chip::after {
+  content:""; position:absolute; inset:0; border:1px solid #0002; border-radius:inherit; pointer-events:none;
+}
+#view .node-color-chip:focus-within { outline:2px solid var(--sage); outline-offset:2px }
+#view .node-color-chip:hover::after { border-color:currentColor }
+#view .outfit-fields .tuft-versions { display:flex; gap:2px; margin:.4rem 0 }
+#view .tuft-versions button { flex:1; border:none; background:transparent; font:13px var(--sans); padding:.4rem }
+#view .tuft-versions button[aria-pressed=true] { color:white; background:var(--sage) }
+#view [data-tuft-stage] + .outfit-fields label[hidden],#view .node-color-chip[hidden] {display:none}

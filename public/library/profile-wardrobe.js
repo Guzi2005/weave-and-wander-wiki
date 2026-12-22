@@ -852,7 +852,8 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
           ? choicesHTML('pendantPreset', '三台山预设', AIGALA_PENDANT_PRESETS, AIGALA_PENDANT_PRESETS[0][0])
             +rangeHTML('agLength','穗长 / cm',2,11,.1,4.8)+rangeHTML('agSpread','穗幅',.15,.9,.01,.42)
             +rangeHTML('agSwing','摆动',0,2,.05,1)
-            +rangeHTML('agSoftness','柔软度',0,1,.01,.78)+rangeHTML('agDamping','阻尼',2,14,.5,7)
+            +choicesHTML('agTuftStyle','流苏',[['fine','细纱'],['classic','原版']],'fine')
+            +(state.agTuftStyle==='classic'?'':rangeHTML('agSoftness','柔软度',0,1,.01,.78)+rangeHTML('agDamping','阻尼',2,14,.5,7))
             +swatchesHTML('agColor','束头与主线',['#df1720','#f7d017','#0c8c42','#1299c2','#e31c79'],'#df1720')
           : '');
     }

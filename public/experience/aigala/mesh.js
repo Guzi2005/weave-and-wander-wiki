@@ -1147,20 +1147,40 @@ export function buildAigalaTassel(node,branchIndex=0,nodeIndex=0){
   tasselGroup.add(capMesh);
 
   const lenM = node.length * .01;
+  const classic=node.tuftStyle==='classic';
   const strandCount = node.strandCount;
   const strands = [];
   for (let s = 0; s < strandCount; s++) {
     const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
     const inner=Math.ceil(strandCount*.4);
-    const az=s<inner?s/inner*TAU:(s-inner+.5)/(strandCount-inner)*TAU;
+    const az=classic?s/strandCount*TAU+(s%2)*.15:s<inner?s/inner*TAU:(s-inner+.5)/(strandCount-inner)*TAU;
     const sColor = node.colors[s % node.colors.length];
     const length=lenM*(1+.026*Math.sin(2.4*s));
-    const sGeo = spunStrand(length,node.gauge??1,s,node.segments??16);
+    const sGeo = classic
+      ? setUniformColor(new T.CylinderGeometry(.0011,.00145,lenM,6,4),.94).translate(0,-lenM*.5,0)
+      : spunStrand(length,node.gauge??1,s,node.segments??16);
     const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
     sMesh.name = `TasselStrand_${branchIndex}_${nodeIndex}_${s}`;
     sMesh.position.set(Math.cos(az)*.00345*ringRing,-.0025,Math.sin(az)*.00345*ringRing);
     tasselGroup.add(sMesh);
     strands.push({ mesh: sMesh, az, radialWeight: ringRing });
   }
-  return yarnBundle(tasselGroup,strands,{...node,short:true});
+  if(!classic)return yarnBundle(tasselGroup,strands,{...node,short:true});
+  // The original workshop rotates each four-section thread as a unit.
+  // Only the standalone viewer needs to derive flare from turn speed.
+  const axis=new T.Vector3();
+  let open=0;
+  function tick(dt,turn,reset,contact,flare){
+    const target=Math.min(1,Math.abs(turn)/Math.max(.001,dt)*.14*(node.swing??1));
+    open=flare??(reset?0:T.MathUtils.lerp(open,target,1-Math.exp(-dt*8)));
+    const angle=Math.min(1.05,node.spread*(.38+open*1.45));
+    for(const {mesh,az,radialWeight:r} of strands){
+      axis.set(-Math.sin(az),0,Math.cos(az)).normalize();
+      mesh.quaternion.setFromAxisAngle(axis,angle*r);
+      mesh.position.set(Math.cos(az)*.0022*r,-.0025,Math.sin(az)*.0022*r);
+    }
+    return open>.0001;
+  }
+  tick(0,0,true);
+  return {group:tasselGroup,strands,tick};
 }

@@ -1,3 +1,4 @@
+import {colorChip,syncChip} from './color-chip.js';
 import {braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {frontTwinBraid} from './braid-catalog.js';
 import {buildBraidAssembly} from './braid-assembly.js';
@@ -91,7 +92,7 @@ function part(label,content,attr=''){
     <div class="bur-restore"><button type="button" data-bur-restore>还原${label}</button></div></details>`;
 }
 function garmentControls(id){
-  const dyes=Object.entries(colors[id]).map(([key,label])=>`<label><input type="color" data-param="${key}" value="${defaults[id][key]}">${label}</label>`).join('');
+  const dyes=Object.entries(colors[id]).map(([key,label])=>colorChip(label,defaults[id][key],'data-param="'+key+'"')).join('');
   let special='';
   const winter=id==='buryat-tassel';
   if(id==='yuden')special=`<label>面料<select data-param="fabric"><option value="wool">毛呢</option><option value="felt">毡布</option><option value="leather">皮革</option></select></label>
@@ -115,7 +116,7 @@ function garmentControls(id){
       part('帽带与流苏',ranges(shapes[id].slice(6))+'<label>带尾流苏<input type="checkbox" data-param="tassel"></label>'):
       part('袍身与袖口',ranges(shapes[id].slice(0,7)))+part('襟扣排布',ranges(shapes[id].slice(7)));
   return `<fieldset data-piece="${id}"><legend>${winter?'帽款与护耳':id==='yuden'?'尤登帽':'朝布雨袍'}</legend>
-    ${special}${geometry}<div class="bur-section">配色</div><div class="bur-dyes">${dyes}</div></fieldset>`;
+    ${special}${geometry}<div class="bur-section">配色</div><div class="bur-dyes node-color-list">${dyes}</div></fieldset>`;
 }
 function page(id,params){
   const look=id==='chaobu'&&params?.get('look')==='buryat';
@@ -186,6 +187,7 @@ async function mount(root,signal,id){
   function parameters(key){
     const params={};
     for(const el of field(key).querySelectorAll('[data-param]')){
+      if(el.type==='color')syncChip(el);
       params[el.dataset.param]=el.type==='checkbox'?el.checked:el.type==='range'?el.valueAsNumber:el.value;
     }
     if(key===fitKey)Object.assign(params,fit.read());

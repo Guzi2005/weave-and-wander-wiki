@@ -670,6 +670,7 @@ function parseTailNode(node, idx) {
   return {
     type: 'tassel',
     length: validNum(node.length, 4.8, 2.0, 11.0),
+    tuftStyle: node.tuftStyle==='classic'?'classic':'fine',
     softness: validNum(node.softness,.78,0,1),
     swing: validNum(node.swing,1,0,2),
     damping: validNum(node.damping,7,2,14),

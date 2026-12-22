@@ -79,3 +79,19 @@ test('散穗同股末端相撞后分离，休眠后衣面挤压重新唤醒',()=
   assert.ok(t.tick(1/60,0,false,(p,u,r)=>{p.z=Math.max(p.z,plane+r);}));
   assert.ok(a.p.z>=plane+a.radius-1e-8);
 });
+
+test('艾格拉原版保留六面四段、旧方位、张角及换装选择',async()=>{
+  const {makeAigalaPreset,parseAigala}=await import('../public/experience/aigala/model.js');
+  const design=makeAigalaPreset(0);
+  design.tails.branches[0].nodes.find(n=>n.type==='tassel').tuftStyle='classic';
+  assert.equal(parseAigala(design).tails.branches[0].nodes.find(n=>n.type==='tassel').tuftStyle,'classic');
+  const t=buildTuft(tasselSpecs[1],{tuftStyle:'classic',spread:.4});
+  const {mesh,az,radialWeight}=t.strands[1],g=mesh.geometry.parameters;
+  assert.deepEqual([g.radiusTop,g.radiusBottom,g.radialSegments,g.heightSegments],[.0011,.00145,6,4]);
+  assert.equal(az,2*Math.PI/t.strands.length+.15);
+  t.tick(.016,0,false,null,.6);
+  assert.ok(Math.abs(2*Math.acos(mesh.quaternion.w)-.4*(.38+.6*1.45)*radialWeight)<1e-8);
+  const wardrobe={agTuftStyle:'classic'};
+  assert.equal(validateProfile({wardrobe}),'');
+  assert.deepEqual(JSON.parse(normalizePreferences({wardrobe})[2]),wardrobe);
+});

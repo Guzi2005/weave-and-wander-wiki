@@ -70,6 +70,7 @@ export function deangAigalaPage() {
         </fieldset>
         <fieldset>
           <legend>尺寸与工艺</legend>
+          <div class="ag-radio-row" data-tuft-row><span>流苏</span><div><button type="button" data-ag-tuft="fine">细纱</button><button type="button" data-ag-tuft="classic">原版</button></div></div>
           <label class="ag-slider"><span>菱形半径</span><input type="range" data-ag-node-param="eye.size" min="3.2" max="10.0" step="0.2" value="${d.eye.size}"><output data-ag-node-out="eye.size">${d.eye.size} cm</output></label>
           <label class="ag-slider"><span>绒球半径</span><input type="range" data-ag-node-param="pompoms.radius" min="0.7" max="2.5" step="0.05" value="${d.pompoms.radius}"><output data-ag-node-out="pompoms.radius">${d.pompoms.radius} cm</output></label>
           <label class="ag-slider"><span>挂绳长度</span><input type="range" data-ag-node-param="cord.length" min="4.5" max="16.0" step="0.5" value="${d.cord.length}"><output data-ag-node-out="cord.length">${d.cord.length} cm</output></label>
@@ -125,7 +126,11 @@ export async function mountDeangAigala(root, signal) {
     },
   });
 
+  const tufts=d=>d.tails.branches.flatMap(b=>b.nodes.filter(n=>n.type==='tassel'));
   function syncUI() {
+    const tassels=tufts(design);
+    root.querySelector('[data-tuft-row]').hidden=!tassels.length;
+    for(const b of root.querySelectorAll('[data-ag-tuft]'))b.setAttribute('aria-pressed',String(tassels.every(n=>n.tuftStyle===b.dataset.agTuft)));
     const layout = computeAigalaLayout(design);
     root.querySelectorAll('[data-ag-node-preset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePreset === design.presetId)));
     root.querySelectorAll('[data-ag-node-pomstyle]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.agNodePomstyle === design.pompoms.style)));
@@ -212,6 +217,14 @@ export async function mountDeangAigala(root, signal) {
 
     const btn = event.target.closest('button');
     if (!btn) return;
+    if(btn.dataset.agTuft){
+      const draft=structuredClone(design);
+      for(const n of tufts(draft))n.tuftStyle=btn.dataset.agTuft;
+      design=parseAigala(draft);
+      preview.updateDesign(design);
+      syncUI();
+      return;
+    }
     if (btn.dataset.agNodePreset) {
       const preset = AIGALA_PRESETS.find(p => p.id === btn.dataset.agNodePreset);
       if (!preset) return;

@@ -784,7 +784,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const knot=ornaments.find(o=>'knot-'+o.id===d.pendant);
     const active = knot || custom || d.pendant === 'deang-aigala';
     const presetId = AIGALA_PRESETS.some(p => p.id === d.pendantPreset) ? d.pendantPreset : AIGALA_PRESETS[0].id;
-    const nextKey = active ? JSON.stringify([knot?.id,d.knotDiameter,d.knotColor,custom || presetId,d.agLength,d.agSpread,d.agSwing,d.agSoftness,d.agDamping,d.agColor,d.top,d.bottom,d.garmentPreset,d.workshop?.skirt?.id,d.workshop?.necklace?.payload]) : '';
+    const nextKey = active ? JSON.stringify([knot?.id,d.knotDiameter,d.knotColor,custom || presetId,d.agLength,d.agSpread,d.agSwing,d.agTuftStyle,d.agSoftness,d.agDamping,d.agColor,d.top,d.bottom,d.garmentPreset,d.workshop?.skirt?.id,d.workshop?.necklace?.payload]) : '';
     if (nextKey === pendantKey) return;
     pendantKey = nextKey;
     disposeSubtree(pendantGroup);
@@ -802,6 +802,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if(n.type!=='tassel')continue;
       n.length=d.agLength??n.length;
       n.spread=d.agSpread??n.spread;
+      n.tuftStyle=d.agTuftStyle??n.tuftStyle;
       n.softness=d.agSoftness??n.softness;
       n.damping=d.agDamping??n.damping;
       n.swing=d.agSwing??1;

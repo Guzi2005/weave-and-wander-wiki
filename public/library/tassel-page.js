@@ -1,3 +1,4 @@
+import {colorChip,syncChip} from './color-chip.js';
 import {lineIcon} from './line-icons.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {buildAigalaTassel} from '../experience/aigala/mesh.js';
@@ -33,9 +34,10 @@ function editor(spec){
       <template data-source-site><div class="rm-toc-site"><small>使用此流苏的节点样式</small><a class="org-reference" href="#/asset/node-${spec.host}"><img src="/assets/node-styles/${spec.host}.webp" alt="">${spec.label}</a></div></template>
       <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-tuft-stage></div><div class="outfit-fields">
       <div class="modern-acc-actions"><button type="button" data-restore class="node-reset-icon" aria-label="还原" title="还原">${lineIcon('arrow-back-up')}</button></div>
-      <fieldset><legend>流苏</legend>${controls.map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`).join('')}
-      <label>${long?'穗色':'束头与主线'}<input name="color" type="color" value="${spec.color}"></label>
-      ${long?'':fan.colors.slice(1).map((c,i)=>`<label>配线 ${i+2}<input name="thread${i}" type="color" value="${c}"></label>`).join('')}</fieldset></div></div>
+      <fieldset><legend>流苏</legend>
+      ${long?'':'<div class="tuft-versions" role="group" aria-label="流苏样式"><button type="button" data-tuft-style="fine" aria-pressed="true">细纱</button><button type="button" data-tuft-style="classic" aria-pressed="false">原版</button></div>'}${controls.map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><output>${value}</output></label>`).join('')}
+      ${long?'<label>穗色<input name="color" type="color" value="'+spec.color+'"></label>':
+        '<div class="node-color-list">'+colorChip('束头与主线',spec.color,'name="color"')+fan.colors.slice(1).map((c,i)=>colorChip('配线 '+(i+2),c,'name="thread'+i+'"')).join('')+'</div>'}</fieldset></div></div>
       <section data-ai-section="node-${spec.id}:notes"><h2>构造与来源</h2><p>${long?'参照朱昱铭拍摄的英雄带，珠坠下接红色束头，绕线下方垂长穗。长度以站内模特比例拟合。':'从本站艾格拉的三台山预设拆出。短束头下的五色线分内外两圈散开，默认尺寸与股数沿用编辑器配方。'}</p></section></article>`;
   }
   async function mount(root,signal){
@@ -50,8 +52,12 @@ function editor(spec){
       }
       tuft=buildTuft(spec,p);
       holder.add(tuft.group);
+      const classic=p.tuftStyle==='classic';
+      for(const btn of root.querySelectorAll('[data-tuft-style]'))btn.setAttribute('aria-pressed',String(btn.dataset.tuftStyle===(classic?'classic':'fine')));
       for(const el of root.querySelectorAll('.outfit-fields input[name]')){
+        if(['gauge','softness'].includes(el.name))el.parentElement.hidden=classic;
         el.value=p[el.name];
+        if(el.type==='color')syncChip(el);
         if(el.nextElementSibling)el.nextElementSibling.value=el.value;
       }
       const size=long?p.length*1.05+.075:p.length*.01+.009;
@@ -81,6 +87,9 @@ function editor(spec){
         tuft.group.rotation.z=angle;
         return tuft.tick(dt,turn,motion.reset)||Math.abs(velocity)+Math.abs(angle)+Math.abs(spin)>.0001;
       }});
+    for(const btn of root.querySelectorAll('[data-tuft-style]'))btn.onclick=()=>{
+      p.tuftStyle=btn.dataset.tuftStyle;rebuild();
+    };
     root.querySelector('[data-restore]').onclick=()=>{p=tasselDefaults(spec);angle=velocity=spin=0;rebuild();viewer.resetView();};
     root.querySelector('.outfit-fields').oninput=({target:t})=>{
       p[t.name]=t.type==='color'?t.value:t.valueAsNumber;rebuild();

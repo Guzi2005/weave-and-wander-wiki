@@ -1,3 +1,4 @@
+import {colorChip,syncChip} from './color-chip.js';
 import {lineIcon} from './line-icons.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor,shapeFlower} from './flower-shape.js';
@@ -22,7 +23,7 @@ function page(f){
           <small>正面点选发夹或胸针，侧面与俯视图拖动微调。</small>
         </div>
         ${f.id===pouchId?'<button type="button" data-sway>轻拨绳穗</button>':''}
-        <div class="flower-palette">${colorsFor(f.id).map(([key,label,color])=>`<label>${label}<input type="color" name="${key}" value="${color}"></label>`).join('')}</div>
+        <div class="flower-palette node-color-list">${colorsFor(f.id).map(([key,label,color])=>colorChip(label,color,'name="'+key+'"')).join('')}</div>
         ${[...shapeControls(f.id),...flowerControls].map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><input aria-label="${label}数值" data-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}
         <button type="button" data-reset-flower class="node-reset-icon" aria-label="还原" title="还原">${lineIcon('arrow-back-up')}</button>
       </section>
@@ -123,6 +124,7 @@ async function mount(root,signal,f){
     desk.querySelectorAll('input[name]').forEach(i=>{
       i.parentElement.hidden=locator.hidden&&['flowerX','flowerY','flowerZ'].includes(i.name);
       i.value=state[i.name];
+      if(i.type==='color')syncChip(i);
       if(i.type==='range')i.nextElementSibling.value=i.value;
     });
     if(reset){

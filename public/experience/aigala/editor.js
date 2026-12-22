@@ -752,8 +752,9 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
     return `<div class="ag-node-box">
       ${slider('node.length', '流苏长度', 2.2, 10.5, 0.2, node.length, ' cm')}
       ${slider('node.strandCount', '丝束股数', 8, 26, 2, node.strandCount, ' 股')}
-      ${slider('node.softness','柔软度',0,1,.01,node.softness??.78,'')}
-      ${slider('node.damping','阻尼',2,14,.5,node.damping??7,'')}
+      <div class="ag-radio-row"><span>流苏</span><div>${[['fine','细纱'],['classic','原版']].map(([v,l])=>`<button type="button" data-ag-node-field="tuftStyle" data-val="${v}" aria-pressed="${node.tuftStyle===v}">${l}</button>`).join('')}</div></div>
+      ${node.tuftStyle==='classic'?'':slider('node.softness','柔软度',0,1,.01,node.softness??.78,'')}
+      ${node.tuftStyle==='classic'?'':slider('node.damping','阻尼',2,14,.5,node.damping??7,'')}
       ${slider('node.spread', '静止散开度', 0.15, 0.85, 0.02, node.spread, '')}
       <label class="ag-color-inline"><span>绕线帽色</span><input type="color" data-ag-node="capColor" value="${node.capColor}"></label>
       <div class="ag-bead-colors">

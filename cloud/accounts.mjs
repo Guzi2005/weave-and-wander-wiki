@@ -132,6 +132,7 @@ const hatRanges = new Map([
 function validHatField(key, value) {
   if(key==='wearLayers')return !!parseWear(value);
   if(key==='heroBand')return value==='none'||value==='yi-hero-band';
+  if(key==='agTuftStyle')return value==='fine'||value==='classic';
   if(key==='agColor'||Object.hasOwn(heroColors,key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
   const choice=heroChoices.find(([name])=>name===key);
   if(choice)return choice[2].some(([v])=>v===value);
@@ -155,7 +156,7 @@ const wardrobeKeys = new Set([
   'lensAspect','bridgeWidth','bridgeRise','frameTilt','faceDistance','faceCurve','lenses','pads','padHeight','padSpread','padOpacity','sleeveLength','sleeveOpacity','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
-  'agColor','heroBand',...heroChoices.map(([key])=>key),...Object.keys(heroColors),
+  'agColor','agTuftStyle','heroBand',...heroChoices.map(([key])=>key),...Object.keys(heroColors),
   'bagStyle','bagColor','bagLining','bagGreen','flower','flowerUse','petalColor','coreColor', ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',

@@ -1,3 +1,4 @@
+import {colorChip} from './color-chip.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {simunaLook,buildSimunaApron,apronDefaults} from './simuna.js';
 import {buildSimunaBeads,SIMUNA_BEAD_DEFAULTS as jewel} from './simuna-beads.js';
@@ -76,10 +77,10 @@ export function simunaControls(kind,p,solver=''){
    const dims=ranges.map(([k,title,min,max,step=.05,unit=k==='folds'?'':'×'])=>
      `<label>${title}<input type="range" data-key="${k}" min="${min}" max="${max}" step="${step}" value="${p[k]}" data-unit="${unit}"><output>${p[k]}${unit}</output></label>`).join('');
    const palette=Object.entries(dyes).map(([k,title])=>
-     `<label><input type="color" data-dye="${k}" value="${p[k]}">${title}</label>`).join('');
+     colorChip(title,p[k],'data-dye="'+k+'"')).join('');
    const controls=`${toggles}<div data-part-fields>${key==='hat'?hatFitControls():''}${dims}
      ${key==='shirt'?solver:''}
-     ${palette?'<div class="bur-dyes">'+palette+'</div>':''}</div>
+     ${palette?'<div class="bur-dyes node-color-list">'+palette+'</div>':''}</div>
      <div class="modern-acc-actions"><button type="button" data-reset-node="${key}">还原${label}</button></div>`;
    return ensemble?`<details data-simuna-part="${key}" ${key==='hat'?'open':''}><summary>${label}</summary>${controls}</details>`
      :`<fieldset data-simuna-part="${key}"><legend>${label}</legend>${controls}</fieldset>`;

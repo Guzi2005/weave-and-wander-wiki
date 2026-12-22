@@ -25,7 +25,12 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}=
         const len=rest.distanceTo(cap);
         for(let j=1;j<=4;j++)add(cap.clone().lerp(rest,j/4),part.mass/4,
           .004+j/4*len*Math.sin(item.baseSpread*.38));
-        fringes.push({first,tipIndex:i});
+        if(item.att.node.tuftStyle==='classic')fringes.push({first,item,len,tipIndex:i,strands:item.strands.map(({mesh})=>{
+          const pos=mesh.geometry.attributes.position;
+          mesh.frustumCulled=false;
+          return {mesh,pos,bind:pos.array.slice()};
+        })});
+        else fringes.push({first,tipIndex:i});
       }else add(rest,part.mass,part.radius);
       indices.push(nodes.length-1);
     });
@@ -147,6 +152,24 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}=
         p.copy(point).applyMatrix4(toCap);
       };
     }});
+    for(const {nodes,fringes} of chains)for(const {first,item,len,strands} of fringes){
+      if(!strands)continue;
+      // Displace each of the five vertex rings along the simulated tassel
+      // centreline while retaining each strand's colour and radial spread.
+      const cap=point.copy(nodes[first].p).applyMatrix4(inverse);
+      const back=item.group.quaternion.clone().invert();
+      const bends=Array.from({length:5},(_,j)=>v3().copy(nodes[first+j].p)
+        .applyMatrix4(inverse).sub(cap).applyQuaternion(back).addScaledVector(T.Object3D.DEFAULT_UP,len*j/4));
+      for(const {mesh,pos,bind} of strands){
+        const q=mesh.quaternion.clone().invert();
+        const local=bends.map(p=>p.clone().applyQuaternion(q));
+        for(let i=0;i<pos.count;i++){
+          const k=i*3,d=local[clamp(Math.round(-4*bind[k+1]/len),0,4)];
+          pos.setXYZ(i,bind[k]+d.x,bind[k+1]+d.y,bind[k+2]+d.z);
+        }
+        pos.needsUpdate=true;
+      }
+    }
     if(moving)quiet=0;
     return true;
   }
