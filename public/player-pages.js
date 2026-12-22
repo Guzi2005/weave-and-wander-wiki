@@ -2,35 +2,11 @@ export function eligibleQuestions(questions) {
   return questions.filter(q => q.status === 'approved' && !q.needs_review);
 }
 
-export async function renderPractice({view,el,api,setNavCurrent,isStale,token}) {
-  setNavCurrent('guide');
-  const data=await api('/api/questions');
-  if(isStale(token))return;
-  const questions=eligibleQuestions(data.questions);
-  const adopted=el('input',{type:'checkbox',id:'adopted-only'});
-  const stage=el('div',{class:'practice-stage'});
-  let active=[],index=0,score=0;
-  function restart(){active=questions.filter(q=>!adopted.checked||q.game_versions?.length);index=0;score=0;draw();}
-  function draw(){
-    stage.replaceChildren();
-    if(!active.length){stage.append(el('p',{text:'暂无可练习的已审定题目。'}));return;}
-    if(index===active.length){const again=el('button',{class:'btn',text:'再练一次'});again.onclick=restart;stage.append(el('h2',{text:`完成 · ${score} / ${active.length}`}),again);return;}
-    const q=active[index];let selected=null;
-    const choices=el('fieldset',{},[el('legend',{text:q.prompt})]);
-    q.options.forEach((text,i)=>{const input=el('input',{type:'radio',name:'answer',value:i});input.onchange=()=>{selected=i;submit.disabled=false;};choices.append(el('label',{class:'practice-option'},[input,' ',text]));});
-    const submit=el('button',{class:'btn',text:'提交答案'});submit.disabled=true;
-    const feedback=el('div',{role:'status'});
-    submit.onclick=()=>{submit.disabled=true;choices.disabled=true;stage.querySelector('progress').value=index+1;if(selected===q.correct_index)score++;
-      const next=el('button',{class:'btn',text:index+1===active.length?'查看结果':'下一题'});
-      next.onclick=()=>{index++;draw();};
-      feedback.className = selected === q.correct_index ? 'practice-feedback correct' : 'practice-feedback retry';
-      feedback.replaceChildren(el('h3',{text:selected===q.correct_index?'回答正确':`正确答案：${q.options[q.correct_index]}`}),el('p',{text:q.explanation}),el('p',{text:q.evidence_note}),el('a',{href:`#/record/${encodeURIComponent(q.record_id)}`,text:'查看来源'}),el('div',{class:'form-actions'},[next]));
-    };
-    stage.append(el('progress',{max:active.length,value:index,'aria-label':'已完成题数'}),el('p',{text:`第 ${index+1} 题 / 共 ${active.length} 题`}),choices,submit,feedback);
-  }
-  adopted.onchange=restart;
-  view.replaceChildren(el('h1',{class:'page-title',text:'答题练习'}),el('label',{},[adopted,' 只看游戏采用的题目']),stage);
-  restart();
+export async function renderPractice(context) {
+  context.setNavCurrent('guide');
+  document.title='答题练习 · W&W Wiki';
+  const {practice}=await import('/library/practice.js');
+  if(!context.isStale(context.token))await practice(context);
 }
 
 export function renderHome({view,el,setNavCurrent}) {
@@ -262,7 +238,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
     ...[
       ['workshop-design','工坊设计','规划自己的制作空间，围绕手作安排工坊。', '先通过资产预览熟悉服饰与部件；空间编辑和制作流程正在筹备。', '#/workshop','浏览资产'],
       ['supply','供应目录','查阅制作所需的材料与供应内容，为工坊准备物料。','供应目录、采购方式与材料消耗规则正在筹备。','#/motifs','认识纹样与材质'],
-      ['quiz','答题','把观察到的服饰细节变成知识，在问答中回到资料寻找依据。','Wiki 已提供练习入口；游戏内答题流程与奖励正在筹备，公开练习内容随审定题目更新。','#/practice','进入练习'],
+      ['quiz','答题','看邮票辨发行地，读家纹识题材，查非遗项目的申报地区。','每组最多十题，答完可查原条目、重练错题。图文练习取材于本站条目，游戏审定题单独列出。','#/practice','进入练习'],
       ['market','赶集','走进集市，与小贩和各色人物相遇，发现手作与物件。','集市活动、交易内容与开放安排正在筹备。','#/archive','先逛资料库'],
       ['fieldwork','采风','带着问题观察不同地方的衣饰、工艺与日常生活。','采风地点、记录方式与游戏内收集流程正在筹备。','#/archive','查看来源资料'],
       ['exhibition','布展','把收集与制作的成果组织成展示，让服饰与背后的故事一起被看见。先看整套穿着，再对照头饰、上衣、裙装等部件，沿来源链接阅读背后的故事。','布展空间、展品摆放与观展互动正在筹备。','#/atlas','浏览套装图鉴'],
