@@ -2,7 +2,7 @@ import {icon,appNames} from '../experience/app-icons.js';
 import {downloadMenu} from './asset-detail-ui.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 import {weavingRecords,scanId,scanPath} from './by1953-sources.js';
-import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12,plate13,plate14} from '../experience/ribbon/by1953.js';
+import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12,plate13,redFlower,plate14,birds,plate15} from '../experience/ribbon/by1953.js';
 import {weaveSvg} from '../experience/ribbon/weave.js';
 
 const chartCover=(chart,across=1)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaveSvg(chart,across,1));
@@ -23,15 +23,17 @@ export const folkPlates=[diamondPlate,checkPlate,
     cover:chartCover(plate11),chart:plate11,page:19},
   {id:folkAlbum.id+'-12',title:plate12.name,native:'民间织造 · 图版 12',
     cover:chartCover(plate12),chart:plate12,page:20},
+  {id:folkAlbum.id+'-13-upper',title:birds.name,native:'民间织造 · 图版 13 上部',cover:chartCover(birds),chart:birds,page:21},
   {id:folkAlbum.id+'-13',title:plate13.name,native:'民间织造 · 图版 13 下缘',
     cover:chartCover(plate13,plate13.across),chart:plate13,page:21},
-  {id:folkAlbum.id+'-14',title:plate14.name,native:'民间织造 · 图版 14',
-    cover:chartCover(plate14),chart:plate14,page:22}
+  {id:folkAlbum.id+'-14',title:redFlower.name,native:'民间织造 · 图版 14',
+    cover:chartCover(redFlower),chart:redFlower,page:22},
+  {id:folkAlbum.id+'-15',title:plate15.name,native:'民间织造 · 图版 15',cover:chartCover(plate15),chart:plate15,page:23}
 ];
 
 export function weavingPage(plate,bookReference){
   const strip=plate.chart===diamondBorder||plate.chart===plate13;
-  const full=plate.chart===upperOctagons||plate.chart===plate14;
+  const full=plate.chart===upperOctagons||plate.chart===birds||plate.chart===plate15;
   const scan=weavingRecords.find(record=>record.id===scanId(plate.page));
   const book=bookReference?.(scan.source)??'';
 
@@ -40,7 +42,8 @@ export function weavingPage(plate,bookReference){
   ).join('');
   const file=`href="${chartCover(plate.chart)}" download="${plate.id}.svg"`;
   const label=full?'下载完整图样 SVG':'下载单循环 SVG';
-  const download=plate.chart===upperOctagons?downloadMenu(
+  const download=plate.chart===upperOctagons||plate.chart===redFlower?downloadMenu(
+    plate.chart===redFlower?`<a ${file}>${lineIcon('drawings')}<span>单花 SVG</span></a><a href="${chartCover(plate14)}" download="by1953-14-full.svg">${lineIcon('drawings')}<span>完整图样 SVG</span></a>`:
     `<a ${file}>${lineIcon('drawings')}<span>完整图样 SVG</span></a>
      <a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">${lineIcon('drawings')}<span>横向单元 SVG</span></a>`
   ):`<a class="ap-download-icon" ${file} aria-label="${label}" title="${label}">${lineIcon('download')}</a>`;

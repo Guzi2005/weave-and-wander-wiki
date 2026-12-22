@@ -1,4 +1,4 @@
-import {catalogBands as bands,defaultColors,basics,bandFor,colorsAt,withFill,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
+import {catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {toolIcon} from '../skirt-controls.js';
@@ -11,6 +11,8 @@ const actions=[['replace','替换'],['above','接在上方'],['below','接在下
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
 function sample(id,colors,square=false,span=120,gaps){
+  const band=bandFor(id);
+  if(!colors&&!square)span=Math.max(span,Math.ceil(3*band.width),Math.ceil(5*band.height));
   const url=imageUri(ribbonSvg({...ribbonPreset(id),gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
@@ -26,9 +28,9 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       if(!row)throw Error('抽屉中找不到这条织带');
       recipe=parseRibbon(row.payload);
       saved=row;
-    }else if(preset)recipe=ribbonPreset(preset);
+    }else if(preset)recipe=ribbonPreset(preset==='by1953-14'?'by1953-14-flower':preset);
   }catch(e){warning=e.message}
-  if(!saved||recipe.width===undefined)recipe.fill??='fit';
+  if(!recipe.layers&&(!saved||recipe.width===undefined))recipe.fill??='fit';
   const past=[],future=[];
   let selected=[0],anchor=0;
   const read=()=>({recipe,index,selected,anchor});
@@ -39,19 +41,19 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     <div class="rb-view">
       <div class="rb-settings">
       <div class="rb-size">
-        <label class="rb-length"><span>长</span><input aria-label="长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
-        <label class="rb-width"><span>宽</span><input aria-label="宽度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
+        <label class="rb-length"><span>长</span><input aria-label="全部织带长度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
+        <label class="rb-width"><span title="选中织带合计高度">高</span><input aria-label="选中织带合计高度（厘米）" type="number" min="0.1" max="${maxLength/10}" step="0.1" inputmode="decimal" required><em>cm</em></label>
       </div>
       <div class="rb-mode rb-fill" role="group" aria-label="纹样排布">
         <button data-fill="fit" title="按带宽等比缩放，沿长度重复">适应</button>
         <button data-fill="tile" title="按原尺寸重复，裁切超出部分">平铺</button>
-        <button data-fill="stretch" title="按当前整幅图拉伸，保留重复次数与边缘裁切">拉伸</button>
+        <button data-fill="stretch" title="按所选层当前图样拉伸，保留重复次数与边缘裁切">拉伸</button>
       </div>
 
       </div>
-      <canvas title="Ctrl 增减选择 · Shift 连选 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白处平移"></canvas>
+      <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
-        <span>Ctrl 多选 · Shift 连选 · 拖动排序</span>
+        <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
       </div>
     </div>
@@ -111,7 +113,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   const stage=ribbonStage(canvas,read,select,signal,resizeStage);
   function syncSize(){
     length.value=recipe.length/10;
-    width.value=ribbonHeight(recipe)/10;
+    width.value=Math.max(1,Math.round(selectionHeight(recipe,selected)))/10;
   }
   function layerCount(state){
     q('.rb-count').textContent='已选 '+state.selected.length+' / '+state.recipe.rows.length;
@@ -131,7 +133,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   function controls(){
     const activeId=recipe.rows[index],band=bandFor(activeId);
     const source=q('.rb-catalog a');
-    source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7):ribbonEntry;
+    source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7).replace(/^14-flower$/,'14'):ribbonEntry;
     source.firstChild.nodeValue=(band.chart?band.name:'白俄罗斯织带')+' ';
     source.title=band.chart?'查看纹样条目':'查看技艺条目';
     q('.rb-gap').hidden=!band.chart;
@@ -145,7 +147,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       b.innerHTML=`<img alt="" src="${url}">`;
     }
     for(const b of root.querySelectorAll('[data-surface]'))b.setAttribute('aria-pressed',String((recipe.surface||'grid')===b.dataset.surface));
-    for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(recipe.fill===b.dataset.fill));
+    for(const b of root.querySelectorAll('[data-fill]'))b.setAttribute('aria-pressed',String(selected.every(i=>layerFill(recipe,i)===b.dataset.fill)));
     control('undo').disabled=!past.length;
     control('redo').disabled=!future.length;
     layerCount(read());
@@ -219,7 +221,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   function select(i,e={}){
     const toggle=e.ctrlKey||e.metaKey;
-    if(e.shiftKey){
+    if(e.box){selected=e.box;anchor=i;}else if(e.shiftKey){
       const range=Array.from({length:Math.abs(anchor-i)+1},(_,j)=>Math.min(anchor,i)+j);
       selected=toggle?[...new Set([...selected,...range])]:range;
     }else{
@@ -287,7 +289,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(!input.validity.valid)return;
     if(!editing)editing=read();
     if(field==='length')recipe={...recipe,length:Math.round(input.valueAsNumber*10)};
-    else recipe=resizeRibbon(recipe,{width:Math.round(input.valueAsNumber*10)});
+    else recipe=resizeSelection(editing.recipe,selected,Math.round(input.valueAsNumber*10));
     stage.draw(false);
   }
   function finishSize(){
@@ -343,7 +345,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       :{recipe:insertRow(recipe,to,id).recipe,selected:[to],reset:true};
     stage.preview(drag.draft);
     layerCount(drag.draft??read());
-    width.value=ribbonHeight(drag.draft?.recipe??recipe)/10;
+    const state=drag.draft??read();width.value=Math.max(1,Math.round(selectionHeight(state.recipe,state.selected)))/10;
     drag.slotPreview?.remove();
     if(drag.draft){
       const slot=document.createElement('div');
@@ -374,7 +376,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(source){
       const from=source.hasAttribute('data-layer-id')?+source.dataset.layerId:undefined;
       item={from,id:source.dataset.choice||recipe.rows[from]};
-    }else if(e.target===canvas&&!e.shiftKey){
+    }else if(e.target===canvas&&!e.shiftKey&&!e.altKey){
       item=stage.rowAt(e.clientX,e.clientY);
       if(item)e.stopPropagation();
     }
@@ -452,7 +454,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       return;
     }
     if(fill){
-      if(recipe.fill!==fill){remember(read());recipe=withFill(recipe,fill);controls();stage.draw()}
+      if(selected.some(i=>layerFill(recipe,i)!==fill)){remember(read());recipe=fillSelection(recipe,selected,fill);controls();stage.draw()}
       return;
     }
     if(b.dataset.tab){

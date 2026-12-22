@@ -102,7 +102,7 @@ import {blockRole} from '../public/experience/plaid/grid.js';
 
 test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展示三段',()=>{
   const images=recordImages(weavingRecords);
-  assert.equal(images.length,8);
+  assert.equal(images.length,9);
   for(const plate of folkPlates){
     const id=scanId(plate.page);
     assert.ok(images.some(i=>i.href==='#/asset/'+id));
@@ -182,15 +182,15 @@ test('图版 11 默认没有列缝，同色方块连续绘制，仍可手动分�
 });
 
 test('图版 13 下缘展示七组，图版 14 保留半高行与三枚空心斜十字',()=>{
-  const border=folkPlates.find(p=>p.page===21),flowers=folkPlates.find(p=>p.page===22);
-  for(const [p,cols,rows,count] of [[border,10,13,7],[flowers,54,160,1]]){
+  const border=folkPlates.find(p=>p.chart.id==='by1953-13'),flowers=folkPlates.find(p=>p.page===22);
+  for(const [p,cols,rows,count] of [[border,10,13,7],[flowers,30,27,1]]){
     const grid=blockTemplate(p.chart.id).geometry;
     assert.deepEqual([grid.columns,grid.rows],[cols,rows]);
     const span=weavePaths(p.chart).width*count;
     assert.ok(decodeURIComponent(p.cover).includes('viewBox="0 0 '+span+' '+rows+'"'));
-    assert.equal(ribbonPreset(p.chart.id).length,Math.round(span));
+    assert.equal(ribbonPreset(p.chart.id).length,Math.round(span*(p===flowers?3:1)));
   }
-  for(const row of [22,79,137])assert.equal(flowers.chart.rows[row].slice(45,52),'0110110');
+  for(const row of [22,79,137])assert.equal(plate14.rows[row].slice(45,52),'0110110');
 });
 
 test('织纹标题行直接列出工坊图标，下载键仅在有多个文件时展开',()=>{
@@ -204,9 +204,38 @@ test('织纹标题行直接列出工坊图标，下载键仅在有多个文件�
       assert.ok(heading.includes(`href="#/experience/${tool}?preset=${chart.id}" aria-label=`));
     }
     assert.equal(heading.match(/class="ap-download-icon"/g)?.length,1);
-    assert.equal(heading.includes('ap-download-menu'),chart===upperOctagons);
+    assert.equal(heading.includes('ap-download-menu'),chart===upperOctagons||chart===redFlower);
     assert.equal(heading.includes('by1953-10-repeat.svg'),chart===upperOctagons);
     assert.ok(heading.includes(`download="${id}.svg"`));
     assert.doesNotMatch(html,/打开编辑器|<summary>下载 SVG/);
   }
+});
+
+import {plate14,redFlower,plate15,birds} from '../public/experience/ribbon/by1953.js';
+test('双鸟、单花与格纹细横线保留色格边界',()=>{
+  assert.equal(birds.rows.length,95);
+  assert.equal(birds.rows[0].length,72);
+  assert.ok(redFlower.rows[0].split('').every(c=>c==='0'));
+  assert.equal(redFlower.palette[0],'#eadbc6');
+  const g=blockTemplate(plate15.id).geometry;
+  assert.equal(g.rowEdges.length,92);
+  assert.ok(Math.abs((g.rowEdges[2]-g.rowEdges[1])*46/91-.12)<1e-6);
+  assert.equal(blockRole(g,1,91/46*g.cell),4);
+});
+import {resizeSelection,fillSelection,layerHeight,patternScale,moveGroup} from '../public/experience/ribbon/model.js';
+test('选区等比调高，长度共用，混合模式随排序保存',()=>{
+  const p={...ribbonPreset('01'),rows:['01','02','03'],fill:'fit'};
+  const h=p.rows.map((_,i)=>layerHeight(p,i));
+  const resized=resizeSelection(p,[0,2],(h[0]+h[2])*2);
+  assert.deepEqual(resized.layers.map(l=>l.height),[2*h[0],h[1],2*h[2]]);
+  const tile=fillSelection(resized,[0],'tile');
+  const stretch=fillSelection(tile,[2],'stretch');
+  const long=parseRibbon({...stretch,length:p.length*2});
+  assert.deepEqual(patternScale(long,2),[4,2]);
+  assert.deepEqual(patternScale(long,0),[1,1]);
+  const next=moveGroup(long,[2],0);
+  assert.deepEqual(next.layers.map(l=>l.fill),['stretch','tile','fit']);
+  assert.deepEqual(parseRibbon(JSON.parse(JSON.stringify(next))),next);
+  assert.match(ribbonSvg(next),/scale\(4 2\)/);
+  assert.throws(()=>parseRibbon({...long,layers:[]}));
 });

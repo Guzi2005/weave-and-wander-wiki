@@ -1,4 +1,4 @@
-import {wovenCharts} from './by1953.js';
+import {wovenCharts,plate14} from './by1953.js';
 import {weavePaths} from './weave.js';
 import {stitchDefs} from './stitch.js';
 import {repeats,referenceRepeats} from './repeats.js';
@@ -34,7 +34,7 @@ function wovenBand(chart){
     path:paths[1],accentPaths:paths.slice(2),colors:[ink,bg,...accents]};
 }
 export const catalogBands=[...bands,...wovenCharts.map(wovenBand)];
-const byId=new Map([...catalogBands,...basics].map(b=>[b.id,b]));
+const byId=new Map([...catalogBands,wovenBand(plate14),...basics].map(b=>[b.id,b]));
 export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
 export const colorsAt=(p,i)=>p.colors?.[i]??defaultColors(p.rows?.[i]);
 export const bandFor=id=>byId.get(id);
@@ -83,18 +83,62 @@ export function parseRibbon(p){
     if(![length,width,natural].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=maxLength)||!['fit','tile','legacy'].includes(fill))throw Error('无效的原图尺寸');
     recipe.source={length,width,natural,fill};
   }
+  if(p.layers!==undefined){
+    if(!Array.isArray(p.layers)||p.layers.length!==p.rows.length)throw Error('织带层数不符');
+    recipe.layers=Array.from(p.layers,layer=>{
+      const {height,fill,stretch}=layer||{};
+      if(!Number.isFinite(height)||height<=0||height>maxWidth||!['legacy','tile','fit','stretch'].includes(fill))throw Error('织带层尺寸或模式无效');
+      const data={height,fill};
+      if(fill==='stretch'){
+        if(!Array.isArray(stretch)||stretch.length!==2||!Array.from(stretch).every(x=>Number.isFinite(x)&&x>0))throw Error('拉伸比例无效');
+        data.stretch=[...stretch];
+      }
+      return data;
+    });
+    if(ribbonHeight(recipe)>maxWidth+1e-6)throw Error('织带总高度超限');
+    delete recipe.width;
+  }
   return recipe;
+}
+
+export function layerHeight(p,i){
+  return p.layers?.[i].height??(bandFor(p.rows[i]).height*ribbonHeight(p)/ribbonNaturalHeight(p));
+}
+export const selectionHeight=(p,ids)=>ids.reduce((n,i)=>n+layerHeight(p,i),0);
+export const layerFill=(p,i)=>p.layers?.[i].fill??p.fill??'legacy';
+function materialize(p){
+  if(p.layers)return p.layers;
+  const [sx,sy]=patternScale(p);
+  return p.rows.map((id,i)=>{
+    const height=layerHeight(p,i),fill=layerFill(p,i);
+    return {height,fill,...(fill==='stretch'?{stretch:[sx/p.length,sy/height]}:{})};
+  });
+}
+export function resizeSelection(p,ids,value){
+  const from=selectionHeight(p,ids),rest=ribbonHeight(p)-from;
+  const to=Math.min(maxWidth-rest,Math.max(1,value));
+  if(to<=0||Math.abs(to-from)<1e-8)return p;
+  return parseRibbon({...p,layers:materialize(p).map((l,i)=>ids.includes(i)?{...l,height:l.height*(to/from)}:l)});
+}
+export function fillSelection(p,ids,fill){
+  const layers=materialize(p).map((l,i)=>{
+    if(!ids.includes(i)||l.fill===fill)return l;
+    const [sx,sy]=patternScale(p,i);
+    return {height:l.height,fill,stretch:[sx/p.length,sy/l.height]};
+  });
+  return parseRibbon({...p,layers});
 }
 export function ribbonNaturalHeight(p){
   return p.rows.reduce((h,id)=>h+bandFor(id).height,0);
 }
 export function ribbonHeight(p){
-  return p.width??ribbonNaturalHeight(p);
+  return p.layers?p.layers.reduce((h,l)=>h+l.height,0):p.width??ribbonNaturalHeight(p);
 }
 export function resizeRibbon(input,patch={}){
   const result=parseRibbon(input),next={...result};
   if(patch.length!==undefined)next.length=patch.length;
   if(patch.width!==undefined){
+    if(result.layers)return resizeSelection(next,next.rows.map((_,i)=>i),patch.width);
     if(patch.width===ribbonNaturalHeight(result))delete next.width;
     else next.width=patch.width;
   }
@@ -105,6 +149,7 @@ export function insertRow(input,index,id){
   if(rows.length>=maxRows)throw Error('最多拼接 '+maxRows+' 层');
   if(!Number.isInteger(index)||index<0||index>rows.length)throw Error('插入位置无效');
   if(!bandFor(id))throw Error('没有这个织带编号');
+  result.layers?.splice(index,0,{height:bandFor(id).height,fill:'fit'});
   rows.splice(index,0,id);
   result.colors?.splice(index,0,[...defaultColors(id)]);
   return {recipe:parseRibbon(result),index};
@@ -119,7 +164,7 @@ export function moveRow(input,from,to){
 export function reorder(p,order){
   const rows=order.map(i=>p.rows[i]);
   const colors=p.colors&&order.map(i=>p.colors[i]);
-  return parseRibbon({...p,rows,colors});
+  return parseRibbon({...p,rows,colors,layers:p.layers&&order.map(i=>p.layers[i])});
 }
 export function moveGroup(p,indices,to){
   const order=p.rows.map((_,i)=>i).filter(i=>!indices.includes(i));
@@ -136,7 +181,7 @@ export function changeRow(input,index,action,id){
     case 'above':case 'below':return insertRow(result,index+Number(action==='below'),id);
     case 'up':case 'down':return moveRow(result,index,index+(action==='up'?-1:1));
     case 'remove':
-      rows.splice(index,1);result.colors?.splice(index,1);
+      rows.splice(index,1);result.layers?.splice(index,1);result.colors?.splice(index,1);
       return {recipe:parseRibbon(result),index:Math.min(index,rows.length-1)};
     default:throw Error('未知的织带操作');
   }
@@ -144,12 +189,18 @@ export function changeRow(input,index,action,id){
 
 // Preserve the entire visible repeat field, including a partially clipped last repeat.
 export function withFill(p,fill){
+  if(p.layers)return fillSelection(p,p.rows.map((_,i)=>i),fill);
   if(fill===p.fill)return p;
   const source=fill==='stretch'?{length:p.length,width:ribbonHeight(p),natural:ribbonNaturalHeight(p),fill:p.fill||'legacy'}:undefined;
   return parseRibbon({...p,fill,source});
 }
 // A recipe with no fill predates the mode selector: keep its original repeat pitch.
-export function patternScale(recipe){
+export function patternScale(recipe,i=0){
+  if(recipe.layers){
+    const {height,fill,stretch}=recipe.layers[i],ratio=height/bandFor(recipe.rows[i]).height;
+    if(fill==='stretch')return [stretch[0]*recipe.length,stretch[1]*height];
+    return fill==='tile'?[1,1]:[fill==='fit'?ratio:1,ratio];
+  }
   const ratio=ribbonHeight(recipe)/ribbonNaturalHeight(recipe);
   switch(recipe.fill){
     case 'fit':return [ratio,ratio];
@@ -165,7 +216,7 @@ export function patternScale(recipe){
 
 // Each distinct chart is defined just once. The final repeat is clipped at the requested length.
 export function ribbonSvg(input,crop=false){
-  const p=parseRibbon(input),natural=ribbonNaturalHeight(p),height=ribbonHeight(p),ratio=height/natural;
+  const p=parseRibbon(input),height=ribbonHeight(p);
   const visible=crop?Math.min(p.length,Math.max(96,height*2)):p.length;
   const defs=new Map(),cross=p.surface==='cross';
   let y=0;
@@ -185,11 +236,11 @@ export function ribbonSvg(input,crop=false){
       });
       defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
-    const [sx,sy]=patternScale(p);
+    const [sx,sy]=patternScale(p,i);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
-    const size=`width="${p.length/sx}" height="${b.height*ratio/sy}"`;
+    const size=`width="${p.length/sx}" height="${layerHeight(p,i)/sy}"`;
     const strip=`<g transform="${transform}"><rect ${size} fill="${bg}"/><rect ${size} fill="url(#${key})"/></g>`;
-    y+=b.height*ratio;
+    y+=layerHeight(p,i);
     return strip;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>bandFor(id).chart)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;

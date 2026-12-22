@@ -1,4 +1,4 @@
-import {wovenCharts} from '../ribbon/by1953.js';
+import {wovenCharts,plate14} from '../ribbon/by1953.js';
 import {weavePaths} from '../ribbon/weave.js';
 import {belarusPlates} from '../../library/belarus-plates.js';
 // 剪贴编辑器 papercut-editor 0e8dc4d · 白俄罗斯几何纹样。保留原图章 ID、名称和分件，坐标由 0…100 转为 -100…100。
@@ -25,7 +25,7 @@ for(const {stamp,title,native} of belarusPlates)stamps[stamp].name=title+' · '+
 // Keep the original alphabet catalogue separate from the woven plates.
 export const motifStamps={...stamps};
 export const chartStamps=new Map();
-for(const chart of wovenCharts){
+for(const chart of [...wovenCharts,plate14]){
   const key=chart.stamp??chart.id.replace('-','_');
   chartStamps.set(chart.id,key);
   // Very tall units need adjacent copies to fit the tile aspect range.
@@ -42,3 +42,5 @@ for(const chart of wovenCharts){
     }
   };
 }
+
+chartStamps.set(plate14.id,chartStamps.get('by1953-14-flower'));

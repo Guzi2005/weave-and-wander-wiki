@@ -1,5 +1,5 @@
 import {paintCross,pixelSize} from './stitch.js';
-import {colorsAt,catalogBands as bands,basics,recipeBand,bandFor,ribbonHeight,ribbonNaturalHeight,resizeRibbon,maxLength,patternScale} from './model.js';
+import {layerHeight,selectionHeight,resizeSelection,colorsAt,catalogBands as bands,basics,recipeBand,bandFor,ribbonHeight,resizeRibbon,maxLength,patternScale} from './model.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const cm=n=>Number((n/10).toFixed(1))+' cm';
@@ -68,16 +68,16 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!view)return;
     const {left,top,width,tall,scale}=view;
     if(x<left||x>left+width||y<top||y>top+tall)return;
-    const {recipe}=read(),k=ribbonHeight(recipe)/ribbonNaturalHeight(recipe);
+    const {recipe}=read();
     let current=top;
     for(const [i,id] of recipe.rows.entries()){
-      current+=bandFor(id).height*k*scale;
+      current+=layerHeight(recipe,i)*scale;
       if(y<current){select(i,event);return}
     }
   }
   function paint(){
     raf=0;
-    const {recipe,selected}=preview??read(),{length,rows}=recipe,height=ribbonHeight(recipe),natural=ribbonNaturalHeight(recipe),ratio=height/natural;
+    const {recipe,selected}=preview??read(),{length,rows}=recipe,height=ribbonHeight(recipe);
     for(const i of tiles.keys())if(i>=rows.length)tiles.delete(i);
     const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,Math.max(2,devicePixelRatio));
     if(!w||!h)return;
@@ -118,7 +118,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.save();ctx.beginPath();ctx.rect(0,39,w,h-72);ctx.clip();
     function strip(id,y,rowHeight,i,active){
       if(y+rowHeight<0||y>h)return;
-      const b=recipeBand(recipe,id),[sx,sy]=patternScale(recipe);
+      const b=recipeBand(recipe,id),[sx,sy]=patternScale(recipe,i);
       const tile=repeat(b,scale*r*Math.max(sx,sy),i,colorsAt(recipe,i),recipe.surface==='cross');
       const period=scale*b.width*sx;
       tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.xSize,scale*sy/tile.size));
@@ -135,7 +135,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     }
     let y=top;
     for(const [i,id] of rows.entries()){
-      const rowHeight=bandFor(id).height*ratio*scale;
+      const rowHeight=layerHeight(recipe,i)*scale;
       strip(id,y,rowHeight,i,selected.includes(i));
       y+=rowHeight;
     }
@@ -155,6 +155,10 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.restore();
     ctx.fillStyle=color('ink-soft');ctx.textAlign='center';
     ctx.fillText('长 '+cm(length)+' · 宽 '+cm(height),w/2,end);
+    if(drag?.type==='box'&&drag.rect){
+      ctx.save();ctx.fillStyle='rgba(34,120,125,.16)';ctx.strokeStyle=color('indigo');
+      ctx.setLineDash([5,3]);ctx.fillRect(...drag.rect);ctx.strokeRect(...drag.rect);ctx.restore();
+    }
   }
   function draw(reset=false){
     if(reset){auto=true;zoom=dx=dy=slackX=slackY=0}
@@ -183,6 +187,10 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       canvas.style.cursor=cursorFor(edges);
       return;
     }
+    if(!e.altKey&&(!e.shiftKey||read().recipe.rows.length>1)){
+      drag={type:'box',x:e.offsetX,y:e.offsetY};
+      canvas.style.cursor='crosshair';return;
+    }
     if(!zoom)zoom=view.scale;
     drag={type:'pan',x:e.offsetX,y:e.offsetY,dx,dy};
   },{signal});
@@ -192,6 +200,9 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       return;
     }
     if(!e.isPrimary)return;
+    if(drag.type==='box'){
+      drag.rect=[drag.x,drag.y,e.offsetX-drag.x,e.offsetY-drag.y];draw();return;
+    }
     if(drag.type==='edge'){
       if(Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<3)return;
       // At a corner lock to the dominant axis once, until pointer release.
@@ -208,12 +219,13 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     }
     if(drag.type==='resize'){
       const {edges,recipe:start,scale,base}=drag,px=e.offsetX-drag.x,py=e.offsetY-drag.y;
-      let length=start.length,width=ribbonHeight(start);
+      const ids=read().selected;
+      let length=start.length,width=selectionHeight(start,ids);
       if(edges.right)length=clamp(start.length+Math.round(px/scale),1,maxLength);
       else if(edges.left)length=clamp(start.length-Math.round(px/scale),1,maxLength);
       if(edges.bottom)width=clamp(Math.round(width+py/scale),1,maxLength);
       else if(edges.top)width=clamp(Math.round(width-py/scale),1,maxLength);
-      const next=resizeRibbon(start,edges.left||edges.right?{length}:{width});
+      const next=edges.left||edges.right?resizeRibbon(start,{length}):resizeSelection(start,ids,width);
       if(sameSize(next,drag.last))return;
       drag.last=next;drag.changed=true;
       const targetW=next.length*scale,targetH=ribbonHeight(next)*scale;
@@ -235,6 +247,19 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   canvas.addEventListener('pointerup',e=>{
     if(!drag||!e.isPrimary)return;
     const current=drag;
+    if(current.type==='box'&&Math.hypot(e.offsetX-current.x,e.offsetY-current.y)>=4){
+      drag=null;draw();canvas.style.cursor='';
+      if(Math.max(current.x,e.offsetX)<view.left||Math.min(current.x,e.offsetX)>view.left+view.width)return;
+      const {recipe,selected}=read(),ids=[];
+      let y=view.top;
+      for(let i=0;i<recipe.rows.length;i++){
+        const end=y+layerHeight(recipe,i)*view.scale;
+        if(end>Math.min(current.y,e.offsetY)&&y<Math.max(current.y,e.offsetY))ids.push(i);
+        y=end;
+      }
+      if(ids.length)select(ids[0],{box:e.ctrlKey||e.metaKey?[...new Set([...selected,...ids])]:ids});
+      return;
+    }
     if(current.type==='edge'){
       drag=null;
       if(Math.hypot(e.offsetX-current.x,e.offsetY-current.y)<5)pick(e.offsetX,e.offsetY,e);
@@ -262,7 +287,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   },{signal});
   canvas.addEventListener('pointercancel',()=>{
     if(!drag)return;
-    const current=drag;drag=null;
+    const current=drag;drag=null;draw();
     if(current.type==='resize'){
       onResize?.(current.startRecipe,'cancel',current.startRecipe);
       zoom=current.prev.zoom;auto=current.prev.auto;dx=current.prev.dx;dy=current.prev.dy;
@@ -279,26 +304,26 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     if(!view||read().recipe.rows.length<2)return;
     const rect=canvas.getBoundingClientRect(),x=clientX-rect.left,y=clientY-rect.top;
     if(edgesAt(x,y)||x<view.left||x>view.left+view.width||y<view.top)return;
-    const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
+    const {recipe}=read(),factor=view.scale;
     let top=view.top;
     for(const [from,id] of recipe.rows.entries()){
-      const size=bandFor(id).height*factor;
+      const size=layerHeight(recipe,from)*factor;
       if(y<top+size)return {from,id,offset:y-top};
       top+=size;
     }
   }
   function insertion(item,clientY){
     if(!view)return;
-    const {recipe}=read(),factor=view.tall/ribbonNaturalHeight(recipe);
-    const size=bandFor(item.id).height*factor;
+    const {recipe}=read(),factor=view.scale;
+    const size=(item.from==null?bandFor(item.id).height:layerHeight(recipe,item.from))*factor;
     const group=item.group;
-    const lead=group.filter(i=>i<item.from).reduce((sum,i)=>sum+bandFor(recipe.rows[i]).height*factor,0);
+    const lead=group.filter(i=>i<item.from).reduce((sum,i)=>sum+layerHeight(recipe,i)*factor,0);
     const y=clientY-canvas.getBoundingClientRect().top-(item.offset??size/2)-lead;
     let to=0,top=view.top;
     // Compare the dragged leading edge against the centres of the remaining strips.
     for(const [i,id] of recipe.rows.entries()){
       if(group.includes(i))continue;
-      const h=bandFor(id).height*factor;
+      const h=layerHeight(recipe,i)*factor;
       if(y+(item.offset==null?size/2:0)<top+h/2)break;
       top+=h;to++;
     }

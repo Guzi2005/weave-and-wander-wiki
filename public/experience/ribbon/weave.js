@@ -1,6 +1,6 @@
 // Indexed rows keep the original cell map independent of its drawing scale.
 // Index 0 is the ground. The column gap is additional space in cell units.
-export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=false){
+export function weavePaths({rows,rowEdges,palette,gap=0,join='open',pitchX=1+gap},stamp=false){
   const unit=pitchX/(1+gap),half=(pitchX-unit)/2;
   const w=rows[0]?.length,h=rows.length;
   if(!w||!Number.isFinite(pitchX)||pitchX<=0||!["open","tip"].includes(join)||!Number.isFinite(gap)||gap<0||gap>1||palette.length<2||palette.length>32||
@@ -10,6 +10,7 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=f
   const paths=palette.map(()=>'');
   const round=x=>+x.toFixed(6);
   // Stamp coordinates span -100..100. The placement node restores the aspect.
+  const edgeY=i=>rowEdges?.[i]??i;
   const sx=stamp?200/(w*pitchX):1,sy=stamp?200/h:1,origin=stamp?-100:0;
   const at=(x,y)=>+rows[(y+h)%h][(x+w)%w];
   for(let x=0;x<w;x++){
@@ -30,7 +31,7 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=f
         let right=x+1;
         while(right<w&&matches(right))right++;
         const x1=round(x*pitchX*sx+origin),x2=round(right*pitchX*sx+origin);
-        paths[k]+='M'+x1+' '+round(y*sy+origin)+'H'+x2+'V'+round(end*sy+origin)+'H'+x1+'Z';
+        paths[k]+='M'+x1+' '+round(edgeY(y)*sy+origin)+'H'+x2+'V'+round(edgeY(end)*sy+origin)+'H'+x1+'Z';
         continue;
       }
       const left=round((x*pitchX+half)*sx+origin),width=round(unit*sx);
@@ -38,10 +39,10 @@ export function weavePaths({rows,palette,gap=0,join='open',pitchX=1+gap},stamp=f
       if(join==='tip')for(const dx of [-1,1])for(const dy of [-1,1]){
         const row=dy<0?y:end-1;
         if(at(x+dx,row+dy)!==k||at(x+dx,row)||at(x,row+dy))continue;
-        const edge=round(left+(dx>0?width:0)),cy=round((dy<0?y:end)*sy+origin);
+        const edge=round(left+(dx>0?width:0)),cy=round(edgeY(dy<0?y:end)*sy+origin);
         paths[k]+='M'+edge+' '+cy+'h'+round(dx*half*sx)+'l'+round(-dx*half*sx)+' '+round(-dy*gap*sy)+'Z';
       }
-      paths[k]+='M'+left+' '+round(y*sy+origin)+'h'+width+'v'+round((end-y)*sy)+'h-'+width+'Z';
+      paths[k]+='M'+left+' '+round(edgeY(y)*sy+origin)+'h'+width+'v'+round((edgeY(end)-edgeY(y))*sy)+'h-'+width+'Z';
     }
   }
   return {width:round(w*pitchX),height:h,paths};
