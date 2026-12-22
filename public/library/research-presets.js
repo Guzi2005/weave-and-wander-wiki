@@ -239,6 +239,25 @@ const presets=[
   ...gettyResources,
   ...fitResources,
   {
+    id:'wenzang',kind:'websites',title:'纹藏',url:'https://www.wenzang.cn/',country:'中国',regionId:'world-156',
+    names:[{lang:'zh',text:'纹藏纹样数据库'}],logo:'/assets/research/wenzang.png',cover:'/assets/research/wenzang.webp',
+    siteImages:[{src:'/assets/research/wenzang.png',alt:'纹藏'},{src:'/assets/research/wenzang.webp',alt:'纹藏首页纹样'}],
+    curated:true,summaryOrigin:'original',summary:'纹藏纹样数据库，是以历史、地域、民族、载体、篆刻五大脉络建立的中国纹样数据库体系。',
+    sources:[{title:'纹藏纹样数据库与纹藏素材库的区别',author:'纹藏',url:'https://www.wenzang.cn/',accessed:'2026-12-23'}]
+  },
+  {
+    id:'ornament-name',kind:'websites',title:'Ornament Name',url:'https://www.ornament.name/public',country:'乌克兰',regionId:'world-804',
+    names:[{lang:'uk',text:'Галерея українських орнаментів'},{lang:'zh',text:'乌克兰纹样画廊'}],
+    logo:'/assets/research/ornament-name.svg',cover:'/assets/research/ornament-name.jpg',
+    siteImages:[{src:'/assets/research/ornament-name.svg',alt:'Ornament Name'},{src:'/assets/research/ornament-name.jpg',alt:'乌克兰刺绣字母纹样'}],
+    curated:true,summaryOrigin:'original',summaryTranslation:'original',
+    summary:'Ornament Name 是乌克兰纹样在线工坊。在这里，姓名、祝福和日期可以按布罗迪文字的规则编成刺绣纹样，也可以从纹样中读出来。',
+    sections:[{key:'original',title:'原文',lang:'uk',origin:'original',sourceUrl:'https://www.ornament.name/about',
+      text:'Ornament Name — онлайн-майстерня українського орнаменту\nТут імена, побажання й дати перетворюються на вишитий візерунок за правилами бродівського письма — і його можна прочитати.'}],
+    sources:[{title:'Про сервіс',author:'Ornament Name',url:'https://www.ornament.name/about',accessed:'2026-12-23'},
+      {title:'Галерея українських орнаментів',author:'Ornament Name',url:'https://www.ornament.name/public?page=2',accessed:'2026-12-23'}]
+  },
+  {
     id:'histovear',kind:'websites',studioCategory:'复原工作室',title:'HistoVeaR',url:'https://histovear.de/en/',
     country:'德国',place:'德国',regionId:'world-276',nodeRefs:['#/region/world-276'],
     logo:'/assets/research/histovear/logo.png',cover:'/assets/research/histovear/logo.png',coverFit:'contain',

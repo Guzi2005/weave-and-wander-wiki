@@ -53,10 +53,10 @@ export function bookIndexEntry(book, sources=bibliography) {
   return {
     chinese:isChineseEdition(book),paper:isPaper(record),
     versions,
-    text: [book.title,...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    text: [book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
     subject: [book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
-    readable: Boolean(source.readerPath||record.paper?.readable)
+    readable: Boolean(source.readerPath||record.paper?.readable||/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(source.url||''))
   };
 }
 

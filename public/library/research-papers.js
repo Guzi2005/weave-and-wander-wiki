@@ -1,6 +1,13 @@
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
 const articles=[
   {
+    key:'ET-2021',zh:'马普切人的腰带：Trarüwe',title:'El Trarüwe',
+    creator:['Alberto Trivero Rivera'],issued:'2021',publisher:'Ñuke Mapuförlaget',venue:'Working Paper Series 49',
+    pages:'60 页（PDF）',working:true,language:'es',isbn:'91-89629-53-1',
+    subject:['马普切人','腰带','织造','纹样'],fullText:'https://mapuche.info/wps_pdf/trivero210500.pdf',
+    description:'Trarüwe 是马普切人系在腰间的织带。作者从殖民时期的文字记录讲起，考察织带的用途、织工的技艺，以及图形如何传达意义。第 5 章集中讨论纹样与象征。'
+  },
+  {
     key:'TOGA-2019',zh:'古代服装的三维设计',title:'3D Design Of Ancient Garments',
     creator:['Melanie Carrière','Melina Skouras','Stefanie Hahmann'],issued:'2019',conference:true,
     publisher:'The Eurographics Association',venue:'Eurographics Workshop on Graphics and Cultural Heritage',pages:'73–77',
@@ -74,21 +81,22 @@ const articles=[
   }
 ];
 
-export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,isbn,language='en',fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
   const identifier=doi?'https://doi.org/'+doi:fullText;
+  const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
   const resources=[[fullText?(version||'全文'):'摘要',fullText||abstract],...links];
   const dc={
-    title,alternative:zh,creator,subject,description,publisher,issued,language:'en',identifier,isPartOf:venue,
-    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(conference?'c_5794':'c_6501')],
+    title,alternative:zh,creator,subject,description,publisher,issued,language,identifier,isPartOf:venue,
+    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(working?'c_8042':conference?'c_5794':'c_6501')],
     bibliographicCitation:`${creator.join(', ')}. ${title}. ${venue}, ${citationYear}, ${pages}.${doi?' DOI: '+doi:''}`,
     relation:[...resources,...related].map(([,url])=>url).filter(url=>url!==identifier)
   };
   return {
     id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
-    media:[],tagIds:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language:'en'},
-    source:{author:creator.join('；'),title,language:'en',year:issued.slice(0,4),url:identifier,documentType:conference?'C/OL':'J/OL'},
-    notes:`出版社：${publisher}\n出版日期：${issued}\n语言：英语\n简介：${description}`,
-    dc,paper:{firstPage:fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null,pages,resources,related,readable:Boolean(fullText)}
+    media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],tagIds:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
+    source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:working?'R/OL':conference?'C/OL':'J/OL'},
+    notes:`出版社：${publisher}\n出版日期：${issued}\n语言：${language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
+    dc,paper:{isbn,firstPage,pages,resources,related,readable:Boolean(fullText)}
   };
 });
 
