@@ -11,7 +11,7 @@ test('椿袋五款保留表里、束口和一对绳端，衣橱可往返保存',
   const node=await loadFlower(pouchId);
   assert.equal(pouchPresets.length,5);
   for(const [id] of pouchPresets){
-    const wardrobe={flower:pouchId,flowerUse:'hair',...presetFields(id),bagTail:1.2,bagMouth:.35};
+    const wardrobe={flower:pouchId,flowerUse:'hair',...presetFields(id),bagTail:1.2,bagMouth:.35,bagPuff:4};
     updatePouch(node,wardrobe);
     const parts=[];
     node.traverse(n=>{if(n.isMesh)parts.push(n)});

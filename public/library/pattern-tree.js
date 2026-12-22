@@ -8,7 +8,7 @@ import {blackSilkDirectory,mountBlackSilkDirectory} from './black-silk.js';
 
 export const treeKey='pattern-catalog:folders';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const scotland='<p class="ap-directory-source"><a href="#/region/world-826/adm1/gb-sct">苏格兰</a></p>';
+import {scottishTags} from './scottish-places.js';
 const href=id=>id?'#/asset/'+encodeURIComponent(id):'#/assets?type=motifs';
 const custom=id=>typeof id==='string'&&/^motif-dir-[a-f0-9-]{36}$/.test(id);
 const plus='/library/icons/tabler/plus.svg';
@@ -113,7 +113,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
-    if(current?.tartan)return crumbs(current)+tartanPlate(current,scotland,esc,settReference);
+    if(current?.tartan)return crumbs(current)+tartanPlate(current,scottishTags(current.tartan.place),esc,settReference);
     if(current?.stamp){
       const p=current;
       return `${crumbs(p)}<article class="by-plate"><h1>${p.title} <span lang="be">${p.native}</span></h1>
@@ -135,7 +135,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
       nav+=section?`<section class="ap-pattern-section" data-ai-section="${slug}:${section==='服饰部位'?'parts':'motifs'}"><h2>${section}</h2>${list}</section>`:list;
     });
     const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
-    const note=current?.region==='GB-SCT'?scotland:by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
+    const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">《${esc(current.bookTitle)}》</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';

@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {heroFields,heroChoices,heroColors} from './hero-settings.js';
 import {heroOptions,buildHeroBand} from './hero-band.js';
@@ -17,7 +18,7 @@ function page(){
     <header class="ap-detail-heading"><h1>英雄带</h1>${nodeDownloads('data-hero-download')}</header>
     <div class="mp-asset-links">${[['region/513400','凉山'],['ethnic/ethnic-07','彝族'],['ethnic/ethnic-07-liangshan','凉山彝族']].map(([path,name])=>`<a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/${path}">${name}</a>`).join('')}</div>
     <div class="shell-band-editor outfit-editor"><div class="hero-layers"><div class="ap-stage" data-hero-stage></div></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-reset>还原</button></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-reset class="node-reset-icon" aria-label="还原" title="还原">${lineIcon('arrow-back-up')}</button></div>
     <fieldset><legend>佩带</legend>
     <label>参考款<select name="preset">${presets.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
     ${heroChoices.map(([key,label,opts])=>`<label>${label}<select name="${key}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>`).join('')}

@@ -184,3 +184,26 @@ test('两款流苏的独立配方、母件与静态模型同步',async()=>{
     assert.equal(readFileSync('public/assets/models/'+entry.model+'.glb').toString('ascii',0,4),'glTF');
   }
 });
+
+test('独立流苏引用母件，转动后穗丝滞后再回落，束头圈数可调',async()=>{
+  const {buildTuft,tasselSpecs,tasselEditors}=await import('../public/library/tassel-page.js');
+  for(const s of tasselSpecs){
+    const html=tasselEditors.get(s.id).page();
+    assert.ok(html.includes('data-source-site')&&html.includes('#/asset/node-'+s.host));
+    assert.ok(!html.includes('轻摇')&&html.includes('aria-label="还原"'));
+    const {group,tick}=buildTuft(s,{strands:30,wraps:20});
+    const threads=group.children.filter(m=>m.name==='穗丝'||m.name.startsWith('TasselStrand_'));
+    assert.equal(threads.length,30);
+    if(s.id==='hero-tassel')assert.equal(group.getObjectByName('缠丝').geometry.parameters.tubularSegments,480);
+    const pos=threads[0].geometry.attributes.position.array;
+    const rest=pos.slice();
+    for(let i=0;i<14;i++)tick(1/60,.1,false);
+    const diff=()=>pos.reduce((n,x,i)=>Math.max(n,Math.abs(x-rest[i])),0);
+    const moving=diff();
+    assert.ok(moving>.0001);
+    tick(1/60,0,false);
+    assert.ok(diff()>.5*moving);
+    for(let i=0;i<160;i++)tick(1/60,0,false);
+    assert.ok(diff()<moving*.03);
+  }
+});

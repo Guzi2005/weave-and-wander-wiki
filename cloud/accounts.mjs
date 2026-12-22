@@ -113,7 +113,7 @@ export const adminWardrobeKeys = new Set([
   'armband', 'armbandPin', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
 const hatRanges = new Map([
-  ['bagOpen',[.4,1.2]],['bagWidth',[.8,1.25]],['bagBud',[.7,1.6]],['bagPuff',[.6,2.4]],['bagCore',[.8,1.15]],['bagMouth',[.25,1]],['bagTail',[.5,1.4]],
+  ['bagOpen',[.4,1.2]],['bagWidth',[.8,1.25]],['bagBud',[.7,1.6]],['bagPuff',[.6,4]],['bagCore',[.8,1.15]],['bagMouth',[.25,1]],['bagTail',[.5,1.4]],
   ['petalPinch',[0,1]],['petalCount',[3,12]],['flowerCore',[.6,1.6]],['petalWidth',[.65,1.35]],['petalLength',[.65,1.35]],['petalDepth',[.5,3.6]],['petalCup',[0,45]],['petalTwist',[-40,40]],
   ['flowerZ',[-10,30]],['flowerX',[0,100]],['flowerY',[0,100]],['flowerScale',[.5,1.6]],['flowerTurn',[-180,180]],
   ['agLength',[2,11]],['agSpread',[.15,.9]],['agSwing',[0,2]],

@@ -1155,9 +1155,22 @@ export function buildAigalaTassel(node,branchIndex=0,nodeIndex=0){
   const strands = [];
   for (let s = 0; s < strandCount; s++) {
     const ringRing = s < Math.ceil(strandCount * 0.4) ? 0.45 : 0.95;
-    const az = (s / strandCount) * TAU + (s % 2) * 0.15;
+    const inner=Math.ceil(strandCount*.4);
+    const az=s<inner?s/inner*TAU:(s-inner+.5)/(strandCount-inner)*TAU;
     const sColor = node.colors[s % node.colors.length];
-    const sGeo = setUniformColor(new T.CylinderGeometry(0.0011, 0.00145, lenM, 6, 4), 0.94);
+    const sGeo = setUniformColor(new T.CylinderGeometry(0.0011*(node.gauge??1), 0.00145*(node.gauge??1), lenM, 12, node.segments??16), 0.94);
+    // Model three twisted plies in the section itself, including the cut end.
+    const pos=sGeo.attributes.position,col=sGeo.attributes.color;
+    for(let j=0;j<pos.count;j++){
+      const x=pos.getX(j),z=pos.getZ(j),theta=Math.atan2(z,x);
+      const twist=(pos.getY(j)/lenM+.5)*Math.PI*2;
+      const relief=Math.cos(3*theta);
+      const scale=.93+.13*relief;
+      pos.setXYZ(j,scale*(x*Math.cos(twist)-z*Math.sin(twist)),pos.getY(j),scale*(z*Math.cos(twist)+x*Math.sin(twist)));
+      const shade=.83+.16*relief;
+      col.setXYZ(j,shade,shade,shade);
+    }
+    sGeo.computeVertexNormals();
     sGeo.translate(0, -lenM * 0.5, 0);
     const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
     sMesh.name = `TasselStrand_${branchIndex}_${nodeIndex}_${s}`;

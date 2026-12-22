@@ -8,6 +8,14 @@
     "length": 4.8,
     "spread": 0.42,
     "color": "#df1720",
-    "swing": 1
+    "swing": 1,
+    "gauge": 1,
+    "damping": 7,
+    "bend": 0.22,
+    "strands": 16,
+    "thread0": "#f7d017",
+    "thread1": "#0c8c42",
+    "thread2": "#1299c2",
+    "thread3": "#e31c79"
   }
 }

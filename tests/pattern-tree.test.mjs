@@ -114,3 +114,17 @@ test('旧页仅在发布版本变动且仍停留在缺失条目时重试一次',
   assert.equal(reloads,1);
   assert.equal(status.textContent,'未找到');
 });
+
+test('苏格兰格纹共用地域书签，只有有据地名才向下连接',async()=>{
+  const {bookmarkChains}=await import('../public/library/bookmark-tags.js');
+  const {placeTrail}=await import('../public/library/scottish-places.js');
+  const album=patternTree([]).nodes.get('WW-PAT-SC-TARTAN');
+  for(const n of album.children){
+    const trail=placeTrail(n.tartan.place);
+    assert.equal(trail[0].name,'苏格兰');
+    if(n.tartan.place){
+      assert.equal(trail.at(-1).key,n.tartan.place);
+      assert.deepEqual(bookmarkChains(trail.map(p=>p.href)),[trail.map((_,i)=>i)]);
+    }else assert.equal(trail.length,1);
+  }
+});

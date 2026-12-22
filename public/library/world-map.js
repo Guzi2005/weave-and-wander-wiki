@@ -8,6 +8,7 @@ import {overviewColor} from './atlas-colors.js';
 import {japanMap,mapVersionSection} from './map-editions.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
+import {places,placeTrail} from './scottish-places.js';
 import {accessibleTartans,patternCard} from './tartan-sources.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
@@ -208,7 +209,7 @@ function worldDirectoryArticle(countries){
   return breadcrumbHTML(['地图','#/atlas'],'世界地图')+'<h1>世界地图</h1><div class="world-directory">'+sections.join('')+'</div>';
 }
 
-export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
+export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],placeKey=null){
   if(id==='abroad'&&data?.countries?.length)return worldDirectoryArticle(data.countries);
   const people=peopleById.get(id);
   if(people){
@@ -228,6 +229,20 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
     const division=country.rows.find(row=>row.id.toLowerCase()===id.slice(10));
     if(division){
       const href=divisionHref(countryCode,division);
+      const place=division.id==='GB-SCT'&&places.find(p=>p.key===placeKey);
+      if(place){
+        const trail=placeTrail(place.key);
+        const linked=accessibleTartans.filter(t=>placeTrail(t.place).some(p=>p.key===place.key));
+        const children=places.filter(p=>p.parent===place.key);
+        const key=id+'-'+place.key;
+        return breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-826'],...trail.slice(0,-1).map(p=>[p.name,p.href]),place.name)+
+          `<h1>${place.name}${place.parent||place.key==='Atholl'?' <small>'+place.key+'</small>':''}</h1><a href="${place.url}" target="_blank" rel="noopener">地名来源 ↗</a>`+
+          (children.length?regionSection(key,'places','关联地点',regionCardGrid(children.map(p=>({title:p.name,href:p.href})))):'')+
+          regionSection(key,'patterns','名称相关格纹',regionCardGrid(linked.map(t=>{
+            const card=patternCard(t);
+            return {title:card.label,href:card.href,cover:card.cover,category:t.place};
+          })));
+      }
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
       local.push(...regionalStamps(id));
       if(division.id==='GB-SCT')local.push({title:'苏格兰格纹 Tartan',category:'纹样',href:'#/asset/WW-PAT-SC-TARTAN',cover:'/assets/patterns/tartan/black-watch-277.webp'});
@@ -235,7 +250,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[]){
         breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'')+
-        (division.id==='GB-SCT'?regionSection(id,'tartan-places','以地名区分的格纹',regionCardGrid(
+        (division.id==='GB-SCT'?regionSection(id,'places','关联地区',regionCardGrid(places.filter(p=>!p.parent).map(p=>({title:p.name,href:p.href}))))+regionSection(id,'tartan-places','以地名区分的格纹',regionCardGrid(
           accessibleTartans.filter(t=>t.place).map(t=>{
             const {label,href,cover}=patternCard(t);
             return {title:label,category:t.place,href,cover};

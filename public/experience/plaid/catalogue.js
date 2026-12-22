@@ -81,7 +81,7 @@ export const CLANS = [
   ...[
     { id: 'armstrong-1949', clan: 'Armstrong', sett: 'K22 B6 K2 B2 K2 B10 R4 B10 K2 B2 K2 B6 K22 G20 K2 G4 K2 G20', ends: 140, page: 5 },
     { id: 'barclay-1949', clan: 'Barclay', name: 'Barclay (blue/green)', sett: 'B40 G10 B40 G40 R10 G40', ends: 180, page: 5 },
-    { id: 'brodie-1949', clan: 'Brodie', name: 'Brodie of Brodie', sett: 'K34 Y4 K34 R8 K34 Y4 K34 R62 K8 R62', ends: 284, page: 5 },
+    { id: 'brodie-1949', clan: 'Brodie', name: 'Brodie of Brodie', place: 'Brodie', sett: 'K34 Y4 K34 R8 K34 Y4 K34 R62 K8 R62', ends: 284, page: 5 },
     { id: 'carnegie-1949', clan: 'Carnegie', sett: 'K26 R4 B22 R8 B6 R4 B10 R4 B6 R8 B22 R4 K26 G22 R8 G6 R4 G8 Y6 G8 R4 G6 R8 G22', ends: 252, page: 6 },
     { id: 'colquhoun-1949', clan: 'Colquhoun', sett: 'K24 B24 K4 B4 K4 B24 K24 W4 G24 R6 G24 W4', ends: 170, page: 6 },
     { id: 'cunningham-1949', clan: 'Cunningham', sett: 'K30 R2 K8 R2 K30 R30 K2 R2 W4 R2 K2 R30', ends: 144, page: 6 },

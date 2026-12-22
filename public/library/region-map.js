@@ -102,7 +102,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   }
   function article(id) {
     if(id.startsWith('ethno:')){ethnoArticle(id.slice(6));return;}
-    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge,nodes);
+    const worldArticle=renderWorldArticle(id,worldMap?.data||worldDirectory,records,knowledge,nodes,new URLSearchParams(location.hash.split('?')[1]).get('place'));
     if(worldArticle!==null){$('.rm-article').innerHTML=worldArticle;return;}
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}

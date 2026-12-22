@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor,shapeFlower} from './flower-shape.js';
 import {wearableGLB} from './garment-patterns-model.js';
@@ -23,7 +24,7 @@ function page(f){
         ${f.id===pouchId?'<button type="button" data-sway>轻拨绳穗</button>':''}
         <div class="flower-palette">${colorsFor(f.id).map(([key,label,color])=>`<label>${label}<input type="color" name="${key}" value="${color}"></label>`).join('')}</div>
         ${[...shapeControls(f.id),...flowerControls].map(([key,label,min,max,step,value])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><input aria-label="${label}数值" data-number="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}
-        <button type="button" data-reset-flower>复位</button>
+        <button type="button" data-reset-flower class="node-reset-icon" aria-label="还原" title="还原">${lineIcon('arrow-back-up')}</button>
       </section>
     </div>${f.id===pouchId?`<section data-ai-section="node-tsubaki-bag:structure"><h2>花与袋口</h2>
     <p><a href="#/region/world-392">日本</a>的缩缅细工（ちりめん細工）中，椿袋把束口袋藏在山茶花里。五片花瓣各用表、里两片布缝合翻正。黄色布条抽褶后卷成花蕊，白色花心包住花蕊。转到背面，可以看到内袋的开口、穿绳的口缘和抽褶的绿色花萼。两根绳尾各缀一枚花苞。</p>

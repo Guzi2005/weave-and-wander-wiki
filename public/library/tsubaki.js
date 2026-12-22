@@ -10,7 +10,7 @@ export const pouchPresets=[
 ];
 export const pouchControls=[
   ['bagOpen','开度',.4,1.2,.02,.82],['bagWidth','瓣宽',.8,1.25,.05,1],
-  ['bagBud','花苞',.7,1.6,.05,1],['bagPuff','充棉',.6,2.4,.05,1],['bagCore','花心',.8,1.15,.05,1],
+  ['bagBud','花苞',.7,1.6,.05,1],['bagPuff','充棉',.6,4,.05,2.4],['bagCore','花心',.8,1.15,.05,1],
   ['bagMouth','袋口',.25,1,.05,.55],['bagTail','绳长',.5,1.4,.05,1]
 ];
 export const pouchColors=[['bagColor','花瓣','#b12b27'],['bagLining','花心','#fff0da'],['bagGreen','花萼','#609133']];

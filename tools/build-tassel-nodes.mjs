@@ -16,7 +16,7 @@ save('yi-hero-band','英雄带','yi_hero_band',heroOptions(),buildHeroBand(),'pu
 for(const s of tasselSpecs)save(s.id,s.title,s.id.replace('-','_'),tasselDefaults(s),buildTuft(s).group,'public/library/tassel-page.js:buildTuft',
   {parent_style:s.host,...(s.id==='hero-tassel'?{record_id:'WW-HERO-003'}:{})});
 // Keep hand-formatted entries elsewhere in the manifest intact.
-const source=fs.readFileSync(file,'utf8');
+const source=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n');
 const original=JSON.parse(source);
 let output=source;
 for(const e of db.entries){

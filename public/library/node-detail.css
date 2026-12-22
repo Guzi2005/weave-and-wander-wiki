@@ -445,3 +445,8 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 .toga-page [data-toga-cut] svg{display:block;width:100%;height:auto}
 .toga-page details p{font-size:12px;text-align:center}
 #view .toga-page .outfit-fields output{text-align:right}
+
+#view .modern-acc-actions:has(> .node-reset-icon:only-child){display:flex;justify-content:flex-end}
+#view button.node-reset-icon{display:inline-grid;place-items:center;justify-self:end;flex:none;width:34px;height:34px;min-width:0;padding:0}
+#view button.node-reset-icon .ui-line-icon{display:block;width:19px;height:19px}
+#view .outfit-fields .modern-acc-actions button.node-reset-icon .ui-line-icon{display:block}
