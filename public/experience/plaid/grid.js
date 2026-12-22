@@ -1,4 +1,4 @@
-import {weavePaths} from '../ribbon/weave.js';
+import {weavePaths,cellBounds} from '../ribbon/weave.js';
 export const modulo = (value, period) => ((value % period) + period) % period;
 export const fraction = value => value - Math.floor(value);
 export function axisIndices(length, mirror = false) {
@@ -48,9 +48,12 @@ export function cellPolygons(cell) {
   }) }));
 }
 export function rowPosition(grid,y){
-  if(!grid.rowEdges)return y;
-  const a=grid.rowEdges,v=modulo(y,grid.rows);
-  let lo=0,hi=grid.rows;
+  return axisPosition(grid.rowEdges,y);
+}
+export function axisPosition(a,y){
+  if(!a)return y;
+  const v=modulo(y,a.length-1);
+  let lo=0,hi=a.length-1;
   while(hi-lo>1){
     const mid=(lo+hi)>>1;
     if(v<a[mid])hi=mid;else lo=mid;
@@ -59,7 +62,15 @@ export function rowPosition(grid,y){
 }
 export function blockRole(geometry, x, y) {
   const point = gridPoint(x, geometry.rowEdges?rowPosition(geometry,y/geometry.cell)*geometry.cell:y, geometry.cell*(geometry.pitchX??1),geometry.cell);
-  point.u=(point.u-.5)*(1+(geometry.gap??0))+.5;
+  if(geometry.columnEdges||geometry.boxes||geometry.fullCells){
+    const px=axisPosition(geometry.columnEdges,x/(geometry.cell*(geometry.pitchX??1)));
+    point.column=Math.floor(px);
+    const i=modulo(point.row,geometry.rows)*geometry.columns+modulo(point.column,geometry.columns);
+    const [l,t,r,b]=cellBounds(geometry,i);
+    point.u=(fraction(px)-l)/(r-l);
+    point.v=(point.v-t)/(b-t);
+    if(point.u<0||point.u>1||point.v<0||point.v>1)return 0;
+  }else point.u=(point.u-.5)*(1+(geometry.gap??0))+.5;
   const cell = geometry.cells[modulo(point.row, geometry.rows) * geometry.columns + modulo(point.column, geometry.columns)];
   let { u, v } = point;
   if(u<0||u>1){
@@ -92,6 +103,22 @@ export function validateBlock(value, colorCount) {
       Array.from(a).some((v,i)=>!Number.isFinite(v)||(i&&v<=a[i-1])))throw Error('行高无效');
     result.rowEdges=a.slice();
   }
+  if(value.columnEdges!==undefined){
+    const a=value.columnEdges;
+    if(!Array.isArray(a)||a.length!==value.columns+1||a[0]!==0||a.at(-1)!==value.columns||
+      Array.from(a).some((v,i)=>!Number.isFinite(v)||(i&&v<=a[i-1])))throw Error('列宽无效');
+    result.columnEdges=a.slice();
+  }
+  for(const key of ['boxes','fullCells']){
+    const a=value[key];
+    if(a===undefined)continue;
+    if(!Array.isArray(a)||a.length!==cells.length)throw Error('格子边界数量无效');
+    result[key]=Array.from(a,b=>{
+      if(key==='fullCells'&&typeof b==='boolean'||key==='boxes'&&b===null)return b;
+      if(key!=='boxes'||!Array.isArray(b)||b.length!==4||Array.from(b).some(v=>!Number.isFinite(v)||v<0||v>1)||b[0]>=b[2]||b[1]>=b[3])throw Error('格子边界无效');
+      return b.slice();
+    });
+  }
   if(value.gap!==undefined||value.pitchX!==undefined){
     const {gap=0,pitchX=1}=value;
     if(!Number.isFinite(gap)||gap<0||gap>.5||!Number.isFinite(pitchX)||pitchX<.5||pitchX>2.1)throw Error('格子列缝或宽高比无效');
@@ -106,12 +133,16 @@ export function validateBlock(value, colorCount) {
 export function blockPaths(grid,palette){
   const {columns,rows,cells,gap=0,pitchX=1}=grid;
   const chart=Array.from({length:rows},(_,y)=>cells.slice(y*columns,(y+1)*columns).map(c=>c.shape==='solid'?c.colors[0]:0));
-  const result=weavePaths({rows:chart,rowEdges:grid.rowEdges,palette,gap,pitchX,join:'tip'});
-  const unit=pitchX/(1+gap);
+  const result=weavePaths({...grid,rows:chart,palette,gap,pitchX,join:'tip'});
+
   cells.forEach((cell,i)=>{
     if(cell.shape==='solid')return;
+    const x=i%columns,y=Math.floor(i/columns);
+    const [l,t,r,b]=cellBounds(grid,i);
+    const x1=grid.columnEdges?.[x]??x,x2=grid.columnEdges?.[x+1]??x+1;
+    const y1=grid.rowEdges?.[y]??y,y2=grid.rowEdges?.[y+1]??y+1;
     for(const part of cellPolygons(cell)){
-      const pts=part.points.map(([u,v])=>[(i%columns+.5)*pitchX+(u-.5)*unit,grid.rowEdges?(1-v)*grid.rowEdges[Math.floor(i/columns)]+v*grid.rowEdges[Math.floor(i/columns)+1]:Math.floor(i/columns)+v].join(' '));
+      const pts=part.points.map(([u,v])=>[(x1+(x2-x1)*(l+u*(r-l)))*pitchX,y1+(y2-y1)*(t+v*(b-t))].join(' '));
       result.paths[part.color]+='M'+pts.join('L')+'Z';
     }
   });

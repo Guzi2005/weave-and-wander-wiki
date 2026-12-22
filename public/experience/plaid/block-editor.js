@@ -1,6 +1,6 @@
 import {wovenCharts} from '../ribbon/by1953.js';
 import { fromPreset, validateProject, makeTile } from './weave.js';
-import { gridPoint,rowPosition } from './grid.js';
+import { gridPoint,rowPosition,axisPosition } from './grid.js';
 import { makeExchange, readExchange, blockSvg } from './exchange.js';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,7 @@ export function blockTemplate(type) {
     const warp=chart.palette.map(color=>({color,width:1}));
     return validateProject({...fromPreset(0),name:chart.name,linked:true,mirror:false,texture:0,warp,weft:warp,
       geometry:{type:'quilt',cell:16,columns:chart.rows[0].length,rows:chart.rows.length,
+        columnEdges:chart.columnEdges,boxes:chart.boxes,fullCells:chart.fullCells,
         rowEdges:chart.rowEdges,gap:chart.gap,pitchX:chart.pitchX,cells:chart.rows.flatMap(row=>[...row].map(c=>solid(Number(c))))}});
   }
   const colors = ['#f0e4d4', '#314e63', '#b5684f', '#9e97b6'];
@@ -45,14 +46,14 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
     brush = Math.min(brush, working.warp.length - 1); background = Math.min(background, working.warp.length - 1); selected = Math.min(selected, grid.cells.length - 1);
     const size=Math.min(64,Math.floor(4096/Math.max(grid.rows,grid.columns*(grid.pitchX??1))));
     const boundary=i=>(grid.rowEdges?.[i]??i)*size,row=Math.floor(selected/grid.columns);
-    const step=size*(grid.pitchX??1);
+    const step=size*(grid.pitchX??1),edge=i=>(grid.columnEdges?.[i]??i)*step,col=selected%grid.columns;
     canvas.width = Math.round(grid.columns*step); canvas.height = grid.rows * size;
     const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
     c.drawImage(makeTile(working, false), 0, 0, canvas.width, canvas.height);
     c.strokeStyle = '#fff7'; c.lineWidth = 1;
-    for (let x = 1; x < grid.columns; x++) { c.beginPath(); c.moveTo(x * step, 0); c.lineTo(x * step, canvas.height); c.stroke(); }
+    for (let x = 1; x < grid.columns; x++) { c.beginPath(); c.moveTo(edge(x), 0); c.lineTo(edge(x), canvas.height); c.stroke(); }
     for (let y = 1; y < grid.rows; y++) { c.beginPath(); c.moveTo(0, boundary(y)); c.lineTo(canvas.width, boundary(y)); c.stroke(); }
-    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(selected % grid.columns * step + 2, boundary(row)+1, step-4, Math.max(1,boundary(row+1)-boundary(row)-2));
+    c.strokeStyle = '#54253e'; c.lineWidth = 3; c.strokeRect(edge(col)+2, boundary(row)+1, edge(col+1)-edge(col)-4, Math.max(1,boundary(row+1)-boundary(row)-2));
     $('block-columns').value = grid.columns; $('block-rows').value = grid.rows;
     $('block-name').value = working.name;
     $('block-selection').textContent = `${selected % grid.columns + 1} 列 / ${Math.floor(selected / grid.columns) + 1} 行`;
@@ -70,7 +71,7 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   }
   function cellAt(event) {
     const rect = canvas.getBoundingClientRect(), grid = working.geometry;
-    const { column, row } = gridPoint((event.clientX - rect.left) / rect.width * grid.columns, rowPosition(grid,(event.clientY - rect.top) / rect.height * grid.rows));
+    const { column, row } = gridPoint(axisPosition(grid.columnEdges,(event.clientX - rect.left) / rect.width * grid.columns), rowPosition(grid,(event.clientY - rect.top) / rect.height * grid.rows));
     return column < 0 || column >= grid.columns || row < 0 || row >= grid.rows ? -1 : row * grid.columns + column;
   }
   function paint(index, rotate = false) {
@@ -115,7 +116,13 @@ export function createBlockEditor({ getProject, applyProject, download, notify }
   for (const id of ['block-columns', 'block-rows']) $(id).onchange = () => {
     const columns = Number($('block-columns').value), rows = Number($('block-rows').value), old = working.geometry;
     if (![columns, rows].every(n => Number.isInteger(n) && n >= 2) || columns>72 || rows>160) { render(); notify('列数 2–72，行数 2–160'); return; }
-    save(); working.geometry = { ...old, rowEdges:rows===old.rows?old.rowEdges:undefined, cell:Math.min(old.cell, 4*Math.floor(1024/Math.max(columns*(old.pitchX??1),rows))), columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
+    save();
+    const resize=(a,fallback)=>a&&Array.from({length:columns*rows},(_,i)=>{
+      const x=i%columns,y=Math.floor(i/columns);
+      return x<old.columns&&y<old.rows?a[y*old.columns+x]:fallback;
+    });
+    working.geometry = { ...old, boxes:resize(old.boxes,null),fullCells:resize(old.fullCells,false),
+      columnEdges:columns===old.columns?old.columnEdges:undefined,rowEdges:rows===old.rows?old.rowEdges:undefined, cell:Math.min(old.cell, 4*Math.floor(1024/Math.max(columns*(old.pitchX??1),rows))), columns, rows, cells: Array.from({ length: columns * rows }, (_, index) => {
       const x = index % columns, y = Math.floor(index / columns);
       return x < old.columns && y < old.rows ? copy(old.cells[y * old.columns + x]) : solid(background);
     }) }; selected = Math.min(selected, columns * rows - 1); render();

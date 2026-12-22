@@ -2,7 +2,7 @@ import {icon,appNames} from '../experience/app-icons.js';
 import {downloadMenu} from './asset-detail-ui.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 import {weavingRecords,scanId,scanPath} from './by1953-sources.js';
-import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12,plate13,redFlower,plate14,birds,plate15} from '../experience/ribbon/by1953.js';
+import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepeat,plate11,plate12,plate13,redFlower,plate14,birds,plate15,plate16,plate17} from '../experience/ribbon/by1953.js';
 import {weaveSvg} from '../experience/ribbon/weave.js';
 
 const chartCover=(chart,across=1)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaveSvg(chart,across,1));
@@ -28,12 +28,14 @@ export const folkPlates=[diamondPlate,checkPlate,
     cover:chartCover(plate13,plate13.across),chart:plate13,page:21},
   {id:folkAlbum.id+'-14',title:redFlower.name,native:'民间织造 · 图版 14',
     cover:chartCover(redFlower),chart:redFlower,page:22},
-  {id:folkAlbum.id+'-15',title:plate15.name,native:'民间织造 · 图版 15',cover:chartCover(plate15),chart:plate15,page:23}
+  {id:folkAlbum.id+'-15',title:plate15.name,native:'民间织造 · 图版 15',cover:chartCover(plate15),chart:plate15,page:23},
+  {id:folkAlbum.id+'-16',title:plate16.name,native:'民间织造 · 图版 16',cover:chartCover(plate16),chart:plate16,page:24},
+  {id:folkAlbum.id+'-17',title:plate17.name,native:'民间织造 · 图版 17',cover:chartCover(plate17),chart:plate17,page:25}
 ];
 
 export function weavingPage(plate,bookReference){
   const strip=plate.chart===diamondBorder||plate.chart===plate13;
-  const full=plate.chart===upperOctagons||plate.chart===birds||plate.chart===plate15;
+  const full=plate.chart===upperOctagons||plate.chart===birds||plate.chart===plate15||plate.chart===plate16||plate.chart===plate17;
   const scan=weavingRecords.find(record=>record.id===scanId(plate.page));
   const book=bookReference?.(scan.source)??'';
 

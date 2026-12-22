@@ -1,6 +1,47 @@
 // Indexed rows keep the original cell map independent of its drawing scale.
 // Index 0 is the ground. The column gap is additional space in cell units.
-export function weavePaths({rows,rowEdges,palette,gap=0,join='open',pitchX=1+gap},stamp=false){
+// Bounds in local cell coordinates. A measured opening keeps its own centre.
+export function cellBounds(layout,i){
+  const [l,t,r,b]=layout.boxes?.[i]??[0,0,1,1];
+  const margin=layout.fullCells?.[i]?0:(r-l)*(layout.gap??0)/(2*(1+(layout.gap??0)));
+  return [l+margin,t,r-margin,b];
+}
+
+function measuredPaths(chart,paths,sx,sy,origin){
+  const {rows,pitchX,columnEdges,rowEdges}=chart,w=rows[0].length;
+  const X=i=>(columnEdges?.[i]??i)*pitchX,Y=i=>rowEdges?.[i]??i;
+  const coord=(a,v,b,s)=>+(((1-v)*a+v*b)*s+origin).toFixed(6);
+  for(let x=0;x<w;x++){
+    let run;
+    const flush=()=>{
+      if(!run)return;
+      paths[run.k]+='M'+run.start+' '+run.top+run.rightSide+'H'+run.left+run.leftSide+'Z';
+      run=null;
+    };
+    for(let y=0;y<rows.length;y++){
+      const k=+rows[y][x];
+      if(!k){flush();continue}
+      const [l,t,r,b]=cellBounds(chart,y*w+x);
+      const left=coord(X(x),l,X(x+1),sx),right=coord(X(x),r,X(x+1),sx);
+      const top=coord(Y(y),t,Y(y+1),sy),bottom=coord(Y(y),b,Y(y+1),sy);
+      // Keep stepped cross arms in the same polygon as their stems.
+      if(run?.k!==k||run.bottom!==top){
+        flush();
+        run={k,start:left,left,top,rightSide:'H'+right,leftSide:''};
+      }else{
+        run.rightSide+='H'+right;
+        run.leftSide='V'+top+'H'+run.left+run.leftSide;
+      }
+      run.rightSide+='V'+bottom;
+      run.bottom=bottom;
+      run.left=left;
+    }
+    flush();
+  }
+}
+
+export function weavePaths(chart,stamp=false){
+  const {rows,rowEdges,palette,gap=0,join='open',pitchX=1+gap}=chart;
   const unit=pitchX/(1+gap),half=(pitchX-unit)/2;
   const w=rows[0]?.length,h=rows.length;
   if(!w||!Number.isFinite(pitchX)||pitchX<=0||!["open","tip"].includes(join)||!Number.isFinite(gap)||gap<0||gap>1||palette.length<2||palette.length>32||
@@ -12,6 +53,10 @@ export function weavePaths({rows,rowEdges,palette,gap=0,join='open',pitchX=1+gap
   // Stamp coordinates span -100..100. The placement node restores the aspect.
   const edgeY=i=>rowEdges?.[i]??i;
   const sx=stamp?200/(w*pitchX):1,sy=stamp?200/h:1,origin=stamp?-100:0;
+  if(chart.boxes||chart.fullCells||chart.columnEdges){
+    measuredPaths({...chart,pitchX},paths,sx,sy,origin);
+    return {width:round(w*pitchX),height:h,paths};
+  }
   const at=(x,y)=>+rows[(y+h)%h][(x+w)%w];
   for(let x=0;x<w;x++){
     for(let y=0,end;y<h;y=end){

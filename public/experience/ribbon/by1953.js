@@ -742,4 +742,6 @@ export const redFlower={
     return '0'.repeat(start-19)+plate14.rows[2*y].slice(start,end)+'0'.repeat(49-end);
   })
 };
-export const wovenCharts=[redDiamond,blueCheck,multiCheck,diamondBorder,upperOctagons,plate11,plate12,plate13,birds,redFlower,plate15];
+import {plate16,plate17} from './measured.js';
+export {plate16,plate17};
+export const wovenCharts=[redDiamond,blueCheck,multiCheck,diamondBorder,upperOctagons,plate11,plate12,plate13,birds,redFlower,plate15,plate16,plate17];

@@ -102,7 +102,7 @@ import {blockRole} from '../public/experience/plaid/grid.js';
 
 test('白俄罗斯图版独立入图像库，关联原书及单纹，边饰展示三段',()=>{
   const images=recordImages(weavingRecords);
-  assert.equal(images.length,9);
+  assert.equal(images.length,11);
   for(const plate of folkPlates){
     const id=scanId(plate.page);
     assert.ok(images.some(i=>i.href==='#/asset/'+id));
@@ -238,4 +238,41 @@ test('选区等比调高，长度共用，混合模式随排序保存',()=>{
   assert.deepEqual(parseRibbon(JSON.parse(JSON.stringify(next))),next);
   assert.match(ribbonSvg(next),/scale\(4 2\)/);
   assert.throws(()=>parseRibbon({...long,layers:[]}));
+});
+
+import {plate16,plate17} from '../public/experience/ribbon/measured.js';
+import {cellBounds} from '../public/experience/ribbon/weave.js';
+
+test('图版 16 保留逐格孔眼与变列宽，色格命中和交换数据一致',()=>{
+  const project=blockTemplate(plate16.id);
+  const g=readExchange(makeExchange(project)).geometry;
+  assert.equal(g.boxes.filter(Boolean).length,253);
+  assert.equal(weavePaths(plate16).paths[1].match(/M/g).length,253);
+  const role=(x,y)=>blockRole(g,x*23/380*g.cell,y*23/380*g.cell);
+  assert.equal(role(.4,1),0);
+  assert.equal(role(.5,1),1);
+  assert.equal(role(9.5,1),0);
+  for(const [i,b] of g.boxes.entries()){
+    if(!b)continue;
+    const x=i%22,y=Math.floor(i/22);
+    const px=(g.columnEdges[x]+g.columnEdges[x+1])/2*g.pitchX*g.cell;
+    const py=(g.rowEdges[y]+g.rowEdges[y+1])/2*g.cell;
+    assert.equal(blockRole(g,px,py),1);
+    assert.equal(blockRole(g,px+g.columns*g.pitchX*g.cell,py+g.rows*g.cell),1);
+  }
+  project.geometry.boxes[0]=[0,0,2,1];
+  assert.throws(()=>makeExchange(project));
+});
+
+test('图版 17 菱形列缝等宽，上下角各三格保持满格',()=>{
+  const grid=blockTemplate(plate17.id).geometry;
+  for(const [x,y] of [[17,0],[16,1],[18,1],[17,16],[16,15],[18,15]]){
+    assert.deepEqual(cellBounds(grid,36*y+x),[0,0,1,1]);
+    assert.equal(blockRole(grid,(x+.001)*grid.pitchX*grid.cell,(y+.5)*grid.cell),1);
+  }
+  for(const [y,row] of plate17.rows.entries())for(let x=9;x<25;x++){
+    if(row.slice(x,x+2)!=='11')continue;
+    const i=y*36+x;
+    assert.ok(Math.abs((1-cellBounds(grid,i)[2]+cellBounds(grid,i+1)[0])*33.25-2.85)<1e-8);
+  }
 });
