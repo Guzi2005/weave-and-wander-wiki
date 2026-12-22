@@ -55,6 +55,12 @@ test('九宫格按单一题材选图，整组选项唯一且必须全部选对',
   for(const card of cards){
     const [item]=makeRound([card]);
     assert.equal(new Set(item.options).size,9);
+    for(const id of item.options){
+      const motif=pool.find(m=>m.id===id);
+      const first=families.find(f=>'motif:'+f.slug===id).variants[0];
+      assert.equal(motif.variantName,first.name);
+      assert.equal(motif.variantNumber,first.number);
+    }
     const correct=item.options.filter(id=>pool.find(m=>m.id===id).tags.includes(card.title));
     assert.ok(correct.length>=2&&correct.length<=4);
     assert.equal(correct.join(','),item.correct);

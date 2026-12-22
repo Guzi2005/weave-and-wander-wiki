@@ -29,6 +29,8 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
   const motifs=families.map(f=>({
     id:f.slug,image:plates[f.slug]?.cover,answer:f.title.split('（')[0].trim(),tags:f.tags,
     href:'#/asset/images-'+(f.slug==='crest-cherry-blossom'?'WW-PAT-JP-SAKURA-00':'WW-KAMON-'+f.slug.toUpperCase()),
+    // The plate importer crops the first cell for the cover.
+    variantName:f.variants[0].name,variantNumber:f.variants[0].number,
     title:f.title,detail:['京の黒染屋',...f.tags].join(' · '),
     explanation:'图录将这幅图归在「'+f.title+'」下。该题材在本站收录了 '+f.variants.length+' 幅图例。'
   })).filter(r=>r.image);
