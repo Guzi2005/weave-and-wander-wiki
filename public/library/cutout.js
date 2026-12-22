@@ -1,5 +1,5 @@
 // Distances are in 8-bit sRGB. Read from an immutable input during each pass.
-export function cutPixels({data,width:w,height:h}, {mode,color,seed,all,tolerance,soft}){
+export function cutPixels({data,width:w,height:h}, {mode,color,seed,all,tolerance,soft,border}){
   const out=data.slice(), n=w*h;
   const fringe=mode==='lightEdge'||mode==='darkEdge';
   const matte=mode==='lightEdge'?255:0;
@@ -9,6 +9,7 @@ export function cutPixels({data,width:w,height:h}, {mode,color,seed,all,toleranc
   function visit(p){
     if(seen[p])return;
     seen[p]=1;
+    if(border && p%w>=border && p%w<w-border && p>=w*border && p<w*(h-border))return;
     const i=p*4;
     const diff=Math.max(Math.abs(data[i]-color[0]),Math.abs(data[i+1]-color[1]),Math.abs(data[i+2]-color[2]));
     if(data[i+3] && diff>tolerance+soft)return;

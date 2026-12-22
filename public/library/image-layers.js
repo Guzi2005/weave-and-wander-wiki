@@ -33,7 +33,13 @@ export function renderLayer(l,limit){
   const c=surface(w*k,h*k),ctx=c.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(l.img,0,0,c.width,c.height);
   for(const op of l.ops){
-    if(op.mask){
+    if(op.exact){
+      // Keep the actual perforation contour instead of refining it as an AI matte.
+      ctx.save();
+      ctx.globalCompositeOperation='destination-in';
+      ctx.drawImage(op.mask,0,0,c.width,c.height);
+      ctx.restore();
+    }else if(op.mask){
       const pixels=ctx.getImageData(0,0,c.width,c.height);
       ctx.clearRect(0,0,c.width,c.height);
       ctx.drawImage(op.mask,0,0,c.width,c.height);

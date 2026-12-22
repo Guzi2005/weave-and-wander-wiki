@@ -41,6 +41,6 @@ export function mountPictureEditor(zoom,stamp,signal){
     }catch(error){status.textContent=error.message;throw error;}
     finally{panel.inert=false;}
   }
-  find('[data-edit]').addEventListener('click',()=>editImage(image.src,save,status),{signal});
+  find('[data-edit]').addEventListener('click',()=>editImage(image.src,save,status,{stamp:true}),{signal});
   reset.onclick=()=>{if(confirm('恢复目录原图？'))save(null).catch(()=>{});};
 }

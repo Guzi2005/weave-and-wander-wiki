@@ -82,3 +82,52 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
   .image-tools nav button{flex-direction:row;gap:2px}
   .image-tools nav svg{width:15px}
 }
+/* Stamp workbench shares the cover editor's app bar, proof and inspector palette. */
+dialog.image-tools.it-stamp[open]{
+  --accent:#90d4c4;--muted:#bbb;--line:#444;--group:#393939;
+  width:100%;height:100dvh;border:0;border-radius:0;backdrop-filter:none;
+  background:#121212;color:#eee;
+  grid-template:48px 48px minmax(0,1fr)/repeat(2,minmax(0,1fr)) clamp(290px,23vw,360px)
+}
+.it-stamp header{background:white;color:#242424;gap:8px}
+.it-stamp header strong{margin-right:auto;font-size:15px}
+.it-stamp header button{color:inherit;min-height:34px}
+.it-stamp header button:enabled:hover{background:#eee}
+.it-stamp header [data-done]{background:#181818;color:white}
+.it-stamp header [data-done]:enabled:hover{background:#383838}
+.it-stamp :is(.it-original,.it-proof){padding:0 16px}
+.it-stamp .it-original{display:grid;grid-template:48px minmax(0,1fr)/100%;grid-area:2/1/4/2}
+.it-stamp .it-original strong{align-self:center}
+.it-stamp .it-original div{display:grid;place-items:center;min-height:0;padding-bottom:16px}
+.it-stamp .it-original img{width:100%;height:100%;object-fit:contain;min-height:0;padding:3%}
+.it-stamp .it-proof{display:flex;align-items:center;justify-content:space-between;grid-area:2/2;background:#191919}
+.it-stamp .it-stage{grid-area:3/2;margin:0 16px 16px;background:repeating-conic-gradient(#292929 0 25%,#333 0 50%) 0/20px 20px}
+.it-stamp .it-stage.it-zoom{display:block;overflow:auto;overscroll-behavior:contain}
+.it-stamp .it-stage.it-zoom canvas{width:min(282cqw,calc(282cqh * var(--aspect)));max-width:none;max-height:none;margin:auto}
+.it-stamp aside{grid-area:2/3/4/4;background:#242424;color:#eee}
+.it-stamp :is(.it-panel,.it-proof,.it-original) strong{font-size:14px}
+.it-stamp .it-panel p{font-size:12px;line-height:1.6;color:#bbb}
+.it-stamp :is(nav,.it-list,.it-switch),.it-stamp button,.it-stamp .it-panel button{border-radius:5px}
+.it-stamp .it-panel button:enabled:hover,.it-stamp nav button:enabled:hover{background:#484848;color:#fff}
+.it-stamp .it-panel button:is([data-perforate],[data-step],[data-crop],[aria-pressed=true]),.it-stamp nav [aria-pressed=true]{color:#122621;background:var(--accent)}
+.it-stamp .it-panel button[data-perforate]{width:100%;color:#122621;background:#90d4c4}
+.it-stamp .it-panel button[data-perforate]:enabled:hover{background:#afe6d9;color:#122621}
+.it-stamp .it-panel button[data-manual]{width:100%;margin:6px 0 12px;background:var(--group);color:#eee}
+.it-stamp .it-panel .it-range,.it-stamp .it-panel .it-switch{color:#eee}
+.it-stamp .it-panel .it-range{font-size:13px;margin:10px 2px}
+.it-stamp .it-panel .it-modes button{color:#eee}
+.it-stamp .it-panel .it-modes button[aria-pressed=true]{color:#122621}
+@media(max-width:960px){
+  dialog.image-tools.it-stamp[open]{grid-template-columns:minmax(0,1fr) 290px}
+  .it-stamp .it-original{display:none}
+  .it-stamp .it-proof,.it-stamp .it-stage{grid-column:1}
+  .it-stamp aside{grid-column:2}
+}
+@media(max-width:720px) and (orientation:portrait){
+  dialog.image-tools.it-stamp[open]{grid-template:48px 40px minmax(0,1fr) 43dvh/100%}
+  .it-stamp aside{grid-area:4/1}
+  .it-stamp header{gap:1px}
+  .it-stamp header strong{font-size:13px}
+  .it-stamp header button{padding-inline:5px}
+  .it-stamp header [data-done]{padding-inline:9px}
+}

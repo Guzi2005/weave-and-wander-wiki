@@ -68,3 +68,21 @@ test('九宫格按单一题材选图，整组选项唯一且必须全部选对',
   }
   assert.equal(new Set(makeRound([...pool,...cards],true).map(r=>r.id.split(':')[0])).size,4);
 });
+
+test('邮票按描绘地出题，跨国发行、并列地区、未确定题材分开处理',()=>{
+  const rows=pool.filter(q=>q.kind==='stamp');
+  const find=id=>rows.find(q=>q.id==='stamp:'+id);
+  assert.equal(find('us-guitar').answer,'墨西哥');
+  assert.equal(find('bydance-1542').answer,'亚美尼亚');
+  assert.equal(find('wns-fj-009-2020').answer,'中国');
+  assert.ok(!find('wns-my-064-2015'));
+  assert.ok(!find('bydance-953-954'));
+  assert.ok(rows.every(q=>!q.answer.includes('、')));
+  assert.ok(!rows.find(q=>q.answer==='西藏自治区').answers.includes('中国'));
+  for(const q of [...pool,...grids(pool)]){
+    assert.equal(q.parts.join(''),q.prompt);
+    assert.ok(q.parts[1]);
+  }
+  const unknown={id:'unknown',title:'服饰',cover:'unknown',href:'unknown',group:{country:'美国'}};
+  assert.ok(!exercises({stamps:[...stamps,unknown]}).some(q=>q.id==='stamp:unknown'));
+});

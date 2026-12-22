@@ -96,3 +96,5 @@
   .pr-grid+.pr-panel button.pr-next{width:6.2em;padding-inline:8px;line-height:1.5}
   .pr-grid+.pr-panel h1,.pr-grid+.pr-panel .pr-feedback{margin:0}
 }
+
+.pr-panel h1 .pr-keyword{color:var(--sage);font-weight:700}

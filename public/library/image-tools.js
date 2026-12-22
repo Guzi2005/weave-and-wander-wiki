@@ -1,3 +1,4 @@
+import {perforations} from './stamps/perforations.js';
 import {surface,layer,bounds,renderLayer,composite} from './image-layers.js';
 import {skyMask} from './matte.js';
 
@@ -58,7 +59,7 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status,{cutout=false}={}){
+export async function editImage(src,accept,status,{cutout=false,stamp=false}={}){
   if(!src)return;
   if(!document.querySelector('link[data-image-tools]')){
     const css=document.createElement('link');
@@ -73,10 +74,37 @@ export async function editImage(src,accept,status,{cutout=false}={}){
   if(cutout)dialog.querySelector('[data-tool=crop]').remove();
   const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
   const canvas=$('canvas'),note=$('[role=status]'),file=$('[type=file]');
+  if(stamp){
+    dialog.classList.add('it-stamp');
+    dialog.setAttribute('aria-label','编辑邮票');
+    $('header').insertAdjacentHTML('afterbegin','<strong>编辑邮票</strong>');
+    $('[data-done]').textContent='保存';
+    const original=document.createElement('div');
+    original.className='it-original';
+    original.innerHTML='<strong>原图</strong><div></div>';
+    original.lastChild.append(img);
+    $('.it-stage').before(original);
+    $('.it-stage').insertAdjacentHTML('beforebegin','<div class="it-proof"><strong>效果预览</strong><button data-zoom>放大齿孔</button></div>');
+    $('.it-auto').hidden=$('.it-auto + p').hidden=true;
+    $('[data-panel=cut]').insertAdjacentHTML('afterbegin',`<strong>邮票齿孔</strong>
+      <p>自动取样四边底色，只清除与外缘连通的背景。票心保持原样。</p>
+      ${range('depth','边缘宽度（短边 %）',1,40,12)}
+      <button data-perforate>识别齿孔并去底</button>
+      <button data-manual>手动修边</button>`);
+    for(const key of ['tolerance','soft'])$('[data-perforate]').before($('[data-key='+key+']').parentElement);
+    $('[data-zoom]').onclick=()=>{
+      const zoom=$('.it-stage').classList.toggle('it-zoom');
+      cache.clear();
+      $('[data-zoom]').textContent=zoom?'适应窗口':'放大齿孔';
+      paint();
+    };
+  }
   const frame={x:0,y:0,w:img.naturalWidth,h:img.naturalHeight};
   const initial={frame,layers:[layer(img,'原图',frame)],index:0};
+  // Stamp brush strokes store full-resolution RGBA masks. Target 192 MB of history.
+  const historyLimit=stamp?Math.max(2,Math.min(24,Math.floor(48000000/(frame.w*frame.h)))):24;
   const undo=[],redo=[],cache=new Map();
-  let state=initial,tool=cutout?'cut':'layers',mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
+  let state=initial,tool=cutout||stamp?'cut':'layers',mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
@@ -92,7 +120,7 @@ export async function editImage(src,accept,status,{cutout=false}={}){
   }
   function record(previous){
     undo.push(previous);
-    if(undo.length>24)undo.shift();
+    if(undo.length>historyLimit)undo.shift();
     redo.length=0;
   }
   function commit(next){
@@ -102,13 +130,15 @@ export async function editImage(src,accept,status,{cutout=false}={}){
   function preview(l){
     const old=cache.get(l.img);
     if(old?.tone===l.tone&&old.ops===l.ops)return old.raster;
-    const raster=renderLayer(l,1280);
+    const limit=stamp&&$('.it-stage').classList.contains('it-zoom')?3072:1280;
+    const raster=renderLayer(l,limit);
     cache.set(l.img,{tone:l.tone,ops:l.ops,raster});
     return raster;
   }
   function paint(){
     cancelAnimationFrame(pending);
-    const ctx=composite(canvas,tool==='crop'?state:result(),1280,preview);
+    const zoom=$('.it-stage').classList.contains('it-zoom');
+    const ctx=composite(canvas,tool==='crop'?state:result(),zoom?3072:1280,preview);
     canvas.style.setProperty('--aspect',canvas.width/canvas.height);
     const f=state.frame;
     if(tool==='crop'&&draft){
@@ -133,7 +163,7 @@ export async function editImage(src,accept,status,{cutout=false}={}){
     const l=active();
     $('.it-repair').hidden=!l.ops.at(-1)?.mask;
     $('.it-switch').hidden=mode.endsWith('Edge')||brushing();
-    for(const k of ['soft','tolerance'])field(k).parentElement.hidden=brushing();
+    for(const k of ['soft','tolerance'])field(k).parentElement.hidden=!stamp&&brushing();
     $('[data-step]').hidden=brushing();
     $('[data-hint]').textContent=brushing()?'在图层上涂抹，修补识别范围。':mode==='sample'?'点选画面中要移除的颜色。':mode.endsWith('Edge')?'仅清理透明交界处的残色。':'从图层边缘向内清除。';
     for(const k of [...Object.keys(tones),'scale','opacity']){
@@ -178,8 +208,8 @@ export async function editImage(src,accept,status,{cutout=false}={}){
   $('[data-neutral]').onclick=()=>commit(patch({tone:{}}));
   $('[data-bg]').onclick=()=>$('.it-stage').style.background=['','#232429','#fff'][++bg%3];
   $('[data-reset]').onclick=()=>{
-    tool='layers';mode='sample';$('[type=checkbox]').checked=false;
-    for(const k of ['soft','tolerance'])field(k).previousElementSibling.value=field(k).value=field(k).defaultValue;
+    tool=stamp?'cut':'layers';mode='sample';$('[type=checkbox]').checked=false;
+    for(const k of stamp?['soft','tolerance','depth']:['soft','tolerance'])field(k).previousElementSibling.value=field(k).value=field(k).defaultValue;
     commit(initial);
   };
   $('[data-undo]').onclick=()=>{
@@ -256,7 +286,7 @@ export async function editImage(src,accept,status,{cutout=false}={}){
       ctx.lineWidth=+field('brush').value*state.frame.w/canvas.getBoundingClientRect().width;
       ctx.lineCap='round';
       ctx.globalCompositeOperation=mode==='erase'?'destination-out':'source-over';
-      record(state);state=patch({ops:[...l.ops.slice(0,-1),{mask}]});
+      record(state);state=patch({ops:[...l.ops.slice(0,-1),{...l.ops.at(-1),mask}]});
       drag={ctx,x,y};canvas.setPointerCapture(e.pointerId);stroke(x,y);return;
     }
     if(tool==='crop'||tool==='layers'){
@@ -274,8 +304,8 @@ export async function editImage(src,accept,status,{cutout=false}={}){
     if(tool==='cut'&&brushing()){
       const box=$('.it-stage').getBoundingClientRect();
       const ring=$('.it-brush');
-      ring.style.left=(e.clientX-box.left)+'px';
-      ring.style.top=(e.clientY-box.top)+'px';
+      ring.style.left=(e.clientX-box.left+$('.it-stage').scrollLeft)+'px';
+      ring.style.top=(e.clientY-box.top+$('.it-stage').scrollTop)+'px';
       ring.style.width=field('brush').value+'px';
     }
     if(!drag||!e.isPrimary)return;
@@ -306,6 +336,26 @@ export async function editImage(src,accept,status,{cutout=false}={}){
     matte.getContext('2d').drawImage(c,0,0,matte.width,matte.height);
     mode='restore';commit(patch({ops:[...unmasked().ops,{mask:matte}]}));
     note.textContent='可用恢复和擦除画笔修补';
+  }
+  if(stamp){
+    function trim(auto){
+      if(!active().visible){note.textContent='请先显示当前图层';return;}
+      const l=auto?unmasked():active();
+      if(!auto&&l.ops.at(-1)?.mask){mode='erase';refresh();return;}
+      const mask=surface(l.img.naturalWidth,l.img.naturalHeight);
+      const ctx=mask.getContext('2d',{willReadFrequently:true});
+      if(auto){
+        const raster=renderLayer({...l,tone:{}},Infinity);
+        const pixels=raster.getContext('2d').getImageData(0,0,mask.width,mask.height);
+        const alpha=perforations(pixels,+field('depth').value,+field('tolerance').value,+field('soft').value);
+        if(!alpha){note.textContent='未能区分票边与底色，请调整边缘宽度或手动修边';return;}
+        ctx.putImageData(new ImageData(alpha,mask.width,mask.height),0,0);
+      }else ctx.fillRect(0,0,mask.width,mask.height);
+      mode='erase';
+      commit(patch({ops:[...l.ops,{mask,exact:true}]}));
+    }
+    $('[data-perforate]').onclick=()=>trim(true);
+    $('[data-manual]').onclick=()=>trim(false);
   }
   $('[data-sky]').onclick=()=>{
     if(!active().visible){note.textContent='请先显示当前图层';return;}

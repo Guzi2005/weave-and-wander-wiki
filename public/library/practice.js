@@ -119,7 +119,10 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       if(q.kind==='heritage')visual.append(el('span',{text:q.detail}));
     }
     const panel=el('div',{class:'pr-panel'});
-    const heading=el('h1',{text:q.prompt,tabindex:'-1'});
+    const heading=el('h1',{tabindex:'-1'});
+    for(const [i,text] of (q.parts||[q.prompt]).entries()){
+      heading.append(i%2?el('strong',{class:'pr-keyword',text}):text);
+    }
     const counter=el('div',{class:'pr-counter'},[modes[q.kind]+'　'+(index+1)+' / '+round.length,el('span',{text:'答对 '+score})]);
     const options=el('div',{class:'pr-options',role:'group','aria-label':'答案'});
     const feedback=el('div',{class:'pr-feedback',role:'status'});
