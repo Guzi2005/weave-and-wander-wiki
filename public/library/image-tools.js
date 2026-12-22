@@ -268,7 +268,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
   }
   function stroke(x,y){
     const {ctx}=drag;
-    ctx.beginPath();ctx.moveTo(drag.x,drag.y);ctx.lineTo(x,y);ctx.stroke();
+    ctx.beginPath();
+    if(x===drag.x&&y===drag.y){
+      ctx.arc(x,y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.moveTo(drag.x,drag.y);ctx.lineTo(x,y);ctx.stroke();
+    }
     drag.x=x;drag.y=y;
     cache.delete(active().img);
     cancelAnimationFrame(pending);pending=requestAnimationFrame(paint);
