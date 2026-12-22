@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {stamps} from '../public/library/stamps/catalog.js';
-import {exercises,makeRound,grids,gridAnswer} from '../public/library/practice-deck.js';
+import {exercises,makeRound,grids,gridAnswer,gridVariant,sampleVariant} from '../public/library/practice-deck.js';
 import {stampMasks} from '../public/library/stamp-masks.js';
 import {maskRows} from '../public/library/practice-mask.js';
 const json=name=>JSON.parse(readFileSync(new URL('../public/library/'+name+'.json',import.meta.url)));
@@ -55,12 +55,8 @@ test('九宫格按单一题材选图，整组选项唯一且必须全部选对',
   for(const card of cards){
     const [item]=makeRound([card]);
     assert.equal(new Set(item.options).size,9);
-    for(const id of item.options){
-      const motif=pool.find(m=>m.id===id);
-      const first=families.find(f=>'motif:'+f.slug===id).variants[0];
-      assert.equal(motif.variantName,first.name);
-      assert.equal(motif.variantNumber,first.number);
-    }
+    const saved=JSON.parse(JSON.stringify(item));
+    saved.options.forEach((id,i)=>assert.ok(gridVariant(pool.find(m=>m.id===id),saved.picks[i])));
     const correct=item.options.filter(id=>pool.find(m=>m.id===id).tags.includes(card.title));
     assert.ok(correct.length>=2&&correct.length<=4);
     assert.equal(correct.join(','),item.correct);
@@ -85,4 +81,23 @@ test('邮票按描绘地出题，跨国发行、并列地区、未确定题材�
   }
   const unknown={id:'unknown',title:'服饰',cover:'unknown',href:'unknown',group:{country:'美国'}};
   assert.ok(!exercises({stamps:[...stamps,unknown]}).some(q=>q.id==='stamp:unknown'));
+});
+
+test('九宫格每个图版位置都能抽到，名称、行列和单幅链接一一对应',()=>{
+  for(const motif of pool.filter(m=>m.kind==='motif'&&m.tags.length===1)){
+    const family=families.find(f=>'motif:'+f.slug===motif.id);
+    const plate=plates[family.slug];
+    assert.ok(existsSync(new URL('../public'+plate.image,import.meta.url)));
+    family.variants.forEach((variant,index)=>{
+      const pick=sampleVariant(motif,()=>(index+.5)/family.variants.length);
+      const cell=gridVariant(motif,pick);
+      assert.equal(cell.image,plate.image);
+      assert.equal(cell.row*plate.cols+cell.col,index);
+      assert.ok(cell.row<plate.rows&&cell.col<plate.cols);
+      assert.equal(cell.name,variant.name);
+      assert.equal(cell.href,motif.href+'?no='+encodeURIComponent(variant.number)+'&slot='+(index+1));
+      assert.equal(gridVariant(motif,{...pick,number:'invalid'}),null);
+    });
+    assert.equal(gridVariant(motif,{slot:family.variants.length+1}),null);
+  }
 });

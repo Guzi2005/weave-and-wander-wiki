@@ -52,8 +52,7 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
   const motifs=families.map(f=>({
     id:f.slug,image:plates[f.slug]?.cover,answer:f.title.split('（')[0].trim(),tags:f.tags,
     href:'#/asset/images-'+(f.slug==='crest-cherry-blossom'?'WW-PAT-JP-SAKURA-00':'WW-KAMON-'+f.slug.toUpperCase()),
-    // The plate importer crops the first cell for the cover.
-    variantName:f.variants[0].name,variantNumber:f.variants[0].number,
+    plate:plates[f.slug],variants:f.variants,
     title:f.title,detail:['京の黒染屋',...f.tags].join(' · '),
     explanation:'图录将这幅图归在「'+f.title+'」下。该题材在本站收录了 '+f.variants.length+' 幅图例。'
   })).filter(r=>r.image);
@@ -84,6 +83,21 @@ export function grids(deck){
   });
 }
 
+// A catalogue number can occur in more than one slot. Keep both in the saved round.
+export function sampleVariant(motif,random=Math.random){
+  const index=Math.floor(random()*motif.variants.length);
+  return {slot:index+1,number:motif.variants[index].number};
+}
+
+export function gridVariant(motif,pick){
+  if(!Number.isInteger(pick?.slot))return null;
+  const index=pick.slot-1,variant=motif.variants[index];
+  if(!variant||variant.number!==pick.number)return null;
+  const {image,cols,rows}=motif.plate;
+  return {image,cols,rows,col:index%cols,row:Math.floor(index/cols),name:variant.name,
+    href:motif.href+'?no='+encodeURIComponent(variant.number)+'&slot='+pick.slot};
+}
+
 export function gridAnswer(q,options){
   const ids=new Set(q.yes.map(r=>r.id));
   return options.filter(id=>ids.has(id)).join(',');
@@ -101,8 +115,9 @@ export function makeRound(pool,mixed=false){
   return rows.slice(0,10).map(q=>{
     if(q.kind==='grid'){
       const count=Math.min(q.yes.length,2+Math.floor(Math.random()*3));
-      const options=shuffle([...shuffle(q.yes).slice(0,count),...shuffle(q.no).slice(0,9-count)]).map(r=>r.id);
-      return {id:q.id,options,correct:gridAnswer(q,options)};
+      const motifs=shuffle([...shuffle(q.yes).slice(0,count),...shuffle(q.no).slice(0,9-count)]);
+      const options=motifs.map(r=>r.id),picks=motifs.map(r=>sampleVariant(r));
+      return {id:q.id,options,picks,correct:gridAnswer(q,options)};
     }
     // Avoid overlapping place names in a single question.
     const choices=q.answers.filter(a=>a!==q.answer&&!(q.kind==='stamp'&&a.startsWith('中国')&&q.answer.startsWith('中国')));

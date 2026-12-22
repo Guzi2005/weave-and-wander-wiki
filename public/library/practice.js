@@ -1,7 +1,7 @@
 import {lineIcon} from './line-icons.js';
 import {breadcrumb} from './breadcrumb.js';
 import {stamps} from './stamps/catalog.js';
-import {exercises,makeRound,grids,gridAnswer} from './practice-deck.js';
+import {exercises,makeRound,grids,gridAnswer,gridVariant,sampleVariant} from './practice-deck.js';
 
 import {maskRows,stampFigure} from './practice-mask.js';
 import {stampMasks} from './stamp-masks.js';
@@ -38,8 +38,13 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     !state.round.every(r=>{
       const q=byId.get(r?.id);
       if(!q||!Array.isArray(r.options))return false;
-      if(q.kind==='grid')return r.options.length===9&&new Set(r.options).size===9&&
-        r.options.every(id=>[...q.yes,...q.no].some(m=>m.id===id))&&gridAnswer(q,r.options)===r.correct;
+      if(q.kind==='grid'){
+        if(r.options.length!==9||new Set(r.options).size!==9||
+          !r.options.every(id=>[...q.yes,...q.no].some(m=>m.id===id))||gridAnswer(q,r.options)!==r.correct)return false;
+        // Earlier rounds only showed covers. Preserve those already answered.
+        if(!r.picks)r.picks=r.options.map(id=>sampleVariant(byId.get(id),r.picked==null?Math.random:()=>0));
+        return r.options.every((id,i)=>gridVariant(byId.get(id),r.picks[i]));
+      }
       return r.correct===q.answer&&r.options.includes(r.correct)&&r.options.every(a=>q.answers.includes(a));
     }))state=null;
   const btn=(text,action,cls='')=>{
@@ -160,7 +165,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     const next=round[index+1];
     if(next){
       const q=byId.get(next.id);
-      const sources=q.kind==='grid'?next.options.map(id=>byId.get(id).image):[q.image];
+      const sources=q.kind==='grid'?next.options.map(id=>byId.get(id).plate.image):[q.image];
       for(const src of sources.filter(Boolean)){
         const img=new Image();
         img.fetchPriority='low';
@@ -236,6 +241,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       next.focus({preventScroll:true});
       if(next.getBoundingClientRect().bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:reduced.matches?'instant':'smooth'});
     }
+    const variants=grid&&item.options.map((id,i)=>gridVariant(byId.get(id),item.picks[i]));
     const selected=new Set(item.picked?.split(',')||[]);
     const submit=btn('提交',()=>choose(item.options.filter(id=>selected.has(id)).join(',')),'pr-next');
     if(grid){submit.disabled=true;options.append(submit)}
@@ -247,7 +253,10 @@ export async function practice({view,el,api,isStale,token,canEdit}){
           submit.disabled=!selected.size;
         });
         tile.setAttribute('aria-pressed',String(selected.has(value)));
-        tile.append(el('img',{src:byId.get(value).image,alt:'图 '+(i+1)}));
+        const {image,cols,rows,col,row}=variants[i];
+        const sheet=el('img',{src:image,alt:'图 '+(i+1),draggable:'false'});
+        Object.assign(sheet.style,{width:cols*100+'%',height:rows*100+'%',left:-col*100+'%',top:-row*100+'%'});
+        tile.append(el('span',{class:'pr-crop'},[sheet]));
         visual.append(tile);
       }else{
         const b=btn('',()=>choose(value));
@@ -263,19 +272,19 @@ export async function practice({view,el,api,isStale,token,canEdit}){
           const motif=byId.get(value);
           const button=visual.children[i];
           const image=button.firstElementChild;
-          image.alt='';
+          image.firstElementChild.alt='';
           const hit=item.correct.split(',').includes(value);
           const tile=el('div',{class:'pr-cell '+(hit?'hit':selected.has(value)?'miss':''),
             'data-selected':String(selected.has(value))},[image]);
           tile.append(el('span',{class:'pr-type',text:motif.tags.join(' · ')}));
           if(hit)tile.append(checkmark());
-          const label='查看出处 · '+motif.variantName;
-          const href=motif.href+'?no='+encodeURIComponent(motif.variantNumber)+'&slot=1';
+          const {name,href}=variants[i];
+          const label='查看出处 · '+name;
           const eye=btn('',()=>preview(href,label),'pr-eye');
           eye.title=label;
           eye.setAttribute('aria-label',label);
           eye.setAttribute('aria-haspopup','dialog');
-          tile.append(el('div',{class:'pr-caption'},[el('span',{lang:'ja',text:motif.variantName}),eye]));
+          tile.append(el('div',{class:'pr-caption'},[el('span',{lang:'ja',text:name}),eye]));
           button.replaceWith(tile);
         }else{
           const b=options.children[i];
