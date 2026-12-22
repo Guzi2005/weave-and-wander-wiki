@@ -1,3 +1,4 @@
+import {anniversaries} from './anniversaries.js';
 import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
 import {belarusIssues,registrations,belarusTitle,byScans,byPostalImages} from './belarus.js';
@@ -17,6 +18,7 @@ export const series=[
     ['gx33','广西壮族自治区成立二十周年','J33'],
     ['xj119','新疆维吾尔自治区成立三十周年','J119']
   ].map(([id,title,code])=>({id,title,original:title,code,issuer:'中华人民共和国邮电部',country:'中国',region:'china'})),
+  ...anniversaries.map(a=>a.group),
   {id:'sg',title:'可峇雅多国联合列入人类非物质文化遗产名录',original:'Multinational Inscription of Kebaya on the UNESCO List of Intangible Cultural Heritage of Humanity',issuer:'SingPost',country:'新加坡',code:'702'},
   {id:'dz',title:'阿尔及利亚东部女性礼服',original:'Les tenues féminines de cérémonie dans le grand est de l’Algérie',issuer:'Algérie Poste',country:'阿尔及利亚',code:'012'},
   {id:'pe',title:'秘鲁传统舞蹈',original:'Danzas Típicas del Perú',issuer:'Serpost',country:'秘鲁',code:'604'},
@@ -66,7 +68,7 @@ function domestic(key,page,date,edition,artist,rows,{region,place,artwork,prefix
     const number=serial?edition.split(' ')[0]+'（'+serial+'）':group.code+'（'+rows.length+'-'+slug+'）';
     const ethnic=people?'ethnic-'+String(people).padStart(2,'0'):undefined;
     issue(key,date,edition,[[slug,title,value+' 分',place]],{
-      issueGroup,source:bureau(page),credit:'中国邮政 · 邮票印制局',artist,artwork,number,
+      issueGroup,source:typeof page==='string'?page:bureau(page),credit:typeof page==='string'?'中国邮政 · 发行通告':'中国邮政 · 邮票印制局',artist,artwork,number,
       volume:volumes?.[index],depicts:region,ethnic,ethnicName:people?peoples[people-1]:undefined
     });
   });
@@ -98,6 +100,15 @@ domestic('gx33',4075,'1978-12-11','J33 · 全套三枚','王明旨、吴祖强�
 domestic('xj119',4539,'1985-10-01','J119 · 全套三枚','张克让',[
   ['戈壁绿洲',8,5],['油田、天池',10],['天山牧场',20,5]
 ],{region:'650000',place:'新疆维吾尔自治区'});
+for(const {group,page,date,artist,rows,region,place,volumes} of anniversaries){
+  domestic(group.id,page,date,group.code+' · 全套 '+rows.length+' 枚',artist,rows,{region,place,volumes});
+  for(const stamp of stamps.filter(s=>s.group.id===group.id)){
+    if(rows.length===1)stamp.issueTitle=group;
+    if(group.id==='xz2025')Object.assign(stamp,{
+      reference:'https://www.chinapost.com.cn/cn/report/2508/6317-1.htm',referenceTitle:'中国邮政报 · 图案说明（2025-08-18 刊）'
+    });
+  }
+}
 issue('sg','2025-04-04','',[
   ['panjang','长款可峇雅','1st Local',null,null,'Kebaya Panjang'],
   ['kotabaru','Kotabaru式可峇雅','80¢',null,null,'Kebaya Kotabaru'],
@@ -212,6 +223,7 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 // Country is the issuing postal territory, independent of the depicted place.
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
 const seriesKeys={
+  ...Object.fromEntries(anniversaries.map(({group:g})=>[g.id,'CN-'+g.code])),
   cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
   by:'BY-1995-COSTUMES',by4:'BY-DEFINITIVE-4',by01:'BY-419TO420',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
   fo:'FO-835TO836-870TO871-894TO895',us:'US-2022-MARIACHI',sg:'SG-2025-KEBAYA',

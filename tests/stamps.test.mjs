@@ -47,6 +47,7 @@ test('邮票主图使用公共看图入口，旗帜置于标题前，缩略图�
     assert.match(html,/class="stamp-zoom" type="button" aria-haspopup="dialog"/);
     assert.ok(html.includes(g.setKey?g.title:'《'+(s.issueTitle?s.title:g.title)+'》'));
     if(!g.setKey&&!g.names[0].lang.startsWith('zh'))assert.ok(html.includes('<i lang="'+g.names[0].lang+'">'+g.original+'</i>'));
+    if(g.id==='xz2005'){assert.ok(html.includes('family=regions'));continue;}
     const related=html.match(/:related"><h2>同(?:套|系列)邮票<\/h2>(.*?)<\/section>/s)[1];
     for(const [,line] of related.matchAll(/<small>(.*?)<\/small>/g))assert.match(line,/^(?:\d{4}|[A-Z]{2}\d{3}\.\d{4})$/);
   }
@@ -218,13 +219,13 @@ test('未加载非遗名录时，邮票仍能按编目关系双向检索',async(
   }
 });
 
-test('印制局七套邮票按票序编排，民族名与票名分别著录',()=>{
+test('中国邮政与印制局邮票按票序编排，民族名与票名分别著录',()=>{
   const issues=stamps.filter(s=>s.group.region==='china'&&s.group.id!=='cn');
-  assert.equal(issues.length,32);
-  assert.equal(new Set(issues.map(s=>s.source)).size,7);
-  assert.equal(new Set(issues.map(s=>s.number)).size,32);
+  assert.equal(issues.length,63);
+  assert.equal(new Set(issues.map(s=>s.source)).size,18);
+  assert.equal(new Set(issues.map(s=>s.number)).size,63);
   for(const s of issues){
-    assert.ok(s.source.startsWith('https://stampprint.chinapost.com.cn/ypc/report/'));
+    assert.ok(['stampprint.chinapost.com.cn','www.chinapost.com.cn'].includes(new URL(s.source).hostname));
     if(s.ethnic)assert.ok(render(s.href).includes('href="#/ethnic/'+s.ethnic+'">'+s.ethnicName+'</a>'));
     if(s.depicts)assert.ok(regionalStamps(s.depicts).some(r=>r.href===s.href));
   }
@@ -500,4 +501,31 @@ test('白俄罗斯普通票选录、套票成员与不同年份的同题关联',
     const m=await sharp('public'+by(id).cover).metadata();
     assert.ok(m.hasAlpha&&Math.max(m.width,m.height)>=min);
   }
+});
+
+test('多辑套票共享上级目录，自治区按地区和年份排列并保留单套档案',async()=>{
+  const {families,familyFor}=await import('../public/library/stamps/families.js');
+  for(const f of families){
+    const page=render(topic+'&family='+f.id);
+    const members=series.filter(g=>familyFor(g)===f);
+    assert.equal(members.length,f.keys.length,f.id);
+    for(const g of members){
+      assert.ok(page.includes(g.href));
+      assert.ok(render(g.href).includes('&amp;family='+f.id));
+    }
+  }
+  const page=render(topic+'&family=regions');
+  assert.ok(page.indexOf('series=xz116')<page.indexOf('series=xz2025'));
+  assert.equal((page.match(/class="stamp-series-card"/g)||[]).length,14);
+  assert.match(render(topic+'&series=nx29'),/series=nx2008/);
+  assert.equal(stamps.filter(s=>familyFor(s.group)?.id==='regions').length,40);
+});
+test('WNS 可独立按任意字段匹配，序号不与年份混用',async()=>{
+  const {matchWns}=await import('../public/library/authority-view.js');
+  const match=q=>matchWns('VN028.2019','VN028.2019 越南民族服装 VIETNAMESE NATIONAL COSTUME',q);
+  assert.ok(match(['VN','28','2019','民族 服装']));
+  assert.ok(match(['','028','','']));
+  assert.ok(match(['','','2019','NATIONAL']));
+  assert.ok(!match(['','019','','']));
+  assert.ok(!match(['BY','','','']));
 });

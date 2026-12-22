@@ -1,3 +1,4 @@
+import wnsRecords from './stamps/wns-records.json' with {type:'json'};
 import {stamps} from './stamps/catalog.js';
 import {breadcrumb} from './breadcrumb.js';
 import {codeColor} from './archive-badge.js';
@@ -109,14 +110,53 @@ export function renderGbStandard(view,el,code){
   document.title=number+' '+phrases.join('')+' · W&W Wiki';
 }
 
+const normalizeWns=value=>value.normalize('NFKC').trim().toUpperCase();
+export function matchWns(number,text,[prefix,serial,year,words]){
+  if(!number.startsWith(prefix)||!number.slice(6).startsWith(year))return false;
+  if(serial&&(!/^\d{1,3}$/.test(serial)||number.slice(2,5)!==serial.padStart(3,'0')))return false;
+  return words.split(/\s+/).every(term=>text.includes(term));
+}
+function wnsList(el,records,code,badge){
+  const fields=['字母代码','登记序号','发行年份','题目、登记号或本国目录号'].map((name,i)=>
+    el('input',{type:'search',placeholder:name,'aria-label':name,id:i===3?'wns-search':'wns-filter-'+i,
+      inputmode:i===1||i===2?'numeric':'text',autocomplete:'off'}));
+  const reset=el('button',{type:'button',text:'清空'});
+  const count=el('span',{'aria-live':'polite'});
+  const list=el('div',{class:'gb-list',tabindex:'0',role:'region','aria-label':'本站登记号列表'});
+  const rows=records.map(({number,s})=>{
+    const item=el('a',{href:s.href},[badge(number),s.title]);
+    if(number===code?.toUpperCase())item.setAttribute('aria-current','true');
+    list.append(item);
+    return {item,number,text:normalizeWns([number,s.title,s.original,s.number,s.group.title,s.group.country,
+      s.place,wnsRecords[number]?.Subject,...s.names.map(n=>n.text)].join(' '))};
+  });
+  function filter(){
+    const query=fields.map(field=>normalizeWns(field.value));
+    let total=0;
+    for(const {number,text,item} of rows){
+      item.hidden=!matchWns(number,text,query);
+      if(!item.hidden)total++;
+    }
+    count.textContent=total+' 项';
+    list.scrollTop=0;
+  }
+  reset.onclick=()=>{for(const field of fields)field.value='';filter();fields[0].focus();};
+  for(const field of fields){
+    field.oninput=filter;
+    field.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();field.value='';filter();}};
+  }
+  filter();
+  return el('aside',{'aria-label':'本站登记号表'},[
+    el('header',{},[el('h2',{text:'本站登记号'}),count,reset]),
+    el('div',{class:'wns-filters',role:'search'},fields),list]);
+}
+
 export function renderWnsStandard(view,el,code){
   const title='WNS 邮票编号系统';
   const badge=text=>el('code',{class:'archive-badge '+codeColor(text,'WNS'),text});
   const records=stamps.flatMap(s=>(s.wns||[]).map(number=>({number,s})))
     .sort((a,b)=>a.s.date.localeCompare(b.s.date)||a.number.localeCompare(b.number));
-  const sidebar=codeList(el,'wns-search','本站登记号','登记号、票名或本国目录号',
-    records.map(({number,s})=>({href:s.href,current:number===code?.toUpperCase(),
-      children:[badge(number),s.title],text:[number,s.title,s.number,s.group.country,s.place,s.original].join(' ')})));
+  const sidebar=wnsList(el,records,code,badge);
   const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener'});
   const facts=el('dl',{class:'ich-facts'},[
     ['原名','WADP Numbering System'],['启用日期','2002-01-01'],

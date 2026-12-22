@@ -148,3 +148,14 @@
 #view .wns-card dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .85rem;padding:.65rem 0;margin:0 0 .65rem;border-block:1px solid var(--line)}
 #view .wns-card dt,#view .wns-card dd{margin:0;padding:0;min-width:0;text-align:left;color:var(--ink);font:inherit;white-space:normal}
 #view .wns-card dt{color:var(--sage)}
+
+.stamp-series-grid>.stamp-family{flex:1 0 100%;min-width:0}
+#view .stamp-family h3{margin:0 0 .8rem;font:600 1.05rem/1.6 var(--sans)}
+#view .stamp-family h3 a{display:flex;align-items:center;gap:.75rem;color:var(--sage);text-decoration:none}
+#view .stamp-family h3 a:after{content:"";height:1px;flex:1;background:var(--line)}
+#view .stamp-family h3 small{color:var(--ink-soft);font-size:.82rem}
+#view .stamp-family h3 a:hover small{color:var(--sage)}
+.stamp-family>.stamp-series-grid,.stamp-siblings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1.25rem 1rem}
+.stamp-family .stamp-samples,.stamp-siblings .stamp-samples{align-items:center;flex-wrap:nowrap;height:6rem}
+#view :is(.stamp-family,.stamp-siblings) .stamp-samples img{flex:0 1 auto;min-width:0;height:auto;max-height:100%;object-fit:contain}
+@media(max-width:600px){.stamp-family>.stamp-series-grid,.stamp-siblings{grid-template-columns:repeat(2,minmax(0,1fr))}#view .stamp-album :is(.stamp-family,.stamp-siblings) .stamp-series-card{min-width:0}.stamp-family .stamp-samples,.stamp-siblings .stamp-samples{height:4rem}}
