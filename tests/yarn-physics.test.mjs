@@ -41,3 +41,41 @@ test('换装保存两件母件各自的柔软度和阻尼',()=>{
   assert.deepEqual(JSON.parse(normalizePreferences({wardrobe})[2]),wardrobe);
   assert.ok(validateProfile({wardrobe:{agSoftness:1.1}}));
 });
+
+test('同股细纱在束头共用轨迹，末端受力独立，网格中心与碰撞点重合',()=>{
+  for(const spec of tasselSpecs){
+    const t=buildTuft(spec),f=t.fibres[0],short=spec.id==='aigala-tassel';
+    assert.equal(f.tips.length,short?5:3);
+    assert.equal(f.split,6);
+    const {attributes,parameters}=f.mesh.geometry;
+    const knot=f.tips[0][0];
+    const end=f.tips[0].at(-1),other=f.tips[1].at(-1);
+    const gap=end.p.distanceTo(other.p);
+    assert.ok(gap>knot.p.distanceTo(f.tips[1][0].p));
+    end.prev.x+=end.radius*1.8;
+    t.tick(1/120,0);
+    assert.ok(knot.p.distanceTo(knot.goal)<1e-9);
+    assert.ok(Math.abs(end.p.distanceTo(other.p)-gap)>end.radius*.05);
+    for(let b=0;b<f.tips.length;b++)for(const node of f.tips[b]){
+      const centre=new V(),{start}=parameters.paths[b][node.i];
+      for(let j=0;j<parameters.sides;j++)centre.add(new V().fromBufferAttribute(attributes.position,start+j));
+      centre.divideScalar(parameters.sides).add(f.root);
+      assert.ok(centre.distanceTo(node.p)<1e-6);
+    }
+  }
+});
+
+test('散穗同股末端相撞后分离，休眠后衣面挤压重新唤醒',()=>{
+  const t=buildTuft(tasselSpecs[1]),f=t.fibres[0];
+  const [a,b]=f.tips.map(nodes=>nodes.at(-1));
+  b.p.copy(a.p);b.prev.copy(a.p);
+  t.tick(1/120,0);
+  assert.ok(a.p.distanceTo(b.p)>=.9*(a.radius+b.radius));
+  for(let i=0;i<240&&t.tick(1/60,0);i++){}
+  const pos=f.mesh.geometry.attributes.position,version=pos.version;
+  assert.equal(t.tick(1/60,0,false,()=>{}),false);
+  assert.equal(pos.version,version);
+  const plane=a.p.z+.0005;
+  assert.ok(t.tick(1/60,0,false,(p,u,r)=>{p.z=Math.max(p.z,plane+r);}));
+  assert.ok(a.p.z>=plane+a.radius-1e-8);
+});
