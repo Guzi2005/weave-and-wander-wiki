@@ -187,14 +187,17 @@ test('非法题目编辑：422，读回内容不变', async () => {
 test('内置图题按档案修订复核，本地编辑覆盖同编号题且不改原始题库', async () => {
   const {siteQuestions}=await import('../lib/site-questions.mjs');
   const db=JSON.parse(readFileSync(SEED_FILE,'utf8'));
-  const rows=siteQuestions(db).filter(q=>q.id.startsWith('WW-Q-SITE-'));
-  assert.equal(rows.length,16);
-  assert.equal(new Set(rows.map(q=>q.id)).size,16);
+  const rows=siteQuestions(db).filter(q=>q.id.startsWith('WW-Q-ICH-')||q.id==='WW-Q-MOS-RED-LINE');
+  assert.equal(rows.length,21);
+  assert.equal(new Set(rows.map(q=>q.id)).size,21);
   for(const q of rows){
     assert.equal(new Set(q.options).size,4);
     assert.ok(q.options[q.correct_index] && q.explanation && q.evidence_note);
-    assert.ok(readFileSync(path.join(path.dirname(SEED_FILE),'../public',q.image)).length);
+    if(q.image)assert.ok(readFileSync(path.join(path.dirname(SEED_FILE),'../public',q.image)).length);
+    else assert.match(q.source_href,/^#\/research\/techniques\/china\/\d+$/);
   }
+  assert.equal(rows[0].options[rows[0].correct_index],'祖先迁徙的路线');
+  assert.equal(rows[0].image,'/assets/mosuo-video-132s.jpg');
   const id=rows[0].id;
   const url=base+'/api/questions/'+id;
   const change=image=>fetch(url,{method:'PATCH',headers:jsonHeaders,body:JSON.stringify({image})});

@@ -65,10 +65,10 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
   })),['这个','国家级非遗项目','的','申报地区','是哪里？']);
   for(const q of approved){
     if(q.status!=='approved'||q.needs_review||!q.options?.[q.correct_index])continue;
-    deck.push({id:'approved:'+q.id,kind:'approved',prompt:q.prompt,answers:q.options,image:q.image,title:q.image?'档案插图':'服饰知识',
+    deck.push({id:'approved:'+q.id,kind:'approved',prompt:q.prompt,answers:q.options,image:q.image,title:q.theme||(q.image?'档案插图':'服饰文化'),
       aiChecked:q.ai_checked||q.reviewed_by==='Codex（AI 核对）',
       answer:q.options[q.correct_index],adopted:!!q.game_versions?.length,
-      explanation:q.explanation,detail:q.evidence_note,href:'#/record/'+encodeURIComponent(q.record_id)});
+      explanation:q.explanation,detail:q.evidence_note,href:q.source_href||'#/record/'+encodeURIComponent(q.record_id)});
   }
   return deck;
 }

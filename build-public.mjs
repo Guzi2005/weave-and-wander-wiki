@@ -56,7 +56,7 @@ async function computePublicVersion() {
   for(const f of files){
     hash.update(f.replaceAll('\\','/')+'\0').update(digest(await readFile(path.join(source,f))));
   }
-  for(const f of ['build-public.mjs','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
+  for(const f of ['build-public.mjs','lib/site-questions.mjs','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
     hash.update(digest(await readFile(path.join(root,f))));
   }
   return 'wiki-'+hash.digest('hex').slice(0,20);
@@ -281,8 +281,8 @@ const publicRecords = sourceRecords.map(r => ({
 }));
 const publicQuestions = siteQuestions(db).filter(q => q.status === 'approved' &&
   (!q.image || publicRecords.some(r=>r.id===q.record_id && r.media.some(m=>m.path===q.image))) &&
-  q.record_revision === db.records.find(r => r.id === q.record_id)?.revision)
-  .map(q => ({id:q.id,record_id:q.record_id,prompt:q.prompt,options:q.options,image:q.image,ai_checked:q.reviewed_by==='Codex（AI 核对）',
+  (q.source_href || q.record_revision === db.records.find(r => r.id === q.record_id)?.revision))
+  .map(q => ({id:q.id,record_id:q.record_id,prompt:q.prompt,theme:q.theme,source_href:q.source_href,options:q.options,image:q.image,ai_checked:q.reviewed_by==='Codex（AI 核对）',
     correct_index:q.correct_index,explanation:q.explanation,evidence_note:q.evidence_note,
     game_versions:q.game_versions,status:q.status,needs_review:false}));
 

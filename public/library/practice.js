@@ -65,7 +65,9 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       q.kind===mode&&(mode!=='approved'||!filter.checked||q.adopted));
   }
   function start(mode,rows=pool(mode)){
-    state={mode,adopted:filter.checked,index:0,round:makeRound(rows,mode==='mix')};
+    const intro=mode==='approved'&&state?.mode!=='approved'&&rows.find(q=>q.id==='approved:WW-Q-MOS-RED-LINE');
+    const round=intro?[...makeRound([intro]),...makeRound(rows.filter(q=>q!==intro)).slice(0,9)]:makeRound(rows,mode==='mix');
+    state={mode,adopted:filter.checked,index:0,round};
     draw();
   }
   filter.onchange=()=>start('approved');
@@ -212,7 +214,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       img.onerror=()=>visual.replaceChildren(el('p',{text:'题图未能加载'}),btn('重试',()=>{visual.replaceChildren(img);img.src=q.image}));
       visual.append(img);
     }else{
-      visual.append(el('span',{text:q.kind==='heritage'?'国家级非物质文化遗产代表性项目':'游戏指南 · 审定题'}),
+      visual.append(el('span',{text:q.kind==='heritage'?'国家级非物质文化遗产代表性项目':'服饰与生活 · 审定题'}),
         el('strong',{text:q.title||'服饰知识'}));
       if(q.kind==='heritage')visual.append(el('span',{text:q.detail}));
     }
@@ -299,6 +301,13 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         next.disabled=true;
         state.index++;draw(true);
       },'pr-next');
+      if(q.id==='approved:WW-Q-MOS-RED-LINE'&&q.image==='/assets/mosuo-video-132s.jpg'){
+        const frame=visual.querySelector('img');
+        if(frame){
+          frame.alt='讲述者解释裙上红线代表祖先迁徙的路线';
+          frame.src='/assets/mosuo-video-134s.jpg';
+        }
+      }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
       feedback.append(el('div',{},grid?[next]:[source(q),next]));
       if(q.kind==='motif'){

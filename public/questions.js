@@ -242,7 +242,7 @@ export async function renderQuestions(params, helpers) {
             : { text: opt }))),
         el('dl', { class: 'meta' }, [
           el('dt', { text: '关联记录' }),
-          el('dd', {}, [el('a', { href: `#/record/${encodeURIComponent(q.record_id)}`, text: recordLabel(q.record_id) })]),
+          el('dd', {}, [el('a', { href: q.source_href || `#/record/${encodeURIComponent(q.record_id)}`, text: q.source_href ? q.theme : recordLabel(q.record_id) })]),
           el('dt', { text: '解析' }), el('dd', { text: q.explanation }),
           el('dt', { text: '证据说明' }), el('dd', { text: q.evidence_note }),
           el('dt', { text: '审定' }),
@@ -253,7 +253,7 @@ export async function renderQuestions(params, helpers) {
             ? [el('dt', { text: '复核' }), el('dd', { text: '关联记录已修改，此题基于旧修订，需复核并重新审定后才会进入游戏导出。' })]
             : []),
         ]),
-        el('div', { class: 'form-actions' }, [editBtn]),
+        ...(q.source_href ? [] : [el('div', { class: 'form-actions' }, [editBtn])]),
       ]);
       listBox.append(card);
     }
@@ -270,7 +270,7 @@ export async function renderQuestions(params, helpers) {
   view.replaceChildren(
     el('h1', { class: 'page-title', text: '题库' }),
     el('p', { class: 'page-sub' }, [
-      '游戏问答题库。不虚构历史答案：题目只能基于图像观察、用户澄清或注明出处。草稿与“需复核”的题目不会进入游戏导出。内置 AI 核对题仅供站内练习，编辑后经重新审定才进入游戏导出。 ',
+      '游戏问答题库。不虚构历史答案：题目只能基于图像观察、用户澄清或注明出处。草稿与“需复核”的题目不会进入游戏导出。内置 AI 核对题仅供站内练习。名录题随非遗项目维护，档案题可编辑后重新审定。 ',
       el('a',{href:'#/questions?mode=stamp',text:'邮票遮挡'}),'　',
       el('a', { href: '/api/game-export', download: '', text: '导出游戏题库' }),
     ]),
