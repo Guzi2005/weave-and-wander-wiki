@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {breadcrumb} from './breadcrumb.js';
 import {stamps} from './stamps/catalog.js';
 import {exercises,makeRound,grids,gridAnswer} from './practice-deck.js';
@@ -72,7 +73,49 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     }
   }
   const correct=r=>r.picked===r.correct;
-  const source=q=>el('a',{href:q.href,class:'pr-source',text:'查看出处',target:'_blank',rel:'noopener'});
+  function checkmark(){
+    const icon=el('span',{class:'pr-check',role:'img','aria-label':'正确'});
+    icon.innerHTML=lineIcon('check');
+    return icon;
+  }
+  function preview(href,label){
+    const dialog=el('dialog',{class:'pr-preview','aria-label':label});
+    const close=btn('×',()=>dialog.close(),'pr-dismiss');
+    close.setAttribute('aria-label','关闭出处');
+    const open=el('a',{href,target:'_blank',rel:'noopener',text:'打开条目 ↗'});
+    const frame=el('iframe',{title:label});
+    frame.onload=()=>{
+      const doc=frame.contentDocument;
+      if(!doc)return;
+      doc.documentElement.classList.add('pr-embedded');
+      doc.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&!event.defaultPrevented&&!doc.querySelector('dialog[open]'))dialog.close();
+      });
+      doc.addEventListener('click',event=>{
+        const link=event.target.closest?.('a[href]');
+        if(!link||link.hasAttribute('download')||event.defaultPrevented)return;
+        const url=new URL(link.getAttribute('href'),doc.baseURI);
+        if(!['http:','https:'].includes(url.protocol))return;
+        if(url.pathname===doc.location.pathname&&url.origin===doc.location.origin&&
+           link.getAttribute('href').startsWith('#')&&!url.hash.startsWith('#/'))return;
+        event.preventDefault();
+        event.stopPropagation();
+        window.open(url.href,'_blank','noopener');
+      },true);
+    };
+    dialog.append(el('div',{class:'pr-preview-bar'},[open,close]),frame);
+    dialog.onclose=()=>dialog.remove();
+    dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+    frame.src=href;
+    page.append(dialog);
+    dialog.showModal();
+    close.focus({preventScroll:true});
+  }
+  function source(q){
+    const button=btn('查看出处',()=>preview(q.href,'查看出处'),'pr-source');
+    button.setAttribute('aria-haspopup','dialog');
+    return button;
+  }
   function draw(){
     const {round,index,mode}=state;
     const item=round[index],q=item&&byId.get(item.id);
@@ -149,10 +192,14 @@ export async function practice({view,el,api,isStale,token,canEdit}){
           const hit=item.correct.split(',').includes(value);
           const tile=el('div',{class:'pr-cell '+(hit?'hit':selected.has(value)?'miss':''),
             'data-selected':String(selected.has(value))},[image]);
-          if(hit)tile.append(el('small',{text:'✓','aria-label':'正确'}));
+          tile.append(el('span',{class:'pr-type',text:motif.tags.join(' · ')}));
+          if(hit)tile.append(checkmark());
           const label='查看出处 · '+motif.variantName;
-          const eye=el('a',{class:'pr-eye',href:motif.href+'?no='+encodeURIComponent(motif.variantNumber)+'&slot=1',
-            target:'_blank',rel:'noopener',title:label,'aria-label':label});
+          const href=motif.href+'?no='+encodeURIComponent(motif.variantNumber)+'&slot=1';
+          const eye=btn('',()=>preview(href,label),'pr-eye');
+          eye.title=label;
+          eye.setAttribute('aria-label',label);
+          eye.setAttribute('aria-haspopup','dialog');
           tile.append(el('div',{class:'pr-caption'},[el('span',{lang:'ja',text:motif.variantName}),eye]));
           visual.append(tile);
         }else{
@@ -173,7 +220,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         b.disabled=true;
         if(value===q.answer||value===item.picked){
           b.className=value===q.answer?'hit':'miss';
-          if(value===q.answer)b.append(el('small',{text:'✓','aria-label':'正确'}));
+          if(value===q.answer)b.append(checkmark());
         }
       }
       options.append(b);
