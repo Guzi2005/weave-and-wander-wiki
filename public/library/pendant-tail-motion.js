@@ -10,7 +10,7 @@ const clamp=T.MathUtils.clamp;
 // the links instead of rotating the entire decoration.
 export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}={}){
   const matrix=new T.Matrix4(),inverse=new T.Matrix4(),last=new T.Matrix4();
-  const delta=v3(),tmp=v3(),point=v3(),q=new T.Quaternion();
+  const delta=v3(),tmp=v3(),point=v3(),toBody=new T.Matrix4(),toCap=new T.Matrix4();
   const chains=rig.layout.branches.map((branch,b)=>{
     const nodes=[],indices=[],fringes=[];
     const add=(rest,mass,radius)=>{
@@ -25,11 +25,7 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}=
         const len=rest.distanceTo(cap);
         for(let j=1;j<=4;j++)add(cap.clone().lerp(rest,j/4),part.mass/4,
           .004+j/4*len*Math.sin(item.baseSpread*.38));
-        fringes.push({first,item,len,tipIndex:i,strands:item.strands.map(({mesh})=>{
-          const pos=mesh.geometry.attributes.position;
-          mesh.frustumCulled=false;
-          return {mesh,pos,bind:pos.array.slice()};
-        })});
+        fringes.push({first,tipIndex:i});
       }else add(rest,part.mass,part.radius);
       indices.push(nodes.length-1);
     });
@@ -137,24 +133,21 @@ export function tailMotion(rig,scale,{root,frame,profile,onChest=false,swing=1}=
     for(const chain of chains)for(const f of chain.fringes){
       tmp.copy(chain.nodes[f.first+1].p).applyMatrix4(inverse).toArray(chain.tasselDirections[f.tipIndex]);
     }
-    applyAigalaTails(rig.tailRigs,chains);
-    for(const {nodes,fringes} of chains)for(const {first,item,len,strands} of fringes){
-      // Displace each of the five vertex rings along the simulated tassel
-      // centreline while retaining each strand's colour and radial spread.
-      const cap=point.copy(nodes[first].p).applyMatrix4(inverse);
-      const back=item.group.quaternion.clone().invert();
-      const bends=Array.from({length:5},(_,j)=>v3().copy(nodes[first+j].p)
-        .applyMatrix4(inverse).sub(cap).applyQuaternion(back).addScaledVector(T.Object3D.DEFAULT_UP,len*j/4));
-      for(const {mesh,pos,bind} of strands){
-        q.copy(mesh.quaternion).invert();
-        const local=bends.map(p=>p.clone().applyQuaternion(q));
-        for(let i=0;i<pos.count;i++){
-          const k=i*3,d=local[clamp(Math.round(-4*bind[k+1]/len),0,4)];
-          pos.setXYZ(i,bind[k]+d.x,bind[k+1]+d.y,bind[k+2]+d.z);
-        }
-        pos.needsUpdate=true;
-      }
-    }
+    const moving=applyAigalaTails(rig.tailRigs,chains,0,{dt,reset:started,contactFor(item){
+      if(!profile&&!outer)return;
+      item.group.updateMatrix();
+      toBody.multiplyMatrices(matrix,item.group.matrix);
+      toCap.copy(toBody).invert();
+      const particle={p:point,radius:0};
+      return (p,u,r)=>{
+        point.copy(p).applyMatrix4(toBody);
+        particle.radius=r*scale;
+        outer?.yieldInside(point,particle.radius);
+        contact(particle);
+        p.copy(point).applyMatrix4(toCap);
+      };
+    }});
+    if(moving)quiet=0;
     return true;
   }
   advance.chains=chains.map(chain=>chain.nodes);

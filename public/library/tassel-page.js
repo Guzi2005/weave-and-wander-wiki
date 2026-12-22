@@ -2,7 +2,7 @@ import {lineIcon} from './line-icons.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {buildAigalaTassel} from '../experience/aigala/mesh.js';
 import {makeAigalaPreset} from '../experience/aigala/model.js';
-import {longTassel,yarnGuide,flexYarn,flareMotion} from './tassel-model.js';
+import {longTassel} from './tassel-model.js';
 import {wearableGLB} from './garment-patterns-model.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -13,35 +13,19 @@ export const tasselSpecs=[
   {id:'aigala-tassel',title:'艾格拉散穗',host:'deang-aigala',label:'艾格拉',length:[2,11,.1,fan.length],spread:[.15,.9,.01,fan.spread],color:fan.capColor}
 ];
 export function tasselDefaults(spec){
-  return {length:spec.length[3],spread:spec.spread[3],color:spec.color,swing:1,gauge:1,damping:7,bend:.22,
+  return {length:spec.length[3],spread:spec.spread[3],color:spec.color,swing:1,gauge:1,damping:7,softness:.78,
     ...(spec.id==='hero-tassel'?{strands:56,wraps:14}:{strands:fan.strandCount,...Object.fromEntries(fan.colors.slice(1).map((c,i)=>['thread'+i,c]))})};
 }
 export function buildTuft(spec,p=tasselDefaults(spec)){
   p={...tasselDefaults(spec),...p};
   if(spec.id==='hero-tassel')return longTassel(p.length,p.color,p.spread,p.swing,p);
-  const {group,strands}=buildAigalaTassel({...fan,capColor:p.color,colors:[p.color,p.thread0,p.thread1,p.thread2,p.thread3],length:p.length,strandCount:p.strands,gauge:p.gauge,segments:16});
-  const guides=strands.map((_,i)=>yarnGuide(p.length*.01,16,p.damping*(1+.08*Math.sin(i)),p.bend)),updateFlare=flareMotion(),q=new T.Quaternion(),origin=new T.Vector3();
-  function tick(dt,turn,reset){
-    group.getWorldQuaternion(q);group.getWorldPosition(origin);
-    const flare=updateFlare(dt,turn,p.swing,reset);
-    let moved=reset||flare>.0001;
-    for(const [i,{az,mesh,radialWeight:r}] of strands.entries()){
-      const guide=guides[i];
-      moved=guide.advance(dt,q,origin,p.swing,reset)||moved;
-      mesh.position.set(Math.cos(az)*.0022*r,-.0025,Math.sin(az)*.0022*r);
-      const tilt=Math.min(1.05,p.spread*(.38+1.45*flare))*r;
-      flexYarn(mesh,guide,tilt*Math.cos(az),tilt*Math.sin(az));
-    }
-    return moved;
-  }
-  tick(0,0,true);
-  return {group,tick};
+  return buildAigalaTassel({...fan,...p,capColor:p.color,colors:[p.color,p.thread0,p.thread1,p.thread2,p.thread3],strandCount:p.strands});
 }
 function editor(spec){
   const long=spec.id==='hero-tassel';
   const controls=[['length',long?'穗长':'穗长 / cm',...spec.length],['spread','穗幅',...spec.spread],['strands','股数',long?24:8,long?96:40,1,long?56:fan.strandCount],
     ['gauge','线粗',.55,1.6,.05,1],...(long?[['wraps','绕线圈数',8,26,1,14]]:[]),
-    ['swing','摆动',0,2,.05,1],['damping','阻尼',2,14,.5,7],['bend','抗弯',.05,.45,.01,.22]];
+    ['swing','摆动',0,2,.05,1],['damping','阻尼',2,14,.5,7],['softness','柔软度',0,1,.01,.78]];
   function page(){
     return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰','#/asset/node-ethnic-accessories'],['流苏','#/asset/node-tassels'],spec.title)}
       <header class="ap-detail-heading"><h1>${spec.title}</h1>${nodeDownloads('data-tuft-download')}</header>

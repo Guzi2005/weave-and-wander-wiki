@@ -61,7 +61,7 @@ async function mount(root,signal){
       if(el.name==='preset')continue;
       el.value=params[el.name];
       if(el.type==='range')el.nextElementSibling.value=el.value;
-      el.parentElement.style.display=(['heroLength','heroSpread','heroSwing'].includes(el.name)&&params.heroFringe==='off'||el.name==='heroSilk'&&params.heroFringe==='off'&&params.heroBeads==='off'||el.name==='heroTrim'&&!params.heroEdge)?'none':'';
+      el.parentElement.style.display=(['heroLength','heroSpread','heroSwing','heroSoftness','heroDamping'].includes(el.name)&&params.heroFringe==='off'||el.name==='heroSilk'&&params.heroFringe==='off'&&params.heroBeads==='off'||el.name==='heroTrim'&&!params.heroEdge)?'none':'';
     }
     const plan=JSON.parse(outfit.wearLayers);
     plan.order.reverse();

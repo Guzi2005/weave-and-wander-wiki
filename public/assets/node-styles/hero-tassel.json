@@ -11,7 +11,7 @@
     "swing": 1,
     "gauge": 1,
     "damping": 7,
-    "bend": 0.22,
+    "softness": 0.78,
     "strands": 56,
     "wraps": 14
   }

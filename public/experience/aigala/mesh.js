@@ -1,3 +1,5 @@
+import {spunStrand} from '../../library/yarn-strand.js';
+import {yarnBundle} from '../../library/yarn-physics.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {
   BEAD_MATERIALS,
@@ -821,9 +823,9 @@ export function buildAigalaMesh(rawDesign) {
       // tassel
       const linkCord = createDynamicTube(2, 5, 0.001, makeYarnMaterial(att.node.capColor, 0.95), `TasselLink_${branch.index}_${att.nodeIndex}`);
       branchGroup.add(linkCord.mesh);
-      const {group:tasselGroup,strands}=buildAigalaTassel(att.node,branch.index,att.nodeIndex);
+      const {group:tasselGroup,strands,tick}=buildAigalaTassel(att.node,branch.index,att.nodeIndex);
       branchGroup.add(tasselGroup);
-      return { kind: 'tassel', att, group: tasselGroup, strands, baseSpread: att.node.spread, linkCord };
+      return { kind: 'tassel', att, group: tasselGroup, strands, tick, baseSpread: att.node.spread, linkCord };
     });
 
     return { branchIndex: branch.index, group: branchGroup, attachments: attachmentRigs };
@@ -878,8 +880,7 @@ const tmpV1 = new T.Vector3();
 const tmpDir = new T.Vector3();
 const tmpQuat = new T.Quaternion();
 const tmpYawQuat = new T.Quaternion();
-const tmpStrandQuat = new T.Quaternion();
-const tmpAxis = new T.Vector3();
+
 const TOP_CORD_SAMPLES = 49;
 const tmpPtsA = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
 const tmpPtsB = Array.from({ length: TOP_CORD_SAMPLES }, () => new T.Vector3());
@@ -907,7 +908,7 @@ function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-export function applyAigalaPhysics(rig, snap) {
+export function applyAigalaPhysics(rig, snap, dt=0) {
   if (!rig || !snap) return;
   const { anchorGroup, topCordLeft, topCordRight, topCordBeads, diamondGroup, tailRigs } = rig;
 
@@ -956,12 +957,13 @@ export function applyAigalaPhysics(rig, snap) {
     tb.mesh.quaternion.setFromUnitVectors(DOWN, tmpDir);
   }
 
-  applyAigalaTails(tailRigs,snap.tails,snap.diamondYaw);
+  applyAigalaTails(tailRigs,snap.tails,snap.diamondYaw,{dt,reset:!dt});
 }
 
 // Both the workshop and the worn model map their simulated particles to
 // the same cords, beads, knots and tassel geometry.
-export function applyAigalaTails(tailRigs,tails,yaw=0){
+export function applyAigalaTails(tailRigs,tails,yaw=0,{dt=0,reset=false,contactFor}={}){
+  let moving=false;
   for (let b = 0; b < tailRigs.length; b++) {
     const tr = tailRigs[b];
     const tState = tails[b];
@@ -1030,17 +1032,11 @@ export function applyAigalaTails(tailRigs,tails,yaw=0){
         tmpYawQuat.setFromAxisAngle(UP, twist);
         item.group.quaternion.copy(tmpQuat).multiply(tmpYawQuat);
 
-        const openAngle = Math.min(1.05, item.baseSpread * (0.38 + flare * 1.45));
-        for (const st of item.strands) {
-          const tilt = openAngle * st.radialWeight;
-          tmpAxis.set(-Math.sin(st.az), 0, Math.cos(st.az)).normalize();
-          tmpStrandQuat.setFromAxisAngle(tmpAxis, tilt);
-          st.mesh.quaternion.copy(tmpStrandQuat);
-          st.mesh.position.set(Math.cos(st.az) * 0.0022 * st.radialWeight, -0.0025, Math.sin(st.az) * 0.0022 * st.radialWeight);
-        }
+        moving=item.tick(dt,0,reset,contactFor?.(item),flare)||moving;
       }
     }
   }
+  return moving;
 }
 
 export function exportAigalaGLB(rawDesign) {
@@ -1158,24 +1154,13 @@ export function buildAigalaTassel(node,branchIndex=0,nodeIndex=0){
     const inner=Math.ceil(strandCount*.4);
     const az=s<inner?s/inner*TAU:(s-inner+.5)/(strandCount-inner)*TAU;
     const sColor = node.colors[s % node.colors.length];
-    const sGeo = setUniformColor(new T.CylinderGeometry(0.0011*(node.gauge??1), 0.00145*(node.gauge??1), lenM, 12, node.segments??16), 0.94);
-    // Model three twisted plies in the section itself, including the cut end.
-    const pos=sGeo.attributes.position,col=sGeo.attributes.color;
-    for(let j=0;j<pos.count;j++){
-      const x=pos.getX(j),z=pos.getZ(j),theta=Math.atan2(z,x);
-      const twist=(pos.getY(j)/lenM+.5)*Math.PI*2;
-      const relief=Math.cos(3*theta);
-      const scale=.93+.13*relief;
-      pos.setXYZ(j,scale*(x*Math.cos(twist)-z*Math.sin(twist)),pos.getY(j),scale*(z*Math.cos(twist)+x*Math.sin(twist)));
-      const shade=.83+.16*relief;
-      col.setXYZ(j,shade,shade,shade);
-    }
-    sGeo.computeVertexNormals();
-    sGeo.translate(0, -lenM * 0.5, 0);
+    const length=lenM*(1+.026*Math.sin(2.4*s));
+    const sGeo = spunStrand(length,node.gauge??1,s,node.segments??16);
     const sMesh = new T.Mesh(sGeo, makeYarnMaterial(sColor, 0.96, 0.0014));
     sMesh.name = `TasselStrand_${branchIndex}_${nodeIndex}_${s}`;
+    sMesh.position.set(Math.cos(az)*.00345*ringRing,-.0025,Math.sin(az)*.00345*ringRing);
     tasselGroup.add(sMesh);
     strands.push({ mesh: sMesh, az, radialWeight: ringRing });
   }
-  return {group:tasselGroup,strands};
+  return yarnBundle(tasselGroup,strands,{...node,short:true});
 }

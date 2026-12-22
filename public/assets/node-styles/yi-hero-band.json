@@ -13,6 +13,8 @@
     "heroLength": 0.44,
     "heroSpread": 1,
     "heroSwing": 1,
+    "heroSoftness": 0.78,
+    "heroDamping": 7,
     "heroPattern": "pair",
     "heroSide": "left",
     "heroBeads": "on",

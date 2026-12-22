@@ -670,6 +670,9 @@ function parseTailNode(node, idx) {
   return {
     type: 'tassel',
     length: validNum(node.length, 4.8, 2.0, 11.0),
+    softness: validNum(node.softness,.78,0,1),
+    swing: validNum(node.swing,1,0,2),
+    damping: validNum(node.damping,7,2,14),
     strandCount: Math.round(validNum(node.strandCount, 16, 6, 28)),
     spread: validNum(node.spread, 0.42, 0.15, 0.9),
     colors: parseColorList(node.colors, ['#df1720', '#f7d017', '#0c8c42', '#1299c2']),

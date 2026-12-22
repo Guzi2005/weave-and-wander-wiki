@@ -140,17 +140,17 @@ export function buildHeroBand(options={}){
   if(beads)for(const [y,r,m] of [[.025,.012,pearl],[.065,.03,mat('#e16927',.28)],[.104,.012,pearl]]){
     mesh(drop,'坠珠',new T.SphereGeometry(r,20,12),m).position.y=-y;
   }
-  const tuft=p.heroFringe==='on'?longTassel(p.heroLength,p.heroSilk,p.heroSpread,p.heroSwing):null;
+  const tuft=p.heroFringe==='on'?longTassel(p.heroLength,p.heroSilk,p.heroSpread,p.heroSwing,{softness:p.heroSoftness,damping:p.heroDamping}):null;
   const fringe=tuft?.group||new T.Group();fringe.name='穗束';drop.add(fringe);fringe.position.y=-neck;
   const local=new T.Matrix4(),back=new T.Matrix4(),world=new V();
-  function slide(point,u){
-    world.copy(point);world.y-=.061;
+  function slide(point,u,radius){
+    world.copy(point);
     world.applyMatrix4(local);
-    const limit=clothSolve.skirtLimit(world.y)+.015+.013*p.heroSpread*u;
+    const limit=clothSolve.skirtLimit(world.y)+.002+radius;
     if(-sign*world.x>=limit)return;
     world.x=-sign*limit;
     point.copy(world).applyMatrix4(back);
-    point.y+=.061;
+
   }
   let velocity=0,tail=0,spin=0,lateral=0;
   const clamp=T.MathUtils.clamp;
@@ -160,7 +160,8 @@ export function buildHeroBand(options={}){
     if(reset){
       velocity=tail=spin=lateral=drop.rotation.x=fringe.rotation.x=0;
       drop.rotation.z=-sign*minimum;
-      tuft?.tick(0,0,true);
+      updateFrame();
+      tuft?.tick(0,0,true,slide);
       return true;
     }
     const duration=clamp(dt,0,.067),h=duration/8;
@@ -182,7 +183,8 @@ export function buildHeroBand(options={}){
       fringe.rotation.x=clamp(fringe.rotation.x+h*tail,-.35,.35);
     }
     drop.rotation.z=-sign*angle;
-    if(tuft){
+    if(tuft)updateFrame();
+    function updateFrame(){
       drop.updateMatrix();fringe.updateMatrix();
       local.multiplyMatrices(drop.matrix,fringe.matrix);
       back.copy(local).invert();

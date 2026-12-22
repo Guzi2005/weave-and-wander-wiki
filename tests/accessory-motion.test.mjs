@@ -84,6 +84,14 @@ test('艾格拉尾链逐段贴合衣面，绒球与可弯曲的流苏保持连�
   const dist=new T.Vector3(...link[tassel.att.capParticle].worldInit).distanceTo(new T.Vector3(...link[tassel.att.prevParticle].worldInit));
   assert.ok(Math.abs(cap.distanceTo(pom.mesh.position)-dist)<.003);
   assert.ok(geo.attributes.position.array.every(Number.isFinite));
+  root.updateMatrixWorld(true);
+  for(const {mesh} of tassel.strands){
+    const pos=mesh.geometry.attributes.position,p=new T.Vector3();
+    for(let i=0;i<pos.count;i++){
+      p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      assert.ok(Math.hypot(p.x,p.z)>=profile(0,p.y)-.0001);
+    }
+  }
   dispose();
 });
 

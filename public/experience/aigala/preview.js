@@ -247,7 +247,7 @@ export function mountAigalaPreview(host, initialDesign, options = {}) {
       angularVelocity: spinRadPerSec,
       deltaYaw,
     });
-    applyAigalaPhysics(built.rig, snap);
+    applyAigalaPhysics(built.rig, snap, dt);
 
     if (snap.moving || Math.abs(deltaYaw) > 1e-6) dirty = true;
     orbit.update();

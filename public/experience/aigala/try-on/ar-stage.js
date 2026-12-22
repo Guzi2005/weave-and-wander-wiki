@@ -181,7 +181,7 @@ export function createAigalaArRenderer(canvas, design) {
       pendantHolder.position.set(0, 0, 0);
       neckCordGroup.visible = false;
       const snap = physics.step(dt, { mode: 'manual', deltaYaw });
-      applyAigalaPhysics(built.rig, snap);
+      applyAigalaPhysics(built.rig, snap, dt);
       renderer.render(scene, camera);
       return;
     }
@@ -269,7 +269,7 @@ export function createAigalaArRenderer(canvas, design) {
     }
 
     const snap = physics.step(dt, { mode: 'manual', deltaYaw });
-    applyAigalaPhysics(built.rig, snap);
+    applyAigalaPhysics(built.rig, snap, dt);
     renderer.render(scene, camera);
   }
 
