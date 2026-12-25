@@ -16,6 +16,7 @@ import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookLanguages} from './book-languages.js';
 import {bookMetadata} from './book-metadata.js';
+import {seriesMembers} from './book-series.js';
 import {mountEditionCard} from './book-edition-card.js';
 import {dcJsonLd} from './research-papers.js';
 import {bookKeywords,isPaper} from './book-subjects.js';
@@ -112,7 +113,7 @@ const nodeEditors=new Map([
 ]);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=recordHref;
-const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'颜色',nodes:'节点样式',files:'参考资料',books:'图书与文献'};
+const labels={all:'全部',models:'模型',images:'影像',drawings:'UV 图纸',motifs:'纹样',colors:'民族色',nodes:'节点样式',files:'参考资料',books:'图书与文献'};
 const patternAliases = {'古钱纹':'钱纹', '八宝纹':'八吉祥纹', '饕餮纹':'兽面纹'};
 const image=(src,alt,extra='')=>!src?'':`<img src="${escape(src)}" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra}>`;
 const resetIcon=()=>`<button class="ap-expand ap-reset" type="button" data-reset-view aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button>`;
@@ -125,7 +126,7 @@ const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查�
   <p class="ap-image-hint" data-lightbox-hint hidden></p>
   <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至抽屉" aria-label="添加至抽屉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
-export function renderShelfBook(item){
+export function renderShelfBook(item,{direct=false}={}){
   const record=item.record||item;
   if(isPaper(record)){
     const {dc,source}=record;
@@ -139,7 +140,20 @@ export function renderShelfBook(item){
       <strong>${escape(title)}</strong>
       <span class="ap-paper-byline">${escape(authors[0])}${authors.length>1?' 等':''}</span></span></span></a>`;
   }
-  return `<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" data-cover="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
+  return `<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" ${direct?'loading="lazy" src':'data-cover'}="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
+}
+// Explicit subject assignments only. A sentence mentioning colour is not a topic.
+function ethnicColorShelves(items){
+  const selected=items.filter(item=>item.kind==='books'&&bookKeywords(item.record).includes('民族色'));
+  const groups=[['books','图书','册'],['papers','论文','篇']];
+  return `<div class="ap-bookshelf color-shelves">${groups.map(([id,label,unit])=>{
+    const records=selected.filter(item=>isPaper(item.record)===(id==='papers'));
+    return `<div class="ap-shelf-group" data-shelf-id="${id}">
+      <h2>${label}<small>${records.length} ${unit}</small></h2>
+      <div class="ap-bookshelf-row" role="region" aria-label="民族色${label}书架" tabindex="0">
+        ${records.map(item=>renderShelfBook(item,{direct:true})).join('')}
+      </div></div>`;
+  }).join('')}</div>`;
 }
 export function renderBookshelf(books,shelves,index){
   const palette=['indigo','sage','rust','indigo-deep'];
@@ -322,11 +336,13 @@ export function createAssetPreview(data,options={}){
       <select aria-label="按分类浏览"><option value="">全部分类</option>${filtered.filter(item=>item.children?.length).map(item=>`<option value="${escape(item.id)}">${escape(item.title)}</option>`).join('')}</select>
       </div><div class="ap-card-grid ap-filter-results" data-node-results>${nodeResults()}</div>`;
     if(filter==='motifs')return patterns.render('',filtered);
-    if(filter==='colors')return `<div class="lr-masonry ap-filter-results">
-      <a class="ap-card ap-kind-colors" href="#/asset/color-spectrum">
-        <div class="ap-card-image">${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}</div>
-        <div class="ap-card-caption"><span>${catalogText('国色光谱 · 901 种中国传统色')}</span></div>
-      </a></div>`;
+    if(filter==='colors')return `<div class="ethnic-colors">
+      <a class="color-atlas-link" href="#/asset/color-spectrum">
+        ${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}
+        <span><strong>国色光谱</strong><small>901 种中国传统色</small></span>
+        <span class="color-samples" aria-hidden="true"></span>
+        ${lineIcon('chevron-right')}
+      </a>${ethnicColorShelves(items)}</div>`;
     if(filter==='models'){
       // Keep a single parameter editor and canonical URL for each live garment.
       const look=byId.get('node-simuna');
@@ -453,6 +469,7 @@ export function createAssetPreview(data,options={}){
       ${rows.map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
+      ${bookKeywords(item.record).includes('民族色')?'<dt>专题书架</dt><dd><a href="#/assets?type=colors">民族色</a></dd>':''}
       <dt>查阅</dt><dd>${paper.resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>
       ${paper.related?.length?`<dt>延伸阅读</dt><dd>${paper.related.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
       <dt>元数据</dt><dd><a download="${escape(item.id)}.jsonld" href="data:application/ld+json;charset=utf-8,${encodeURIComponent(dcJsonLd(dc))}">Dublin Core · JSON-LD</a></dd>
@@ -488,6 +505,17 @@ export function createAssetPreview(data,options={}){
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
+    const series=seriesMembers(items,item);
+    if(series.length>1){
+      const links=series.map(member=>member.id===item.id
+        ? `<strong aria-current="page">${escape(member.volume||member.title)}</strong>`
+        : `<a href="${assetHref(member.id)}" title="${escape(member.title)}">${escape(member.volume||member.title)}</a>`);
+      rows.push(`<dt>同系列</dt><dd>已收录 ${series.length} 册　${links.join(' · ')}</dd>`);
+    }
+    if(item.id.startsWith('WW-BIB-ZJCT-')){
+      rows.push('<dt>全套书影</dt><dd><a href="https://www.cafa.edu.cn/st/2022/90121895.htm" target="_blank" rel="noreferrer">中央美术学院 · 吕胜中著作</a> · <a href="https://m.thepaper.cn/newsDetail_forward_20490958" target="_blank" rel="noreferrer">澎湃新闻转载</a></dd>');
+      if(item.record.coverSource?.startsWith('https://book.kongfz.com/'))rows.push(`<dt>封面出处</dt><dd><a href="${escape(item.record.coverSource)}" target="_blank" rel="noreferrer">${escape(item.record.coverNote)}</a></dd>`);
+    }
     const editionIndex=main.findIndex(([label])=>label==='版次');
     const hasCard=print.length||entry?.editions?.length||entry?.imprints?.length;
     if(hasCard){
@@ -500,7 +528,10 @@ export function createAssetPreview(data,options={}){
         rows.splice(publication<0?rows.length:publication+1,0,trigger);
       }
     }
-    for(const keyword of bookKeywords(item.record))rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
+    for(const keyword of bookKeywords(item.record)){
+      if(keyword==='民族色')rows.push('<dt>专题书架</dt><dd><a href="#/assets?type=colors">民族色</a></dd>');
+      else rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
+    }
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
     const linked=new Set(credited.values());
     for(const org of institutions){
@@ -969,7 +1000,7 @@ export function createAssetPreview(data,options={}){
     if(slug==='color-spectrum'){
       current=null;
       return `<link rel="stylesheet" href="/library/color-spectrum/spectrum.css">
-        <h1>国色光谱</h1><a href="#/assets?type=colors">返回颜色</a>
+        <h1>国色光谱</h1><a href="#/assets?type=colors">返回民族色</a>
         <dialog class="iv-spectrum" aria-label="国色光谱">
           <canvas tabindex="0" autofocus aria-label="用左右方向键切换颜色，按空格随机转动"></canvas>
           <header><a href="#/assets?type=colors"><span aria-hidden="true">←</span> 返回</a>
@@ -1110,6 +1141,11 @@ export function createAssetPreview(data,options={}){
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mount(root,{onContentChanged}={}){
+    if(root.querySelector('.color-shelves')){
+      events=new AbortController();
+      for(const row of root.querySelectorAll('.color-shelves .ap-bookshelf-row'))enableWheelPan(row,events.signal);
+      return;
+    }
     const spectrum=root.querySelector('.iv-spectrum');
     if(spectrum){
       events=new AbortController();

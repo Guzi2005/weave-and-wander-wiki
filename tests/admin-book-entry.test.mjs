@@ -11,10 +11,8 @@ import { createBookEntry, BookEntryError } from '../lib/admin-book-entry.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEED_FILE = path.join(ROOT, 'seed', 'records.json');
 
-// 仅校验 RIFF/WEBP 魔数的最小占位图，裁切本身由浏览器 canvas 完成。
-const fakeWebp = Buffer.concat([
-  Buffer.from('RIFF', 'ascii'), Buffer.from([0x1a, 0, 0, 0]), Buffer.from('WEBP', 'ascii'), Buffer.from('VP8 ', 'ascii'), Buffer.alloc(16),
-]);
+import sharp from 'sharp';
+const fakeWebp = await sharp({create:{width:20,height:30,channels:3,background:'#fff'}}).webp().toBuffer();
 
 function setup() {
   const dir = mkdtempSync(path.join(tmpdir(), 'ww-book-entry-'));
@@ -121,4 +119,37 @@ test('封面文件名、锚点与图片字节均受校验', async () => {
   } finally {
     ctx.cleanup();
   }
+});
+
+test('不同书名仍能识别缩放、调亮和重新编码的封面，复核前不写盘',async t=>{
+  const ctx=setup();
+  t.after(ctx.cleanup);
+  const path1=path.join(ROOT,'public/assets/zotero-hulsbumz.webp');
+  const cover=async(name,photo)=>{
+    const bytes=(await photo.webp({quality:70}).toBuffer()).toString('base64');
+    return {name,cut:bytes,original:bytes};
+  };
+  const first=await createBookEntry({...ctx,input:{id:'WW-BIB-COVER-A',bookTitles:{chinese:'再见传统·叁'},
+    cover:await cover('book-test-a.webp',sharp(path1))}});
+  const input={bookTitles:{chinese:'另一种写法'},cover:await cover('book-test-b.webp',
+    sharp(path1).resize(210).linear(1,15))};
+  const count=ctx.store.count();
+  await assert.rejects(createBookEntry({...ctx,input}),e=>e.status===409&&e.matches.some(hit=>
+    hit.id===first.record.id&&hit.reasons.includes('封面高度相似')));
+  assert.equal(ctx.store.count(),count);
+  assert.equal(existsSync(path.join(ctx.publicDir,'assets',input.cover.name)),false);
+  await createBookEntry({...ctx,input:{...input,reviewedBooks:[first.record.id]}});
+  assert.equal(ctx.store.count(),count+1);
+});
+
+test('两个窗口同时录入同一书号，第二个窗口先复核，已核对的其他编号不能代替',async t=>{
+  const ctx=setup();
+  t.after(ctx.cleanup);
+  const add=(id,isbn)=>createBookEntry({...ctx,input:{id,bookTitles:{chinese:id},edition:{isbn:[isbn]},reviewedBooks:['WW-BIB-OTHER']}});
+  const [a,b]=await Promise.allSettled([add('WW-BIB-FIRST','7-108-01739-3'),add('WW-BIB-SECOND','9787108017390')]);
+  assert.equal(a.status,'fulfilled');
+  assert.equal(b.status,'rejected');
+  assert.equal(b.reason.status,409);
+  assert.deepEqual(b.reason.matches[0].reasons,['ISBN 相同']);
+  assert.ok(!ctx.store.get('WW-BIB-SECOND'));
 });

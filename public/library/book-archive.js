@@ -1,13 +1,8 @@
 import assigned from './archive-assignments.json' with {type:'json'};
 import sources from './book-isbn-sources.json' with {type:'json'};
 
-export function validISBN(value){
-  const digits=String(value).replace(/[-\s]/g,'').toUpperCase();
-  if(/^\d{9}[\dX]$/.test(digits))
-    return [...digits].reduce((sum,c,i)=>sum+(10-i)*(c==='X'?10:Number(c)),0)%11===0;
-  return /^97[89]\d{10}$/.test(digits)&&
-    [...digits].reduce((sum,c,i)=>sum+Number(c)*(i%2?3:1),0)%10===0;
-}
+import {validISBN} from './isbn-normalize.js';
+export {validISBN};
 
 // 书目键在首次著录时确定。保留分卷及同名书的区别，不随展示标题重算。
 // 旧键有使用作者、旧题名、国家或省略词的情况。这里按正题名订正，原键仍供检索。

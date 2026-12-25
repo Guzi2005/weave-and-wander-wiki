@@ -35,7 +35,7 @@ test('图书形式和主题词独立，题名或简介提到颜色不构成色�
   assert.equal(nodes.find(t=>t.label==='色彩').dimension,'book-subject');
   const matches=subject=>records.filter(r=>bookIndexMatches(bookIndexEntry(r),{subject})).map(r=>r.title);
   assert.deepEqual(matches('教科书').sort(),['染色工艺','明清近代服饰史'].sort());
-  assert.deepEqual(matches('色彩').sort(),['古色之美','中国色彩简史','日本傳統色美學配色事典【圖解案例版】','中国颜色名称','了不起的中国传统色','中华五色','日本传统色','旧时色','东方美学口袋书：中国颜色','中国颜色'].sort());
+  assert.deepEqual(records.filter(r=>bookIndexMatches(bookIndexEntry(r),{subject:'色彩',paper:false})).map(r=>r.title).sort(),['古色之美','中国色彩简史','日本傳統色美學配色事典【圖解案例版】','中国颜色名称','了不起的中国传统色','中华五色','日本传统色','旧时色','东方美学口袋书：中国颜色','中国颜色'].sort());
 });
 
 test('英文书和待核旧书保留原语种、注译者及分册信息',()=>{

@@ -1,6 +1,24 @@
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
 const articles=[
   {
+    key:'BAICOL-2026',zh:'大理白族女性传统服饰的色彩特征与聚类图谱',title:'Color Feature Extraction and Clustering Map Construction of Bai Women’s Traditional Costumes in Dali Using Deep Neural Networks',
+    creator:['Yan Gao','Qingxia Fang','Jiahao Zhang','Shanxiong Chen'],issued:'2026-11-05',publisher:'MDPI',venue:'Heritage',pages:'9(11), 463',
+    doi:'10.3390/heritage9110463',subject:['民族色','白族','大理','传统女装','色彩聚类'],fullText:'https://www.mdpi.com/2571-9408/9/11/463',
+    description:'研究者从 210 份白族女装样本中提取色彩，比较洱海沿岸、坝区和山区的配色差异，并用网络图呈现不同年龄组常把哪些颜色搭配在一起。'
+  },
+  {
+    key:'ECC-2021',zh:'基于 K 均值聚类的民族服饰色彩综合评价方法',title:'Comprehensive Evaluation Method of Ethnic Costume Color Based on K-Means Clustering Method',
+    creator:['Linqi Zhao','Zhenya Wang','Yaxue Zuo','Danyang Hu'],issued:'2021-09-30',publisher:'MDPI',venue:'Symmetry',pages:'13(10), 1822',
+    doi:'10.3390/sym13101822',subject:['民族色','彝族','服饰配色','色彩评价'],fullText:'https://www.mdpi.com/2073-8994/13/10/1822',
+    description:'作者以彝族服饰为例，从图像中提取主要颜色和搭配规律，再结合受访者对色彩的文化印象，比较不同配色方案与原有服饰的相似程度。'
+  },
+  {
+    key:'YICOL-2020',zh:'地方色彩文化的设计创新：以彝族传统女装为例',title:'Design Mode Innovation of Local Color Cultures: A Case Study of the Traditional Female Costume of Yi Nationality',
+    creator:['Zhe Ji','Wei-Hsin Huang','Mengyi Lin'],issued:'2020-12-17',publisher:'MDPI',venue:'Designs',pages:'4(4), 56',
+    doi:'10.3390/designs4040056',subject:['民族色','彝族','凉山','传统女装','配色'],fullText:'https://www.mdpi.com/2411-9660/4/4/56',
+    description:'在凉山彝族女装上，黑、红、黄等颜色各占多大面积？研究者记录样本色值和面积比，通过小组访谈核对色彩给人的印象，据此整理配色方案。'
+  },
+  {
     key:'ET-2021',zh:'马普切人的腰带：Trarüwe',title:'El Trarüwe',
     creator:['Alberto Trivero Rivera'],issued:'2021',publisher:'Ñuke Mapuförlaget',venue:'Working Paper Series 49',
     pages:'60 页（PDF）',working:true,language:'es',isbn:'91-89629-53-1',
@@ -93,7 +111,8 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
   };
   return {
     id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
-    media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],tagIds:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
+    media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],
+    tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:working?'R/OL':conference?'C/OL':'J/OL'},
     notes:`出版社：${publisher}\n出版日期：${issued}\n语言：${language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
     dc,paper:{isbn,firstPage,pages,resources,related,readable:Boolean(fullText)}

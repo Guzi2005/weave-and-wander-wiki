@@ -24,6 +24,7 @@ import { generateDrafts } from './lib/ai-drafts.mjs';
 import {LibraryError} from './lib/library-schema.mjs';
 import {createAdminPageStore, AdminPageError, ADMIN_PAGE_FILES_URL} from './lib/admin-page-store.mjs';
 import {createBookEntry, BookEntryError} from './lib/admin-book-entry.mjs';
+import {duplicateIndex} from './lib/book-duplicates.mjs';
 import {createPageIntake, parseCollectionCsv, collectionEntries, readFeishuTable} from './lib/page-intake.mjs';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
@@ -155,10 +156,10 @@ async function readPageWorkspaceJson(req, limit) {
   }
 }
 
+const privateHeaders = { 'Cache-Control': 'private, no-store' };
 // Called only within the existing admin + content permission gate.
 async function handlePageWorkspace(req, res, pathname, workspace, intake, aiOptions) {
   const root = '/api/admin/page-workspace';
-  const privateHeaders = { 'Cache-Control': 'private, no-store' };
   if (pathname === root + '/intake' && req.method === 'GET') return sendJson(res, 200, intake.status(), privateHeaders);
   if (pathname === root + '/import' && req.method === 'POST') {
     const input = await readPageWorkspaceJson(req, 16 * 1024 * 1024);
@@ -518,9 +519,16 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           }
           if(pathname==='/api/admin/access' && req.method==='GET')return sendJson(res,200,getAccounts().accessOverview());
           if(pathname==='/api/admin/access' && req.method==='PATCH')return sendJson(res,...getAccounts().changeAccess(req,await readJson(req,4096)));
+          if(pathname==='/api/admin/books/index' && req.method==='GET'){
+            const books=await duplicateIndex({db:store.exportDump(),publicDir:PUBLIC_DIR,
+              bibliographyPath:path.join(PUBLIC_DIR,'library','research','book-bibliography.json'),
+              sectionEdits:getAccounts().sectionEdits()});
+            return sendJson(res,200,books,privateHeaders);
+          }
           if(pathname==='/api/admin/books' && req.method==='POST'){
             return sendJson(res,201,await createBookEntry({
               publicDir:PUBLIC_DIR,
+              sectionEdits:()=>getAccounts().sectionEdits(),
               bibliographyPath:path.join(PUBLIC_DIR,'library','research','book-bibliography.json'),
               input:await readJson(req,BODY_LIMIT_MEDIA),store,actorId,
             }));
@@ -620,6 +628,7 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       if (err instanceof AdminPageError) {
         sendError(res, err.status, err.message);
       } else if (err instanceof BookEntryError) {
+        if(err.matches)return sendJson(res,409,{error:err.message,matches:err.matches},privateHeaders);
         sendError(res, err.status, err.message);
       } else if (err instanceof ValidationError || err instanceof LibraryError) {
         sendError(res, 422, err.message);

@@ -1,4 +1,5 @@
 import {detectCover,snapCorner} from './cover-detect.js';
+import {mountBookMatch,reviewMatches} from './admin-book-match.js';
 import {bookLanguageOptions,bookLanguages} from './book-languages.js';
 import { transformCover, coverDimensions } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
@@ -14,7 +15,7 @@ import {authorities} from './authority.js';
 const bookId = new URLSearchParams(location.search).get('book');
 const modal=window.parent!==window && new URLSearchParams(location.search).has('modal');
 const uploading=modal && new URLSearchParams(location.search).has('upload');
-let designer,historyControls;
+let designer,historyControls,bookMatch;
 let revision = 0;
 const $ = selector => document.querySelector(selector);
 const MAX_DIM = 1600;
@@ -39,7 +40,7 @@ async function api(path, method = 'GET', body) {
     body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '操作失败，请重试');
+  if (!response.ok) throw Object.assign(new Error(result.error || '操作失败，请重试'),{matches:result.matches});
   return result;
 }
 
@@ -242,6 +243,7 @@ function redraw() {
     previewSlot.replaceChildren();
     $('#readout').textContent=error.message;
   }
+  bookMatch?.schedule();
 }
 function resetRanges(selector) {
   interrupt();
@@ -457,6 +459,7 @@ $('#clear').onclick = () => {
   for (const id of ['auto', 'cutout', 'reset', 'clear']) $('#' + id).disabled = true;
   previewSlot.replaceChildren(Object.assign(document.createElement('p'), { className: 'bk-empty', textContent: '等待裁切' }));
   $('#readout').textContent = '尚未选择图片';
+  bookMatch?.schedule();
   historyControls?.reset();
 };
 
@@ -513,7 +516,7 @@ function addContributor(role = '', name = '') {
   remove.setAttribute('aria-label', '删除这一位责任者');
   remove.title = '删除这一位责任者';
   remove.innerHTML = lineIcon('trash');
-  remove.onclick = () => row.remove();
+  remove.onclick = () => {row.remove();bookMatch?.schedule();};
   row.append(roleInput, nameInput, remove);
   $('#contributors').append(row);
 }
@@ -561,13 +564,14 @@ function readForm() {
       place: form.place.value.trim(),
       year: form.year.value.trim(),
       statement: form.statement.value.trim(),
-      isbn: form.isbn.value.trim().split(/[\s/]+/).filter(Boolean),
+      isbn: form.isbn.value.trim().split(/[\s/;,，；、]+/).filter(Boolean),
       source: form.editionSource.value.trim(),
     },
     pages: form.pages.value.trim(),
     binding: form.binding.value.trim(),
     language: bookLanguages({language:form.bookLanguage.value}).map(l=>l.code||l.name).join('、'),
     series: form.series.value.trim(),
+    volume: form.volume.value.trim(),
     ethnicities: [...document.querySelectorAll('#ethnicities input:checked,#branches input:checked')].map(box => box.value),
     culturalGroups: [...document.querySelectorAll('#groups input:checked')].map(box => box.value),
     introduction: {
@@ -616,7 +620,15 @@ $('#entry').onsubmit = async event => {
     const payload = readForm();
     if (!payload.bookTitles.chinese && !payload.bookTitles.foreign) throw new Error('中文书名与外文书名至少填写一项');
     payload.cover = await exportCover();
-    const result = await api('/api/admin/books', 'POST', payload);
+    let result;
+    while(!result){
+      try{result=await api('/api/admin/books','POST',payload);}
+      catch(error){
+        if(!error.matches?.length||error.matches.every(row=>payload.reviewedBooks?.includes(row.id)))throw error;
+        if(!await reviewMatches(error.matches,payload))return;
+        payload.reviewedBooks=error.matches.map(row=>row.id);
+      }
+    }
     $('#entry').hidden = true;
     $('#result').hidden = false;
     $('#result-text').textContent = `《${result.record.title}》已写入档案，编号 ${result.record.id}` + (result.cover ? `，封面 ${result.cover.name} 已保存。` : '。');
@@ -634,6 +646,8 @@ $('#again').onclick = () => {
   $('#entry').reset();
   $('#contributors').replaceChildren();
   $('#clear').onclick();
+  addContributor('著者','');
+  bookMatch.refresh();
   $('#result').hidden = true;
   $('#entry').hidden = false;
 };
@@ -723,7 +737,11 @@ try {
           setImage(image,saved);
         }catch{fail('原图读取失败，请重新上传封面。');}
       }
-    }else {historyControls=mountHistory();addContributor('著者', '');}
+    }else {
+      historyControls=mountHistory();
+      addContributor('著者','');
+      bookMatch=mountBookMatch($('#entry'),api,()=>state.uncut?.image||state.image);
+    }
     $('#entry').hidden = false;
   }
 } catch (error) {

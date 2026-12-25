@@ -11,18 +11,18 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,11);
+  assert.equal(new Set(papers.map(p=>p.id)).size,14);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',12]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',15]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,12);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,9);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,15);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,12);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,9);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,12);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{

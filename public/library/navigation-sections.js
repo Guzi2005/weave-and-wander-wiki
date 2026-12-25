@@ -1,8 +1,8 @@
-// 「颜色」承接原「配方」页签的位置，将来收录民族特色配色与颜色讲究；带参考照片的配方已并入模型页当预设。
+// 民族色沿用原颜色页签地址。
 import {weaveTitle} from './word-gloss.js';
 export const materialSections = [
   ['models','模型'], ['images','影像'],
-  ['motifs','纹样'], ['colors','颜色','color-swatch'], ['nodes','节点样式']
+  ['motifs','纹样'], ['colors','民族色','color-swatch'], ['nodes','节点样式']
 ].map(([key,label,icon])=>({key,label,icon:icon||key,href:key==='all'?'#/assets':'#/assets?type='+key}));
 
 export const researchSections = [

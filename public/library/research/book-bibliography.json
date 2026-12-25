@@ -14985,6 +14985,36 @@
     "电子文件",
     "241 页",
     "PDF"
+   ],
+   [
+    "出版地",
+    "北京",
+    "版权页 · PDF 第 3 页"
+   ],
+   [
+    "出版社",
+    "生活·读书·新知三联书店",
+    "版权页 · PDF 第 3 页"
+   ],
+   [
+    "出版日期",
+    "2003-01",
+    "版权页 · PDF 第 3 页"
+   ],
+   [
+    "版次",
+    "第1版",
+    "版权页 · PDF 第 3 页"
+   ],
+   [
+    "版印记录",
+    "2003-01 第1版，2003-01 第1次印刷",
+    "版权页 · PDF 第 3 页"
+   ],
+   [
+    "ISBN",
+    "7-108-01564-1",
+    "版权页 · PDF 第 3 页"
    ]
   ],
   "toc": [
@@ -15122,7 +15152,40 @@
     "title": "正经话",
     "locator": "p226",
     "level": 1
+   }
+  ],
+  "extracts": [
+   [
+    "内容简介（据原书编写）",
+    "PDF 第 9–10 页",
+    "吕胜中从自己的创作经历写起，讨论民间艺术中的人体形象。《闲话生肖》按十二生肖逐一讲述动物形象寄托的愿望和想象。"
+   ]
+  ],
+  "tocSource": "印刷目录 · PDF 第 9–10 页（视觉识读）",
+  "imprints": [
+   {
+    "page": 3,
+    "image": "/assets/research/book-imprints/ww-bib-zot-hu997e4p-3.webp"
+   }
+  ],
+  "contentsImages": [
+   {
+    "page": 9,
+    "image": "/assets/research/book-contents/jnemfkjx-9.webp"
    },
+   {
+    "page": 10,
+    "image": "/assets/research/book-contents/jnemfkjx-10.webp"
+   }
+  ],
+  "aiSections": [
+   "contents",
+   "intro",
+   "catalog"
+  ]
+ },
+ "WW-BIB-ZJCT-V2-2003": {
+  "toc": [
    {
     "title": "卷二　与众生俱",
     "locator": "p6",
@@ -15155,7 +15218,7 @@
    },
    {
     "title": "壹　初识娃崽背带",
-    "locator": "p32",
+    "locator": "p45",
     "level": 2
    },
    {
@@ -15215,21 +15278,16 @@
    },
    {
     "title": "拾叁　巧手竞自由",
-    "locator": "p104",
+    "locator": "p101",
     "level": 2
    },
    {
-    "title": "拾肆　遥望远方的花",
+    "title": "拾肆　遥望远方的花背带",
     "locator": "p106",
     "level": 2
    },
    {
-    "title": "耐得回味——瑶族生命符",
-    "locator": "p106",
-    "level": 1
-   },
-   {
-    "title": "号",
+    "title": "耐得回味——瑶族生命符号",
     "locator": "p110",
     "level": 1
    },
@@ -15299,7 +15357,7 @@
     "level": 1
    },
    {
-    "title": "篇章　打开山寨的衣箱",
+    "title": "篇壹　打开山寨的衣箱",
     "locator": "p135",
     "level": 2
    },
@@ -15319,20 +15377,6 @@
     "level": 1
    }
   ],
-  "extracts": [
-   [
-    "内容简介（据原书编写）",
-    "PDF 第 9–10 页",
-    "首卷从艺术创作和生肖形象谈起，另一卷以广西娃崽背带为专题，分述壮、苗、侗、瑶等民族的背带与婚育习俗。"
-   ]
-  ],
-  "tocSource": "印刷目录 · PDF 第 9–10 页（视觉识读）",
-  "imprints": [
-   {
-    "page": 3,
-    "image": "/assets/research/book-imprints/ww-bib-zot-hu997e4p-3.webp"
-   }
-  ],
   "contentsImages": [
    {
     "page": 9,
@@ -15343,7 +15387,9 @@
     "image": "/assets/research/book-contents/jnemfkjx-10.webp"
    }
   ],
+  "tocSource": "《再见传统·壹》合印目录第 4–5 页（PDF 第 9–10 页）",
   "aiSections": [
+   "catalog",
    "contents",
    "intro"
   ]
@@ -16276,6 +16322,7 @@
    }
   ],
   "aiSections": [
+   "catalog",
    "intro"
   ]
  },

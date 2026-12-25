@@ -36,6 +36,7 @@
       <label>条目编号（留空自动生成）<input type="text" name="id" maxlength="60" placeholder="WW-BIB-XXX-2025"></label>
     </section>
 
+    <div id="book-match" tabindex="-1" role="status" aria-live="polite" hidden></div>
     <section class="bk-section">
       <h2 id="cover-title">封面</h2>
       <p class="bk-hint">拖动吸附边角，按住 <kbd>Alt</kbd> 自由移动　<kbd>方向键</kbd> 1 px　<kbd>Shift</kbd> + <kbd>方向键</kbd> 10 px</p>
@@ -100,9 +101,11 @@
         <label>页数<input type="text" name="pages" maxlength="60" placeholder="309页"></label>
         <label>装帧<input type="text" name="binding" maxlength="40" placeholder="平装"></label>
         <label>语言<input type="text" name="bookLanguage" maxlength="60" list="book-language-codes" placeholder="ISO 639-2/T，如 zho、mon"><datalist id="book-language-codes"></datalist></label>
-        <label>丛书<input type="text" name="series" maxlength="120"></label>
+        <label>丛书<input type="text" name="series" list="series-names" maxlength="120"><datalist id="series-names"></datalist></label>
+        <label>册次<input type="text" name="volume" maxlength="40" placeholder="如：贰、第二卷、上册"></label>
       </div>
       <label>ISBN（多个用空格或换行分隔）<input type="text" name="isbn" maxlength="120" placeholder="978-7-5228-4671-2"></label>
+      <div id="series-holdings"></div>
       <label>版次出处<input type="url" name="editionSource" maxlength="500" placeholder="https://"></label>
     </section>
 
@@ -143,6 +146,15 @@
     </div>
   </form>
 
+  <dialog id="review-matches" aria-labelledby="review-title">
+    <h2 id="review-title">这本书可能已收录</h2>
+    <p>请核对封面、册次和版次。点击馆藏可在新页查看详情。</p>
+    <div class="bk-compare"></div>
+    <form method="dialog" class="bk-actions">
+      <button class="btn primary" value="back" autofocus>返回核对</button>
+      <button class="btn btn-quiet" value="create">已核对，仍要新建</button>
+    </form>
+  </dialog>
   <section id="result" hidden>
     <h2>条目已创建</h2>
     <p id="result-text"></p>

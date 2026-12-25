@@ -105,6 +105,23 @@
 .ap-book-section>h3{font:500 13px var(--serif);margin:0 0 12px;color:var(--ink-soft)}
 .ap-bookshelf{--shelf-height:clamp(6rem,calc((100dvh - 16rem) / 2),14rem);display:grid;gap:clamp(.5rem,1.6vh,1rem)}
 .ap-shelf-group{min-width:0}
+.ethnic-colors{display:grid;gap:1.4rem;min-width:0;padding-block:.6rem 2rem}
+.ethnic-colors .color-atlas-link{display:flex;gap:clamp(.8rem,2vw,2rem);align-items:center;color:var(--indigo-deep);text-decoration:none;min-width:0}
+.color-atlas-link img{width:clamp(8rem,17vw,13rem);height:auto}
+.color-atlas-link strong,.color-shelves h2{display:block;font:600 1.2rem/1.6 var(--serif);letter-spacing:.07em}
+.color-atlas-link small,.color-shelves small{color:var(--ink-soft);font:400 .82rem/1.4 var(--sans);letter-spacing:0}
+.color-atlas-link .ui-line-icon{width:1.4rem;height:1.4rem;flex:none}
+.color-atlas-link:hover{color:var(--rust)}
+.color-samples{flex:1;height:2.2rem;background:linear-gradient(to right,#9d2933 12.5%,#c83c23 12.5% 25%,#f0c239 25% 37.5%,#b6d7a8 37.5% 50%,#789262 50% 62.5%,#4c8dae 62.5% 75%,#1772b4 75% 87.5%,#2a3c5c 87.5%)}
+.color-shelves{min-width:0;gap:1.35rem;--shelf-height:clamp(10.5rem,23dvh,14rem)}
+.color-shelves h2{margin:0 0 .45rem;font-size:1.04rem}
+.color-shelves small{margin-left:.8rem}
+.color-shelves .ap-bookshelf-row{padding-inline:0 .6rem;gap:clamp(.6rem,1.2vw,1rem);min-height:var(--shelf-height)}
+@media(max-width:630px){
+  .color-samples{display:none}
+  .color-atlas-link .ui-line-icon{margin-left:auto}
+  .ethnic-colors .color-shelves{--shelf-height:clamp(9.5rem,40vw,11rem)}
+}
 .ap-shelf-group::after{
  content:"";display:block;height:clamp(9px,1vw,15px);
  background:
