@@ -170,6 +170,7 @@ const wardrobeKeys = new Set([
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
   ...adminWardrobeKeys,
 ]);
+const identityFields = ['residenceRegion','origin','originRegion','ethnicity','occupation'];
 export function normalizePreferences(input, existingExtras = {}, user = null) {
   const isAdmin = user?.role === 'admin';
   const interests = input.interests === undefined ? null : JSON.stringify([...new Set(input.interests.map(s => s.trim()).filter(Boolean))]);
@@ -184,10 +185,11 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
     }
     wardrobe = JSON.stringify(clean);
   }
-  const hasExtras = input.workshopLook !== undefined || input.visitedCountries !== undefined || input.identityTags !== undefined || input.favorites !== undefined || input.pinnedWorks !== undefined;
+  const hasExtras = identityFields.some(key=>input[key]!==undefined) || input.workshopLook !== undefined || input.visitedCountries !== undefined || input.identityTags !== undefined || input.favorites !== undefined || input.pinnedWorks !== undefined;
   let extras = null;
   if (hasExtras) {
     const merged = { ...(existingExtras && typeof existingExtras === 'object' ? existingExtras : {}) };
+    for(const key of identityFields) if(input[key]!==undefined) merged[key]=input[key].trim();
     if (input.visitedCountries !== undefined) merged.visitedCountries = [...new Set(input.visitedCountries)];
     if (input.identityTags !== undefined) merged.identityTags = [...new Set(input.identityTags.filter(t => IDENTITY_TAG_ALLOWLIST.includes(t)))];
     if (input.favorites !== undefined) {
@@ -200,6 +202,8 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
         const clean = { href, title: item.title.trim() };
         if (item.cover && typeof item.cover === 'string' && item.cover.trim()) clean.cover = item.cover.trim();
         if (item.kind && typeof item.kind === 'string' && item.kind.trim()) clean.kind = item.kind.trim();
+        if (item.reading) clean.reading = item.reading;
+        if (item.recommended) clean.recommended = true;
         merged.favorites.push(clean);
       }
     }
@@ -210,6 +214,7 @@ export function normalizePreferences(input, existingExtras = {}, user = null) {
   return [interests, countries, wardrobe, extras];
 }
 function preferencesError(input) {
+  if(identityFields.some(key=>input[key]!==undefined && !validText(input[key],80))) return '个人资料每项最多 80 个字符';
   if (input.workshopLook !== undefined) {
     const look = input.workshopLook;
     if (!look || typeof look !== 'object' || Array.isArray(look)) return '试搭格式错误';
@@ -247,6 +252,8 @@ function preferencesError(input) {
       if (!validText(item.href, 200) || !item.href.trim().startsWith('#/')) return '收藏地址无效';
       if (!validText(item.title, 120) || !item.title.trim()) return '收藏标题无效';
       if (item.cover !== undefined && item.cover !== '' && (!validText(item.cover, 240) || !item.cover.trim().startsWith('/'))) return '收藏封面地址无效';
+      if (item.reading !== undefined && !['已读','在读','想读',''].includes(item.reading)) return '阅读状态无效';
+      if (item.recommended !== undefined && typeof item.recommended !== 'boolean') return '推荐状态无效';
       if (item.kind !== undefined && !validText(item.kind, 24)) return '收藏分类无效';
     }
   }
@@ -293,6 +300,7 @@ export function withProfile(user, profile, prefs) {
     interests: parseJSON(prefs?.interests, []),
     countries: parseJSON(prefs?.countries, []),
     wardrobe,
+    ...Object.fromEntries(identityFields.filter(key=>typeof extras[key]==='string').map(key=>[key, extras[key]])),
     visitedCountries: Array.isArray(extras.visitedCountries) ? extras.visitedCountries : [],
     identityTags: Array.isArray(extras.identityTags) ? extras.identityTags : [],
     favorites: Array.isArray(extras.favorites) ? extras.favorites : [],
@@ -303,7 +311,7 @@ export function withProfile(user, profile, prefs) {
 export function validateProfile(input) {
   if (!input || typeof input!=='object' || Array.isArray(input)) return '账户资料格式错误';
   if (input.username!==undefined && !validText(input.username,48)) return '用户名最多 48 个字符';
-  if (input.city!==undefined && !validText(input.city,80)) return '城市最多 80 个字符';
+  if (input.city!==undefined && !validText(input.city,80)) return '常住地最多 80 个字符';
   if (input.initialAvatar!==undefined && typeof input.initialAvatar!=='boolean') return '头像参数错误';
   const invalidEducation=educationError(input);
   if (invalidEducation) return invalidEducation;

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/library/article-fonts/regional/faces.css">
 <link rel="stylesheet" href="/admin.css">
 <link rel="stylesheet" href="/account.css">
+<link rel="stylesheet" href="/library/profile-books.css">
 <link rel="stylesheet" href="/library/mobile-reading.css">
 <script type="module" src="/library/mobile-gestures.js"></script>
 <script type="module" src="/library/gloss-interaction.js"></script>
@@ -82,11 +83,12 @@
     <div><dt>身份</dt><dd class="profile-role"><span id="account-role"></span>
       <button type="button" id="apply-admin" class="profile-role-apply" hidden>申请成为管理员</button>
       <small id="application-status" role="status"></small></dd></div>
-    <div><dt>标签</dt><dd class="profile-identity-tags-wrap">
+    <div><dt>我在…</dt><dd class="editable"><span id="home-city"></span><button type="button" class="edit-icon" id="residence-edit" title="编辑常住地" aria-label="编辑常住地"></button></dd></div>
+    <div><dt>我是…</dt><dd class="profile-identity-tags-wrap">
       <div id="identity-tags" class="profile-identity-tags" role="group" aria-label="身份标签"></div>
-      <button type="button" id="identity-tags-edit" class="profile-icon-btn" aria-label="编辑身份标签" title="编辑身份标签" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14 6.5l3 3"/></svg></button>
+      <button type="button" id="identity-tags-edit" class="profile-icon-btn" aria-label="编辑身份标签" title="编辑身份标签" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14 6.5l3 3"/></svg></button>
     </dd></div>
-    <div><dt>城市</dt><dd class="editable" data-field="city"><span id="home-city"></span></dd></div>
+
     <div><dt>学历</dt><dd class="editable" data-field="education"><span id="home-education"></span></dd></div>
     <div><dt>UID</dt><dd><code id="identifier"></code></dd></div>
   </dl>

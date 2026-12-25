@@ -7,7 +7,7 @@ import { mountProfileInterests } from './library/profile-interests.js';
 import { mountProfileShowcase } from './library/profile-showcase.js';
 import { createProfileModelRig, mountProfileWardrobe } from './library/profile-wardrobe.js';
 
-const IDENTITY_TAGS = ['学生', '学者', '手工艺从业者', '游戏美术', '独立工作室'];
+import {openIdentityDialog} from './library/profile-identity.js';
 
 linkBackToWiki(document.querySelector('.account-return'));
 
@@ -289,46 +289,35 @@ const showcaseWidget = mountProfileShowcase({
   }),
 });
 
-// —— 首批身份标签 ——
-// 默认只陈列已选中的胶囊；点「编辑」后才展开全部选项供点选。
-const identityTagsEdit = document.querySelector('#identity-tags-edit');
-let identityTagsEditing = false;
+const residenceEdit = document.querySelector('#residence-edit');
+residenceEdit.innerHTML = lineIcon('pencil');
+function editIdentity(mode) {
+  if (!profileUser) return;
+  closeActiveEditor();
+  openIdentityDialog(mode, profileUser, updateFields);
+}
+residenceEdit.onclick = () => editIdentity('city');
+document.querySelector('#identity-tags-edit').onclick = () => editIdentity('origin');
 
 function renderIdentityTags(user) {
-  if (!identityTagsHost) return;
-  const active = new Set(Array.isArray(user?.identityTags) ? user.identityTags : []);
+  const residence = [user.city,user.residenceRegion].filter(Boolean).join(' · ');
+  document.querySelector('#home-city').textContent = residence || '填写常住地';
   identityTagsHost.replaceChildren();
-  const tags = identityTagsEditing
-    ? IDENTITY_TAGS
-    : IDENTITY_TAGS.filter(tag => active.has(tag));
-  if (!tags.length) {
-    const none = document.createElement('span');
-    none.className = 'profile-id-tag is-empty';
-    none.textContent = '未选择';
-    identityTagsHost.append(none);
+  const fields = [
+    ['籍贯 / 原生文化', [user.origin,user.originRegion].filter(Boolean).join(' · ')],
+    ['民族', user.ethnicity],
+    ['职业', user.occupation ?? user.identityTags?.join('、')]
+  ];
+  for(const [name,value] of fields) {
+    if(!value) continue;
+    const tag = document.createElement('span');
+    tag.className = 'profile-id-tag';
+    tag.title = name;
+    tag.textContent = value;
+    identityTagsHost.append(tag);
   }
-  for (const tag of tags) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'profile-id-tag';
-    btn.textContent = tag;
-    btn.setAttribute('aria-pressed', String(active.has(tag)));
-    btn.onclick = () => {
-      if (!profileUser) return;
-      const next = active.has(tag)
-        ? [...active].filter(t => t !== tag)
-        : [...active, tag];
-      void updateFields({ identityTags: next }).catch(err => showTransientMessage(err.message, 2600));
-    };
-    identityTagsHost.append(btn);
-  }
-  if (identityTagsEdit) identityTagsEdit.setAttribute('aria-expanded', String(identityTagsEditing));
+  if (!identityTagsHost.childElementCount) identityTagsHost.textContent = '填写籍贯、民族和职业';
 }
-
-identityTagsEdit?.addEventListener('click', () => {
-  identityTagsEditing = !identityTagsEditing;
-  renderIdentityTags(profileUser);
-});
 
 // —— 贡献列表 ——
 let loadVersion = 0;
@@ -554,7 +543,7 @@ function createUniversityCombobox(initialValue) {
   return { wrap, input };
 }
 
-const fieldNames = { username: '用户名', city: '城市', education: '学历' };
+const fieldNames = { username: '用户名', education: '学历' };
 for (const row of document.querySelectorAll('[data-field]')) {
   const field = row.dataset.field;
   const button = document.createElement('button');
@@ -647,7 +636,6 @@ function display(user) {
   showPermissions(user);
   if (user) {
     document.querySelector('#profile-name').textContent = user.username || user.email.split('@')[0];
-    document.querySelector('#home-city').textContent = user.city || '';
     document.querySelector('#home-education').textContent = [user.degree, user.university].filter(Boolean).join(' · ');
     document.querySelector('#identity').textContent = user.email;
     document.querySelector('#identifier').textContent = user.id;

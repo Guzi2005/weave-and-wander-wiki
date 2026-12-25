@@ -1631,3 +1631,29 @@
 .profile-flag .profile-bookmark-remove{position:absolute;top:-.45rem;right:-.35rem}
 
 .pw-body [data-layer-add],.pw-body [data-layer-remove]{margin:0 1rem .8rem 0}
+
+/* 个人主页 · 居住地与身份 */
+#identity-tags .profile-id-tag { cursor:default; background:var(--paper); color:var(--ink); }
+#identity-tags:has(.profile-id-tag) { flex:1; min-width:0; }
+#identity-tags:not(:has(span)), #home-city { font-size:.9rem; }
+.profile-place-dialog {
+  width:min(32rem,94vw); max-height:90dvh; margin:auto; padding:clamp(16px,4vw,30px);
+  box-sizing:border-box; background:var(--paper); color:var(--ink);
+  border:1px solid var(--line-dark); font: .9rem/1.5 var(--sans);
+}
+.profile-place-dialog::backdrop { background:#182f32aa }
+.profile-place-dialog h2 { margin:0 0 1rem; color:var(--indigo); font:500 1.6rem var(--serif); }
+.profile-place-dialog section { display:grid; gap:1rem; }
+.profile-place-dialog label { color:var(--sage); font-weight:600; }
+.profile-place-dialog :is(input,select,button) { font:inherit; color:inherit; border:0; background:transparent; padding:.45rem; border-radius:0; }
+.profile-place-dialog :is(button,select) { cursor:pointer; }
+.profile-place-dialog input { box-sizing:border-box; width:100%; border-bottom:1px solid var(--line-dark); padding-inline:0; }
+.pi-entry { position:relative; }
+.pi-matches { position:absolute; inset:100% 0 auto; z-index:2; background:var(--paper); max-height:10rem; overflow:auto; border:1px solid var(--line); box-shadow:0 6px 15px #132d301a; }
+.pi-matches button { display:block; text-align:left; width:100%; }
+.pi-matches button:is(:hover,:focus), .profile-place-dialog .pi-path select { background:#deede6; color:#234f49; }
+.pi-path { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.45rem; }
+.pi-path select { min-width:0; max-width:100%; font-size:.82rem; }
+.profile-place-dialog footer { display:flex; gap:.75rem; justify-content:end; }
+.profile-place-dialog button[type=submit] { color:white; background:var(--indigo); padding-inline:1.5rem; }
+.profile-place-dialog [role=alert] { color:var(--rust); }

@@ -1,3 +1,4 @@
+import {isBookFavorite} from './profile-books.js';
 const ENTRY_PATTERNS = [
   [/^#\/asset\/[^?]+/, '资产'],
   [/^#\/record\/[^?]+/, '档案'],
@@ -10,22 +11,28 @@ const ENTRY_PATTERNS = [
 const BOOKMARK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4.2L6 21V4Z"/></svg>';
 
 function currentEntryMeta(view) {
-  const hash = (location.hash || '').split('?')[0];
+  const hash = location.hash.split('?')[0];
+  const overview = view.querySelector('.ap-book-overview');
+  const book = Boolean(overview) || isBookFavorite({href:hash});
   const matched = ENTRY_PATTERNS.find(([re]) => re.test(hash));
-  if (!matched) return null;
+  if (!matched && !book) return null;
   const h1 = view.querySelector('h1');
   if (!h1) return null;
   const clone = h1.cloneNode(true);
   clone.querySelectorAll('.wiki-fav-btn').forEach(n => n.remove());
   const title = (clone.textContent || document.title.replace(/\s*·\s*W&W Wiki$/, '')).trim().slice(0, 120);
   if (!title) return null;
-  const img = view.querySelector('.site-collage-tile img, .ap-hero img, .detail-model img, .research-book-cover img, main img[src^="/"]');
+  // 书目详情以 .ap-book-overview 中的主图作为封面，避免误取页面上的其他插图。
+  const img = book
+    ? (overview && (overview.querySelector('.ap-main-image img') || overview.querySelector('.ap-book-pages figure:first-child img') || overview.querySelector('img')))
+      || view.querySelector('.research-book-cover img, .ap-main-image img')
+    : view.querySelector('.site-collage-tile img, .ap-hero img, .detail-model img, .research-book-cover img, main img[src^="/"]');
   let cover = '';
   if (img) {
     const src = img.getAttribute('src') || '';
     if (src.startsWith('/') && src.length <= 240 && !src.includes('ww-logo')) cover = src;
   }
-  return { href: hash, title, cover, kind: matched[1], h1 };
+  return { href: hash, title, cover, kind: book ? '书目' : matched[1], h1 };
 }
 
 export function mountEntryFavorite({ view, getUser, setUser }) {

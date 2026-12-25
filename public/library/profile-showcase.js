@@ -1,3 +1,4 @@
+import {isBookFavorite,renderBookshelf} from './profile-books.js';
 import { createShelf } from '../experience/shelf-store.js';
 import { swatchThumbnail } from '../experience/swatches.js';
 import { workThumbnail } from '../experience/work-thumbnails.js';
@@ -61,7 +62,11 @@ export function mountProfileShowcase({ favoritesHost, workshopHost, getUser, onS
       grid.replaceWith(empty);
       return;
     }
-    for (const item of list) {
+    renderBookshelf(favoritesHost,list,onSave);
+    favoritesHost.append(grid);
+    const others=list.filter(item=>!isBookFavorite(item));
+    if(!others.length)grid.remove();
+    for (const item of others) {
       const card = document.createElement('div');
       card.className = 'profile-fav-item';
 
