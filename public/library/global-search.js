@@ -134,6 +134,13 @@ export function loadSiteIndex() {
       }
     }
 
+    const {editions,title,keywords}=await import('./stickers/catalog.js');
+    const {pageHref}=await import('./stickers/plates.js');
+    const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
+    for(const p of editions(stickerEdits)){
+      items.push({group:'图书与文献',title:title(p),sub:'贴纸书 · '+p.original,href:pageHref(p),cover:p.src,
+        wanderBucket:'research',rich:true,search:fold(keywords(p))});
+    }
     for(const t of techniques){
       const entry=authority(t.href);
       const group=techniques.find(g=>g.id===t.parent)?.title||'技艺';

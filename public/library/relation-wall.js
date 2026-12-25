@@ -443,7 +443,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
     b.style.width=b.style.height=n.r*2+'px';
     if(!reuse){
       if(round&&(n.kind==='style'||n.art==='style'))b.classList.add('style-disc');
-      const exempt=['book','books','stamp','stampSeries'].includes(n.kind)||['model','logo'].includes(n.art);
+      const exempt=!!n.sticker||['book','books','stamp','stampSeries'].includes(n.kind)||['model','logo'].includes(n.art);
       const fallback=()=>{
         n.icon=true;
         const icon=document.createElement('img');
@@ -497,7 +497,18 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
           if(!b.isConnected||stopped)return;
           if(!b.classList.contains('crop')){n.mask=silhouette(img);schedulePaint()}
         };
-        if(n.preview&&nodes.length>=16&&n!==root){
+        if(n.sticker){
+          const source=new Image();
+          source.onerror=fallback;
+          source.onload=async()=>{
+            const {tile}=await import('./stickers/paint.js');
+            if(stopped||!img.isConnected)return;
+            const surface=document.createElement('canvas');
+            tile(surface,source,n.sticker);
+            img.src=surface.toDataURL();
+          };
+          source.src=n.cover;
+        }else if(n.preview&&nodes.length>=16&&n!==root){
           thumbnail(n.preview).then(src=>{
             if(stopped||!img.isConnected)return;
             if(src)img.onerror=()=>{img.onerror=fallback;img.src=n.cover};

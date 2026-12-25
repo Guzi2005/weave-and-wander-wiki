@@ -1,0 +1,82 @@
+import {byId,people,wearable,slot,editKey} from './plates.js';
+
+export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const numbers=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000);
+const path=d=>typeof d==='string'&&d.length<16000&&/^M[MLQCZ0-9 ,.\-]+Z$/i.test(d);
+const box=a=>numbers(a,4)&&a[2]>0&&a[3]>0;
+export function checkedPage(base,edited){
+  if(!edited||!Array.isArray(edited.pieces)||edited.pieces.length!==base.pieces.length||
+    !(base.src===edited.src||/^\/media\/[a-z0-9_-]+\.webp$/i.test(edited.src)))throw Error('图版地址或贴片数量无效');
+  const pieces=base.pieces.map((original,i)=>{
+    const p=edited.pieces[i];
+    if(!p||p.id!==original.id||!path(p.path)||!box(p.box)||
+       !Array.isArray(p.holes)||!p.holes.every(path)||!Array.isArray(p.tabs)||!p.tabs.every(t=>numbers(t,8))||
+       (p.note&&!box(p.note))||typeof p.name!=='string'||!p.name.trim()||typeof p.caption!=='string'||
+       p.kind!==original.kind||(p.owner&&!people(base).some(d=>d.id===p.owner))||
+       (wearable(p)&&(!numbers(p.fit,4)||p.fit[2]<=0||p.fit[3]<=0||!p.owner))||
+       (p.warp&&!numbers(p.warp,4)))throw Error('请核对“'+original.name+'”的归属、文字和轮廓');
+    const {path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,warp,inferred}=p;
+    return {...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,warp,inferred:!!inferred};
+  });
+  return {...base,pieces,src:edited.src};
+}
+export function currentPage(base,rows){
+  const row=rows?.find(r=>r.id===editKey(base));
+  if(!row)return base;
+  const [[,type,json]]=JSON.parse(row.changes);
+  if(type!=='plate')throw Error('图版记录格式有误');
+  return {...checkedPage(base,JSON.parse(json)),revision:row.revision};
+}
+export function scene(page,old={}){
+  const actors=people(page),looks={};
+  for(const doll of actors){
+    const look=looks[doll.id]={};
+    for(const key of ['outfit','hat']){
+      const p=byId(page,old?.looks?.[doll.id]?.[key]);
+      if(wearable(p)&&p.owner===doll.id&&slot(p)===key)look[key]=p.id;
+    }
+    if(byId(page,look.outfit)?.face)delete look.hat;
+  }
+  const props=[];
+  for(const item of Array.isArray(old?.props)?old.props:[]){
+    if(byId(page,item?.id)?.kind!=='prop'||props.some(p=>p.id===item.id))continue;
+    if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
+    props.push({id:item.id,x:clamp(item.x,50,710),y:clamp(item.y,60,880),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
+  }
+  return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props};
+}
+export function placed(s,id){
+  return s.props.some(p=>p.id===id)||Object.values(s.looks).some(v=>Object.values(v).includes(id));
+}
+export function applyPiece(page,s,p,point){
+  if(p.kind==='person'){s.actor=p.id;return}
+  if(p.kind==='prop'){
+    const at=s.props.findIndex(a=>a.id===p.id);
+    const prev=at<0?null:s.props.splice(at,1)[0];
+    if(!prev||point){
+      const i=s.props.length;
+      const [x,y]=point||[i%2?610:150,770-230*Math.floor(i/2)];
+      s.props.push({id:p.id,scale:1,angle:0,...prev,x:clamp(x,50,710),y:clamp(y,60,880)});
+    }
+    return;
+  }
+  const key=slot(p),look=s.looks[p.owner];
+  if(!point&&s.actor===p.owner&&look[key]===p.id)delete look[key];
+  else{
+    if(p.face)delete look.hat;
+    if(key==='hat'&&byId(page,look.outfit)?.face)delete look.outfit;
+    look[key]=p.id;
+  }
+  s.actor=p.owner;
+}
+export function related(page,doll){
+  return page.pieces.filter(p=>p.owner===doll.id||(!p.owner&&p.kind==='prop'));
+}
+export const storeKey='ww.sticker.dolly.world.v1';
+export function readShelf(){
+  try{
+    const s=JSON.parse(localStorage.getItem(storeKey));
+    if(s?.pages&&Array.isArray(s.album))return s;
+  }catch{}
+  return {pages:{},album:[]};
+}

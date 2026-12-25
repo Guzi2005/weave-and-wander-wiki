@@ -1,4 +1,6 @@
 import {tagRows} from './library/entry-tags.js';
+import {shelfRow} from './library/stickers/catalog.js';
+import {rootHref as stickerBook} from './library/stickers/plates.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
 import {sectionTimeline} from './library/section-timeline.js';
@@ -96,6 +98,11 @@ function revealShelfCovers(page){
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,bookShelves,canEditComposition=false}){
   setNavCurrent('research');
+  if('#'+pathPart===stickerBook){
+    const {openAlbum}=await import('./library/stickers/reader.js');
+    if(!isStale(token))return openAlbum({view,api,params,canEdit:canEditComposition,isStale,token});
+    return;
+  }
   const browse=pathPart==='/research/books'||pathPart==='/research';
   const library=browse&&shelfUrl?api(shelfUrl).catch(()=>api('/api/library/bootstrap')):api('/api/library/bootstrap');
   const [catalog,bootstrap,knowledge,edits]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase(),api('/api/section-edits',{cache:'no-store'}).catch(()=>[])]);
@@ -264,6 +271,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.classList.add('research-books');
       const index=createBookIndex(books);
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
+      page.querySelector('.ap-bookshelf').append(shelfRow(index,edits));
+      page.querySelector('.ap-bookshelf-row')?.prepend(link(stickerBook,'贴纸书','sb-shortcut'));
       for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
       mountBookIndex(page, books,index);

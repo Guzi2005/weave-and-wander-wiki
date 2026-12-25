@@ -3,6 +3,7 @@ import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
 import {buildRelations} from './relations.js';
+import {connectAlbum} from './stickers/catalog.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
 export async function loadRelationGraph(relations) {
@@ -15,5 +16,7 @@ export async function loadRelationGraph(relations) {
     json('/api/library/bootstrap'),json('/api/research'),loadKnowledgeBase(),loadHeritageCatalog(),loadChinaCatalog(),
     loadEthnoRegions().catch(()=>null)
   ]);
-  return buildRelations(bootstrap,research.resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
+  const graph=buildRelations(bootstrap,research.resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
+  connectAlbum(graph,await json('/api/section-edits').catch(()=>[]));
+  return graph;
 }

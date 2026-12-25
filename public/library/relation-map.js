@@ -12,6 +12,7 @@ import {buildRelations} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
 import {kinds} from './relation-groups.js';
+import {connectAlbum} from './stickers/catalog.js';
 const mapHref=href=>href.startsWith('#/relations?group=')?href:'#/relations?'+new URLSearchParams({focus:href});
 const isAtlas=node=>node.href.startsWith('#/atlas/');
 const isResearch=node=>node.href.startsWith('#/research/item/');
@@ -26,6 +27,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     loadEthnoRegions().catch(()=>null),focus?null:import('./asset-preview.js')
   ]);
   const items=focus?[]:preview.createAssetItems(bootstrap.data);
+  const plateEdits=await api('/api/section-edits').catch(()=>[]);
   if(isStale(token))return;
   let resources=catalog.resources,relations=curated.relations;
   const page=el('section',{class:'relation-map'});
@@ -38,6 +40,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   function paint(){
     disconnect();
     const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
+    connectAlbum(graph,plateEdits);
     const index=focus?graph:overviewGraph(graph,items,bootstrap.data.graphPreviews);
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));

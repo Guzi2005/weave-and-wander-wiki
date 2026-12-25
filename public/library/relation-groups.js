@@ -1,4 +1,4 @@
-export const kinds={style:'节点样式',image:'影像',ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点',calendar:'节日',
+export const kinds={paperDoll:'纸偶',paperClothes:'换装贴片',paperProp:'布景道具',style:'节点样式',image:'影像',ichElement:'非遗项目',ichCountry:'国家',ichConcept:'概念',ensemble:'套装',component:'部件',record:'资料',book:'图书',pattern:'纹样',topic:'专题',ethnic:'民族',region:'地域',category:'服饰类别',institutions:'人文机构',exhibitions:'展览',websites:'站点',calendar:'节日',
   stamp:'邮票',stampSeries:'邮票系列与套票',
   chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
   ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};

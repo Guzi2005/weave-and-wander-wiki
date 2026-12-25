@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {collection,plates,people,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
+import {scene,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
+import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
+import {writePlate} from '../public/library/stickers/editor.js';
+import {validSection} from '../cloud/accounts.mjs';
+
+const [egypt,china,india,italy]=plates;
+test('four independent plates and their cut pieces use one coordinate system per page',async()=>{
+  assert.equal(collection.historical,true);
+  assert.equal(plates.length,4);
+  const pieces=plates.flatMap(p=>p.pieces);
+  assert.deepEqual([plates.flatMap(people).length,pieces.filter(wearable).length,pieces.filter(p=>p.kind==='prop').length],[7,19,10]);
+  const hrefs=new Set();
+  for(const page of plates){
+    const {width,height}=await sharp('public'+page.src).metadata();
+    assert.deepEqual([width,height],[page.width,page.height]);
+    assert.equal(checkedPage(page,page).pieces.length,page.pieces.length);
+    for(const piece of page.pieces){
+      assert.ok(!hrefs.has(pageHref(page,piece)));hrefs.add(pageHref(page,piece));
+      const [x,y,w,h]=piece.box;
+      assert.ok(x>=0&&y>=0&&x+w<=width&&y+h<=height,piece.id);
+      const s=scene(page);applyPiece(page,s,piece);
+      if(wearable(piece))assert.equal(s.actor,piece.owner);
+      if(piece.kind!=='person'){
+        assert.ok(placed(s,piece.id));applyPiece(page,s,piece);assert.ok(!placed(s,piece.id));
+      }
+    }
+  }
+  assert.equal(byId(egypt,'veil').holes.length,2);
+  assert.equal(byId(india,'sari').holes.length,1);
+  assert.ok(byId(china,'wig').wax);
+  assert.doesNotMatch(keywords(china),/chinaman/i);
+});
+test('props move independently, no duplicate copies, invalid saved state cannot dress the wrong person',()=>{
+  const s=scene(italy);
+  for(const key of ['costume','scarf','guitar','hat','toy'])applyPiece(italy,s,byId(italy,key));
+  assert.deepEqual(s.looks,{dolly:{outfit:'costume',hat:'scarf'},beppo:{outfit:'guitar',hat:'hat'}});
+  applyPiece(italy,s,byId(italy,'toy'),[257,416]);
+  assert.equal(s.props.length,1);
+  assert.equal(s.props[0].y,416);
+  assert.equal(s.actor,'beppo');
+  assert.equal(related(italy,byId(italy,'beppo')).some(p=>p.id==='toy'),false);
+  s.looks.dolly.hat='hat';s.props.push({id:'hat'},null);
+  const restored=scene(italy,s);
+  assert.equal(restored.looks.dolly.hat,undefined);assert.equal(restored.props.length,1);
+  assert.equal(scene(china,s).props.length,0);
+});
+test('face cutouts and separate hats are exclusive, ordinary clothes respect the head slot',()=>{
+  const s=scene(india);
+  for(const key of ['bonnet','grey'])applyPiece(india,s,byId(india,key));
+  assert.deepEqual(s.looks.dolly,{hat:'bonnet',outfit:'grey'});
+  applyPiece(india,s,byId(india,'sari'));
+  assert.deepEqual(s.looks.dolly,{outfit:'sari'});
+  applyPiece(india,s,byId(india,'bonnet'));
+  assert.deepEqual(s.looks.dolly,{hat:'bonnet'});
+});
+test('global graph orbits only worn pieces and retains page and scenery links',()=>{
+  const nodes=new Map([['#/research/books',{edges:[]}]]);
+  connectAlbum(nodes);connectAlbum(nodes);
+  assert.equal(nodes.get('#/research/books').edges.length,1);
+  assert.equal(nodes.get(rootHref).edges.length,5);
+  for(const p of plates)for(const item of p.pieces){
+    const n=nodes.get(pageHref(p,item));assert.ok(n);
+    if(wearable(item))assert.equal(n.partOf,pageHref(p,byId(p,item.owner)));
+    else assert.equal(n.partOf,undefined);
+    for(const edge of n.edges)assert.ok(nodes.get(edge.href).edges.some(back=>back.href===n.href));
+  }
+});
+test('admin correction replaces only the current plate, version and edits round trip through section API',async()=>{
+  let row;
+  const api=async(url,init)=>{
+    if(url==='/api/media')return {path:'/media/ww-research-123.webp'};
+    assert.equal(url,'/api/admin/section-edits');
+    const body=JSON.parse(init.body);assert.ok(validSection(body));
+    row={...body,changes:JSON.stringify(body.changes),revision:body.revision+1};return row;
+  };
+  const copy=structuredClone(italy);
+  byId(copy,'guitar').name='吉他贴片';
+  const image={toDataURL:()=> 'data:image/webp;base64,dGVzdA=='};
+  const edited=await writePlate(api,copy,image);
+  assert.equal(edited.revision,1);assert.equal(row.id,editKey(italy));
+  assert.equal(currentPage(italy,[row]).src,edited.src);
+  assert.equal(currentPage(egypt,[row]),egypt);
+  assert.equal(byId(currentPage(italy,[row]),'guitar').name,'吉他贴片');
+  assert.throws(()=>checkedPage(italy,{...edited,src:'https://example.org/plate.webp'}));
+  byId(copy,'costume').owner='hat';
+  assert.throws(()=>checkedPage(italy,copy));
+  await assert.rejects(writePlate(async()=>{throw Error('版本冲突')},italy,null),/版本冲突/);
+});

@@ -118,7 +118,7 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
   const {term, subject, publisher, isbn, decade, readable} = form.elements;
   const links = [...page.querySelectorAll('.ap-book')];
   const entries = links.map(link => {
-    const id=decodeURIComponent(link.hash.slice('#/asset/'.length));
+    const id=link.dataset.bookKey||decodeURIComponent(link.hash.slice('#/asset/'.length));
     return {link,id,...index.get(id)};
   });
   const groups=[...page.querySelectorAll('.ap-shelf-group')];
