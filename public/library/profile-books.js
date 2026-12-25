@@ -1,3 +1,4 @@
+import {enableWheelPan} from './wheel-pan.js';
 import {canonicalBookId} from './book-identifiers.js';
 
 export function isBookFavorite({kind,href}) {
@@ -23,16 +24,24 @@ export function renderBookshelf(host,list,onSave){
   if(!books.length)return;
   const shelf=document.createElement('section');
   shelf.className='profile-bookshelf';
-  shelf.innerHTML='<header><h3>我的书架</h3><span></span></header><div class="profile-bookshelf-rack"></div><p role="status"></p>';
+  shelf.innerHTML='<header><h3>我的书架</h3><span></span></header><div class="research-page research-books"><div class="ap-shelf-group"><div class="ap-bookshelf-row" role="region" aria-label="收藏图书" tabindex="0"></div></div></div><p role="status"></p>';
   shelf.querySelector('header span').textContent=books.length+' 本';
-  const rack=shelf.querySelector('.profile-bookshelf-rack');
+  const rack=shelf.querySelector('.ap-bookshelf-row');
+  enableWheelPan(rack);
   host.append(shelf);
   async function save(next,focusIndex){
     if(shelf.inert || next===list)return;
+    const scroll=rack.scrollLeft;
     shelf.inert=true;
     try{
       await onSave({favorites:next});
-      host.querySelectorAll('.profile-book-drag')[focusIndex]?.focus({preventScroll:true});
+      const current=host.querySelector('.ap-bookshelf-row');
+      if(current)current.scrollLeft=scroll;
+      if(typeof focusIndex==='number'){
+        const handle=host.querySelectorAll('.profile-book-drag')[focusIndex];
+        handle?.focus({preventScroll:true});
+        handle?.closest('article').scrollIntoView({block:'nearest',inline:'nearest'});
+      }
     }catch{
       shelf.querySelector('[role=status]').textContent='未能保存，请重试。';
     }finally{shelf.inert=false}
@@ -64,7 +73,7 @@ export function renderBookshelf(host,list,onSave){
       else delete updated.recommended;
       const next=list.map(row=>row===item?updated:row);
       dialog.close();
-      save(reorderBooks(next,index,Number(position.value)),Number(position.value));
+      save(reorderBooks(next,index,Number(position.value)),Number(position.value)===index?null:Number(position.value));
     };
     dialog.onclose=()=>dialog.remove();
     document.body.append(dialog);
@@ -74,15 +83,25 @@ export function renderBookshelf(host,list,onSave){
   books.forEach((item,index)=>{
     const article=document.createElement('article');
     article.className='profile-book';
-    article.innerHTML='<a draggable="false"><span class="pb-cover"></span></a><div><button class="profile-book-drag" type="button">⠿</button><button type="button" class="pb-menu">•••</button></div>';
+    article.innerHTML='<a class="ap-book" draggable="false"><span class="pb-cover"><span class="ap-book-cover"></span></span></a><div><button class="profile-book-drag" type="button">⠿</button><button type="button" class="pb-menu">•••</button></div>';
     const link=article.querySelector('a'),cover=article.querySelector('.pb-cover');
     const handle=article.querySelector('.profile-book-drag'),menu=article.querySelector('.pb-menu');
     link.href='/'+item.href;
-    link.title=item.title;
+    const face=cover.querySelector('.ap-book-cover');
+    // 触屏首次轻点显示操作，再点封面打开书目。
+    link.addEventListener('click',event=>{
+      if(event.pointerType==='touch' && !article.classList.contains('pb-open')){
+        event.preventDefault();
+        rack.querySelector('.pb-open')?.classList.remove('pb-open');
+        article.classList.add('pb-open');
+        link.focus({preventScroll:true});
+      }
+    });
+    article.onfocusout=e=>{if(!article.contains(e.relatedTarget))article.classList.remove('pb-open')};
     link.setAttribute('aria-label',item.title);
     const fallback=document.createElement('strong');
     fallback.textContent=item.title;
-    cover.append(fallback);
+    face.append(fallback);
     if(item.cover){
       const img=new Image();
       img.draggable=false;
@@ -90,7 +109,7 @@ export function renderBookshelf(host,list,onSave){
       img.loading='lazy';
       img.onerror=()=>img.remove();
       img.src=item.cover;
-      cover.prepend(img);
+      face.prepend(img);
     }
     if(item.recommended){
       const sleeve=document.createElement('span');
@@ -127,6 +146,9 @@ export function renderBookshelf(host,list,onSave){
         if(!dragging && Math.hypot(move.clientX-e.clientX,move.clientY-e.clientY)<6)return;
         dragging=true;
         article.classList.add('pb-moving');
+        const bounds=rack.getBoundingClientRect();
+        if(move.clientX<bounds.left+30)rack.scrollLeft-=14;
+        if(move.clientX>bounds.right-30)rack.scrollLeft+=14;
         dest?.classList.remove('pb-target');
         dest=document.elementFromPoint(move.clientX,move.clientY)?.closest('.profile-book');
         if(dest!==article)dest?.classList.add('pb-target');

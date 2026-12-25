@@ -1,0 +1,7 @@
+.ap-book:not(.ap-paper) .ap-book-cover:has(img){height:var(--shelf-height);width:calc(var(--shelf-height) * var(--crop-ratio))}
+.ap-book-cover img{
+ display:block;position:relative;left:var(--photo-left,0);top:var(--photo-top,0);
+ width:var(--photo-width,auto);height:var(--photo-height,var(--shelf-height));max-width:var(--photo-max,min(64vw,calc(var(--shelf-height)*1.7)));
+ object-fit:contain;object-position:left bottom
+}
+.ap-book:hover .ap-book-cover,.ap-book:focus-visible .ap-book-cover{filter:brightness(1.05)}
