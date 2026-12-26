@@ -1,6 +1,7 @@
 import {CLANS} from '../experience/plaid/catalogue.js';
 
 export const douglasId='WW-BIB-SCOTCH-TARTAN-SETTS-1949';
+export const blackId='WW-BIB-BLACK-TARTANS-1959';
 const dir='/assets/research/tartan/';
 const museum='https://scottishtartansmuseum.org/';
 const clan='https://macinnes.org/';
@@ -11,6 +12,10 @@ export const tartanId='WW-PAT-SC-TARTAN';
 const album={label:'苏格兰格纹 Tartan',href:'#/asset/'+tartanId,category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
 export const accessibleTartans=CLANS.filter(t=>t.sett&&!t.restricted);
 export const douglasPatterns=accessibleTartans.filter(t=>t.publication==='1949');
+export const bookSetts=new Map([
+  [douglasId,douglasPatterns],
+  [blackId,accessibleTartans.filter(t=>t.bookId===blackId)]
+]);
 export function patternCard(t){
   const id=tartanId+'-'+t.id;
   return {id,label:t.name.split(' · ')[0],href:'#/asset/'+id,category:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
@@ -44,14 +49,16 @@ export const tartanSites=[
   },[['Threadcount',register+'threadcount'],['MacInnes',register+'qResults?searchString=macinnes']]),
   site('az','arizona-weaving','亚利桑那大学织造文献数字档案','On-Line Digital Archive of Documents on Weaving and Related Topics',archive,'University of Arizona',{
     country:'美国',regionId:'world-840',summary:'档案收集织造、篮编、蕾丝等领域的图书、期刊、手稿、专利和图版。读者可按文献类型、主题或语言浏览。馆藏多为纸本文献的数字副本，也包括为网络撰写的资料。',
-    relatedLinks:[{label:'Scotch Tartan Setts',href:'#/asset/'+douglasId,category:'图书',cover:dir+'douglas.webp'}]
-  },[['Scotch Tartan Setts',pdf]])
+    relatedLinks:[album]
+  },[['Monographs',archive+'monographs.html'],['Scotch Tartan Setts',pdf]])
 ];
 export function settSources(t){
   const refs=[];
   if(t.publication==='1949'){
     const page=t.page||Number(t.countUrl.split('#page=')[1]);
     refs.push({record_id:douglasId,title:'Scotch Tartan Setts',pages:'PDF 第 '+page+' 页',site_id:'arizona-weaving',url:t.countUrl,author:'Harriet C. Douglas',year:'1949'});
+  }else if(t.bookId===blackId){
+    refs.push({record_id:blackId,title:'The Sett and Weaving of Tartans',pages:'PDF 第 '+t.page+' 页',site_id:'arizona-weaving',url:t.countUrl,author:'Mary E. Black',year:'1959'});
   }else if(t.countUrl.startsWith(clan)){
     refs.push({site_id:'clan-macinnes',url:t.countUrl,title:t.name,author:'Clan MacInnes International'});
   }

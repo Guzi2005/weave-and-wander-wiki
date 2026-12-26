@@ -1,10 +1,10 @@
-import { settSources } from './tartan-sources.js';
+import { blackId, settSources } from './tartan-sources.js';
 import { fromClan } from '../experience/plaid/catalogue.js';
 import { expandedBands, threadCount } from '../experience/plaid/weave.js';
 
 const title=t=>t.name.split(' · ')[0];
 const place=t=>t.place||'';
-const edition=t=>t.publication==='1949'?'Douglas 1949':t.ref?'SRT '+t.ref:t.publication;
+const edition=t=>t.publication==='1949'?'Douglas 1949':t.bookId===blackId?'Black 1959':t.ref?'SRT '+t.ref:t.publication;
 const count=t=>{
   const {warp,mirror}=fromClan(t.id);
   return threadCount(warp,mirror);
@@ -13,13 +13,13 @@ export function tartanAlbum(items){
   const cards=items.map(({id,cover,tartan:t})=>{
     const source=edition(t);
     const key=[t.name,t.clan,t.countSource,source,place(t)].join(' ').toLowerCase();
-    return `<a href="#/asset/${id}" data-sett="${key}" data-edition="${t.publication==='1949'?'book':t.ref?'srt':'other'}" data-place="${place(t)}">
+    return `<a href="#/asset/${id}" data-sett="${key}" data-edition="${t.publication==='1949'?'book':t.bookId===blackId?'black':t.ref?'srt':'other'}" data-place="${place(t)}">
       <img loading="lazy" width="600" height="600" src="${cover}" alt="">
       <strong lang="en">${title(t)}</strong><small>${source} · ${count(t)} 根</small></a>`;
   }).join('');
   return `<div class="sett-tools">
     <input type="search" aria-label="查找格纹" placeholder="名称、地名、书名或登记号">
-    <select aria-label="筛选格纹"><option value="">全部配方</option><option value="book">Douglas 1949</option><option value="srt">附登记号</option><option value="place">名称含地名</option></select>
+    <select aria-label="筛选格纹"><option value="">全部配方</option><option value="book">Douglas 1949</option><option value="black">Black 1959</option><option value="srt">附登记号</option><option value="place">名称含地名</option></select>
     <output aria-live="polite">${items.length} 款</output></div>
     <div class="sett-gallery">${cards}</div>`;
 }

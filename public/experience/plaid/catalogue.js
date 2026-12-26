@@ -46,6 +46,29 @@ export function expandedCode(project, axis) {
 }
 
 const tartanDisplay = { B: '#285080', G: '#28583f', K: '#101010', R: '#ba3434', W: '#f0ede5', Y: '#dfb843', LB: '#82adbf', LG: '#8ca76e', T: '#795541', O: '#d88438' };
+// Black gives finite loom widths as well as repeat blocks. Tile just one
+// A+B cycle, retaining the sample order separately for reproduction.
+const blackSetts = [
+  ['shepherds-check','Shepherds Check (Twill)',11,8,'W4','B4','第 11 页列经序，第 12 页改织斜纹。',20],
+  ['menzies','Menzies',16,176,'R2 W4 R12 W8 R6 W8 R72 W8 R6 W8 R12 W4 R2','W24','B A B，200 根。',18],
+  ['buchanan','Buchanan',23,82,'W18 K2 W18','C8 W4 C8 W4 C8 W4 C8','B A B A B，208 根。',24],
+  ['menzies-2','Menzies No. 2',26,256,'W48 R6 W4 R2 W8 R2 W4 R6 W48','C10 R6 C2 R2 C2 R40 W4 R40 C2 R2 C2 R6 C10','A B A，384 根。',24],
+  ['menzies-3','Menzies No. 3',28,52,'G10 R10 G10','W2 LB4 R10 LB4 W2','B 起、B 止，6 组 B 和 5 组 A 交替，282 根。',20],
+  ['macleod-dress','MacLeod Dress',32,102,'Y24 R2 Y24','K16 Y2 K16 Y2 K16','经向 A B A，纬向 A B A B A B。',24],
+  ['johnstone','Johnstone',34,254,'G60 K2 G4 Y6 G4 K2 G60','B48 K4 B4 K4 B4 K4 B48','A B，254 根。',24],
+  ['johnstone-reduced','Johnstone (Reduced)',36,144,'G30 K2 G4 Y4 G4 K2 G30','B24 K4 B4 K4 B4 K4 B24','绿 30 根、B、A、蓝 24 根。',24],
+  ['macpherson','Macpherson (Wide Scarf)',39,260,'W60 R2 W6 R2 W60','K40 W6 K18 Y2 K18 W6 K40','第 38 页列 B，第 39 页宽头巾用 A B A B A。',24],
+  ['mackintosh','Mackintosh',41,150,'R6 B12 R48 B12 R6','G24 R8 B2 R8 G24','A B A B A，384 根。',24],
+  ['dress-stewart','Dress Stewart',43,226,'W6 LB6 W48 R4 W48 LB6 W6','K12 Y2 K2 W2 K2 G16 R8 K2 R4 W2 R4 K2 R8 G16 K2 W2 K2 Y2 K12','A B A，350 根。',20],
+].map(([key,clan,page,ends,a,b,sample,epi])=>({
+  id:key+'-black-1959',bookId:'WW-BIB-BLACK-TARTANS-1959',clan,name:clan+' · Black 1959',publication:'1959',verified:'2026-12-26',
+  page,ends,sett:a+' '+b,mirror:false,colors:{...tartanDisplay,C:'#84203c'},
+  countUrl:'https://www2.cs.arizona.edu/patterns/weaving/monographs/bme_tart.pdf#page='+page,
+  countSource:'Mary E. Black · The Sett and Weaving of Tartans · PDF 第 '+page+' 页',
+  countNote:(page===11?sample:'A 组 '+a+'，B 组 '+b+'。原样整经：'+sample)+' 经密每英寸 '+epi+' 根。',
+  colorSource:'按原书色名近似显示。'+(b.includes('C')?'C 为绯红。':''),
+  note:'按 Black 的织样重建一个经纬循环。'+sample
+}));
 export const CLANS = [
   { id: 'macdonald-2334', clan: 'MacDonald', name: 'MacDonald', ref: 2334, category: 'Clan/Family', date: '1819-01-01', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=2334', note: '登记记录将此条目与早期 clan sett 记载联系起来，并提醒其与后来版本有细节差异。官方示图为展示结构而调亮了绿色，不能用来取样精确颜色。' },
   { id: 'macdonald-sleat-2367', clan: 'MacDonald', name: 'MacDonald of Sleat', ref: 2367, category: 'Clan/Family', date: null, url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=2367', note: '与 Armadale Castle 肖像所见纹样的重构有关。登记说明承认重构与原作有差异，不应视为毫无争议的历史原版。' },
@@ -136,6 +159,7 @@ export const CLANS = [
     mirror: false, colors: tartanDisplay,
     note: '亚利桑那大学公开织造档案中的 1949 指南版本。按原书逐条色序录入，并核对完整循环的根数合计；作为独立文献版本收录。',
   })),
+  ...blackSetts,
   { id: 'macinnes-homecoming-5772', countUrl: 'https://macinnes.org/tartans/tartan7.html', clan: 'MacInnes', name: 'MacInnes Homecoming', ref: 5772, category: 'Clan/Family', date: '2008-12-08', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=5772', restricted: true, note: 'Trudie Ainsworth 设计；登记记载协会授权。版权归 House of Edgar / Macnaughton Holdings，Restrictions 为 Yes，因此不内置其配方或可导出的织纹。' },
 ];
 export const SOURCE_LINKS = [

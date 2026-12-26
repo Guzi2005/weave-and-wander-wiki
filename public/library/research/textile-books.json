@@ -1,5 +1,55 @@
 [
   {
+    "id": "WW-BIB-BLACK-TARTANS-1959",
+    "title": "The Sett and Weaving of Tartans",
+    "author": "Mary E. Black",
+    "year": "1959",
+    "language": "en",
+    "publisher": "Lily Mills Company",
+    "tag": "工艺教程",
+    "url": "https://www2.cs.arizona.edu/patterns/weaving/monographs/bme_tart.pdf",
+    "coverSource": "/assets/research/tartan/bme_tart.webp",
+    "editionNote": "出版地：Shelby, N.C.\n电子版：48 页（PDF）",
+    "regionHref": "#/region/world-826/adm1/gb-sct",
+    "regionLabel": "苏格兰"
+  },
+  {
+    "id": "WW-BIB-HICKMAN-PLAIDS",
+    "title": "Plaids",
+    "author": "Elmer Wallace Hickman",
+    "year": "",
+    "language": "en",
+    "publisher": "Elmer W. Hickman",
+    "tag": "工艺教程",
+    "url": "https://www2.cs.arizona.edu/patterns/weaving/monographs/hew_plad.pdf",
+    "coverSource": "/assets/research/tartan/hew_plad.webp",
+    "editionNote": "织样：24 款（PDF 第 2–13 页）\n电子版：14 页（PDF）"
+  },
+  {
+    "id": "WW-BIB-DOUGLAS-WOOL-1949",
+    "title": "Twills, Tweeds and All-Wool Fabrics: A Shuttle-Craft Guild Guide for Weaving Woolen and Worsted Yardages",
+    "author": "Harriet C. Douglas",
+    "year": "1949",
+    "language": "en",
+    "publisher": "Shuttle-Craft Guild",
+    "tag": "工艺教程",
+    "url": "https://www2.cs.arizona.edu/patterns/weaving/monographs/dhc_wool.pdf",
+    "coverSource": "/assets/research/tartan/dhc_wool.webp",
+    "editionNote": "出版地：Virginia City, Montana\n电子版：24 页（PDF）"
+  },
+  {
+    "id": "WW-BIB-DOUGLAS-MANUAL-1949",
+    "title": "Handweaver’s Instruction Manual",
+    "author": "Harriet C. Douglas",
+    "year": "1949",
+    "language": "en",
+    "publisher": "Shuttle-Craft Guild",
+    "tag": "工艺教程",
+    "url": "https://www2.cs.arizona.edu/patterns/weaving/monographs/dhc_man.pdf",
+    "coverSource": "/assets/research/tartan/dhc_man.webp",
+    "editionNote": "出版地：Kelseyville, California\n电子版：45 页（PDF）"
+  },
+  {
     "id": "WW-BIB-SCOTCH-TARTAN-SETTS-1949",
     "title": "Scotch Tartan Setts: A Shuttle-Craft Guild Guide for Weaving 132 Traditional Plaids",
     "author": "Harriet C. Douglas",
