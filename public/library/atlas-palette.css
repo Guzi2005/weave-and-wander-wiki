@@ -92,9 +92,8 @@ nav [aria-pressed=true]{font-weight:600}
 #native::-moz-color-swatch{border:0}
 #pad{position:relative;height:clamp(100px,16vh,190px);margin:12px 0 6px;cursor:crosshair;touch-action:none;background:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent),var(--h)}
 #pad i{position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px #384643;width:11px;height:11px;transform:translate(-50%,-50%)}
+:is(#controls,#picker) input[type=range]{--axis-track:var(--track,var(--line-dark))}
 .atlas-panel input[type=range]{width:100%;min-width:0;display:block}
-:is(#controls,#picker) input[type=range]::-webkit-slider-runnable-track{background:var(--track,var(--line-dark))}
-:is(#controls,#picker) input[type=range]::-moz-range-track{background:var(--track,var(--line-dark))}
 #hue{--track:linear-gradient(90deg,#ff4040,#ffdc46,#67d768,#4bcdde,#646bee,#e16eee,#ff4040)}
 #controls label,#typePanel label{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;min-height:32px}
 #typePanel label{margin-bottom:12px}

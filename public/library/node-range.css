@@ -1,17 +1,7 @@
 @charset "UTF-8";
-/* 节点样式参数轴统一外观。
-   基准是「提取版型裁剪参数」那一组：标签在左、细线轨道居中、方形小游标、数值右对齐。
-   本表在 index.html 里排在所有样式表之后，用于覆盖各节点页遗留的原生滑杆与圆点游标。
-   适用于节点样式详情页、地图调色台、珠子材质与磨砂参数。 */
-
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"] {
+/* 所有原生参数轴共用轨道、游标和键盘焦点。各页只需设置布局，
+   深色面板和调色台可通过 --axis-track、--axis-grip、--axis-border 换色。 */
+:root input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
@@ -19,88 +9,51 @@
   border-radius: 0;
   padding: 0;
   margin: 0;
-  height: 18px;
+  height: 24px;
+  box-shadow: none;
   min-height: 18px;
+  min-width: 0;
   cursor: pointer;
-  accent-color: var(--sage);
+  accent-color: var(--axis-grip, var(--sage, #247d72));
 }
 
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-webkit-slider-runnable-track {
+/* 浏览器私有伪元素必须分别声明，以免整条规则被忽略。 */
+input[type="range"]::-webkit-slider-runnable-track {
   height: 3px;
   border: 0;
   border-radius: 0;
-  background: var(--line-dark);
+  background: var(--axis-track, var(--line-dark, #93aaa3));
 }
-
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-moz-range-track {
+input[type="range"]::-moz-range-track {
   height: 3px;
   border: 0;
   border-radius: 0;
-  background: var(--line-dark);
+  background: var(--axis-track, var(--line-dark, #93aaa3));
 }
-
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-webkit-slider-thumb {
+input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
   width: 6px;
   height: 14px;
   margin-top: -5.5px;
-  border: 0;
+  border: var(--axis-border, 0);
   border-radius: 1px;
-  background: var(--sage);
-  cursor: pointer;
+  background: var(--axis-grip, var(--sage, #247d72));
 }
-
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"]::-moz-range-thumb {
+input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
   width: 6px;
   height: 14px;
-  border: 0;
+  border: var(--axis-border, 0);
   border-radius: 1px;
-  background: var(--sage);
-  cursor: pointer;
+  background: var(--axis-grip, var(--sage, #247d72));
 }
-
-:is(.shell-band-editor,
-    .atlas-panel,
-    .bead-axis,
-    .modern-acc-controls,
-    .braid-page,
-    .ap-beret-controls,
-    .ag-node-detail-page .ag-node-detail-controls,
-    .ag-node-detail-page .ag-stage-tools) input[type="range"]:focus-visible {
-  outline: 2px solid var(--sage);
+:root input[type="range"]:focus-visible {
+  outline: 2px solid var(--axis-focus, var(--axis-grip, var(--sage, #247d72)));
   outline-offset: 2px;
 }
+:root input[type="range"]:disabled { cursor: default; opacity: .5 }
 
 /* 右侧数值：等宽数字、右对齐、次要墨色。 */
 :is(.shell-band-editor,

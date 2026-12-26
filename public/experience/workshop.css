@@ -118,6 +118,4 @@
 .xp-person .pw-choices svg{width:44px;height:24px}
 .xp-studio .xp-inspector .xp-person .pw-tabs button{padding:5px 2px;font-size:12px}
 .xp-person .pw-tabs button[data-admin-accessories]{grid-column:span 2}
-.xp-studio .xp-person .pw-range input[type=range]{appearance:none;min-width:0;height:24px;padding:0;margin:0;background:linear-gradient(var(--studio-line),var(--studio-line)) center/100% 4px no-repeat;cursor:ew-resize}
-.xp-studio .xp-person .pw-range input::-webkit-slider-thumb{appearance:none;width:9px;height:18px;background:var(--studio-active)}
-.xp-studio .xp-person .pw-range input::-moz-range-thumb{width:9px;height:18px;background:var(--studio-active);border:none;border-radius:0}
+.xp-studio .xp-person .pw-range input[type=range]{appearance:none;min-width:0;height:24px;padding:0;margin:0;--axis-track:var(--studio-line);--axis-grip:var(--studio-active);cursor:ew-resize}

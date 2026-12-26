@@ -5,14 +5,14 @@ import {includePrintBook} from './uyghur-print-book.js';
 import {normalizeBookTitle} from './book-titles.js';
 import {baseMedia,fileMediaId,orderMedia} from './record-media.js';
 import {activeTopics,INITIAL_TOPICS,recordsForTopic} from './library-management.js';
-import {seedUploadTrees,expandSelection} from './contribution-trees.js';
+import {seedUploadTrees,mergeUploadTrees,expandSelection} from './contribution-trees.js';
 export const LIBRARY_KEYS={trees:'ww-contribution-trees-v1',topics:'ww-contribution-topics-v1',records:'ww-contribution-record-edits-v1'};
 export const topicRoute=id=>id==='topic-costume-books'?'#/research/books':id==='culture-mosuo'?'#/culture/mosuo':'#/culture/'+encodeURIComponent(id);
 export const routeTopic=id=>id==='culture:mosuo'?'culture-mosuo':id.startsWith('culture:')?id.slice(8):null;
 export function deriveLibrary(base,tags,read,saved=[]){
   const topics=activeTopics(read(LIBRARY_KEYS.topics,INITIAL_TOPICS)||[]).map(t=>({...INITIAL_TOPICS.find(x=>x.id===t.id),...t}));for(const seed of INITIAL_TOPICS)if(!topics.some(t=>t.id===seed.id))topics.push({...seed});
   const edits=read(LIBRARY_KEYS.records,{}),seeds=seedUploadTrees(tags,base),stored=read(LIBRARY_KEYS.trees,null);
-  const nodes=(stored||seeds).filter(n=>!n.recordId&&n.id!=='tree-entries').map(n=>({...n,label:n.id==='tree-structure'&&n.label==='组合形式'?'资料类型':n.label,recordIds:seeds.find(s=>s.id===n.id)?.recordIds||[]}));for(const seed of seeds)if((seed.recordIds.length||seed.id==='tree-book-subject'||seed.id==='tree-structure'||seed.id==='structure-ensemble')&&!nodes.some(n=>n.id===seed.id))nodes.push({...seed});
+  const nodes=mergeUploadTrees(seeds,stored);
   const source=[...base.records];for(const item of saved)if(item.status==='autosaved'&&item.record&&!source.some(r=>r.id===item.record.id))source.push(item.record);
   const records=source.map(record=>{const edit=edits[record.id]||{},explicit=Object.hasOwn(edit,'tagIds'),tagIds=expandSelection(nodes,explicit?edit.tagIds.filter(id=>id!=='tree-entries'&&!id.startsWith('entry:')):nodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id));if(record.record_type==='ensemble'&&!tagIds.includes('structure-ensemble')){tagIds.push('structure-ensemble','tree-structure');}if((record.collection_id==='mosuo_video_002'||record.record_type==='supplementary')&&!tagIds.includes('type-supplementary-media'))tagIds.push('type-supplementary-media','tree-structure');const category=nodes.find(n=>n.dimension==='object-kind'&&tagIds.includes(n.id))?.label||record.category;return normalizeBookTitle({...record,...edit,category,source:{...record.source,...edit.source,author:edit.source?.author||record.source?.author},media:[...(record.media||[])],_tagIds:tagIds,_explicitTags:explicit});});
   return {topics,nodes,records,edits};

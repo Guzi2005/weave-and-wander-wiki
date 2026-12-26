@@ -101,9 +101,7 @@
 .xp[data-app=sansheng] .ss-range input[type=number]{appearance:textfield;user-select:text}
 .ss-range input[type=number]::-webkit-inner-spin-button{appearance:none}
 .xp[data-app=sansheng] .ss-range input[type=number]:hover{background:var(--ss-hover)}
-.xp[data-app=sansheng] .ss-range input[type=range]{cursor:ew-resize;background:linear-gradient(var(--ss-muted),var(--ss-muted)) center/100% 2px no-repeat}
-.ss-range input::-webkit-slider-thumb{appearance:none;width:11px;height:15px;background:var(--indigo);border-radius:1px}
-.ss-range input::-moz-range-thumb{width:11px;height:15px;background:var(--indigo);border:0;border-radius:1px}
+.xp[data-app=sansheng] .ss-range input[type=range]{cursor:ew-resize;--axis-track:var(--ss-muted);--axis-grip:var(--indigo)}
 .ss-row{flex-wrap:wrap;gap:4px;margin:6px 0 12px}
 .ss-side .ss-row h3{margin:0 auto 0 0}
 .xp[data-app=sansheng] [data-cmd=shuffle] svg{display:block;width:19px;height:19px}

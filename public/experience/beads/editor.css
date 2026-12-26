@@ -168,11 +168,7 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-classics svg{width:36px;height:32px}
 
 .bead-studio .bead-finish[hidden]{display:none}
-.bead-studio .bead-panel input[type=range]:not([type=color]):not([type=file]){appearance:none;min-height:20px;height:20px;border:none;box-shadow:none;background:none;cursor:ew-resize}
-.bead-studio input[type=range]::-webkit-slider-runnable-track{height:5px;background:var(--bead-wash)}
-.bead-studio input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:15px;margin-top:-5px;background:var(--bead-active);border:0;border-radius:1px}
-.bead-studio input[type=range]::-moz-range-track{height:5px;background:var(--bead-wash)}
-.bead-studio input[type=range]::-moz-range-thumb{width:9px;height:15px;background:var(--bead-active);border:0;border-radius:1px}
+.bead-studio .bead-panel input[type=range]:not([type=color]):not([type=file]){--axis-grip:var(--bead-active);appearance:none;min-height:20px;height:20px;border:none;box-shadow:none;background:none;cursor:ew-resize}
 
 /* A single translucent inspector sits over the same uninterrupted work surface. */
 .bead-context{position:absolute;z-index:50;background:#fffff6d9;backdrop-filter:blur(20px);border-radius:15px;box-shadow:0 8px 30px #1b382b25;padding:5px}

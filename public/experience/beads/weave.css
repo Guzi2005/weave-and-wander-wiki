@@ -132,7 +132,7 @@
 .bw .bw-sequence button{padding:0;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--bead);color:white;text-shadow:0 1px 3px #000,0 0 3px #000}
 .bw-sequence button[aria-pressed=true]{outline:2px solid #ff6633;outline-offset:1px}
 .bw-reader output{float:right;font-variant-numeric:tabular-nums}
-.bw input[type=range]{accent-color:var(--fg);width:100%;padding:0;height:16px}
+.bw input[type=range]{--axis-grip:var(--fg);width:100%;padding:0;height:16px}
 .bw-dark .bw-top{--gloss-one:#74dfcc;--gloss-two:#ffa6ba}
 @media(max-width:820px){
  .bw-top [data-bw=styles]{max-width:calc(100vw - 350px)}

@@ -502,7 +502,6 @@ export function createAssetPreview(data,options={}){
       ${rows.map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
-      ${bookKeywords(item.record).includes('民族色')?'<dt>专题书架</dt><dd><a href="#/assets?type=colors">民族色</a></dd>':''}
       <dt>查阅</dt><dd>${paper.resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>
       ${paper.related?.length?`<dt>延伸阅读</dt><dd>${paper.related.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
       <dt>元数据</dt><dd><a download="${escape(item.id)}.jsonld" href="data:application/ld+json;charset=utf-8,${encodeURIComponent(dcJsonLd(dc))}">Dublin Core · JSON-LD</a></dd>
@@ -565,9 +564,11 @@ export function createAssetPreview(data,options={}){
         rows.splice(publication<0?rows.length:publication+1,0,trigger);
       }
     }
-    for(const keyword of bookKeywords(item.record)){
-      if(keyword==='民族色')rows.push('<dt>专题书架</dt><dd><a href="#/assets?type=colors">民族色</a></dd>');
-      else rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
+    const keywords=bookKeywords(item.record);
+    for(const keyword of keywords){
+      // The nested subject bookmark above already links to the shelf.
+      if(keyword==='民族色'||keyword==='色彩'&&keywords.includes('民族色'))continue;
+      rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
     }
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
     const linked=new Set(credited.values());

@@ -352,12 +352,8 @@ body.bk-editor {
 }
 .bk-ratios button:hover{color:#58ac99}
 .bk-ratios button[aria-pressed=true]{color:#153832;background:#90d4c4;border-color:#90d4c4}
-:is(#corrections,.bk-design-controls) input[type=range]{appearance:none;height:22px;cursor:pointer;background:transparent;--rail:#84918e;--grip:#247766}
-.bk-editor input[type=range]{--grip:#90d4c4}
-:is(#corrections,.bk-design-controls) input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rail)}
-:is(#corrections,.bk-design-controls) input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-5px;background:var(--grip);border:none;border-radius:0}
-:is(#corrections,.bk-design-controls) input[type=range]::-moz-range-track{height:2px;background:var(--rail)}
-:is(#corrections,.bk-design-controls) input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--grip);border:none;border-radius:0}
+:is(#corrections,.bk-design-controls) input[type=range]{appearance:none;height:22px;cursor:pointer;background:transparent;--axis-track:#84918e;--axis-grip:#247766}
+.bk-editor input[type=range]{--axis-grip:#90d4c4}
 
 .bk-toolbar #auto {
   display:inline-flex;align-items:center;justify-content:center;gap:5px;

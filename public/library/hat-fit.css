@@ -45,7 +45,7 @@
 }
 [data-fit-knob] { color:var(--sage); cursor:grab }
 [data-fit-dial]:active [data-fit-knob] { cursor:grabbing }
-[data-fit-dial]:is(:hover,:focus-visible) [data-fit-knob] circle:first-child { opacity:.24 }
+[data-fit-dial]:is(:hover,:focus-visible) [data-fit-knob] rect:first-child { opacity:.24 }
 [data-hat-fit] .fit-axis {
   display:grid;
   grid-template-columns:minmax(0,1fr) 3.35rem;
@@ -159,10 +159,10 @@
 [data-winter-anchor][aria-orientation="vertical"] { cursor:ns-resize }
 [data-winter-anchor="topSlope"],[data-winter-anchor="topWidth"] { color:#a83730 }
 [data-winter-anchor]:focus { outline:none }
-[data-winter-anchor]:is(:focus,:hover) circle:first-child { fill:currentColor; opacity:.14 }
+[data-winter-anchor]:is(:focus,:hover) rect:first-child { fill:currentColor; opacity:.14 }
 @container winter-profile (max-width:230px) {
   [data-winter-profile] svg { font-size:19px }
-  [data-winter-anchor] circle:nth-child(2) { r:7px }
+  [data-winter-anchor] rect:nth-child(2) { scale:1.2 }
 }
 
 #view .outfit-fields .bur-restore { text-align:end }

@@ -38,9 +38,10 @@ export function createLibraryReading(store,knowledge){
     const matches=(record,selection)=>selection.every(p=>record._tagIds?.includes(p.value));
     const rows=all.filter(r=>matches(r,chosen));
     const groups=nodes.filter(n=>!n.parentId&&n.id!=='tree-entries').map(parent=>{
-      const ids=new Set(descendants(nodes,parent.id));const leaves=nodes.filter(n=>ids.has(n.id)&&n.id!==parent.id&&!nodes.some(child=>child.parentId===n.id));
+      const branch=descendants(nodes,parent.id).slice(1);
+      const filters=branch.map(id=>nodes.find(n=>n.id===id)).filter(n=>n.dimension==='book-subject'||!nodes.some(child=>child.parentId===n.id));
       const key='tag:'+parent.id,others=chosen.filter(p=>p.key!==key);
-      return {parent,key,options:leaves.map(node=>({node,count:all.filter(r=>matches(r,others)&&r._tagIds?.includes(node.id)).length})).filter(o=>o.count)};
+      return {parent,key,options:filters.map(node=>({node,count:all.filter(r=>matches(r,others)&&r._tagIds?.includes(node.id)).length})).filter(o=>o.count)};
     }).filter(g=>g.options.length);
     const relations=(label,ids,map,kind)=>`<div class="mp-topic-links"><span>${label}</span>${(ids||[]).map(id=>`<a href="#/${kind}/${esc(id)}">${esc((kind==='region'?regionHeading:ethnicHeading)(id,map.get(id)?.name))}</a>`).join('')||'<span>待补充</span>'}</div>`;
     const group=culturalGroups.find(g=>g.topic===topic.id);
@@ -91,7 +92,10 @@ export function createLibraryReading(store,knowledge){
       }
       for(const subject of bookSubjects(record)){
         badges.delete(subject.name);
-        badges.set(subject.name,`<a class="ap-bookmark-tag ap-community-tag" href="${esc(subject.href)}" title="${subject.kind} · ${esc(subject.name)}">${esc(subject.name)}</a>`);
+        const tag=subject.href?'a':'span';
+        const identity=subject.kind==='主题词'?` data-tag-id="${esc(subject.id)}"`:'';
+        const href=subject.href?` href="${esc(subject.href)}"`:'';
+        badges.set(subject.name,`<${tag} class="ap-bookmark-tag ap-community-tag"${identity}${href} title="${subject.kind} · ${esc(subject.name)}">${esc(subject.name)}</${tag}>`);
       }
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));

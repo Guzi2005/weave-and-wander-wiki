@@ -5,7 +5,7 @@ const cataloguedSubjects = new Map([
   // 民族色只收以具体文化的色名、用色或配色为主题的专著与研究。
   ...['ZGSSMZ-TAPS','GSZM','PSZD-TS','ZGSCJS-2021','RBCTSMX-2025','ZGYSMC-1997',
     'LBQD-ZGCTS-2025','ZHWS-2008','RBCTS-2019','JSS-2021','DFMXKDS-2024','ZGYS-2013']
-    .map(key=>['WW-BIB-'+key,['book-subject-color','book-subject-ethnic-color']]),
+    .map(key=>['WW-BIB-'+key,['book-subject-ethnic-color']]),
   ['WW-BIB-QDNSSMZ-JQFS', ['ethnic-06','ethnic-12','ethnic-25','culture-gejia']],
   ['WW-BIB-GZSSMZ-BYZ-1983', ['ethnic-09']]
 ]);
@@ -22,7 +22,8 @@ export function isBookRecord(record){
 export function bookSubjectIds(record){
   if(!isBookRecord(record))return [];
   const tags=[...(record.tagIds||[]),...(record._tagIds||[])].filter(id=>['民族','支系','族群'].includes(authority(id)?.kind)||['book-subject-color','book-subject-ethnic-color','book-subject-dolls'].includes(id));
-  return [...new Set([...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...tags,...(record.culturalGroups||[])])];
+  const ids=[...(cataloguedSubjects.get(record.id)||[]),...(record.ethnicities||[]),...tags,...(record.culturalGroups||[])];
+  return [...new Set(ids.flatMap(id=>id==='book-subject-ethnic-color'?['book-subject-color',id]:[id]))];
 }
 
 export function bookSubjects(record){

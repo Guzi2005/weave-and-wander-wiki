@@ -43,7 +43,7 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-inspector-head h2{font:600 13px var(--sans);margin:0;letter-spacing:.1em}
 .xp-inspector-head button{display:none;border:0;font-size:22px;padding:0 5px;line-height:1;background:none}
 .xp-inspector-scroll{min-height:0;flex:1;overflow:auto;padding:16px;overscroll-behavior:contain}
-.xp-app-shell input:not([type=color]):not([type=file]),.xp-app-shell select{border-radius:5px;background:#fff9;border-color:#d7ded5;min-height:33px}
+.xp-app-shell input:not([type=color]):not([type=file]):not([type=range]),.xp-app-shell select{border-radius:5px;background:#fff9;border-color:#d7ded5;min-height:33px}
 .xp-presets{display:flex;gap:7px;margin:12px 0 18px}
 .xp-presets button{flex:1;border-radius:5px;padding:7px 5px;background:#e9ece4;font-size:11px}
 .xp-size-panel{padding:10px 0;border-block:1px solid #d8ded5}
@@ -203,11 +203,7 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-studio .skirt-range input {width:100%;min-width:0;margin:0}
 .xp-studio .skirt-range input[type=number] {padding:2px 4px;text-align:right;font-variant-numeric:tabular-nums;appearance:textfield}
 .xp-studio .skirt-range input[type=number]::-webkit-inner-spin-button {appearance:none}
-.xp-studio .skirt-range input[type=range] {appearance:none;padding:0;min-height:22px;background:transparent;border:0;cursor:pointer}
-.xp-studio .skirt-range input::-webkit-slider-runnable-track {height:2px;background:var(--studio-line)}
-.xp-studio .skirt-range input::-webkit-slider-thumb {appearance:none;width:8px;height:8px;margin-top:-3px;border-radius:50%;background:var(--studio-active)}
-.xp-studio .skirt-range input::-moz-range-track {height:2px;background:var(--studio-line)}
-.xp-studio .skirt-range input::-moz-range-thumb {width:8px;height:8px;border:0;border-radius:50%;background:var(--studio-active)}
+.xp-studio .skirt-range input[type=range] {--axis-grip:var(--studio-active);--axis-track:var(--studio-line);appearance:none;padding:0;min-height:22px;background:transparent;border:0;cursor:pointer}
 .xp-studio .xp-inspector {font:12px/1.45 var(--sans)}
 .xp-studio .xp-inspector :focus-visible {outline:2px solid var(--sage);outline-offset:1px}
 @media(max-width:600px){
@@ -349,7 +345,7 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-profile-plan{position:relative;background:var(--paper);border-block:1px solid var(--line)}
 .xp-profile-plan svg[data-profile-plan]{display:block;width:100%;height:clamp(120px,18vh,156px);touch-action:none}
 .xp-profile-plan [data-profile-node]{cursor:ew-resize}
-.xp-profile-plan [data-profile-node]:is(:hover,:focus-visible) circle:last-child{fill:var(--sage)}
+.xp-profile-plan [data-profile-node]:is(:hover,:focus-visible) rect:last-child{stroke:var(--sage);fill:var(--paper)}
 .xp-studio .xp-profile-plan button{position:absolute;right:0;top:0;display:grid;place-items:center;width:28px;height:28px;padding:0}
 
 /* The colour itself occupies the hit target in both workshop editors. */
@@ -458,7 +454,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=palette],[data-app=woodblock],[data-app=skirt]) .xp-hud{background:#fafaf8;color:#272925;height:42px;gap:6px;padding-inline:10px;backdrop-filter:none}
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=palette],[data-app=woodblock],[data-app=skirt]) .xp-hud-icon{display:none}
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=palette],[data-app=woodblock],[data-app=skirt]) .xp-hud :is(button,a):hover{background:#0001}
-.xp-app-shell input[type=range]::-webkit-slider-thumb{border-radius:0}
 
 /* Keep the working area full bleed. Only the controls intercept the pointer. */
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=skirt],[data-app=woodblock]) .xp-hud{

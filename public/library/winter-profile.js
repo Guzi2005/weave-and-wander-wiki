@@ -11,12 +11,12 @@ export function winterProfileHTML() {
   const knobs = Object.entries(handles).map(([key,h]) => `
     <g data-winter-anchor="${key}" role="slider" tabindex="0" aria-label="${h.label}"
         aria-orientation="${h.vertical?'vertical':'horizontal'}" aria-valuemin="${h.min}" aria-valuemax="${h.max}">
-      <circle r="17" fill="transparent"/>
-      <circle r="5" stroke="var(--paper)" stroke-width="2" fill="currentColor"/>
+      <rect x="-17" y="-17" width="34" height="34" fill="transparent"/>
+      <rect x="-4" y="-9" width="8" height="18" rx="1" transform="rotate(${h.vertical?90:0})" stroke="var(--paper)" stroke-width="2" fill="currentColor"/>
       <text x="${key==='topWidth'?-12:12}" y="5" text-anchor="${key==='topWidth'?'end':'start'}">${h.label}</text>
     </g>`).join('');
   return `<figure data-winter-profile>
-    <figcaption>帽胎侧视<small>拖动圆点调整</small></figcaption>
+    <figcaption>帽胎侧视<small>拖动游标调整</small></figcaption>
     <svg viewBox="0 0 320 202" role="group" aria-label="帽胎侧视图，前方朝左，方向键微调">
       <path class="wp-axis" d="M16 170H304"/>
       <text x="15" y="196">前</text><text x="291" y="196">后</text>
@@ -77,7 +77,7 @@ export function mountWinterProfile(root, signal, read, change) {
       el.setAttribute('aria-valuetext',format(key));
     }
     const active = drag?.key || svg.querySelector(':focus')?.dataset.winterAnchor;
-    info.textContent = active ? handles[active].label+' '+format(active) : '拖动圆点调整';
+    info.textContent = active ? handles[active].label+' '+format(active) : '拖动游标调整';
   }
   function write(key,v) {
     const {min,max} = handles[key];

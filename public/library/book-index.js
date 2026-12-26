@@ -85,7 +85,7 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
       <header><h2>文献目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="题名、丛书、作者、刊名或 DOI"></label>
       <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、文献类型、目录或民族与族群"></label>
-      <datalist id="book-keywords"><option value="论文"></option><option value="教科书"></option><option value="色彩"></option><option value="民族色"></option><option value="人偶"></option><option value="贴纸书"></option></datalist>
+      <datalist id="book-keywords"><option value="论文"></option><option value="教科书"></option><option value="色彩"></option><option value="民族色" label="色彩 › 民族色"></option><option value="人偶"></option><option value="贴纸书"></option></datalist>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>

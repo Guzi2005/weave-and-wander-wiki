@@ -5,7 +5,7 @@ const sideKeys=['radius','bandHeight','height','lowerWidth','lowerRise','shoulde
 const topKeys=['radius','oval','flare','brimWidth','anchorAngle'];
 const labels=Object.fromEntries(hatParameterSpecs.map(([key,label])=>[key,label]));
 const line=points=>'M'+points.map(p=>p.map(n=>n.toFixed(2)).join(' ')).join('L')+'Z';
-const handle=key=>`<g data-hat-anchor="${key}" tabindex="0" role="slider" aria-label="${labels[key]}"><title>${labels[key]}</title><circle class="hat-hit" r="11"/><circle class="hat-dot" r="4"/></g>`;
+const handle=key=>`<g data-hat-anchor="${key}" tabindex="0" role="slider" aria-label="${labels[key]}"><title>${labels[key]}</title><rect class="hat-hit" x="-11" y="-11" width="22" height="22"/><rect class="hat-dot" x="-3" y="-7" width="6" height="14" rx="1" transform="rotate(${/Rise$|[Hh]eight$|^oval$/.test(key)?90:0})"/></g>`;
 export function profileMarkup(){
  return `<div class="hat-drawings"><figure><figcaption>侧视</figcaption><svg class="hat-profile" data-hat-profile="side" viewBox="0 0 340 230" role="group" aria-label="帽型侧视图纸"><path class="hat-axis" d="M170 20v196M15 206h310"/><path data-hat-outline/><path data-hat-band-line/>${sideKeys.map(handle).join('')}</svg></figure><figure><figcaption>俯视</figcaption><svg class="hat-profile" data-hat-profile="top" viewBox="0 0 340 230" role="group" aria-label="帽型俯视图纸"><path class="hat-axis" d="M170 15v205M20 120h300"/><path data-hat-brim/><path data-hat-outline/><path data-hat-layer="2"/><path data-hat-layer="3"/><path data-hat-layer="4"/><path data-hat-opening/><path data-hat-board/><path data-hat-angle/>${topKeys.map(handle).join('')}</svg></figure></div>`;
 }

@@ -40,9 +40,7 @@
 .fc-tip button{color:#222;background:#eee}
 .fc-info{grid-column:1/-1;padding:8px 14px;overflow:auto;gap:9px;border-top:1px solid #ddd}
 .fc-pose{flex-wrap:wrap;justify-content:center;width:max-content}
-.fc-pose input[type=range]{border:0;box-shadow:none;appearance:none;width:clamp(54px,6vw,104px);background:linear-gradient(#aaa,#aaa) center/100% 3px no-repeat;padding:0;cursor:ew-resize}
-.fc-pose input[type=range]::-webkit-slider-thumb{appearance:none;background:#303231;width:12px;height:22px;border-radius:0}
-.fc-pose input[type=range]::-moz-range-thumb{background:#303231;width:12px;height:22px;border-radius:0}
+.fc-pose input[type=range]{border:0;box-shadow:none;appearance:none;width:clamp(54px,6vw,104px);--axis-track:#aaa;--axis-grip:#303231;padding:0;cursor:ew-resize}
 @media(max-width:760px){
 .fc[data-layout=both]{grid-template-columns:100%;grid-template-rows:1fr 1fr auto}
 .fc .fc-divider{display:none}

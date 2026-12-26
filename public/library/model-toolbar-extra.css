@@ -45,10 +45,6 @@
 .ap-beret-controls .hat-range input{width:100%;min-width:0;margin:0;box-sizing:border-box}
 .ap-beret-controls .hat-range input[type=number]{padding:2px 4px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:0;min-height:24px}
 .ap-beret-controls .hat-range input[type=range]{appearance:none;padding:0;min-height:24px;background:transparent;border:0;cursor:pointer}
-.ap-beret-controls .hat-range input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line-dark)}
-.ap-beret-controls .hat-range input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:8px;margin-top:-3px;border-radius:50%;background:var(--sage)}
-.ap-beret-controls .hat-range input[type=range]::-moz-range-track{height:2px;background:var(--line-dark)}
-.ap-beret-controls .hat-range input[type=range]::-moz-range-thumb{width:8px;height:8px;border:0;border-radius:50%;background:var(--sage)}
 .hat-ticks{grid-column:1;position:relative;height:18px;margin:0 4px;color:var(--ink-soft);font:.62rem/1 var(--sans)}
 .hat-ticks>span,.hat-ticks>button{position:absolute;left:0;top:0;transform:translateX(-50%);padding:5px 1px 0;font:inherit;color:inherit;background:none;border:0;min-height:0;min-width:0}
 .hat-ticks>:before{content:'';position:absolute;left:50%;top:-3px;width:1px;height:4px;background:var(--line-dark)}

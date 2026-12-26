@@ -36,8 +36,8 @@ function dial({key,label,limit}, index) {
           <path d="M11 26.4l5.6 5.6M52 9.4v8M87.4 32l5.6-5.6"/>
           <path d="M30.6 15.7l1.5 3.7m39.8 0 1.5-3.7"/>
         </g>
-        <g data-fit-knob><circle cx="52" cy="13.4" r="12" fill="currentColor" opacity=".1"/>
-          <circle cx="52" cy="13.4" r="5.3" fill="currentColor" stroke="var(--paper)" stroke-width="1.5"/></g>
+        <g data-fit-knob><rect x="40" y="1.4" width="24" height="24" fill="currentColor" opacity="0"/>
+          <rect x="49" y="6.4" width="6" height="14" rx="1" fill="currentColor" stroke="var(--paper)" stroke-width="1.5"/></g>
       </g>
     </svg>
   </div>`;

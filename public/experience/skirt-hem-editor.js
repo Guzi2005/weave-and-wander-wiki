@@ -51,9 +51,9 @@ export function mountHemEditor(host,initial,onChange){
     const el=svgElement('g',{'data-hem-handle':key,role:'slider',tabindex:0,'aria-label':label,'aria-valuemin':min,'aria-valuemax':max},svg);
     Object.assign(el.style,{cursor:'grab',touchAction:'none'});
     svgElement('title',{},el).textContent=label;
-    svgElement('circle',{r:9,fill:'transparent'},el);
+    svgElement('rect',{x:-9,y:-9,width:18,height:18,fill:'transparent'},el);
     if(key==='hemAngle')svgElement('path',{d:'M0 -3.8 3.8 0 0 3.8 -3.8 0Z',fill:'var(--paper)',stroke:'currentColor'},el);
-    else svgElement(key==='hem'?'rect':'circle',key==='hem'?{x:-3,y:-3,width:6,height:6,fill:'currentColor'}:{r:3.3,fill:'var(--paper)',stroke:'currentColor'},el);
+    else svgElement('rect',{x:-2.5,y:-5.5,width:5,height:11,rx:.7,transform:'rotate('+(key==='hem'?0:90)+')',fill:'currentColor',stroke:'var(--paper)'},el);
     elements[key]=el;
   }
   function draw(){
@@ -62,7 +62,7 @@ export function mountHemEditor(host,initial,onChange){
     attr(outline,{rx:major*scale,ry:minor*scale});
     attr(axes,{d:`M${-major*scale} 0H${major*scale+rotationOffset}M0 ${-minor*scale}V${minor*scale}`});
     for(const [key,x,y,value] of [['hem',major*scale,0,design.hem],['hemRatio',0,minor*scale,Math.round(minor/major*100)/100],['hemAngle',major*scale+rotationOffset,0,angle]]){
-      attr(elements[key],{transform:`translate(${center+x*c-y*s} ${center+x*s+y*c})`,'aria-valuenow':value,'aria-valuetext':value+handles[key].unit});
+      attr(elements[key],{transform:`translate(${center+x*c-y*s} ${center+x*s+y*c}) rotate(${angle})`,'aria-valuenow':value,'aria-valuetext':value+handles[key].unit});
     }
   }
   function change(patch){

@@ -2,3 +2,5 @@
 .dock label[hidden]{display:none}
 #wear-scale{accent-color:white;width:min(40vw,210px)}
 #percent{min-width:4ch;font-variant-numeric:tabular-nums}
+
+.dock{--axis-grip:#a7e0cf;--axis-track:#809f99}
