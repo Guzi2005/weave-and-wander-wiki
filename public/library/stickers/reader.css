@@ -83,12 +83,20 @@
   display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
   position:relative;height:100%;font-size:13px;line-height:1.35;color:var(--ink-soft);gap:5px
 }
-.sb-reader .sb-rack [data-item]{touch-action:none;cursor:grab}
+.sb-reader .sb-rack [data-item]{grid-template-rows:minmax(0,1fr);touch-action:none;cursor:grab}
+.sb-game .sb-rack .sb-peek::before{
+  content:attr(aria-label);position:absolute;bottom:100%;left:50%;translate:-50% 0;z-index:1;
+  width:max-content;max-width:100%;padding:3px 5px;box-sizing:border-box;pointer-events:none;
+  color:white;background:rgba(42,44,46,.86);font:500 .77rem/1.45 var(--sans)
+}
 .sb-game .sb-rack canvas{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
 .sb-game .sb-rack [data-item] canvas{filter:drop-shadow(1px 2px 1px #492b2033)}
 .sb-game .sb-rack [data-background=paper] canvas{filter:drop-shadow(0 0 1px #756a59)}
 .sb-game .sb-rack [aria-pressed=true]{color:var(--sage);font-weight:600}
 .sb-game .sb-rack .sb-used:after{display:none}
+.sb-game .sb-rack [data-item].sb-used:after{
+  display:block;color:var(--sage);background:none;font:600 16px/1 var(--sans);text-shadow:0 0 3px white
+}
 .sb-game .sb-rack .sb-used span:before{content:"✓";margin-right:.25em;font:600 13px/1 var(--sans)}
 .sb-reader .sb-lucky button,.sb-reader .sb-prop button{
   width:100%;height:clamp(42px,6svh,58px);color:var(--ink)
@@ -172,8 +180,6 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
     gap:7px;padding:9px 2px 3px;border-top:1px solid var(--line)
   }
   .sb-reader .sb-rack button{font-size:12px;gap:3px}
-  .sb-game .sb-rack[data-size="5"] button{grid-template-rows:minmax(0,1fr) 2.7em;font-size:11px}
-  .sb-game .sb-rack[data-size="5"] span{text-wrap:balance;align-self:start}
   .sb-game .sb-rack .sb-used span:before{position:absolute;top:0;right:0;font-size:15px;color:var(--sage);text-shadow:0 0 3px white}
   .sb-game .sb-people,.sb-game .sb-prop,.sb-game .sb-lucky{position:absolute;background:var(--stock);border:0;box-shadow:var(--lift)}
   .sb-game .sb-people{left:var(--margin);top:var(--margin);flex-direction:column;padding:6px 3px;gap:8px}

@@ -98,17 +98,18 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   function drawRack({page,state,img,room}){
     rack.replaceChildren();
     function option(name){
-      const b=document.createElement('button'),canvas=document.createElement('canvas'),label=document.createElement('span');
+      const b=document.createElement('button');
       b.type='button';b.title=name;
       b.setAttribute('aria-label',name);
-      label.textContent=name;
-      b.append(canvas,label);rack.append(b);
+      b.append(document.createElement('canvas'));rack.append(b);
       return b;
     }
     if(category==='scenes'){
       for(const [id,title] of [['room','缝纫室'],['travel',page.title+'风景'],['paper','素纸']]){
         if(!room&&id==='room')continue;
         const b=option(title);
+        const label=document.createElement('span');
+        label.textContent=title;b.append(label);
         b.dataset.background=id;
         backdrop(b.firstChild,page.id,id,room);
         b.onclick=()=>{
@@ -213,11 +214,15 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       const a=!piece&&state.props.find(i=>i.id===p.id);
       drag={id:e.pointerId,p,x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
       target.setPointerCapture(e.pointerId);
+      if(piece&&e.pointerType==='touch'){
+        drag.hold=setTimeout(()=>target.classList.add('sb-peek'),400);
+      }
     };
     target.onpointermove=e=>{
       if(!drag||drag.id!==e.pointerId)return;
       if(!drag.moved){
         if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+        clearTimeout(drag.hold);target.classList.remove('sb-peek');
         drag.moved=true;cancelAnimationFrame(anim);
         if(piece){
           const {img,page,state}=get();
@@ -240,7 +245,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     };
     target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{
       if(!drag||drag.id!==e.pointerId)return;
+      clearTimeout(drag.hold);
+      const peek=target.classList.contains('sb-peek');
+      target.classList.remove('sb-peek');
       const {copy,moved,p,dx,dy}=drag;drag=null;copy?.remove();
+      if(peek)return;
       if(e.type!=='pointerup'){paint();return}
       if(!moved){
         if(piece)wear(p);
