@@ -180,7 +180,12 @@ export function createArticleToc(resources,compositions){
       }
       card.classList.add('toc-reference');
       name.classList.add('toc-reference-name');
-      card.setAttribute('aria-label',name.textContent);
+      const locator=card.querySelector(':scope > small');
+      card.setAttribute('aria-label',[name.textContent,locator?.textContent].filter(Boolean).join('，'));
+      if(card.matches('.rm-toc-book')&&locator&&card.querySelector('.rm-toc-cover')){
+        card.after(locator);
+        locator.classList.add('rm-toc-folio');
+      }
       const fallback=()=>card.classList.toggle('is-unillustrated',!card.querySelector('img,svg.institution-composite'));
       for(const img of card.querySelectorAll('img')){
         img.addEventListener('error',()=>{img.remove();fallback();},{once:true});

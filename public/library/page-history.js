@@ -1,3 +1,4 @@
+import {readingHistory} from './reading-history.js';
 import {lineIcon} from './line-icons.js';
 import {tabSections} from './navigation-sections.js';
 
@@ -24,7 +25,8 @@ function decorateBreadcrumb(nav){
 }
 
 export function mountPageHistory(container){
-  const saved=history.state?.wwWikiHistory;let index=saved?.index??0,max=saved?.max??index,lastURL=location.href,travelling=false;
+  const saved=history.state?.wwWikiHistory;let index=saved?.index??0,max=saved?.max??index,travelling=false;
+  const reading=readingHistory(container);
   const bar = document.createElement('nav');
   bar.className = 'rm-page-history';
   bar.setAttribute('aria-label', '浏览历史');
@@ -54,6 +56,26 @@ export function mountPageHistory(container){
   const paint=()=>{back.disabled=index<=0;forward.disabled=index>=max;};
   const stamp=()=>history.replaceState({...history.state,wwWikiHistory:{index,max}},'',location.href);
   stamp();paint();back.onclick=()=>history.back();forward.onclick=()=>history.forward();
-  window.addEventListener('popstate',()=>{const state=history.state?.wwWikiHistory;if(state){index=state.index;max=Math.max(max,index);travelling=true;paint();}});
-  window.addEventListener('hashchange',()=>{if(lastURL===location.href)return;lastURL=location.href;if(travelling){travelling=false;stamp();paint();return;}const state=history.state?.wwWikiHistory;if(state&&state.index!==index){index=state.index;max=Math.max(max,index);}else{index++;max=index;}stamp();paint();});
+  window.addEventListener('wiki-route-ready',()=>reading.enter(index));
+  window.addEventListener('popstate',()=>{
+    reading.leave(index);
+    const state=history.state?.wwWikiHistory;
+    travelling=!!state;
+    if(state){
+      index=state.index;
+      max=Math.max(max,index);
+      paint();
+    }
+  });
+  window.addEventListener('hashchange',()=>{
+    if(!travelling){
+      reading.leave(index);
+      reading.branch(index);
+      index++;
+      max=index;
+    }
+    travelling=false;
+    stamp();
+    paint();
+  });
 }

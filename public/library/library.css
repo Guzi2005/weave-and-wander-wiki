@@ -1425,3 +1425,10 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .region-entry-grid>a.region-entry-card[data-publication="stamp"] span{contain:inline-size}
 .hero-layers{position:relative;min-width:0}
 .hero-layers + .outfit-fields fieldset[hidden]{display:none}
+
+/* Align the rail, cover and hover caption. Keep the folio outside the overlay. */
+#view .rm-article-toc:not(.is-floating):has(.rm-toc-cover){width:9rem;max-width:100%}
+#view .rm-article-toc.is-floating .rm-toc-body:has(.rm-toc-cover){width:min(9.7rem,70vw);min-width:0}
+#view .rm-article-toc .rm-toc-book:has(.rm-toc-cover){width:100%;padding:0;border:0}
+#view .rm-toc-book .rm-toc-cover img{width:100%;display:block}
+#view .rm-toc-folio{display:block;margin-top:.25rem;color:var(--ink-soft);font:.8rem/1.4 var(--sans)}

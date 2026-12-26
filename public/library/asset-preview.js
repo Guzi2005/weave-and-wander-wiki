@@ -56,7 +56,7 @@ import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {scanButton,openScans} from './book-scans.js';
-import {formatBookPages} from './book-pagination.js';
+import {formatBookPages,pdfLocation,locatedPDF} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
@@ -805,6 +805,10 @@ export function createAssetPreview(data,options={}){
     const rows=items.filter(row=>row.kind==='models'&&(parentId?row.record.parent_id===parentId:item.record?.collection_id&&row.record.collection_id===item.record.collection_id));
     return rows.length?`<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><div class="ap-card-grid">${rows.filter(row=>row.id!==item.id).map(card).join('')}</div></section>`:'';
   }
+  function originalHref(source,item,passage){
+    const requested=item.kind==='books'?new URLSearchParams(globalThis.location?.hash?.split('?')[1]).get('pdfPage'):'';
+    return locatedPDF(source,requested)||referenceUrl({...source,passage});
+  }
   function sourceFooter(item,referencesOnly=false){
     const source=item.record?.source;
     const node=item.kind==='nodes'&&item.entry;
@@ -817,15 +821,17 @@ export function createAssetPreview(data,options={}){
       const book=byId.get(source.record_id);
       const title=book?.title||source.title||'查看图书条目';
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
-      const pages=pageReference(source);
-      bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}${(bookSetts.has(source.record_id)||source.record_id===plaidsBook)&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
+      const pdfPage=pdfLocation(source);
+      const pages=pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
+      const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
+      bookCard=`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${cover&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${!cover&&pages?' · '+escape(pages):''}</span></a></template>`;
     }
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;
     let siteCard='';
     if(site){
       const entry=media(item)[mediaIndex];
-      const articleUrl=referenceUrl({...source,passage:entry?.passage||source.passage});
+      const articleUrl=originalHref(source,item,entry?.passage||source.passage);
       const original=entry?.originalUrl;
       const more=(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
@@ -1352,7 +1358,7 @@ export function createAssetPreview(data,options={}){
         }
         const sidebar=root.closest('.rm-shell,.research-article-layout')?.querySelector('.rm-toc-site');
         const siteLink=sidebar?.querySelector('[data-site-article]');
-        if(siteLink)siteLink.href=referenceUrl({...current.record.source,passage:entry.passage||current.record.source.passage});
+        if(siteLink)siteLink.href=originalHref(current.record.source,current,entry.passage||current.record.source.passage);
         const original=sidebar?.querySelector('[data-image-original]')||root.querySelector('[data-image-original]');
         if(original){
           original.hidden=!/^https?:\/\//i.test(entry.originalUrl||'');
