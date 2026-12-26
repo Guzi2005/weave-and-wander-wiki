@@ -1,9 +1,20 @@
-import {byId,people,wearable,slot,editKey} from './plates.js';
+import {byId,people,players,movable,toyOutfit,wearable,slot,editKey} from './plates.js';
 
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const numbers=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000);
 const path=d=>typeof d==='string'&&d.length<16000&&/^M[MLQCZ0-9 ,.\-]+Z$/i.test(d);
 const box=a=>numbers(a,4)&&a[2]>0&&a[3]>0;
+const angle=v=>Number.isFinite(v)&&Math.abs(v)<=180;
+export const turnAngle=(v,delta)=>((v+delta+180)%360+360)%360-180;
+export function stageView(w,h,inset=0){
+  const scale=Math.min(h/940,w*(1-inset)/760);
+  const width=clamp(Math.round(w/scale),760,4096),height=clamp(Math.round(h/scale),940,4096);
+  return {width,height,x:width*(1+inset)/2-380,y:height-940};
+}
+export function inView(item,view){
+  const {x,y,width,height}=view;
+  return {...item,x:clamp(item.x,12-x,width-12-x),y:clamp(item.y,12-y,height-12-y)};
+}
 export function checkedPage(base,edited){
   if(!edited||!Array.isArray(edited.pieces)||edited.pieces.length!==base.pieces.length||
     !(base.src===edited.src||/^\/media\/[a-z0-9_-]+\.webp$/i.test(edited.src)))throw Error('图版地址或贴片数量无效');
@@ -18,7 +29,16 @@ export function checkedPage(base,edited){
     const {path:d,box:bounds,name,caption,note,tabs,holes,owner,inferred}=p;
     // Keep the storage tuple compatible but discard old per-piece stretching and shear.
     const fit=wearable(p)?[p.fit[0],p.fit[1],1,1]:null;
-    return {...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
+    const piece={...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
+    if(p.kind==='head'||movable(original)){
+      if(p.angle!==undefined&&!angle(p.angle))throw Error('贴片角度无效');
+      if(p.angle)piece.angle=p.angle;else delete piece.angle;
+    }
+    if(p.kind==='head'&&p.brim!==undefined){
+      if(p.brim!==null&&!path(p.brim))throw Error('帽檐分界线无效');
+      piece.brim=p.brim;
+    }
+    return piece;
   });
   return {...base,pieces,src:edited.src};
 }
@@ -38,12 +58,14 @@ export function scene(page,old={}){
       if(wearable(p)&&p.owner===doll.id&&slot(p)===key)look[key]=p.id;
     }
     if(byId(page,look.outfit)?.face)delete look.hat;
+    const tilt=old?.looks?.[doll.id]?.hatAngle;
+    if(look.hat&&angle(tilt))look.hatAngle=tilt;
   }
   const props=[];
   for(const item of Array.isArray(old?.props)?old.props:[]){
-    if(byId(page,item?.id)?.kind!=='prop'||props.some(p=>p.id===item.id))continue;
+    if(!movable(byId(page,item?.id))||props.some(p=>p.id===item.id))continue;
     if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
-    props.push({id:item.id,x:clamp(item.x,50,710),y:clamp(item.y,60,880),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
+    props.push({id:item.id,x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
   const background=['travel','paper'].includes(old?.background)?old.background:'room';
   return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props,background};
@@ -75,21 +97,48 @@ export function layout(page,actor){
   }
   return {center,baseline,scale:Math.min(805/height,360/radius)};
 }
-export function applyPiece(page,s,p,point){
-  if(p.kind==='person'){s.actor=p.id;return}
-  if(p.kind==='prop'){
-    const at=s.props.findIndex(a=>a.id===p.id);
-    const prev=at<0?null:s.props.splice(at,1)[0];
-    if(!prev||point){
-      const i=s.props.length;
-      const size=layout(page,s.actor).scale;
-      const inset=Math.max(150,Math.min(380,p.box[2]*size/2+8));
-      const [x,y]=point||[i%2?760-inset:inset,Math.min(770-230*Math.floor(i/2),883-p.box[3]*size/2)];
-      s.props.push({id:p.id,scale:1,angle:0,...prev,x:clamp(x,50,710),y:clamp(y,60,880)});
-    }
+function moveProp(page,s,p,point){
+  const at=s.props.findIndex(a=>a.id===p.id);
+  const prev=at<0?null:s.props.splice(at,1)[0];
+  if(!prev||point){
+    const i=s.props.length;
+    const size=layout(page,s.actor).scale;
+    const inset=Math.max(150,Math.min(380,p.box[2]*size/2+8));
+    const [x,y]=point||[i%2?760-inset:inset,Math.min(770-230*Math.floor(i/2),883-p.box[3]*size/2)];
+    s.props.push({id:p.id,scale:1,angle:p.angle||0,...prev,x,y});
+  }
+}
+// Preserve the original actor IDs for old photographs, reading and pattern fitting.
+export function enterPlay(page,s){
+  const doll=byId(page,s.actor);
+  if(!doll?.toy)return;
+  s.actor=players(page)[0].id;
+  if(!placed(s,doll.id))moveProp(page,s,doll);
+}
+export function playPiece(page,s,p,point){
+  if(byId(page,s.actor)?.toy)s.actor=players(page)[0].id;
+  if(p.toy){
+    const outfit=toyOutfit(page,p);
+    if(!placed(s,p.id)&&outfit&&!s.looks[p.id].outfit)s.looks[p.id].outfit=outfit.id;
+    moveProp(page,s,p,point);
+    if(!placed(s,p.id))s.looks[p.id]={};
     return;
   }
+  const toy=byId(page,p.owner);
+  if(wearable(p)&&toy?.toy){
+    const look=s.looks[toy.id];
+    if(placed(s,toy.id)&&look.outfit===p.id)delete look.outfit;
+    else look.outfit=p.id;
+    if(!placed(s,toy.id))moveProp(page,s,toy,point);
+    return;
+  }
+  applyPiece(page,s,p,point);
+}
+export function applyPiece(page,s,p,point){
+  if(p.kind==='person'){s.actor=p.id;return}
+  if(p.kind==='prop')return moveProp(page,s,p,point);
   const key=slot(p),look=s.looks[p.owner];
+  if(p.face||key==='hat'&&(!point||look.hat!==p.id))delete look.hatAngle;
   if(!point&&s.actor===p.owner&&look[key]===p.id)delete look[key];
   else{
     if(p.face)delete look.hat;

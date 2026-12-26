@@ -196,12 +196,20 @@ export function backdrop(canvas,id,background='travel',room){
   c.putImageData(pixels,0,0);
 }
 
-export function photograph(canvas,background,img,page,state){
+export function photograph(canvas,background,img,page,state,view){
   const doll=document.createElement('canvas');
-  stage(doll,img,page,state);
-  canvas.width=1600;canvas.height=940;
+  // Earlier album entries use a fixed panorama. New ones keep the exact window,
+  // including the space on either side of the original portrait area.
+  if(!view||![view.width,view.height,view.x,view.y,view.landWidth,view.landLeft].every(Number.isFinite)||
+     view.width<760||view.height<940||view.width>4096||view.height>4096)view=null;
+  const w=canvas.width=view?.width||1600,h=canvas.height=view?.height||940;
+  stage(doll,img,page,state,{view:view||{width:w,height:h,x:420,y:0}});
   const ctx=canvas.getContext('2d');
-  ctx.drawImage(background,0,0);
+  if(view&&state.background==='room'){
+    const scale=Math.max(w/background.width,h/background.height);
+    const bw=background.width*scale,bh=background.height*scale;
+    ctx.drawImage(background,(w-bw)*.5,(h-bh)*.87,bw,bh);
+  }else ctx.drawImage(background,(view?.landLeft||0)*w,0,(view?.landWidth||1)*w,h);
   ctx.shadowColor='#46281752';ctx.shadowBlur=8;ctx.shadowOffsetY=5;
-  ctx.drawImage(doll,420,0);
+  ctx.drawImage(doll,0,0);
 }

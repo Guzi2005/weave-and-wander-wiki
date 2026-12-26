@@ -1,6 +1,6 @@
 import {bookHref} from './books.js';
-import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
-import {currentPage,scene,photoScene,placed,related,applyPiece,readShelf,storeKey} from './model.js';
+import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,wearable,movable,kindNames} from './plates.js';
+import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf,storeKey} from './model.js';
 import {tile,pick,sheet} from './paint.js';
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,loadRoom} from './scenery.js';
@@ -114,19 +114,20 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   function use(p,position){
     mode='play';
-    applyPiece(page,state,p,position);selected=p;hover=null;
+    playPiece(page,state,p,position);selected=p;hover=null;
     render();
   }
   function information(){
     const p=selected,used=placed(state,p.id),info=q('.sb-information');
-    const label=p.kind==='person'?'纸偶':used?(p.kind==='prop'?'收回道具':'放回图版'):(p.kind==='prop'?'加入布景':p.kind==='head'?'戴上':'穿上');
+    const label=movable(p)?(used?'收回道具':'加入布景'):used?'放回图版':p.kind==='head'?'戴上':'穿上';
+    const usable=movable(p)||wearable(p);
     const raw=p.instruction&&p.caption&&!p.instructionNote?p.instruction:[p.caption,p.instruction].filter(Boolean).join(' · ');
-    info.innerHTML='<div class="sb-kicker">'+kindNames[p.kind]+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
+    info.innerHTML='<div class="sb-kicker">'+(p.toy?'玩偶':kindNames[p.kind])+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
       '<h2>'+esc(p.name)+'</h2>'+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
       (p.translation?'<p>'+esc(p.translation)+'</p>':'')+
       (p.tabs.length?'<label class="sb-fold"><input data-fold type="checkbox" '+(shelf.fold===false?'':'checked')+'> 折耳动画</label>':'')+
-      (p.kind==='person'?'':btn('use',label))+(mode==='read'?btn('zoom','放大图版'):'');
-    if(p.kind!=='person')action('use',()=>game.wear(p));
+      (usable?btn('use',label):'')+(mode==='read'?btn('zoom','放大图版'):'');
+    if(usable)action('use',()=>game.wear(p));
     if(q('[data-fold]'))q('[data-fold]').onchange=e=>{shelf.fold=e.target.checked;save()};
     if(mode==='read')action('zoom',()=>{
       openDialog(page.title+'篇','<div class="sb-zoom"><img src="'+esc(page.src)+'" alt="'+page.title+'篇"></div>');
@@ -211,7 +212,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     q('.sb-main').hidden=mode!=='read';q('.sb-nav').hidden=mode!=='read';
     q('.sb-graph').hidden=mode!=='graph';
     if(mode!=='play')game.dismiss();
-    if(mode==='play')game.draw();
+    if(mode==='play'){enterPlay(page,state);game.draw()}
     if(mode==='graph')graph();
     if(mode==='read'){
       mark();information();
@@ -241,7 +242,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   scan.onpointerleave=()=>{hover=null;mark()};
   action('save',()=>{
     const now=new Date();
-    const entry={page:page.id,state:structuredClone(state),title:page.title+'篇 · '+byId(page,state.actor).name,
+    const entry={page:page.id,state:structuredClone(state),view:game.photoView(),title:page.title+'篇 · '+byId(page,state.actor).name,
       date:new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
     shelf.album.unshift(entry);
     const saved=save(true);
@@ -251,7 +252,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
       '<div><input aria-label="照片题签" maxlength="50" value="'+esc(entry.title)+'"><time>'+entry.date+'</time></div></div>'+
       '<div class="sb-actions"><a download>'+lineIcon('download')+'下载照片</a>'+btn('again','继续换装')+'</div>');
     const photo=q('.sb-photo canvas'),download=q('.sb-dialog a'),name=q('.sb-photo input');
-    photograph(photo,q('.sb-land'),img,page,state);
+    photograph(photo,q('.sb-land'),img,page,state,entry.view);
     download.href=photo.toDataURL('image/png');
     download.download=entry.title+'.png';
     name.onchange=()=>{
@@ -278,8 +279,9 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
           const bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
         }
         const large=document.createElement('canvas'),thumb=card.querySelector('canvas');
-        photograph(large,backgrounds.get(key),photo,source,saved);
-        thumb.width=400;thumb.height=235;thumb.getContext('2d').drawImage(large,0,0,400,235);
+        photograph(large,backgrounds.get(key),photo,source,saved,entry.view);
+        thumb.width=400;thumb.height=Math.round(400*large.height/large.width);
+        thumb.getContext('2d').drawImage(large,0,0,thumb.width,thumb.height);
       };
       photo.src=source.src;
       card.firstChild.onclick=()=>{

@@ -1,5 +1,5 @@
 import {byId} from './plates.js';
-import {placed,layout} from './model.js';
+import {placed,layout,inView} from './model.js';
 
 const hinge=t=>'M'+t.join(' ')+'Z';
 const shape=p=>new Path2D([p.path,...p.holes].join(' '));
@@ -57,33 +57,59 @@ function propTransform(p,a,sheetScale){
   const [x,y,w,h]=p.box,scale=sheetScale*a.scale;
   return new DOMMatrix().translate(a.x,a.y).rotate(a.angle).scale(scale).translate(-x-w/2,-y-h/2);
 }
-export function propAt(ctx,page,s,x,y){
+export function propAt(ctx,page,s,x,y,view){
   const {scale}=layout(page,s.actor);
   for(const a of [...s.props].reverse()){
-    const p=byId(page,a.id),pos=propTransform(p,a,scale).inverse().transformPoint({x,y});
-    if(ctx.isPointInPath(geometry(p),pos.x,pos.y,'evenodd'))return p;
+    const p=byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
+    if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
+    const suit=p.toy&&byId(page,s.looks[p.id].outfit);
+    if(suit&&hitsFit(ctx,suit,pos.x,pos.y))return p;
   }
 }
 function offset(p){
   return [p.fit[0]-p.box[0],p.fit[1]-p.box[1]];
 }
-function fitted(ctx,img,p,fold,front=false,opacity=1){
+export const brim=p=>p.brim===undefined?p.front:p.brim;
+function fitMatrix(p,angle=p.angle||0){
+  const [x,y,w,h]=p.box,cx=x+w/2,cy=y+h/2;
+  return new DOMMatrix().translate(...offset(p)).translate(cx,cy).rotate(angle).translate(-cx,-cy);
+}
+export function hitsFit(ctx,p,x,y,angle,behind=false){
+  const pos=fitMatrix(p,angle).inverse().transformPoint({x,y});
+  return ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd')&&
+    (!behind||!brim(p)||ctx.isPointInPath(new Path2D(brim(p)),pos.x,pos.y));
+}
+export function hatAt(ctx,page,s,x,y){
+  const look=s.looks[s.actor],p=byId(page,look.hat);
+  if(!p)return;
+  const frame=layout(page,s.actor);
+  const u=(x-380)/frame.scale+frame.center,v=(y-878)/frame.scale+frame.baseline;
+  const covered=ctx.isPointInPath(shape(byId(page,s.actor)),u,v,'evenodd');
+  if(hitsFit(ctx,p,u,v,look.hatAngle,covered))return p;
+}
+function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   ctx.save();ctx.globalAlpha=opacity;
-  ctx.translate(...offset(p));
-  if(front)ctx.clip(new Path2D(p.front));
+  const m=fitMatrix(p,angle);
+  ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+  if(front)ctx.clip(new Path2D(brim(p)));
   cut(ctx,img,p,fold?.id===p.id?fold.open:0);
   ctx.restore();
 }
-export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame}={}){
-  canvas.width=760;canvas.height=940;
+export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}){
+  canvas.width=view?.width||760;canvas.height=view?.height||940;
   const ctx=canvas.getContext('2d');
+  ctx.save();
+  if(view)ctx.translate(view.x,view.y);
   const doll=byId(page,s.actor),look=s.looks[s.actor];
   const outfit=byId(page,look.outfit),hat=byId(page,look.hat);
   const [x,y,w]=doll.box;
   const {center,baseline,scale}=frame||layout(page,doll.id);
   ctx.imageSmoothingQuality='high';
   ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
-  if(hat?.front)fitted(ctx,img,hat,fold);
+  // One continuous cutout behind the head fills the entire underside. Only the
+  // crown crosses in front. Both passes share the pivot, rotation and outline.
+  const split=hat&&brim(hat),opacity=hat&&ghost===hat.id?.57:1;
+  if(split)fitted(ctx,img,hat,fold,false,opacity,look.hatAngle);
   ctx.save();
   // Only pieces which print their own legs and shoes replace the lower body.
   // All other clothing and headwear simply cover the intact paper doll.
@@ -107,7 +133,7 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame}={}){
     if(id)fitted(ctx,img,byId(page,id),fold,false,ghost===id?.57:1);
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
-  if(hat)fitted(ctx,img,hat,fold,!!hat.front,ghost===hat.id?.57:1);
+  if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
   if(guides){
     ctx.strokeStyle='#228473';ctx.lineWidth=2;ctx.setLineDash([4,5]);
     for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
@@ -115,8 +141,12 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame}={}){
   ctx.restore();
   for(const a of s.props){
     const p=byId(page,a.id);
-    ctx.save();ctx.setTransform(propTransform(p,a,scale));cut(ctx,img,p);
+    const m=propTransform(p,view?inView(a,view):a,scale);
+    ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);cut(ctx,img,p);
+    const suit=p.toy&&byId(page,s.looks[p.id].outfit);
+    if(suit)fitted(ctx,img,suit,fold);
     if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();
   }
+  ctx.restore();
 }

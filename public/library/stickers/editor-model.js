@@ -9,6 +9,17 @@ export function bounds(points){
 export function corners([x,y,w,h]){
   return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 }
+// Trace just the printed slit. Extend both ends past the paper and close above
+// the crown. Clipping to the current silhouette also handles later recuts.
+export function brimPath(points){
+  const line=points.slice();
+  if(line.length<2)throw Error('请沿帽檐标出至少两点。');
+  if(line[0][0]>line.at(-1)[0])line.reverse();
+  if(line.some(([x],i)=>i&&x<=line[i-1][0]))throw Error('请从帽檐的一侧依次描到另一侧。');
+  const path='M-100 '+line[0][1]+'L'+line.flat().join(' ')+'L10100 '+line.at(-1)[1]+'L10100 -100L-100 -100Z';
+  if(path.length>=16000)throw Error('分界线过长。');
+  return path;
+}
 export function noteBox(page,box,handle,start,point){
   if(handle==='move'){
     const [x,y,w,h]=box;

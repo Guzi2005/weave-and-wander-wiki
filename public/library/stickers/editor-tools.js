@@ -91,6 +91,11 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active}){
       for(const pt of pts)dot(pt,red);
     }
     if(mode==='trim'){
+      const front=p.brim===undefined?p.front:p.brim;
+      if(front){
+        ctx.save();ctx.clip(shape,'evenodd');ctx.setLineDash([5*unit,3*unit]);
+        line(new Path2D(front),indigo,'#3936a516');ctx.restore();
+      }
       p.tabs.forEach((tab,i)=>{
         const current=active?.kind==='tabs'&&active.index===i;
         const color=current?indigo:red;

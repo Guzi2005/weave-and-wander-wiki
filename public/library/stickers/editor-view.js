@@ -2,7 +2,7 @@ import {clamp} from './model.js';
 
 // All gestures are measured on the displayed canvas, including after pan or pinch.
 // A tool returns move / end / cancel handlers, or leaves the gesture to the view.
-export function canvasView(host,{start,hover,leave,change,double}){
+export function canvasView(host,{start,hover,leave,change,double,resize,margin=()=>12}){
   const canvas=host.querySelector('canvas');
   const points=new Map();
   let scale=1,left=0,top=0,fit=1,gesture,pinch,focus;
@@ -20,9 +20,10 @@ export function canvasView(host,{start,hover,leave,change,double}){
     focus=box;
     const [w,h]=size();
     if(!w||!h)return;
-    fit=Math.min((w-24)/canvas.width,(h-24)/canvas.height);
+    const gap=margin()*2;
+    fit=Math.min((w-gap)/canvas.width,(h-gap)/canvas.height);
     const [x,y,bw,bh]=box||[0,0,canvas.width,canvas.height];
-    scale=clamp(Math.min((w-24)/bw,(h-24)/bh),fit,fit*16);
+    scale=clamp(Math.min((w-gap)/bw,(h-gap)/bh),fit,fit*16);
     left=w/2-(x+bw/2)*scale;top=h/2-(y+bh/2)*scale;
     place();
   }
@@ -90,7 +91,7 @@ export function canvasView(host,{start,hover,leave,change,double}){
   };
   host.onpointercancel=host.onlostpointercapture=e=>{if(points.has(e.pointerId))cancel()};
   host.ondblclick=e=>double?.(coords(local(e)));
-  const observer=new ResizeObserver(()=>reset());
+  const observer=new ResizeObserver(()=>{resize?.();reset()});
   observer.observe(host);
   return {host,canvas,reset,zoom,cancel,get active(){return !!gesture||!!pinch},get scale(){return scale},
     destroy(){observer.disconnect()}};

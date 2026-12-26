@@ -14,7 +14,8 @@ const notes='<div class="sb-ed-notes"><div>'+
   '<div class="sb-line">'+button('locate','定位图注','crosshair')+button('remove-note','移除选框','trash')+'</div></div></div>';
 const trimming='<div class="sb-ed-tools" data-for="trim">'+
   '<div class="sb-line" data-trim>'+button('erase','擦除')+button('add','补回')+button('ink','沿墨线抠图','scissors')+
-  button('tab','折耳')+button('hole','镂空')+button('outline','重描外轮廓')+'</div>'+
+  button('tab','折耳')+button('hole','镂空')+button('brim','分前后片')+button('outline','重描外轮廓')+'</div>'+
+  button('clear-brim','取消分片')+
   '<div class="sb-line" data-pens>'+slider('size','笔刷',2,48,12)+'</div>'+
   '<div class="sb-line" data-trace>'+slider('ink','墨线',6,90,29)+slider('gap','补断线',0,5,2)+button('apply-ink','采用','check')+'</div>'+
   '<div class="sb-line" data-drawing>'+button('finish','闭合','check')+button('cancel','取消','x')+'</div>'+
@@ -28,7 +29,7 @@ export function editorHTML(){
     '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('trim','修边','scissors')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
     '<div class="sb-line" data-commit><output data-dirty></output>'+icon('undo','撤销 (Ctrl+Z)','arrow-back-up')+icon('redo','重做 (Ctrl+Shift+Z)','arrow-back-up')+
     '<button class="sb-primary" type="button" title="保存本页 (Ctrl+S)">'+lineIcon('check')+'保存本页</button>'+icon('close','关闭','x')+'</div></header>'+
-    trimming+paper+
+    trimming+paper+'<div class="sb-ed-tools" data-tilt hidden>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div>'+
     '<div class="sb-panes">'+
     '<section class="sb-source"><div class="sb-panel-title"><h3>图版</h3>'+
     button('pan','平移')+button('focus','定位贴片','crosshair')+zoom('left')+'</div>'+viewport('图版，滚轮缩放，拖动空白处平移')+'<p></p></section>'+

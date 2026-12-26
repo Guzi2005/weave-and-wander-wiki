@@ -131,7 +131,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
         instruction:'Cut on dotted line',instructionNote:[421,766,190,18],translation:'沿虚线剪开。'}),
     part('coat','旅行外套','Travelling Coat',[362,845,86,48],[395,793,277,228],travel.japan_coat,
       'dolly','body',[42,237,1,1],{tabs:[[463,851,483,812,432,798,418,834],[577,806,598,834,627,814,602,788]]}),
-    person('cherry','樱花','Cherry Blossom',[281,403,116,19],[260,93,132,314],travel.japan_cherry,202,359),
+    person('cherry','樱花','Cherry Blossom',[281,403,116,19],[260,93,132,314],travel.japan_cherry,202,359,{toy:true}),
     part('cherry-kimono','樱花的和服','Cherry Blossom’s Kimono',[265,680,116,48],[260,471,134,208],travel.japan_cherry_kimono,
       'cherry','body',[259,184,1,1],{tabs:[[287,495,305,483,296,457,277,465],[347,478,359,489,377,466,360,460]]}),
     prop('fan','折扇','Cherry Blossom’s Fan',[4,451,122,40],[5,475,126,103],travel.japan_fan,'cherry'),
@@ -185,6 +185,10 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
 export const bookPlates=[...plates].sort((a,b)=>a.number-b.number);
 export const byId=(page,id)=>page.pieces.find(p=>p.id===id);
 export const people=page=>page.pieces.filter(p=>p.kind==='person');
+// A dressable toy still owns its pattern and captions, but shares the stage with the player.
+export const players=page=>people(page).filter(p=>!p.toy);
+export const movable=p=>p?.kind==='prop'||!!p?.toy;
+export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&p.owner===toy.id);
 export const wearable=p=>['head','body','full','shoe'].includes(p?.kind);
 export const slot=p=>p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
 export const pageHref=(p,piece)=>rootHref+'?plate='+p.id+(piece?'&piece='+piece.id:'');

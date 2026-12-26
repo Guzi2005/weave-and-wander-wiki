@@ -36,8 +36,7 @@
 .sb-game .sb-land{height:100%;width:100%;max-width:none;pointer-events:none;top:0;left:0}
 .sb-game[data-background=room] .sb-land{object-fit:cover;object-position:50% 87%}
 .sb-game .sb-board{
-  bottom:0;left:calc(50% + var(--inset)/2);translate:-50% 0;
-  height:auto;width:auto;max-width:calc(100% - var(--inset));max-height:100%;
+  inset:0;width:100%;height:100%;max-width:none;max-height:none;
   filter:drop-shadow(2px 5px 2px #49392a3d);cursor:grab;touch-action:none
 }
 .sb-game .sb-board:active{cursor:grabbing}
@@ -95,6 +94,9 @@
 }
 .sb-lucky,.sb-prop{border-top:1px solid var(--line)}
 .sb-lucky svg,.sb-prop svg{width:18px;height:18px}
+.sb-prop [data-cmd=turn] svg{transform:scaleX(-1)}
+.sb-game .sb-prop button[data-cmd^=turn]{touch-action:none;cursor:ew-resize}
+.sb-game .sb-prop button{flex:1}
 .sb-game .sb-tools{
   position:absolute;right:var(--margin);bottom:var(--margin);
   background:var(--stock);box-shadow:var(--lift)
@@ -114,7 +116,7 @@
 .sb-reader .sb-dialog{border:0;border-radius:0;background:var(--paper);color:var(--ink)}
 body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 .sb-reader .sb-photo{background:#fffcf3;border:1px solid #ded2b8;padding:12px 12px 2px;box-shadow:1px 3px 8px #48381b24}
-.sb-photo canvas{width:100%;display:block}
+.sb-photo canvas{width:100%;display:block;max-height:63dvh;object-fit:contain}
 .sb-photo>div{display:flex;justify-content:space-between;align-items:center;padding:7px 2px;color:#80684d}
 .sb-dialog .sb-photo input{background:transparent;min-width:0;flex:1;border-color:transparent;font:600 18px var(--serif,serif)}
 .sb-dialog .sb-photo input:hover{border-color:#d5c59e}
@@ -176,6 +178,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
   .sb-game .sb-prop,.sb-game .sb-lucky{position:absolute;background:var(--stock);border:0;box-shadow:var(--lift)}
   .sb-game .sb-lucky{left:var(--margin);bottom:calc(var(--row) + var(--rack) + var(--margin))}
   .sb-game .sb-prop{left:var(--margin);top:var(--margin);flex-direction:column}
+  .sb-game .sb-prop button{flex:none}
   .sb-reader .sb-lucky button,.sb-reader .sb-prop button{height:39px;width:39px}
   .sb-reader .sb-lucky button{font-size:0;gap:0}
   .sb-game .sb-tools{flex-direction:column;top:var(--margin);bottom:auto}

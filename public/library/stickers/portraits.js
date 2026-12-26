@@ -29,7 +29,7 @@ function portrait(row,page,doll,scan,signal){
   play.title=label+' · 换装';
   play.setAttribute('aria-label',play.title);
   read.href=href;
-  read.textContent=doll.id==='dolly'?page.title+'篇':doll.name;
+  read.textContent=doll.id==='dolly'?page.title+'篇':doll.toy?'玩偶 · '+doll.name:doll.name;
   read.title=label+' · 查看原图版';
   const canvas=document.createElement('canvas');
   canvas.width=760;canvas.height=940;
@@ -41,7 +41,7 @@ function portrait(row,page,doll,scan,signal){
 
 export function showPortraits(album,edits,signal){
   const lead=document.createElement('div'),friends=document.createElement('div'),heading=document.createElement('h3');
-  lead.className='doll-line';friends.className='doll-line doll-friends';heading.textContent='旅伴';
+  lead.className='doll-line';friends.className='doll-line doll-friends';heading.textContent='旅伴与玩偶';
   album.replaceChildren(lead,heading,friends);
   for(const page of editions(edits)){
     const image=new Image();

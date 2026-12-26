@@ -1,14 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {collection,series,plates,people,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
-import {scene,photoScene,layout,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
+import {collection,series,plates,people,players,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
+import {scene,photoScene,layout,applyPiece,placed,related,currentPage,checkedPage,playPiece,enterPlay,stageView,inView,turnAngle} from '../public/library/stickers/model.js';
 import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
 import {writePlate} from '../public/library/stickers/editor.js';
 import {validSection} from '../cloud/accounts.mjs';
 
 const [egypt,china,india,italy]=plates;
+test('日本篇玩偶能在多莉身旁单独穿脱和服，保留图注归属和旧搭配',()=>{
+  const page=plates.find(p=>p.id==='japan');
+  const doll=byId(page,'cherry'),suit=byId(page,'cherry-kimono');
+  assert.deepEqual(players(page).map(p=>p.id),['dolly']);
+  assert.deepEqual(related(page,doll).map(p=>p.id),['cherry-kimono','fan']);
+  const s=scene(page,{actor:doll.id,looks:{cherry:{outfit:suit.id},dolly:{outfit:'coat'}}});
+  enterPlay(page,s);
+  assert.equal(s.actor,'dolly');assert.equal(s.props[0].id,doll.id);
+  s.props[0].angle=37;
+  playPiece(page,s,suit);
+  assert.equal(placed(s,suit.id),false);
+  playPiece(page,s,suit);
+  playPiece(page,s,doll,[1000,220]);
+  assert.equal(s.props[0].angle,37);assert.equal(s.props.length,1);
+  assert.equal(s.looks.dolly.outfit,'coat');assert.equal(s.looks.cherry.outfit,suit.id);
+  assert.deepEqual(photoScene(page,s),s);
+  playPiece(page,s,doll);assert.equal(s.props.length,0);assert.ok(!placed(s,suit.id));
+  playPiece(page,s,doll);assert.ok(placed(s,suit.id));
+});
+test('舞台横向和纵向的空白均可摆放道具，缩小窗口不会改写原位置',()=>{
+  const wide=stageView(1600,940),narrow=stageView(380,620);
+  assert.deepEqual(wide,{width:1600,height:940,x:420,y:0});
+  const s=scene(egypt);
+  playPiece(egypt,s,byId(egypt,'toy'),[-210,150]);
+  const [toy]=scene(egypt,s).props;
+  assert.equal(inView(toy,narrow).x,12);assert.equal(inView(toy,wide).x,-210);
+  assert.equal(inView({...toy,y:-180},narrow).y,-180);
+});
+test('头饰角度随照片保存，摘下或换装时清除，翻转跨越半圈连续',()=>{
+  const s=scene(china);
+  playPiece(china,s,byId(china,'hat'));s.looks.dolly.hatAngle=24;
+  assert.deepEqual(photoScene(china,s),s);
+  playPiece(china,s,byId(china,'wig'));assert.equal(s.looks.dolly.hatAngle,undefined);
+  s.looks.dolly.hatAngle=Infinity;assert.equal(scene(china,s).looks.dolly.hatAngle,undefined);
+  playPiece(china,s,byId(china,'wig'));assert.deepEqual(s.looks.dolly,{});
+  assert.equal(turnAngle(-179,-4),177);assert.equal(turnAngle(178,5),-177);
+});
 test('a printed page uses a single scale and fits the full extent of every doll and accessory',()=>{
   for(const page of plates){
     const scale=layout(page,people(page)[0].id).scale;

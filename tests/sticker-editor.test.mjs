@@ -2,8 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {plates,byId,people,wearable} from '../public/library/stickers/plates.js';
 import {layout,checkedPage} from '../public/library/stickers/model.js';
-import {moveFit,recut,noteBox,reassign,history} from '../public/library/stickers/editor-model.js';
+import {moveFit,recut,noteBox,reassign,history,brimPath} from '../public/library/stickers/editor-model.js';
+import {brim} from '../public/library/stickers/paint.js';
 import {editorHTML} from '../public/library/stickers/editor-ui.js';
+
+test('分片线可双向描画并自动延长至帽檐两侧，校订保留材质原图和贴片角度',()=>{
+  const page=plates.find(p=>p.id==='japan'),edit=structuredClone(page);
+  const line=[[400,730],[505,678],[650,720]],hat=byId(edit,'hat');
+  assert.equal(brimPath(line),brimPath([...line].reverse()));
+  assert.throws(()=>brimPath([line[0],line[2],line[1]]));
+  assert.throws(()=>brimPath([line[0]]));
+  hat.brim=brimPath(line);
+  for(const id of ['cherry','hat','fan'])byId(edit,id).angle=-13;
+  const saved=checkedPage(page,edit);
+  for(const id of ['cherry','hat','fan'])assert.equal(byId(saved,id).angle,-13);
+  assert.equal(brim(byId(saved,'hat')),hat.brim);
+  assert.equal(byId(saved,'hat').path,byId(page,'hat').path);
+  hat.brim=null;assert.equal(brim(byId(checkedPage(page,edit),'hat')),null);
+  hat.angle=181;assert.throws(()=>checkedPage(page,edit));
+});
 
 test('a proof drag uses the fixed frame and does not accumulate movement between events',()=>{
   for(const page of plates)for(const p of page.pieces.filter(wearable)){

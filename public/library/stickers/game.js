@@ -1,6 +1,6 @@
-import {byId,people,bookPlates as plates,wearable,pageHref} from './plates.js';
-import {placed,clamp,surprise,scene,layout} from './model.js';
-import {tile,propAt,stage} from './paint.js';
+import {byId,players,movable,toyOutfit,bookPlates as plates,wearable,pageHref} from './plates.js';
+import {placed,clamp,surprise,scene,layout,stageView,inView,turnAngle} from './model.js';
+import {tile,propAt,hatAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';
 import {lineIcon} from '../line-icons.js';
 
@@ -18,7 +18,7 @@ export function gameMarkup(page,btn){
   const tool=(cmd,label,icon)=>'<button type="button" data-cmd="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+lineIcon(icon)+'</button>';
   return '<section class="sb-game" aria-label="换装小游戏">'+
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
-    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动布景道具"></canvas></div>'+
+    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动道具、左右拖动帽子调整角度"></canvas></div>'+
     '<div class="sb-closet">'+
       '<div class="sb-tabs" role="group" aria-label="打开或收起人物、衣橱、道具和布景">'+
         tabs.map(([key,label,icon])=>btn(key,label,icon)).join('')+
@@ -27,7 +27,9 @@ export function gameMarkup(page,btn){
         '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',page.title+'篇')+turn(1,'chevron-right')+'</div>'+
         '<div class="sb-rack"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
-        '<div class="sb-prop" hidden>'+tool('smaller','缩小','minus')+tool('larger','放大','plus')+tool('turn','转动','rotate')+tool('remove','收起道具','x')+'</div>'+
+        '<div class="sb-prop" hidden>'+tool('toy-dress','玩偶换装','hanger')+
+          tool('smaller','缩小','minus')+tool('larger','放大','plus')+
+          tool('turn-back','向左转','rotate')+tool('turn','向右转','rotate')+tool('remove','收起道具','x')+'</div>'+
       '</div>'+
     '</div>'+
     '<div class="sb-tools">'+tool('undo','撤回','arrow-back-up')+tool('clear','重来','restore')+
@@ -45,11 +47,20 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     if(past.length>40)past.shift();
   };
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const paint=(fold,state=get().state)=>stage(board,get().img,get().page,state,{fold});
+  function windowView(){
+    const inset=parseFloat(getComputedStyle(game).getPropertyValue('--inset'))/100;
+    return stageView(board.clientWidth,board.clientHeight,inset||0);
+  }
+  const paint=(fold,state=get().state)=>{
+    if(board.clientWidth&&board.clientHeight)stage(board,get().img,get().page,state,{fold,view:windowView()});
+  };
+  const observer=new ResizeObserver(()=>{if(board.isConnected)paint();else observer.disconnect()});
+  observer.observe(board);
   function wear(p,position){
     remember();
-    active=p.kind==='prop'&&(!placed(get().state,p.id)||position)?p.id:null;
-    category=p.kind==='prop'?'props':'clothes';
+    const toy=wearable(p)&&byId(get().page,p.owner)?.toy;
+    active=toy?p.owner:movable(p)||p.kind==='head'?p.id:null;
+    category=movable(p)||toy?'props':'clothes';
     use(p,position);
     if(!wearable(p)||!placed(get().state,p.id)||reduced())return;
     if(p.tabs.length&&get().fold){
@@ -95,7 +106,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       return b;
     }
     if(category==='people'){
-      for(const actor of people(page)){
+      for(const actor of players(page)){
         const b=option(actor.name);
         b.dataset.person=actor.id;
         tile(b.firstChild,img,actor,0);
@@ -117,7 +128,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
     }else{
       for(const p of page.pieces){
-        if(category==='props'?p.kind!=='prop':!wearable(p)||p.owner!==state.actor)continue;
+        if(category==='props'?!movable(p):!wearable(p)||p.owner!==state.actor)continue;
         const b=option(p.name);
         b.dataset.item=p.id;
         tile(b.firstChild,img,p);
@@ -153,9 +164,20 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       const on=person?state.actor===person:background?state.background===background:placed(state,item);
       b.setAttribute('aria-pressed',on);b.classList.toggle('sb-used',on);
     }
-    if(!state.props.some(a=>a.id===active))active=null;
+    const hat=active&&active===state.looks[state.actor].hat;
+    if(!hat&&!state.props.some(a=>a.id===active))active=null;
     q('.sb-prop').hidden=!active;
-    q('.sb-lucky').hidden=category!=='clothes'||rack.childElementCount<2;
+    const outfit=toyOutfit(page,byId(page,active));
+    const change=q('[data-cmd=toy-dress]');
+    change.hidden=!outfit;
+    if(outfit){
+      change.title=(placed(state,outfit.id)?'脱下':'穿上')+outfit.name;
+      change.setAttribute('aria-label',change.title);
+    }
+    q('[data-cmd=smaller]').hidden=q('[data-cmd=larger]').hidden=!!hat;
+    const remove=q('[data-cmd=remove]');
+    remove.title=hat?'摘下头饰':'收起道具';remove.setAttribute('aria-label',remove.title);
+    q('.sb-lucky').hidden=!!active||category!=='clothes'||rack.childElementCount<2;
     q('[data-cmd=undo]').disabled=!past.length;
     q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
     paint();
@@ -172,6 +194,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const {state,page}=get();
     remember();active=null;
     const reset=scene(page,state);
+    for(const a of state.props)if(byId(page,a.id).toy)reset.looks[a.id]={};
     reset.looks[state.actor]={};reset.props=[];
     restore(reset);
   });
@@ -188,26 +211,73 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   };
   action('smaller',()=>changeProp(a=>a.scale=Math.max(.5,a.scale-.2)));
   action('larger',()=>changeProp(a=>a.scale=Math.min(2,a.scale+.2)));
-  action('turn',()=>changeProp(a=>a.angle=(a.angle+210)%360-180));
+  action('toy-dress',()=>{
+    const {page}=get(),suit=toyOutfit(page,byId(page,active));
+    if(suit)wear(suit);
+  });
+  function tilt(state,id,delta){
+    const look=state.looks[state.actor];
+    if(id===look.hat)look.hatAngle=turnAngle(look.hatAngle??byId(get().page,id).angle??0,delta);
+    else{
+      const prop=state.props.find(a=>a.id===id);
+      prop.angle=turnAngle(prop.angle,delta);
+    }
+  }
+  function turn(delta){
+    if(!active||!delta)return;
+    remember();tilt(get().state,active,delta);render();
+  }
+  for(const [key,sign] of [['turn-back',-1],['turn',1]]){
+    const btn=q('[data-cmd='+key+']');
+    btn.title+=' 5°，按住 Shift 微调，拖动可连续旋转';
+    let start,moved=false;
+    btn.onpointerdown=e=>{
+      if(!e.isPrimary||e.button||!active||drag)return;
+      start={id:e.pointerId,x:e.clientX,y:e.clientY,active};
+      moved=false;btn.setPointerCapture(e.pointerId);
+    };
+    btn.onpointermove=e=>{
+      if(!start||start.id!==e.pointerId||start.active!==active)return;
+      const dx=e.clientX-start.x,dy=start.y-e.clientY;
+      if(!moved&&Math.hypot(dx,dy)<5)return;
+      moved=true;cancelAnimationFrame(anim);
+      const next=structuredClone(get().state);
+      start.delta=Math.round(Math.abs(dx)>Math.abs(dy)?dx:dy);
+      tilt(next,active,start.delta);paint(null,next);
+    };
+    btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=e=>{
+      if(!start||start.id!==e.pointerId)return;
+      const last=start;start=null;
+      if(moved&&e.type==='pointerup'&&last.active===active&&last.delta)turn(last.delta);
+      else if(moved)paint();
+    };
+    action(key,e=>{if(!moved||!e.detail)turn(sign*(e.shiftKey?1:5))});
+  }
   action('remove',()=>wear(byId(get().page,active)));
   board.tabIndex=0;
   board.onkeydown=e=>{
+    if(active&&(e.key==='['||e.key===']')){
+      e.preventDefault();turn((e.key==='['?-1:1)*(e.shiftKey?5:1));return;
+    }
     const d={ArrowUp:[0,-15],ArrowDown:[0,15],ArrowLeft:[-15,0],ArrowRight:[15,0]}[e.key];
     if(!d||!active)return;
     e.preventDefault();
-    changeProp(a=>{a.x=clamp(a.x+d[0],50,710);a.y=clamp(a.y+d[1],60,880)});
+    if(get().state.looks[get().state.actor].hat===active)return turn(Math.sign(d[0]||d[1]));
+    changeProp(a=>Object.assign(a,inView({...a,x:a.x+d[0],y:a.y+d[1]},windowView())));
   };
   const point=e=>{
-    const r=board.getBoundingClientRect();
-    return [(e.clientX-r.left)*760/r.width,(e.clientY-r.top)*940/r.height];
+    const r=board.getBoundingClientRect(),view=windowView();
+    return [(e.clientX-r.left)*view.width/r.width-view.x,(e.clientY-r.top)*view.height/r.height-view.y];
   };
   function bindDrag(target,piece){
     target.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||drag)return;
       const {state,page}=get(),[x,y]=point(e);
-      const p=piece||propAt(board.getContext('2d'),page,state,x,y);
-      if(!p){active=null;q('.sb-prop').hidden=true;return}
-      const a=!piece&&state.props.find(i=>i.id===p.id);
+      const ctx=board.getContext('2d');
+      const p=piece||propAt(ctx,page,state,x,y,windowView())||hatAt(ctx,page,state,x,y);
+      if(!p){active=null;draw();return}
+      const prop=!piece&&state.props.find(i=>i.id===p.id);
+      const a=prop&&inView(prop,windowView());
       drag={id:e.pointerId,p,x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
       target.setPointerCapture(e.pointerId);
       if(piece&&e.pointerType==='touch'){
@@ -226,7 +296,8 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
           const prop=state.props.find(a=>a.id===piece.id);
           const scale=layout(page,state.actor).scale*(prop?.scale??1);
           copy.style.height=copy.height*scale*board.getBoundingClientRect().height/board.height+'px';
-          if(prop)copy.style.rotate=prop.angle+'deg';
+          const tilt=prop?.angle??(state.looks[state.actor].hat===piece.id?state.looks[state.actor].hatAngle:null)??piece.angle;
+          if(tilt)copy.style.rotate=tilt+'deg';
           copy.className='sb-drag';game.append(copy);
         }
       }
@@ -234,8 +305,13 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         drag.copy.style.left=e.clientX+'px';drag.copy.style.top=e.clientY+'px';
       }else{
         const {state,page}=get(),next=scene(page,state);
+        if(drag.p.kind==='head'){
+          drag.tilt=Math.round((e.clientX-drag.x)/2);
+          tilt(next,drag.p.id,drag.tilt);
+          paint(null,next);return;
+        }
         const a=next.props.find(i=>i.id===drag.p.id),[x,y]=point(e);
-        a.x=clamp(x+drag.dx,50,710);a.y=clamp(y+drag.dy,60,880);
+        a.x=x+drag.dx;a.y=y+drag.dy;
         paint(null,next);
       }
     };
@@ -244,16 +320,21 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       clearTimeout(drag.hold);
       const peek=target.classList.contains('sb-peek');
       target.classList.remove('sb-peek');
-      const {copy,moved,p,dx,dy}=drag;drag=null;copy?.remove();
+      const {copy,moved,p,dx,dy,tilt:delta}=drag;drag=null;copy?.remove();
       if(peek)return;
       if(e.type!=='pointerup'){paint();return}
       if(!moved){
         if(piece)wear(p);
         else{
           active=active===p.id?null:p.id;
-          if(active){category='props';leaf.hidden=false}
+          if(active){category=movable(p)?'props':'clothes';leaf.hidden=false}
           draw();
         }
+        return;
+      }
+      if(delta!==undefined){
+        active=p.id;category='clothes';leaf.hidden=false;
+        if(delta)turn(delta);else draw();
         return;
       }
       const [x,y]=point(e);
@@ -261,7 +342,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       if(q('.sb-closet').contains(document.elementFromPoint(e.clientX,e.clientY))){
         if(!piece)wear(p);else paint();
       }
-      else if(e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom)wear(p,[x+dx,y+dy]);
+      else if(e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom){
+        const pos=inView({x:x+dx,y:y+dy},windowView());
+        wear(p,[pos.x,pos.y]);
+      }
       else paint();
     };
   }
@@ -270,5 +354,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     active=null;category='clothes';leaf.hidden=false;
     cancelAnimationFrame(anim);
   }
-  return {draw,wear,remember,dismiss};
+  function photoView(){
+    const land=q('.sb-land').getBoundingClientRect(),r=board.getBoundingClientRect();
+    return {...windowView(),landWidth:land.width/r.width,landLeft:(land.left-r.left)/r.width};
+  }
+  return {draw,wear,remember,dismiss,photoView};
 }

@@ -78,8 +78,8 @@ export function connectAlbum(nodes,edits){
     for(const p of [...page.pieces].sort((a,b)=>Number(b.kind==='person')-Number(a.kind==='person'))){
       const parent=p.owner?pageHref(page,byId(page,p.owner)):url;
       const isPerson=p.kind==='person',wear=wearable(p);
-      put(pageHref(page,p),isPerson?p.name+' · '+page.title+'篇':p.name,isPerson?'paperDoll':wear?'paperClothes':'paperProp',parent,
-        isPerson?['纸偶','所在图版']:wear?[p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:['布景道具',p.owner?'图注关联':'所在图版'],
+      put(pageHref(page,p),isPerson?p.name+' · '+page.title+'篇':p.name,isPerson&&!p.toy?'paperDoll':wear?'paperClothes':'paperProp',parent,
+        isPerson?[p.toy?'玩偶':'纸偶','所在图版']:wear?[p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:['布景道具',p.owner?'图注关联':'所在图版'],
         {cover:page.src,sticker:p,...wear?{partOf:parent}:{}});
     }
   }
