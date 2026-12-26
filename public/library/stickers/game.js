@@ -1,6 +1,6 @@
 import {albumFor} from './books.js';
 import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,fitting,wearAs,wearers} from './plates.js';
-import {placed,clamp,surprise,scene,castFrames,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
+import {placed,clamp,surprise,scene,castFrames,moveActor,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
 import {tile,propAt,actorAt,stage,avatar} from './paint.js';
 import {backdrop} from './scenery.js';
 import {sets} from './backdrops.js';
@@ -22,7 +22,7 @@ export function gameMarkup(page,btn){
   const tool=(cmd,label,icon)=>'<button type="button" data-cmd="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+lineIcon(icon)+'</button>';
   return '<section class="sb-game" aria-label="换装小游戏">'+
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
-    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动道具、左右拖动帽子调整角度"></canvas></div>'+
+    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动人物和道具，左右拖动帽子调整角度，方向键微调"></canvas></div>'+
     '<div class="sb-cast" role="group" aria-label="在场角色，点头像切换衣橱"></div>'+
     '<div class="sb-closet">'+
       '<div class="sb-tabs" role="group" aria-label="打开或收起人物、衣橱、道具和布景">'+
@@ -249,7 +249,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     remove.setAttribute('aria-label',remove.title);
     q('.sb-lucky').hidden=!!active||category!=='clothes'||rack.childElementCount<2;
     q('[data-cmd=undo]').disabled=!past.length;
-    q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
+    q('[data-cmd=clear]').disabled=!state.props.length&&!state.positions?.[state.actor]&&!Object.keys(state.looks[state.actor]).length;
     paint();
   }
   for(const [tab] of tabs)action(tab,()=>{
@@ -265,7 +265,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     remember();active=null;
     const reset=scene(page,state);
     for(const a of state.props)if(reset.looks[a.id])reset.looks[a.id]={};
-    reset.looks[state.actor]={};reset.props=[];
+    reset.looks[state.actor]={};reset.props=[];delete reset.positions?.[state.actor];
     restore(reset);
   });
   action('mix',()=>{
@@ -330,8 +330,12 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       e.preventDefault();turn((e.key==='['?-1:1)*(e.shiftKey?5:1));return;
     }
     const d={ArrowUp:[0,-15],ArrowDown:[0,15],ArrowLeft:[-15,0],ArrowRight:[15,0]}[e.key];
-    if(!d||!active)return;
+    if(!d||drag)return;
     e.preventDefault();
+    if(!active){
+      const {page,state}=get();
+      remember();moveActor(page,state,state.actor,windowView(),...d);render();return;
+    }
     if(get().state.looks[get().state.actor].hat===active)return turn(Math.sign(d[0]||d[1]));
     changeProp(a=>Object.assign(a,inView({...a,x:a.x+d[0],y:a.y+d[1]},windowView())));
   };
@@ -346,12 +350,12 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       const ctx=board.getContext('2d');
       const object=piece||propAt(ctx,page,state,x,y,windowView());
       const hit=!object&&actorAt(ctx,page,state,x,y,windowView());
-      if(hit&&hit.doll.id!==state.actor){chooseActor(hit.doll);return}
-      const p=object||hit?.hat;
+      if(hit?.hat&&hit.doll.id!==state.actor){chooseActor(hit.doll);return}
+      const p=object||hit?.hat||hit?.doll;
       if(!p){active=null;draw();return}
       const prop=!piece&&state.props.find(i=>i.id===p.id);
       const a=prop&&inView(prop,windowView());
-      drag={id:e.pointerId,p,x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
+      drag={id:e.pointerId,p,person:!!hit&&!hit.hat,start:[x,y],x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
       target.setPointerCapture(e.pointerId);
       if(piece&&e.pointerType==='touch'){
         drag.hold=setTimeout(()=>target.classList.add('sb-peek'),400);
@@ -378,6 +382,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         drag.copy.style.left=e.clientX+'px';drag.copy.style.top=e.clientY+'px';
       }else{
         const {state,page}=get(),next=scene(page,state);
+        if(drag.person){
+          const [x,y]=point(e);
+          moveActor(page,next,drag.p.id,windowView(),x-drag.start[0],y-drag.start[1]);
+          paint(null,next);return;
+        }
         if(drag.p.kind==='head'){
           drag.tilt=Math.round((e.clientX-drag.x)/2);
           tilt(next,drag.p.id,drag.tilt);
@@ -393,9 +402,16 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       clearTimeout(drag.hold);
       const peek=target.classList.contains('sb-peek');
       target.classList.remove('sb-peek');
-      const {copy,moved,p,dx,dy,tilt:delta}=drag;drag=null;copy?.remove();
+      const {copy,moved,p,dx,dy,tilt:delta,person,start}=drag;drag=null;copy?.remove();
       if(peek)return;
       if(e.type!=='pointerup'){paint();return}
+      if(person){
+        if(!moved){chooseActor(p);return}
+        const [x,y]=point(e),{page,state}=get();
+        remember();active=null;
+        moveActor(page,state,p.id,windowView(),x-start[0],y-start[1]);
+        focus(p);return;
+      }
       if(!moved){
         if(piece)wear(p,undefined,toy);
         else{

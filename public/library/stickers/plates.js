@@ -1,5 +1,6 @@
 import {outlines} from './outlines.js';
 import {travelOutlines as travel} from './travel-outlines.js';
+import {applyWorldFittings} from './world-fittings.js';
 import {tourPlates} from './tour-plates.js';
 // Coordinates are in the current page image, including caption boxes and hinges.
 // A hinge runs from point 1 to point 2. The other two points fold around it.
@@ -177,7 +178,9 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     part('hat','红色花帽','Dolly’s Hat',[559,798,144,33],[367,556,356,250],travel.scotland_hat,
       'dolly','head',[643,-6,1,1],{front:'M370 743C433 799 452 688 487 671Q530 649 569 669Q627 698 679 702Q706 702 718 729V545H352Z',
         instruction:'Cut on dotted line',instructionNote:[536,827,178,22],translation:'沿虚线剪开。'}),
-    person('mary','高地玛丽','Little Highland Mary',[141,1157,82,82],[150,697,263,658],travel.scotland_mary,935,1165),
+    person('mary','高地玛丽','Little Highland Mary',[141,1157,82,82],[150,697,263,658],travel.scotland_mary,935,1165,{
+      shoeMasks:{rightShoe:'M150 1230L291 1230L294 1300L295 1357H150Z',leftShoe:'M291 1230H414V1357H295L294 1300Z'}
+    }),
     part('plaid','连衣裙与格纹披肩','Highland Mary’s Dress and Plaidie',[382,1261,176,70],[397,1001,292,347],travel.scotland_plaid,
       'mary','body',[143,897,1,1],{tabs:[[461,1056,485,1020,442,999,417,1043],[613,1011,640,1046,681,1018,661,981]]}),
     prop('annie','玩偶安妮·劳里','Highland Mary’s Doll “Annie Laurie”',[596,911,150,64],[403,801,221,208],travel.scotland_annie,'mary',{toy:true}),
@@ -186,6 +189,8 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
   ],{source:series.scotland,credit:'书页照片 · 经透视校正'}),
   ...tourPlates({plate,person,part,prop,series})
 ];
+
+applyWorldFittings(plates);
 
 // Storage and photo references are keyed by id. Navigation follows the print order.
 export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane})];

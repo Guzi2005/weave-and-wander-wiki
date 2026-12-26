@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {collectReferenced,mirrorFilter} from '../lib/versioned-mirror.mjs';
 import {inkMask,outline} from '../public/library/stickers/cutout.js';
-import {plates,people,byId,wearable} from '../public/library/stickers/plates.js';
+import {plates,people,byId,fitting,slot} from '../public/library/stickers/plates.js';
 import {surprise,scene,applyPiece,checkedPage} from '../public/library/stickers/model.js';
 import {gameMarkup} from '../public/library/stickers/game.js';
 
@@ -61,14 +61,14 @@ test('random changes always select a different permitted outfit and preserve the
     const s=scene(page,{actor:actor.id});
     const prop=page.pieces.find(p=>p.kind==='prop');
     if(prop)applyPiece(page,s,prop);
-    const clothes=page.pieces.filter(p=>wearable(p)&&p.owner===actor.id);
+    const clothes=page.pieces.filter(p=>fitting(p,actor.id));
     const props=structuredClone(s.props);
     for(let i=0;i<7;i++){
       const prev=structuredClone(s.looks[actor.id]);
       const next=surprise(page,s,()=>i/7);
       if(!clothes.length||clothes.length===1&&i>0){
         assert.equal(next,undefined);
-        assert.deepEqual(s.looks[actor.id],clothes.length?{outfit:clothes[0].id}:{});
+        assert.deepEqual(s.looks[actor.id],clothes.length?{[slot(clothes[0])]:clothes[0].id}:{});
         assert.deepEqual(s.props,props);
         continue;
       }

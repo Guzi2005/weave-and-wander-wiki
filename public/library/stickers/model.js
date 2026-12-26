@@ -65,7 +65,18 @@ export function currentPage(base,rows){
   if(!row)return base;
   const [[,type,json]]=JSON.parse(row.changes);
   if(type!=='plate')throw Error('图版记录格式有误');
-  return {...checkedPage(base,JSON.parse(json)),revision:row.revision};
+  const saved=JSON.parse(json),page=checkedPage(base,saved);
+  // Older edits predate the shared wardrobe. Carry the original cutout offset
+  // through any later trimming. A saved opt-out must remain an opt-out.
+  if(!saved.fitVersion)page.pieces.forEach((piece,i)=>{
+    const original=base.pieces[i];
+    if(!original.fits||saved.pieces[i].fits!==undefined||piece.owner!==original.owner)return;
+    piece.fits=structuredClone(original.fits);
+    for(const {fit} of Object.values(piece.fits)){
+      for(const axis of [0,1])fit[axis]+=piece.box[axis]-original.box[axis];
+    }
+  });
+  return {...page,revision:row.revision};
 }
 export function scene(page,old={}){
   const actors=people(page),looks={};
@@ -89,6 +100,10 @@ export function scene(page,old={}){
   const actor=actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id;
   const cast=players(page).filter(p=>Array.isArray(old?.cast)&&old.cast.includes(p.id)).map(p=>p.id);
   const state={actor,cast,looks,props,background};
+  for(const doll of players(page)){
+    const pos=old?.positions?.[doll.id];
+    if(numbers(pos,2)&&pos.every(v=>v>=0&&v<=1))(state.positions??={})[doll.id]=pos.slice();
+  }
   invite(page,state,actor);
   return state;
 }
@@ -140,7 +155,7 @@ export function layout(page,actor){
 export function castFrames(page,s,view){
   const ids=s.cast?.includes(s.actor)?s.cast:[s.actor];
   const frames=ids.map(id=>({id,...layout(page,id),x:380,y:878}));
-  if(ids.length===1)return frames;
+  if(ids.length===1)return positionFrames(page,s,frames,view);
   const valid=Number.isFinite(view?.left)&&Number.isFinite(view.right)&&view.right-view.left>=230;
   const left=valid?view.left:0,right=valid?view.right:760;
   const floor=Number.isFinite(view?.floor)?clamp(view.floor,680,878):878;
@@ -154,7 +169,37 @@ export function castFrames(page,s,view){
     f.scale=scale;
     x+=f.span*scale+gap;
   }
+  return positionFrames(page,s,frames,view);
+}
+// Save the body center as a fraction of the window. Adding a companion changes
+// the shared scale, so the feet and the crown are unreliable grab anchors.
+function bodyOffset(page,f){
+  const [,y,,h]=byId(page,f.id).box;
+  return (f.baseline-y-h/2)*f.scale;
+}
+function centerInView(view,x,y){
+  const {width=760,height=940,x:ox=0,y:oy=0,left=-ox,right=width-ox}=view||{};
+  return [clamp(x,Math.max(-ox,left)+32,Math.min(width-ox,right)-32),
+          clamp(y,32-oy,height-32-oy)];
+}
+function positionFrames(page,s,frames,view){
+  const {width=760,height=940,x=0,y=0}=view||{};
+  for(const f of frames){
+    const pos=s.positions?.[f.id];
+    if(!pos)continue;
+    const [cx,cy]=centerInView(view,pos[0]*width-x,pos[1]*height-y);
+    f.x=cx;f.y=cy+bodyOffset(page,f);
+  }
   return frames;
+}
+export function moveActor(page,s,id,view,dx,dy){
+  if(!s.cast.includes(id)||!Number.isFinite(dx)||!Number.isFinite(dy))return;
+  const f=castFrames(page,s,view).find(f=>f.id===id);
+  if(!f)return;
+  const {width=760,height=940,x=0,y=0}=view||{};
+  const [cx,cy]=centerInView(view,f.x+dx,f.y-bodyOffset(page,f)+dy);
+  (s.positions??={})[id]=[(cx+x)/width,(cy+y)/height];
+  s.actor=id;
 }
 function moveProp(page,s,p,point){
   const at=s.props.findIndex(a=>a.id===p.id);
@@ -229,12 +274,14 @@ export function surprise(page,s,random=Math.random){
     choices.push(...looks);
     if(shoes.leftShoe&&shoes.rightShoe&&outfit.kind!=='full')choices.push(...looks.map(c=>({...c,...shoes})));
   }
+  if(!choices.length)for(const hat of hats)choices.push({hat:hat.id});
   const look=s.looks[s.actor];
   const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat||c.leftShoe!==look.leftShoe||c.rightShoe!==look.rightShoe);
   if(!next.length)return;
   const expression=available.find(p=>p.id===look.expression&&slot(p)==='expression');
   s.looks[s.actor]={...next[Math.floor(random()*next.length)],...(expression?{expression:expression.id}:{})};
-  return byId(page,s.looks[s.actor].outfit);
+  const {outfit,hat}=s.looks[s.actor];
+  return wearAs(byId(page,outfit||hat),s.actor);
 }
 export const storeKey='ww.sticker.dolly.world.v1';
 export function readShelf(key=storeKey){

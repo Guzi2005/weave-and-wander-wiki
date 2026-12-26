@@ -16,7 +16,7 @@ export async function writePlate(api,page,image){
     if(!/^\/media\/[a-z0-9_-]+\.webp$/i.test(file.path))throw Error('图版地址无效');
     src=file.path;
   }
-  const changes=[[0,'plate',JSON.stringify({src,pieces:page.pieces})]];
+  const changes=[[0,'plate',JSON.stringify({src,pieces:page.pieces,fitVersion:1})]];
   const result=await write('/api/admin/section-edits','PUT',{id:editKey(page),revision:page.revision,changes});
   return {...page,revision:result.revision,src};
 }

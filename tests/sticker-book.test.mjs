@@ -165,8 +165,9 @@ test('props move independently, no duplicate copies, invalid saved state cannot 
   assert.equal(s.props[0].y,416);
   assert.equal(s.actor,'beppo');
   assert.equal(related(italy,byId(italy,'beppo')).some(p=>p.id==='toy'),false);
-  s.looks.dolly.hat='hat';s.props.push({id:'hat'},null);
+  s.looks.beppo.outfit='flower';s.looks.dolly.hat='guitar';s.props.push({id:'hat'},null);
   const restored=scene(italy,s);
+  assert.equal(restored.looks.beppo.outfit,undefined);
   assert.equal(restored.looks.dolly.hat,undefined);assert.equal(restored.props.length,1);
   assert.equal(scene(china,s).props.length,0);
 });

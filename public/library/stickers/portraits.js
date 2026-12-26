@@ -27,7 +27,7 @@ export function portraitScene(page,doll){
   const look={};
   for(const id of looks[page.id]||[]){
     const part=byId(page,id);
-    if(fitting(part,doll.id))look[slot(part)]=id;
+    if(part?.owner===doll.id&&fitting(part,doll.id))look[slot(part)]=id;
   }
   return scene(page,{actor:doll.id,looks:{[doll.id]:look}});
 }

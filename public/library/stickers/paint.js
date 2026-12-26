@@ -85,8 +85,19 @@ export function hitsFit(ctx,p,x,y,angle,behind=false){
   return ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd')&&
     (!behind||!brim(p)||ctx.isPointInPath(new Path2D(brim(p)),pos.x,pos.y));
 }
+// Clip the printed shoe on each dressed foot independently, for picking too.
+function underShoes(doll,look,ghost){
+  if(!doll.shoeMasks)return;
+  const keep=new Path2D();
+  keep.rect(...doll.box);
+  for(const [key,path] of Object.entries(doll.shoeMasks)){
+    if(look[key]&&look[key]!==ghost)keep.addPath(new Path2D(path));
+  }
+  return keep;
+}
 function hitsLook(ctx,page,doll,look,x,y){
-  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd');
+  const keep=underShoes(doll,look);
+  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'));
   const hat=wearAs(byId(page,look.hat),doll.id);
   if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
   if(covered)return doll;
@@ -95,8 +106,14 @@ function hitsLook(ctx,page,doll,look,x,y){
     if(p&&hitsFit(ctx,p,x,y))return doll;
   }
 }
+// Bring the selected figure forward without changing the print-order layout.
+function paintOrder(page,s,view){
+  const frames=castFrames(page,s,view);
+  if(s.positions)frames.sort((a,b)=>(a.id===s.actor)-(b.id===s.actor));
+  return frames;
+}
 export function actorAt(ctx,page,s,x,y,view){
-  for(const f of castFrames(page,s,view).reverse()){
+  for(const f of paintOrder(page,s,view).reverse()){
     const u=(x-f.x)/f.scale+f.center,v=(y-f.y)/f.scale+f.baseline;
     const doll=byId(page,f.id);
     const hit=hitsLook(ctx,page,doll,s.looks[f.id],u,v);
@@ -120,6 +137,8 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   const split=hat&&brim(hat),opacity=hat&&ghost===hat.id?.57:1;
   if(split)fitted(ctx,img,hat,fold,false,opacity,look.hatAngle);
   ctx.save();
+  const keep=underShoes(doll,look,ghost);
+  if(keep)ctx.clip(keep,'evenodd');
   // A hood encloses the head even when the costume stops at the knees.
   if(outfit&&ghost!==outfit.id){
     if(outfit.face){
@@ -168,7 +187,7 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
   const ctx=canvas.getContext('2d');
   ctx.save();
   if(view)ctx.translate(view.x,view.y);
-  const frames=frame?[{...frame,id:s.actor,x:380,y:878}]:castFrames(page,s,view);
+  const frames=frame?[{...frame,id:s.actor,x:380,y:878}]:paintOrder(page,s,view);
   const {scale}=frames[0];
   ctx.imageSmoothingQuality='high';
   for(const f of frames){
