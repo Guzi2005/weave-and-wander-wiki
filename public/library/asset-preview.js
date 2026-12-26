@@ -763,6 +763,10 @@ export function createAssetPreview(data,options={}){
         if(source.site_id==='wikimedia-commons')field('原文件名',source.title);
         field('图像许可',source.license);
       }
+      if(isSampler(record)){
+        field('针法',object.stitch);
+        field('布面题记（馆录）',object.inscription);
+      }
       field('材质',object.material);
       field('尺寸',object.dimensions);
       if(isSampler(record)||isDoll(record)||record.collection_id==='japan-textiles'){
@@ -901,7 +905,7 @@ export function createAssetPreview(data,options={}){
       const entry=media(item)[mediaIndex];
       const articleUrl=originalHref(source,item,entry?.passage||source.passage);
       const original=entry?.originalUrl;
-      const more=(item.record.citations||[]).filter(ref=>ref.title);
+      const more=isSampler(item.record)?[]:(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       const wikiLabel=site.id==='wikipedia'?({ja:'日文',en:'英文',de:'德文'}[source.language]||'')+'　'+source.title:'';
       const holding=isDoll(item.record)&&institution?.kind==='institutions'&&!item.record.museumObject.repository;
@@ -1229,7 +1233,7 @@ export function createAssetPreview(data,options={}){
     const evidence=[];
     for(const citation of record?.citations||[]){
       if(citation.title){
-        if(siteInSidebar)continue;
+        if(siteInSidebar&&!isSampler(record))continue;
         const quote=citation.quote?`<blockquote>${languageRun(citation.quote,citation.language)}</blockquote>`:'';
         references.push(webReference(citation)+quote);
       }else{

@@ -1,5 +1,6 @@
 import {tartanSites} from './tartan-sources.js';
 import {textileSources} from './japan-textiles.js';
+import {samplersHref} from './image-navigation.js';
 import {mek,mekSite} from './mek-berlin.js';
 import {searchCultureResources} from './searchculture.js';
 import {eyewearResources} from './eyewear-resources.js';
@@ -85,6 +86,23 @@ const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atk
 const presets=[
   ...tartanSites,
   mek,mekSite,...textileSources,
+  {
+    id:'nmp-taiwan',kind:'institutions',institutionType:'博物馆',title:'国立台湾史前文化博物馆',
+    names:[{lang:'zh-Hant',text:'國立臺灣史前文化博物館'},{lang:'en',text:'National Museum of Prehistory'}],
+    regionId:'710000',place:'中国台湾 · 台东市',address:'台东市丰田里博物馆路 1 号',nodeRefs:['#/atlas/region/710000'],
+    url:'https://www.nmp.gov.tw/',logo:'/assets/research/samplers/nmp.png',
+    cover:'/assets/research/samplers/nmp/20070800030-1.jpg',nonArchitectural:true,
+    buildingName:'黄泡苗寨刺绣样本 · 國立臺灣史前文化博物館 20070800030 · CC BY-NC',
+    curated:true,summaryOrigin:'original-edited',
+    summary:'博物馆的筹建缘起于台东卑南遗址的抢救发掘，2002-08-17 正式开馆。民族学藏品中有一批贵州苗族刺绣样本，馆方分别拍下布面、背面和部分纹样的细节。',
+    relatedLinks:[{href:samplersHref+'&group=miao',label:'苗族刺绣样本',category:'母花',cover:'/assets/research/samplers/nmp/20070800030-1.jpg'}],
+    sources:[
+      ['关于我们','https://collections.culture.tw/nmp_collectionsweb/Index'],
+      ['典藏介绍','https://collections.culture.tw/nmp_collectionsweb/Introduce'],
+      ['刺繡樣本 · 20070800030（图像 CC BY-NC）','https://collections.culture.tw/nmp_collectionsweb/Collection?GID=MSM60EMB'],
+      ['官网标志','https://www.nmp.gov.tw/Images/major_logo.png?1675135379']
+    ].map(([title,url])=>({title,url,author:'國立臺灣史前文化博物館',accessed:'2026-12-27'}))
+  },
   {
     id:'national-museum-of-lithuania',kind:'institutions',institutionType:'博物馆',
     title:'立陶宛国家博物馆',names:[{lang:'lt',text:lnmName},{lang:'lt',text:'LNM'},{lang:'en',text:'National Museum of Lithuania'}],
@@ -747,6 +765,7 @@ const presets=[
   },
   {
     id: 'fju-chinese-costume-culture-center',
+    relatedLinks:[{href:samplersHref+'&group=miao',label:'施洞刺绣花样本',category:'母花'}],
     kind: 'institutions',
     institutionType: '研究机构',
     title: '辅仁大学织品服装学系中华服饰文化中心',

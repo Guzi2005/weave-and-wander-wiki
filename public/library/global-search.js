@@ -130,6 +130,8 @@ export function loadSiteIndex() {
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
+          ...(isSampler(r)?[r.museumObject.stitch,r.museumObject.original,r.museumObject.inscription,
+            r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),
           ...(isDoll(r)?[dollKind(r).name,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.country,
             r.museumObject.localName,r.museumObject.costume,r.museumObject.similarTo,r.museumObject.technique,r.museumObject.accessories,
             r.museumObject.photographedAt,r.museumObject.collector,r.museumObject.donor]:[]),
@@ -155,7 +157,7 @@ export function loadSiteIndex() {
       }
     }
 
-    items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 织补样布',href:samplersHref,search:fold('母花 影像 织补样布 织补样本 Stopfmustertuch darning sampler')});
+    items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 苗族绣样与织补样布',href:samplersHref,search:fold('母花 母花本 老母花 母花绣片 施洞 苗族刺绣样本 挑花 数纱绣 织锦 剑河锡绣 柱子花 影像 织补样布 织补样本 Stopfmustertuch darning sampler')});
     for(const {name,href} of dollTopics)
       items.push({group:'服饰与纹样',title:name,sub:'影像',href,search:fold(name+' 影像 娃娃')});
     for(const group of [...dollKinds,...dollGroups]){

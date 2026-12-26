@@ -17,7 +17,7 @@ import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
 import {addSearchCultureRecords} from './lib/searchculture.mjs';
 import {addTextileObjects} from './lib/japan-textiles.mjs';
 import {addDollRecords} from './lib/mek-dolls.mjs';
-import {addSamplerRecords} from './lib/mek-samplers.mjs';
+import {addSamplerRecords} from './lib/samplers.mjs';
 import {addSarafanRecords} from './lib/sarafan.mjs';
 import {addFitRecords} from './lib/fit.mjs';
 import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';

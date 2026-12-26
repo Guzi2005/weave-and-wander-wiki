@@ -1,12 +1,14 @@
+import {samplersHref} from './image-navigation.js';
+
 const root='/assets/research/eyewear/';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-16'});
-function museum(id,title,name,regionId,country,place,address,lat,lng,url,home,logo,facadeWidth,picture,summary,siteSummary,building){
+function museum(id,title,name,regionId,country,place,address,lat,lng,url,home,logo,facadeWidth,picture,summary,siteSummary,building,relatedLinks=[]){
   const common={names:[{lang:'en',text:name}],regionId,country,summaryOrigin:'original-edited',
     logo:root+logo,curated:true,nodeRefs:['#/region/'+regionId],sources:[source(name,'机构与馆藏',url),source(name,'馆舍参考',building)]};
   return [
     {...common,id,title,place,address,coordinates:{lat,lng,label:title},kind:'institutions',institutionType:'博物馆',url,buildingSticker:true,summary,
       cover:root+logo.split('.')[0]+'-skyline.webp',facadeWidth,buildingName:title+' · 馆舍示意（参考照片生成）',
-      relatedResources:[id+'-site']},
+      relatedLinks,relatedResources:[id+'-site']},
     {...common,id:id+'-site',title:title+'馆藏检索',kind:'websites',host:title,url:home,
       cover:root+picture,brandHeading:true,summary:siteSummary,relatedResources:[id]}
   ];
@@ -21,7 +23,8 @@ export const eyewearResources=[
     'https://www.metmuseum.org/art/collection','met.svg',2191,'snow.jpg',
     '纽约大都会艺术博物馆的馆藏涵盖五千多年的艺术史。第五大道馆美国艺术部收藏了阿拉斯加的图勒文化雪镜。',
     '可用馆藏编号查找作品图像、尺寸、材质、来源及展厅。标注公共领域的图像可通过开放馆藏接口获取。',
-    'https://commons.wikimedia.org/wiki/File:Metropolitan_Museum_of_Art_(The_Met)_-_Central_Park,_NYC.jpg'),
+    'https://commons.wikimedia.org/wiki/File:Metropolitan_Museum_of_Art_(The_Met)_-_Central_Park,_NYC.jpg',
+    [{href:samplersHref+'&group=darning',label:'荷兰织补样布',category:'母花',cover:'/assets/research/samplers/met/DP363099.jpg'}]),
   ...museum('kett-museum','西里尔·凯特验光博物馆与档案馆','The Cyril Kett Optometry Museum and Archive','world-036','澳大利亚','墨尔本 · 卡尔顿',
     '374 Cardigan Street, Carlton VIC 3053',-37.795558,144.966636,'https://museum.aco.org.au/',
     'https://museum.aco.org.au/archive/10-spectacles-and-lenses','kett.gif',2868,'monocle.jpg',
