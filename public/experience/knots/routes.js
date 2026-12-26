@@ -1,0 +1,129 @@
+// All coordinates describe editable centre lines, in units of a tenth of a grid cell.
+export const groups={'chinese-knotting':'中国结','celtic-knotwork':'凯尔特绳结',mizuhiki:'水引'};
+const cn='chinese-knotting',ce='celtic-knotwork',jp='mizuhiki';
+export const catalog=[
+  [cn,'盘长','pan2','二回盘长','pan',2,2,'盤長結 Pan Chang Mystic knot'],
+  [cn,'盘长','pan3','三回盘长','pan',3,3,'盤長結 Pan Chang'],
+  [cn,'盘长','pan4','四回盘长','pan',4,4,'盤長結 Pan Chang'],
+  [cn,'盘长','long','一字盘长','pan',3,1,'盤長結'],
+  [cn,'花结','coin','双钱结','coin',1,1,'雙錢結 Double Coin'],
+  [cn,'连续编结','square','双向平结','square',3,1,'平結 Square knot'],
+  [ce,'连续边饰','braid','双行交织','grid',6,2,'Celtic braid'],
+  [ce,'连续边饰','border','折返边饰','grid',8,3,'Celtic border'],
+  [ce,'方形结纹','panel','四方交织','grid',4,4,'Celtic panel'],
+  [ce,'方形结纹','cross','十字分隔','grid',5,5,'Celtic cross'],
+  [jp,'あわじ結び','awaji','淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki'],
+  [jp,'あわじ結び','awaji5','五股淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki']
+].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
+export function recipe(id){
+  const p=catalog.find(k=>k.id===id)||catalog[0];
+  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='pan'?6.6:p.type==='grid'?8:9,
+    count:p.group===jp?(id==='awaji'?3:5):1,colors:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
+    tension:20,flip:{},tiles:{},paths:null};
+}
+const path=(points,closed=false)=>({points,closed});
+// Two halves of one folded cord. Nested U turns on opposite borders;
+// the return set fills the spaces between the first passes.
+function pan({w,h,ear}){
+  const X=40*w-10,Y=40*h-10;
+  function side(n,m){
+    const x=n*40-10,y=m*40-10,a=[];
+    for(let i=0;i<n;i++){
+      const u=40*i;
+      a.push([u,-14],[u,y+ear],[u+30,y+ear],[u+30,-14]);
+    }
+    a.pop();
+    a.push([x,-ear],[x+ear+12,-ear]);
+    for(let j=0;j<m;j++){
+      const v=40*j+10;
+      a.push([x+ear+12,v],[-14,v],[-14,v+10],[x+ear+12,v+10]);
+    }
+    a.push([x+ear+12,y+ear-3],[x+ear+36,y+ear+21]);
+    return a;
+  }
+  const a=side(w,h),b=side(h,w).map(([x,y])=>[y,x]);
+  const points=[...a.reverse(),[-2,-ear],[-ear,-ear],[-ear,-2],...b]
+    .map(([x,y])=>[(x-y)*Math.SQRT1_2,(x+y)*Math.SQRT1_2]);
+  return {paths:[{...path(points),radius:14}],bounds:[X,Y]};
+}
+// Four ports per tile. Changing a crossing into either of the two elbows
+// changes connectivity, so trace all components again after every edit.
+function interlace({w,h,id,tiles}){
+  const nodes=new Map(),cells=[],key=p=>p.join(',');
+  function join(a,b,via){
+    for(const [p,q] of [[a,b],[b,a]]){
+      if(!nodes.has(key(p)))nodes.set(key(p),[]);
+      nodes.get(key(p)).push({q,via});
+    }
+  }
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=i*24,y=j*24,k=i+','+j;
+    const mode=tiles[k]??(id==='border'&&j===1&&i%3===1?1:id==='cross'&&
+      ((i===Math.floor(w/2))!==(j===Math.floor(h/2)))?1+(i+j)%2:0);
+    const t=[x,y-12],r=[x+12,y],b=[x,y+12],l=[x-12,y];
+    cells.push({x,y,k,mode});
+    if(!mode){join(t,b);join(l,r);}
+    else if(mode===1){join(t,r,[x,y]);join(b,l,[x,y]);}
+    else{join(t,l,[x,y]);join(b,r,[x,y]);}
+  }
+  const boundary=[...nodes.entries()].filter(([,a])=>a.length===1).map(([k])=>k.split(',').map(Number));
+  const angle=([x,y])=>Math.atan2(y-12*(h-1),x-12*(w-1));
+  boundary.sort((a,b)=>angle(a)-angle(b));
+  const out=([x,y])=>[x+(x===-12?-15:x===w*24-12?15:0),y+(y===-12?-15:y===h*24-12?15:0)];
+  for(let i=0;i<boundary.length;i+=2){
+    const a=boundary[i],b=boundary[i+1],p=out(a),q=out(b);
+    const corner=p[0]!==q[0]&&p[1]!==q[1];
+    join(a,p);join(p,q,corner?(a[0]===p[0]?[q[0],p[1]]:[p[0],q[1]]):null);join(q,b);
+  }
+  const seen=new Set(),paths=[];
+  for(const k of nodes.keys()){
+    if(seen.has(k))continue;
+    const points=[];let cur=k,prev;
+    do{
+      seen.add(cur);points.push(cur.split(',').map(Number));
+      const {q,via}=nodes.get(cur).find(e=>key(e.q)!==prev);
+      if(via)points.push(via);
+      prev=cur;cur=key(q);
+    }while(cur!==k);
+    paths.push(path(points,true));
+  }
+  return {paths,cells};
+}
+export function generate(s){
+  const {type}=catalog.find(p=>p.id===s.id);
+  if(s.paths)return {paths:s.paths};
+  if(type==='pan')return pan(s);
+  if(type==='grid')return interlace(s);
+  if(type==='square'){
+    const a=[],b=[];
+    for(let i=0;i<2*s.w;i++){
+      const y=i*22,sign=i%2?-1:1;
+      a.push([-s.ear,y],[-s.ear,y+9],[s.ear,y+9],[s.ear,y+22]);
+      b.push([s.ear*.62,y],[s.ear*.62,y+16],[-s.ear*1.5,y+16],[-s.ear*.62,y+22]);
+      if(sign<0){for(const p of [...a.slice(-4),...b.slice(-4)])p[0]*=-1;}
+    }
+    return {paths:[path([[-5,-10],[-5,s.w*44+10]]),path([[5,-10],[5,s.w*44+10]]),path(a),path(b)]};
+  }
+  const e=36+s.ear;
+  return {paths:[path([[-42,72],[30,-43],[e+18,-18],[e+18,44],[16,42],[-47,-18],[0,-e-26],[47,-18],[-16,42],[-e-18,44],[-e-18,-18],[-30,-43],[42,72]])]};
+}
+export function smooth({points:p,closed,radius=Infinity}){
+  if(p.length<3)return p.slice();
+  const out=[],mid=(a,b)=>a.map((v,k)=>(v+b[k])/2);
+  if(!closed)out.push(p[0]);
+  for(let i=closed?0:1;i<p.length-(closed?0:1);i++){
+    const b=p[i],trim=q=>{
+      const k=Math.min(.5,radius/(Math.hypot(q[0]-b[0],q[1]-b[1])||1));
+      return b.map((v,j)=>v+(q[j]-v)*k);
+    };
+    const a=trim(p[(i+p.length-1)%p.length]),c=trim(p[(i+1)%p.length]);
+    const n=Math.max(5,Math.ceil(Math.hypot(a[0]-c[0],a[1]-c[1])/3));
+    for(let j=0;j<=n;j++){
+      const t=j/n;
+      out.push(b.map((v,k)=>a[k]*(1-t)**2+2*t*(1-t)*v+t*t*c[k]));
+    }
+  }
+  out.push(closed?out[0]:mid(p.at(-1),p.at(-2)));
+  if(!closed)out.push(p.at(-1));
+  return out;
+}

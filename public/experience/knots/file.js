@@ -1,0 +1,40 @@
+import {catalog,recipe} from './routes.js';
+
+export function readKnot(text){
+  const file=JSON.parse(text);
+  if(file.schema!=='ww-knot-1'||!catalog.some(k=>k.id===file.recipe?.id))throw Error('结式版本不支持');
+  const input=file.recipe,s=recipe(input.id);
+  const check=ok=>{if(!ok)throw Error('绳路数据无效');};
+  const type=catalog.find(k=>k.id===s.id).type;
+  for(const [key,min,max] of [
+    ['w',type==='grid'?2:1,type==='grid'?10:type==='square'?8:4],
+    ['h',type==='grid'?2:1,type==='grid'?10:4],['count',1,5],['diameter',3,type==='pan'?8:12],['ear',16,40],['tension',0,100]
+  ]){
+    const n=input[key];
+    check(Number.isFinite(n)&&n>=min&&n<=max&&(key==='diameter'||Number.isInteger(n)));
+    s[key]=n;
+  }
+  check(Array.isArray(input.colors)&&input.colors.length===3&&input.colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)));
+  s.colors=input.colors;
+  for(const [key,v] of Object.entries(input.flip)){
+    check(/^\d+$/.test(key)&&typeof v==='boolean');s.flip[key]=v;
+  }
+  for(const [key,v] of Object.entries(input.tiles)){
+    check(/^\d,\d$/.test(key)&&[0,1,2].includes(v));s.tiles[key]=v;
+  }
+  if(input.paths){
+    let total=0,length=0;
+    check(Array.isArray(input.paths));
+    s.paths=input.paths.map(({points,closed,radius})=>{
+      check(Array.isArray(points)&&points.length>=2&&(total+=points.length)<=512);
+      let span=0;
+      points.forEach((p,i)=>{
+        check(Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<5000));
+        if(i)span+=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1]);
+      });
+      check(span>0&&(length+=span)<=18000);
+      return {points,closed:!!closed,radius:radius===14?14:undefined};
+    });
+  }
+  return s;
+}

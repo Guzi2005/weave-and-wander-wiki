@@ -1,0 +1,212 @@
+import {readKnot} from './file.js';
+import {catalog,groups,recipe} from './routes.js';
+import {distance,paint,weave} from './weave.js';
+
+const options=Object.entries(groups).map(([id,name])=>`<optgroup label="${name}">${catalog.filter(p=>p.group===id).map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</optgroup>`).join('');
+const key='ww-knot-draft-v1';
+export function mountKnots({root,frame,preset,signal,notice}){
+  frame(`<link rel="stylesheet" href="/experience/knots/style.css">
+    <div class="kn-studio">
+    <div class="kn-desk">
+      <nav><button data-mode="plan">走线图</button><button data-mode="edit">改线</button><button data-mode="space">三维</button></nav>
+      <div class="kn-stage"><canvas aria-label="点击交点交换上下，改线时拖动控制点"></canvas><canvas hidden aria-label="拖动旋转，滚轮缩放"></canvas></div>
+      <div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div>
+    </div>
+    <aside><select aria-label="结式">${options}</select><a class="kn-source"></a>
+    <div class="kn-params"></div><p class="kn-guide"></p>
+    <div class="kn-free"><label><input type="checkbox" checked> 吸附网格</label><button data-add>另起一绳</button><button data-loop>首尾相接</button></div>
+    <div class="kn-colors"></div>
+    <div class="kn-actions"><button data-store>保存草稿</button><button data-load>读取草稿</button><button data-export>导出图纸</button><button data-json>导出绳路</button><button data-open>导入绳路</button><input type="file" hidden accept=".json"></div>
+    <details><summary>沿绳查阅交点</summary><div class="kn-log"></div></details>
+    </aside></div>`);
+  const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
+  const ctx=canvas.getContext('2d'),history=[];
+  let s=recipe(preset),g,mode='plan',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
+  function remember(){history.push(structuredClone(s));if(history.length>50)history.shift();}
+  function freeze(){
+    if(s.paths)return;
+    s.paths=structuredClone(g.paths);
+    const neutral=weave({...s,flip:{}});
+    s.flip=Object.fromEntries(g.cuts.flatMap(({pair:[a]},i)=>a.up!==neutral.cuts[i].pair[0].up?[[i,true]]:[]));
+  }
+  function tint(el){
+    const c=el.value;
+    el.parentNode.style.backgroundColor=c;
+    el.parentNode.style.color=parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.6+parseInt(c.slice(5),16)*.1>154?'#171717':'white';
+  }
+  function controls(){
+    const p=catalog.find(r=>r.id===s.id),grid=p.type==='grid',pan=p.type==='pan';
+    $('select').value=s.id;
+    $('.kn-source').href='#/research/techniques/entries/'+p.group;
+    $('.kn-source').textContent=groups[p.group]+'图集 ↗';
+    const sliders=[];
+    const add=(name,label,min,max,step=1)=>sliders.push(`<label>${label}<output>${s[name]}</output><input type="range" data-key="${name}" min="${min}" max="${max}" step="${step}" value="${s[name]}"></label>`);
+    if(!s.paths){
+      if(pan||grid){add('w',grid?'横格':'横向回数',grid?2:1,grid?10:4);add('h',grid?'纵格':'纵向回数',grid?2:1,grid?10:4);}
+      if(p.type==='square')add('w','重复次数',1,8);
+      if(!grid)add('ear',p.type==='square'?'结宽':'耳翼',16,40);
+    }
+    add('diameter','绳束宽度',3,pan?8:12,.1);
+    add('count','并线股数',1,5);
+    add('tension','三维收紧',0,100);
+    $('.kn-params').innerHTML=sliders.join('');
+    const n=Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
+    $('.kn-colors').innerHTML=s.colors.slice(0,n).map((c,i)=>`<label>${n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
+    $('.kn-colors').querySelectorAll('input').forEach(tint);
+    $('[data-load]').disabled=!localStorage.getItem(key);
+  }
+  function log(){
+    if(!$('details').open)return;
+    $('.kn-log').innerHTML=g.lines.map(l=>`<p>第 ${l.index+1} 绳 · ${l.closed?'闭环':'开口'}</p>`+l.hits.map(h=>`<button data-cut="${h.id}">${h.id+1}${h.up?'上':'下'}</button>`).join('')).join('');
+  }
+  function draw(){
+    if(mode==='space'||!canvas.clientWidth)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight,pixel=Math.min(devicePixelRatio,2);
+    canvas.width=w*pixel;canvas.height=h*pixel;
+    const [x,y,X,Y]=g.box;
+    if(!matrix||mode!=='edit'){
+      const z=Math.min(w/(X-x+42),h/(Y-y+42));
+      matrix={z,l:(w-z*(x+X))/2,t:(h-z*(y+Y))/2};
+    }
+    const {z,l,t}=matrix;
+    ctx.setTransform(pixel*z,0,0,pixel*z,pixel*l,pixel*t);
+    function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+    if(mode==='edit'){
+      for(let i=Math.floor(-l/z/10)*10;i<(w-l)/z;i+=10)
+        for(let j=Math.floor(-t/z/10)*10;j<(h-t)/z;j+=10)dot(i,j,.9/z,'#c1bcb4');
+    }
+    paint(ctx,g,s,'#f8f6f1',focus);
+    if(mode==='edit'){
+      g.paths.forEach(({points},i)=>{for(const [a,b] of points)dot(a,b,4/z,i===active?'#dc8f36':'#19695e');});
+      if(seed)dot(...seed,5/z,'#dc8f36');
+    }
+  }
+  async function refresh(reset=false){
+    g=weave(s);
+    if(reset){matrix=null;focus=-1;seed=null;active=-1;controls();}
+    $('[data-undo]').disabled=!history.length;
+    $('.kn-foot span').textContent=g.lines.length+' 绳 · '+g.cuts.length+' 交点';
+    $('.kn-free').hidden=mode!=='edit';
+    $('.kn-guide').textContent=mode==='edit'?'拖动圆点改变绳路，点击空处续线。改线后保留当前轮廓并重新计算交点。':mode==='space'?'拖动旋转，滚轮缩放。收紧为定长趋势与接触约束的近似预览。':g.cells?'点击格心轮换交叉和两种折返，按住 Shift 点击交叉可交换上下。':'点击交叉处，交换两股绳的上下位置。';
+    root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+    canvas.hidden=mode==='space';space.hidden=!canvas.hidden;
+    log();draw();
+    if(mode!=='space')cancelAnimationFrame(raf);
+    if(mode==='space'){
+      try{
+        const mod=await (loading??=import('./space.js'));
+        if(signal.aborted||mode!=='space')return;
+        view??=mod.viewer(space);
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(mode==='space')view.update(g,s,reset);});
+      }catch{mode='plan';refresh();notice('三维预览需要 WebGL',true);}
+    }
+  }
+  const resize=new ResizeObserver(()=>{matrix=null;draw();});resize.observe($('.kn-stage'));
+  signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(raf);view?.dispose();},{once:true});
+  $('select').onchange=e=>{remember();s=recipe(e.target.value);mode='plan';refresh(true);};
+  $('details').ontoggle=log;
+  const studio=root.querySelector('.kn-studio');
+  studio.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const d=b.dataset;
+    if(d.mode){if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;}
+    if('clear'in d){remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
+    if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':'plan';return refresh(true);}
+    if('add'in d){active=-1;seed=null;}
+    if('loop'in d){
+      if(!g.paths.length)return;
+      remember();freeze();const l=s.paths[active<0?s.paths.length-1:active];
+      if(l.points.length>2)l.closed=!l.closed;
+      s.flip={};controls();
+    }
+    if('cut'in d){mode='plan';focus=+d.cut;}
+    if('store'in d){localStorage.setItem(key,JSON.stringify(s));$('[data-load]').disabled=false;notice('已保存到本机');}
+    if('load'in d)return restore('{"schema":"ww-knot-1","recipe":'+localStorage.getItem(key)+'}');
+    if('open'in d)return $('input[type=file]').click();
+    if('json'in d){
+      const payload={schema:'ww-knot-1',recipe:s,lines:g.paths,
+        crossings:g.cuts.map(({x,y,pair})=>({x,y,visits:pair.map(({line,order,up})=>({line,order,up}))}))};
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));
+      a.download=s.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    }
+    if('export'in d){
+      if(!g.lines.some(l=>l.len))return;
+      const out=document.createElement('canvas');out.width=out.height=2048;
+      const c=out.getContext('2d'),[x,y,X,Y]=g.box,z=1920/Math.max(X-x+15,Y-y+15);
+      c.fillStyle='#fff';c.fillRect(0,0,2048,2048);c.setTransform(z,0,0,z,1024-(x+X)*z/2,1024-(y+Y)*z/2);
+      paint(c,g,s,'white');const a=document.createElement('a');a.href=out.toDataURL();a.download=s.id+'.png';a.click();
+    }
+    refresh();
+  });
+
+  // Keep focus on the active slider for successive arrow key adjustments.
+  let editing=null;
+  studio.addEventListener('input',e=>{
+    const el=e.target,{key:k,color}=el.dataset;
+    if(!k&&color==null)return;
+    if(editing!==el){remember();editing=el;}
+    if(k){
+      s[k]=+el.value;el.previousElementSibling.value=el.value;
+      if(k==='w'||k==='h'){s.flip={};s.tiles={};focus=-1;}
+    }else{s.colors[color]=el.value;tint(el);}
+    refresh();
+  });
+  studio.addEventListener('change',e=>{
+    editing=null;
+    const name=e.target.dataset.key;
+    if(name==='count'||name==='h'||name==='w'){
+      controls();$('[data-key="'+name+'"]').focus({preventScroll:true});
+    }
+  });
+  function restore(text){
+    try{
+      const next=readKnot(text);
+      remember();s=next;mode=s.paths?'edit':'plan';refresh(true);
+    }catch{notice('无法读取，请使用结艺编辑器导出的绳路文件',true);}
+  }
+  $('input[type=file]').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    if(file.size>2*1024*1024)return notice('文件过大',true);
+    restore(await file.text());
+  };
+  function xy(e){
+    const {z,l,t}=matrix,snap=mode==='edit'&&$('.kn-free input').checked;
+    return [(e.offsetX-l)/z,(e.offsetY-t)/z].map(v=>snap?Math.round(v/10)*10:v);
+  }
+  canvas.onpointerdown=e=>{
+    if(!matrix)return;
+    const p=xy(e),{z,l,t}=matrix,raw=[(e.offsetX-l)/z,(e.offsetY-t)/z];
+    if(mode==='edit'){
+      const hits=g.paths.flatMap(({points},i)=>points.map((q,j)=>({i,j,d:distance(raw,q)*z}))).sort((a,b)=>a.d-b.d);
+      if(hits[0]?.d<10){drag=hits[0];active=drag.i;canvas.setPointerCapture(e.pointerId);draw();return;}
+      if(g.paths.reduce((n,l)=>n+l.points.length,0)>=510)return notice('本图控制点已达上限');
+      if(active<0&&!seed){seed=p;draw();return;}
+      if(seed&&distance(seed,p)<1)return;
+      remember();freeze();
+      if(seed){active=s.paths.push({points:[seed,p],closed:false})-1;seed=null;}
+      else if(distance(s.paths[active].points.at(-1),p)>1)s.paths[active].points.push(p);
+      s.flip={};refresh();controls();return;
+    }
+    const closest=list=>list.map(a=>({a,d:distance(p,[a.x,a.y])})).sort((a,b)=>a.d-b.d)[0];
+    if(g.cells&&!e.shiftKey){
+      const hit=closest(g.cells);if(hit.d>12)return;
+      remember();s.tiles[hit.a.k]=(hit.a.mode+1)%3;s.flip={};focus=-1;
+    }else{
+      const hit=closest(g.cuts);if(!hit||hit.d>Math.max(7,10/z))return;
+      remember();focus=hit.a.pair[0].id;s.flip[focus]=!s.flip[focus];
+    }
+    refresh();controls();
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||!matrix)return;
+    if(!drag.moved){remember();freeze();drag.moved=true;}
+    if(s.paths[drag.i].points.every((p,i)=>i===drag.j||distance(p,xy(e))<1))return;
+    const before=g.cuts.length;
+    s.paths[drag.i].points[drag.j]=xy(e);refresh();
+    if(before!==g.cuts.length){s.flip={};refresh();}
+  };
+  canvas.onlostpointercapture=()=>{drag=null;controls();};
+  refresh(true);
+}

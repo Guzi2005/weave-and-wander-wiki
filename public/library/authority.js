@@ -14,7 +14,7 @@ const branchNumbers={
   'ethnic-07-liangshan-branch-muheisu':10
 };
 const groupNumbers={gejia:1,mosuo:2,chuanqing:3};
-const craftNumbers={ribbons:1,'belarus-ribbons':2,knotting:3,'chinese-knotting':4,'yanchuan-buduihua':5};
+const craftNumbers={ribbons:1,'belarus-ribbons':2,knotting:3,'chinese-knotting':4,'yanchuan-buduihua':5,'celtic-knotwork':6,mizuhiki:7};
 const worldNumbers={'ethnic-ainu':57};
 export const gbSource='https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5C3271B62636C5DA6853A0DA23EBBA9';
 export const wnsPath='/research/standards/wns';
@@ -59,7 +59,7 @@ const stems={
   'ethnic-ainu':'ETH-AINU',
   'culture-gejia':'GRP-GEJIA','culture-mosuo':'GRP-MOSUO','culture-chuanqing':'GRP-CHUANQING',
   ribbons:'TEC-RIBBONS','belarus-ribbons':'TEC-BELARUS-RIBBONS',
-  'chinese-knotting':'TEC-CHINESE-KNOTTING','yanchuan-buduihua':'TEC-YANCHUAN-BUDUIHUA'
+  'celtic-knotwork':'TEC-CELTIC-KNOTWORK',mizuhiki:'TEC-MIZUHIKI','chinese-knotting':'TEC-CHINESE-KNOTTING','yanchuan-buduihua':'TEC-YANCHUAN-BUDUIHUA'
 };
 function semanticCode({id,refs}){
   const value=system=>refs.find(r=>r.system===system)?.value;

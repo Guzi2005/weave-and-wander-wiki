@@ -1,0 +1,113 @@
+import {generate,smooth,catalog} from './routes.js';
+export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function line(route,index){
+  let len=0;
+  const points=smooth(route).map(([x,y],i,all)=>{
+    if(i)len+=distance([x,y],all[i-1]);
+    return [x,y,len];
+  }).filter((p,i,all)=>!i||p[2]>all[i-1][2]+1e-7);
+  return {index,points,len,closed:route.closed,hits:[]};
+}
+function intersections(lines){
+  const segs=[],cuts=[];
+  for(const l of lines)l.points.slice(1).forEach((b,i)=>{
+    const a=l.points[i];
+    segs.push({l,a,b,i,left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),dx:b[0]-a[0],dy:b[1]-a[1]});
+  });
+  segs.sort((a,b)=>a.left-b.left);
+  for(let i=0;i<segs.length;i++){
+    const a=segs[i];
+    for(let j=i+1;j<segs.length&&segs[j].left<=a.right+1e-7;j++){
+      const b=segs[j];
+      if(a.l===b.l&&Math.abs(a.i-b.i)<=1)continue;
+      const den=a.dx*b.dy-a.dy*b.dx;
+      if(Math.abs(den)<1e-8)continue;
+      const x=b.a[0]-a.a[0],y=b.a[1]-a.a[1];
+      const t=(x*b.dy-y*b.dx)/den,u=(x*a.dy-y*a.dx)/den;
+      if(Math.min(t,u)<-1e-8||Math.max(t,u)>=1-1e-8)continue;
+      const hit=(s,p)=>({line:s.l.index,d:s.a[2]+p*(s.b[2]-s.a[2]),vertical:Math.abs(s.dy)>Math.abs(s.dx)});
+      const pair=[hit(a,t),hit(b,u)].sort((m,n)=>m.line-n.line||m.d-n.d);
+      cuts.push({x:a.a[0]+t*a.dx,y:a.a[1]+t*a.dy,pair});
+    }
+  }
+  cuts.sort((a,b)=>a.pair[0].line-b.pair[0].line||a.pair[0].d-b.pair[0].d);
+  cuts.forEach(({pair},i)=>pair.forEach(h=>{h.id=i;lines[h.line].hits.push(h);}));
+  lines.forEach(l=>l.hits.sort((a,b)=>a.d-b.d).forEach((h,i)=>h.order=i));
+  return cuts;
+}
+export function weave(s){
+  const {paths,cells,bounds}=generate(s),lines=paths.map(line),cuts=intersections(lines);
+  // A second loop may start on the opposite beat. Propagate parity through
+  // the component graph before applying any local exceptions.
+  const phase=[];
+  for(const l of lines){
+    if(phase[l.index]!=null)continue;
+    phase[l.index]=0;
+    const queue=[l];
+    for(const strand of queue)for(const h of strand.hits){
+      const other=cuts[h.id].pair.find(v=>v!==h);
+      if(phase[other.line]!=null)continue;
+      phase[other.line]=(1^h.order^other.order^phase[h.line])&1;
+      queue.push(lines[other.line]);
+    }
+  }
+  const square=catalog.find(p=>p.id===s.id).type==='square';
+  for(const {x,y,pair:[a,b]} of cuts){
+    let up=((a.order+phase[a.line])%2===0);
+    if(bounds){
+      // Two superposed plain weaves. Front runs clear all rear runs.
+      const col=Math.round((y+x)*Math.SQRT1_2/10)&3,row=Math.round((y-x)*Math.SQRT1_2/10)&3;
+      const i=lines[a.line],before=point(i,a.d-1),after=point(i,a.d+1);
+      a.vertical=(before[0]-after[0])*(before[1]-after[1])<0;
+      const vertical=[[1,1,1,0],[0,0,1,0],[1,0,1,1],[1,0,0,0]][col][row];
+      up=a.vertical===!!vertical;
+    }else if(square){
+      const leftFirst=Math.floor(y/22)%2===0;
+      up=a.line<2?b.line===3:!leftFirst;
+    }
+    a.up=up!==!!s.flip[a.id];b.up=!a.up;
+  }
+  const pts=lines.flatMap(l=>l.points),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  return {lines,cuts,paths,cells,box:pts.length?[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]:[-90,-90,90,90]};
+}
+export function point(l,d){
+  if(l.closed)d=(d%l.len+l.len)%l.len;
+  const p=l.points;
+  let a=0,b=p.length-1;
+  while(b-a>1){const m=(a+b)>>1;if(p[m][2]<d)a=m;else b=m;}
+  const t=Math.max(0,Math.min(1,(d-p[a][2])/(p[b][2]-p[a][2])));
+  return [0,1].map(i=>p[a][i]+t*(p[b][i]-p[a][i]));
+}
+export function paint(ctx,g,s,bg,focus=-1){
+  const stroke=(list,width,color)=>{
+    ctx.beginPath();list.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  };
+  const strand=(l,list)=>{
+    const w=s.diameter;
+    ctx.lineJoin=ctx.lineCap='round';
+    stroke(list,w+1.8,bg);
+    stroke(list,w,s.colors[l.index%2]);
+    if(s.count>1){
+      for(let j=0;j<s.count;j++){
+        const offset=(j-(s.count-1)/2)*w/s.count;
+        stroke(list.map(([x,y],i)=>{
+          const a=list[Math.max(0,i-1)],b=list[Math.min(i+1,list.length-1)],k=offset/(distance(a,b)||1);
+          return [x-(b[1]-a[1])*k,y+(b[0]-a[0])*k];
+        }),w/s.count*.88,s.colors[j%3]);
+      }
+    }
+  };
+  g.lines.forEach(l=>strand(l,l.points));
+  for(const cut of g.cuts){
+    const h=cut.pair.find(a=>a.up),l=g.lines[h.line];
+    const r=s.diameter*.79;
+    ctx.save();ctx.beginPath();ctx.arc(cut.x,cut.y,r+.9,0,7);ctx.clip();
+    strand(l,Array.from({length:11},(_,i)=>point(l,h.d+r*(i-5)/4)));
+    ctx.restore();
+  }
+  if(g.cuts[focus]){
+    const {x,y}=g.cuts[focus];
+    ctx.beginPath();ctx.arc(x,y,s.diameter+2,0,7);ctx.strokeStyle='#14837a';ctx.lineWidth=1.6;ctx.stroke();
+  }
+}
