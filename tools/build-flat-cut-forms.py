@@ -1,9 +1,11 @@
 """Pack CC0 MakeHuman core geometry for the two fabric dress forms (no skin maps).
 Source https://github.com/makehumancommunity/mpfb2/tree/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data
 Run with a folder containing 3dobjs/base.obj and the six macrodetails/*-young.target.gz
-files (flat, or arranged as in the repository under targets/macrodetails). Requires numpy.
+files plus rigs/standard/{rig,weights}.mixamo.json (flat or in the repository tree).
+Requires numpy.
 """
 from pathlib import Path
+import json
 import sys
 import numpy as np
 
@@ -21,10 +23,38 @@ faces = np.array(groups['body'])
 count = faces.max()+1
 assert np.array_equal(np.unique(faces), np.arange(count))
 indices = faces[:, [0, 1, 2, 0, 2, 3]].astype('<u2')
+def standard(name):
+    path = source / name
+    return json.loads((path if path.exists() else source/'rigs/standard'/name).read_text())
+
+rig = standard('rig.mixamo.json')['bones']
+weights = standard('weights.mixamo.json')['weights']
+names = list(rig)
+links = [[n.split(':')[1], names.index(b['parent']) if b['parent'] else -1] for n,b in rig.items()]
+metadata = json.dumps(links, separators=(',', ':')).encode()
+metadata += b' ' * (-len(metadata) % 4)
+skin = np.zeros((count,len(names)), dtype='<f4')
+for i,name in enumerate(names):
+    for vertex, weight in weights[name]:
+        if vertex < count:
+            skin[vertex,i] = weight
+joints = np.argsort(-skin, axis=1)[:, :4]
+values = np.take_along_axis(skin,joints,axis=1)
+assert np.all(values.sum(axis=1)>0)
+values /= values.sum(axis=1,keepdims=True)
+
+def head(coords,bone):
+    ref = bone['head']
+    ids = ref['vertex_indices'] if ref['strategy']=='MEAN' else np.unique(groups[ref['cube_name']])
+    return coords[ids].mean(axis=0)
+
 output = Path(__file__).resolve().parents[1] / 'public/experience/flat-cut/forms.bin'
 with output.open('wb') as dest:
-    dest.write(np.array([count, indices.size], '<u4').tobytes())
+    dest.write(np.array([count, indices.size, len(metadata)], '<u4').tobytes())
+    dest.write(metadata)
     dest.write(indices.tobytes())
+    dest.write(joints.astype('u1').tobytes())
+    dest.write(values.tobytes())
     for gender in ('female', 'male'):
         coords = np.array(vertices)
         for prefix in ('african', 'asian', 'caucasian'):
@@ -32,16 +62,9 @@ with output.open('wb') as dest:
             data = np.loadtxt(source / name if (source / name).exists() else source / 'targets/macrodetails' / name)
             coords[data[:, 0].astype(int)] += data[:, 1:]/3
         coords[:, 1] -= coords[:count, 1].min()
-        coords /= coords[:count, 1].max()
-        # Neutral canvas, soften small surface details under the fitted fabric.
+        # MakeHuman uses decimetres. Keep the source rest pose and all vertices.
+        coords *= .1
         body = coords[:count]
-        a, b = faces.ravel(), np.roll(faces, 1, axis=1).ravel()
-        weight = np.bincount(a)[:, None]
-        mask = ((body[:, 1] > .425) & (body[:, 1] < .555) & (abs(body[:, 0]) < .085)) | (
-            (body[:, 1] > .69) & (body[:, 1] < .78) & (body[:, 2] > .055))
-        for _ in range(12):
-            avg = np.stack([np.bincount(a, weights=c[b]) for c in body.T], axis=1) / weight
-            body[mask] = (body[mask] + avg[mask]) / 2
-        centers = [coords[np.unique(groups['joint-'+name])].mean(axis=0)
-                   for name in ('l-shoulder', 'l-elbow', 'l-hand', 'l-eye', 'l-knee', 'l-ankle')]
+        centers = [head(coords,rig[name]) for name in names]
+        centers.append(coords[np.unique(groups['joint-l-eye'])].mean(axis=0))
         dest.write(np.vstack((centers, body)).astype('<f4').tobytes())

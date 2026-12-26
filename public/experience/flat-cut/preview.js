@@ -5,7 +5,7 @@ import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
-import {createForm} from './mannequin.js';
+import {createForm,bindDollPelvis} from './mannequin.js';
 import {assemble} from './assembly.js';
 import {linenPanels} from './panels.js';
 
@@ -23,7 +23,7 @@ export function drape(p){
   return root;
 }
 
-export function preview(host,signal,select,notice){
+export function preview(host,signal,select,notice,onReady){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -46,7 +46,7 @@ export function preview(host,signal,select,notice){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     const form=avatar?.userData.form;
-    const y=form?Math.max(form.H*.65,(form.S+.09+(form.arm+.22)*Math.sin(.175+(Math.PI/2-.175)*Math.max(...angles)/58))*h/w):Math.max(1.62,1.06*h/w);
+    const y=form?Math.max(form.H*.65,(Math.max(form.span,form.S+(form.arm+.20)*Math.sin(Math.max(...angles)*Math.PI/180))+.085)*h/w):Math.max(1.62,1.06*h/w);
     Object.assign(camera,{top:y,bottom:-y,left:-y*w/h,right:y*w/h});
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);dirty=true;
@@ -64,7 +64,7 @@ export function preview(host,signal,select,notice){
       avatar.userData.form.pose(angles);resize();
     }else for(const [i,side] of ['L','R'].entries())poseBlouseArm(avatar,side,angles[i]);
     avatar.updateMatrixWorld(true);
-    if(!inspect)garment?.userData.bindCloth(avatar,Boolean(avatar.userData.form&&paused));
+    if(!inspect)garment?.userData.bindCloth(avatar,paused);
     if(measureKey==='arm')measure('arm');
     dirty=true;
   }
@@ -80,7 +80,7 @@ export function preview(host,signal,select,notice){
   function check(show,skeleton){
     inspect=show;bones=skeleton;
     if(garment)garment.visible=!show;
-    if(lining)lining.visible=!show;
+    if(lining)lining.visible=!show&&!garment?.userData.fit;
     if(helper)helper.visible=bones;
     shade(relief);pose(angles);
   }
@@ -89,7 +89,7 @@ export function preview(host,signal,select,notice){
     const f=avatar?.userData.form;
     if(!f||!key)return;
     const pts=f.tape[key];
-    const pair=pts?[...pts,pts[0]]:key==='height'?[new T.Vector3(-.35,0,0),new T.Vector3(-.35,f.H,0)]:
+    const pair=pts?[...pts,pts[0]]:key==='height'?[new T.Vector3(-f.span-.02,0,0),new T.Vector3(-f.span-.02,f.H,0)]:
       key==='shoulder'?[-1,1].map(sign=>new T.Vector3(sign*f.S,f.shoulderY,.01)):
       ['UpperArmR','ForearmR','HandR'].map(n=>avatar.getObjectByName(n).getWorldPosition(new T.Vector3()));
     measureLine=new T.Line(new T.BufferGeometry().setFromPoints(pair),new T.LineBasicMaterial({color:0xb44527,depthTest:false}));
@@ -101,9 +101,15 @@ export function preview(host,signal,select,notice){
     if(model){
       model.visible=true;
       helper=new T.SkeletonHelper(model);
+      if(model===doll){
+        // Hem controls and the ground root are garment/scene guides, not legs.
+        helper.bones=helper.bones.filter(b=>!b.name.startsWith('Hem')&&b.parent?.name!=='Root');
+        helper.geometry.setDrawRange(0,2*helper.bones.filter(b=>b.parent?.isBone).length);
+      }
       helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
     }else helper=null;
     host.dataset.body=bodyType;
+    if(model?.userData.form)angles=model.userData.form.rest.slice();
     check(inspect,bones);
     if(inspect)garment?.userData.bindCloth(model,true);
     measure(measureKey);
@@ -115,7 +121,7 @@ export function preview(host,signal,select,notice){
       bodyType=kind;activate(doll,true);dispose(adult);adult=null;return {};
     }
     try{
-      if(!bytes)bytes=fetch(new URL('./forms.bin',import.meta.url),{signal}).then(r=>{
+      if(!bytes)bytes=fetch(new URL('./forms.bin?v=mixamo',import.meta.url),{signal}).then(r=>{
         if(!r.ok)throw Error('form');return r.arrayBuffer();
       });
       const data=await bytes;
@@ -130,6 +136,7 @@ export function preview(host,signal,select,notice){
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{
     if(signal.aborted){dispose(model);return}
     doll=model;
+    bindDollPelvis(model);
     const skin=attachSmoothUnderbody(model);
     skinStaticArmMeshesToHost(skin,model);
     applyAvatarFlat(model);
@@ -145,7 +152,7 @@ export function preview(host,signal,select,notice){
     lining.geometry.computeVertexNormals();
     model.add(lining);
     scene.add(model);model.visible=bodyType==='doll';
-    if(model.visible)activate(doll,false);
+    if(model.visible){activate(doll,false);onReady?.()}
   },undefined,()=>notice('体模未能加载，可继续编辑纸样',true));
   let wire=false,paused=false;
   function physics(action,value){
@@ -158,7 +165,7 @@ export function preview(host,signal,select,notice){
   function highlight(id){
     active=id;
     for(const mesh of garment.children){
-      mesh.material.emissive.set(mesh.userData.index===id?0x163934:0);
+      mesh.material.emissive?.set(mesh.userData.index===id?0x163934:0);
       mesh.material.wireframe=wire;
       if(wire)mesh.material.color.set('#426064');
       else mesh.material.color.copy(mesh.userData.originalColor);
@@ -167,6 +174,7 @@ export function preview(host,signal,select,notice){
   }
   function update(p){
     const next=assemble(p,avatar);next.visible=!inspect;
+    if(lining)lining.visible=!inspect&&!p.toga;
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
@@ -192,5 +200,5 @@ export function preview(host,signal,select,notice){
     shade(false);surface.dispose();originals.clear();
     dispose(helper);dispose(measureLine);dispose(adult);dispose(doll);dispose(garment);renderer.dispose();
   },{once:true});
-  return {pose,highlight,update,fit,check,shade,physics,setBody,measure};
+  return {pose,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
 }

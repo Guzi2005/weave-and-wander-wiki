@@ -92,3 +92,7 @@
  .fc-form{font-size:12px;left:4px;top:4px;max-width:calc(100% - 8px)}
  .fc:not([data-layout=body]) .fc-form{top:44px}
 }
+.fc .fc-pose [data-fc=rest][hidden]{display:none}
+.fc[data-toga] .fc-rail :is([data-fc=draw],[data-fc=sew],[data-fc=rect]),.fc[data-toga] #fc-rigidity{display:none}
+.fc[data-toga] .fc-info{flex-wrap:wrap;gap:4px;max-height:110px;scrollbar-width:thin}
+.fc[data-toga] .fc-info input[type=number]{width:55px}

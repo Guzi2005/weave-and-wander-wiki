@@ -1,13 +1,25 @@
+import {measurements,cutDepth} from '../../library/toga-pattern.js';
 import {bounds,same,findSeam} from './graph.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export const extent=g=>bounds(g.pieces.length?g.pieces.flatMap(p=>p.points):[[0,0],[140,130]]);
-export function sheet(g,state){
+export function sheet(g,state,fit){
   const {x,y,w,h}=extent(g),scale=state?.zoom||2.6,unit=1/scale;
   const start=state?`<g transform="translate(${state.x} ${state.y}) scale(${scale})">`:'<g>';
   const path=a=>a.join(' ');
   const text=(x,y,label,color='#343638',size=12)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${unit*size}" paint-order="stroke" stroke="#ffffffda" stroke-width="${unit*3}" pointer-events="none">${esc(label)}</text>`;
   const out=g.pieces.map(({points:v,name,cross,color},i)=>{
     const b=bounds(v),sel=i===state?.index,cx=b.x+b.w/2,cy=b.y+b.h/2;
+    if(g.toga){
+      const p=measurements(g.toga,fit);
+      const marks=[[p.returnAt,'回披'],[p.Ph,'右髋'],[p.Ps,'右肩'],[p.C,'左肩']];
+      const outline=`M${x} ${y}h${w}A${w/2} ${h} 0 0 1 ${x} ${y}Z`;
+      return `<g data-id="0"><path d="${outline}" fill="${color}" stroke="${sel?'#12656a':'#60635f'}" stroke-width="${unit*(sel?2:1)}"/>
+        ${p.trim?`<clipPath id="fc-trim"><path d="${outline}"/></clipPath><path d="${outline}" clip-path="url(#fc-trim)" fill="none" stroke="${p.border}" stroke-width="${2*p.trim}"/>`:''}
+        ${marks.map(([u,label],j)=>`<path d="M${x+u} ${y}v${unit*14}" stroke="#ae4837" stroke-width="${unit*2}"/>`+text(x+u,y-unit*(5+(scale<1?j%2*14:0)),label)).join('')}
+        ${[-1,0,1].map(i=>{const u=p.C+i*p.lambda;return `<path d="M${x+u} ${y}v${cutDepth(p,u)}" stroke="#725643" stroke-dasharray="${3*unit} ${4*unit}" stroke-width="${unit}"/>`}).join('')}
+        ${text(cx,cy,`托加 · ${w} × ${h} cm`)}
+      </g>`;
+    }
     const n=v.length;
     const edges=v.map((a,k)=>{
       const e=[i,k],j=findSeam(g,e),other=v[(k+1)%n],selected=state?.edge&&same(e,state.edge);

@@ -1,3 +1,4 @@
+import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
 
 export const schema='ww-flat-cut-2';
@@ -106,8 +107,19 @@ export function fromBlock(p){
   }
   return g;
 }
-export const start=k=>k==='blank'?empty():fromBlock(draft(k));
+// One straight selvedge and one half-ellipse. Keep a sampled boundary for
+// conversion to ordinary editable cut pieces. SVG uses the exact arc.
+export function togaBlock(parameters={},x=0,y=0){
+  const toga=normalizeToga(parameters);
+  const points=Array.from({length:49},(_,i)=>[
+    x+toga.length*(1-Math.cos(Math.PI*i/48))/2,
+    y+(i===48?0:toga.depth*Math.sin(Math.PI*i/48))
+  ]);
+  return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
+}
+export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():fromBlock(draft(k));
 export function readGraph(raw){
+  if(raw?.schema==='ww-node-recipe-v1'&&raw.id==='toga'&&raw.parameters)return togaBlock(raw.parameters);
   if(raw?.schema==='ww-flat-cut-1')return readGraph(fromBlock(parseDraft(raw)));
   const fail=()=>{throw Error('无效的平裁配方')};
   if(raw?.schema!==schema||!Array.isArray(raw.pieces)||raw.pieces.length>40||!Array.isArray(raw.seams)||raw.seams.length>1600)fail();
@@ -128,6 +140,11 @@ export function readGraph(raw){
       typeof p.color!=='string'||!/^#[0-9a-f]{6}$/i.test(p.color))fail();
     g.pieces.push({...piece(p.points.map(a=>a.slice()),String(p.name).slice(0,36),p.place,p.x,p.y,p.color),cross:!!p.cross});
   }
+  if(raw.toga){
+    if(g.pieces.length!==1||raw.seams.length)fail();
+    const {x,y}=bounds(g.pieces[0].points);
+    return {...togaBlock(raw.toga,x,y),name:g.name};
+  }
   for(const {a,b,flip} of raw.seams){
     sew(g,a,b,!!flip);
   }
@@ -138,7 +155,7 @@ export function readGraph(raw){
 const fitSizes={doll:[1.955,.68,.58],female:[1.32,.50,.44],male:[1.44,.56,.52]};
 export function fitGraph(graph,target){
   const source=graph.form||'doll';
-  if(source===target)return graph;
+  if(graph.toga||source===target)return graph;
   const [length,width,arm]=fitSizes[target].map((n,i)=>n/fitSizes[source][i]);
   return {...graph,pieces:graph.pieces.map(p=>{
     if(p.place==='flat')return p;

@@ -301,7 +301,39 @@ function drape(p,state,phase,start,fit){
         const front=smoothstep(along,p.returnAt+12,p.returnAt+42);
         x[i+2]+=front*Math.max(0,depth+.104+.041*t-x[i+2]);
       }
-      if(outside&&x[i]>0){
+      if(outside&&x[i]>0&&fit.arm){
+        // Project onto the two actual arm segments. Across the return, the
+        // selvedge rolls from behind the shoulder over the crest to the front.
+        const theta=clamp((along-p.returnAt)/20,-1,1)*PI/2;
+        for(const {a,axis,length2,radius,palm} of fit.arm){
+          const t=clamp(((x[i]-a.x)*axis.x+(x[i+1]-a.y)*axis.y+(x[i+2]-a.z)*axis.z)/length2,0,1);
+          const dx=x[i]-a.x-axis.x*t,dy=x[i+1]-a.y-axis.y*t;
+          const dz=x[i+2]-a.z-axis.z*t;
+          if(palm){
+            // The folded edge must clear the fingertips as it rolls over the palm.
+            const front=radius+.046;
+            if(Math.abs(dz)<front&&dx>-.045&&Math.abs(dy)<front){
+              const edge=Math.sqrt(front*front-dy*dy);
+              x[i]+=Math.max(0,edge-dx)*(1-smoothstep(Math.abs(dz),.015,front));
+            }
+            const lateral=hypot(dx,dy);
+            if(lateral<front&&Math.abs(dz)<front+.06){
+              const side=along>p.returnAt?1:-1;
+              x[i+2]+=side*Math.max(0,Math.sqrt(front*front-lateral*lateral)-side*dz);
+            }
+            continue;
+          }
+          const length=Math.sqrt(length2),up=(dy*axis.x-dx*axis.y)/length;
+          const dist=up*cos(theta)+dz*sin(theta);
+          const margin=radius+.017-dist;
+          if(margin<=0||dx*dx+dy*dy+dz*dz>(radius+.16)**2)continue;
+          const weight=1-smoothstep(hypot(dx,dy,dz),radius+.046,radius+.16);
+          x[i]-=weight*margin*cos(theta)*axis.y/length;
+          x[i+1]+=weight*margin*cos(theta)*axis.x/length;
+          x[i+2]+=weight*margin*sin(theta);
+
+        }
+      }else if(outside&&x[i]>0){
         const z=Math.abs(x[i+2]-(ring?(ring.front+ring.back)/2:.028*t));
         const width=span+.036-.29*smoothstep(z,.05,.217);
         x[i]+=clearance*Math.max(0,width-x[i]);
@@ -391,11 +423,11 @@ function drape(p,state,phase,start,fit){
   };
 }
 
-export function buildToga(input={},phase=3,start,fit=fitToga()){
+export function buildToga(input={},phase=3,start,fit=fitToga(),withTunic=true){
   const p=togaPattern(input,fit),group=new T.Group();
   const state=buildSheet(p,phase,fit);
   group.name='RomanToga';
-  if(phase>0)group.add(tunic());
+  if(phase>0&&withTunic)group.add(tunic());
   group.add(state.sheet);
   if(phase>0)group.userData.advance=drape(p,state,phase,start,fit);
   else {state.sheet.geometry.computeVertexNormals();group.userData.advance=()=>false}

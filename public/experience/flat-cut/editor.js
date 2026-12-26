@@ -1,3 +1,4 @@
+import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
 import {fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
@@ -15,13 +16,13 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
   try{
     if(drawing)entry=shelf.list().find(row=>row.id===drawing);
-    const saved=entry?.payload||JSON.parse(localStorage.getItem(storage));
+    const saved=entry?.payload||(preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage)));
     if(saved)g=readGraph(saved);
   }catch{entry=null;notice('无法读取这份纸样',true)}
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
-      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option></select>${button('custom','定尺寸')}
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option></select>${button('custom','定尺寸')}
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>
       ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
@@ -50,7 +51,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         <button data-fc="pause" aria-pressed="false">暂停解算</button>
         ${button('reset','重新垂挂')}<label><input type="checkbox" id="fc-wire">网格</label>
       </div>
-      <div class="fc-pose">${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
+      <div class="fc-pose"><button data-fc="rest" hidden>原姿</button>${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
       <label class="fc-relief"><input type="checkbox" id="fc-relief">白模</label>
       <label><input type="checkbox" id="fc-bones">骨架</label>${button('camera','复位','zoom-reset')}</div></section>
       <aside class="fc-info"></aside>
@@ -67,12 +68,14 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   const q=t=>root.querySelector(t),app=q('.fc'),board=q('.fc-board'),info=q('.fc-info');
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   const tools=q('.fc-tools');
+  const poses={doll:[...angles]};
   let kind='doll';
   let dimensions,adapt=true;
   const adaptButton=q('[data-adapt]');
   function refreshGarment(){
-    adaptButton.hidden=(g.form||'doll')===kind;
+    adaptButton.hidden=!!g.toga||(g.form||'doll')===kind;
     view?.update(adapt?fitGraph(g,kind):g);
+    if(g.toga)paint();
     view?.highlight(s.index);
   }
   function onForm(graph){
@@ -87,7 +90,14 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   async function switchForm(next){
     const result=await view?.setBody(next);
     if(!result||signal.aborted)return;
+    poses[kind]=[...angles];
     kind=next;dimensions=result.dims;
+    const values=poses[kind]||result.rest;
+    q('[data-fc=rest]').hidden=!result.rest;
+    if(result.rest)poses.rest=result.rest;
+    for(const input of app.querySelectorAll('[data-arm]'))input.max=result.rest?90:58;
+    angles.splice(0,2,...values);
+    pose();
     box.querySelectorAll('[data-form]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.form===kind));
     refreshGarment();
     toggle.hidden=!dimensions;
@@ -104,7 +114,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   q('.xp-hud').insertBefore(tools,q('.xp-hud-shelf'));
   function paint(){
-    board.innerHTML=sheet(g,s);
+    board.innerHTML=sheet(g,s,view?.togaFit);
     const size=s.zoom*(s.zoom<2?10:5);
     board.style.backgroundSize=`${size}px ${size}px`;
     board.style.backgroundPosition=`${s.x-size/2}px ${s.y-size/2}px`;
@@ -145,7 +155,12 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     })[s.mode];
     let html=`<input aria-label="作品名称" data-prop="title" value="${esc(g.name)}" maxlength="40"><span>${g.pieces.length} 片 · ${g.seams.length} 缝</span>`;
     const num=(k,label,n)=>`<label>${label}<input type="number" step="any" data-prop="${k}" value="${round(n)}"></label>`;
-    if(p){
+    app.toggleAttribute('data-toga',!!g.toga);
+    if(g.toga){
+      q('.fc-tip').textContent='整幅披挂 · 1 片 · 0 缝';
+      html=togaSpecs.map(([k,label,min,max,step,u])=>`<label>${label}<input type="number" data-prop="${k}" value="${g.toga[k]}" min="${min}" max="${max}" step="${step}" title="${min}–${max} ${u}"></label>`).join('')+
+        `<label>布色<input type="color" data-prop="color" value="${g.toga.color}"></label><label>缘色<input type="color" data-prop="border" value="${g.toga.border}"></label>`+button('release','转为自由裁片');
+    }else if(p){
       const {w,h}=bounds(p.points);
       html=`<input aria-label="裁片名" data-prop="name" value="${esc(p.name)}" maxlength="36">`;
       if(s.edge){
@@ -199,14 +214,18 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(v!==undefined)angles.fill(v);
     app.querySelectorAll('[data-arm]').forEach(el=>el.value=angles[el.dataset.arm]);
     view?.pose([...angles]);
+    if(g.toga)paint();
   }
   function act(k){
+    if(k==='release')return change(()=>{delete g.toga;s.index=0});
+    if(g.toga&&['rect','draw','sew'].includes(k))return;
     const p=g.pieces[s.index],j=s.edge?findSeam(g,s.edge):-1;
     if(Object.hasOwn(modes,k)){s.mode=k;select();return}
     if(['body','paper','model','both'].includes(k))return show(k);
     if(k==='undo'||k==='redo'){
       const [a,b]=k==='undo'?[past,future]:[future,past];
       if(!a.length)return;
+      s.mode="move";
       b.push(g);g=a.pop();s.index=-1;s.edge=null;s.pending=[];persist();render(true);return;
     }
     if(k==='custom'){fillBlock();modal.showModal()}
@@ -226,8 +245,9 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       el.setAttribute('aria-pressed',String(paused));el.textContent=paused?'继续解算':'暂停解算';
       view?.physics('pause',paused);
     }
-    if(k==='raise'||k==='down')pose(k==='raise'?58:0);
-    if(k==='delete'&&p)change(()=>{removePiece(g,s.index);s.index=-1;s.edge=null});
+    if(k==='rest'){angles.splice(0,2,...poses.rest);pose()}
+    if(k==='raise'||k==='down')pose(k==='raise'?(dimensions?90:58):0);
+    if(k==='delete'&&p)change(()=>{delete g.toga;removePiece(g,s.index);s.index=-1;s.edge=null});
     if(k==='grain')change(()=>p.cross=!p.cross);
     if(k==='rotate'||k==='mirror')change(()=>{
       const b=bounds(p.points),u=b.x+b.w/2,v=b.y+b.h/2;
@@ -241,7 +261,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(k==='flip')change(()=>g.seams[j].flip=!g.seams[j].flip);
     if(k==='split')change(()=>{split(g,s.edge);s.edge=null;s.mode='move'});
     if(k==='json')download(g.name+'.json',g);
-    if(k==='svg')download(g.name+'.svg',sheet(g),'image/svg+xml');
+    if(k==='svg')download(g.name+'.svg',sheet(g,null,view?.togaFit),'image/svg+xml');
     if(k==='import')q('#fc-json').click();
     if(k==='save'){
       try{entry=shelf.put({kind:'drawing',id:entry?.id,name:'平裁 · '+g.name,payload:structuredClone(g)});notice('已存入抽屉')}
@@ -265,7 +285,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-json'),'change',async e=>{
     try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
     catch{notice('无法读取这份平裁配方',true)}
@@ -275,7 +295,8 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     const k=e.target.dataset.prop,p=g.pieces[s.index],v=e.target.value;
     if(!v)return render();
     change(()=>{
-      if(k==='title')g.name=v;
+      if(g.toga)g.toga[k]=['color','border'].includes(k)?v:Number(v);
+      else if(k==='title')g.name=v;
       else if(k==='w'||k==='h'){
         const b=bounds(p.points),i=k==='w'?0:1,o=i?b.y:b.x;
         for(const a of p.points)a[i]=o+(a[i]-o)*Number(v)/b[k];
@@ -368,7 +389,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(window,'keyup',e=>{if(e.code==='Space')space=false});
   render();
-  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice);refreshGarment();pose();view.check(layout==='body',false)}
+  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint);refreshGarment();pose();view.check(layout==='body',false)}
   catch(e){console.error(e);notice('3D 预览不可用',true)}
   const css=q('link[href$="flat-cut/editor.css"]');
   listen(css,'load',fit);requestAnimationFrame(fit);

@@ -2,22 +2,29 @@ import * as T from '../../vendor/three/build/three.module.js';
 
 // CC0 MakeHuman core geometry. See tools/build-flat-cut-forms.py for source and packing.
 export const bodyFields={height:'身高',shoulder:'肩宽',bust:'胸围',waist:'腰围',hip:'臀围',arm:'臂长'};
-const {smoothstep,lerp,clamp}=T.MathUtils;
+const {lerp,clamp}=T.MathUtils;
 const vec=(...args)=>new T.Vector3(...args);
 export function readForm(bytes,kind){
-  const [count,size]=new Uint32Array(bytes,0,2),indices=new Uint16Array(bytes,8,size);
-  const pos=new Float32Array(bytes,8+size*2+(kind==='female'?0:(count+6)*12),(count+6)*3);
-  const landmarks=Array.from({length:6},(_,i)=>vec().fromArray(pos,i*3));
-  return {indices,landmarks,points:pos.subarray(18)};
+  if(kind!=='female'&&kind!=='male')throw Error('未知成人人台');
+  const [count,size,jsonBytes]=new Uint32Array(bytes,0,3);
+  const links=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,12,jsonBytes)));
+  const indices=new Uint16Array(bytes,12+jsonBytes,size);
+  const joints=new Uint8Array(bytes,indices.byteOffset+indices.byteLength,count*4);
+  const weights=new Float32Array(bytes,joints.byteOffset+joints.byteLength,count*4);
+  const stride=(count+links.length+1)*3;
+  const pos=new Float32Array(bytes,weights.byteOffset+weights.byteLength+(kind==='female'?0:stride*4),stride);
+  const positions=links.map((_,i)=>vec().fromArray(pos,i*3));
+  const eye=vec().fromArray(pos,links.length*3);
+  return {indices,links,positions,joints,weights,eye,points:pos.subarray((links.length+1)*3)};
 }
 // A tape follows the convex hull of the section, bridging the gap between the legs.
-function section(points,indices,y){
+function section(points,indices,y,limit){
   const ring=[];
   for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
     const a=indices[i+j]*3,b=indices[i+(j+1)%3]*3;
     if((points[a+1]>y)===(points[b+1]>y))continue;
     const t=(y-points[a+1])/(points[b+1]-points[a+1]),x=lerp(points[a],points[b],t);
-    if(Math.abs(x)<(y>.69?.104:.14))ring.push([x,lerp(points[a+2],points[b+2],t)]);
+    if(Math.abs(x)<limit)ring.push([x,lerp(points[a+2],points[b+2],t)]);
   }
   ring.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   function half(rows){
@@ -37,87 +44,119 @@ function section(points,indices,y){
   return {hull,length};
 }
 export function createForm(bytes,kind){
-  const {indices,points,landmarks:[s,e,w,eye,knee,ankle]}=readForm(bytes,kind);
-  const root=new T.Group(),H=kind==='female'?1.58979:1.7304,S=s.x*H,A=(s.distanceTo(e)+e.distanceTo(w))*H;
+  const {indices,points,links,positions,joints,weights,eye}=readForm(bytes,kind);
+  const get=name=>positions[links.findIndex(([id])=>id===name)];
+  const s=get('LeftArm'),e=get('LeftForeArm'),w=get('LeftHand');
+  const root=new T.Group(),skin=new T.BufferGeometry();
+  // The garment solver reads the joints and cross sections. It never writes the body.
+  skin.setIndex(new T.BufferAttribute(indices,1));
+  skin.setAttribute('position',new T.BufferAttribute(points,3));
+  skin.computeVertexNormals();skin.computeBoundingBox();
+  const {min,max}=skin.boundingBox,H=max.y-min.y,S=s.x,A=s.distanceTo(e)+e.distanceTo(w);
   const material=new T.MeshStandardMaterial({color:0xc9beb0,roughness:1,side:T.DoubleSide});
-  const skin=new T.BufferGeometry(),attr=new T.BufferAttribute(new Float32Array(points.length),3);
-  skin.setIndex(new T.BufferAttribute(indices,1));skin.setAttribute('position',attr);
-  const surface=new T.Mesh(skin,material);
+  skin.setAttribute('skinIndex',new T.BufferAttribute(joints,4));
+  skin.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
+  const surface=new T.SkinnedMesh(skin,material);
+  surface.frustumCulled=false;
   surface.name='DressForm';root.add(surface);
+  const tape={},dims={height:Math.round(H*100),shoulder:Math.round(200*S),arm:Math.round(A*100)};
   const zones={hip:.514,waist:.611,bust:kind==='female'?.729:.745};
-  // Read the native mesh. Measurements drive drafting only, never the mannequin.
-  const tape={},offset=.018*H;
-  const dims={height:Math.round(H*100),shoulder:Math.round(200*S),arm:Math.round(A*100)};
-  for(const [key,y] of Object.entries(zones)){
-    const {hull,length}=section(points,indices,y);
-    dims[key]=Math.round(length*H*100);
-    tape[key]=hull.map(([x,z])=>vec(x*H,y*H,z*H-offset));
+  for(const [key,h] of Object.entries(zones)){
+    const y=h*H,{hull,length}=section(points,indices,y,H*(h>.69?.104:.14));
+    dims[key]=Math.round(length*100);
+    tape[key]=hull.map(([x,z])=>vec(x,y,z));
   }
-  const bone=(parent,name,x,y,z)=>{
-    const n=new T.Bone();n.name=name;parent.add(n);n.position.set(x,y,z);return n;
-  };
-  const base=bone(root,'Hips',0,.515*H,0),spine=bone(base,'Spine',0,.27*H,0);
-  bone(spine,'Head',0,.15*H,0);
-  const joints=[];
-  const ratio=s.distanceTo(e)*H/A;
+
+  // MPFB's Mixamo rig uses anatomical left (+X). The editor labels screen sides.
+  const bones=links.map(([name])=>{
+    const bone=new T.Bone(),side=name.startsWith('Left')?'R':'L';
+    const limb=name.replace(/^(Left|Right)/,'');
+    const alias={Arm:'UpperArm',ForeArm:'Forearm',Hand:'Hand',Shoulder:'Clavicle',UpLeg:'Thigh',Leg:'Shin',Foot:'Foot'}[limb];
+    bone.name=alias?alias+side:name;
+    bone.userData.rigName='mixamorig:'+name;
+    return bone;
+  });
+  links.forEach(([,parent],i)=>{
+    const bone=bones[i];
+    bone.position.copy(positions[i]);
+    if(parent>=0)bone.position.sub(positions[parent]);
+    (parent>=0?bones[parent]:root).add(bone);
+  });
+  root.updateMatrixWorld(true);
+  surface.bind(new T.Skeleton(bones));
+  const skull=root.getObjectByName('Head');
   for(const sign of [-1,1]){
-    const side=sign<0?'L':'R';
-    const upper=bone(spine,'UpperArm'+side,sign*S,(s.y-.785)*H,s.z*H-offset);
-    const elbow=bone(upper,'Forearm'+side,0,-ratio*A,0);
-    bone(elbow,'Hand'+side,0,-(1-ratio)*A,0);
-    joints.push(upper);
-    const leg=bone(base,'Thigh'+side,sign*.055*H,0,0);
-    const lower=bone(leg,'Knee'+side,sign*(knee.x-.055)*H,(knee.y-.515)*H,knee.z*H-offset);
-    bone(lower,'Ankle'+side,sign*(ankle.x-knee.x)*H,(ankle.y-knee.y)*H,(ankle.z-knee.z)*H);
     const ball=new T.Mesh(new T.SphereGeometry(.0078*H,16,10),material);
-    ball.position.set(sign*eye.x*H,eye.y*H,eye.z*H-offset);root.add(ball);
+    ball.position.set(sign*eye.x,eye.y,eye.z).sub(get('Head'));skull.add(ball);
   }
-  const rest=new Float32Array(points.length),weights=new Float32Array(attr.count);
-  const v=vec(),u=vec(),f=vec(),upperDir=e.clone().sub(s),lowerDir=w.clone().sub(e);
-  for(let i=0;i<attr.count;i++){
-    const {x,y}=v.fromArray(points,i*3);
-    v.multiplyScalar(H);v.z-=offset;v.toArray(rest,i*3);
-    const edge=s.x+(s.y-y)*.34;
-    weights[i]=smoothstep(Math.abs(x),edge-.028,edge+.029)*(1-smoothstep(y,.82,.85));
-  }
-  function pose(angles){
-    const transforms=angles.map((angle,i)=>{
-      const theta=lerp(.175,Math.PI/2,angle/58);
-      joints[i].rotation.z=(i?1:-1)*theta;
-      const dir=vec(Math.sin(theta),-Math.cos(theta),0);
-      const rot=axis=>new T.Quaternion().setFromUnitVectors(axis.clone().normalize(),dir);
-      return {dir,q:rot(upperDir),r:rot(lowerDir)};
-    });
-    for(let i=0;i<attr.count;i++){
-      v.fromArray(rest,i*3);
-      if(weights[i]>0){
-        const sign=Math.sign(v.x),{dir,q,r}=transforms[sign>0?1:0];
-        u.fromArray(points,i*3);u.x=Math.abs(u.x);
-        const t=smoothstep(u.x-u.y,e.x-e.y-.045,e.x-e.y+.045);
-        f.copy(u).sub(e).applyQuaternion(r).multiplyScalar(H).addScaledVector(dir,ratio*A);
-        u.sub(s).applyQuaternion(q).multiplyScalar(H).lerp(f,t);
-        u.set((S+u.x)*sign,s.y*H+u.y,s.z*H-offset+u.z);
-        v.lerp(u,weights[i]);
-      }
-      attr.setXYZ(i,v.x,v.y,v.z);
+  const rest=[],limbs=['L','R'].map((side,i)=>{
+    const [clav,arm,elbow,hand]=['Clavicle','UpperArm','Forearm','Hand'].map(n=>root.getObjectByName(n+side));
+    const sign=i?1:-1;
+    const theta=Math.atan2(Math.abs(elbow.position.x),-elbow.position.y);
+    rest.push(Math.round(theta*180/Math.PI));
+    return angle=>{
+      const down=1-T.MathUtils.smoothstep(angle,0,rest[i]);
+      const delta=(angle+17*down-rest[i])*Math.PI/180;
+      const lift=Math.max(0,delta)*.24;
+      clav.rotation.z=sign*lift;
+      arm.rotation.z=sign*(delta-lift);
+      const t=T.MathUtils.smoothstep(angle,rest[i],90);
+      const axis=(down?vec(sign*.19,-1,.09).normalize():vec(sign,0,0)).applyAxisAngle(vec(0,0,1),-sign*delta);
+      elbow.quaternion.identity().slerp(new T.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),axis),t+down);
+    };
+  });
+  // Heights sampled on the posed shoulder, excluding the neck and head.
+  const shoulderY=s.y+.035*H,shoulders=new Float32Array(81),sample=vec();
+  const shoulderAt=x=>shoulders[clamp(40+Math.round(x*100),1,79)];
+  function pose(angles=rest){
+    limbs.forEach((move,i)=>move(angles[i]));
+    root.updateMatrixWorld(true);
+    surface.skeleton.update();
+    shoulders.fill(0);
+    for(let i=0;i<points.length;i+=3){
+      if(points[i+1]<s.y-.105||points[i+1]>shoulderY+.045||Math.abs(points[i])<.052)continue;
+      surface.getVertexPosition(i/3,sample);
+      const bin=40+Math.round(sample.x*100);
+      for(let j=Math.max(0,bin-2);j<=Math.min(80,bin+2);j++)shoulders[j]=Math.max(shoulders[j],sample.y);
     }
-    attr.needsUpdate=true;skin.computeVertexNormals();skin.boundingSphere=null;root.updateMatrixWorld(true);
   }
-  // Precompute conservative horizontal contact envelopes for the cloth solver.
+  pose();
   const rows=Array.from({length:101},()=>({rx:.02,front:.02,back:.02}));
-  for(let i=0;i<attr.count;i++){
-    if(weights[i]>.18)continue;
-    v.fromArray(rest,i*3);
-    const row=rows[Math.round(v.y/H*100)];
-    row.rx=Math.max(row.rx,Math.abs(v.x));row.front=Math.max(row.front,v.z);row.back=Math.max(row.back,-v.z);
+  for(let i=0;i<points.length;i+=3){
+    const x=Math.abs(points[i]),y=points[i+1],z=points[i+2];
+    if(x>S+(s.y-y)*.34-.014*H)continue;
+    const row=rows[Math.round(y/H*100)];
+    row.rx=Math.max(row.rx,x);row.front=Math.max(row.front,z);row.back=Math.max(row.back,-z);
   }
   const profile=rows.map((row,i)=>{
-    const near=rows.slice(Math.max(0,i-1),i+2),max=k=>Math.max(...near.map(r=>r[k]));
-    const front=max('front'),back=max('back');
-    return {rx:max('rx')+.012,rz:(front+back)/2+.012,z:(front-back)/2};
+    const near=rows.slice(Math.max(0,i-1),i+2),largest=k=>Math.max(...near.map(r=>r[k]));
+    const front=largest('front'),back=largest('back');
+    return {rx:largest('rx')+.012,rz:(front+back)/2+.012,z:(front-back)/2};
   });
-  const shoulderY=(s.y+.035)*H;
-  root.userData.form={H,S,arm:A,shoulderY,profile,pose,tape,dims:Object.freeze(dims),armRadius:clamp(dims.bust*.00059,.049,.070)};
-  pose([0,0]);
+  root.userData.form={H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
+    dims:Object.freeze(dims),armRadius:clamp(dims.bust*.00059,.049,.070)};
   return root;
+}
+
+// Rebind only the editor's own GLB instance. Keep the spine, knees, feet and
+// rest mesh in place when relocating the pelvis and femoral pivots.
+export function bindDollPelvis(model){
+  const thighs=model.getObjectByName('PreviewThigh')?.geometry;
+  const hips=model.getObjectByName('Hips');
+  if(!thighs||!hips)return;
+  thighs.computeBoundingBox();
+  const {min,max}=thighs.boundingBox;
+  const height=max.y-min.y;
+  function pivot(bone,y){
+    const offset=y-bone.getWorldPosition(vec()).y;
+    bone.position.y+=offset;
+    for(const child of bone.children)child.position.y-=offset;
+    bone.updateWorldMatrix(true,true);
+  }
+  model.updateMatrixWorld(true);
+  pivot(hips,max.y-height*.16);
+  for(const side of ['L','R'])pivot(model.getObjectByName('Thigh'+side),max.y-height*.23);
+  const skeletons=new Set();
+  model.traverse(o=>{if(o.isSkinnedMesh)skeletons.add(o.skeleton)});
+  for(const skeleton of skeletons){skeleton.calculateInverses();skeleton.update()}
 }

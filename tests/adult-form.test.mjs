@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createForm} from '../public/experience/flat-cut/mannequin.js';
-import {assemble} from '../public/experience/flat-cut/assembly.js';
+import {Vector3} from '../public/vendor/three/build/three.module.js';
+import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {poseBlouseArm} from '../public/library/shoulder-motion.js';
+import {sheet} from '../public/experience/flat-cut/sheet.js';
+import {togaRecipe} from '../public/library/toga-model.js';
+import {createForm,readForm,bindDollPelvis} from '../public/experience/flat-cut/mannequin.js';
+import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
 import {sizedBlock} from '../public/experience/flat-cut/draft.js';
 import {readGraph,start,fitGraph} from '../public/experience/flat-cut/graph.js';
 
@@ -31,12 +36,88 @@ for(const kind of ['female','male'])test('平裁 · 固定人台只读量体，�
   const g=start('long'),garment=assemble(fitGraph(g,kind),form);
   assert.deepEqual(g,start('long'));
   assert.deepEqual(vertices,before);
-  pose([58,0]);
-  assert.notDeepEqual(vertices,before);
+  const body=form.getObjectByName('DressForm');
+  assert.ok(body.isSkinnedMesh);
+  assert.equal(body.skeleton.bones.length,52);
+  assert.equal(form.getObjectByName('UpperArmL').parent.name,'ClavicleL');
+  assert.ok(form.getObjectByName('Neck'));
+  const {points,weights}=readForm(bytes,kind);
+  assert.deepEqual(vertices,points);
+  let i=0;
+  for(let j=0;j<points.length/3;j++){
+    if(points[j*3]<points[i*3])i=j;
+    assert.ok(Math.abs(weights.slice(j*4,j*4+4).reduce((a,b)=>a+b)-1)<1e-5);
+  }
+  const hand=body.getVertexPosition(i,new Vector3());
+  pose([90,0]);
+  assert.ok(body.getVertexPosition(i,new Vector3()).distanceTo(hand)>.1);
+  assert.deepEqual(vertices,before);
   garment.userData.bindCloth(form);
   for(let i=0;i<10;i++)garment.userData.advance();
   for(const mesh of garment.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
-  pose([0,0]);
+  pose();
+  assert.ok(body.getVertexPosition(i,new Vector3()).distanceTo(hand)<1e-6);
+  checkCuffs(form,fitGraph(g,kind),pose,90);
   assert.deepEqual(vertices,before);
 });
 test('平裁拒绝未知来源人台',()=>assert.throws(()=>readGraph({...start('long'),form:'unknown'})));
+function checkCuffs(model,g,pose,limit){
+  const cloth=assemble(g,model);
+  const cuffs=['L','R'].map(side=>{
+    const i=g.pieces.findIndex(p=>p.place===side&&p.name.endsWith('袖口'));
+    return {side,ids:tessellate(g.pieces[i].points,9).edges[2].slice(0,-1),pos:cloth.children[i].geometry.attributes.position};
+  });
+  for(const a of [0,limit,0,limit*.6,limit,0]){
+    pose([a,limit-a]);
+    model.updateMatrixWorld(true);
+    cloth.userData.bindCloth(model);
+    for(let j=0;j<4;j++){
+      cloth.userData.advance(1/60,j%2?.15:-.15);
+      for(const {side,ids,pos} of cuffs){
+        const joint=name=>model.getObjectByName(name+side).getWorldPosition(new Vector3());
+        const wrist=joint('Hand'),axis=wrist.clone().sub(joint('Forearm')).normalize();
+        const ring=ids.map(id=>new Vector3().fromBufferAttribute(pos,id).sub(wrist));
+        const center=ring.reduce((v,p)=>v.add(p),new Vector3()).divideScalar(ids.length);
+        assert.ok(center.length()<.065,'袖口停在腕关节附近 '+center.length());
+        const signs=ring.map((p,i)=>p.clone().cross(ring[(i+1)%ring.length]).dot(axis));
+        assert.ok(signs.every(v=>v>0)||signs.every(v=>v<0),'前臂轴线穿过袖口内部');
+      }
+    }
+  }
+}
+
+test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始终包住腕部',async()=>{
+  const bytes=Uint8Array.from(readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url))).buffer;
+  const {scene:model}=await new GLTFLoader().parseAsync(bytes,'');
+  const at=name=>model.getObjectByName(name).getWorldPosition(new Vector3());
+  const fixed=['ShinL','FootR','UpperArmL'].map(at);
+  bindDollPelvis(model);
+  assert.ok(at('Hips').y>1.29&&at('Hips').y<1.34);
+  assert.ok(at('ThighL').y>1.2);
+  ['ShinL','FootR','UpperArmL'].forEach((name,i)=>assert.ok(at(name).distanceTo(fixed[i])<1e-6));
+  checkCuffs(model,start('long'),angles=>['L','R'].forEach((s,i)=>poseBlouseArm(model,s,angles[i])),58);
+});
+
+test('平裁 · 单幅托加与节点配方互通，按人台披挂，保留原纸样',()=>{
+  const g=readGraph(togaRecipe({length:555,depth:285,folds:7,trim:5}));
+  assert.equal(g.pieces.length,1);
+  assert.equal(g.seams.length,0);
+  assert.deepEqual(g,readGraph(JSON.parse(JSON.stringify(g))));
+  assert.equal(g,fitGraph(g,'male'));
+  assert.match(sheet(g),/555 × 285/);
+  const cloth=assemble(g);
+  for(const k of ['male','female']){
+    const form=createForm(bytes,k);
+    form.userData.form.pose([0,90]);
+    cloth.userData.bindCloth(form);
+    assert.equal(cloth.children.length,1);
+    const mesh=cloth.children[0];
+    assert.equal(mesh.name,'Toga');
+    const points=mesh.geometry.attributes.position.array,initial=points.slice();
+    cloth.userData.advance(1/30,.14);
+    assert.ok(points.every(Number.isFinite));
+    assert.notDeepEqual(points,initial);
+    cloth.userData.reset();
+    assert.deepEqual(points,initial);
+  }
+});
