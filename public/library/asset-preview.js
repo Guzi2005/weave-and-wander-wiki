@@ -20,6 +20,7 @@ import {seriesMembers} from './book-series.js';
 import {mountEditionCard} from './book-edition-card.js';
 import {dcJsonLd} from './research-papers.js';
 import {bookKeywords,isPaper} from './book-subjects.js';
+import {paintBrowser,mountPaintBrowser} from './paint-charts/browser.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
 import {douglasId,douglasPatterns,patternCard} from './tartan-sources.js';
@@ -323,7 +324,7 @@ export function createAssetPreview(data,options={}){
     return [...matches.values()].map(card).join('')||'<p role="status">没有匹配的节点样式</p>';
   }
 
-  function gallery(){
+  function gallery(params){
     if(filter==='all'){
       const tiles=tabSections.atlas.filter(section=>section.href!=='#/assets').map(section=>
         `<a class="ap-directory-tile" data-section="${section.key||'atlas'}" href="${section.href}"><span>${escape(section.label)}</span>${lineIcon(section.icon)}</a>`
@@ -342,7 +343,7 @@ export function createAssetPreview(data,options={}){
         <span><strong>国色光谱</strong><small>901 种中国传统色</small></span>
         <span class="color-samples" aria-hidden="true"></span>
         ${lineIcon('chevron-right')}
-      </a>${ethnicColorShelves(items)}</div>`;
+      </a>${paintBrowser(params?.get('paint'))}${mediaDialog()}${ethnicColorShelves(items)}</div>`;
     if(filter==='models'){
       // Keep a single parameter editor and canonical URL for each live garment.
       const look=byId.get('node-simuna');
@@ -993,7 +994,7 @@ export function createAssetPreview(data,options={}){
         imageView=imageLibrary(data,params,items,options);
         return imageView.html;
       }
-      return gallery();
+      return gallery(params);
     }
     if(!id.startsWith('asset:')){current=null;return null;}
     const slug=id.slice(6);
@@ -1143,6 +1144,7 @@ export function createAssetPreview(data,options={}){
   function mount(root,{onContentChanged}={}){
     if(root.querySelector('.color-shelves')){
       events=new AbortController();
+      mountPaintBrowser(root,events.signal);
       for(const row of root.querySelectorAll('.color-shelves .ap-bookshelf-row'))enableWheelPan(row,events.signal);
       return;
     }
