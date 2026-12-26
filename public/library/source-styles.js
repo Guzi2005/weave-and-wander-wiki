@@ -3,7 +3,7 @@ import {skirtPresets,skirtSources} from '../experience/skirt-presets.js';
 // A collection object may illustrate one local variant of a shared node.
 export function sourceStyles(nodes,recordId){
   if(!recordId)return [];
-  const skirts=Object.entries(skirtSources).filter(([,s])=>s.id===recordId).map(([key,s])=>({
+  const skirts=Object.entries(skirtSources).filter(([,s])=>s.id===recordId&&!nodes?.some(n=>n.id==='pleated-skirt'&&n.record_id===recordId)).map(([key,s])=>({
     title:skirtPresets[key]+' · 百褶裙编辑器',href:'#/experience/skirt?preset='+key,cover:s.cover,objectType:'图纸'
   }));
   return (nodes||[]).flatMap(node=>{

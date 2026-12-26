@@ -581,6 +581,14 @@
       "record_id": "WW-EST-001"
     },
     {
+      "id": "pleated-skirt",
+      "label": "彝族百褶裙",
+      "group": "skirts",
+      "image": "/assets/node-styles/meigu-skirt.webp",
+      "parameters": {"preset":"meigu"},
+      "record_id": "WW-LSYI-P025-01"
+    },
+    {
       "id": "estonian-skirt",
       "label": "爱沙尼亚织纹裙 · Pikitriibuline seelik（纵纹款）",
       "group": "skirts",

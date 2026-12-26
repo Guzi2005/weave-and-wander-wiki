@@ -95,17 +95,20 @@ export function assemble(g,initialAvatar){
   const d=new T.Vector3(),delta=new T.Vector3();
   const arms=[],motion=new T.Vector3();
   let elapsed=0,pendingTurn=0,idle=0,lastAvatar,initialized=false,rigidity=g.rigidity??.5;
+  let form;
+  const ringAt=y=>form.profile[T.MathUtils.clamp(Math.round(y/form.H*100),25,85)];
   function fit(avatar,reset=false){
+    form=avatar?.userData?.form;
     arms.length=0;
     for(const side of ['L','R']){
       const joints=['UpperArm','Forearm','Hand'].map(name=>avatar?.getObjectByName(name+side)?.getWorldPosition(new T.Vector3()));
       if(joints.some(j=>!j))continue;
       for(let i=0;i<2;i++){
         const axis=joints[i+1].clone().sub(joints[i]);
-        arms.push({start:joints[i],axis,length2:axis.lengthSq(),radius:i?.078:.086});
+        arms.push({start:joints[i],axis,length2:axis.lengthSq(),radius:form?form.armRadius*(i?.93:1.13):i?.078:.086});
       }
     }
-    for(const q of particles)q.target.set(0,0,0);
+    for(const q of particles){q.target.set(0,0,0);q.sleeve=false;q.face=0;}
     for(const {ids,p,box} of panels){
       const sign=p.place==='L'?-1:1;
       const bone=name=>avatar?.getObjectByName(name+p.place);
@@ -115,12 +118,27 @@ export function assemble(g,initialAvatar){
       const hand=at('Hand',new T.Vector3(sign*.3,1.17,.025));
       const axis=hand.sub(shoulder).normalize(),outer=new T.Vector3(-axis.y*sign,axis.x*sign,0).normalize();
       for(const {u,v,point} of ids){
-        const y=1.955-(v+p.y)/100,x=(u+p.x)/100;
+        const y=(form?.shoulderY??1.955)-(v+p.y)/100,x=(u+p.x)/100;
         if(arm){
-          const a=x/box.w*100*Math.PI*2,r=box.w/628;
+          const a=x/box.w*100*Math.PI*2,r=form?Math.max(form.armRadius+.008,box.w/800):box.w/628;
           d.copy(shoulder).addScaledVector(axis,(v+p.y)/100).addScaledVector(outer,r*Math.cos(a));
           d.z-=r*Math.sin(a);
+          if(form){
+            point.sleeve=true;
+            const cap=1-T.MathUtils.smoothstep((v+p.y)/100,0,.12);
+            d.y+=cap*.064*Math.cos(a)*Math.max(0,-axis.y);
+          }
         }else if(p.place==='flat')d.set(x,y,.32);
+        else if(form){
+          const row=ringAt(y),side=p.place==='back'?-1:1;
+          const r=Math.max(row.rx+.014,Math.min(.29,box.w/157));
+          const angle=T.MathUtils.clamp(x/r,-1.57,1.57);
+          const shoulder=T.MathUtils.smoothstep(y/form.H,.748,.827);
+          const width=Math.min(Math.abs(x)/form.S,1);
+          d.set(T.MathUtils.lerp(r*Math.sin(angle),x*.79,shoulder),
+            y+(.027-.048*width)*shoulder,
+            row.z+side*(row.rz+.025)*Math.cos(angle)*(1-.9*shoulder*width));
+        }
         else{
           const hip=1-T.MathUtils.smoothstep(y,1.2,1.67);
           const r=.224+.123*hip-.062*T.MathUtils.smoothstep(y,1.78,1.97);
@@ -133,6 +151,7 @@ export function assemble(g,initialAvatar){
             d.y+=(.045-.056*Math.min(1,Math.abs(x)/.32))*shoulder;
           }
         }
+        if(form&&!arm&&p.place!=='flat')point.face+=p.place==='back'?-1:1;
         point.target.add(d);
       }
     }
@@ -168,8 +187,8 @@ export function assemble(g,initialAvatar){
     }
     for(let pass=0;pass<3;pass++){
       for(const q of particles){
-        const support=T.MathUtils.smoothstep(q.goal.y,1.72,1.94);
-        q.pos.lerp(q.goal,.021+.14*support);
+        const support=form?T.MathUtils.smoothstep(q.goal.y/form.H,.735,.816):T.MathUtils.smoothstep(q.goal.y,1.72,1.94);
+        q.pos.lerp(q.goal,form&&q.sleeve?.088+.14*support:.021+.14*support);
       }
       for(const {a,b,length,k,bend} of links){
         const x=a.point.pos,y=b.point.pos;
@@ -180,32 +199,68 @@ export function assemble(g,initialAvatar){
         delta.multiplyScalar((1-length/dist)*strength);
         x.sub(delta);y.add(delta);
       }
-      for(const q of particles)collide(q.pos,q.goal);
+      for(const q of particles)collide(q.pos,q.goal,q.sleeve,Math.sign(q.face));
     }
     for(const q of particles){
       speed=Math.max(speed,q.pos.distanceToSquared(q.prev),q.goal.distanceToSquared(q.target));
     }
     return speed;
   }
-  function collide(q,goal){
-    const hip=1-T.MathUtils.smoothstep(q.y,1.2,1.67),neck=T.MathUtils.smoothstep(q.y,1.78,1.99);
-    const power=2+hip;
-    const r=(Math.abs(q.x/(.205+.116*hip-.104*neck))**power+
-      Math.abs(q.z/(.158+.061*hip-.064*neck))**power)**(1/power);
-    if(r>0&&r<1){q.x/=r;q.z/=r}
-    // Rounded shoulder clearance, blending from the neck into the arm root.
-    if(q.y>1.68&&q.y<2.04){
-      const dx=q.x-T.MathUtils.clamp(q.x,-.202,.202),dy=q.y-1.841;
-      // Keep the two faces of a shoulder on their respective sides even
-      // when a sudden pose change carries a particle through the centre.
-      if(Math.abs(goal.z)>.005&&Math.abs(q.x)<.242){
-        const z=.147*Math.sqrt(Math.max(0,1-(dx/.115)**2-(dy/.112)**2));
-        if(q.z*Math.sign(goal.z)<z)q.z=Math.sign(goal.z)*z;
+  function collide(q,goal,sleeve,face){
+    if(form){
+      const h=q.y/form.H;
+      q.y=Math.max(.004,q.y);
+      const {rx,rz,z}=ringAt(q.y);
+      const cap=T.MathUtils.smoothstep(h,.787,.839);
+      const skirt=1-T.MathUtils.smoothstep(h,.46,.55);
+      const width=(rx+.016+.012*skirt)*(1-cap)+.066*cap;
+      if(!sleeve&&h<.665){
+        const ratio=(Math.abs(q.x/width)**3+Math.abs((q.z-z)/(rz+.012))**3)**(1/3);
+        if(ratio>.0001&&ratio<1){q.x/=ratio;q.z=z+(q.z-z)/ratio}
       }
-      const radius=Math.hypot(dx/.115,dy/.112,q.z/.143);
-      if(radius>0&&radius<1){
-        const push=1/radius-1;
-        q.x+=dx*push;q.y+=dy*push;q.z+=q.z*push;
+      const depth=(rz+.012+.028*skirt)*(1-cap)+.064*cap;
+      const x=q.x/width;
+      if(Math.abs(x)<1){
+        const rim=depth*Math.pow(1-Math.abs(x)**2.6,1/2.6);
+        const side=face||Math.sign(Math.abs(goal.z-z)>.008?goal.z-z:q.z-z)||1;
+        if((q.z-z)*side<rim&&Math.abs(q.z-z)<depth)q.z=z+rim*side;
+      }
+      if(h>.70&&Math.abs(q.x)<form.S+.087){
+        // The shoulder cap bridges the neck ring and the mobile upper arm.
+        const lateral=Math.abs(q.x)/form.S;
+        const dx=Math.max(0,Math.abs(q.x)-form.S),dz=q.z+.005;
+        const top=form.shoulderY+.048-.032*Math.min(1,lateral);
+        const radius=.112;
+        const dist=1-(dx/.087)**2;
+        if(dist>0){
+          const zMax=.124*Math.sqrt(Math.max(0,dist-((q.y-top+radius)/radius)**2));
+          if(goal.y>form.shoulderY-.055&&Math.abs(dz)<.094&&lateral>.28&&(!face||face*dz>=0)){
+            q.y=Math.max(q.y,top-radius+radius*Math.sqrt(Math.max(0,dist-(dz/.124)**2)));
+          }else if(Math.abs(dz)<zMax){
+            q.z=-.005+(face||Math.sign(goal.z+.005)||1)*zMax;
+          }
+        }
+      }
+    }else{
+      const hip=1-T.MathUtils.smoothstep(q.y,1.2,1.67),neck=T.MathUtils.smoothstep(q.y,1.78,1.99);
+      const power=2+hip;
+      const r=(Math.abs(q.x/(.205+.116*hip-.104*neck))**power+
+        Math.abs(q.z/(.158+.061*hip-.064*neck))**power)**(1/power);
+      if(r>0&&r<1){q.x/=r;q.z/=r}
+      // Rounded shoulder clearance, blending from the neck into the arm root.
+      if(q.y>1.68&&q.y<2.04){
+        const dx=q.x-T.MathUtils.clamp(q.x,-.202,.202),dy=q.y-1.841;
+        // Keep the two faces of a shoulder on their respective sides even
+        // when a sudden pose change carries a particle through the centre.
+        if(Math.abs(goal.z)>.005&&Math.abs(q.x)<.242){
+          const z=.147*Math.sqrt(Math.max(0,1-(dx/.115)**2-(dy/.112)**2));
+          if(q.z*Math.sign(goal.z)<z)q.z=Math.sign(goal.z)*z;
+        }
+        const radius=Math.hypot(dx/.115,dy/.112,q.z/.143);
+        if(radius>0&&radius<1){
+          const push=1/radius-1;
+          q.x+=dx*push;q.y+=dy*push;q.z+=q.z*push;
+        }
       }
     }
     for(const arm of arms){
@@ -213,6 +268,17 @@ export function assemble(g,initialAvatar){
       const t=T.MathUtils.clamp(delta.dot(arm.axis)/(arm.length2||1),0,1);
       delta.addScaledVector(arm.axis,-t);
       const len=delta.length();
+      if(form&&sleeve&&t>0&&t<1){
+        const r=arm.radius;
+        motion.subVectors(goal,arm.start);
+        motion.addScaledVector(arm.axis,-motion.dot(arm.axis)/arm.length2);
+        const length=motion.length();
+        if(length>.005&&goal.distanceToSquared(q)<.04){
+          motion.divideScalar(length);
+          const projection=delta.dot(motion);
+          if(projection<r*.9)q.addScaledVector(motion,r*.9-projection);
+        }
+      }
       if(len<arm.radius&&len>1e-7)q.addScaledVector(delta,arm.radius/len-1);
     }
   }

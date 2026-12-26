@@ -114,6 +114,10 @@ export function readGraph(raw){
   const g=empty();
   const num=x=>Number.isFinite(x)&&Math.abs(x)<=10000;
   g.name=String(raw.name).slice(0,40);
+  if(raw.form!==undefined){
+    if(!['female','male'].includes(raw.form))fail();
+    g.form=raw.form;
+  }
   if(raw.rigidity!==undefined){
     if(!Number.isFinite(raw.rigidity)||raw.rigidity<0||raw.rigidity>1)fail();
     g.rigidity=raw.rigidity;
@@ -128,4 +132,20 @@ export function readGraph(raw){
     sew(g,a,b,!!flip);
   }
   return g;
+}
+
+// Size the preview copy only. Seams point to edge indices, which grading preserves.
+const fitSizes={doll:[1.955,.68,.58],female:[1.32,.50,.44],male:[1.44,.56,.52]};
+export function fitGraph(graph,target){
+  const source=graph.form||'doll';
+  if(source===target)return graph;
+  const [length,width,arm]=fitSizes[target].map((n,i)=>n/fitSizes[source][i]);
+  return {...graph,pieces:graph.pieces.map(p=>{
+    if(p.place==='flat')return p;
+    const sleeve=p.place==='L'||p.place==='R',sy=sleeve?arm:length;
+    const {x,y,w,h}=bounds(p.points);
+    // Leave room for the stylized wrist when grading the short cuff pieces.
+    const sx=sleeve&&target==='doll'&&h<=8&&w>=18?Math.max(width,62/w):width;
+    return {...p,x:p.x*width,y:p.y*sy,points:p.points.map(([u,v])=>[x+(u-x)*sx,y+(v-y)*sy])};
+  })};
 }

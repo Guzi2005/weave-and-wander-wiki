@@ -74,3 +74,21 @@
 .fc-cloth select{width:auto}
 .fc[data-layout=body] .fc-cloth{display:none}
 @media(max-width:760px){.fc-cloth{top:4px;right:4px;font-size:12px}.fc-cloth :is(button,select){padding:0 5px}}
+.fc-model{container-type:inline-size}
+.fc-form{position:absolute;top:10px;left:10px;z-index:2;max-width:calc(100% - 20px);max-height:calc(100% - 78px);overflow:auto;scrollbar-width:thin;font:13px var(--sans),sans-serif;color:#263636;background:#ffffffce;backdrop-filter:blur(14px);padding:3px;border-radius:7px}
+.fc-form [hidden]{display:none}
+.fc-form nav,.fc-measures [data-tape]{display:flex;align-items:center;justify-content:space-between}
+.fc-form button{border-radius:5px;white-space:nowrap}
+.fc-form button:is([aria-pressed=true],[aria-expanded=true]),.fc-measures [data-fc]{background:#d3e5e3;color:#135559}
+.fc-measures{padding:4px 6px 7px}
+.fc .fc-measures [data-tape]{display:flex;width:100%;justify-content:space-between;font-variant-numeric:tabular-nums}
+.fc-measures [data-tape]:is(:hover,:focus-visible){background:#d3e5e3}
+.fc-measures [data-fc]{width:100%;margin-top:5px}
+@container (max-width:620px){
+ .fc:not([data-layout=body]) .fc-form{top:51px;max-height:calc(100% - 116px)}
+ .fc-form button{padding:0 6px}
+}
+@container (max-width:430px){
+ .fc-form{font-size:12px;left:4px;top:4px;max-width:calc(100% - 8px)}
+ .fc:not([data-layout=body]) .fc-form{top:44px}
+}

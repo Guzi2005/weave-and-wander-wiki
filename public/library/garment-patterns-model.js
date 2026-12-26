@@ -1266,7 +1266,7 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const patch = (['YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
+    const patch = (['YiPleatedSkirt','YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
       (part.name.startsWith('Simuna')&&part.material.map?.isCanvasTexture)) && part.material.map;
     if(patch && uvAttr){
       if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));

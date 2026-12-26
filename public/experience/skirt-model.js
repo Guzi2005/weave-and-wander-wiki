@@ -95,6 +95,16 @@ export function parseSkirt(input){
       ...(l.pattern?{pattern:parsePattern(l.pattern),syncPleats:l.syncPleats===true}:{})};
   })};
 }
+export function applySkirtBands(skirt,encoded){
+  if(encoded.length>512)throw Error('裙片参数过长');
+  const rows=JSON.parse(encoded);
+  if(!Array.isArray(rows)||rows.length!==skirt.layers.length)throw Error('裙片数量不符');
+  return parseSkirt({...skirt,layers:skirt.layers.map((layer,i)=>{
+    const [height,pleats,release]=rows[i];
+    if(![height,pleats,release].every(Number.isFinite))throw Error('裙片参数无效');
+    return {...layer,height,pleats,release};
+  })});
+}
 export function layerRanges(design){let offset=0;const total=design.layers.reduce((s,l)=>s+l.height,0);return design.layers.map(l=>{const start=offset/total;offset+=l.height;return [start,offset/total];});}
 const smooth=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;

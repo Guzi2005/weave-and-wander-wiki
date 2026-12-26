@@ -145,7 +145,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'toga', tab: 'ensemble', field: 'top', label: '托加' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
   { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },
-  { id: 'pleated-skirt', tab: 'bottom', field: 'bottom', label: '百褶裙' },
+  { id: 'pleated-skirt', tab: 'bottom', field: 'bottom', label: '彝族百褶裙' },
 ];
 
 export const BRAID_STYLE_CHOICES = [

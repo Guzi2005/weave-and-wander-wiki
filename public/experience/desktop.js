@@ -22,16 +22,21 @@ import {weaveTitle,weaveTitleHTML} from '../library/word-gloss.js';
 import {mountWorkshopPages} from './workshop-pages.js';
 import {mountShelf} from './shelf-room.js';
 import {createShelf} from './shelf-store.js';
-import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt} from './skirt-model.js';
+import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,parsePalette,paintLayer,layerRanges,exportSkirtSvg,referenceSkirt,applySkirtBands} from './skirt-model.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
-export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
+export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,skirtBands=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
   function newSkirt(key){
     skirt=referenceSkirt(key);skirtId=null;
     skirtName='彝族百褶裙 · '+skirtPresets[key];
   }
   const fromPlate=app==='skirt'&&!drawing&&Object.hasOwn(skirtPresets,preset);
-  if(fromPlate)newSkirt(preset);
+  if(fromPlate){
+    newSkirt(preset);
+    if(skirtBands&&preset==='meigu'){
+      try{skirt=applySkirtBands(skirt,skirtBands)}catch{skirt=referenceSkirt(preset)}
+    }
+  }
   let personLook={};
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer',skirtBackground='white';
   if(fromPlate){viewMode='flat';toolsOpen=innerWidth>=940;}

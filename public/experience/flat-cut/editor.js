@@ -1,7 +1,8 @@
-import {draft,specs,presets} from './draft.js';
-import {start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
+import {draft,specs,presets,sizedBlock} from './draft.js';
+import {fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
+import {bodyFields} from './mannequin.js';
 
 const storage='workshop.flat-cut.v1';
 const button=(key,title,icon)=>`<button type="button" data-fc="${key}" title="${title}" aria-label="${title}">${icon?`<img width="18" src="/library/icons/tabler/${icon}.svg" alt="">`:title}</button>`;
@@ -35,6 +36,15 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       </section>
       <div class="fc-divider" role="separator" aria-label="拖动调整画布宽度"></div>
       <section class="fc-model"><div class="fc-stage"></div>
+      <div class="fc-form">
+        <nav aria-label="人台">${Object.entries({doll:'本站小人',female:'成人女',male:'成人男'}).map(([k,t])=>`<button data-form="${k}" aria-pressed="${k==='doll'}">${t}</button>`).join('')}
+        <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button></nav>
+        <div class="fc-measures" hidden>
+          <strong>参考尺寸 · cm</strong>
+          ${Object.entries(bodyFields).map(([k,label])=>`<button data-tape="${k}">${label}<output></output></button>`).join('')}
+          <button data-fc="custom">按人台起版</button>
+        </div>
+      </div>
       <div class="fc-cloth">
         <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
         <button data-fc="pause" aria-pressed="false">暂停解算</button>
@@ -57,6 +67,41 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   const q=t=>root.querySelector(t),app=q('.fc'),board=q('.fc-board'),info=q('.fc-info');
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   const tools=q('.fc-tools');
+  let kind='doll';
+  let dimensions,adapt=true;
+  const adaptButton=q('[data-adapt]');
+  function refreshGarment(){
+    adaptButton.hidden=(g.form||'doll')===kind;
+    view?.update(adapt?fitGraph(g,kind):g);
+    view?.highlight(s.index);
+  }
+  function onForm(graph){
+    if(dimensions)graph.form=kind;
+    return graph;
+  }
+  const box=q('.fc-form'),toggle=q('[data-measure]'),panel=q('.fc-measures');
+  function setPanel(open){
+    toggle.setAttribute('aria-expanded',open);panel.hidden=!open;
+    if(!open)view?.measure();
+  }
+  async function switchForm(next){
+    const result=await view?.setBody(next);
+    if(!result||signal.aborted)return;
+    kind=next;dimensions=result.dims;
+    box.querySelectorAll('[data-form]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.form===kind));
+    refreshGarment();
+    toggle.hidden=!dimensions;
+    setPanel(false);
+    if(dimensions)for(const b of panel.querySelectorAll('[data-tape]'))b.querySelector('output').value=dimensions[b.dataset.tape];
+  }
+  listen(box,'click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.form)switchForm(b.dataset.form);
+    if(b===adaptButton){adapt=!adapt;b.setAttribute('aria-pressed',adapt);refreshGarment()}
+    if(b===toggle)setPanel(panel.hidden);
+    if(b.dataset.tape)view?.measure(b.dataset.tape);
+    if(b.dataset.fc==='custom')setPanel(false);
+  });
   q('.xp-hud').insertBefore(tools,q('.xp-hud-shelf'));
   function paint(){
     board.innerHTML=sheet(g,s);
@@ -115,7 +160,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     info.innerHTML=html;
     paint();
     q('#fc-rigidity').value=String(g.rigidity??.5);
-    if(rebuild)view?.update(g);
+    if(rebuild)refreshGarment();
     view?.highlight(s.index);
   }
   function persist(){
@@ -206,7 +251,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   listen(root,'click',e=>{const b=e.target.closest('[data-fc]');if(b)act(b.dataset.fc)});
   const modal=q('.fc-custom'),form=modal.querySelector('form'),block=form.querySelector('select');
   function fillBlock(){
-    const values=draft(block.value);
+    const values=dimensions?sizedBlock(block.value,dimensions):draft(block.value);
     for(const el of form.querySelectorAll('input')){
       if(el.type==='checkbox')el.checked=values[el.name];
       else el.value=values[el.name];
@@ -217,10 +262,10 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     e.preventDefault();
     const data=draft(block.value);
     for(const el of form.querySelectorAll('input'))data[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
-    try{const next=readGraph(data);modal.close();replace(next)}
+    try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{replace(start(e.target.value||'blank'));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-json'),'change',async e=>{
     try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
     catch{notice('无法读取这份平裁配方',true)}
@@ -323,7 +368,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(window,'keyup',e=>{if(e.code==='Space')space=false});
   render();
-  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice);view.update(g);pose();view.check(layout==='body',false)}
+  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice);refreshGarment();pose();view.check(layout==='body',false)}
   catch(e){console.error(e);notice('3D 预览不可用',true)}
   const css=q('link[href$="flat-cut/editor.css"]');
   listen(css,'load',fit);requestAnimationFrame(fit);

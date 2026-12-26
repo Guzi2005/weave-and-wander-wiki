@@ -65,6 +65,7 @@ import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
 import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
+import {yiSkirtEditor} from './yi-skirt.js';
 import {togaPage,mountToga} from './toga.js';
 import {fezPage,mountFez} from './fez.js';
 import {norsePage,mountNorse} from './norse-band.js';
@@ -131,6 +132,7 @@ const archiveEditors=[
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
   ...eyewear.map(entry=>[entry.id,{page:(_,record)=>glassesPage(entry,record),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
+  ['pleated-skirt',yiSkirtEditor],
   ['toga',{page:togaPage,mount:mountToga}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
@@ -295,7 +297,7 @@ export function createAssetItems(data){
   items.push(textileFamily);
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
-    {id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'},
+    ...items.some(item=>item.id==='node-pleated-skirt')?[]:[{id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}],
     ...items.filter(item=>item.group==='skirts')
   ]});
   return items;
@@ -796,7 +798,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':item.entry?.id==='pleated-skirt'?'参考影像':['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       ${isPaper(record)?renderShelfBook(record,{direct:true}):`<a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>`}
     </div></template>`;
     return object+sourceFooter({record},true);

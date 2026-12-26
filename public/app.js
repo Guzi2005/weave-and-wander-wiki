@@ -717,7 +717,7 @@ async function route() {
       if(isStale(token))return;
       activeExperience=mountExperience(view,{
         user:currentUser, onUserChange:user=>{currentUser=user;},
-        app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'), preset:(params.get('preset')||'').trim().slice(0,40),
+        app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'), skirtBands:params.get('bands'), preset:(params.get('preset')||'').trim().slice(0,40),
         sourceImage:assetImagePath(params.get('source')), sourceName:(params.get('name')||'').trim().slice(0,100),
         onNavigate:app=>{location.hash='#/experience/'+app;}
       });

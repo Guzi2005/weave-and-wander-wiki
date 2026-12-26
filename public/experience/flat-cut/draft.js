@@ -5,14 +5,27 @@ export const presets={
   coat:['对襟外衣',{height:111,chest:85,hem:106,width:77,length:49,join:62,insert:14,cuff:55,slit:8,vent:35,closed:false,square:true,open:true,color:'#829bb7'}]
 };
 export const specs={
- body:{height:['衣长',49,172],chest:['身片宽',64,98],hem:['下摆宽',68,114],vent:['侧缝开衩 %',0,75],slit:['开襟深度（档）',2,10]},
- sleeve:{length:['袖长',26,58],width:['袖片宽',70,116],join:['接袖总长',46,64]},
+ body:{height:['衣长',49,172],chest:['身片宽',42,98],hem:['下摆宽',46,114],vent:['侧缝开衩 %',0,75],slit:['开襟深度（档）',2,10]},
+ sleeve:{length:['袖长',26,58],width:['袖片宽',32,116],join:['接袖总长',32,64]},
  gusset:{insert:['插片边长',7,16]},
- band:{cuff:['袖口围',47,68]}
+ band:{cuff:['袖口围',18,68]}
 };
 export const schema='ww-flat-cut-1';
 export function draft(key='long'){
   return {schema,key,...presets[key][1],cross:[]};
+}
+// Straight cut with positive ease. Take measurements from the fixed dress form.
+export function sizedBlock(key,body){
+  const p=draft(key),ease=key==='coat'?24:key==='short'?20:16;
+  p.chest=Math.ceil((Math.max(body.bust,body.waist)+ease)/2);
+  p.hem=Math.max(p.chest+4,Math.ceil((body.hip+ease)/2));
+  p.height=Math.round(body.height*({long:.71,short:.34,coat:.54})[key]);
+  p.join=Math.min(54,Math.round(body.bust*.46));
+  p.insert=Math.round(body.bust*.095);
+  p.width=p.join+2*p.insert;
+  p.length=Math.max(26,Math.min(58,Math.round(body.arm-(p.chest-body.shoulder)/2-(p.closed?5:0))));
+  p.cuff=Math.round(body.bust*.25)+3;
+  return p;
 }
 export function parseDraft(obj){
   if(obj?.schema!==schema||!Object.hasOwn(presets,obj.key))throw Error('请选择平裁编辑器导出的 JSON');

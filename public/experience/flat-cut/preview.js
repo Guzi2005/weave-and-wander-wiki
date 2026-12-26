@@ -5,6 +5,7 @@ import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
+import {createForm} from './mannequin.js';
 import {assemble} from './assembly.js';
 import {linenPanels} from './panels.js';
 
@@ -34,15 +35,18 @@ export function preview(host,signal,select,notice){
   sun.position.set(3,5,4);
   scene.add(sun,new T.HemisphereLight(0xffffff,0xe5ded3,1.65));
   let avatar,garment,lining,helper,inspect=false,bones=false,angles=[0,0],active='',last=0,frame=0,dirty=true,oldYaw=0;
+  let doll,adult,bytes,revision=0,measureLine,measureKey,bodyType='doll';
   function fit(){
-    camera.position.set(0,1.39,5);
-    camera.zoom=1;controls.target.set(0,1.27,0);
+    const center=(avatar?.userData.form?.H??2.54)/2;
+    camera.position.set(0,center+.05,5);
+    camera.zoom=1;controls.target.set(0,center,0);
     controls.update();resize();
   }
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    const y=Math.max(1.62,1.06*h/w);
+    const form=avatar?.userData.form;
+    const y=form?Math.max(form.H*.65,(form.S+.09+(form.arm+.22)*Math.sin(.175+(Math.PI/2-.175)*Math.max(...angles)/58))*h/w):Math.max(1.62,1.06*h/w);
     Object.assign(camera,{top:y,bottom:-y,left:-y*w/h,right:y*w/h});
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);dirty=true;
@@ -56,9 +60,12 @@ export function preview(host,signal,select,notice){
   function pose(values){
     angles=values;
     if(!avatar)return;
-    for(const [i,side] of ['L','R'].entries())poseBlouseArm(avatar,side,angles[i]);
+    if(avatar.userData.form){
+      avatar.userData.form.pose(angles);resize();
+    }else for(const [i,side] of ['L','R'].entries())poseBlouseArm(avatar,side,angles[i]);
     avatar.updateMatrixWorld(true);
-    if(!inspect)garment?.userData.bindCloth(avatar);
+    if(!inspect)garment?.userData.bindCloth(avatar,Boolean(avatar.userData.form&&paused));
+    if(measureKey==='arm')measure('arm');
     dirty=true;
   }
   const surface=new T.MeshStandardMaterial({color:'#d4cbc1',side:T.DoubleSide,roughness:1});
@@ -66,6 +73,7 @@ export function preview(host,signal,select,notice){
   let relief=false;
   function shade(enabled){
     relief=enabled;
+    if(adult)adult.getObjectByName('DressForm').material.color.set(inspect&&enabled?0xeeeae2:0xc9beb0);
     for(const [mesh,material] of originals)mesh.material=inspect&&enabled?surface:material;
     dirty=true;
   }
@@ -76,9 +84,52 @@ export function preview(host,signal,select,notice){
     if(helper)helper.visible=bones;
     shade(relief);pose(angles);
   }
+  function measure(key){
+    measureKey=key;dispose(measureLine);measureLine=null;dirty=true;
+    const f=avatar?.userData.form;
+    if(!f||!key)return;
+    const pts=f.tape[key];
+    const pair=pts?[...pts,pts[0]]:key==='height'?[new T.Vector3(-.35,0,0),new T.Vector3(-.35,f.H,0)]:
+      key==='shoulder'?[-1,1].map(sign=>new T.Vector3(sign*f.S,f.shoulderY,.01)):
+      ['UpperArmR','ForearmR','HandR'].map(n=>avatar.getObjectByName(n).getWorldPosition(new T.Vector3()));
+    measureLine=new T.Line(new T.BufferGeometry().setFromPoints(pair),new T.LineBasicMaterial({color:0xb44527,depthTest:false}));
+    measureLine.renderOrder=12;scene.add(measureLine);
+  }
+  function activate(model,reframe){
+    if(avatar)avatar.visible=false;
+    dispose(helper);avatar=model;
+    if(model){
+      model.visible=true;
+      helper=new T.SkeletonHelper(model);
+      helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
+    }else helper=null;
+    host.dataset.body=bodyType;
+    check(inspect,bones);
+    if(inspect)garment?.userData.bindCloth(model,true);
+    measure(measureKey);
+    if(reframe)fit();
+  }
+  async function setBody(kind){
+    const seq=++revision;
+    if(kind==='doll'){
+      bodyType=kind;activate(doll,true);dispose(adult);adult=null;return {};
+    }
+    try{
+      if(!bytes)bytes=fetch(new URL('./forms.bin',import.meta.url),{signal}).then(r=>{
+        if(!r.ok)throw Error('form');return r.arrayBuffer();
+      });
+      const data=await bytes;
+      if(seq!==revision||signal.aborted)return;
+      const previous=adult,reframe=kind!==bodyType;
+      adult=createForm(data,kind);bodyType=kind;scene.add(adult);
+      activate(adult,reframe);dispose(previous);return adult.userData.form;
+    }catch(e){
+      if(!signal.aborted){bytes=null;notice('成人体模加载失败，请重试',true);console.error(e)}
+    }
+  }
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{
     if(signal.aborted){dispose(model);return}
-    avatar=model;
+    doll=model;
     const skin=attachSmoothUnderbody(model);
     skinStaticArmMeshesToHost(skin,model);
     applyAvatarFlat(model);
@@ -93,10 +144,8 @@ export function preview(host,signal,select,notice){
     }
     lining.geometry.computeVertexNormals();
     model.add(lining);
-    scene.add(model);
-    helper=new T.SkeletonHelper(model);
-    helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
-    check(inspect,bones);
+    scene.add(model);model.visible=bodyType==='doll';
+    if(model.visible)activate(doll,false);
   },undefined,()=>notice('体模未能加载，可继续编辑纸样',true));
   let wire=false,paused=false;
   function physics(action,value){
@@ -141,7 +190,7 @@ export function preview(host,signal,select,notice){
   signal.addEventListener('abort',()=>{
     cancelAnimationFrame(frame);observer.disconnect();controls.dispose();
     shade(false);surface.dispose();originals.clear();
-    dispose(helper);dispose(avatar);dispose(garment);renderer.dispose();
+    dispose(helper);dispose(measureLine);dispose(adult);dispose(doll);dispose(garment);renderer.dispose();
   },{once:true});
-  return {pose,highlight,update,fit,check,shade,physics};
+  return {pose,highlight,update,fit,check,shade,physics,setBody,measure};
 }
