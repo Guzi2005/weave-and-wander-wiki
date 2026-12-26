@@ -1,3 +1,5 @@
+import {checkIdentity} from '../tools/china-ich-photos.mjs';
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -26,8 +28,23 @@ test('地方图录逐项关联国家级子项，禁止复用占位图',async()=>
     assert.ok(photo.site&&photo.title&&photo.caption&&new URL(photo.url)&&new URL(photo.image));
     const bytes=await readFile(new URL('../public'+photo.src,import.meta.url));
     assert.ok(bytes.length>2000,id);
+    if(photo.sha256){
+      checkIdentity(catalog.entries.find(r=>r.id===id),{...photo,id});
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),photo.sha256,id);
+    }
     const signature=bytes.toString('base64');
     assert.ok(!seen.has(signature),id);
     seen.add(signature);
+  }
+});
+test('同名同编号的南京云锦不能互换申报单位或子项编号',()=>{
+  const pair=catalog.entries.filter(r=>r.title==='南京云锦木机妆花手工织造技艺');
+  const a=pair.find(r=>r.area==='江苏省南京市');
+  const b=pair.find(r=>r.area==='江苏汉唐织锦科技有限公司');
+  assert.equal(a.projectCode,b.projectCode);
+  const meta={id:a.id,projectTitle:a.title,area:a.area,projectCode:a.projectCode};
+  checkIdentity(a,meta);
+  for(const wrong of [{area:b.area},{id:b.id},{projectCode:'未知'},{projectTitle:'云锦'}]){
+    assert.throws(()=>checkIdentity(a,{...meta,...wrong}),/不匹配/);
   }
 });
