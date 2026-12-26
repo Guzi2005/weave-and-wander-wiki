@@ -3,9 +3,10 @@ const articles=[
   {
     key:'TERADA-UME-2013',zh:'日本人的衣着与梅',title:'日本人の装いと梅',creator:['寺田朋代'],language:'ja',
     issued:'2013',citationYear:'2013年度',student:true,publisher:'京都学園大学人間文化学会',venue:'歴史民俗・日本語日本文化学科 卒業研究',pages:'335–328',
-    subject:['日本','和服','梅纹','捻梅'],fullText:'https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf',
+    subject:['日本','和服','梅纹','捻梅'],version:'原文 PDF · 8 页',fullText:'https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf',
     description:'寺田朋代从衣着中的梅纹谈到穿用季节与构图。第 331 页列举梅花文、枝梅和梅樹文，并写到「ねじ梅（捻ジ梅）」。页码按原刊阅读方向递减，年度据学校毕业研究目录。',
-    links:[['梅纹分类 · 第 331 页','https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf#page=5'],['2013 年度毕业研究目录','https://lab.kuas.ac.jp/~jinbungakkai/human_association_2013.html']]
+    excerpt:{location:'第 3 章 3-1「文様の形」· 第 331 页',heading:'ねじ梅（捻ジ梅）',quote:'芯を中心にねじったように重ね合わせた文様。',translation:'花瓣以花心为轴，像拧转过一样彼此叠合。',pdfPage:5},
+    links:[['梅纹五图 · 第 331 页','https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf#page=5'],['注释与参考文献 · 第 328 页','https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf#page=8'],['2013 年度毕业研究目录','https://lab.kuas.ac.jp/~jinbungakkai/human_association_2013.html']]
   },
   {
     key:'KOBAYASHI-UME-2007',zh:'春日纹样 · 梅',title:'春の意匠―梅―',creator:['小林彩子'],language:'ja',
@@ -112,14 +113,14 @@ const articles=[
   }
 ];
 
-export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
   const identifier=doi?'https://doi.org/'+doi:fullText;
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
   const resources=[[fullText?(version||'全文'):'摘要',fullText||abstract],...links];
   const dc={
     title,alternative:zh,creator,subject,description,publisher,issued,language,identifier,isPartOf:venue,
     type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(student?'c_46ec':working?'c_8042':conference?'c_5794':'c_6501')],
-    bibliographicCitation:`${creator.join(', ')}. ${title}. ${venue}, ${citationYear}, ${pages}.${doi?' DOI: '+doi:''}`,
+    bibliographicCitation:student?`${creator.join(', ')}. ${title}[D/OL]. ${publisher}, ${venue}, ${citationYear}, ${pages}.`:`${creator.join(', ')}. ${title}. ${venue}, ${citationYear}, ${pages}.${doi?' DOI: '+doi:''}`,
     relation:[...resources,...related].map(([,url])=>url).filter(url=>url!==identifier)
   };
   return {
@@ -128,7 +129,7 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
     tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
     notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
-    dc,paper:{isbn,firstPage,pages,resources,related,readable:Boolean(fullText)}
+    dc,paper:{isbn,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}
   };
 });
 

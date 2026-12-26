@@ -163,7 +163,7 @@ const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查�
   <p class="ap-image-hint" data-lightbox-hint hidden></p>
   <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至抽屉" aria-label="添加至抽屉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
-export function renderShelfBook(item,{direct=false}={}){
+export function renderShelfBook(item,{direct=false,readUrl="",pdfPage=""}={}){
   const record=item.record||item;
   if(isPaper(record)){
     const {dc,source}=record;
@@ -171,7 +171,9 @@ export function renderShelfBook(item,{direct=false}={}){
     const title=record.bookTitles?.chinese||item.title;
     const authors=dc?.creator||String(source?.author||'').split('；');
     const year=String(dc?.issued||source?.year||'').slice(0,4);
-    return `<a class="ap-book ap-paper" href="${assetHref(item.id)}" aria-label="查看论文：${escape(title)}" title="${escape(dc?.title||item.title)}">
+    const read=readUrl.startsWith('https://');
+    const href=read?readUrl:assetHref(item.id)+(pdfPage?'?pdfPage='+pdfPage:'');
+    return `<a class="ap-book ap-paper" href="${escape(href)}"${read?' target="_blank" rel="noopener noreferrer"':''} aria-label="${read?'阅读原文':'查看论文'}：${escape(title)}" title="${escape(dc?.title||item.title)}">
       <span class="ap-book-cover">${scan?image(scan,'','class="ap-paper-scan"'):''}<span class="ap-paper-sheet">
       <span class="ap-paper-meta">论文 <time>${escape(year)}</time></span>
       <strong>${escape(title)}</strong>
@@ -493,6 +495,13 @@ export function createAssetPreview(data,options={}){
       ? `${escape(name)} <bdi class="archive-badge ${bookCodeColor(code,'ISO6392')}" title="ISO 639-2/T">${code}</bdi>`
       : escape(name)).join('、');
   }
+  function paperFace(item){
+    const paper=item.record?.paper;
+    if(!paper?.firstPage||!paper.readable)return '';
+    const [label,url]=paper.resources[0];
+    const readUrl=originalHref({url},item);
+    return `<figure class="ap-paper-face">${renderShelfBook(item,{readUrl})}<figcaption><a href="${escape(readUrl)}" target="_blank" rel="noopener noreferrer">${escape(label==='全文'?'阅读原文':label)} ↗</a></figcaption></figure>`;
+  }
   function paperCatalog(item){
     const {dc,paper,source}=item.record;
     const student=source.documentType==='D/OL',conference=source.documentType==='C/OL',working=source.documentType==='R/OL';
@@ -501,13 +510,15 @@ export function createAssetPreview(data,options={}){
       [student?'收录单位':'出版者',dc.publisher],[student?'学年':'发表日期',dc.issued],['主题词',dc.subject.join(' · ')]
     ];
     const external=(label,url)=>!url.startsWith('https://')?escape(label):`<a href="${escape(url)}" target="_blank" rel="noreferrer">${escape(label)}</a>`;
+    const resources=paper.resources.slice(!item.record.media?.length&&paper.firstPage&&paper.readable?1:0);
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
       <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?'学生毕业研究':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
       ${rows.map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
-      <dt>查阅</dt><dd>${paper.resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>
+      ${resources.length?`<dt>查阅</dt><dd>${resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
+      <dt>引用</dt><dd><span>${escape(dc.bibliographicCitation)}</span> <button type="button" class="ap-copy-citation" data-citation-url="${escape(doi?'':dc.identifier)}" aria-live="polite">复制引用</button></dd>
       ${paper.related?.length?`<dt>延伸阅读</dt><dd>${paper.related.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
       <dt>元数据</dt><dd><a download="${escape(item.id)}.jsonld" href="data:application/ld+json;charset=utf-8,${encodeURIComponent(dcJsonLd(dc))}">Dublin Core · JSON-LD</a></dd>
       ${archiveNumber(item.record)}</dl></section>`;
@@ -657,7 +668,12 @@ export function createAssetPreview(data,options={}){
     function section(title,key,paragraphs){
       return paragraphs.length?`<section class="ap-detail-section ap-book-introduction"${reviewAttribute(item,entry,key)}><h2>${title}</h2>${[...new Set(paragraphs)].map(text=>`<p>${catalogText(text,item.record.names,entry?.nativeTerms)}</p>`).join('')}</section>`:'';
     }
-    return section('内容简介','intro',intro)+section('序言摘录','preface',extracts.filter(([label])=>label==='序言摘录').map(([, ,text])=>text));
+    const excerpt=item.record.paper?.excerpt;
+    const quotation=excerpt?`<section class="ap-detail-section ap-book-introduction ap-paper-excerpt"${reviewAttribute(item,entry,'excerpt')}><h2>原文摘录</h2>
+      <blockquote lang="${escape(item.record.dc.language)}" cite="${escape(item.record.dc.identifier)}#page=${excerpt.pdfPage}"><b>${escape(excerpt.heading)}</b>　${escape(excerpt.quote)}</blockquote>
+      <p>译文　${escape(excerpt.translation)}</p>
+      <small>${escape(item.record.dc.creator.join('、'))} · ${escape(excerpt.location)}（PDF 第 ${excerpt.pdfPage} 页）</small></section>`:'';
+    return section('内容简介','intro',intro)+quotation+section('序言摘录','preface',extracts.filter(([label])=>label==='序言摘录').map(([, ,text])=>text));
   }
   function pageReference(source) {
     const pages = source.pages ?? source.page;
@@ -845,10 +861,10 @@ export function createAssetPreview(data,options={}){
       const title=book?.title||source.title||'查看图书条目';
       const bookImage=book?.record?.paper?.firstPage||book?.cover;
       const cover=book?.kind==='books'&&bookImage?image(bookImage,''):'';
-      const pdfPage=pdfLocation(source);
+      const pdfPage=pdfLocation(book?.record?.paper?{url:book.record.source.url,...source}:source);
       const pages=pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
-      bookCard=`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${cover&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${!cover&&pages?' · '+escape(pages):''}</span></a></template>`;
+      bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文${pages?' · '+escape(pages):''}</small>${renderShelfBook(book,{pdfPage})}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${cover&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${!cover&&pages?' · '+escape(pages):''}</span></a></template>`;
     }
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;
@@ -1045,7 +1061,7 @@ export function createAssetPreview(data,options={}){
         <div class="ap-stage"><div class="ap-main-image">${image(entry.path,entry.label)}</div>${expandIcon('image')}</div>
         <figcaption class="ap-caption">${i?'扉页':'封面'}</figcaption>
       </figure>`).join('')}</div>`:mediaFigure;
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:""}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:paperFace(item)}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${assetMetadataTemplate(item)}${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div></div>
@@ -1274,6 +1290,17 @@ export function createAssetPreview(data,options={}){
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     mountTextilePalette(root,events.signal);
+    root.querySelector('[data-citation-url]')?.addEventListener('click',async event=>{
+      const button=event.currentTarget;
+      const citation=button.previousElementSibling.textContent;
+      try{
+        await navigator.clipboard.writeText([citation,button.dataset.citationUrl].filter(Boolean).join(' '));
+        button.textContent='已复制';
+      }catch{
+        window.getSelection()?.selectAllChildren(button.previousElementSibling);
+        button.textContent='请手动复制';
+      }
+    },{signal:events.signal});
     if(!current)return;
     mountSourceMaps(root);
     if(current.kind==='books'){

@@ -41,6 +41,16 @@ test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作�
   }
 });
 
+test('寺田朋代论文复用书架封面，提供引用、原文、捻梅摘译与末页注释',()=>{
+  const record=researchPapers.find(r=>r.id==='WW-BIB-TERADA-UME-2013');
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...researchPapers]});
+  const html=preview.render('asset:'+record.id);
+  for(const value of ['ap-paper-face','ap-paper-scan',record.paper.firstPage,'复制引用',record.dc.bibliographicCitation,
+    record.dc.identifier+'#page=5',record.dc.identifier+'#page=8','原文 PDF · 8 页','第 331 页','芯を中心にねじったように',
+    'data-ai-section="'+record.id+':excerpt"><h2>原文摘录</h2>'])assert(html.includes(value),value);
+  assert(html.includes('href="'+record.dc.identifier+'" target="_blank"'));
+});
+
 test('HistoVeaR 作为复原工作室类站点收录一次，保留研究进展来源',()=>{
   const sites=withResearchPresets().filter(r=>r.id==='histovear');
   assert.equal(sites.length,1);

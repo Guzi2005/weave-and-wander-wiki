@@ -241,6 +241,14 @@
 .ap-book{display:block;flex:none;text-decoration:none;outline-offset:2px}
 .ap-book-cover{display:block;transition:transform .2s;transform-origin:center bottom}
 .ap-paper{--ink:#285860}
+.ap-paper-face{margin:0;container-type:inline-size;text-align:center}
+.ap-paper-face>.ap-paper{--shelf-height:min(20rem,137cqi);width:fit-content;margin:auto;text-align:left}
+.ap-paper-face figcaption{margin-top:.85em;font-size:.85rem}
+.ap-copy-citation{font:inherit;font-size:.85em;padding:0;border:none;background:transparent;cursor:pointer;color:var(--sage)}
+.ap-copy-citation:hover,.ap-copy-citation:focus-visible{text-decoration:underline}
+.ap-paper-excerpt blockquote{margin:1em 0 .5em;font:1.06em/1.8 var(--serif,serif)}
+.ap-paper-excerpt small{color:var(--ink-soft)}
+@media(max-width:600px){.ap-book-overview:has(.ap-paper-face){grid-template-columns:1fr}.ap-paper-face>.ap-paper{--shelf-height:14rem}}
 .ap-paper:nth-child(3n+2){--ink:#894c39}
 .ap-paper:nth-child(3n){--ink:#49466a}
 .ap-paper .ap-book-cover{

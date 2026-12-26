@@ -128,10 +128,28 @@ export function splitMotif(recipe,id){
   return parsePattern(copy);
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
-export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','260':'捻梅 · 错列散花'};
-export function studyRecipe(id,paletteSource){
+export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','I-2027':'籠目 · 唐织单宽带','260':'捻梅 · 错列散花'};
+export function deriveKaraori(parent){
+  const r=parsePattern(parent);
+  const {tile,out}=chain(r);
+  const band=r.nodes.find(n=>n.id===tile.inputs[0]);
+  if(r.study!=='1680'||band?.kind!=='interlace'||band.lines!==3)throw Error('请从三色带的三向穿插原型推导');
+  r.study='I-2027';
+  // One band spans about 4 pixels between centres 16 pixels apart.
+  // The interlace generator's pitch is 100√3 units.
+  Object.assign(band,{lines:1,coverage:100,bandWidth:43,vertical:true,ink:1});
+  delete band.stripes;
+  delete band.hiddenAxes;
+  tile.aspect=57.75;
+  const cards=studyColors(r.study);
+  out.scope.color={...out.scope.color,palette:[...cards[0].palette],presets:cards,cycle:1,step:0,alternate:false};
+  for(const node of [tile,band])if(node.scope)delete node.scope.color;
+  return parsePattern(r);
+}
+export function studyRecipe(id){
   const study=String(id);
   if(!Object.hasOwn(motifStudies,study))throw Error('找不到试做配方');
+  if(study==='I-2027')return deriveKaraori(studyRecipe('1680'));
   const r={schema:'ww-tessellation',version:1,study,nodes:[]};
   const plum=study==='260',tricolor=study==='1680';
   let source;
@@ -151,8 +169,7 @@ export function studyRecipe(id,paletteSource){
   const out=appendNode(r,'out',[tile.id]);
   out.scope.fabric={kind:'paper',amount:0,grain:3};
   const cards=studyColors(study);
-  const selected=cards.find(c=>c.source&&c.source===paletteSource)||cards[0];
-  Object.assign(out.scope.color,{palette:[...selected.palette],presets:cards});
+  Object.assign(out.scope.color,{palette:[...cards[0].palette],presets:cards});
   return parsePattern(r);
 }
 export function silkPreset(){
@@ -320,6 +337,7 @@ function readNode(raw){
       n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,colorLimit-1,true);
       if(n.kind==='interlace'){
         const b={...bandDefaults,...raw};
+        if(raw.vertical!==undefined)n.vertical=bit(raw.vertical);
         n.lines=num(b.lines,1,9,true);n.coverage=num(b.coverage,8,100,true);
         n.bandWidth=num(b.bandWidth,6,45,true);n.reverse=bit(b.reverse);n.offset=num(b.offset,-50,50,true);
         if(raw.stripes!==undefined)n.stripes=sparse(raw.stripes,9,{weight:[20,300],ink:[1,colorLimit-1]});

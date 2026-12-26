@@ -10,6 +10,8 @@
 .mi-sampled figure{margin:0}
 .mi-sampled .mi-crop{display:block;width:100%;overflow:hidden}
 .mi-sampled .ap-caption{margin:.55rem 0 0}
+.mi-zoom-toggle{background:transparent;border:0;padding:0;font:inherit;color:var(--sage);cursor:pointer}
+.mi-zoom-toggle:hover{color:var(--indigo)}
 .mi-sample-mark{filter:drop-shadow(0 1px 1px #34291e)}
 .mi-samples{display:grid;gap:.45rem}
 .mi-samples button{display:grid;grid-template-columns:minmax(3rem,1fr) 5em 8ch;gap:.9rem;align-items:center;width:100%;padding:.12rem 0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer;text-align:left}

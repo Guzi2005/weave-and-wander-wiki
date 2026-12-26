@@ -1,7 +1,7 @@
 import {inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
-import {motifStudies,studyRecipe,removePoint} from './recipe.js';
+import {motifStudies,studyRecipe,deriveKaraori,removePoint} from './recipe.js';
 import {bandDefaults,petalDefaults,crossingNames} from './interlace.js';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
@@ -208,12 +208,12 @@ function motifControls(n,recipe){
   const {tile}=chain(recipe,n.id);
   const stack=tile.rule==='p1'?range(tile,'period','单元宽',48,512)+range(tile,'aspect','高宽比 %',35,200,.0625):'';
   return heading('拆看编带','点按显隐')+'<div class="ss-row">'+
-    ['横向','右上 ↗','右下 ↘'].map((label,i)=>btn('show-axis',i,label,!n.hiddenAxes?.includes(i))).join('')+'</div>'+
+    (n.vertical?['竖向','右下 ↘','右上 ↗']:['横向','右上 ↗','右下 ↘']).map((label,i)=>btn('show-axis',i,label,!n.hiddenAxes?.includes(i))).join('')+'</div>'+
     heading('带内构成','填满 100 即相接')+range(n,'bandWidth','总带宽',6,45)+
-    range(n,'lines','条数',1,9)+range(n,'coverage','填满 %',8,100)+range(n,'offset','水平偏移',-50,50)+
-    heading('交点穿插',n.reverse?'横压 ↗':'↗ 压横')+
+    range(n,'lines','条数',1,9)+range(n,'coverage','填满 %',8,100)+range(n,'offset',n.vertical?'竖直偏移':'水平偏移',-50,50)+
+    heading('交点穿插',n.vertical?(n.reverse?'竖压 ↘':'↘ 压竖'):(n.reverse?'横压 ↗':'↗ 压横'))+
     '<div class="ss-row">'+btn('toggle','reverse','反转全部',n.reverse)+btn('crossing','clear','清除例外')+'</div>'+
-    '<div class="ss-row">'+crossingNames.map((label,i)=>btn('crossing',i,label,n.flips?.includes(i),'单独反转 '+label)).join('')+'</div>'+
+    '<div class="ss-row">'+(n.vertical?['竖与 ↘ · 右','竖与 ↘ · 左','竖与 ↗ · 右','竖与 ↗ · 左','↘ 与 ↗ · 右','↘ 与 ↗ · 左']:crossingNames).map((label,i)=>btn('crossing',i,label,n.flips?.includes(i),'单独反转 '+label)).join('')+'</div>'+
     heading('各条宽度与色位','宽度按比例分配')+fields.join('')+(stack?heading('间距与斜度')+stack:'');
 }
 function localPanel(n,recipe,slot){
@@ -245,7 +245,7 @@ function cardControls(n){
     btn('card','save','存为预设')+'</div>'+
     (cards.length?heading('配方预设',cards.length+' 套')+cards.map(({name,palette,source},i)=>
       '<div class="ss-card-row">'+btn('choose-card',i,swatches(palette)+'<span>'+esc(name)+' · '+palette.length+' 色</span>',palette.join()===n.palette.join(),name)+
-      (source===karaori.source?'<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>':'')+
+      (source?.startsWith('bg260-')?'<a class="ss-card-source" href="https://bg-patterns.com/?p=260" target="_blank" rel="noopener noreferrer" title="BG-patterns · 260 · 配色 '+(Number(source.slice(6))+1)+'">原站 ↗</a>':source===karaori.source?'<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>':'')+
       btn('remove-card',i,'×',false,'移除预设「'+name+'」')+'</div>').join(''):'');
 }
 function inspector(n,recipe,rows){
@@ -388,11 +388,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     slots.clear();recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
-  function startStudy(key,paletteSource){
-    load({payload:studyRecipe(key,paletteSource),name:motifStudies[key]},false);
-    const out=chain(recipe).out;
-    const showColor=paletteSource&&out.scope.color.presets.some(c=>c.source===paletteSource);
-    tab=showColor?'color':'motif';selected=showColor?out.id:recipe.nodes[0].id;
+  function startStudy(key){
+    load({payload:studyRecipe(key),name:motifStudies[key]},false);
+    tab='motif';selected=recipe.nodes[0].id;
+  }
+  function syncStudy(from){
+    if(!from||from===recipe.study||!recipe.study)return;
+    if(name===motifStudies[from])name=motifStudies[recipe.study];
+    if(!id)window.history.replaceState(window.history.state,'','#/experience/sansheng?study='+recipe.study);
   }
   function startStamp(key){
       const payload=packedPreset(),[stamp,pose,tile,out]=payload.nodes;
@@ -424,7 +427,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(!row)throw Error('找不到该配方');
       load(row,true);
     }else if(Object.hasOwn(motifStudies,query.get('study'))){
-      startStudy(query.get('study'),query.get('palette'));
+      const key=query.get('study');
+      const legacy=query.get('palette')===karaori.source&&['1000','1680'].includes(key);
+      startStudy(legacy?'I-2027':key);
+      if(legacy)syncStudy(key);
     }else if(chartStamps.has(preset)){
       startStamp(chartStamps.get(preset));
     }else if(Object.hasOwn(stamps,canonicalSymbolStamp(query.get('stamp')))){
@@ -526,7 +532,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const sample=(i,title,attr)=>btn(attr,i,`<canvas width="360" height="232" data-sample="${attr}"></canvas>`,attr==='preset'&&name===title,title);
     const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
     return `<div class="ss-row"><button data-cmd="load">载入配方</button><button data-cmd="publish">公开发布</button></div>`+
-      heading('纹样试做','现代配色')+grid(['1000','1680','260'].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
+      heading('纹样试做','')+grid(['1000','1680','I-2027','260'].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
       heading('排布示例')+grid([`<figure>${sample(titles.indexOf(silkTitle),silkTitle,'preset')}<figcaption>西班牙丝织品<small>团花与双边饰 · 拼接</small></figcaption></figure>`, `<figure>${sample(collection.length,cats.title,'preset')}<figcaption>${cats.title}<small><a href="${sourceUrl(cats)}" target="_blank" rel="noreferrer">${cats.credit} ${icon('external')}</a></small></figcaption></figure>`],'ss-presets')+
       elementLibrary(null)+heading('馆藏复刻','大都会艺术博物馆')+grid(collection.map((s,i)=>
         `<figure>${sample(i,s.title,'preset')}<figcaption><a href="${sourceUrl(s)}" target="_blank" rel="noreferrer" title="${s.cloth} · ${s.part} · ${s.number}">${s.title} ${icon('external')}</a><small>${s.place} · ${s.date}</small></figcaption></figure>`),'ss-presets')+
@@ -619,8 +625,13 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(anchor)anchor.insertAdjacentHTML(tab==='motif'?'afterend':'beforebegin',local);
     }
     if(tab==='motif'&&recipe.study){
-      const target=recipe.study==='260'?'WW-PAT-PLUM-JP':'WW-PAT-KAGOME';
-      body.insertAdjacentHTML('afterbegin','<p class="ss-hint"><a href="#/asset/'+target+'" target="_blank">'+motifStudies[recipe.study]+' ↗</a>　现代配色</p>');
+      const tnm=recipe.study==='I-2027';
+      const target=tnm?karaori.source+'?section=palette':recipe.study==='260'?'WW-PAT-PLUM-JP':'WW-PAT-KAGOME';
+      const derive=recipe.study==='1680'&&n.kind==='interlace'&&n.lines===3&&chain(recipe).tile.inputs[0]===n.id;
+      body.insertAdjacentHTML('afterbegin','<p class="ss-hint"><a href="#/asset/'+target+'" target="_blank" rel="noopener">'+motifStudies[recipe.study]+' ↗</a>　'+
+        (tnm?'东博 I-2027 · 背面底纹推定':'BG-patterns · '+recipe.study)+'</p>'+
+        (derive?'<div class="ss-row"><button data-karaori="1">推导唐织单宽带 · I-2027</button></div>':''));
+
     }
     for(const slider of body.querySelectorAll('input[type=range][data-key=copies]')){
       const max=copyLimit(recipe,byId.get(slider.dataset.tune));
@@ -729,7 +740,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   function undo(redo=false){
     const stack=redo?future:past;
     if(!stack.length)return;
+    const from=recipe.study;
     (redo?past:future).push(recipe);recipe=stack.pop();
+    syncStudy(from);
     if(tab==='motif'&&!shapeOp(focus().op))selected=recipe.nodes.find(n=>n.op==='motif').id;
     source=false;wire=null;render(true);
   }
@@ -968,6 +981,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       historyRoute();tab='nodes';flash('已打开独立副本');return render(true);
     }
     if(action.local){load(saved().find(r=>r.id===action.local),true);historyRoute();tab='rules';return render(true)}
+    if(action.karaori){
+      const parent=recipe;
+      recipe=deriveKaraori(parent);
+      syncStudy(parent.study);history(parent);
+      selected=recipe.nodes.find(a=>a.kind==='interlace').id;
+      flash('每股合为一条宽带，转为竖向排列。撤销可返回三色带。');
+      return render(true);
+    }
     if(action.study){
       startStudy(action.study);
       window.history.replaceState(window.history.state,'','#/experience/sansheng?study='+action.study);

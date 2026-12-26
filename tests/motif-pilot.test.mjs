@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import {karaori} from '../public/experience/sansheng/palettes.js';
 import {terms,ancestors,evidence,skosDocument,matchEvidence,pages} from '../public/library/motif-vocabulary.js';
 import {motifSubject,subjectLinks} from '../public/library/motif-subjects.js';
-import {appendNode,makeNode,parsePattern,removePoint,studyRecipe,syntax,compile} from '../public/experience/sansheng/recipe.js';
+import {appendNode,makeNode,parsePattern,removePoint,deriveKaraori,studyRecipe,syntax,compile} from '../public/experience/sansheng/recipe.js';
 import {shapes,instances,layout,patternSvg} from '../public/experience/sansheng/render.js';
 import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {timeline,rowCopies} from '../public/experience/sansheng/playback.js';
@@ -88,7 +88,7 @@ test('预设独立保存可变长度的颜色，短卡替换长卡不丢失色�
   for(const [id,count] of [[260,3],[1680,4],[1000,2]]){
     const p=studyRecipe(id),color=p.nodes.at(-1).scope.color;
     assert.equal(color.palette.length,count);
-    assert.equal(color.presets.length,id===260?3:4);
+    assert.equal(color.presets.length,id===260?5:1);
     for(const size of [1,2,7,16]){
       color.palette=Array.from({length:size},(_,i)=>'#'+(i+1).toString(16).padStart(6,'0'));
       color.presets.push({name:'试色 '+size,palette:[...color.palette]});
@@ -154,7 +154,7 @@ test('撤下 NS63 和对照图，I-2027 仍有独立图集和籠目关联',()=>{
   assert.doesNotMatch(JSON.stringify(visible),/NS63|浅红地籠目花丸|薄紅地籠目花丸|ap-textile-comparison|对照藏品|上面那件唐织/);
 });
 
-test('I-2027 背面局部与两种籠目共用同一张可复算的四色卡',async()=>{
+test('I-2027 单宽带取自三色带，地色和宽带色可从背面局部复算',async()=>{
   const db={records:[]};
   addTextileObjects(db);
   const tnm=db.records.find(r=>r.id===karaori.source);
@@ -177,22 +177,53 @@ test('I-2027 背面局部与两种籠目共用同一张可复算的四色卡',as
   const preview=createAssetPreview({...fixture,records:[...fixture.records,...db.records]});
   const html=preview.render('asset:'+tnm.id);
   assert.match(html,/data-ai-section="WW-TNM-I-2027:palette"><h2>背面局部与取色/);
-  assert.ok(html.includes('viewBox="'+karaori.crop.join(' ')+'"'));
-  assert.equal(html.match(/data-sample-index=/g).length,4);
+  assert.ok(html.includes('viewBox="'+karaori.detail.join(' ')+'"'));
+  assert.equal(html.match(/data-sample-index=/g).length,2);
+  assert(html.includes('study=I-2027'));
+  assert(!html.includes('palette='+tnm.id));
   for(const id of [1000,1680]){
-    assert(html.includes('study='+id+'&amp;palette='+tnm.id));
-    const p=studyRecipe(id,tnm.id),color=p.nodes.at(-1).scope.color;
-    assert.deepEqual(color.palette,palette);
-    const [card]=color.presets.filter(c=>c.source===tnm.id);
-    assert.deepEqual(card.palette,palette);
-    assert.notEqual(color.palette,card.palette);
-    const svg=patternSvg(p,3);
-    for(const hex of palette.slice(0,id===1000?2:4))assert(svg.includes(hex));
-    assert.deepEqual(unpackRecipe(packRecipe({name:'唐织取色',payload:p})).payload,p);
-    card.palette[0]='#000000';
-    assert(!parsePattern(p).nodes.at(-1).scope.color.presets.some(c=>c.source));
+    const color=studyRecipe(id).nodes.at(-1).scope.color;
+    assert(!color.presets.some(c=>c.source===tnm.id));
   }
-  assert.deepEqual(studyRecipe(260,tnm.id),studyRecipe(260));
+  const parent=studyRecipe(1680),p=deriveKaraori(parent),color=p.nodes.at(-1).scope.color;
+  assert.deepEqual(parent,studyRecipe(1680));
+  assert.deepEqual(p,studyRecipe('I-2027'));
+  assert.throws(()=>deriveKaraori(studyRecipe(1000)));
+  const band=p.nodes[0];
+  assert.equal(band.vertical,true);
+  assert.equal(band.lines,1);
+  assert.equal(band.coverage,100);
+  assert.equal(band.stripes,undefined);
+  assert.equal(shapes(band).length,1);
+  assert(Math.abs(band.bandWidth/(100*Math.sqrt(3))-.25)<.005);
+  assert(Math.abs(layout(p).height/layout(p).width-1/Math.sqrt(3))<.001);
+  assert.deepEqual(color.palette,palette);
+  const [card]=color.presets;
+  assert.equal(card.source,tnm.id);
+  assert.deepEqual(card.palette,palette);
+  assert.notEqual(color.palette,card.palette);
+  const svg=patternSvg(p,3);
+  for(const hex of palette)assert(svg.includes(hex));
+  assert.deepEqual(unpackRecipe(packRecipe({name:'唐织取色',payload:p})).payload,p);
+  assert.deepEqual(compile(syntax(p)).nodes,p.nodes);
+  card.palette[0]='#000000';
+  assert(!parsePattern(p).nodes.at(-1).scope.color.presets.some(c=>c.source));
+});
+
+test('捻梅五套原站色卡按底、圆片、边线保存，改动后不沿用来源',()=>{
+  const p=studyRecipe(260),color=p.nodes.at(-1).scope.color;
+  assert.deepEqual(color.presets.map(c=>c.palette.join('')),[
+    '#f9f2a7#ea6e64#92cfb8','#5b5660#56aa90#e8e8e7','#fbf5c0#d0de59#f8f5ae',
+    '#5b5660#e8e8e7#ee7e77','#ee7e77#f6cc5b#56aa90'
+  ]);
+  for(const [i,card] of color.presets.entries()){
+    assert.equal(card.source,'bg260-'+i);
+    color.palette=[...card.palette];
+    const svg=patternSvg(p,3);
+    for(const hex of card.palette)assert(svg.includes(hex));
+  }
+  color.presets[1].palette[0]='#000000';
+  assert.equal(parsePattern(p).nodes.at(-1).scope.color.presets[1].source,undefined);
 });
 
 test('三份配方均可重载、进入工坊填充和 SVG，未嵌入原站素材',()=>{

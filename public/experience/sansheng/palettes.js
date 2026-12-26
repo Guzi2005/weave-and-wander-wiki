@@ -5,12 +5,10 @@ export const colorLimit=512;
 // top left. Tests recompute each channel median over the centered 3 × 3 patch.
 export const karaori={
   source:'WW-TNM-I-2027',imageNumber:'E0096353',name:'唐织取色 · I-2027',
-  crop:[296,302,336,252],
+  crop:[296,302,336,252],detail:[313,376,84,63],
   samples:[
-    {label:'浅红地',hex:'#dea682',x:351,y:437},
-    {label:'深蓝花瓣',hex:'#22284c',x:519,y:342},
-    {label:'朱红花瓣',hex:'#c0512a',x:472,y:405},
-    {label:'米白花瓣',hex:'#e7d9c4',x:486,y:519}
+    {label:'浅红地',hex:'#da9e7b',x:336,y:405},
+    {label:'籠目宽带',hex:'#e6cdb1',x:344,y:405}
   ]
 };
 const photoColors=karaori.samples.map(s=>s.hex);
@@ -25,7 +23,10 @@ export function readPresets(cards){
     if(typeof c?.name!=='string'||!c.name.trim()||c.name.length>64)throw Error('色卡名称无效');
     const card={name:c.name.trim(),palette:readPalette(c.palette)};
     // A copied or edited palette must not inherit an unverified attribution.
-    if(c.source===karaori.source&&card.palette.join().toLowerCase()===photoColors.join())card.source=karaori.source;
+    if(c.source){
+      const original=c.source===karaori.source?photoColors:studyColors('260').find(p=>p.source===c.source)?.palette;
+      if(original&&card.palette.join().toLowerCase()===original.join())card.source=c.source;
+    }
     return card;
   });
 }
@@ -43,17 +44,18 @@ export function mappedSlot(p,index,ink){
   const count=p.length-1;
   return 1+((index-ink)%count+count)%count;
 }
+// BG-patterns 260, pt_0064. The five ordinary SVG variants in website order,
+// with st0 as the ground, st1 as the discs and st2 as the overlapping rim.
+export const plumColors=[
+  ['珊瑚与薄荷','#f9f2a7','#ea6e64','#92cfb8'],
+  ['青绿与白','#5b5660','#56aa90','#e8e8e7'],
+  ['嫩绿与浅黄','#fbf5c0','#d0de59','#f8f5ae'],
+  ['白与珊瑚','#5b5660','#e8e8e7','#ee7e77'],
+  ['金黄与青绿','#ee7e77','#f6cc5b','#56aa90']
+];
 export function studyColors(id){
-  if(id==='260')return [
-    {name:'网页配色 · 珊瑚与薄荷',palette:['#f9f2a7','#ea6e64','#92cfb8']},
-    {name:'现代试色 · 墨梅',palette:['#f6efe1','#332e31']},
-    {name:'现代试色 · 红梅',palette:['#183b46','#cc414d','#fff3dc']}
-  ];
-  const colors=id==='1680'?['#dbdcdc','#eb0000','#00381c','#c79f62']:['#4b4f63','#ffffff'];
-  return [
-    {name:'网页配色 · '+(id==='1680'?'三色带':'五线带'),palette:colors},
-    {name:karaori.name,source:karaori.source,palette:[...photoColors]},
-    {name:'现代试色 · 浅红与金',palette:['#e8b0ac','#a77c39']},
-    {name:'现代试色 · 靛与白',palette:['#f4eedf','#263a5f']}
-  ];
+  if(id==='260')return plumColors.map(([label,...palette],i)=>({name:'原站 '+(i+1)+' · '+label,palette,source:'bg260-'+i}));
+  if(id==='I-2027')return [{name:karaori.name,source:karaori.source,palette:[...photoColors]}];
+  return id==='1680'?[{name:'原站 · 三色带',palette:['#dbdcdc','#eb0000','#00381c','#c79f62']}]:
+    [{name:'原站 · 五线带',palette:['#4b4f63','#ffffff']}];
 }

@@ -20,7 +20,7 @@ function references(id,reference){
     (src?'<img loading="lazy" src="'+src+'" alt="">':'')+'<span>'+title+'</span></a>';
   const cards=[];
   if(current===plural)cards.push(reference({record_id:atlas,title:'中国经典纹样图鉴',pages:'156–159'}));
-  if(current===jp||current===nej)cards.push(reference({record_id:terada,title:'日本人的衣着与梅',page:'331'}));
+  if(current===jp||current===nej)cards.push(reference({record_id:terada,title:'日本人的衣着与梅',page:'331',pdfPage:5}));
   if(current===nej)cards.push(reference({record_id:kobayashi,title:'春日纹样 · 梅',page:'35'}));
   if(current!==kg)cards.push(reference({website_id:'black-silk',language:'ja',title:'梅（うめ）',url:'https://www.black-silk.com/crest-list/crest-plum-blossom/'}));
   cards.push(group('参考藏品',textiles.filter(o=>relatedTopics(o).includes(current)).map(o=>card(o.href,o.title+' · '+o.accession,o.media?.[0].path))));
@@ -63,7 +63,7 @@ function recipe(id,text){
   return '<div class="mi-recipe"><a class="mi-preview" href="'+studyHref(id)+'" aria-label="试做 '+id+'">'+
     patternSvg(studyRecipe(id),3).replaceAll('tile','study'+id+'tile')+'</a><div><b>'+motifStudies[id]+'　'+id+
     '</b><p>'+text+'</p><div class="mi-actions">'+link(studyHref(id),'用三生万物编辑')+
-    '<small>现代配色</small></div></div></div>';
+    '<small>BG-patterns 原站配色</small></div></div></div>';
 }
 function search(){
   const filter=(k,label,options)=>'<select data-filter="'+k+'" aria-label="'+label+'"><option value="">'+label+'</option>'+
@@ -97,7 +97,7 @@ function japanPage(id){
     '<div class="mi-gallery">'+['0375','0376','0396','0458'].map(no=>specimen(evidence.find(r=>r.number===no))).join('')+'</div>')+
     section(id,'forms','先看花瓣，再看枝势','<p>光琳梅以弧线点出花蕊。梅鉢把花瓣简化为五个分离的圆。捻梅（ねじ梅）的五瓣围绕花心朝同一个方向旋合，辨认时可以顺着瓣与瓣之间的弯线看。</p>'+
     '<p>槍梅以向上伸展的新枝取势，枝梅把花与枝条画在一起。梅寄せ把花朵、花苞聚在一处。作者还举出江户时代从新年到早春穿着梅纹衣裳的例子。这个时段不宜推广为所有梅纹的穿用规则。</p>')+
-    section(id,'studio','从捻梅到连续散花',recipe('260','将五枚等大的圆片每隔 72° 排开，让相邻圆片依次相压，首尾相接。隔行错开半个周期，浅黄、珊瑚红和薄荷绿取自现代网页。'));
+    section(id,'studio','从捻梅到连续散花',recipe('260','将五枚等大的圆片每隔 72° 排开，让相邻圆片依次相压，首尾相接。隔行错开半个周期，编辑器保留原站的五套配色。'));
 }
 function nejiume(id){
   return section(id,'petals','五瓣如何旋合','<p>日文写作「ねじ梅」，家纹目录也写作「捻じ梅」。从花心向外追踪，五片花瓣的边界沿同一个方向弯转。对照三款家纹与一张染型纸，可以看到外轮廓、花心和花蕊的不同处理。</p>'+
@@ -112,6 +112,8 @@ function kagome(id){
     '<p>东京国立博物馆藏厚板在白色横段织出籠目，淡红地唐织则在籠目上织出秋草与花丸。火消半纏的外侧用型染表现籠目。</p>')+
     section(id,'collection','从染型纸看六角纹',
       '<p>汉堡工艺美术博物馆收藏的日本染型纸将这种六角纹称为「籠目」。对照刻空的形状，可以看清六角形之间的小三角。</p>')+
+    section(id,'karaori','唐织上的单宽带','<p>东博 I-2027 背面的浅红地上，竖向与两组斜向的带子各为一整条。三生万物从三色带合并带内分条，再转向并调整宽度。花丸与秋草覆盖在底纹上，此处只试做露出的籠目。</p>'+
+      tagRow([tag('东博 I-2027 · 背面局部','#/asset/WW-TNM-I-2027?section=palette'),tag('试做单宽带',studyHref('I-2027'))]))+
     section(id,'studio','两种穿插与分色',recipe('1000','灰蓝底透过五道白线之间的空隙。右上斜带压住横带。可改变条数、线宽和间隙。')+recipe('1680','红、深绿和赭黄三条色带相接，居中的深绿较宽。横带压住右上斜带。可反转全部穿插，也可只反转一个交点。'));
 }
 const renderers={'WW-PAT-PLUM':indexPage,'WW-PAT-PLUM-JP':japanPage,'WW-PAT-NEJIUME':nejiume,'WW-PAT-KAGOME':kagome};
@@ -122,7 +124,7 @@ export function motifSubject(id,reference=()=>''){
     '<article class="mi-page" data-pattern-browser>'+heading(id)+renderers[id](id)+references(id,reference)+'</article>';
 }
 export function textilePalette(record){
-  const {source,imageNumber,crop,samples}=karaori;
+  const {source,imageNumber,detail,samples}=karaori;
   if(record?.id!==source||record.museumObject?.imageNumber!==imageNumber)return '';
   const photo=record.media?.find(m=>m.path==='/assets/research/japan-textiles/'+imageNumber+'.jpg');
   if(!photo||photo.width!==936||photo.height!==1250)return '';
@@ -130,22 +132,32 @@ export function textilePalette(record){
     `<button type="button" data-sample-index="${i}" aria-pressed="false" title="在局部图上标出${label}的取色位置">
       <svg viewBox="0 0 80 28" preserveAspectRatio="none" aria-hidden="true"><rect width="80" height="28" fill="${hex}"/></svg>
       <span>${label}</span><code>${hex.toUpperCase()}</code></button>`).join('');
-  const links=['1000','1680'].map(id=>tag(motifStudies[id],studyHref(id)+'&amp;palette='+source));
+  const link=tag('籠目 · 单宽带',studyHref('I-2027'));
   return section(source,'palette','背面局部与取色',
     `<div class="mi-sampled">
-      <figure><svg class="mi-crop" role="img" aria-label="淡红地唐织背面上部，籠目与秋草花丸" viewBox="${crop.join(' ')}">
+      <figure><svg class="mi-crop" role="img" aria-label="唐织背面露出的浅红地和籠目单宽带" viewBox="${detail.join(' ')}">
         <image href="${photo.path}" width="${photo.width}" height="${photo.height}"/>
-        <circle class="mi-sample-mark" r="7" fill="none" stroke="white" stroke-width="1.5" visibility="hidden"/>
-      </svg><figcaption class="ap-caption">东京国立博物馆提供 · ${imageNumber} 背面局部</figcaption></figure>
+        <circle class="mi-sample-mark" r="2" fill="none" stroke="white" stroke-width=".45" visibility="hidden"/>
+      </svg><figcaption class="ap-caption">东京国立博物馆提供 · ${imageNumber} 背面局部　<button type="button" class="mi-zoom-toggle" aria-pressed="false">看较大范围</button></figcaption></figure>
       <div><div class="mi-samples" role="group" aria-label="选择颜色查看取色位置">${swatches}</div>
-      <p>浅红作底，五线带用深蓝，三色带再加朱红和米白。点选色块可查看取色位置。每色取自照片中 3 × 3 像素的红、绿、蓝各通道中位数，受拍摄光线影响。</p>
-      <nav class="mp-asset-links mi-tags mi-browse" aria-label="在三生万物中试色"><span>三生万物试色</span>${links.join('')}</nav></div>
+      <p><b>籠目底纹</b>　看深蓝花朵左边的浅色竖带。每股只有一条宽带，带宽约为相邻竖带中心距的四分之一。遮挡处的走向按可见部分推定。</p>
+      <p>点选色块查看取色点。两色分别取自浅红地与宽带，按照片中 3 × 3 像素的 RGB 各通道中位数计算，受拍摄光线影响。</p>
+      <nav class="mp-asset-links mi-tags mi-browse" aria-label="在三生万物中试色"><span>三生万物试做</span>${link}</nav></div>
     </div>`);
 }
 export function mountTextilePalette(root,signal){
   const detail=root.querySelector('.mi-sampled');
   if(!detail)return;
   const mark=detail.querySelector('.mi-sample-mark');
+  const toggle=detail.querySelector('.mi-zoom-toggle');
+  toggle.addEventListener('click',()=>{
+    const wide=toggle.getAttribute('aria-pressed')!=='true';
+    toggle.setAttribute('aria-pressed',String(wide));
+    toggle.textContent=wide?'放大籠目':'看较大范围';
+    detail.querySelector('.mi-crop').setAttribute('viewBox',(wide?karaori.crop:karaori.detail).join(' '));
+    mark.setAttribute('r',wide?7:2);
+    mark.setAttribute('stroke-width',wide?1.5:.45);
+  },{signal});
   const buttons=detail.querySelectorAll('[data-sample-index]');
   for(const button of buttons)button.addEventListener('click',()=>{
     const active=button.getAttribute('aria-pressed')!=='true';

@@ -4,7 +4,6 @@ const h=Math.sqrt(3),pitch=100*h;
 const normals=[[0,1],[h/2,.5],[-h/2,.5]];
 const dot=([x,y],[u,v])=>x*u+y*v;
 const shift=([x,y],[u,v],d)=>[x+u*d,y+v*d];
-const pt=([x,y])=>+(x-100).toFixed(4)+','+(y/h-100).toFixed(4);
 export const bandDefaults={lines:5,bandWidth:36,coverage:30,offset:0,reverse:false};
 export const petalDefaults={twist:33,curve:47,outline:14};
 export const crossingNames=['横与 ↗ · 上','横与 ↗ · 下','横与 ↘ · 上','横与 ↘ · 下','↗ 与 ↘ · 上','↗ 与 ↘ · 下'];
@@ -17,6 +16,9 @@ function crossing(i,j,k,l){
 }
 export function interlace(node){
   const n={...bandDefaults,...node},width=n.bandWidth;
+  // Rotate the normalized tile together with its repeat, so neither seam
+  // cuts across the band on the next tile.
+  const pt=([x,y])=>(n.vertical?[100-y/h,x-100]:[x-100,y/h-100]).map(v=>+v.toFixed(4)).join(',');
   const stripes=Array.from({length:n.lines},(_,i)=>n.stripes?.[i]||{});
   const sum=stripes.reduce((a,b)=>a+(b.weight??100),0);
   const gap=n.lines===1?0:width*(1-n.coverage/100)/(n.lines-1);
