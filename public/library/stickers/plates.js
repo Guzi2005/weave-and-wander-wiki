@@ -45,7 +45,8 @@ export const plates=[
       outlines.egypt_box),
     prop('camel','玩具骆驼','Toy Camel',[358,1048,116,54],[364,894,282,260],
       outlines.egypt_camel)
-  ]),
+  ],{source:'https://i.etsystatic.com/14484307/r/il/9ab570/3895255688/il_fullxfull.3895255688_te1x.jpg',
+    credit:'阿穆尔鞋部据同版第 7 图实拍补全'}),
   plate('china','中国','Dolly Visits the Home of the Mandarins',1398,[
     person('dolly','多莉','Dolly',null,[158,104,295,691],
       outlines.china_dolly,374,579,

@@ -3,7 +3,32 @@ import assert from 'node:assert/strict';
 import {bookPlates,byId,editKey,wearers,wearable,wearAs} from '../public/library/stickers/plates.js';
 import {tourOutlines as old} from '../public/library/stickers/tour-outlines.js';
 import {currentPage} from '../public/library/stickers/model.js';
+import sharp from 'sharp';
+import {priorAmul} from '../public/library/stickers/world-cuts.js';
 import {brim} from '../public/library/stickers/paint.js';
+
+test('Egypt plate 7 keeps both red shoes and upgrades only released Amul contours',async()=>{
+  const egypt=bookPlates.find(p=>p.id==='egypt');
+  const load=path=>{
+    const page=structuredClone(egypt);
+    byId(page,'amul').path=path;
+    byId(page,'robe').fit[0]+=3;
+    const changes=JSON.stringify([[0,'plate',JSON.stringify(page)]]);
+    return currentPage(egypt,[{id:editKey(egypt),revision:3,changes}]);
+  };
+  const upgraded=load(priorAmul);
+  assert.notEqual(byId(upgraded,'amul').path,priorAmul);
+  assert.equal(byId(upgraded,'amul').path,byId(egypt,'amul').path);
+  assert.equal(byId(upgraded,'robe').fit[0],byId(egypt,'robe').fit[0]+3);
+  const custom=priorAmul.replace('691.7','691.8');
+  assert.equal(byId(load(custom),'amul').path,custom);
+  const {data,info}=await sharp('public'+egypt.src).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  assert.deepEqual([info.width,info.height],[egypt.width,egypt.height]);
+  for(const [x,y] of [[720,1481],[828,1480]]){
+    const i=3*(y*info.width+x);
+    assert.ok(data[i]>2*data[i+1]&&data[i]>data[i+2]&&data[i+1]<90,'expected red shoe');
+  }
+});
 
 const base=bookPlates.find(p=>p.id==='tyrol');
 const edited=change=>{
