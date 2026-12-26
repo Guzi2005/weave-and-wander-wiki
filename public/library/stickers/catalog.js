@@ -48,7 +48,7 @@ export function volumeContents(id,edits){
     '<h3>1917 年　环球旅行</h3><ol>'+group(3)+'</ol>'+
     '<p>图版序号按书末目录与书内顺序排列。埃及篇左下角印有「PLATE 7」。</p></details>'+
     '<p class="sb-volume-sources"><a target="_blank" rel="noreferrer" href="'+series.preview+'">扫描预览 · 序言与封底目录</a>'+
-    '<a target="_blank" rel="noreferrer" href="'+series.museum+'">柏林欧洲文化博物馆藏本</a>'+
+    '<a target="_blank" rel="noreferrer" href="'+series.museum+'">柏林欧洲文化博物馆藏本 · N (35 D) 132/2012</a>'+
     '<a target="_blank" rel="noreferrer" href="'+series.archive+'">Internet Archive 藏本（借阅受限）</a></p></section>';
 }
 

@@ -42,7 +42,7 @@ function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
 export const stickerBooks=[
   volume(bookId,series.book,'多莉·丁格尔纸娃娃','Full Color Reproductions of 30 Antique Paper Dolls',series.edition,series.isbn,'ddpd-1978',{
     catalogUrl:series.record,chapters:contents,
-    notes:['合作机构：The Margaret Woodbury Strong Museum','序言：Barbara Whitton Jendrick','图版：16 张，单面彩印','开本：31 × 23.5 cm'],
+    notes:['合作机构：The Margaret Woodbury Strong Museum','序言：Barbara Whitton Jendrick','图版：16 张，单面彩印','开本：31 × 23.5 cm','装帧：钉装'],
     intro:'这册换装贴纸书收录了《Pictorial Review》1913 年 3 月至 5 月最早的三张纸娃娃图版，以及 1917 年全年连载的《环球旅行》。全书共 30 个纸娃娃，另有衣装、玩具和宠物。'
   }),
   volume('WW-BIB-MDDPD-1979','More Dolly Dingle Paper Dolls','多莉·丁格尔纸娃娃续集','Full-Color Reproductions of 30 Antique Paper Dolls',1979,'0486238482','mddpd-1979',{
