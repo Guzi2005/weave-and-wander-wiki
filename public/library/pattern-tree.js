@@ -1,3 +1,6 @@
+import {plaids,plaidsAlbum,plaidsBook} from '../experience/plaid/hickman.js';
+import {plaidGallery,plaidPlate} from './hickman-plates.js';
+import {bookLinkTitle} from './book-link-title.js';
 import {folkAlbum,folkPlates,weavingPage} from './by-weaving.js';
 import {tartanAlbum,tartanPlate,mountTartan} from './tartan-album.js';
 import {accessibleTartans,patternCard,tartanId as tartan} from './tartan-sources.js';
@@ -31,7 +34,7 @@ export function readFolders(row){
 export function patternTree(items,folders=[]){
   const nodes=new Map();
   function add(item,parent='',folder=false){
-    if(nodes.get(item.id)?.tartan||item.id===tartan&&nodes.has(tartan))return;
+    if(nodes.get(item.id)?.plaid||item.id===plaidsAlbum&&nodes.has(plaidsAlbum)||nodes.get(item.id)?.tartan||item.id===tartan&&nodes.has(tartan))return;
     nodes.set(item.id,{...item,parent,folder,kind:'motifs',children:[]});
   }
   // A generic record with the same slug must not shadow a recipe.
@@ -40,6 +43,8 @@ export function patternTree(items,folders=[]){
     const {id,cover}=patternCard(entry);
     add({id,title:entry.name,region:'GB-SCT',tartan:entry,cover},tartan);
   }
+  add({id:plaidsAlbum,title:'格纹织样 Plaids',bookId:plaidsBook,bookTitle:'Plaids'},'',true);
+  for(const p of plaids)add({id:p.id,title:p.key+' '+p.name,cover:p.cover,plaid:p},plaidsAlbum);
   add(folkAlbum,'',true);
   folkPlates.forEach(plate=>add(plate,folkAlbum.id));
   add(belarusAlbum,'',true);
@@ -110,6 +115,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
     const current=tree.nodes.get(slug);
+    if(current?.plaid){here=slug;return crumbs(current)+plaidPlate(current.plaid,settReference)}
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
     here=slug;
@@ -136,10 +142,10 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     });
     const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
-      current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">《${esc(current.bookTitle)}》</a></p>`:'';
+      current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';
-    const grid=loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
+    const grid=loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
     return head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${nav}${search}${grid}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }

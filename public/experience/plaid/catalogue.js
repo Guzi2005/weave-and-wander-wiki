@@ -1,4 +1,5 @@
-import { validateProject, expandedBands, threadCount, makeTile, PRESETS, fromPreset } from './weave.js';
+import {plaids,fromPlaid} from './hickman.js';
+import { MAX_BANDS, validateProject, expandedBands, threadCount, makeTile, PRESETS, fromPreset } from './weave.js';
 
 const cream = '#eee9dc', ink = '#30383d', blue = '#405d7b', red = '#9c4145', green = '#365747';
 export const PATTERNS = [
@@ -34,7 +35,7 @@ export function bandCode(bands) {
 }
 export function parseBandCode(text) {
   const tokens = text.trim().split(/\s+/);
-  if (tokens.length < 1 || tokens.length > 32) throw new Error('请输入 1–32 条「#颜色:根数」，以空格分隔');
+  if (tokens.length < 1 || tokens.length > MAX_BANDS) throw new Error('请输入 1–64 条「#颜色:根数」，以空格分隔');
   return tokens.map(token => {
     const match = /^(#[0-9a-f]{6}):(\d{1,3})$/i.exec(token);
     if (!match || Number(match[2]) < 1 || Number(match[2]) > 256) throw new Error('格式示例：#EEE9DC:24 #405D7B:2；每条 1–256 根');
@@ -178,6 +179,12 @@ export function fromClan(id) {
 }
 export function originInfo(project) {
   const [type, id] = (project.origin ?? '').split(':');
+  if(type==='folio'){
+    const row=plaids.find(p=>p.preset===id);
+    if(!row)return null;
+    const description='Plaids № '+row.key+' · PDF 第 '+row.page+' 页。'+(row.note||'');
+    return {type,entry:{...row,description,countSource:description},unchanged:structureKey(project)===structureKey(fromPlaid(id))};
+  }
   const entry = (type === 'template' ? PATTERNS : CLANS).find(item => item.id === id);
   if (!entry) return null;
   const original = type === 'template' ? fromPattern(id) : entry.sett ? fromClan(id) : null;

@@ -23,6 +23,7 @@ import {bookKeywords,isPaper} from './book-subjects.js';
 import {paintBrowser,mountPaintBrowser} from './paint-charts/browser.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
+import {plaids,plaidsBook,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {bookSetts,patternCard} from './tartan-sources.js';
 import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
@@ -743,6 +744,10 @@ export function createAssetPreview(data,options={}){
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
+    if(book.id===plaidsBook){
+      const cards=plaids.map(p=>({title:p.key+' '+p.name,category:'PDF 第 '+p.page+' 页',href:assetHref(p.id),cover:p.cover}));
+      return regionSection(book.id,'plaids','织样配方',`<p><a href="${assetHref(plaidsAlbum)}">浏览 24 款格纹织样</a></p>`+regionCardGrid(cards));
+    }
     if(bookSetts.has(book.id)){
       const cards=bookSetts.get(book.id).map(t=>{
         const {label,category,href,cover}=patternCard(t);
@@ -808,7 +813,7 @@ export function createAssetPreview(data,options={}){
       const title=book?.title||source.title||'查看图书条目';
       const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
       const pages=pageReference(source);
-      bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}${bookSetts.has(source.record_id)&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
+      bookCard=`<template data-source-book><a class="rm-toc-book" href="${assetHref(source.record_id)}">${cover}${(bookSetts.has(source.record_id)||source.record_id===plaidsBook)&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${pages?' · '+escape(pages):''}</span></a></template>`;
     }
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;

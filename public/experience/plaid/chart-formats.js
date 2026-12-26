@@ -1,5 +1,5 @@
 import { buildChart, chartRows } from './chart.js';
-import { WEAVE_PERIOD, warpFaceUp } from './weave.js';
+import { WEAVE_PERIOD, liftAt, shaftAt, pedalAt } from './weave.js';
 
 const escapeXml = value => String(value).replace(/[<>&"']/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[char]));
 
@@ -44,22 +44,22 @@ ${stitches.join('\n')}
 
 export const wifSupported = project => !(project?.kind === 'bangdian-patchwork' || project?.geometry);
 
-/** WIF 1.1: a straight draw on the smallest shaft count the weave needs. */
+/** WIF 1.1: export the same shaft and pedal orders used for the drawdown. */
 export function chartWif(project, name) {
   if (!wifSupported(project)) throw new Error('WIF 导出需要经纬格纹；几何与拼布请用图解 SVG、OXS 或图片。');
+  if(project.origin==='folio:hickman-22' && project.weave==='plain')name+=' (plain weave simulation only)';
   const chart = buildChart(project, 'weaving');
-  const shafts = WEAVE_PERIOD[chart.weave];
+  const shafts = chart.weave==='dundee'?2:WEAVE_PERIOD[chart.weave];
   const colors = [];
   for (const color of [...chart.warp, ...chart.weft]) if (!colors.includes(color)) colors.push(color);
   const colorIndex = color => colors.indexOf(color) + 1;
   const section = (title, lines) => `[${title}]\n${lines.join('\n')}\n\n`;
-  const threading = chart.warp.map((_, index) => `${index + 1}=${index % shafts + 1}`);
-  const treadling = chart.weft.map((_, index) => `${index + 1}=${index % shafts + 1}`);
-  // Straight draw: shaft and treadle are the thread index modulo the weave period,
-  // so the tie-up is the weave itself read over one repeat.
+  const threading = chart.warp.map((_, index) => `${index + 1}=${shaftAt(chart.weave,index) + 1}`);
+  const treadling = chart.weft.map((_, index) => `${index + 1}=${pedalAt(chart.weave,index) + 1}`);
+  // Use the same tie-up and draft sequences as the preview.
   const tieup = Array.from({ length: shafts }, (_, treadle) => {
     const lifted = Array.from({ length: shafts }, (_, shaft) => shaft)
-      .filter(shaft => warpFaceUp(chart.weave, shaft, treadle))
+      .filter(shaft => liftAt(chart.weave, shaft, treadle))
       .map(shaft => shaft + 1);
     return `${treadle + 1}=${lifted.join(',')}`;
   });

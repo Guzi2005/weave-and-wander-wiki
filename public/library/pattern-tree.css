@@ -74,3 +74,9 @@ button.pt-add{appearance:none;cursor:pointer;font:inherit;color:inherit;backgrou
   .by-actions .by-tool img{width:1.6rem;height:1.6rem}
 }
 .rm-article-toc .by-scan a{display:block;max-width:9rem}
+
+.folio-plate .sett-sheet img{aspect-ratio:auto;max-width:26rem}
+.folio-plate .sett-sheet h3{font-size:1rem;margin:1.5rem 0 .55rem}
+.folio-plate .sett-tokens{font: .88rem/1.45 var(--sans);gap:.35rem .7rem}
+.folio-plate .sett-tokens span{white-space:nowrap}
+.folio-plate>nav{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}

@@ -1,5 +1,6 @@
 import {createShelf} from '../shelf-store.js';
-import { PALETTES, fromPreset, makeTile, validateProject, expandedBands, threadCount, geometricRole } from './weave.js';
+import {fromPlaid} from './hickman.js';
+import { MAX_BANDS, PALETTES, fromPreset, makeTile, validateProject, expandedBands, threadCount, geometricRole } from './weave.js';
 import { PATCH_PRESETS, fromPatchPreset, makePatchwork, validatePatchProject } from './patchwork.js';
 import { fromClan, createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
 import { createColorPicker } from './color-picker.js';
@@ -15,7 +16,7 @@ const $ = id => document.getElementById(id);
 const clone = value => structuredClone(value);
 const storageKey = 'gewu-fabric-project-v1';
 const WORKSPACES = ['weave'];
-const WEAVE_LABELS = { plain: '1/1 平纹', twill: '2/2 斜纹', basket: '2×2 方平' };
+const WEAVE_LABELS = { plain: '1/1 平纹', twill: '2/2 斜纹', basket: '2×2 方平', oxford:'High Fashion 混合踏序', dundee:'Dundee 双线平纹' };
 const crochetStats = () => ({ total: 0 });
 const makeSwatch = () => document.createElement('canvas');
 const crochetSvg = () => '';
@@ -28,7 +29,7 @@ let savedId;
 const drawing=new URLSearchParams(location.search).get('drawing');
 const clanPreset=new URLSearchParams(location.search).get('preset');
 if(!drawing&&clanPreset){
-  try{state=clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
+  try{state=clanPreset.startsWith('hickman-')?fromPlaid(clanPreset):clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
     if(state.geometry?.type==='quilt')$('structure-section').open=true;}catch(e){toast(e.message);}
 }
 if(drawing){
@@ -910,10 +911,10 @@ function fitSettPaper() {
 function renderStructure() {
   const s = activeFabric(), info = originInfo(s), geometric = !!s.geometry;
   $('structure-title').textContent = geometric ? '几何结构' : '结构与配方';
-  $('structure-summary').textContent = info ? `${info.entry.name} · ${info.unchanged ? info.type === 'clan' ? '公开配方示意' : '模板结构' : '已编辑的衍生设计'}` : geometric ? '自由几何配色' : `${s.weave === 'plain' ? '1/1 平纹' : s.weave === 'twill' ? '2/2 斜纹' : '2×2 方平'} · ${s.linked ? '经纬同组' : '经纬独立'} · ${s.mirror ? '折返' : '重复'}`;
-  $('structure-provenance').textContent = info?.type === 'clan' ? `${info.unchanged ? `公开配方示意 · ${info.entry.countSource}` : `已改动，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 商业使用须核实权利。` : '';
-  $('structure-provenance').hidden = info?.type !== 'clan';
-  $('structure-summary').dataset.tip = info?.type === 'clan' ? '' : info?.entry.description ?? '经纬轴序定义条带与格子；织法决定交织，几何按格子分色。';
+  $('structure-summary').textContent = info ? `${info.entry.name} · ${info.unchanged ? info.type !== 'template' ? '公开配方示意' : '模板结构' : '已编辑的衍生设计'}` : geometric ? '自由几何配色' : `${WEAVE_LABELS[s.weave]} · ${s.linked ? '经纬同组' : '经纬独立'} · ${s.mirror ? '折返' : '重复'}`;
+  $('structure-provenance').textContent = ['clan','folio'].includes(info?.type) ? `${info.unchanged ? `公开配方示意 · ${info.entry.countSource}` : `已改动，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 商业使用须核实权利。` : '';
+  $('structure-provenance').hidden = !['clan','folio'].includes(info?.type);
+  $('structure-summary').dataset.tip = ['clan','folio'].includes(info?.type) ? '' : info?.entry.description ?? '经纬轴序定义条带与格子；织法决定交织，几何按格子分色。';
   $('sett-editor').hidden = geometric; $('geometry-editor').hidden = !geometric;
   $('sett-code').value = bandCode(currentBands()); $('sett-expanded').textContent = expandedCode(s, axis); fitSettPaper();
   if (geometric) {
@@ -1044,7 +1045,7 @@ function render(bands = true) {
     return span;
   }));
   $('stripe-preview').setAttribute('aria-label', '条带色序，点击选择，拖动分界线调整纱线数');
-  $('add-band').disabled = !!state.geometry || currentBands().length >= 32;
+  $('add-band').disabled = !!state.geometry || currentBands().length >= MAX_BANDS;
   $('texture').value = Math.round(state.texture * 100); $('texture-value').textContent = `${Math.round(state.texture * 100)}%`;
   $('texture').style.setProperty('--fill', `${state.texture * 100}%`);
   $('pattern-scale').value = Math.round(state.scale * 100); $('scale-value').textContent = `${state.scale.toFixed(1)}×`;
@@ -1052,7 +1053,7 @@ function render(bands = true) {
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   renderTabDetails();
   const info = originInfo(state);
-  $('swatch-spec').textContent = workspaceMode === 'patch' ? `${patchState.panels.length} 片 / 单向拼布` : info?.type === 'clan' ? `${info.entry.ref ? `SRT ${info.entry.ref}` : info.entry.name} / ${info.unchanged ? '公开配方示意' : '衍生设计'}` : state.geometry ? '几何配色 / 非织造模拟' : `${WEAVE_LABELS[state.weave]} / 色织样本`;
+  $('swatch-spec').textContent = workspaceMode === 'patch' ? `${patchState.panels.length} 片 / 单向拼布` : ['clan','folio'].includes(info?.type) ? `${info.entry.ref ? `SRT ${info.entry.ref}` : info.entry.name} / ${info.unchanged ? '公开配方示意' : '衍生设计'}` : state.geometry ? '几何配色 / 非织造模拟' : `${WEAVE_LABELS[state.weave]} / 色织样本`;
   document.querySelectorAll('[data-weave]').forEach(b => { b.classList.toggle('selected', b.dataset.weave === state.weave); b.setAttribute('aria-pressed', String(b.dataset.weave === state.weave)); });
   renderPalette(state.palette);
   scheduleDraw();
@@ -1188,7 +1189,7 @@ $('bands').addEventListener('change', e => {
 });
 $('selected-color').onclick = () => colorPicker.open($('selected-color'));
 $('bands').addEventListener('dblclick', e => { const button = e.target.closest('.band-hex'); if (button) colorPicker.open(button); });
-$('add-band').onclick = () => { if (activeFabric().geometry || currentBands().length >= 32) return; editBands(b => { const colors = (PALETTES[activeFabric().palette] || PALETTES[0]).colors; b.push({ color: colors[b.length % colors.length], width: 8 }); selectedBand = b.length - 1; }); };
+$('add-band').onclick = () => { if (activeFabric().geometry || currentBands().length >= MAX_BANDS) return; editBands(b => { const colors = (PALETTES[activeFabric().palette] || PALETTES[0]).colors; b.push({ color: colors[b.length % colors.length], width: 8 }); selectedBand = b.length - 1; }); };
 $('palette').onclick = e => {
   const button = e.target.closest('[data-color]'); if (!button) return;
   if (workspaceMode === 'crochet') { crochetStudio.setYarn(button.dataset.color); return; }
@@ -1279,7 +1280,7 @@ function endDrag(event) {
 $('stage').onpointerup = endDrag; $('stage').onpointercancel = endDrag; $('stage').onlostpointercapture = endDrag;
 $('stage').addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY > 0 ? 0.92 : 1.08)); }, { passive: false });
 new ResizeObserver(() => scheduleDraw(false)).observe(fabric);
-function safeFilename() { const info = workspaceMode === 'weave' ? originInfo(state) : null; const name = currentProject().name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').slice(0, 60) || '布料'; return `${name}${info?.type === 'clan' && !info.unchanged ? '-衍生设计' : ''}`; }
+function safeFilename() { const info = workspaceMode === 'weave' ? originInfo(state) : null; const name = currentProject().name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').slice(0, 60) || '布料'; return `${name}${['clan','folio'].includes(info?.type) && !info.unchanged ? '-衍生设计' : ''}`; }
 // The live tile is painted small for texture; a file keeps the whole piece at a readable gauge.
 function exportTile() {
   return workspaceMode === 'crochet'
@@ -1331,7 +1332,8 @@ function chartFormatNote(format) {
   try { const chart = buildChart(currentProject(), craft.key); size = `${chart.columns} × ${chart.rows}，共 ${chart.total} ${craft.unit}。${chart.step > 1 ? `超出 200 格，已按每 ${chart.step} 根取 1 取样。` : ''}`; }
   catch (error) { return error.message; }
   if (format === 'oxs') return `${size} OXS 1.0（Open Cross Stitch 公开规范）：调色板 0 号为布底，每格一个全针，可被 MacStitch / WinStitch 等软件导入。线号用本工坊色值，不是 DMC 编号。`;
-  if (format === 'wif') return `${size} WIF 1.1（1997 公开规范）：按直穿法输出穿综、组织图与踏板，上开口。几何与拼布无法表示为梭织草图。`;
+  if(format==='wif'&&state.origin==='folio:hickman-22'&&state.weave==='plain')return '仅导出平纹配色示意。原书未露出六踏板绑综图。';
+  if (format === 'wif') return `${size} WIF 1.1（1997 公开规范）：按当前织法输出穿综、组织图与踏板，上开口。几何与拼布无法表示为梭织草图。`;
   if (format === 'chart-svg') return `${size} 符号图纸：每 5 格中线、每 10 格粗线，附图例与用量。矢量线条可在剪纸编辑器用钢笔继续编辑。`;
   return `${size} 按该工艺的读序逐行列出色段与用量；支数为估算值，不是厂商数据。`;
 }
@@ -1351,9 +1353,9 @@ function updateExport() {
   if (unit) $('export-note').textContent = '经纬轴序 + 完整可编辑项目。本地 JSON 交换，可通过打开项目回读；尚未直连剪纸编辑器。';
   if (chartFormat) $('export-note').textContent = chartFormatNote(format);
   const info = workspaceMode === 'weave' ? originInfo(state) : null;
-  if (info?.type === 'clan') $('export-note').textContent += ` ${info.unchanged ? `公开配方示意 · ${info.entry.countSource}。` : `此图为已改动的衍生设计，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 此工具不授予生产或商业使用权，请核实原设计权利。`;
+  if (['clan','folio'].includes(info?.type)) $('export-note').textContent += ` ${info.unchanged ? `公开配方示意 · ${info.entry.countSource}。` : `此图为已改动的衍生设计，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 此工具不授予生产或商业使用权，请核实原设计权利。`;
   $('project-name').value = currentProject().name;
-  $('export-name').textContent = `${currentProject().name}${info?.type === 'clan' && !info.unchanged ? ' / 衍生设计' : ''}`;
+  $('export-name').textContent = `${currentProject().name}${['clan','folio'].includes(info?.type) && !info.unchanged ? ' / 衍生设计' : ''}`;
   const canvas = $('export-preview'); canvas.width = 700; canvas.height = 264;
   if ((patch || crochet) && repeat) { const c = canvas.getContext('2d'), factor = Math.min(canvas.width / sample.width, canvas.height / sample.height); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(sample, (canvas.width - sample.width * factor) / 2, (canvas.height - sample.height * factor) / 2, sample.width * factor, sample.height * factor); }
   else drawPattern(canvas, tile, 0.75);

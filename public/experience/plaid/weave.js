@@ -30,9 +30,24 @@ export function expandedBands(bands, mirror) {
 export function threadCount(bands, mirror) {
   return expandedBands(bands, mirror).reduce((sum, band) => sum + band.width, 0);
 }
-export const WEAVE_PERIOD = { plain: 2, twill: 4, basket: 4 };
+export const MAX_BANDS=64;
+export const WEAVE_PERIOD = { plain: 2, twill: 4, basket: 4, oxford:4, dundee:32 };
+// Separate shaft and treadle sequences for the two non-straight drafts.
+// Shaft numbers are zero based here. WIF numbers them from one.
+const oxfordLift=[[2,3],[0,1],[1,3],[0,2]];
+const oxfordPicks='01'+'23'.repeat(8)+'01'+'3322'.repeat(4)+'01'+'32'.repeat(8);
+const doubleEnds='001010101011'+'01'.repeat(10);
+export const pickPeriod=weave=>weave==='oxford'?oxfordPicks.length:WEAVE_PERIOD[weave];
+export const shaftAt=(weave,x)=>weave==='dundee'?Number(doubleEnds[x%32]):x%WEAVE_PERIOD[weave];
+export const pedalAt=(weave,y)=>weave==='oxford'?Number(oxfordPicks[y%oxfordPicks.length]):shaftAt(weave,y);
+export function liftAt(weave,shaft,pedal){
+  if(weave==='oxford')return oxfordLift[pedal].includes(shaft);
+  if(weave==='dundee')return shaft===pedal;
+  return warpFaceUp(weave,shaft,pedal);
+}
 /** True when the warp thread passes over the weft at this crossing. */
 export function warpFaceUp(weave, warpIndex, weftIndex) {
+  if(weave==='oxford'||weave==='dundee')return liftAt(weave,shaftAt(weave,warpIndex),pedalAt(weave,weftIndex));
   if (weave === 'plain') return (warpIndex + weftIndex) % 2 === 0;
   if (weave === 'basket') return (Math.floor(warpIndex / 2) + Math.floor(weftIndex / 2)) % 2 === 0;
   return modulo(warpIndex - weftIndex, 4) < 2;
@@ -85,7 +100,7 @@ export function makeTile(state, textured = true) {
   if (state.geometry) return makeGeometricTile(state, textured);
   const period = WEAVE_PERIOD[state.weave];
   const warp = threads(state.warp, state.mirror, period);
-  const weft = threads(state.linked ? state.warp : state.weft, state.mirror, period);
+  const weft = threads(state.linked ? state.warp : state.weft, state.mirror, pickPeriod(state.weave));
   const canvas = document.createElement('canvas');
   const yarnPixels = Math.min(2, 4096 / Math.max(warp.length, weft.length));
   canvas.width = Math.max(1, Math.round(warp.length * yarnPixels));
@@ -116,10 +131,10 @@ export function makeTile(state, textured = true) {
 export function validateProject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1 || typeof value.name !== 'string' || value.name.length > 80) throw new Error('不是有效的格纹项目');
   for (const axis of ['warp', 'weft']) {
-    if (!Array.isArray(value[axis]) || value[axis].length < 1 || value[axis].length > 32) throw new Error('条带数量应为 1–32');
+    if (!Array.isArray(value[axis]) || value[axis].length < 1 || value[axis].length > MAX_BANDS) throw new Error('条带数量应为 1–64');
     for (const b of value[axis]) if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(b.color) || !Number.isInteger(b.width) || b.width < 1 || b.width > 256) throw new Error('条带颜色或纱线数无效（1–256 根）');
   }
-  if (!['plain', 'twill', 'basket'].includes(value.weave) || typeof value.linked !== 'boolean' || typeof value.mirror !== 'boolean') throw new Error('织法设置无效');
+  if (typeof value.weave!=='string'||!Object.hasOwn(WEAVE_PERIOD,value.weave) || typeof value.linked !== 'boolean' || typeof value.mirror !== 'boolean') throw new Error('织法设置无效');
   if (!Number.isFinite(value.texture) || value.texture < 0 || value.texture > 1 || !Number.isFinite(value.scale) || value.scale < 0.4 || value.scale > 2.4 || !Number.isInteger(value.palette) || value.palette < 0 || value.palette >= PALETTES.length) throw new Error('预览设置无效');
   const result = { version: 1, name: value.name, warp: value.warp.map(b => ({ color: b.color, width: b.width })), weft: value.weft.map(b => ({ color: b.color, width: b.width })), linked: value.linked, mirror: value.mirror, weave: value.weave, texture: value.texture, scale: value.scale, palette: value.palette };
   if (value.geometry !== undefined) {
@@ -132,7 +147,7 @@ export function validateProject(value) {
     }
   }
   if (value.origin !== undefined) {
-    if (typeof value.origin !== 'string' || !/^(template|clan):[a-z0-9-]{1,64}$/.test(value.origin)) throw new Error('纹样来源标记无效');
+    if (typeof value.origin !== 'string' || !/^(template|clan|folio):[a-z0-9-]{1,64}$/.test(value.origin)) throw new Error('纹样来源标记无效');
     result.origin = value.origin;
   }
   return result;
