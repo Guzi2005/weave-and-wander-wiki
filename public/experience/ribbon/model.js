@@ -1,4 +1,4 @@
-import {measuredGrid,readMeasurements} from '../plaid/measurements.js';
+import {measuredGrid,readMeasurements} from '../pattern/measurements.js';
 import {wovenCharts,plate14} from './by1953.js';
 import {weavePaths} from './weave.js';
 import {stitchDefs} from './stitch.js';

@@ -1,4 +1,4 @@
-import {openGridAdjustment} from '../plaid/grid-adjustment.js';
+import {openPatternEditor} from '../pattern/editor.js';
 import {editGrid,catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
@@ -54,7 +54,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       </div>
       <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
-        <button data-rb="grid" hidden>格纹编辑器 ↗</button>
+        <button data-rb="grid" hidden>纹样编辑器 ↗</button>
         <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
       </div>
@@ -450,7 +450,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     const {rb,choice,layerId,fill}=b.dataset;
     if(rb==='grid'){
       const id=recipe.rows[index],band=bandFor(id),initial=recipe.layers?.[index]?.grid;
-      return openGridAdjustment(root,id,initial,colorsAt(recipe,index),recipe.gaps?.[id]??band.gap,grid=>{
+      return openPatternEditor(q('.rb-work').parentElement,band.chart,initial,colorsAt(recipe,index),recipe.gaps?.[id]??band.gap,grid=>{
         if(JSON.stringify(initial)!==JSON.stringify(grid))apply(editGrid(recipe,index,grid),[index]);
       });
     }
