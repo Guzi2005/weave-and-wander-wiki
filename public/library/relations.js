@@ -1,6 +1,7 @@
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
+import {isSampler,samplersHref} from './image-navigation.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
@@ -239,6 +240,15 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       }
       reference(href,target,'关联图鉴条目','研究资料');
     }
+  }
+
+  // Views of the same textile share its accession and a single graph node.
+  const samplers=records.filter(isSampler);
+  if(samplers.length)add(samplersHref,'母花','topic');
+  for(const record of samplers){
+    const href=assetPage(record.id);
+    if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
+    reference(href,samplersHref,'所属专题',record.museumObject.type);
   }
 
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。

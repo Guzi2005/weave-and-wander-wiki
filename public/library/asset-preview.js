@@ -36,6 +36,8 @@ import {additionalNames,namedTitle,referenceUrl,webReference} from './web-refere
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
+import {isSampler,samplersHref} from './image-navigation.js';
+import {samplerCredit} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -709,13 +711,18 @@ export function createAssetPreview(data,options={}){
       field('类别',object.type);
       field('材质',object.material);
       field('尺寸',object.dimensions);
-      if(record.collection_id==='sylianka'){
+      if(isSampler(record)){
+        field('馆方题名',object.original);
+        field('馆方分类',object.nativeType);
+        field('使用地',object.usePlace);
+      }
+      if(record.collection_id==='sylianka'||isSampler(record)){
         field('制作者',object.maker);
         field('馆方对象编号',object.objectId);
       }
       field('入藏来源',object.credit);
       field('展厅',object.gallery);
-      field('摄影',object.photographer);
+      if(!isSampler(record))field('摄影',object.photographer);
       if(record.collection_id==='eyewear'){
         field('原名',source.title);
         field('馆方对象编号',object.objectId);
@@ -911,7 +918,9 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    if(placement){
+    if(isSampler(item.record)){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['母花',samplersHref]);
+    }else if(placement){
       path.splice(0,path.length,...placement);
       if(variant)path.push([item.title,assetHref(item.id)]);
     }else if(directory){
@@ -963,7 +972,8 @@ export function createAssetPreview(data,options={}){
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
-    const attribute=primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+    const attribute=isSampler(item.record)?`<a class="ap-bookmark-tag" data-primary-tag href="${samplersHref}">母花</a>`:
+      primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates,
@@ -1179,7 +1189,10 @@ export function createAssetPreview(data,options={}){
       const target = byId.get(id) || byId.get('images-'+id);
       return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
-    return detail(item,params)+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
+    const provenance=isSampler(record)?(record.media?.length
+      ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
+      : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">在馆方图录查看样布 ↗</a></p>'):'';
+    return detail(item,params)+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');

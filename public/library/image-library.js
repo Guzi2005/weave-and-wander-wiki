@@ -1,7 +1,8 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,isSampler} from './image-navigation.js';
+import {samplerDirectory} from './sampler-directory.js';
 import {dollDirectory} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {researchEntryHref} from './research-routes.js';
@@ -137,11 +138,12 @@ function applyAnnotations(rows,annotations){
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   if(params.get('topic')==='dolls')return dollDirectory(params,items);
+  if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
-  const rows=[...recordImages(records.values()),...exhibitionImages(resources)];
+  const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
