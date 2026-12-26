@@ -18,6 +18,7 @@ import {addSearchCultureRecords} from './lib/searchculture.mjs';
 import {addTextileObjects} from './lib/japan-textiles.mjs';
 import {addDollRecords} from './lib/mek-dolls.mjs';
 import {addSamplerRecords} from './lib/mek-samplers.mjs';
+import {addSarafanRecords} from './lib/sarafan.mjs';
 import {addFitRecords} from './lib/fit.mjs';
 import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';
 import {normalizeModelCatalogRecords} from './lib/model-catalog.mjs';
@@ -659,7 +660,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addDollRecords(db); addTextileObjects(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addDollRecords(db); addTextileObjects(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

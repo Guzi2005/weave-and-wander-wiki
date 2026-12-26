@@ -391,9 +391,20 @@ for(const [setKey,setSize,numbers,title,original] of wnsSets){
 }
 export const postalCode=old=>postalCodes.get(old)||old;
 
+// Keep the historical issuing authority distinct from the depicted region.
+stamps.push({
+  id:'su-2527',postalKey:'SU-2527',title:'俄罗斯民间服饰',names:names('ru','Русские народные костюмы'),
+  group:{single:true,region:'world-810',country:'苏联',prefix:'SU',issuer:'Почта СССР',issuerHref:topic+'&issuer=world-810'},
+  depicts:'world-643',place:'俄罗斯',date:'1961-01-07',number:'ЦФА 2527',value:'6 коп.',artist:'В. Пименов',
+  href:topic+'&stamp=su-2527',cover:'/assets/research/sarafan/stamp.jpg',
+  source:'https://commons.wikimedia.org/wiki/File:1961_CPA_2527.jpg',
+  numberSource:{url:'https://stamps.v4ka.com/stamps/967',title:'Русские народные костюмы · ЦФА 2527'},
+  subject:'衣饰细节',description:'画面中央的女子穿白袖衬衫，红裙前身有两道金色纵饰。票图可对照节庆服装的色彩分区，背面的裁片不可见。'
+});
 export const stampById=new Map(stamps.map(s=>[s.id,s]));
 export const clothing=[];
 const nativeNames={
+  sarafan:names('ru','Сарафан'),
   kebaya:names('ms','Kebaya'),charro:names('es','Traje de charro'),
   'dz-2086':names('fr','Melehfa'),'dz-2087':names('fr','Caftan'),'dz-2088':names('fr','Gandoura'),
   'ru-mos':names('ru','Девичья повязка'),'ru-tve':names('ru','Мужская шляпа'),'ru-niz':names('ru','Свадебный венец'),
@@ -453,12 +464,14 @@ for(const [id,note] of Object.entries(garmentNotes)){
 garment('charro',null,'查罗礼服','us-violin us-guitar us-vihuela us-bass us-trumpet','五位乐手穿着短上衣，领口系着醒目的蝴蝶结。袖口和裤侧排列着银色装饰，宽檐帽的帽沿也缀有花纹。');
 
 // The research directory highlights named garments at any depth. The album keeps the full tree.
-const featured=['hk-chinese','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];
+garment('sarafan',null,'萨拉凡','su-2527');
+clothing.at(-1).cover='/assets/node-styles/sarafan.webp';
+const featured=['hk-chinese','sarafan','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];
 export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
 
 export function regionalStamps(id){
   const local=stamps.filter(s=>(s.group.single&&s.group.region===id)||s.depicts===id||(id==='china'&&s.depicts==='world-156')||s.places?.some(([key])=>key===id)||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
   const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:g.setKey?'邮票套票':'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
-  const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):d.examples[0].group.region===id);
+  const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):(d.examples[0].depicts||d.examples[0].group.region)===id);
   return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,publication:'stamp',year:s.date.slice(0,4)}))];
 }

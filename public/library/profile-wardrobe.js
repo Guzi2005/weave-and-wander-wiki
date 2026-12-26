@@ -89,6 +89,7 @@ export const OUTFIT_CHOICES = {
     ['lhasa', '藏式衬衣'],
     ['chaobu','朝布雨袍'],
     ['toga', '托加'],
+    ['sarafan', '萨拉凡'],
     ['qipao', '旗袍（节点）'],
     ['aoqun', '民国袄裙·短袄'],
   ],
@@ -103,6 +104,7 @@ export const OUTFIT_CHOICES = {
     ['pleated', '百褶裙（节点）'],
     ['chaobu','朝布滚边'],
     ['toga', '托加'],
+    ['sarafan', '萨拉凡'],
     ['qipao', '旗袍下摆'],
     ['aoqun', '民国袄裙·下裙'],
   ],
@@ -126,6 +128,7 @@ const ENSEMBLES = [
   ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
   ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
   ['toga', '托加', { top: 'toga', bottom: 'toga', shoes: 'default' }],
+  ['sarafan', '萨拉凡', { top: 'sarafan', bottom: 'sarafan', shoes: 'default' }],
   ['qipao', '民国旗袍', { top: 'qipao', bottom: 'qipao', shoes: 'default' }],
   ['aoqun', '民国袄裙', { top: 'aoqun', bottom: 'aoqun', shoes: 'default' }],
 ];
@@ -936,7 +939,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
-      + (state[slot]==='pastlad'?choicesHTML('pastladTie','系法',pastladTies,'high')+choicesHTML('shoesColor','皮革',leathers,leathers[0][0])+pastladSpecs.map(([k,label,min,max,step=.05])=>rangeHTML("pastlad_"+k,label,min,max,step,pastladDefaults[k])).join(""):swatchesHTML(slot + 'Color', slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
+      + (state[slot]==='pastlad'?choicesHTML('pastladTie','系法',pastladTies,'high')+choicesHTML('shoesColor','皮革',leathers,leathers[0][0])+pastladSpecs.map(([k,label,min,max,step=.05])=>rangeHTML("pastlad_"+k,label,min,max,step,pastladDefaults[k])).join(""):swatchesHTML(slot + 'Color', slot==='top'&&state.top==='sarafan'?'地色':slot==='bottom'&&state.bottom==='sarafan'?'饰带色':slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
       + (slot === 'bottom' ? waistControls() : '');
   }
 
@@ -1139,7 +1142,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       else delete state.necklaceWidth;
       if (p.necklaceFringe) state.necklaceFringe = p.necklaceFringe;
       else delete state.necklaceFringe;
-    } else if(key==='garmentPreset' && state.top==='toga'){
+    } else if(key==='garmentPreset' && (state.top==='toga'||state.top==='sarafan')){
       state.garmentPreset=val;
       delete state.topColor;delete state.bottomColor;
     } else if(key==='buryatPreset'){

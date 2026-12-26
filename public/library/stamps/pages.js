@@ -1,3 +1,5 @@
+import {refreshFootnotes} from '../section-sources.js';
+import {sarafanArticle} from './sarafan-article.js';
 import {families,familyFor} from './families.js';
 import {heritageReference} from '../article-toc.js';
 import {wnsCard,wnsTrigger,mountWnsCards} from './wns-card.js';
@@ -22,7 +24,7 @@ const crumb=row=>[row.title,row.href];
 const flags={cn:'🇨🇳',hk:'🇭🇰',mo:'🇲🇴',tw:'🇨🇳',sg:'🇸🇬',dz:'🇩🇿',pe:'🇵🇪',us:'🇺🇸',fo:'🇫🇴',by:'🇧🇾',ru:'🇷🇺',ua:'🇺🇦'};
 const issuers=[...new Map(stamps.map(({group:g})=>[g.region,g])).values()];
 function regionPicker(group){
-  const emoji=g=>g?.prefix?Array.from(g.prefix==='XJ'?'BA':g.prefix,c=>String.fromCodePoint(127397+c.charCodeAt(0))).join(''):'🌐';
+  const emoji=g=>g?.issuerHref?'':g?.prefix?Array.from(g.prefix==='XJ'?'BA':g.prefix,c=>String.fromCodePoint(127397+c.charCodeAt(0))).join(''):'🌐';
   const flag=g=>`<span class="entry-language-flag" aria-hidden="true">${flags[g?.region==='china'?'cn':g?.code==='112'?'by':g?.id]||emoji(g)}</span>`;
   const nav=[null,...issuers].map(g=>{
     const href=g?topic+'&issuer='+g.region:topic;
@@ -75,6 +77,7 @@ function references(id,examples,reading){
   return `<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
 }
 function dressPage(d){
+  if(d.id==='sarafan')return heading(researchPath,d,tag('#/region/world-643','俄罗斯'))+sarafanArticle(pictures(d.examples));
   const parents=[];
   for(let p=dressById.get(d.parent);p;p=dressById.get(p.parent))parents.unshift(p);
   const children=clothing.filter(row=>row.parent===d.id);
@@ -107,7 +110,7 @@ function stampPage(s){
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
   const facts=membership+field('组别',s.issueGroup)+
-    field('发行地',wikiLink(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
+    field('发行地',wikiLink(g.issuerHref||(g.region==='china'?'#/regions':'#/region/'+g.region),g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+field('票面图案',s.motif)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?'':field(g.code==='112'?'本国目录号':'原始编号',s.number))+
@@ -221,6 +224,7 @@ export function stampView(params,{canEditPictures=false}={}){
     joinBookmarks(root);
     mountWnsCards(root,signal);
     formatStampTerms(root);
+    if(dress?.id==='sarafan'&&!stamp)refreshFootnotes(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
     // Direct links can render before the account session finishes loading.

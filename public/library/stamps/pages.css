@@ -1,3 +1,12 @@
+.sarafan-intro{display:grid;grid-template-columns:minmax(150px,28%) 1fr;align-items:center;gap:1rem}
+.sarafan-intro>a{display:grid;justify-items:center}
+.sarafan-intro img{width:100%;max-height:320px;object-fit:contain}
+.sarafan-photo{margin:0 auto 1rem;text-align:center}
+.sarafan-photo img{width:100%;max-width:630px;height:auto}
+.sarafan-colors{display:flex;flex-wrap:wrap;gap:.8rem}
+.sarafan-colors span{display:grid;flex:1;min-width:115px;gap:.5rem;font:14px var(--sans)}
+.sarafan-colors i{height:3rem}
+@media(max-width:560px){.sarafan-intro{grid-template-columns:1fr}.sarafan-intro img{height:200px}}
 /* Shared navigation for the image library and stamp album. */
 #view .is-pattern-page>.rm-article:has(.stamp-album){margin-block:0;align-self:start}
 #view .stamp-album{margin-block-start:0}

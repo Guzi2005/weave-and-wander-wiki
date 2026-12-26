@@ -4,6 +4,7 @@ import {mek,mekSite} from './mek-berlin.js';
 import {searchCultureResources} from './searchculture.js';
 import {eyewearResources} from './eyewear-resources.js';
 import {syliankaResources} from './sylianka-resources.js';
+import {sarafanResources} from './sarafan-resources.js';
 import {fitResources} from './fit.js';
 import {withResearchImages} from './research-images.js';
 import {gettyResources} from './getty.js';
@@ -241,6 +242,7 @@ const presets=[
   ...palaceMuseumResources,
   ...gettyResources,
   ...fitResources,
+  ...sarafanResources,
   {
     id:'preciosa-ornela',kind:'websites',title:'PRECIOSA ORNELA',url:'https://www.preciosa-ornela.com/',
     country:'捷克',regionId:'world-203',place:'Zásada',coordinates:{lat:50.696284,lng:15.2643149,label:'Zásada 317'},

@@ -436,6 +436,20 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .weave-tools button:disabled{opacity:.3;cursor:default}
 #view .weave-tools input[type=color]{width:55px;border-radius:0}
 
+#view .sar-stage{display:flex;align-items:stretch}
+.sar-stage [data-sar-model]{position:relative;flex:1;min-width:0;overflow:hidden}
+.sar-stage [data-sar-model] canvas{width:100%;height:100%;display:block}
+.sar-stage [data-sar-sheet]{display:grid;align-content:center;flex:1.45;min-width:0;padding:2%}
+.sar-stage [data-sar-sheet] svg{width:100%;height:auto;max-height:100%}
+.sar-stage [data-panel]{cursor:pointer}
+.sar-stage [data-panel]:hover path:first-of-type{fill:#abd9d6}
+.sar-stage[data-mode=sheet] [data-sar-model],.sar-stage[data-mode=model] [data-sar-sheet]{display:none}
+@media(max-width:690px){
+  #view .shell-band-editor.outfit-editor > .sar-stage[data-mode=both]{height:54svh;flex-direction:column}
+  .sar-stage[data-mode=both] [data-sar-model]{min-height:0}
+  .sar-stage[data-mode=both] [data-sar-sheet]{flex:0 0 20svh;min-height:0;padding:0}
+  .sar-stage[data-mode=both] [data-sar-sheet] svg{height:20svh}
+}
 #view .toga-page h1 small{font:400 .52em var(--serif);color:var(--ink-soft)}
 #view .toga-page header span{font:13px var(--sans);color:var(--ink-soft)}
 .toga-page :is(.toga-steps,.toga-looks,.toga-colors){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;gap:4px;margin-block:.25rem .65rem}

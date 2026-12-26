@@ -1,0 +1,74 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "sarafan",
+  "group": "garment-patterns",
+  "label": "萨拉凡",
+  "model": "sarafan",
+  "image": "/assets/node-styles/sarafan.webp",
+  "record_id": "WW-LOC-03954",
+  "parameters": {
+    "length": 100,
+    "front": 35.5,
+    "back": 36,
+    "fore": 23,
+    "rear": 43,
+    "strap": 50,
+    "band": 3,
+    "trim": 6,
+    "color": "#14275d",
+    "trimColor": "#a75b52",
+    "shirt": "#fcf4e6",
+    "edge": "#edc098",
+    "stripe": false
+  },
+  "pattern": {
+    "unit": "cm",
+    "allowance": 0,
+    "top": 107,
+    "hem": 239,
+    "source": {
+      "front": 35.5,
+      "back": 36,
+      "length": 100
+    },
+    "estimated": [
+      "fore",
+      "rear",
+      "strap",
+      "band",
+      "trim"
+    ],
+    "panels": [
+      {
+        "key": "front",
+        "count": 2,
+        "width": 35.5,
+        "length": 100
+      },
+      {
+        "key": "back",
+        "count": 1,
+        "width": 36,
+        "length": 100
+      },
+      {
+        "key": "fore",
+        "count": 2,
+        "radius": 100,
+        "arc": 23
+      },
+      {
+        "key": "rear",
+        "count": 2,
+        "radius": 100,
+        "arc": 43
+      },
+      {
+        "key": "strap",
+        "count": 2,
+        "width": 3,
+        "length": 50
+      }
+    ]
+  }
+}

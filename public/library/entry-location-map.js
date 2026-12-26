@@ -19,8 +19,9 @@ export function formatCoordinates(lat, lng) {
 const tallinn='59.438691,24.746261';
 const frankivsk='48.923756,24.70905';
 const gamma='51.10774,16.97038';
+const petersburg='59.93806,30.33444';
 const berlin='52.455604,13.292651';
-const streetMaps = new Set([gamma,frankivsk,berlin,
+const streetMaps = new Set([gamma,frankivsk,berlin,petersburg,
   '35.7189,139.7764','35.68028,139.708139','48.207669,16.381369','53.551111,10.009444',
   '40.77944,-73.96311', '-37.795558,144.966636',
   tallinn, '37.933,23.7', '40.633,22.067', '40.74721,-73.99498', '34.0458857,-118.5648608',
@@ -42,7 +43,7 @@ export function entryLocationMapHTML({ kind, regionId, coordinates, place, addre
         <img loading="lazy" src="/assets/research/locations/${key}.webp" alt="${esc(label)}周边街区图">
         <span class="entry-map-pin">${esc(label)}</span>
       </a>
-      <small class="entry-map-credit">${[tallinn,frankivsk,gamma,berlin].includes(key)?'':'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>` : '';
+      <small class="entry-map-credit">${[tallinn,frankivsk,gamma,berlin,petersburg].includes(key)?'':'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>` : '';
   return `<section class="entry-location-map" data-toc-title="地理位置" aria-label="地理位置地图">
     <h2>地理位置</h2>
     <figure class="entry-location-figure" data-entry-map-region="${esc(code)}">

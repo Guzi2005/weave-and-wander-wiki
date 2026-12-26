@@ -534,6 +534,16 @@
       }
     },
     {
+      "id": "sarafan",
+      "group": "garment-patterns",
+      "label": "萨拉凡",
+      "model": "sarafan",
+      "image": "/assets/node-styles/sarafan.webp",
+      "recipe": "/assets/node-styles/sarafan.json",
+      "record_id": "WW-LOC-03954",
+      "parameters": {}
+    },
+    {
       "id": "toga",
       "group": "garment-patterns",
       "label": "托加",

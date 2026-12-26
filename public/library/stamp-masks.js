@@ -1,5 +1,6 @@
 // Percentage rectangles [left, top, width, height] on each original stamp.
 export const stampMasks={
+  "su-2527":[[6,8,30,27],[7,84,88,13]],
   "nm16-1":[[5,81,91,17],[53,3,44,12]],
   "nm16-2":[[5,81,91,17],[53,3,44,12]],
   "nm16-3":[[5,81,91,17],[53,3,44,12]],
