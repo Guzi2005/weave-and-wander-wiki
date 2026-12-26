@@ -142,3 +142,14 @@
 @media(prefers-reduced-motion:no-preference){
   .av-view-switch>button{transition:color 180ms ease,background-color 180ms ease}
 }
+
+.av-scope.av-overview:has(.av-places){overflow:visible}
+.av-places summary{display:flex;align-items:center;gap:12px;padding:9px 13px;color:var(--sage);cursor:pointer;list-style:none}
+.av-places summary::-webkit-details-marker{display:none}
+.av-places summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.av-places[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.av-places>div{display:grid;position:absolute;left:0;top:100%;max-height:min(52dvh,360px);overflow:auto;overscroll-behavior:contain;background:var(--paper);box-shadow:0 4px 8px #224e491c;padding:6px;width:min(29rem,calc(100vw - 72px));box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr))}
+.av-places>div input{position:sticky;top:0;grid-column:1/-1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
+.av-scope .av-places>div button{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.av-places>div button[hidden]{display:none}
+@media(max-width:520px){.av-scope .av-places>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

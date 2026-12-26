@@ -22,6 +22,7 @@ test('关系图省、市、县逐个解析本地边界，不能用上级剪影�
   }
   ids.add('610622');
   assert.equal(ids.size,538);
+  for(const file of ['ningbo','counties'])for(const row of read('china-divisions/'+file+'.json'))ids.add(row.id);
   for(const unit of read('china-ethno-regions.geo.json').units)ids.add(String(unit.adcode));
   for(const f of read('china.geo.json').features)if(f.properties.name)ids.add(String(f.properties.adcode));
   const shapes=new Map();

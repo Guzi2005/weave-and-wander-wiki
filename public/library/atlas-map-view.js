@@ -286,7 +286,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         link(selected.dataset.name,'#/region/'+selected.dataset.region);
       }else{
         let places=scope;
-        if(palettePreview){
+        {
           const menu=document.createElement('details');
           menu.className='av-places';
           const summary=document.createElement('summary');
@@ -297,11 +297,21 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
             if(e.key==='Escape'){menu.open=false;summary.focus();}
           };
           scope.append(menu);
-        }else{
-          const title=document.createElement('span');title.textContent='世界地图';scope.append(title);
         }
+        const search=document.createElement('input');
+        search.type='search';search.placeholder='查找国家或地区';
+        search.setAttribute('aria-label',search.placeholder);
+        places.append(search);
         showGreg('',places);
-        for(const [id,name] of Object.entries(names))button(places,name,'聚焦'+name,()=>chooseCountry(id));
+        const sorted=Object.entries(names).sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'));
+        for(const [id,name] of sorted)button(places,name,'聚焦'+name,()=>chooseCountry(id));
+        search.oninput=()=>{
+          const q=search.value.trim();
+          for(const item of places.querySelectorAll('button'))item.hidden=!item.textContent.includes(q);
+        };
+        search.onkeydown=e=>{
+          if(e.key==='Enter')places.querySelector('button:not([hidden])')?.click();
+        };
       }
       return;
     }
@@ -860,7 +870,9 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(!theme&&!chinaEthno&&id!=='lithuania')registerLevel(group);
       if(recorded)focusDistribution();
       if(initial&&region&&id==='china'&&!selected&&!chinaEthno){
-        for(const parent of [chinaDivision(region)?.parent||region.slice(0,2)+'0000',region.slice(0,4)+'00']){
+        const city=chinaDivision(region)?.parent;
+        const province=chinaDivision(city)?.parent||city||region.slice(0,2)+'0000';
+        for(const parent of new Set([province,city&&city!==province?city:region.slice(0,4)+'00'])){
           if(selected||request!==divisionRequest||!hasChildren(parent))break;
           const path=layer.querySelector('.av-face[data-region="'+parent+'"]');
           if(!path)break;
@@ -1069,6 +1081,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     }
   }
   function wheelZoom(event){
+    if(event.target.closest('.av-places'))return;
     if(event.currentTarget===legendSlot&&legendSlot.scrollHeight>legendSlot.clientHeight)return;
     event.preventDefault();
     if(gesture||!event.deltaY)return;

@@ -64,7 +64,7 @@ function chinaLayer(id){
   if(id==='610622')return 'yanchuan';
   const row=chinaDivision(id)||sichuanDivision(id)||guizhouDivision(id);
   if(!row)return;
-  const folder=({'51':'sichuan','52':'guizhou'})[id.slice(0,2)]||'china-divisions';
+  const folder=({'510000':'sichuan','520000':'guizhou','511100':'sichuan','513400':'sichuan','522700':'guizhou'})[row.parent]||'china-divisions';
   return folder+'/'+row.parent;
 }
 function administrativeLevel(id,type,reference){

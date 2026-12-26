@@ -40,10 +40,17 @@
   .sc-cover .region-cover-switch {grid-row:3}
 }
 
-.division-entry>.rm-mobile-navigation,.division-entry>.rm-sidebar>:not(.parent-location),.division-entry.province-entry #rm-panel-china>:not(.rm-map-wrap),.rm-shell:not(.province-entry) .rm-map-wrap>.map-information {display:none!important}
-.division-entry.province-entry>.rm-sidebar>#rm-panel-china {display:block!important}
-#view .division-entry>.rm-sidebar {display:block;align-self:start;background:none;border:0;padding:0;overflow:visible}
-.division-entry>.rm-sidebar .rm-map-wrap {border:none;overflow:visible}
+#view #region-module>.rm-shell.division-entry{grid-template-columns:minmax(0,1fr)}
+#view #region-module>.rm-shell.division-entry.has-article-toc{grid-template-columns:minmax(0,1fr) clamp(165px,17vw,235px)}
+#view .division-entry>.rm-mobile-navigation,#view #region-module>.division-entry>.rm-sidebar,
+.rm-shell:not(.province-entry) .rm-map-wrap>.map-information{display:none!important}
+.division-entry .rm-toc-body>:is(.rm-map-wrap,.parent-location){position:relative;padding:0;margin:0 0 .8rem;border:none;overflow:visible;width:100%;background:none}
+.division-entry .is-floating .rm-toc-body>:is(.rm-map-wrap,.parent-location){width:min(14rem,65vw)}
+.division-entry :is(.division-cover,.parent-location,.rm-map-slot) :is(a[href^="#/region/"] path,path[data-map-region]){
+  fill:var(--entry-ink,var(--paper-deep));stroke:var(--entry-divider,var(--line));stroke-width:.85;vector-effect:non-scaling-stroke}
+.division-entry :is(.parent-location,.rm-map-slot):has([aria-current=page]) :is(a:not([aria-current=page]) path,.rm-province:not([aria-current=page])){opacity:.38}
+.division-entry :is(.parent-location,.rm-map-slot,.division-cover) :is(a:is(:hover,:focus-visible,[aria-current=page]) path,.rm-province:is(.is-hovered,[aria-current=page])){stroke:var(--ink);stroke-width:1.4;opacity:1}
+.rm-toc-body .parent-location [data-sc-shapes] svg{display:block;width:100%;height:auto}
 .division-entry .division-cover {margin:0 0 1rem}
 .division-cover.sc-division-map {background:linear-gradient(100deg,transparent,#eaf3ef)}
 .division-cover.sc-division-map svg {height:clamp(15rem,36vw,27rem);width:100%}
@@ -57,13 +64,11 @@
 .parent-location .map-information>figcaption {max-width:14rem}
 .map-information [hidden]{display:none!important}
 .sc-cover .av-scope {flex-wrap:wrap}
-@media(max-width:720px){
-  #view .division-entry>.rm-sidebar {order:1;width:min(75%,20rem)}
-}
+#view .division-entry>.rm-article{width:100%;max-width:none;min-width:0}
 
-#view .province-entry .rm-map .rm-province[aria-current=page]{fill:#247d72;stroke:#164f48;stroke-width:1.6}
-#view .province-entry .rm-sidebar .rm-map-label:not(.is-selected){display:none}
-#view .province-entry .rm-sidebar .rm-map-label.is-selected{color:var(--ink);text-shadow:0 0 3px var(--paper)}
+#view .province-entry .rm-map .rm-province[aria-current=page]{fill:var(--entry-ink);stroke:var(--ink);stroke-width:1.6}
+#view .province-entry .rm-map-label:not(.is-selected){display:none}
+#view .province-entry .rm-map-label.is-selected{color:var(--ink);text-shadow:0 0 3px var(--paper)}
 #view .region-cover-map>.map-information{pointer-events:auto}
 #view .map-information>figcaption{max-height:13rem;overflow:auto}
 .region-cover-map{position:relative}

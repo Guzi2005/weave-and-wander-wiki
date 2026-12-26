@@ -1,5 +1,7 @@
 import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion,gregLabel} from './greg.js';
+import coverage from './atlas-coverage.json' with {type:'json'};
+import {hasGreg} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {mapBooks} from './map-sources.js';
@@ -20,6 +22,9 @@ const editions={
 };
 const gregNote='GREG 依据苏联《世界民族图集》整理 20 世纪 60 年代初的族群分布。同一族群跨国同色，混居区条纹表示多个族群共居，不表示人口比例，原图分类沿用当时的称谓。留白表示图源未覆盖，不代表无人居住。';
 for(const {key} of Object.values(additions))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
+for(const [code,{key}] of Object.entries(coverage)){
+  if(hasGreg(code))editions[key]={distribution:['GREG','GREG-2010',gregNote]};
+}
 editions.australia={distribution:['GREG','GREG-2010',gregNote]};
 export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
@@ -86,7 +91,7 @@ const culturalStudies={
 };
 
 export function mapVersionSection(country,code,esc){
-  const admin=country.key==='japan'?'<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">日本国土交通省 · 国土数值信息 N03</a> · 2025-01-01':country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
+  const admin=country.source?'<a href="'+esc(country.source)+'">'+esc(country.credit)+'</a>':country.key==='japan'?'<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">日本国土交通省 · 国土数值信息 N03</a> · 2025-01-01':country.key==='latvia'?'<a href="https://www.geoboundaries.org/api/current/gbOpen/LVA/ADM1/">Geoportal of Latvia / geoBoundaries 2021</a> · CC BY 4.0。按 2025 年 7 月调整，将瓦拉克利亚尼并入马多纳。':country.key==='russia'?
     '<a href="https://www.geoboundaries.org/">geoBoundaries</a> · OpenStreetMap 贡献者 / Wambacher，ODbL 1.0':
     '<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 1∶1000 万一级行政区</a>';
 
@@ -94,7 +99,7 @@ export function mapVersionSection(country,code,esc){
   const layers=[],books=new Map();
   const countryUrl='#/atlas?country='+country.key;
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
-  layers.push(layer(countryUrl,country.type+' · 行政区划',admin+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
+  layers.push(layer(countryUrl,country.type==='行政区划'?country.type:country.type+' · 行政区划',admin+(coverage[code]&&!country.source?' 5.1.1，按图源版本展示。':'')+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
   let index=country.key==='estonia'?estonianRegionIndex():'';
   for(const [key,{label,book,note,points,url}] of Object.entries(mapEditions(country.key))){
     if(!book){

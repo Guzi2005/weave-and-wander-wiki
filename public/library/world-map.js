@@ -167,7 +167,7 @@ function countryTitleNames(row){
 const divisionLanguages={BG:'bg',BY:'be',EE:'et',FI:'fi',FR:'fr',DE:'de',IE:'ga',LV:'lv',MN:'mn',PL:'pl',RU:'ru',UA:'uk',GB:'en',US:'en',AU:'en'};
 function divisionNames({id,nameEn}){
   const iso=id.slice(0,2);
-  const language=id==='FI-01'?'sv':divisionLanguages[iso];
+  const language=id==='FI-01'?'sv':divisionLanguages[iso]||'en';
   const local={[language]:atlasNames.native[id]||nameEn,...atlasNames.alternate[id]};
   if(iso==='IE')local.en=nameEn;
   const seen=new Set();
@@ -248,7 +248,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
       if(division.id==='GB-SCT')local.push({title:'苏格兰格纹 Tartan',category:'纹样',href:'#/asset/WW-PAT-SC-TARTAN',cover:'/assets/patterns/tartan/black-watch-277.webp'});
       return regionCover(country.key,esc(division.name),divisionNames(division),esc(division.id))+
         breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
-        `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
+        `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.local||division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'')+
         (division.id==='GB-SCT'?regionSection(id,'places','关联地区',regionCardGrid(places.filter(p=>!p.parent).map(p=>({title:p.name,href:p.href}))))+regionSection(id,'tartan-places','以地名区分的格纹',regionCardGrid(
           accessibleTartans.filter(t=>t.place).map(t=>{

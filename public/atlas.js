@@ -107,7 +107,8 @@ function atlasDirectory(el,knowledge,country,regions,onRegion){
     groups.push({parent,section,links,title});
   }
   entries(china,'省级地域',knowledge.provinces);
-  entries(china,'地市与直辖区县',chinaDivisions);
+  entries(china,'地市与直辖区县',chinaDivisions.filter(r=>!chinaDivision(r.parent)));
+  const counties=chinaDivisions.filter(r=>chinaDivision(r.parent));
   entries(china,'民族目录',knowledge.ethnicities);
   function filter(){
     const query=input.value.trim().toLowerCase();
@@ -137,13 +138,31 @@ function atlasDirectory(el,knowledge,country,regions,onRegion){
     }
     options.replaceChildren();
     if(query){
+      // Keep thousands of small units out of the overview DOM until a search.
+      const matches=[];
+      for(const r of counties){
+        const parent=chinaDivision(r.parent);
+        if((parent.name+r.name+' '+r.id).includes(query))
+          matches.push([parent.name+' / '+r.name,tagHref(r.id)]);
+      }
+      for(const c of Object.values(adminByKey))for(const r of c.rows){
+        if((c.name+r.name+' '+r.nameEn+' '+r.id).toLowerCase().includes(query))
+          matches.push([c.name+' / '+r.name,'#/region/world-'+c.code+'/adm1/'+r.id.toLowerCase()]);
+      }
+      if(matches.length){
+        const hits=el('details',{},[el('summary',{text:'下级区划 · '+matches.length})]);
+        hits.open=matches.length<=15;
+        hits.append(el('div',{class:'wa-directory-links'},matches.map(([text,href])=>el('a',{text,href}))));
+        options.append(hits);
+      }
+      const filtered=[];
       for(const [id,label] of regions){
         if(!label.toLowerCase().includes(query))continue;
         const button=el('button',{type:'button',text:label});
         button.onclick=()=>onRegion(id);
-        options.append(button);
+        filtered.push(button);
       }
-      if(options.childElementCount)options.prepend(el('small',{text:'筛选地图上的套装'}));
+      if(filtered.length)options.append(el('small',{text:'筛选地图上的套装'}),...filtered);
     }
     empty.hidden=!query || count>0 || options.childElementCount>0 || !ready;
     loading.hidden=!query || ready;

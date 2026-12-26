@@ -93,7 +93,7 @@ test('日本民族分布版保留北海道五处阿伊努人图斑，行政版�
 test('历史族群分布和本国文化区可分别访问，旧地址仍打开原图',async()=>{
   for(const key of [...Object.values(adminCountries).map(c=>c.key),'japan']){
     const views=mapEditions(key);
-    assert.equal(resolveMapLayer(key,'ethnic'),views.ethnic?'ethnic':'distribution');
+    assert.equal(resolveMapLayer(key,'ethnic'),views.ethnic?'ethnic':views.distribution?'distribution':'');
     assert.ok(!Object.values(views).some(v=>v.label==='民族志区域（GREG）'));
   }
   const {culture,distribution}=mapEditions('latvia');

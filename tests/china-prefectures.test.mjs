@@ -9,7 +9,7 @@ test('全国省级地图的下辖区域均可读图、检索和打开对应词�
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
   const knowledge={provinceMap:new Map(provinces.map(r=>[r.id,r])),ethnicMap:new Map()};
   const ids=new Set();
-  for(const parent of [...provinces,{id:'330200',name:'宁波市'}]){
+  for(const parent of [...provinces,...chinaDivisions.filter(row=>chinaChildren(row.id).length)]){
     const children=chinaChildren(parent.id);
     const geo=await loadChinaChildren(parent.id);
     assert.ok(children.length,parent.name);

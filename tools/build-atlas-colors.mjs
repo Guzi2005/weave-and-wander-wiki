@@ -64,7 +64,7 @@ function geo(file){
   })),1000);
 }
 const points=d=>Array.from(d.matchAll(/([-\d.]+),([-\d.]+)/g),m=>[+m[1],+m[2]]);
-global.fetch=async url=>({ok:true,json:()=>JSON.parse(fs.readFileSync(url))});
+global.fetch=async url=>({ok:true,json:()=>JSON.parse(fs.readFileSync(new URL(url.pathname.split('/library/').pop(),root)))});
 const world=await atlasPaths();
 assign(world.countries.map(row=>({id:'world-'+row.m49Code,points:points(row.d)})),1000);
 for(const {key} of Object.values(adminCountries))geo(key);

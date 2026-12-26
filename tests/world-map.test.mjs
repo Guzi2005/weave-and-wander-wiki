@@ -155,7 +155,7 @@ test('国家条目标题与可切换地图共用封面，保留原始 M49 及专
     assert.match(html,/<header class="region-cover">[\s\S]*<h1>[^<]+<\/h1>[\s\S]*<\/header>/);
     assert.doesNotMatch(html,/class="lt-country-map"/);
   }
-  for(const [code,key] of [['233','estonia'],['440','lithuania'],['156','china'],['356','world-356'],['275','world-376']]){
+  for(const [code,key] of [['233','estonia'],['440','lithuania'],['156','china'],['356','admind'],['275','world-376']]){
     assert.ok(renderWorldArticle('world-'+code,data).includes('data-cover-country="'+key+'"'));
   }
   for(const code of ['26','26100']){

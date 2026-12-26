@@ -1,3 +1,5 @@
+import {divisionTint,setPalette,readPalette,currentStyle} from './atlas-colors.js';
+import {loadDefault} from './atlas-style.js';
 // Administrative context only. Do not infer a workshop from a pattern name.
 const maps={
   '310151':['china-divisions/310000','上海市 · 崇明区','310151'],
@@ -27,15 +29,20 @@ export async function drawWeaveLocator(holder){
     const sx=590/(east-west),sy=sx/aspect;
     canvas.width=600;canvas.height=Math.ceil(10+(north-south)*sy);
     canvas.style.cssText='display:block;width:100%;max-height:175px;object-fit:contain;margin-bottom:5px';
-    ctx.strokeStyle='#fff';ctx.lineWidth=1.7;
+    await loadDefault().catch(()=>{});
+    setPalette(readPalette());
+    ctx.strokeStyle=currentStyle.lines.division;ctx.lineWidth=1.7;
     for(const f of areas)for(const poly of polygons(f)){
-      ctx.fillStyle=f===target?'#167f72':'#d2ddd8';
+      const [ink,percent]=divisionTint(key(f),areas.indexOf(f));
+      ctx.globalAlpha=percent/100*(f===target?1:.38);
+      ctx.fillStyle=ink;
       ctx.beginPath();
       for(const ring of poly){
         ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](5+(x-west)*sx,5+(north-y)*sy));
         ctx.closePath();
       }
-      ctx.fill('evenodd');ctx.stroke();
+      ctx.fill('evenodd');
+      if(currentStyle.lines.visible)ctx.stroke();
     }
     const link=document.createElement('a');
     link.href='#/region/'+path;

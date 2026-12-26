@@ -1,3 +1,4 @@
+import {adminByKey} from './adm1.js';
 import {lineIcon} from './line-icons.js';
 export function installMapInfo(figure){
   const credit=figure.querySelector('figcaption');
@@ -35,6 +36,9 @@ export function layerSource(country,key,view,outline=false){
   if(view?.url)return [view.label,view.url,view.note];
   if(country==='lithuania'&&key==='ethnic')return ['EKGT','https://www.ekgt.lt/etnografiniai-regionai/zemelapis/','核准更新 2025-05-13'];
   if(country==='china'&&key==='ethnic')return ['本站整理','#/regions','按地域条目归并行政单元'];
+  const row=adminByKey[country];
+  if(row?.source)return [row.credit.split(' · ')[0],row.source,row.credit];
+  if(row?.key.startsWith('adm'))return [...natural,'Natural Earth 5.1.1 · 按图源版本展示'];
   return outline?natural:baseSources[country]||natural;
 }
 export function distributionInfo(ethnic,branch){

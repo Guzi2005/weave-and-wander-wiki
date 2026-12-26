@@ -128,7 +128,9 @@ export function createArticleToc(resources,compositions){
     const recordId=id.replace(/^asset:(?:images-|drawing-)?/,'');
     const ltLayer=lithuaniaEntryLayer(recordId);
     const regionSites=regionSitesHTML(id,websites,h1.textContent.trim());
-    if(!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-asset-metadata],template[data-source-site],template[data-source-book]'))return;
+    const division=shell.classList.contains('division-entry');
+    const parentMap=division&&shell.querySelector(shell.classList.contains('province-entry')?'.rm-map-wrap':'.rm-sidebar > .parent-location');
+    if(!parentMap&&!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-asset-metadata],template[data-source-site],template[data-source-book]'))return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
     }
@@ -154,6 +156,10 @@ export function createArticleToc(resources,compositions){
     }
     const groupsByLabel=new Map();
     const rail=toc.querySelector('.rm-toc-body');
+    if(parentMap){
+      rail.prepend(parentMap);
+      if(!groups.length)toc.querySelector('summary span').textContent='上级地图';
+    }
     const templates=[...article.querySelectorAll('template[data-source-site]')];
     for(const org of all.filter(r=>r.kind==='institutions'&&r.nodeRefs?.includes(regionPath(id)))){
       const holder=document.createElement('div');
@@ -241,6 +247,9 @@ export function createArticleToc(resources,compositions){
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
+    if(division)import('./entry-palette.js').then(({mountEntryPalette})=>{
+      if(!abort.signal.aborted)mountEntryPalette(shell,abort.signal);
+    });
     const cover=article.querySelector('.region-cover-map');
     if(cover){
       const related=groupsByLabel.get('关联机构');
@@ -316,7 +325,9 @@ export function createArticleToc(resources,compositions){
     toc.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;const entry=entries[Number(button.dataset.section)];if(entry.element.matches('details'))entry.element.open=true;if(entry.element.matches('.rm-reference-footer')){const source=entry.element.querySelector('details');if(source)source.open=true;}if(!media.matches)details.open=false;entry.element.style.scrollMarginTop='28px';entry.element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});},opts);
     details.addEventListener('toggle',()=>{toc.querySelector('summary small').textContent=details.open?'收起':'展开';},opts);
     window.addEventListener('scroll',schedule,{...opts,passive:true});window.addEventListener('resize',schedule,opts);media.addEventListener('change',place,opts);place();update();
-    dispose=()=>{observer.disconnect();abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);toc.remove();shell.classList.remove('has-article-toc');};
+    dispose=()=>{observer.disconnect();abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);
+      if(parentMap&&parentMap.matches('.rm-map-wrap'))sidebar.querySelector('#rm-panel-china').prepend(parentMap);
+      toc.remove();shell.classList.remove('has-article-toc');};
   }
   return {mount,cleanup:()=>dispose()};
 }

@@ -1,3 +1,4 @@
+import coverage from './atlas-coverage.json' with {type:'json'};
 import australia from './australia-directory.json' with {type:'json'};
 import additions from './atlas-countries.json' with {type:'json'};
 import russia from './russia-directory.json' with {type:'json'};
@@ -5,6 +6,7 @@ import poland from './poland-directory.json' with {type:'json'};
 import belarus from './belarus-directory.json' with {type:'json'};
 
 export const adminCountries={
+  ...coverage,
   ...additions,
   '036':{name:'澳大利亚',key:'australia',type:'州与领地',rows:australia},
   '643':{name:'俄罗斯',key:'russia',type:'联邦主体',rows:russia},

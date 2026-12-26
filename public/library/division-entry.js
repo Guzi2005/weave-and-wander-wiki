@@ -17,8 +17,8 @@ async function paint(fig,pathFor,focus='',town=null){
   const group=fig.dataset.scGroup;
   const slot=fig.querySelector('[data-sc-shapes]');
   installMapInfo(fig);
-  if(!focus&&group!=='510000'&&sichuanDivision(group))return mountDivisionMap(fig,pathFor);
-  if(!focus&&guizhouDivision(group))return mountGuizhouDivisionMap(fig,pathFor);
+  if(!focus&&['511100','513400'].includes(group))return mountDivisionMap(fig,pathFor);
+  if(!focus&&['520000','522700'].includes(group))return mountGuizhouDivisionMap(fig,pathFor);
   try{
     const {features}=await loadChinaChildren(group);
     const areas=focus?features.filter(f=>String(f.properties.adcode)===focus):features;
@@ -71,7 +71,7 @@ export function divisionLayout(host,id,knowledge,pathFor){
   shell.classList.toggle('province-entry',!!province);
   if(!active)return;
   if(province){
-    const slot=sidebar.querySelector('.rm-map-wrap');
+    const slot=shell.querySelector('.rm-map-wrap');
     if(!slot.querySelector('.map-information')){
       slot.insertAdjacentHTML('beforeend',divisionCredit('100000'));
       installMapInfo(slot);
