@@ -297,7 +297,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     editPlate(page,img,selected,api,async next=>{
       const fresh=new Image();fresh.src=next.src;await fresh.decode();
       img=fresh;page=next;volume[idx]=next;state=scene(page,state);focus(byId(page,selected.id));
-    });
+    },state);
   });
   img.src=page.src;
   try{await img.decode()}catch{tell('图版未能加载，请刷新重试。');return}

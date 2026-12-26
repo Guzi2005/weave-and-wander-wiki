@@ -1,14 +1,11 @@
-import {people,byId,editKey,wearable} from './plates.js';
-import {scene,applyPiece,checkedPage,clamp} from './model.js';
-import {stage,geometry} from './paint.js';
-import {rectify} from './rectify.js';
-import {reviewCutout} from './cutout-dialog.js';
+import {people,byId,editKey,wearable,kindNames} from './plates.js';
+import {scene,layout,applyPiece,checkedPage,clamp} from './model.js';
+import {stage,tile,pick} from './paint.js';
+import {bounds,corners,noteBox,recut,moveFit,reassign,history} from './editor-model.js';
+import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
+import {canvasView} from './editor-view.js';
+import {editorHTML} from './editor-ui.js';
 
-function sheetCanvas(page,source){
-  const c=document.createElement('canvas');c.width=page.width;c.height=page.height;
-  c.getContext('2d').drawImage(source,0,0,c.width,c.height);
-  return c;
-}
 export async function writePlate(api,page,image){
   const write=(url,method,body)=>api(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let src=page.src;
@@ -23,170 +20,546 @@ export async function writePlate(api,page,image){
   const result=await write('/api/admin/section-edits','PUT',{id:editKey(page),revision:page.revision,changes});
   return {...page,revision:result.revision,src};
 }
-const control=(id,label,min,max,step=1,value=0)=>'<label>'+label+'<input type="range" data-control="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output>'+value+'</output></label>';
-export function editPlate(base,source,selected,api,saved){
+
+const enlarge=([x,y,w,h],m)=>[x-m,y-m,w+2*m,h+2*m];
+const inside=([x,y,w,h],[u,v])=>u>=x&&v>=y&&u<=x+w&&v<=y+h;
+const near=(a,b,range)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=range;
+
+export function editPlate(base,source,selected,api,saved,look){
   const page=structuredClone(base);
   const dialog=document.createElement('dialog');dialog.className='sb-editor';
-  const q=sel=>dialog.querySelector(sel),button=(id,label)=>'<button type="button" data-do="'+id+'">'+label+'</button>';
-  const action=(id,fn)=>{q('[data-do="'+id+'"]').onclick=fn};
-  dialog.innerHTML='<header><h2>'+base.title+'篇 · 贴纸书整理台</h2>'+button('close','关闭')+'</header>'+
-    '<div class="sb-work"><div class="sb-source"><canvas aria-label="在图版点击标注"></canvas></div>'+
-    '<div class="sb-tuning"><select aria-label="贴片"></select><div class="sb-edit-fields">'+
-    '<label>名称<input data-name maxlength="60"></label><label>归属<select data-owner></select></label>'+
-    '<label><input type="checkbox" data-unsure> 归属为推定</label><label>图注原文<textarea rows="2" maxlength="800"></textarea></label></div>'+
-    '<details open><summary>勾勒与定位</summary><div class="sb-actions">'+button('cutout','沿墨线抠图')+button('outline','重描外轮廓')+button('hole','新增镂空')+button('tab','新增折耳')+button('label','框选图注')+'</div>'+
-    '<p data-tip>在图版上选择贴片，右侧预览穿戴效果。</p>'+
-    '<div class="sb-actions">'+button('finish','完成描点')+button('undo','撤销一点')+button('cancel','取消描点')+button('holes','清除镂空')+button('tabs','清除折耳')+button('original','撤销本片修改')+'</div></details>'+
-    '<details data-adjust open><summary>穿戴校准</summary><label><input type="checkbox" data-ghost checked> 半透明对位与参考线</label><div class="sb-adjust"></div></details>'+
-    '<details data-paper><summary>图版矫正</summary><p>依次点击左上、右上、右下、左下。矫正结果覆盖当前图版，保存前请核对轮廓。</p><label>更换扫描件<input type="file" accept="image/jpeg,image/png,image/webp"></label>'+
-    control('exposure','曝光',-1,1,.01)+control('warmth','色温',-30,30)+control('angle','旋转',-12,12,.1)+
-    '<div class="sb-actions">'+button('corners','标记四角')+button('apply','预览矫正')+button('reset','撤销矫正')+'</div></details></div>'+
-    '<div class="sb-fit"><canvas aria-label="实时试穿"></canvas></div></div>'+
-    '<footer><output role="status"></output><button type="button" class="sb-primary">保存本页</button></footer>';
-  const c=q('.sb-source canvas'),preview=q('.sb-fit canvas'),picker=q('select'),owner=q('[data-owner]'),status=q('[role=status]');
+  dialog.setAttribute('aria-labelledby','sb-ed-title');
+  dialog.innerHTML=editorHTML();
+  const q=sel=>dialog.querySelector(sel),all=sel=>[...dialog.querySelectorAll(sel)];
+  const button=id=>q('[data-do="'+id+'"]');
+  const action=(id,fn)=>{button(id).onclick=fn};
+  const control=id=>q('[data-control="'+id+'"]');
+  const value=id=>Number(control(id).value);
+  const press=(id,on)=>button(id).setAttribute('aria-pressed',String(!!on));
+  const save=q('.sb-primary'),status=q('[role=status]');
+  q('header small').textContent=page.title+'篇';
   const original=sheetCanvas(page,source);
-  let input=original,image=original,p=byId(page,selected.id),mode='',pts=[],corners;
-  const resetCorners=()=>{corners=[[0,0],[page.width-1,0],[page.width-1,page.height-1],[0,page.height-1]]};
-  resetCorners();
-  for(const item of page.pieces)picker.add(new Option(item.name,item.id));
-  function redraw(){
-    c.width=page.width;c.height=page.height;
-    const ctx=c.getContext('2d');ctx.drawImage(mode==='corners'?input:image,0,0);
-    ctx.lineWidth=4;ctx.strokeStyle='#b7361b';ctx.fillStyle='#fabe3c30';
-    if(mode!=='corners'){
-      const outline=geometry(p);
-      ctx.fill(outline,'evenodd');ctx.stroke(outline);
-      ctx.strokeStyle='#238676';if(p.note)ctx.strokeRect(...p.note);
-      for(const [x,y,x2,y2] of p.tabs){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
-    }
-    if(pts.length){
-      ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.strokeStyle='#195ab2';ctx.stroke();
-      for(const [x,y] of pts){ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle='#195ab2';ctx.fill()}
-    }
-    const state=scene(page);
-    applyPiece(page,state,p,p.kind==='prop'?[350,540]:undefined);
-    const show=wearable(p)&&q('[data-ghost]').checked;
-    stage(preview,image,page,state,{ghost:show?p.id:null,guides:show});
-  }
-  function begin(key=''){
-    mode=key;pts=[];
-    q('[data-tip]').textContent=({tab:'顺序点四角，前两点为折线的两端。',label:'点击图注框的两个对角。',outline:'沿外缘依序点击，最后完成描点。',hole:'沿镂空处依序点击，最后完成描点。',corners:'请依次点击左上、右上、右下、左下。'})[key]||'点击图版选择贴片。';
-    redraw();
-  }
-  function show(){
-    picker.value=p.id;q('[data-name]').value=p.name;q('textarea').value=p.caption;
-    owner.replaceChildren();
-    if(!wearable(p))owner.add(new Option('本页', ''));
-    for(const doll of people(page))owner.add(new Option(doll.name,doll.id));
-    owner.value=p.owner||'';owner.disabled=p.kind==='person';
-    q('[data-unsure]').checked=!!p.inferred;
-    q('[data-adjust]').hidden=!wearable(p);
-    const panel=q('.sb-adjust');panel.replaceChildren();
-    if(wearable(p)){
-      const config=[['横移',-300,1380],['纵移',-300,1750]];
-      panel.innerHTML='<p>纸偶与衣装按原图同比例缩放。若有透视偏差，请矫正整张图版。</p>'+
-        config.map(([label,lo,hi],i)=>control('fit'+i,label,lo,hi,1,p.fit[i])).join('');
-      panel.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{
-        el.nextSibling.textContent=el.value;
-        p.fit[i]=Number(el.value);
-        redraw();
-      });
-    }
-    begin();
-  }
-  picker.onchange=()=>{p=byId(page,picker.value);show()};
-  q('[data-ghost]').onchange=redraw;
-  q('[data-name]').oninput=e=>{p.name=e.target.value;picker.selectedOptions[0].textContent=p.name};
-  q('textarea').oninput=e=>p.caption=e.target.value;
-  owner.onchange=()=>{p.owner=owner.value||null;redraw()};
-  q('[data-unsure]').onchange=e=>p.inferred=e.target.checked;
-  for(const key of ['outline','hole','tab','label','corners'])action(key,()=>begin(key));
-  action('cutout',()=>{
-    if(mode){status.textContent='请先完成或取消描点。';return}
-    try{
-      reviewCutout(image,p,page.pieces,path=>{
-        p.path=path;status.textContent='已采用新轮廓，保存本页后生效。';redraw();
-      });
-    }catch(error){status.textContent=error.message}
-  });
-  action('cancel',()=>begin());
-  action('original',()=>{p=page.pieces[page.pieces.indexOf(p)]=structuredClone(byId(base,p.id));picker.selectedOptions[0].textContent=p.name;show()});
-  action('undo',()=>{pts.pop();redraw()});
-  for(const key of ['holes','tabs'])action(key,()=>{p[key]=[];begin()});
-  function finish(){
-    if(!mode)return;
-    const count={tab:4,corners:4,label:2}[mode];
-    if(count?pts.length!==count:pts.length<3){status.textContent='请完成所需的描点';return}
-    const xs=pts.map(t=>t[0]),ys=pts.map(t=>t[1]);
-    const x=Math.min(...xs),y=Math.min(...ys),box=[x,y,Math.max(...xs)-x,Math.max(...ys)-y];
-    if(!box[2]||!box[3]){status.textContent='请标出有效范围';return}
-    const path='M'+pts.flat().join(' ')+'Z';
-    if(mode==='corners'){corners=pts;if(!correct()){pts=[];return}}
-    if(mode==='tab')p.tabs.push(pts.flat());
-    if(mode==='label')p.note=box;
-    if(mode==='hole')p.holes.push(path);
-    if(mode==='outline'){
-      if(p.fit){p.fit[0]+=box[0]-p.box[0];p.fit[1]+=box[1]-p.box[1]}
-      p.path=path;p.box=box;
-    }
-    status.textContent='已更新预览';show();
-  }
-  action('finish',finish);
-  c.onclick=e=>{
-    const r=c.getBoundingClientRect();
-    const x=clamp(Math.round((e.clientX-r.x)*page.width/r.width),0,page.width-1);
-    const y=clamp(Math.round((e.clientY-r.y)*page.height/r.height),0,page.height-1);
-    if(!mode){
-      const hit=page.pieces.find(i=>c.getContext('2d').isPointInPath(geometry(i),x,y,'evenodd'));
-      if(hit){p=hit;show()}return;
-    }
-    pts.push([x,y]);redraw();
-    if(pts.length===({tab:4,label:2,corners:4})[mode])finish();
+  const plain=()=>({corners:corners([0,0,page.width-1,page.height-1]),angle:0,exposure:0,warmth:0});
+  const stack=history();
+  let input=original,image=original,paper=plain(),p=byId(page,selected.id);
+  let mode='fit',tool='erase',state=scene(page,look),frame,ghost=false,moving=false;
+  let hover,active,mask,draft,points=[],busy=false,dirty=false,timer;
+  let panTool=false;
+  const togglePan=on=>{
+    panTool=on;press('pan',on);
+    left.host.toggleAttribute('data-pan',on);
   };
-  const paper=q('[data-paper]');
-  for(const el of paper.querySelectorAll('[data-control]'))el.oninput=()=>{el.nextSibling.textContent=el.value};
+  const film=q('.sb-film');
+  const left=canvasView(q('.sb-source .sb-window'),{
+    start:startLeft,hover:hoverLeft,leave:clearHover,change:drawLeft,
+    double:()=>{if(points.length>=3)finish();else if(mode==='fit')focusPiece()}
+  });
+  const right=canvasView(q('.sb-fit .sb-window'),{
+    start:startRight,hover:pos=>right.host.style.cursor=hitOutfit(pos)?'grab':'default',
+    double:()=>right.reset(null)
+  });
+  const scan=left.canvas,preview=right.canvas;
+  scan.width=page.width;scan.height=page.height;
+  const ctx=scan.getContext('2d');
+  const viewport=matchMedia('(max-width: 730px)');
+  const snapshot=()=>({pieces:structuredClone(page.pieces),id:p.id,paper:structuredClone(paper),input});
+  const changed=s=>s.input!==input||JSON.stringify(s.paper)!==JSON.stringify(paper)||
+    JSON.stringify(s.pieces)!==JSON.stringify(page.pieces);
+  const startPage=snapshot();
+  function tell(message){
+    status.textContent=message;status.hidden=!message;
+    clearTimeout(timer);
+    if(message)timer=setTimeout(()=>{status.hidden=true},4200);
+  }
+  function sync(){
+    dirty=changed(startPage);
+    q('[data-dirty]').textContent=dirty?'未保存':'';
+    save.disabled=busy||!dirty||!!points.length;
+    button('undo').disabled=!points.length&&!stack.canUndo;
+    button('redo').disabled=!!points.length||!stack.canRedo;
+    button('revert').disabled=!!points.length||JSON.stringify(p)===JSON.stringify(byId(base,p.id));
+    button('home').disabled=!wearable(p)||samePosition();
+  }
+  function record(before,key){
+    if(changed(before))stack.record(before,key);
+    sync();
+  }
+  function restore(next){
+    if(!next)return;
+    const different=next.input!==input||JSON.stringify(paper)!==JSON.stringify(next.paper);
+    page.pieces=next.pieces;input=next.input;paper=next.paper;
+    if(different)correct();
+    select(byId(page,next.id),false);
+  }
+  function historyStep(dir){
+    if(left.active||right.active||busy)return;
+    if(points.length){
+      if(dir==='undo'){points.pop();drawLeft();toolbar();sync()}
+    }else restore(stack[dir](snapshot()));
+  }
+  action('undo',()=>historyStep('undo'));
+  action('redo',()=>historyStep('redo'));
+  function drawLeft(){
+    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active});
+  }
+  function drawRight(){
+    if(mode==='notes'){
+      const c=q('.sb-label-detail canvas');
+      c.hidden=!p.note;q('.sb-label-detail p').hidden=!!p.note;
+      if(p.note){
+        const [x,y,w,h]=p.note;
+        c.width=w;c.height=h;c.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+      }
+      button('locate').disabled=button('remove-note').disabled=!p.note;
+    }else if(mode==='paper'){
+      preview.width=page.width;preview.height=page.height;
+      preview.getContext('2d').drawImage(image,0,0);
+    }else if(mode==='trim'||p.kind==='prop'){
+      tile(preview,image,draft||p,18);
+    }else{
+      const show=wearable(p)&&(ghost||moving);
+      stage(preview,image,page,state,{frame,ghost:show?p.id:null,guides:show});
+    }
+  }
+  function redraw(){drawLeft();drawRight()}
+  function updateLabel(){
+    q('.sb-piece-name small').textContent=[kindNames[p.kind],byId(page,p.owner)?.name].filter(Boolean).join(' · ');
+    q('[data-do=rename] span').textContent=p.name||'未命名';
+    for(const b of film.children){
+      const item=byId(page,b.dataset.piece);
+      b.title=item.name;b.setAttribute('aria-label',item.name);
+      b.setAttribute('aria-pressed',String(item===p));
+    }
+  }
+  function choose(item){
+    if(points.length){tell('先闭合或取消描点。');return}
+    if(left.active||right.active)return;
+    select(item);
+  }
+  for(const item of page.pieces){
+    const b=document.createElement('button');
+    b.dataset.piece=item.id;b.append(document.createElement('canvas'));
+    b.onclick=()=>choose(byId(page,b.dataset.piece));
+    film.append(b);
+  }
+  function thumbs(){
+    for(const b of film.children)tile(b.firstChild,image,byId(page,b.dataset.piece),4);
+  }
+  function focusPiece(){left.reset(enlarge(p.box,55))}
+  function showPane(side){
+    dialog.dataset.side=side;
+    press('left',side==='left');press('right',side==='right');
+  }
+  function select(item,refocus=true){
+    const switchPiece=p.id!==item.id,fromProp=p.kind==='prop';
+    p=item;points=[];hover=active=mask=draft=null;
+    state=scene(page,state);state.props=[];
+    if(p.kind!=='prop')applyPiece(page,state,p,[0,0]);
+    if(p.kind==='person'&&switchPiece)state.looks[p.id]={};
+    frame=layout(base,state.actor);
+    if(tool==='ink')tool='erase';
+    if(switchPiece&&mode==='fit'&&viewport.matches)showPane('right');
+    fillNotes();updateLabel();thumbs();toolbar();redraw();sync();
+    if(refocus||switchPiece){
+      if(mode==='trim')focusPiece();
+      else left.reset(null);
+      right.reset(null);
+    }else if(mode==='trim'||p.kind==='prop'||fromProp)right.reset(null);
+    film.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function setMode(key){
+    if(points.length){tell('先闭合或取消描点。');return}
+    if(left.active||right.active)return;
+    togglePan(false);mode=key;dialog.dataset.mode=mode;
+    showPane(mode==='trim'?'left':'right');
+    select(p);
+  }
+  for(const name of ['fit','trim','notes','paper'])action(name,()=>setMode(name));
+  for(const [id,view] of [['left',left],['right',right]]){
+    action(id,()=>showPane(id));
+    action(id+'-in',()=>view.zoom(1.4));
+    action(id+'-out',()=>view.zoom(1/1.4));
+    action(id+'-fit',()=>view.reset(null));
+  }
+  action('focus',focusPiece);
+  action('pan',()=>togglePan(!panTool));
+  for(const [key,step] of [['prev',-1],['next',1]])action(key,()=>{
+    const n=page.pieces.length;choose(page.pieces[(page.pieces.indexOf(p)+step+n)%n]);
+  });
+  action('rename',()=>{setMode('notes');if(mode==='notes')q('[data-name]').focus()});
+  action('revert',()=>{
+    const before=snapshot();
+    const item=structuredClone(byId(base,p.id));
+    page.pieces[page.pieces.indexOf(p)]=item;select(item);record(before);
+  });
+
+  function toolbar(){
+    for(const id of ['fit','trim','notes','paper'])press(id,id===mode);
+    for(const el of all('[data-for]'))el.hidden=el.dataset.for!==mode;
+    const fit=mode==='fit',trim=mode==='trim',notes=mode==='notes',prop=p.kind==='prop';
+    const title={fit:prop?'布景道具':'试穿',trim:'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
+    q('.sb-fit h3').textContent=title;
+    button('right').textContent=title;
+    q('.sb-fit .sb-zoom').hidden=right.host.hidden=notes;
+    q('.sb-notes').hidden=!notes;
+    q('footer').hidden=mode==='paper';
+    button('ghost').hidden=button('home').hidden=!fit||!wearable(p);
+    button('light').hidden=!(trim||fit&&prop);
+    button('focus').hidden=mode==='paper';
+    button('pan').hidden=fit;
+    right.host.classList.toggle('sb-isolated',trim||fit&&prop);
+    press('ghost',ghost);
+    q('.sb-source h3').textContent=mode==='paper'?'扫描件':'图版';
+    const pen=tool==='add'||tool==='erase';
+    q('[data-pens]').hidden=!pen;
+    q('[data-trace]').hidden=tool!=='ink';
+    q('[data-drawing]').hidden=pen||tool==='ink';
+    q('[data-delete]').hidden=!active;
+    button('finish').hidden=tool==='tab';
+    button('finish').disabled=points.length<3;
+    button('apply-ink').disabled=!draft;
+    for(const b of all('[data-trim] button'))press(b.dataset.do,b.dataset.do===tool);
+    for(const id of ['angle','exposure','warmth']){
+      const el=control(id);el.value=paper[id];el.nextElementSibling.value=el.value;
+    }
+    const hint={erase:'在边缘涂抹，擦掉多余的纸边',add:'在轮廓外涂抹，补回缺失的部分',
+      ink:'调整墨线和断线，核对后采用轮廓',hole:'沿镂空处点选，点回起点闭合',outline:'沿外缘点选，点回起点闭合',
+      tab:'依次点四个角，前两点定折线。拖动角点可调整'}[tool];
+    q('.sb-source p').textContent={fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
+    q('.sb-fit p').textContent={fit:prop?'布景位置由访客自由摆放':wearable(p)?'拖动衣装对位，方向键微调':'点选图版或下方的衣装试穿',
+      trim:'滚轮或双指缩放，按住空格拖动画面',notes:'点下方贴片可继续校对',paper:'曝光和色温作用于整页'}[mode];
+    left.host.style.cursor=fit?'default':mode==='paper'?'grab':'crosshair';
+    right.host.style.cursor=fit&&wearable(p)?'grab':'default';
+  }
+
+  // Fit the visible layers in a stable reference frame, independent of zoom.
+  function resetPosition(){
+    const initial=byId(base,p.id);
+    const copy=structuredClone(initial);
+    reassign(page,copy,p.owner);
+    return [0,1].map(i=>copy.fit[i]+p.box[i]-initial.box[i]);
+  }
+  function samePosition(){return resetPosition().every((v,i)=>p.fit[i]===v)}
+  action('home',()=>{
+    const before=snapshot();p.fit=[...resetPosition(),1,1];drawRight();record(before);
+  });
+  action('ghost',()=>{ghost=!ghost;press('ghost',ghost);drawRight()});
+  action('light',()=>right.host.classList.toggle('sb-dark'));
+  function hitOutfit([x,y]){
+    if(mode!=='fit'||p.kind==='prop')return;
+    const {hat,outfit}=state.looks[state.actor];
+    for(const id of [hat,outfit]){
+      const item=byId(page,id);
+      if(!item)continue;
+      const u=(x-380)/frame.scale+frame.center-item.fit[0]+item.box[0];
+      const v=(y-878)/frame.scale+frame.baseline-item.fit[1]+item.box[1];
+      if(ctx.isPointInPath(new Path2D([item.path,...item.holes].join(' ')),u,v,'evenodd'))return item;
+    }
+  }
+  function startRight(pos){
+    const item=hitOutfit(pos);
+    if(!item)return;
+    if(p!==item)select(item,false);
+    const before=snapshot(),initial=p.fit.slice();
+    const move=at=>{
+      moving=true;
+      moveFit(p,frame,initial,clamp(at[0],0,preview.width)-pos[0],clamp(at[1],0,preview.height)-pos[1]);
+      drawRight();
+    };
+    return {move,end(at){if(moving)move(at);moving=false;drawRight();record(before)},
+      cancel(){p.fit=initial;moving=false;drawRight()}};
+  }
+  function fillNotes(){
+    q('[data-name]').value=p.name;q('textarea').value=p.caption;
+    q('[data-belongs]').hidden=p.kind==='person';
+    q('[data-unsure]').checked=!!p.inferred;
+    const owners=q('.sb-owners');owners.replaceChildren();
+    if(p.kind==='person')return;
+    const list=people(page);if(!wearable(p))list.unshift(null);
+    for(const doll of list){
+      const id=doll?.id||null,b=document.createElement('button');
+      b.textContent=doll?.name||'本页';
+      b.setAttribute('aria-pressed',String(p.owner===id));
+      if(doll){
+        const c=document.createElement('canvas');tile(c,image,doll);b.prepend(c);
+      }
+      b.onclick=()=>{
+        if(p.owner===id)return;
+        const before=snapshot();
+        reassign(page,p,id);select(p,false);record(before);
+      };
+      owners.append(b);
+    }
+  }
+  for(const [selector,key] of [['[data-name]','name'],['textarea','caption'],['[data-unsure]','inferred']]){
+    q(selector).oninput=e=>{
+      const before=snapshot();p[key]=key==='inferred'?e.target.checked:e.target.value;
+      updateLabel();record(before,p.id+key);
+    };
+  }
+  action('locate',()=>{showPane('left');left.reset(enlarge(p.note,55))});
+  action('remove-note',()=>{
+    const before=snapshot();p.note=null;redraw();record(before);
+  });
+  function noteHandle(pos,r){
+    if(!p.note)return 'new';
+    const index=corners(p.note).findIndex(pt=>near(pt,pos,r));
+    return index>=0?index:inside(p.note,pos)?'move':'new';
+  }
+  function adjustNote(start,r){
+    const before=snapshot(),initial=p.note,handle=noteHandle(start,r);
+    function move(at){
+      const box=noteBox(page,initial,handle,start,toPage(page,at));
+      if(box[2]>2&&box[3]>2){p.note=box;redraw()}
+    }
+    return {move,end(at){move(at);record(before)},cancel(){p.note=initial;redraw()}};
+  }
+
+  // Local edits start from the current cut line. Automatic extraction is opt-in.
+  function trace(){
+    draft=structuredClone(p);
+    try{recut(draft,inkPath(image,p,page.pieces,value('ink'),value('gap')))}
+    catch(error){draft=null;tell(error.message)}
+    toolbar();redraw();right.reset(null);
+  }
+  function setTool(key){
+    togglePan(false);tool=key;points=[];active=draft=null;clearHover();
+    if(tool==='ink')trace();
+    else{toolbar();redraw();right.reset(null)}
+    sync();
+  }
+  for(const b of all('[data-trim] button'))b.onclick=()=>{
+    if(points.length){tell('先闭合或取消描点。');return}
+    setTool(b.dataset.do);
+  };
+  action('apply-ink',()=>{
+    const before=snapshot();recut(p,draft.path);mask=null;setTool('erase');thumbs();record(before);
+  });
+  action('cancel',()=>setTool('erase'));
+  action('finish',finish);
+  function finish(){
+    if(!points.length)return;
+    const before=snapshot();
+    const [,,w,h]=bounds(points);
+    if(points.length<(tool==='tab'?4:3)||!w||!h){tell('请标出有效范围。');return}
+    try{
+      const path='M'+points.flat().join(' ')+'Z';
+      if(tool==='tab')p.tabs.push(points.flat());
+      else if(tool==='hole')p.holes.push(path);
+      else{recut(p,path);mask=null}
+      setTool('erase');thumbs();record(before);
+    }catch(error){tell(error.message)}
+  }
+  function removeMark(){
+    if(!active)return;
+    const before=snapshot();
+    p[active.kind].splice(active.index,1);active=null;
+    toolbar();redraw();thumbs();record(before);
+  }
+  action('delete',removeMark);
+  function markAt(pos,r){
+    for(const [index,t] of p.tabs.entries()){
+      for(let i=0;i<8;i+=2)if(near(t.slice(i,i+2),pos,r))return {kind:'tabs',index,i};
+      if(ctx.isPointInPath(new Path2D('M'+t.join(' ')+'Z'),...pos))return {kind:'tabs',index};
+    }
+    const index=p.holes.findIndex(h=>ctx.isPointInPath(new Path2D(h),...pos));
+    if(index!==-1)return {kind:'holes',index};
+  }
+  function adjustMark(start){
+    const before=snapshot(),{kind,index,i}=active;
+    const old=p[kind][index];
+    function move(at){
+      const [x,y]=toPage(page,at);
+      if(kind==='tabs'){
+        p.tabs[index]=old.map((v,n)=>{
+          if(i!==undefined&&n!==i&&n!==i+1)return v;
+          return n%2?clamp(v+y-start[1],0,page.height-1):clamp(v+x-start[0],0,page.width-1);
+        });
+      }else{
+        let j=0;
+        p.holes[index]=old.replace(/-?\d+(?:\.\d+)?/g,v=>String(Number(v)+(j++%2?y-start[1]:x-start[0])));
+      }
+      redraw();
+    }
+    return {move,end(){thumbs();record(before)},cancel(){p[kind][index]=old;redraw()}};
+  }
+  function brush(start){
+    const before=snapshot(),paint=brushMask(page,p,mask);
+    const diameter=value('size'),erase=tool==='erase';
+    let last=start;
+    function move(at){
+      const pt=toPage(page,at);
+      paint.stroke(pt,diameter,erase);
+      ctx.save();ctx.beginPath();ctx.lineWidth=diameter;ctx.lineCap='round';
+      ctx.strokeStyle=erase?'#bf334c99':'#007565a8';
+      ctx.moveTo(...last);ctx.lineTo(...pt);ctx.stroke();ctx.restore();last=pt;
+    }
+    move(start);
+    return {move,end(){
+      try{
+        const path=paint.finish();
+        if(path){recut(p,path);mask=paint.draft;record(before);thumbs()}
+      }
+      catch(error){tell(error.message)}
+      redraw();right.reset(null);
+    },cancel:drawLeft};
+  }
+  function startTrim(pt,r){
+    if(tool==='ink')return;
+    if(['hole','outline','tab'].includes(tool)){
+      return {end(at){
+        const pos=toPage(page,at);
+        if(tool!=='tab'&&points.length>=3&&near(points[0],pos,r)){finish();return}
+        if(!points.length||!near(points.at(-1),pos,1))points.push(pos);
+        if(tool==='tab'&&points.length===4){finish();return}
+        toolbar();drawLeft();sync();
+      }};
+    }
+    active=markAt(pt,r);toolbar();drawLeft();
+    return active?adjustMark(pt):brush(pt);
+  }
+  function hoverLeft(at,e,scale){
+    const pt=toPage(page,at),r=10/scale;
+    if(mode==='fit'){
+      const hit=inside([0,0,page.width,page.height],at)&&pick(ctx,page,...pt);
+      if(hover!==hit){hover=hit;drawLeft()}
+      left.host.style.cursor=hit?'pointer':'grab';
+    }else if(mode==='trim'&&['add','erase'].includes(tool)){
+      drawLeft();
+      const mark=markAt(pt,r);
+      left.host.style.cursor=mark?'move':'crosshair';
+      if(!mark){
+        ctx.save();ctx.beginPath();ctx.arc(...pt,value('size')/2,0,Math.PI*2);
+        ctx.lineWidth=1/scale;ctx.strokeStyle=tool==='erase'?'#b73640':'#087767';ctx.stroke();ctx.restore();
+      }
+    }else if(mode==='notes'){
+      const handle=noteHandle(pt,r);
+      left.host.style.cursor=handle==='move'?'move':handle==='new'?'crosshair':handle%2?'nesw-resize':'nwse-resize';
+    }else if(mode==='paper')left.host.style.cursor=paper.corners.some(v=>near(v,at,r))?'move':'grab';
+  }
+  function clearHover(){hover=null;drawLeft()}
+  function startLeft(at,e,scale){
+    const r=(e.pointerType==='touch'?18:10)/scale;
+    const pt=toPage(page,at);
+    if(mode==='paper')return adjustCorner(at,r);
+    if(!inside([0,0,page.width,page.height],at))return;
+    if(mode==='notes')return adjustNote(pt,r);
+    if(mode==='trim')return startTrim(pt,r);
+    const hit=pick(ctx,page,...pt);
+    if(!hit)return;
+    // Dropping from the sheet tries the printed placement without editing it.
+    // Moving a layer already on the doll is the deliberate calibration gesture.
+    let floating;
+    const cancel=()=>{floating?.remove();clearHover()};
+    return {cancel,move(_,event){
+      if(viewport.matches||!wearable(hit))return;
+      if(!floating){
+        if(Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY)<5)return;
+        floating=document.createElement('canvas');floating.className='sb-in-hand';
+        tile(floating,image,hit,0);dialog.append(floating);
+        floating.style.width=floating.width*scale+'px';
+      }
+      floating.style.left=event.clientX-(at[0]-hit.box[0])*scale+'px';
+      floating.style.top=event.clientY-(at[1]-hit.box[1])*scale+'px';
+    },end(_,event){
+      cancel();
+      if(floating&&event.clientX<right.host.getBoundingClientRect().left)return;
+      if(hit!==p)select(hit,false);
+      else showPane('right');
+    }};
+  }
+
   function correct(){
     try{
-      const {width:w,height:h}=page;
-      const values=Object.fromEntries([...paper.querySelectorAll('[data-control]')].map(el=>[el.dataset.control,Number(el.value)]));
-      const buffer=input.getContext('2d').getImageData(0,0,w,h);
-      const data=rectify(buffer.data,w,h,corners,values);
-      const tmp=sheetCanvas(page,input);tmp.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
-      image=sheetCanvas(page,tmp);
-      if(values.angle){
-        const ctx=image.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
-        ctx.translate(w/2,h/2);ctx.rotate(values.angle*Math.PI/180);ctx.drawImage(tmp,-w/2,-h/2);ctx.resetTransform();
-      }
-      begin();return true;
-    }catch{status.textContent='无法矫正。请从左上角顺时针标记四角。';return false}
+      image=JSON.stringify(paper)===JSON.stringify(plain())?input:corrected(page,input,paper);
+      return true;
+    }catch{tell('四角不能交叉，请重新拖动。');return false}
   }
-  action('apply',correct);
-  function reset(){
-    input=image=original;resetCorners();
-    for(const el of paper.querySelectorAll('[data-control]')){el.value=0;el.nextSibling.textContent=0}
-    begin();
+  function adjustCorner(at,r){
+    const i=paper.corners.findIndex(pt=>near(pt,at,r));
+    if(i<0)return;
+    const before=snapshot();
+    function move(pos){paper.corners[i]=toPage(page,pos);drawLeft()}
+    function cancel(){paper=before.paper;drawLeft()}
+    return {move,cancel,end(){
+      if(!correct()){cancel();return}
+      drawRight();record(before);
+    }};
   }
-  action('reset',reset);
+  function replace(scan){
+    const before=snapshot();
+    image=input=scan;paper=plain();toolbar();redraw();record(before);
+  }
+  action('file',()=>q('[type=file]').click());
+  action('reset',()=>replace(original));
   q('[type=file]').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
+    e.target.value='';
     try{
       if(file.size>8388608||!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error();
       const bmp=await createImageBitmap(file);
-      reset();input=image=sheetCanvas(page,bmp);bmp.close();begin();
-    }catch{status.textContent='请选择 8 MB 以内可读取的图片。'}
-    e.target.value='';
+      if(dialog.open&&!busy&&mode==='paper')replace(sheetCanvas(page,bmp));
+      bmp.close();
+    }catch{tell('请选择 8 MB 以内可读取的图片。')}
   };
-  const save=q('.sb-primary');
+  for(const el of all('[data-control]')){
+    const key=el.dataset.control;
+    el.oninput=()=>{
+      el.nextElementSibling.value=el.value;
+      if(key in paper){
+        const before=snapshot();paper[key]=Number(el.value);
+        if(!correct())paper=before.paper;
+        drawRight();record(before,key);
+      }
+    };
+    if(['ink','gap'].includes(key))el.onchange=trace;
+  }
+
+  function close(){
+    if(busy)return;
+    if(left.active||right.active){left.cancel();right.cancel();return}
+    if(points.length){setTool('erase');return}
+    if(!dirty||confirm('本页还有未保存的修改，确定放弃吗？'))dialog.close();
+  }
+  action('close',close);
+  dialog.oncancel=e=>{e.preventDefault();close()};
+  dialog.onclose=()=>{
+    left.destroy();right.destroy();dialog.remove();clearTimeout(timer);
+  };
   save.onclick=async()=>{
-    if(mode){status.textContent='请先完成或取消描点。';return}
+    if(save.disabled||left.active||right.active)return;
     try{
-      save.disabled=true;status.textContent='正在保存…';
+      busy=true;dialog.inert=true;sync();tell('正在保存…');
       const latest=await writePlate(api,checkedPage(base,page),image===original?null:image);
       await saved(latest);dialog.close();
-    }catch(error){status.textContent=error.message}
-    finally{save.disabled=false}
+    }catch(error){tell(error.message)}
+    finally{busy=false;dialog.inert=false;sync()}
   };
-  action('close',()=>dialog.close());
-  dialog.onclose=()=>dialog.remove();
-  document.body.append(dialog);dialog.showModal();show();
+  const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  const pan=on=>{
+    left.host.toggleAttribute('data-pan',panTool||on);right.host.toggleAttribute('data-pan',on);
+  };
+  dialog.onkeydown=e=>{
+    if(busy||e.isComposing)return;
+    const key=e.key.toLowerCase(),cmd=e.ctrlKey||e.metaKey;
+    if(cmd&&key==='s'){e.preventDefault();save.click();return}
+    if(e.target.matches('input:not([type=range]),textarea'))return;
+    if(cmd&&(key==='z'||key==='y')){
+      e.preventDefault();historyStep(key==='y'||e.shiftKey?'redo':'undo');return;
+    }
+    if(e.key===' '&&!e.target.closest('button')){e.preventDefault();pan(true)}
+    if(left.active||right.active)return;
+    if(e.key==='Enter'&&points.length){e.preventDefault();finish()}
+    if(e.key==='Delete'&&active){e.preventDefault();removeMark()}
+    if(arrows[e.key]&&!e.target.matches('input')&&mode==='fit'&&wearable(p)){
+      e.preventDefault();
+      const before=snapshot(),step=e.shiftKey?10:1;
+      const [dx,dy]=arrows[e.key];
+      p.fit[0]+=dx*step;p.fit[1]+=dy*step;
+      drawRight();record(before,p.id+'-nudge');
+    }
+  };
+  dialog.onkeyup=e=>{if(e.key===' ')pan(false)};
+  dialog.addEventListener('focusout',()=>pan(false));
+  document.body.append(dialog);dialog.showModal();setMode('fit');
 }

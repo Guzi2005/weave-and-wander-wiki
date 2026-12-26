@@ -74,13 +74,13 @@ function fitted(ctx,img,p,fold,front=false,opacity=1){
   cut(ctx,img,p,fold?.id===p.id?fold.open:0);
   ctx.restore();
 }
-export function stage(canvas,img,page,s,{fold,ghost,active,guides}={}){
+export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame}={}){
   canvas.width=760;canvas.height=940;
   const ctx=canvas.getContext('2d');
   const doll=byId(page,s.actor),look=s.looks[s.actor];
   const outfit=byId(page,look.outfit),hat=byId(page,look.hat);
   const [x,y,w]=doll.box;
-  const {center,baseline,scale}=layout(page,doll.id);
+  const {center,baseline,scale}=frame||layout(page,doll.id);
   ctx.imageSmoothingQuality='high';
   ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
   if(hat?.front)fitted(ctx,img,hat,fold);
