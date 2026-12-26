@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {collectReferenced,mirrorFilter} from '../lib/versioned-mirror.mjs';
 import {inkMask,outline} from '../public/library/stickers/cutout.js';
 import {plates,people,byId} from '../public/library/stickers/plates.js';
 import {surprise,scene,applyPiece,checkedPage} from '../public/library/stickers/model.js';
@@ -74,4 +76,14 @@ test('visitor game has a dressing room and a shutter, without editing controls',
   assert.match(html,/衣橱/);assert.match(html,/拍照/);
   assert.match(html,/前往意大利篇/);assert.match(html,/前往中国篇/);
   assert.doesNotMatch(html,/整理台|input|折耳动画/);
+});
+
+test('the versioned public library includes the complete dressing room stylesheet',async()=>{
+  const keep=mirrorFilter(await collectReferenced('public/library'));
+  assert.ok(keep('stickers/reader.css'));
+  const css=await readFile('public/library/stickers/reader.css','utf8');
+  assert.match(css,/\.sb-game\s*\{[^}]*display:grid/);
+  for(const [,file] of css.matchAll(/@import\s+(?:url\()?["']\.\/([^"']+)/g)){
+    assert.ok(keep('stickers/'+file),file);
+  }
 });
