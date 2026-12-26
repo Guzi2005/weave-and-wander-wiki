@@ -721,7 +721,11 @@ export function createAssetPreview(data,options={}){
       field('尺寸',object.dimensions);
       if(isSampler(record)||isMuseumDoll(record)||record.collection_id==='japan-textiles'){
         field('馆方题名',object.original);
-        if(record.collection_id==='japan-textiles')field('图像许可',source.license);
+        if(record.collection_id==='japan-textiles'){
+          field('图像编号',object.imageNumber);
+          field('拍摄日期',object.photographed);
+          field('图像许可',source.license);
+        }
         field('馆方分类',object.nativeType);
         field('使用地',object.usePlace);
         field('征集地',object.acquisitionPlace);
@@ -742,6 +746,29 @@ export function createAssetPreview(data,options={}){
       }
     }
     return rows.join('');
+  }
+  function comparisonPhoto(record){
+    const crop=record?.museumObject?.comparison;
+    if(!crop||!record.related_ids?.includes(crop.id))return null;
+    const target=byId.get('images-'+crop.id)?.record;
+    if(!target||target.museumObject?.imageNumber!==crop.imageNumber)return null;
+    const photo=target.media.find(m=>m.path.endsWith('/'+crop.imageNumber+'.jpg'));
+    if(!photo||![crop.x,crop.y,crop.width,crop.height,photo.width,photo.height].every(Number.isFinite))return null;
+    if(crop.x<0||crop.y<0||crop.width<=0||crop.height<=0||crop.x+crop.width>photo.width||crop.y+crop.height>photo.height)return null;
+    return {target,photo,crop};
+  }
+  function comparisonFigure(record){
+    const view=comparisonPhoto(record);
+    if(!view)return '';
+    const {target,photo,crop}=view;
+    const museum=websites.get(target.source.site_id)?.title||target.source.author;
+    const caption=escape(museum+'藏《'+target.title+'》'+target.museumObject.accession+' · 背面局部');
+    return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:comparison"><h2>对照图 · 另一件藏品</h2>
+      <figure class="ap-textile-comparison"><a href="${assetHref('images-'+target.id)}" aria-label="查看${escape(target.museumObject.accession)} 背面全貌">
+        <svg role="img" aria-label="${caption}" width="${crop.width}" viewBox="${crop.x} ${crop.y} ${crop.width} ${crop.height}">
+          <image href="${escape(photo.path)}" width="${photo.width}" height="${photo.height}"/>
+        </svg>
+      </a><figcaption class="ap-caption">${caption}</figcaption></figure></section>`;
   }
   function plateDescription(record) {
     const source=record?.source;
@@ -867,6 +894,12 @@ export function createAssetPreview(data,options={}){
     }
     if(institution?.kind==='institutions'&&institution!==site){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
+    }
+    const comparison=comparisonPhoto(item.record);
+    const archive=(comparison?.target||item.record)?.museumObject;
+    if(archive?.archiveUrl?.startsWith('https://webarchives.tnm.jp/')){
+      siteCard+=`<template data-source-site><div class="rm-toc-site node-object"><small>${comparison?'对照图来源':'图像来源'}</small>
+        <a href="${escape(archive.archiveUrl)}" target="_blank" rel="noopener noreferrer"><span>东京国立博物馆研究信息档案 · ${escape(archive.imageNumber)}</span></a></div></template>`;
     }
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
@@ -1001,7 +1034,7 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${entryArchiveMetadata(item,variantCode)}${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${entryArchiveMetadata(item)}${styleCards}${comparisonFigure(item.record)}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -1198,8 +1231,10 @@ export function createAssetPreview(data,options={}){
       regional=regionSection(record.id,'subregions','下一级地区',regionCardGrid(children,images))+
         regionSection(record.id,'local-entries','本地区收录条目',regionCardGrid(entries,images)+pictures);
     }
+    const textile=record?.collection_id==='japan-textiles';
     const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
+      if(textile)return target?.record?.museumObject?.accession?`<a class="ap-bookmark-tag" data-primary-tag href="${assetHref(target.id)}">${escape(target.title+' · '+target.record.museumObject.accession)}</a>`:'';
       return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
@@ -1208,7 +1243,8 @@ export function createAssetPreview(data,options={}){
     return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
-      + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
+      + (relatedLinks&&textile ? `<nav class="mp-asset-links mi-tags mi-browse" aria-label="对照藏品"><span>对照藏品</span>${relatedLinks}</nav>`
+        : relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mountActionMenu(root,signal){
     const menu=root.querySelector('.ap-download-menu');

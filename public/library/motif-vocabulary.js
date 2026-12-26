@@ -61,7 +61,7 @@ export const pages={
   'WW-PAT-PLUM':{title:'梅纹',keywords:[...terms.filter(t=>ancestors(t.key).includes('plum')).flatMap(t=>names(t.key)),'中日 跨文化纹样索引']},
   'WW-PAT-PLUM-JP':{title:'梅纹 × 日本',keywords:['梅花文 枝梅 梅樹文 光琳梅 槍梅 梅寄せ 日本人の装いと梅 梅鉢 ねじ梅 寺田朋代 NS63']},
   'WW-PAT-NEJIUME':{title:'捻梅',keywords:[...names('twisted'),'260 0396 错列散花 変捻梅 OR 3925-7523']},
-  'WW-PAT-KAGOME':{title:'籠目',keywords:[...names('kagome'),'三色籠目 五线带 三色带 1000 1680 NS63 I-3208 I-3119 1989.52.n9 染型纸']}
+  'WW-PAT-KAGOME':{title:'籠目',keywords:[...names('kagome'),'三色籠目 五线带 三色带 1000 1680 NS63 I-2027 I-3208 I-3119 1989.52.n9 染型纸']}
 };
 // These are attestations of spellings. Preferred labels are a local editorial choice.
 const attestations=[

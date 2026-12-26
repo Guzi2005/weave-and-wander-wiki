@@ -116,7 +116,8 @@ export function loadSiteIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const sub = isSampler(r)||isMuseumDoll(r)?[isSampler(r)?'母花':r.museumObject.type,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
+      const textile = r.collection_id==='japan-textiles'&&r.museumObject;
+      const sub = isSampler(r)||isMuseumDoll(r)||textile?[isSampler(r)?'母花':r.museumObject.type,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
@@ -127,6 +128,7 @@ export function loadSiteIndex() {
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
+          ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isSampler(r)||isMuseumDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,...albums.filter(a=>a.bookId===r.id).map(a=>a.title+' 换装')]:[])].filter(Boolean).join(' ')),
       });

@@ -6,6 +6,11 @@
 .mi-page details .mi-tags{margin:.75rem 0}
 .mp-asset-links.mi-browse{margin:1rem 0 1.4rem}
 .mi-browse>span{margin-right:.4rem}
+.ap-textile-comparison{margin:1rem 0;text-align:center}
+.ap-textile-comparison>a{display:inline-block;max-width:100%;vertical-align:top}
+.ap-textile-comparison svg{display:block;max-width:100%;height:auto;overflow:hidden}
+.ap-textile-comparison .ap-caption{margin:.6rem 0 0;text-wrap:balance}
+.rm-toc-site .rm-site-brand img[src$="/japan-textiles/bunka.svg"]{max-height:7.5rem;filter:brightness(.46)}
 .mi-tags a.ap-bookmark-tag:is(:hover,:focus-visible){background:var(--sage);color:var(--paper);text-decoration:none}
 .mi-tags a.ap-bookmark-tag:focus-visible{outline-offset:-2px;outline-color:var(--sage)}
 .mi-page a:not(.ap-bookmark-tag){color:inherit;text-decoration:none}

@@ -9,6 +9,8 @@ import {packRecipe,unpackRecipe} from '../public/experience/recipe-node.js';
 import {timeline,rowCopies} from '../public/experience/sansheng/playback.js';
 import {addTextileObjects} from '../lib/japan-textiles.mjs';
 import {textiles,textileSources} from '../public/library/japan-textiles.js';
+import {createAssetPreview} from '../public/library/asset-preview.js';
+import fixture from './fixtures/library-data.mjs';
 import {clothSvg} from '../public/experience/sansheng/fill.js';
 
 test('梅纹的多语检索、按来源对照和地域筛选保留原图版编号',()=>{
@@ -116,10 +118,10 @@ test('捻梅先排一整行，再斜移半格，最后从中心向上下两侧�
   }
 });
 
-test('日本染织五件藏品可回查机构与题材，保留录入过的版本',()=>{
+test('日本染织六件藏品可回查机构与题材，保留录入过的版本',()=>{
   const db={records:[]};
   addTextileObjects(db);db.records[0].revision=4;addTextileObjects(db);
-  assert.equal(db.records.length,5);assert.equal(db.records[0].revision,4);
+  assert.equal(db.records.length,6);assert.equal(db.records[0].revision,4);
   for(const r of db.records){
     assert(textileSources.find(s=>s.id===r.source.site_id&&s.kind==='institutions'&&s.coordinates));
     assert.equal(r.source.regionHref,'#/region/world-392');
@@ -131,6 +133,36 @@ test('日本染织五件藏品可回查机构与题材，保留录入过的版�
   const refs=motifSubject('WW-PAT-NEJIUME',s=>'<template data-source-book>'+s.record_id+'</template>');
   assert.match(refs,/WW-BIB-TERADA-UME-2013/);
   assert.match(refs,/WW-BIB-KOBAYASHI-UME-2007/);
+});
+
+test('两件唐织互相参照，NS63 的对照局部只取自东博 I-2027 的指定照片',()=>{
+  const db={records:[]};
+  addTextileObjects(db);
+  const a=db.records.find(r=>r.id==='WW-TNM-I-2027'),b=db.records.find(r=>r.id==='WW-NTJ-NS63');
+  assert.equal(a.source.site_id,'tnm');
+  assert.equal(b.source.site_id,'ntj');
+  assert.deepEqual(a.related_ids,[b.id]);
+  assert.deepEqual(b.related_ids,[a.id]);
+  assert.equal(a.museumObject.accession,'I-2027');
+  assert.equal(a.museumObject.photographed,'2018-11-05');
+  assert.equal(a.media.length,1);
+  assert.equal(b.media.length,0);
+  assert.doesNotMatch(subjectLinks(a.id),/WW-PAT-(?:PLUM|NEJIUME)/);
+  const render=()=>createAssetPreview({...fixture,records:[...fixture.records,...db.records]});
+  const preview=render();
+  const tnm=preview.render('asset:images-'+a.id),ntj=preview.render('asset:'+b.id);
+  for(const html of [tnm,ntj]){
+    assert.match(html,/https:\/\/webarchives\.tnm\.jp\/imgsearch\/show\/E0096353/);
+    assert.match(html,/E0096353\.jpg/);
+    assert.match(html,/aria-label="对照藏品"/);
+  }
+  assert.match(tnm,/href="#\/asset\/WW-NTJ-NS63"/);
+  assert.doesNotMatch(tnm,/ap-textile-comparison/);
+  assert.match(ntj,/data-ai-section="WW-NTJ-NS63:comparison"><h2>对照图 · 另一件藏品<\/h2>/);
+  assert.match(ntj,/href="#\/asset\/images-WW-TNM-I-2027"/);
+  assert.match(ntj,/东京国立博物馆藏《淡红地籠目秋草花丸纹唐织》I-2027 · 背面局部/);
+  a.media[0].path='/other.jpg';
+  assert.doesNotMatch(render().render('asset:'+b.id),/ap-textile-comparison/);
 });
 
 test('三份配方均可重载、进入工坊填充和 SVG，未嵌入原站素材',()=>{
