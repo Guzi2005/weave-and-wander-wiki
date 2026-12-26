@@ -1,5 +1,5 @@
 import {bookHref} from './books.js';
-import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,wearable,movable,kindNames} from './plates.js';
+import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,players,wearable,movable,pieceKind} from './plates.js';
 import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf,storeKey} from './model.js';
 import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
@@ -62,8 +62,13 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
   const read=params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play');
   let state=scene(page,shelf.pages[page.id]),mode=read?'read':'play',img=new Image();
-  let selected=byId(page,params.get('piece'))||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
-  if(selected?.kind==='person')state.actor=selected.id;
+  const requested=byId(page,params.get('piece'));
+  let selected=requested||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
+  const companion=!read&&(requested?.toy||requested?.pet);
+  if(companion){
+    const actors=players(page);
+    state.actor=(actors.find(p=>p.id===selected.owner)||actors[0]).id;
+  }else if(selected?.kind==='person')state.actor=selected.id;
   else if(selected?.owner)state.actor=selected.owner;
   if(!params.get('piece')&&mode==='read')selected=byId(page,state.looks[state.actor].outfit)||page.pieces.find(p=>p.owner===state.actor&&wearable(p))||selected;
   const tell=text=>{q('output').textContent=text};
@@ -117,12 +122,12 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   function information(p){
     const used=placed(state,p.id),info=q('.sb-information');
-    const label=movable(p)?(used?'收回道具':'加入布景'):used?'放回图版':p.kind==='head'?'戴上':'穿上';
+    const label=movable(p)?(used?'收回'+(p.toy||p.pet?pieceKind(p):'道具'):'加入布景'):used?'放回图版':p.kind==='head'?'戴上':'穿上';
     const usable=movable(p)||wearable(p);
     const raw=[...new Set([p.caption,p.instruction].filter(Boolean))].join(' · ');
     const box=p.instructionNote||p.note;
     info.innerHTML='<button type="button" data-close aria-label="关闭图注">'+lineIcon('x')+'</button>'+
-      '<div class="sb-kicker">'+(p.toy?'玩偶':kindNames[p.kind])+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
+      '<div class="sb-kicker">'+pieceKind(p)+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
       '<h2>'+esc(p.name)+'</h2>'+(box?'<canvas aria-label="原图注"></canvas>':'')+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
       (p.translation?'<p>'+esc(p.translation)+'</p>':'')+
       '<div class="sb-commands">'+(usable?btn('use',label):'')+btn('zoom','放大图版')+
@@ -195,7 +200,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     });
     lines.observe(orbit);
     const p=selected,box=p.instructionNote||p.note,info=q('.sb-evidence');
-    info.innerHTML=(box?'<canvas aria-label="原图注"></canvas>':'')+'<div><strong>'+esc(p.name)+' · '+kindNames[p.kind]+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
+    info.innerHTML=(box?'<canvas aria-label="原图注"></canvas>':'')+'<div><strong>'+esc(p.name)+' · '+pieceKind(p)+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
     if(box){const c=info.firstChild;c.width=box[2];c.height=box[3];c.getContext('2d').drawImage(img,...box,0,0,c.width,c.height)}
     action('locate',()=>{mode='read';render();bubble.reveal(selected)});
   }
@@ -296,7 +301,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   room=await roomReady;
   if(!room&&state.background==='room')state.background='travel';
   if(!isStale(token)){
-    render();
+    if(companion)game.showCompanion(selected);
+    else render();
     if(mode==='read'&&byId(page,params.get('piece')))bubble.reveal(selected);
   }
 }

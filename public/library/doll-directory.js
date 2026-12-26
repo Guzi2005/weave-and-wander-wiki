@@ -37,7 +37,7 @@ function groupSection(group,items){
   if(group.album){
     const editions=books.map(book=>'<a href="#/asset/'+book.id+'" title="'+esc(book.title)+'">'+esc(book.record.source?.year||book.title)+'</a>').join('');
     return '<section class="doll-journey"><div class="doll-heading">'+heading+
-      '<a href="'+bookHref+'">'+group.album+'</a><small>点人偶换装，点文字读图</small></div>'+
+      '<a href="'+bookHref+'">'+group.album+'</a><small>点图进入换装，点名字看图版</small></div>'+
       '<div data-doll-album><p role="status">正在翻开图版…</p></div>'+
       (editions?'<nav class="doll-editions" aria-label="Dolly Dingle 选本">贴纸书选本'+editions+'</nav>':'')+'</section>';
   }

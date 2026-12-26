@@ -5,10 +5,11 @@ import {travelOutlines as travel} from './travel-outlines.js';
 import {rootHref,journeys,series} from './books.js';
 export {rootHref,collection,series} from './books.js';
 export const kindNames={person:'纸偶',full:'整身装',body:'衣装',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
+export const pieceKind=p=>p.toy?'玩偶':p.pet?'宠物':kindNames[p.kind];
 const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
 const person=(id,name,caption,note,box,path,neck,legs,extra)=>part(id,name,caption,note,box,path,null,'person',null,{neck,legs,...extra});
-const prop=(id,name,caption,note,box,path,owner=null)=>part(id,name,caption,note,box,path,owner,'prop',null);
+const prop=(id,name,caption,note,box,path,owner=null,extra)=>part(id,name,caption,note,box,path,owner,'prop',null,extra);
 const plate=(id,title,original,height,pieces,extra={})=>({
   id,title,original,number:journeys.find(row=>row.plate===id).number,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra
 });
@@ -33,7 +34,7 @@ export const plates=[
       outlines.egypt_turban,
       'amul','head',[679,738,1,1],{tabs:[[413,1276,429,1227,392,1204,369,1254],[591,1404,632,1367,671,1396,638,1437]]}),
     prop('toy','玩偶','Toy',[79,579,50,36],[60,624,126,264],
-      outlines.egypt_toy),
+      outlines.egypt_toy,null,{toy:true}),
     prop('box','首饰盒','Jewel Box',[197,1020,115,29],[107,889,186,137],
       outlines.egypt_box),
     prop('camel','玩具骆驼','Toy Camel',[358,1048,116,54],[364,894,282,260],
@@ -59,7 +60,7 @@ export const plates=[
       outlines.china_book,
       'dolly','body',[92,318,1,1],{inferred:true,tabs:[[679,1078,710,1038,671,1009,642,1044],[812,1029,840,1063,893,1032,864,991]]}),
     prop('figurine','小人玩偶','Chin Chin Chinaman',[402,524,180,32],[426,263,162,271],
-      outlines.china_figurine),
+      outlines.china_figurine,null,{toy:true}),
     prop('vase','花瓶与花枝','',null,[73,248,160,422],
       outlines.china_vase),
     prop('house','玩偶屋','Chinese Doll’s House',[394,721,205,32],[395,559,206,165],
@@ -67,7 +68,7 @@ export const plates=[
     prop('bowl','米饭和筷子','Bowl of Rice with Chop-Sticks',[87,964,195,44],[104,759,162,209],
       outlines.china_bowl),
     prop('dog','松狮幼犬','Dolly’s Chinese Chow Puppy “Chinkie”',[518,1163,75,118],[356,1072,175,224],
-      outlines.china_dog,'dolly')
+      outlines.china_dog,'dolly',{pet:true})
   ]),
 
 plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
@@ -135,7 +136,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     part('cherry-kimono','樱花的和服','Cherry Blossom’s Kimono',[265,680,116,48],[260,471,134,208],travel.japan_cherry_kimono,
       'cherry','body',[259,184,1,1],{tabs:[[287,495,305,483,296,457,277,465],[347,478,359,489,377,466,360,460]]}),
     prop('fan','折扇','Cherry Blossom’s Fan',[4,451,122,40],[5,475,126,103],travel.japan_fan,'cherry'),
-    prop('dog','小狗皮克','“Peek” Dolly’s Doggie',[603,492,57,64],[391,413,222,175],travel.japan_dog,'dolly')
+    prop('dog','小狗皮克','“Peek” Dolly’s Doggie',[603,492,57,64],[391,413,222,175],travel.japan_dog,'dolly',{pet:true})
   ],{width:700,src:'/library/stickers/japan.jpg',source:series.vdc,credit:'Virtual Doll Convention'}),
   plate('spain','西班牙','This Month Dolly Visits the Spanish Dons',1077,[
     person('dolly','多莉','Dolly Dingle',[36,457,77,50],[81,73,233,534],travel.spain_dolly,267,455),
@@ -175,9 +176,9 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     person('mary','高地玛丽','Little Highland Mary',[141,1157,82,82],[150,697,263,658],travel.scotland_mary,935,1165),
     part('plaid','连衣裙与格纹披肩','Highland Mary’s Dress and Plaidie',[382,1261,176,70],[397,1001,292,347],travel.scotland_plaid,
       'mary','body',[143,897,1,1],{tabs:[[461,1056,485,1020,442,999,417,1043],[613,1011,640,1046,681,1018,661,981]]}),
-    prop('annie','玩偶安妮·劳里','Highland Mary’s Doll “Annie Laurie”',[596,911,150,64],[403,801,221,208],travel.scotland_annie,'mary'),
-    prop('duck','小鸭鲍比·伯恩斯','Bobbie Burns, Dolly’s Pet Duck',[397,452,156,90],[507,397,128,163],travel.scotland_duck,'dolly'),
-    prop('dog','小狗桑迪','Sandy MacGregor, Dolly’s Wee Scotch Doggie',[890,870,116,130],[670,762,268,286],travel.scotland_dog,'dolly')
+    prop('annie','玩偶安妮·劳里','Highland Mary’s Doll “Annie Laurie”',[596,911,150,64],[403,801,221,208],travel.scotland_annie,'mary',{toy:true}),
+    prop('duck','小鸭鲍比·伯恩斯','Bobbie Burns, Dolly’s Pet Duck',[397,452,156,90],[507,397,128,163],travel.scotland_duck,'dolly',{pet:true}),
+    prop('dog','小狗桑迪','Sandy MacGregor, Dolly’s Wee Scotch Doggie',[890,870,116,130],[670,762,268,286],travel.scotland_dog,'dolly',{pet:true})
   ],{source:series.scotland,credit:'书页照片 · 经透视校正'})
 ];
 

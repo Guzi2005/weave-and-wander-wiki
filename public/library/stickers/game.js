@@ -1,4 +1,4 @@
-import {byId,players,movable,toyOutfit,bookPlates as plates,wearable,pageHref} from './plates.js';
+import {byId,players,movable,toyOutfit,bookPlates as plates,wearable,pageHref,pieceKind} from './plates.js';
 import {placed,clamp,surprise,scene,layout,stageView,inView,turnAngle} from './model.js';
 import {tile,propAt,hatAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';
@@ -175,8 +175,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       change.setAttribute('aria-label',change.title);
     }
     q('[data-cmd=smaller]').hidden=q('[data-cmd=larger]').hidden=!!hat;
-    const remove=q('[data-cmd=remove]');
-    remove.title=hat?'摘下头饰':'收起道具';remove.setAttribute('aria-label',remove.title);
+    const remove=q('[data-cmd=remove]'),item=byId(page,active);
+    remove.title=hat?'摘下头饰':'收起'+(item?.toy||item?.pet?pieceKind(item):'道具');
+    remove.setAttribute('aria-label',remove.title);
     q('.sb-lucky').hidden=!!active||category!=='clothes'||rack.childElementCount<2;
     q('[data-cmd=undo]').disabled=!past.length;
     q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
@@ -194,7 +195,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const {state,page}=get();
     remember();active=null;
     const reset=scene(page,state);
-    for(const a of state.props)if(byId(page,a.id).toy)reset.looks[a.id]={};
+    for(const a of state.props)if(reset.looks[a.id])reset.looks[a.id]={};
     reset.looks[state.actor]={};reset.props=[];
     restore(reset);
   });
@@ -358,5 +359,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const land=q('.sb-land').getBoundingClientRect(),r=board.getBoundingClientRect();
     return {...windowView(),landWidth:land.width/r.width,landLeft:(land.left-r.left)/r.width};
   }
-  return {draw,wear,remember,dismiss,photoView};
+  // Following the album link twice must not put an already placed companion away.
+  function showCompanion(p){
+    if(!placed(get().state,p.id))return wear(p);
+    active=p.id;category='props';render();
+  }
+  return {draw,wear,remember,dismiss,photoView,showCompanion};
 }

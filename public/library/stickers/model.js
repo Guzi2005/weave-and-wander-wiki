@@ -117,7 +117,7 @@ export function enterPlay(page,s){
 }
 export function playPiece(page,s,p,point){
   if(byId(page,s.actor)?.toy)s.actor=players(page)[0].id;
-  if(p.toy){
+  if(p.toy&&p.kind==='person'){
     const outfit=toyOutfit(page,p);
     if(!placed(s,p.id)&&outfit&&!s.looks[p.id].outfit)s.looks[p.id].outfit=outfit.id;
     moveProp(page,s,p,point);

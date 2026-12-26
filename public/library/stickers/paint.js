@@ -68,7 +68,7 @@ export function propAt(ctx,page,s,x,y,view){
   for(const a of [...s.props].reverse()){
     const p=byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
-    const suit=p.toy&&byId(page,s.looks[p.id].outfit);
+    const suit=p.toy&&byId(page,s.looks[p.id]?.outfit);
     if(suit&&hitsFit(ctx,suit,pos.x,pos.y))return p;
   }
 }
@@ -149,7 +149,7 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
     const p=byId(page,a.id);
     const m=propTransform(p,view?inView(a,view):a,scale);
     ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);cut(ctx,img,p);
-    const suit=p.toy&&byId(page,s.looks[p.id].outfit);
+    const suit=p.toy&&byId(page,s.looks[p.id]?.outfit);
     if(suit)fitted(ctx,img,suit,fold);
     if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();

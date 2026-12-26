@@ -1,4 +1,4 @@
-import {people,byId,editKey,wearable,movable,kindNames} from './plates.js';
+import {people,byId,editKey,wearable,movable,pieceKind} from './plates.js';
 import {scene,layout,applyPiece,checkedPage,clamp,stageView} from './model.js';
 import {stage,tile,pick,cut,brim,hitsFit} from './paint.js';
 import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath} from './editor-model.js';
@@ -131,7 +131,7 @@ export function editPlate(base,source,selected,api,saved,look){
   }
   function redraw(){drawLeft();drawRight()}
   function updateLabel(){
-    q('.sb-piece-name small').textContent=[kindNames[p.kind],byId(page,p.owner)?.name].filter(Boolean).join(' · ');
+    q('.sb-piece-name small').textContent=[pieceKind(p),byId(page,p.owner)?.name].filter(Boolean).join(' · ');
     q('[data-do=rename] span').textContent=p.name||'未命名';
     for(const b of film.children){
       const item=byId(page,b.dataset.piece);

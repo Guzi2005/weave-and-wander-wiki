@@ -10,8 +10,10 @@ import {createAssetPreview} from '../public/library/asset-preview.js';
 import {imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
 import {dollGroups,dollHref} from '../public/library/doll-directory.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
-import {bookPlates,byId,people,slot} from '../public/library/stickers/plates.js';
-import {portraitScene} from '../public/library/stickers/portraits.js';
+import {bookPlates,byId,people,players,slot,pageHref,pieceKind} from '../public/library/stickers/plates.js';
+import {portraitScene,portraitGroup} from '../public/library/stickers/portraits.js';
+import {checkedPage,scene,playPiece,photoScene} from '../public/library/stickers/model.js';
+import {connectAlbum} from '../public/library/stickers/catalog.js';
 import {includeTextileBooks} from '../public/library/textile-books.js';
 
 const db={records:[...stickerBooks]};
@@ -36,6 +38,8 @@ test('影像、邮票、人偶共用栏目导航，各自只选中一个栏目',
   for(const href of tabs){
     const nav=render(href).match(/<nav class="image-tabs".*?<\/nav>/s)[0];
     for(const item of tabs)assert.ok(nav.includes('href="'+item+'"'));
+    assert.match(nav,/>邮票<\/a>/);
+    assert.doesNotMatch(nav,/民族服饰邮票/);
     assert.equal(nav.match(/aria-current/g).length,1);
     assert.ok(nav.includes('href="'+href+'" aria-current="page"'));
   }
@@ -113,6 +117,49 @@ test('五本书的侧栏只列出所属 IP，图谱连接馆藏、书目与各�
     assert.ok(sidebar.includes(group.name),id+' 侧栏缺 IP 名称');
     for(const other of dollGroups)if(other!==group)assert.ok(!sidebar.includes(dollHref(other)));
     linked('#/asset/'+id,dollHref(group));
+  }
+});
+
+test('按篇区分旅伴、人形玩偶和具名宠物，普通玩具留在道具栏',()=>{
+  const groups={lead:[],friends:[],toys:[],pets:[]};
+  const graph=new Map([['#/research/books',{edges:[]}]]);
+  connectAlbum(graph);
+  for(const page of bookPlates)for(const p of page.pieces){
+    const group=portraitGroup(p);
+    if(!group)continue;
+    groups[group].push(page.id+'/'+p.id);
+    if(group==='toys'||group==='pets'){
+      assert.ok(!players(page).includes(p));
+      const node=graph.get(pageHref(page,p));
+      assert.equal(node.kind,p.toy?'paperToy':'paperPet');
+      const parent=graph.get(pageHref(page,byId(page,p.owner)));
+      assert.ok(parent.edges.some(edge=>edge.href===node.href&&edge.label===pieceKind(p)));
+    }
+  }
+  assert.equal(groups.lead.length,7);
+  assert.deepEqual(groups.friends,['india/dalim','egypt/amul','italy/beppo','spain/juan','scotland/mary']);
+  assert.deepEqual(groups.toys,['japan/cherry','china/figurine','egypt/toy','scotland/annie']);
+  assert.deepEqual(groups.pets,['japan/dog','china/dog','scotland/duck','scotland/dog']);
+});
+
+test('旧图版校订保留新分类，移动玩偶和宠物不改变人物或增加虚构的衣橱',()=>{
+  for(const base of bookPlates){
+    const old=structuredClone(base);
+    for(const p of old.pieces){delete p.toy;delete p.pet}
+    const page=checkedPage(base,old);
+    for(const p of page.pieces.filter(p=>p.toy||p.pet)){
+      assert.equal(portraitGroup(p),portraitGroup(byId(base,p.id)));
+      const s=scene(page,{actor:p.owner||'dolly'});
+      const initial=structuredClone(s);
+      playPiece(page,s,p);
+      s.props[0].angle=25;
+      playPiece(page,s,p,[320,400]);
+      assert.equal(s.actor,initial.actor);
+      assert.deepEqual(s.props,[{id:p.id,scale:1,angle:25,x:320,y:400}]);
+      assert.deepEqual(photoScene(page,s),s);
+      playPiece(page,s,p);
+      assert.deepEqual(s,initial);
+    }
   }
 });
 
