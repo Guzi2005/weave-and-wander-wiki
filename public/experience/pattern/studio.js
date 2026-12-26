@@ -1,0 +1,275 @@
+import {freshUnit,parseUnit,snapLine,artwork,unitSvg,reflection} from './unit.js';
+import {nameDrawing} from '../drawing-name.js';
+
+const tools=[
+  ['grid','九宫格','M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21'],
+  ['move','选择','M5 3L20 13L13 14L10 21Z'],
+  ['line','直线尺','M4 18L18 4L21 7L7 21Z M9 14L11 16M13 10L15 12M17 6L19 8'],
+  ['axis','对称轴','M12 2V6M12 9V15M12 18V22M8 6L2 17H8ZM16 6L22 17H16Z'],
+  ['leaf','柳叶笔','M3 21Q2 4 21 3Q20 20 3 21ZM3 21L15 9']
+];
+const fields=[
+  ['nx','列数',3,60],['ny','行数',3,60],['inset','格间留白',0,80],
+  ['size','笔宽',1,150],['bend','柳叶弯度',-100,100]
+];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const copy=u=>structuredClone(u);
+const button=(key,label)=>`<button type="button" data-mu="${key}">${label}</button>`;
+const shape=(type,color,size,bend,points,group=0)=>({type,color,size,bend,points,group});
+function sample(u){
+  u.grid=false;
+  u.axis=[u.w/2,0,u.w/2,u.h];
+  const X=u.w/2,H=u.h;
+  u.marks=[[.16,.22,52,20],[.07,.52,70,12],[.19,.72,45,25]].map(([a,b,size,bend])=>
+    shape('leaf',u.colors[1],size,bend,[X-5,H*.84,u.w*a,H*b],1));
+  u.marks.push(shape('line',u.colors[2],6,0,[X,H*.92,X,H*.14],1));
+}
+export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,download}){
+  let u=freshUnit(),saved,warning='';
+  if(drawing)try{
+    const row=shelf.list().find(item=>item.id===drawing);
+    u=parseUnit(row?.payload);saved=row;
+  }catch{warning='无法打开此纹样，已载入新的棋盘格。'}
+  else if(preset==='leaf')sample(u);
+  else if(preset==='blank')u.grid=false;
+  const past=[],future=[];
+  let mode=u.grid?'grid':'leaf',selection=[],size=26,bend=12,step=15,drag,editing,multi=false;
+  frame(`<main class="mu">
+    <nav aria-label="绘制工具">${tools.map(([k,label,d])=>`<button type="button" data-tool="${k}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('')}</nav>
+    <div class="mu-desk">
+      <div class="mu-surface"><svg class="mu-canvas" aria-label="纹样单元画布" tabindex="0"></svg></div>
+      <output class="mu-read"></output><div class="mu-help"></div>
+    </div>
+    <aside>
+      <div class="mu-row mu-start">${button('checker','棋盘格')}${button('blank','空白')}${button('flower','花枝示例')}</div>
+      <h2>配色</h2><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
+      <div class="mu-row mu-title"><h2>单元</h2><span></span></div>
+      <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
+      <div class="mu-row">${button('square','正方形')}${button('wide','横长方形')}${button('tall','竖长方形')}</div>
+      <h2 class="mu-label"></h2>
+      ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="1">`).join('')}</div>`).join('')}
+      <div class="mu-row" data-tools="grid">${button('even','均分')}${button('variant','中心放大')}${button('visible','隐藏棋盘')}</div>
+      <label class="mu-row" data-tools="line axis leaf">角度吸附<select aria-label="角度吸附">${[0,5,15,30,45,90].map(v=>`<option value="${v}">${v?v+'°':'自由'}</option>`).join('')}</select></label>
+      <div class="mu-row" data-tools="axis leaf line">${button('vertical','竖轴')}${button('horizontal','横轴')}${button('off','去掉轴')}</div>
+      <div data-tools="move" class="mu-arrange">
+        <div class="mu-row">${button('multi','多选')}${button('group','组合')}${button('split','拆分')}</div>
+        <div class="mu-row">${button('copy','复制')}${button('rotate','旋转 45°')}${button('remove','删除')}</div>
+      </div>
+    </aside></main>`);
+  const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],btn=k=>q('[data-mu="'+k+'"]');
+  q('.xp-hud-caption').outerHTML=`<div class="mu-actions">${button('undo','撤销')}${button('redo','重做')}${button('export','SVG')}${button('save','存入抽屉')}</div>`;
+  const canvas=q('.mu-canvas'),desk=q('.mu-surface');
+  const chosen=()=>selection.map(i=>u.marks[i]).filter(Boolean);
+  function remember(old){
+    if(JSON.stringify(old)===JSON.stringify(u))return;
+    past.push(old);if(past.length>60)past.shift();future.length=0;
+  }
+  function resize(w,h){
+    const scale=p=>p.map((v,i)=>v*(i%2?h/u.h:w/u.w));
+    for(const m of u.marks)m.points=scale(m.points);
+    if(u.axis)u.axis=scale(u.axis);
+    u.w=w;u.h=h;
+  }
+  function paint(){
+    const W=desk.clientWidth,H=desk.clientHeight;
+    const zoom=drag?.scale??Math.max(.05,Math.min((W-66)/u.w,(H-64)/u.h,1.6));
+    const left=drag?.left??(W/zoom-u.w)/2,top=drag?.top??(H/zoom-u.h)/2;
+    canvas.setAttribute('viewBox',[-left,-top,W/zoom,H/zoom].join(' '));
+    const r=6/zoom;
+    const guides=[];
+    if(drag?.line){
+      const [x,y,a,b]=drag.line,t=Math.atan2(b-y,a-x),l=32/zoom;
+      const ax=x+l*Math.cos(t),ay=y+l*Math.sin(t);
+      guides.push(`<g class="mu-ruler" pointer-events="none">
+        <path d="M${x+l*1.5} ${y}H${x}L${a} ${b}M${x+l} ${y}A${l} ${l} 0 0 ${t>0?1:0} ${ax} ${ay}"/>
+        <circle cx="${x}" cy="${y}" r="${r*.6}"/><circle cx="${a}" cy="${b}" r="${r*.6}"/></g>`);
+    }
+    if(mode==='grid'&&u.grid)for(const k of ['x','y'])u[k].forEach((v,i)=>{
+      const x=k==='x'?u.w*v:u.w/2,y=k==='x'?u.h/2:u.h*v;
+      const d=k==='x'?'M'+x+' 0V'+u.h:'M0 '+y+'H'+u.w;
+      guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><circle cx="${x}" cy="${y}" r="${r}" class="mu-dot"/></g>`);
+    });
+    if(u.axis){
+      const [x,y,a,b]=u.axis,t=Math.atan2(b-y,a-x),dx=2000*Math.cos(t),dy=2000*Math.sin(t);
+      guides.push(`<path d="M${x-dx} ${y-dy}L${x+dx} ${y+dy}" class="mu-guide" clip-path="url(#mu-clip)" pointer-events="none"/>`);
+    }
+    if(mode==='grid')guides.push(`<rect class="mu-dot" data-size="both" style="cursor:nwse-resize" x="${u.w-r}" y="${u.h-r}" width="${r*2.4}" height="${r*2.4}"/>`);
+    canvas.innerHTML=`<defs><clipPath id="mu-clip"><rect width="${u.w}" height="${u.h}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,selection)}</g>${guides.join('')}`;
+    q('.mu-title span').textContent=u.w+' × '+u.h;
+  }
+  function render(active){
+    paint();
+    for(const b of all('[data-tool]'))b.ariaPressed=String(mode===b.dataset.tool);
+    for(const row of all('[data-tools]'))row.hidden=!row.dataset.tools.split(' ').includes(mode);
+    for(const input of all('[data-dim]'))if(input!==active)input.value=u[input.dataset.dim];
+    for(const input of all('[data-color]'))input.value=input.dataset.color==='2'&&selection.length?chosen()[0].color:u.colors[input.dataset.color];
+    q('.mu-label').textContent=tools.find(([k])=>k===mode)[1]+(selection.length?' · 已选 '+selection.length+' 笔':'');
+    for(const el of all('[data-field]')){
+      const k=el.dataset.field;
+      el.hidden=k==='size'?!['line','leaf'].includes(mode)&&!selection.length:
+        k==='bend'?mode!=='leaf'&&!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!u.grid;
+      for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?size:k==='bend'?bend:u[k];
+    }
+    q('.mu select').value=step;
+    btn('visible').textContent=u.grid?'隐藏棋盘':'显示棋盘';
+    btn('undo').disabled=!past.length;btn('redo').disabled=!future.length;
+    btn('off').disabled=!u.axis;btn('multi').ariaPressed=String(multi);
+    for(const k of ['remove','copy','rotate'])btn(k).disabled=!selection.length;
+    btn('group').disabled=selection.length<2;btn('split').disabled=!chosen().some(m=>m.group);
+    q('.mu-help').textContent=({
+      grid:u.grid?'拖动四条分界线变格 · 拖右下角改变宽高':'拖动右下角改变宽高',
+      move:'拖动移位 · Shift 点选多笔 · Delete 删除',
+      line:'拖出直线 · 按住 Alt 自由取角',
+      leaf:'从叶根拖到叶尖 · 笔宽与弯度控制轮廓',
+      axis:'拖出对称轴 · 所有笔画实时镜像'
+    })[mode];
+  }
+  function switchTool(next){
+    mode=next;selection=[];multi=false;q('.mu-read').textContent='';
+    if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>{
+      const pane=q('.mu aside');
+      if(pane)pane.scrollTop=next==='grid'?0:pane.scrollHeight;
+    });
+  }
+  function action(k){
+    const old=copy(u);
+    q('.mu-read').textContent='';
+    if(k==='undo'||k==='redo'){
+      const undo=k==='undo',stack=undo?past:future;
+      if(!stack.length)return;
+      (undo?future:past).push(old);u=stack.pop();selection=[];
+    }else{
+      if(k==='checker'){u.grid=true;switchTool('grid')}
+      if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('leaf')}
+      if(k==='flower'){sample(u);switchTool('leaf')}
+      if(k==='swap')[u.colors[0],u.colors[1]]=[u.colors[1],u.colors[0]];
+      if(k==='square')resize(540,540);
+      if(k==='wide')resize(720,450);
+      if(k==='tall')resize(450,720);
+      if(k==='visible')u.grid=!u.grid;
+      if(k==='even'||k==='variant'){
+        const ratio=k==='even'?1/3:.21;
+        u.x=[ratio,1-ratio];u.y=[ratio,1-ratio];u.grid=true;
+      }
+      if(k==='vertical')u.axis=[u.w/2,0,u.w/2,u.h];
+      if(k==='horizontal')u.axis=[0,u.h/2,u.w,u.h/2];
+      if(k==='off')u.axis=null;
+      if(k==='multi')multi=!multi;
+      const nextGroup=()=>Math.max(0,...u.marks.map(m=>m.group))+1;
+      if(k==='group'||k==='split'){
+        const group=k==='group'?nextGroup():0;
+        for(const m of chosen())m.group=group;
+      }
+      if(k==='remove'){u.marks=u.marks.filter((_,i)=>!selection.includes(i));selection=[]}
+      if(k==='copy'&&u.marks.length+selection.length<=1000){
+        const group=nextGroup();
+        selection=chosen().map(m=>u.marks.push({...m,points:m.points.map(v=>v+14),group})-1);
+      }
+      if(k==='rotate'){
+        const list=chosen(),points=list.flatMap(m=>m.points);
+        const mid=a=>{const vs=points.filter((_,i)=>i%2===a);return (Math.min(...vs)+Math.max(...vs))/2};
+        const x=mid(0),y=mid(1);
+        for(const m of list)for(const i of [0,2]){
+          const a=m.points[i]-x,b=m.points[i+1]-y;
+          m.points[i]=x+(a-b)*Math.SQRT1_2;m.points[i+1]=y+(a+b)*Math.SQRT1_2;
+        }
+      }
+      if(k==='export')download((saved?.name||'纹样单元')+'.svg',unitSvg(u),'image/svg+xml');
+      if(k==='save')nameDrawing(root,signal,saved?.name||'纹样单元',name=>{
+        saved=shelf.put({kind:'drawing',name,id:name===saved?.name?saved.id:undefined,payload:parseUnit(u)});
+        history.replaceState(null,'','#/experience/pattern?drawing='+encodeURIComponent(saved.id));
+        notice('已存入本机抽屉');
+      });
+      remember(old);
+    }
+    render();
+  }
+  root.addEventListener('click',e=>{
+    if(drag)return;
+    const b=e.target.closest('[data-tool],[data-mu]');
+    if(b?.dataset.tool){switchTool(b.dataset.tool);render()}
+    if(b?.dataset.mu)action(b.dataset.mu);
+  },{signal});
+  q('.mu select').onchange=e=>step=+e.target.value;
+  for(const input of all('.mu input')){
+    input.oninput=()=>{
+      if(!input.validity.valid||!input.value)return;
+      editing??=copy(u);
+      const k=input.closest('[data-field]')?.dataset.field,n=input.valueAsNumber;
+      if(input.dataset.dim)resize(input.dataset.dim==='w'?n:u.w,input.dataset.dim==='h'?n:u.h);
+      else if(input.dataset.color){
+        u.colors[input.dataset.color]=input.value;
+        if(input.dataset.color==='2')for(const m of chosen())m.color=input.value;
+      }else if(k==='size'||k==='bend'){
+        if(k==='size')size=n;else bend=n;
+        for(const m of chosen())m[k]=n;
+      }else u[k]=n;
+      render(input);
+    };
+    input.onchange=input.onblur=()=>{if(editing)remember(editing);editing=null;render()};
+  }
+  const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(canvas.getScreenCTM().inverse());
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||drag)return;
+    const {x,y}=point(e),box=canvas.viewBox.baseVal;
+    const seam=e.target.closest('[data-seam]')?.dataset.seam,resize=!!e.target.closest('[data-size]');
+    if(!resize&&(x<0||y<0||x>u.w||y>u.h))return;
+    const reflected=!!e.target.closest('[data-reflected]');
+    if(mode==='move'){
+      const i=Number(e.target.closest('[data-mark]')?.dataset.mark),m=u.marks[i];
+      if(!m){selection=[];render();return}
+      const ids=u.marks.flatMap((s,j)=>j===i||m.group&&m.group===s.group?[j]:[]);
+      if(e.shiftKey||multi)selection=selection.includes(i)?selection.filter(j=>!ids.includes(j)):[...selection,...ids];
+      else if(!selection.includes(i))selection=ids;
+      size=m.size;bend=m.bend;
+    }
+    if(mode==='grid'&&!seam&&!resize)return;
+    if(['leaf','line'].includes(mode)&&u.marks.length>=1000)return notice('单元最多容纳 1000 笔',true);
+    drag={x,y,old:copy(u),id:e.pointerId,seam,resize,reflected,scale:canvas.getScreenCTM().a,left:-box.x,top:-box.y};
+    canvas.setPointerCapture(e.pointerId);render();
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const {x,y}=point(e),d=drag;
+    u=copy(d.old);
+    if(d.resize)resize(clamp(Math.round(x),180,960),clamp(Math.round(y),180,960));
+    else if(d.seam){
+      const [key,j]=d.seam,axis=u[key];
+      const v=key==='x'?x/u.w:y/u.h;
+      axis[j]=j==='0'?clamp(v,.04,Math.min(.91,axis[1]-.04)):clamp(v,axis[0]+.04,.96);
+    }else if(mode==='move'){
+      let dx=x-d.x,dy=y-d.y;
+      if(d.reflected){
+        const [a,b,c,f]=reflection(u.axis).split(' ').map(Number);
+        [dx,dy]=[a*dx+c*dy,b*dx+f*dy];
+      }
+      for(const m of chosen())m.points=m.points.map((v,i)=>v+(i%2?dy:dx));
+    }else{
+      const p=snapLine([d.x,d.y,x,y],e.altKey?0:step);
+      d.line=p;
+      const length=Math.hypot(p[2]-d.x,p[3]-d.y);
+      const angle=Math.atan2(d.y-p[3],p[2]-d.x)*180/Math.PI;
+      q('.mu-read').textContent=+angle.toFixed(1)+'°  ·  '+length.toFixed(1)+' px';
+      if(length>1){
+        if(mode==='axis')u.axis=p;
+        else u.marks.push(shape(mode,u.colors[2],size,bend,p));
+      }
+    }
+    render();
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    if(e.type==='pointerup')remember(drag.old);else u=drag.old;
+    drag=null;render();
+  };
+  window.addEventListener('keydown',e=>{
+    if(root.querySelector('dialog[open]')||e.target.matches('input,select'))return;
+    if(e.key==='Escape'){if(drag)u=drag.old;drag=null;selection=[];render();return}
+    if(drag)return;
+    if(e.key==='Delete')action('remove');
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();action(e.shiftKey?'redo':'undo')}
+  },{signal});
+  const observer=new ResizeObserver(paint);
+  observer.observe(desk);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  render();if(warning)notice(warning,true);
+}

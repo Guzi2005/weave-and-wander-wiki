@@ -54,7 +54,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       </div>
       <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
-        <button data-rb="grid" hidden>纹样编辑器 ↗</button>
+        <button data-rb="grid" hidden>图版微调</button>
         <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
       </div>

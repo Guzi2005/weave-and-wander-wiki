@@ -1,3 +1,4 @@
+import {unitSvg} from './pattern/unit.js';
 import {readGraph} from './flat-cut/graph.js';
 import {sheet} from './flat-cut/sheet.js';
 import {weaveSvg} from './beads/weave-art.js';
@@ -95,6 +96,7 @@ export function workThumbnail(row,transparent=false){
     }else{
       let svg;
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
+      else if(payload.schema==='ww-motif')svg=unitSvg(payload);
       else if(payload.schema==='ww-ribbon')svg=ribbonThumbnail(payload);
       else if(payload.schema==='ww-tessellation')svg=patternSvg(payload,2);
       else if(['ww-flat-cut-1','ww-flat-cut-2'].includes(payload.schema))svg=sheet(readGraph(payload));

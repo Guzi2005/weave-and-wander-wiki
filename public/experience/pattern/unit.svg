@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+<rect x="8" y="8" width="128" height="128" rx="22" fill="#f6e5be"/>
+<g fill="#b73929">
+<path id="petal" d="M72 72Q44 41 72 15Q100 41 72 72M72 72Q27 76 26 26Q76 27 72 72"/>
+<use href="#petal" transform="rotate(90 72 72)"/><use href="#petal" transform="rotate(180 72 72)"/><use href="#petal" transform="rotate(270 72 72)"/>
+</g><path fill="#193d46" d="M72 44 100 72 72 100 44 72Z"/><path fill="#f6e5be" d="M72 58 86 72 72 86 58 72Z"/></svg>

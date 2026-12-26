@@ -21,8 +21,8 @@ export function openPatternEditor(host,base,initial,[ink,ground],gap,apply){
   let draft=structuredClone(initial??empty()),x=0,y=0,grid,detail=false;
   const dialog=document.createElement('dialog');
   dialog.className='pg-adjust';
-  dialog.setAttribute('aria-label','纹样编辑器');
-  dialog.innerHTML=`<header><strong>纹样编辑器</strong>图版 16 · ${base.name}
+  dialog.setAttribute('aria-label','图版微调');
+  dialog.innerHTML=`<header><strong>图版微调</strong>图版 16 · ${base.name}
       <button data-guide aria-pressed="true">分区线</button></header>
     <div class="pg-body">
       <div class="pg-preview"><svg tabindex="0" role="application" aria-label="点击选择区域或用方向键选格"></svg></div>

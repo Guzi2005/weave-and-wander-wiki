@@ -7,6 +7,7 @@ import { weaveTitle } from './word-gloss.js';
 function workHref(row) {
   const id = encodeURIComponent(row.id);
   if (row.payload?.schema === 'ww-bead-material') return `/#/experience/material-lab?drawing=${id}`;
+  if (row.payload?.schema === 'ww-motif') return `/#/experience/pattern?drawing=${id}`;
   if (row.payload?.schema === 'ww-ribbon') return `/#/experience/ribbon?drawing=${id}`;
   if (row.payload?.schema === 'ww-tessellation') return `/#/experience/sansheng?drawing=${id}`;
   if (row.payload?.schema === 'ww-plaid') return `/#/experience/plaid?drawing=${id}`;
@@ -19,6 +20,7 @@ function workHref(row) {
 
 function workKindLabel(row) {
   if (row.payload?.schema === 'ww-bead-material') return '珠子材质';
+  if (row.payload?.schema === 'ww-motif') return '纹样单元';
   if (row.payload?.schema === 'ww-ribbon') return '织带';
   if (row.payload?.schema === 'ww-tessellation') return '连续纹样';
   if (row.payload?.schema === 'ww-plaid') return '格纹';

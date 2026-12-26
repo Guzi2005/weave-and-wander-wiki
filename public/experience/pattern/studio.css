@@ -1,0 +1,55 @@
+.xp.xp-app-shell[data-app=pattern]{--paper:#fffefa;--ink:#262923;--sage:#14655b;--line:#deded6;background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}
+.xp[data-app=pattern] .xp-workarea{padding:0;overflow:hidden}
+.xp[data-app=pattern] .xp-hud{background:var(--paper);border-bottom:1px solid var(--line)}
+.xp.xp-app-shell[data-app=pattern] .xp-hud h1{position:static;clip-path:none;width:auto;height:auto;font:600 18px var(--sans)}
+.xp[data-app=pattern] .xp-hud-icon,.xp[data-app=pattern] .xp-hud-shelf span{display:none}
+.mu-actions,.mu-row,.mu-colors,.mu-dims,.mu-row label{display:flex;align-items:center;gap:6px}
+.mu-actions{margin-left:auto}
+.xp[data-app=pattern] :is(.mu,.mu-actions) button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;font:inherit;font-size:13px;padding:6px 10px;background:transparent;color:inherit;cursor:pointer;border:1px solid transparent;border-radius:6px;white-space:nowrap}
+.xp[data-app=pattern] :is(.mu,.mu-actions) button:hover{background:#efeee9}
+.xp[data-app=pattern] :is(.mu,.mu-actions) button:disabled{opacity:.32;cursor:default}
+.xp[data-app=pattern] .mu button[aria-pressed=true]{background:#dbece6;color:#0f584e}
+.xp[data-app=pattern] .mu-actions [data-mu=save]{background:#164e47;color:white;border-radius:20px;padding-inline:15px}
+.mu{display:grid;grid-template-columns:84px minmax(0,1fr) 290px;height:100%;min-height:0}
+.mu nav{display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;border-right:1px solid var(--line)}
+.xp[data-app=pattern] .mu nav button{width:66px;height:66px;flex-direction:column;gap:4px;font-size:12px}
+.mu-desk{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) 38px;position:relative;background:radial-gradient(#d8d7d2 .8px,transparent 1px) 0 0/18px 18px,#eeede8}
+.mu-surface{min-height:0;min-width:0}
+.mu-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none}
+.mu-canvas [data-mark]{cursor:pointer}
+.mu-picked path{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 3px #007ec8)}
+body:has([data-app=pattern]) .rm-page-history{display:none}
+.mu-ruler :is(path,circle){fill:none;stroke:#107b9a;stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1px white)}
+.mu-ruler circle{fill:white}
+.mu-guide,.mu-dot{stroke:#004e67;stroke-width:2;vector-effect:non-scaling-stroke;fill:white}
+.mu-guide{stroke-dasharray:5 4;paint-order:stroke;filter:drop-shadow(0 0 1px white)}
+.mu-help{text-align:center;color:#595c54;font-size:13px}
+.mu-read:not(:empty){position:absolute;pointer-events:none;top:12px;left:12px;font:14px var(--mono);background:#153f39;color:white;border-radius:5px;padding:6px 12px}
+.mu aside{border-left:1px solid var(--line);overflow:auto;padding:18px 16px;min-height:0}
+.mu aside h2,.mu-title{font:600 14px var(--sans);margin:18px 0 10px;border-top:1px solid var(--line);padding-top:16px}
+.mu aside .mu-title h2{margin:0;padding:0;border:0}
+.mu-title span{font:12px var(--mono);color:#70736b;margin-left:auto}
+.mu-row{margin:8px 0;justify-content:space-between}
+.xp[data-app=pattern] .mu aside button{border-color:var(--line);padding:6px;flex:auto}
+.mu-colors label{display:grid;gap:4px;justify-items:center;font-size:12px;color:#6a6a65}
+.mu-colors input[type=color]{width:46px;height:34px;border:0;background:transparent;padding:0;cursor:pointer}
+.mu-dims label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}
+.mu-field{display:grid;grid-template-columns:60px 1fr 58px;gap:8px;align-items:center;font-size:13px;margin-block:9px}
+.mu-field input{width:100%;min-width:0}
+.mu :is(input[type=number],select){min-width:0;width:100%;border:1px solid var(--line);border-radius:4px;height:30px;padding:4px 6px;background:white;color:inherit;font:14px var(--mono);text-align:right;appearance:textfield}
+.mu input::-webkit-inner-spin-button{appearance:none}
+.mu select{width:110px;appearance:auto}
+.ws-link.xp-app .mu-icon{width:min(13vw,18vh,9rem)}
+@media(max-width:760px){
+ .xp[data-app=pattern] .xp-hud{padding:0 6px;gap:3px;height:44px}
+ .xp.xp-app-shell[data-app=pattern] .xp-hud h1{font-size:14px}
+ .xp[data-app=pattern] .mu-actions button{padding:4px;font-size:12px}
+ .mu-actions{gap:1px}
+ .mu{grid-template-columns:1fr;grid-template-rows:52px minmax(0,1fr) min(37dvh,310px)}
+ .mu nav{flex-direction:row;justify-content:center;gap:2px;padding:0}
+ .xp[data-app=pattern] .mu nav button{height:48px;width:18%;font-size:11px;gap:1px}
+ .mu aside{padding:6px 12px}
+ .mu-help{font-size:11px}
+ .mu-desk{grid-template-rows:minmax(0,1fr) 25px}
+ .mu aside h2,.mu-title{margin:10px 0;padding-top:8px}
+}
