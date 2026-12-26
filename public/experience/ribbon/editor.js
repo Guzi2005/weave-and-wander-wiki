@@ -1,8 +1,8 @@
 import {reviseUnit} from '../pattern/bridge.js';
 import {receivedUnit} from '../pattern/transfer.js';
 import {unitRibbon,replaceUnit,originalsAt} from './model.js';
-import {openPatternEditor} from '../pattern/editor.js';
-import {editGrid,catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
+import {lineTemplates,lineUnit,plateUnit} from '../pattern/templates.js';
+import {editableUnit,catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {toolIcon} from '../skirt-controls.js';
@@ -33,6 +33,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       recipe=parseRibbon(row.payload);
       saved=row;
     }else if(preset==='unit')recipe=unitRibbon(receivedUnit());
+    else if(preset==='by1953-16')recipe=replaceUnit({...ribbonPreset(preset),fill:'fit'},0,plateUnit());
+    else if(Object.hasOwn(lineTemplates,preset))recipe=unitRibbon(lineUnit(preset));
     else if(preset)recipe=ribbonPreset(preset==='by1953-14'?'by1953-14-flower':preset);
   }catch(e){warning=e.message}
   if(!recipe.layers&&(!saved||recipe.width===undefined))recipe.fill??='fit';
@@ -59,7 +61,6 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
         <button data-rb="unit" hidden>编辑纹样单元</button>
-        <button data-rb="grid" hidden>图版微调</button>
         <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
       </div>
@@ -139,8 +140,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   };
   function controls(){
     const activeId=recipe.rows[index],band=bandFor(activeId);
-    control('unit').hidden=selected.length!==1||activeId!=='unit';
-    control('grid').hidden=selected.length!==1||activeId!=='by1953-16';
+    control('unit').hidden=selected.length!==1||!['unit','by1953-16'].includes(activeId);
     const source=q('.rb-catalog a');
     source.hidden=activeId==='unit';
     source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7).replace(/^14-flower$/,'14'):ribbonEntry;
@@ -457,13 +457,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     const {rb,choice,layerId,fill}=b.dataset;
     if(rb==='unit'){
       const i=index;
-      return reviseUnit(recipe.layers[i].unit,signal,unit=>apply(replaceUnit(recipe,i,unit),[i]));
-    }
-    if(rb==='grid'){
-      const id=recipe.rows[index],band=bandFor(id),initial=recipe.layers?.[index]?.grid;
-      return openPatternEditor(q('.rb-work').parentElement,band.chart,initial,colorsAt(recipe,index),recipe.gaps?.[id]??band.gap,grid=>{
-        if(JSON.stringify(initial)!==JSON.stringify(grid))apply(editGrid(recipe,index,grid),[index]);
-      });
+      return reviseUnit(editableUnit(recipe,i),signal,unit=>apply(replaceUnit(recipe,i,unit),[i]));
     }
     if(b.dataset.surface){
       if((recipe.surface||'grid')!==b.dataset.surface){

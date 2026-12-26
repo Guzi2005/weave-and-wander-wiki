@@ -203,7 +203,8 @@ test('织纹标题行直接列出工坊图标，下载键仅在有多个文件�
     const html=browser.render(id,[]);
     const heading=html.match(/<div class="ap-detail-heading by-heading">([\s\S]*?)<\/nav>/)?.[1];
     assert.ok(heading);
-    assert.equal(heading.match(/class="by-tool"/g)?.length,3);
+    assert.equal(heading.match(/class="by-tool"/g)?.length,chart===plate16?4:3);
+    assert.equal(heading.includes('#/experience/pattern?preset='+chart.id+'"'),chart===plate16);
     for(const tool of ['plaid','ribbon','sansheng']){
       assert.ok(heading.includes(`href="#/experience/${tool}?preset=${chart.id}" aria-label=`));
     }

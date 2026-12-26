@@ -81,3 +81,13 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .xp[data-app=pattern] .mu button:focus-visible{outline:2px solid #111;outline-offset:2px}
 .xp[data-app=pattern] .mu nav button[aria-pressed=true]:hover{background:#222}
 .xp[data-app=pattern] .mu button[aria-pressed=true]:hover{background:#222;color:white}
+.mu-review{border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:12px}
+.mu .mu-review p,.mu-tracks p{font-size:12px;line-height:1.6;color:#555;margin:6px 0}
+.mu-review .mu-field{margin:5px 0}
+.mu-tracks{margin-top:12px;font-size:13px}
+.mu-tracks summary{cursor:pointer;padding:8px 0}
+.mu .mu-angle input{width:130px}
+.mu-row .mu-direction{font:13px var(--mono);padding-right:8px}
+.mu .mu-angle button{width:100%;border:1px solid #ccc}
+.mu-review button{font-variant-numeric:tabular-nums}
+.mu-canvas:has(image){cursor:default}

@@ -1,3 +1,4 @@
+import {templateUnit} from '../pattern/templates.js';
 import {reviseUnit} from '../pattern/bridge.js';
 import {receivedUnit} from '../pattern/transfer.js';
 import {patternFromUnit} from './recipe.js';
@@ -443,8 +444,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   try{
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const shared=query.get('recipe');
-    if(!drawing&&preset==='unit'){
-      load({name:'自制纹样',payload:patternFromUnit(receivedUnit())},false);
+    const template=!drawing&&!shared&&templateUnit(preset||query.get('stamp'));
+    if(!drawing&&(preset==='unit'||template)){
+      const label=preset==='by1953-16'?'图版 16 · 红白变格棋盘纹':stamps[preset||query.get('stamp')]?.name||'自制纹样';
+      load({name:label,payload:patternFromUnit(template||receivedUnit())},false);
       tab='motif';selected=recipe.nodes[0].id;
     }else if(shared)load(decodeShared(shared),false);
     else if(drawing){

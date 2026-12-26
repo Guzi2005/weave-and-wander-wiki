@@ -39,7 +39,7 @@ export function weavingPage(plate,bookReference){
   const scan=weavingRecords.find(record=>record.id===scanId(plate.page));
   const book=bookReference?.(scan.source)??'';
 
-  const tools=['plaid','ribbon','sansheng'].map(id=>patternTool(id,plate.chart.id)).join('');
+  const tools=[...(plate.chart===plate16?['pattern']:[]),'plaid','ribbon','sansheng'].map(id=>patternTool(id,plate.chart.id)).join('');
   const file=`href="${chartCover(plate.chart)}" download="${plate.id}.svg"`;
   const label=full?'下载完整图样 SVG':'下载单循环 SVG';
   const download=plate.chart===upperOctagons||plate.chart===redFlower?downloadMenu(

@@ -1,3 +1,4 @@
+import {plateUnit} from '../pattern/templates.js';
 import {parseUnit,unitLayers} from '../pattern/unit.js';
 import {measuredGrid,readMeasurements} from '../pattern/measurements.js';
 import {wovenCharts,plate14} from './by1953.js';
@@ -43,8 +44,17 @@ export function unitRibbon(input){
   return parseRibbon({...ribbonPreset('unit'),length:Math.round(96*unit.w/unit.h),
     layers:[{height:24,fill:'fit',unit}]});
 }
+export function editableUnit(p,i){
+  return p.layers?.[i]?.unit??(p.rows[i]==='by1953-16'?plateUnit(5,p.layers?.[i]?.grid):null);
+}
 export function replaceUnit(p,i,input){
-  const next=parseRibbon(p),layer=next.layers?.[i];
+  const next=parseRibbon(p);
+  next.layers=materialize(next);
+  const layer=next.layers[i];
+  if(layer&&p.rows[i]==='by1953-16'){
+    layer.unit=editableUnit(p,i);
+    delete layer.grid;
+  }
   if(!layer?.unit)throw Error('请选择自制单元');
   const unit=parseUnit(input);
   if(next.colors){
@@ -63,8 +73,16 @@ export const colorsAt=(p,i)=>{
 export const bandFor=id=>byId.get(id);
 export function recipeBand(p,id,i=p.rows.indexOf(id)){
   const band=bandFor(id),gap=p.gaps?.[id];
-  const unit=p.layers?.[i]?.unit;
+  let unit=p.layers?.[i]?.unit;
   if(unit){
+    if(gap&&id==='by1953-16'&&unit.tracks){
+      const boxes=unit.tracks.boxes.map(box=>{
+        if(!box)return box;
+        const [l,t,r,b]=box,dx=(r-l)*gap/(2*(1+gap));
+        return [l+dx,t,r-dx,b];
+      });
+      unit={...unit,tracks:{...unit.tracks,boxes}};
+    }
     const width=band.height*unit.w/unit.h;
     const [ink,bg]=colorsAt(p,i);
     const primary=unitColors(unit)[0];
@@ -123,7 +141,7 @@ export function parseRibbon(p){
       const {height,fill,stretch}=layer||{};
       if(!Number.isFinite(height)||height<=0||height>maxWidth||!['legacy','tile','fit','stretch'].includes(fill))throw Error('织带层尺寸或模式无效');
       const data={height,fill};
-      if(recipe.rows[i]==='unit')data.unit=parseUnit(layer.unit);
+      if(recipe.rows[i]==='unit'||recipe.rows[i]==='by1953-16'&&layer.unit)data.unit=parseUnit(layer.unit);
       if(layer.grid!==undefined){
         if(recipe.rows[i]!=='by1953-16')throw Error('该纹样不支持孔眼编辑');
         data.grid=readMeasurements(bandFor(recipe.rows[i]).chart,layer.grid);

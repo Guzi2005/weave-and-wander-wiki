@@ -1,3 +1,4 @@
+import {readTracks,positions} from './lattice.js';
 export const freshUnit=()=>({
   schema:'ww-motif',version:1,w:540,h:540,nx:18,ny:18,grid:true,
   x:[1/3,2/3],y:[1/3,2/3],inset:0,colors:['#fff0dc','#b33a31','#193d46'],marks:[],axis:null
@@ -32,6 +33,9 @@ export function parseUnit(data){
     return {type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
+    ...(['bys_tree_01','bys_field_12'].includes(data.reference)?{reference:data.reference}:{}),
+    ...(data.tracks?{tracks:readTracks(data.tracks,nx,ny)}:{}),
+    ...(Number.isInteger(data.plateStep)&&data.plateStep>=1&&data.plateStep<=5?{plateStep:data.plateStep}:{}),
     marks:strokes,axis:data.axis===null?null:segment(data.axis)};
 }
 // Each third retains its cell count while the seams move.
@@ -45,14 +49,24 @@ export function divisions(n,seams,length){
   });
 }
 const round=n=>+n.toFixed(4);
-export function checker(u){
-  if(!u.grid)return '';
-  const X=divisions(u.nx,u.x,u.w),Y=divisions(u.ny,u.y,u.h);
+export function gridAxes(u){
+  const t=u.tracks;
+  return t?[positions(t.x,t.cx,u.x,u.w),positions(t.y,t.cy,u.y,u.h)]:
+    [divisions(u.nx,u.x,u.w),divisions(u.ny,u.y,u.h)];
+}
+export function gridCells(u,rect){
+  const [X,Y]=gridAxes(u);
   let d='';
   for(let j=0;j<u.ny;j++)for(let i=j%2;i<u.nx;i+=2){
-    const dx=(X[i+1]-X[i])*u.inset/200,dy=(Y[j+1]-Y[j])*u.inset/200;
-    d+='M'+round(X[i]+dx)+' '+round(Y[j]+dy)+'H'+round(X[i+1]-dx)+'V'+round(Y[j+1]-dy)+'H'+round(X[i]+dx)+'Z';
+    const [l,t,r,b]=u.tracks?.boxes[j*u.nx+i]??[0,0,1,1];
+    const dx=X[i+1]-X[i],dy=Y[j+1]-Y[j],mx=(r-l)*u.inset/200,my=(b-t)*u.inset/200;
+    d+=rect(X[i]+(l+mx)*dx,Y[j]+(t+my)*dy,X[i]+(r-mx)*dx,Y[j]+(b-my)*dy);
   }
+  return d;
+}
+export function checker(u){
+  if(!u.grid)return '';
+  const d=gridCells(u,(l,t,r,b)=>'M'+round(l)+' '+round(t)+'H'+round(r)+'V'+round(b)+'H'+round(l)+'Z');
   return `<path fill="${u.colors[1]}" d="${d}"/>`;
 }
 export function snapLine([x,y,a,b],step){
@@ -123,12 +137,7 @@ export function unitLayers(u,w,h,left=0,top=0){
   const rect=(a,b,c,d)=>'M'+point(a,b)+'L'+point(c,b)+'L'+point(c,d)+'L'+point(a,d)+'Z';
   const clip=rect(0,0,u.w,u.h),layers=[{slot:u.colors[0],path:clip}];
   if(u.grid){
-    const X=divisions(u.nx,u.x,u.w),Y=divisions(u.ny,u.y,u.h);
-    let path='';
-    for(let j=0;j<u.ny;j++)for(let i=j%2;i<u.nx;i+=2){
-      const dx=(X[i+1]-X[i])*u.inset/200,dy=(Y[j+1]-Y[j])*u.inset/200;
-      path+=rect(X[i]+dx,Y[j]+dy,X[i+1]-dx,Y[j+1]-dy);
-    }
+    const path=gridCells(u,rect);
     layers.push({slot:u.colors[1],path});
   }
   const mirror=u.axis&&reflector(u.axis);

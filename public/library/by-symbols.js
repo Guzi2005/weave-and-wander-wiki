@@ -1,5 +1,6 @@
 import {symbolGroups,symbols as drawings} from '../experience/sansheng/by-symbols.js';
-import {patternHeading} from './pattern-heading.js';
+import {lineTemplates} from '../experience/pattern/templates.js';
+import {patternHeading,patternTool} from './pattern-heading.js';
 import {icon} from '../experience/app-icons.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
@@ -71,7 +72,8 @@ export function sheetReference(p){
   </div></template>`;
 }
 export function symbolPage(p){
-  const actions=`<a class="by-tool" href="#/experience/sansheng?stamp=${p.stamp}" aria-label="在三生万物中使用" title="三生万物">${icon('sansheng')}</a>
+  const tools=Object.hasOwn(lineTemplates,p.stamp)?patternTool('pattern',p.stamp)+patternTool('ribbon',p.stamp):'';
+  const actions=`${tools}<a class="by-tool" href="#/experience/sansheng?stamp=${p.stamp}" aria-label="在三生万物中使用" title="三生万物">${icon('sansheng')}</a>
     <a class="ap-download-icon" href="${p.cover}" download="${p.id}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a>`;
   return `<article class="by-plate">${patternHeading('<h1>'+p.title+'</h1>',actions)}
     ${regionTags(p)}
