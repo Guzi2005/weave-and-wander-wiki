@@ -83,12 +83,12 @@ export function editPlate(base,source,selected,api,saved){
     q('[data-adjust]').hidden=!wearable(p);
     const panel=q('.sb-adjust');panel.replaceChildren();
     if(wearable(p)){
-      p.warp??=[0,0,0,0];
-      const config=[['横移',-300,1380],['纵移',-300,1750],['宽度',.6,1.5,.005],['高度',.6,1.5,.005],['上缘横移',-90,90],['上缘纵移',-90,90],['下缘横移',-90,90],['下缘纵移',-90,90]];
-      panel.innerHTML=config.map(([label,lo,hi,step],i)=>control('fit'+i,label,lo,hi,step,i<4?p.fit[i]:p.warp[i-4])).join('');
+      const config=[['横移',-300,1380],['纵移',-300,1750]];
+      panel.innerHTML='<p>纸偶与衣装按原图同比例缩放。若有透视偏差，请矫正整张图版。</p>'+
+        config.map(([label,lo,hi],i)=>control('fit'+i,label,lo,hi,1,p.fit[i])).join('');
       panel.querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{
         el.nextSibling.textContent=el.value;
-        if(i<4)p.fit[i]=Number(el.value);else p.warp[i-4]=Number(el.value);
+        p.fit[i]=Number(el.value);
         redraw();
       });
     }
@@ -126,7 +126,7 @@ export function editPlate(base,source,selected,api,saved){
     if(mode==='label')p.note=box;
     if(mode==='hole')p.holes.push(path);
     if(mode==='outline'){
-      if(p.fit){p.fit[0]+=(box[0]-p.box[0])*p.fit[2];p.fit[1]+=(box[1]-p.box[1])*p.fit[3]}
+      if(p.fit){p.fit[0]+=box[0]-p.box[0];p.fit[1]+=box[1]-p.box[1]}
       p.path=path;p.box=box;
     }
     status.textContent='已更新预览';show();

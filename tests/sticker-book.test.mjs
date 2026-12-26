@@ -1,14 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {collection,plates,people,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
-import {scene,photoScene,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
+import {collection,series,plates,people,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
+import {scene,photoScene,layout,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
 import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
 import {writePlate} from '../public/library/stickers/editor.js';
 import {validSection} from '../cloud/accounts.mjs';
 
 const [egypt,china,india,italy]=plates;
+test('a printed page uses a single scale and fits the full extent of every doll and accessory',()=>{
+  for(const page of plates){
+    const scale=layout(page,people(page)[0].id).scale;
+    assert.ok(scale>0);
+    for(const doll of people(page)){
+      const frame=layout(page,doll.id);
+      assert.equal(frame.scale,scale);
+      for(const p of page.pieces.filter(p=>p===doll||wearable(p)&&p.owner===doll.id)){
+        const [x,y]=p.fit||p.box;
+        if(wearable(p))assert.deepEqual(p.fit.slice(2),[1,1]);
+        const left=380+(x-frame.center)*scale,top=878+(y-frame.baseline)*scale;
+        assert.ok(left>=0&&left+p.box[2]*scale<=760&&top>=0&&top+p.box[3]*scale<=940,p.id);
+      }
+    }
+    for(const p of page.pieces.filter(p=>p.kind==='prop')){
+      const s=scene(page);applyPiece(page,s,p);
+      const [{x,y,scale:factor}]=s.props;
+      assert.equal(factor,1);
+      assert.ok(x>=p.box[2]*scale/2&&y+p.box[3]*scale/2<=940,p.id);
+    }
+  }
+});
+test('legacy costume corrections keep placement and notes without reviving stretch or shear',()=>{
+  const copy=structuredClone(egypt);
+  Object.assign(byId(copy,'robe'),{fit:[622,1015,1,1.08],warp:[2,4,-10,2],name:'长袍'});
+  const restored=byId(checkedPage(egypt,copy),'robe');
+  assert.deepEqual(restored.fit,[622,1015,1,1]);
+  assert.equal(restored.warp,undefined);
+  assert.equal(restored.name,'长袍');
+  for(const [page,key] of [[india,'prince'],[egypt,'robe']]){
+    assert.equal(byId(page,key).kind,'body');
+    assert.ok(!byId(page,key).coversLegs);
+  }
+  assert.ok(!byId(china,'dolly').facePath);
+});
+test('the 1917 magazine series and its 1978 Dover collection are searchable as separate bibliographic facts',()=>{
+  assert.equal(series.year,1917);assert.equal(series.edition,1978);
+  for(const p of plates){
+    const text=keywords(p);
+    for(const key of ['Dolly Dingle Paper Dolls','Pictorial Review','0486237117'])assert.ok(text.includes(key));
+  }
+});
 test('dressing room opens in the illustrated room while legacy photos retain their original stage',async()=>{
   const art=await sharp('public'+roomSrc).metadata();
   assert.equal(art.format,'webp');

@@ -1,11 +1,12 @@
-import {rootHref,pageHref,collection,plates,wearable,byId} from './plates.js';
+import {rootHref,pageHref,collection,series,plates,wearable,byId} from './plates.js';
 import {currentPage} from './model.js';
 
 export function editions(edits){
   return plates.map(page=>{try{return currentPage(page,edits)}catch{return page}});
 }
 export const title=p=>collection.ip+' · '+collection.title+' · '+p.title+'篇';
-export const keywords=p=>['贴纸书','纸娃娃','换装','人偶','图鉴画册',collection.ip,collection.title,collection.artist,collection.original,p.original,p.title,...p.pieces.map(i=>i.name)].join(' ');
+export const keywords=p=>['贴纸书','纸娃娃','换装','人偶','图鉴画册',collection.ip,collection.title,collection.artist,collection.original,
+  series.magazine,series.year,series.book,series.publisher,series.edition,series.isbn,p.original,p.title,...p.pieces.map(i=>i.name)].join(' ');
 
 export function shelfRow(index,edits){
   const row=document.createElement('div');

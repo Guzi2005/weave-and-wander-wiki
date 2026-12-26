@@ -1,5 +1,5 @@
 import {byId} from './plates.js';
-import {placed} from './model.js';
+import {placed,layout} from './model.js';
 
 const hinge=t=>'M'+t.join(' ')+'Z';
 const shape=p=>new Path2D([p.path,...p.holes].join(' '));
@@ -53,37 +53,25 @@ export function sheet(canvas,img,page,s,selected,read=false){
     ctx.fillStyle='#f1c95238';ctx.fillRect(...b);
   }
 }
-export function propSize(p,a){return 215*a.scale/Math.max(...p.box.slice(2))}
-function propTransform(p,a){
-  const [x,y,w,h]=p.box,scale=propSize(p,a);
+function propTransform(p,a,sheetScale){
+  const [x,y,w,h]=p.box,scale=sheetScale*a.scale;
   return new DOMMatrix().translate(a.x,a.y).rotate(a.angle).scale(scale).translate(-x-w/2,-y-h/2);
 }
 export function propAt(ctx,page,s,x,y){
+  const {scale}=layout(page,s.actor);
   for(const a of [...s.props].reverse()){
-    const p=byId(page,a.id),pos=propTransform(p,a).inverse().transformPoint({x,y});
+    const p=byId(page,a.id),pos=propTransform(p,a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(geometry(p),pos.x,pos.y,'evenodd'))return p;
   }
 }
-function region(ctx,x,y,w,h){
-  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+function offset(p){
+  return [p.fit[0]-p.box[0],p.fit[1]-p.box[1]];
 }
 function fitted(ctx,img,p,fold,front=false,opacity=1){
-  const [x,y,sx,sy,angle=0]=p.fit;
-  const [left,top,w,h]=p.box;
   ctx.save();ctx.globalAlpha=opacity;
-  ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.scale(sx,sy);ctx.translate(-left,-top);
+  ctx.translate(...offset(p));
   if(front)ctx.clip(new Path2D(p.front));
-  const open=fold?.id===p.id?fold.open:0;
-  if(p.warp?.some(Boolean)){
-    // Piecewise shear about the waist. Each half keeps the centre line fixed.
-    for(const half of [0,1]){
-      ctx.save();
-      const cy=top+h/2,dx=p.warp[half*2],dy=p.warp[half*2+1],r=(half?2:-2)/h;
-      ctx.translate(0,cy);ctx.transform(1,0,dx*r,1+dy*r,0,0);ctx.translate(0,-cy);
-      region(ctx,0,half?cy:0,2000,half?2000:cy);
-      cut(ctx,img,p,open);ctx.restore();
-    }
-  }else cut(ctx,img,p,open);
+  cut(ctx,img,p,fold?.id===p.id?fold.open:0);
   ctx.restore();
 }
 export function stage(canvas,img,page,s,{fold,ghost,active,guides}={}){
@@ -91,29 +79,28 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides}={}){
   const ctx=canvas.getContext('2d');
   const doll=byId(page,s.actor),look=s.looks[s.actor];
   const outfit=byId(page,look.outfit),hat=byId(page,look.hat);
-  const [x,y,w,h]=doll.box;
-  const top=Math.min(y,...[outfit,hat].filter(Boolean).map(p=>p.fit[1]));
-  const bottom=Math.max(y+h,...[outfit,hat].filter(Boolean).map(p=>p.fit[1]+p.box[3]*p.fit[3]));
-  const scale=Math.min(805/(bottom-top),475/w);
+  const [x,y,w]=doll.box;
+  const {center,baseline,scale}=layout(page,doll.id);
   ctx.imageSmoothingQuality='high';
-  ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-x-w/2,-bottom);
+  ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
   if(hat?.front)fitted(ctx,img,hat,fold);
   ctx.save();
-  if(outfit&&ghost!==outfit.id){
+  // Only pieces which print their own legs and shoes replace the lower body.
+  // All other clothing and headwear simply cover the intact paper doll.
+  if(outfit?.kind==='full'&&ghost!==outfit.id){
     if(outfit.face){
-      const [ox,oy,sx,sy]=outfit.fit;
-      const face=new Path2D();
-      face.addPath(new Path2D(outfit.path),new DOMMatrix().translate(ox,oy).scale(sx,sy).translate(-outfit.box[0],-outfit.box[1]));
-      ctx.clip(face);region(ctx,x,y,w,doll.neck-y);
+      const silhouette=new Path2D();
+      silhouette.addPath(new Path2D(outfit.path),new DOMMatrix().translate(...offset(outfit)));
+      ctx.clip(silhouette);
     }
-    else{
-      ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);
-      if(outfit.kind==='body'&&!outfit.coversLegs)ctx.rect(x,doll.legs,w,y+h-doll.legs);
-      ctx.clip();
-    }
+    ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);ctx.clip();
   }
-  if(hat?.wax&&doll.facePath){
-    const path=new Path2D(doll.facePath);path.rect(0,doll.neck-25,1080,1500);ctx.clip(path);
+  // Tuck the two protruding corners of the hair and bow behind the wig.
+  // The cheek, jaw and neck are left to the printed opening itself.
+  if(hat?.wax&&doll.tuck){
+    const keep=new Path2D(doll.tuck);
+    keep.rect(...doll.box);
+    ctx.clip(keep,'evenodd');
   }
   cut(ctx,img,doll);ctx.restore();
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
@@ -125,8 +112,8 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides}={}){
   ctx.restore();
   for(const a of s.props){
     const p=byId(page,a.id);
-    ctx.save();ctx.setTransform(propTransform(p,a));cut(ctx,img,p);
-    if(a.id===active){ctx.lineWidth=3/propSize(p,a);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
+    ctx.save();ctx.setTransform(propTransform(p,a,scale));cut(ctx,img,p);
+    if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();
   }
 }

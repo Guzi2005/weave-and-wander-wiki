@@ -15,8 +15,10 @@ export function checkedPage(base,edited){
        p.kind!==original.kind||(p.owner&&!people(base).some(d=>d.id===p.owner))||
        (wearable(p)&&(!numbers(p.fit,4)||p.fit[2]<=0||p.fit[3]<=0||!p.owner))||
        (p.warp&&!numbers(p.warp,4)))throw Error('请核对“'+original.name+'”的归属、文字和轮廓');
-    const {path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,warp,inferred}=p;
-    return {...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,warp,inferred:!!inferred};
+    const {path:d,box:bounds,name,caption,note,tabs,holes,owner,inferred}=p;
+    // Keep the storage tuple compatible but discard old per-piece stretching and shear.
+    const fit=wearable(p)?[p.fit[0],p.fit[1],1,1]:null;
+    return {...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
   });
   return {...base,pieces,src:edited.src};
 }
@@ -53,6 +55,26 @@ export function photoScene(page,saved){
 export function placed(s,id){
   return s.props.some(p=>p.id===id)||Object.values(s.looks).some(v=>Object.values(v).includes(id));
 }
+// Measure the complete wardrobe, never the selected look. Everyone on the same
+// printed sheet shares a ruler, including the tallest hat and the longest hem.
+export function layout(page,actor){
+  let height=1,radius=1,center,baseline;
+  for(const doll of people(page)){
+    const [x,y,w,h]=doll.box,cx=x+w/2;
+    let top=y,bottom=y+h;
+    radius=Math.max(radius,w/2);
+    for(const p of page.pieces){
+      if(!wearable(p)||p.owner!==doll.id)continue;
+      const [left,start]=p.fit;
+      top=Math.min(top,start);
+      bottom=Math.max(bottom,start+p.box[3]);
+      radius=Math.max(radius,cx-left,left+p.box[2]-cx);
+    }
+    height=Math.max(height,bottom-top);
+    if(actor===doll.id){center=cx;baseline=bottom}
+  }
+  return {center,baseline,scale:Math.min(805/height,360/radius)};
+}
 export function applyPiece(page,s,p,point){
   if(p.kind==='person'){s.actor=p.id;return}
   if(p.kind==='prop'){
@@ -60,7 +82,9 @@ export function applyPiece(page,s,p,point){
     const prev=at<0?null:s.props.splice(at,1)[0];
     if(!prev||point){
       const i=s.props.length;
-      const [x,y]=point||[i%2?610:150,770-230*Math.floor(i/2)];
+      const size=layout(page,s.actor).scale;
+      const inset=Math.max(150,Math.min(380,p.box[2]*size/2+8));
+      const [x,y]=point||[i%2?760-inset:inset,Math.min(770-230*Math.floor(i/2),883-p.box[3]*size/2)];
       s.props.push({id:p.id,scale:1,angle:0,...prev,x:clamp(x,50,710),y:clamp(y,60,880)});
     }
     return;

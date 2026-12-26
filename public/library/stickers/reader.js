@@ -1,4 +1,4 @@
-import {collection,plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
+import {collection,series,plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
 import {currentPage,scene,photoScene,placed,related,applyPiece,readShelf,storeKey} from './model.js';
 import {tile,pick,sheet} from './paint.js';
 import {gameMarkup,dressingRoom} from './game.js';
@@ -83,8 +83,14 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   action('index',()=>{
     openDialog('贴纸书 · '+collection.ip,'<h3>'+collection.title+'</h3><p lang="en">'+collection.original+'</p>'+
       '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+(p.number?' · Plate '+p.number:'')+'</a>').join('')+'</div>'+
-      '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd><dt>出版物与年代</dt><dd>待考</dd><dt>图版来源</dt><dd>读者提供的扫描件</dd></dl>');
-    dialog.querySelectorAll('a').forEach(a=>a.onclick=()=>dialog.close());
+      '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd>'+
+      '<dt>原刊</dt><dd><cite>'+series.magazine+'</cite>　'+series.year+' 年连载</dd>'+
+      '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
+      '<dt>图版来源</dt><dd>读者提供的扫描件</dd>'+
+      '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
+      '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
+      '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd></dl>');
+    dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
   });
   let room;
   const game=dressingRoom({root,action,use,focus,render,

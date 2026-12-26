@@ -3,6 +3,10 @@ import {outlines} from './outlines.js';
 // A hinge runs from point 1 to point 2. The other two points fold around it.
 export const rootHref='#/research/books/stickers/dolly/world';
 export const collection={ip:'Dolly Dingle',title:'环球旅行',original:'Dolly Dingle’s Trip Around the World',artist:'Grace G. Drayton',historical:true};
+export const series={magazine:'Pictorial Review',year:1917,book:'Dolly Dingle Paper Dolls',publisher:'Dover Publications',edition:1978,isbn:'0486237117',
+  record:'https://openlibrary.org/books/OL15240149M/Dolly_Dingle_paper_dolls',
+  museum:'https://search.smb.museum/object/obj-1701474',
+  archive:'https://archive.org/details/dollydinglepaper0000dray'};
 export const kindNames={person:'纸偶',full:'整身装',body:'衣装',head:'头饰',prop:'布景道具'};
 const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
@@ -22,12 +26,12 @@ export const plates=[
         instruction:'Cut out white spaces',instructionNote:[489,241,144,45],translation:'剪掉两处白色区域，保留中间的条带。'}),
     part('pink','午后裙装','Dolly’s Afternoon Costume',[756,111,172,72],[680,180,317,535],
       outlines.egypt_pink,
-      'dolly','body',[78,329,1.02,.98],{tabs:[[788,224,771,261,716,229,744,190],[917,191,929,236,978,225,968,173]]}),
+      'dolly','body',[82,326,1,1],{tabs:[[788,224,771,261,716,229,744,190],[917,191,929,236,978,225,968,173]]}),
     person('amul','阿穆尔','Amul Hassein · Dolly’s Little Egyptian Playmate',[846,994,151,117],[637,788,249,721],
       outlines.egypt_amul,1046,1302),
     part('robe','长袍与鸟笼','Amul’s Robe',[320,1110,69,55],[94,1060,358,407],
       outlines.egypt_robe,
-      'amul','body',[631,1011,1,1.08],{coversLegs:true,tabs:[[138,1107,172,1064,116,1032,85,1074],[292,1075,314,1121,367,1096,345,1050]]}),
+      'amul','body',[624,1012,1,1],{tabs:[[138,1107,172,1064,116,1032,85,1074],[292,1075,314,1121,367,1096,345,1050]]}),
     part('turban','头巾','Amul Hassein’s Turban',[434,1263,124,68],[409,1158,254,263],
       outlines.egypt_turban,
       'amul','head',[679,738,1,1],{tabs:[[413,1276,429,1227,392,1204,369,1254],[591,1404,632,1367,671,1396,638,1437]]}),
@@ -41,19 +45,19 @@ export const plates=[
   plate('china','中国','Dolly Visits the Home of the Mandarins',1398,[
     person('dolly','多莉','Dolly',null,[158,104,295,691],
       outlines.china_dolly,374,579,
-      {facePath:'M222 237Q249 164 314 171L376 222L379 322L362 349L243 349L256 311Z'}),
+      {tuck:'M366 106H453V220L403 236L366 178Z M158 195H201V280H158Z'}),
     part('princess','公主装','Chinese Princess Costume',[804,535,91,65],[559,157,330,484],
       outlines.china_princess,
       'dolly','full',[125,313,1,1],{tabs:[[667,195,697,161,648,131,621,169],[807,171,835,216,890,182,865,138]]}),
     part('wig','假发与头饰','Chinese wig and head-dress',[687,825,135,123],[613,644,304,298],
       outlines.china_wig,
-      'dolly','head',[152,48,1,1],{wax:true,instruction:'Put a little bees wax on back of this Chinese wig and head-dress and stick to Dolly’s hair',translation:'在假发和头饰背面抹少许蜂蜡，粘在多莉的头发上。'}),
+      'dolly','head',[158,47,1,1],{wax:true,instruction:'Put a little bees wax on back of this Chinese wig and head-dress and stick to Dolly’s hair',translation:'在假发和头饰背面抹少许蜂蜡，粘在多莉的头发上。'}),
     part('hat','蝴蝶结帽','',null,[276,765,349,261],
       outlines.china_hat,
       'dolly','head',[123,45,1,1],{front:'M280 969Q307 887 448 898Q585 880 620 956L632 737L253 739Z',inferred:true}),
     part('dress','粉色百褶裙装','',null,[93,1020,272,315],
       outlines.china_dress,
-      'dolly','body',[156,323,1.06,1],{inferred:true,tabs:[[118,1104,153,1065,115,1031,80,1066],[284,1043,314,1079,360,1050,330,1013]]}),
+      'dolly','body',[166,323,1,1],{inferred:true,tabs:[[118,1104,153,1065,115,1031,80,1066],[284,1043,314,1079,360,1050,330,1013]]}),
     part('book','手捧童话书的裙装','Chinese Fairy Tales',[587,1076,89,79],[564,1020,375,304],
       outlines.china_book,
       'dolly','body',[92,318,1,1],{inferred:true,tabs:[[679,1078,710,1038,671,1009,642,1044],[812,1029,840,1063,893,1032,864,991]]}),
@@ -87,7 +91,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
       outlines.india_dalim,896,1100),
     part('prince','王子装','Prince Dalim Kumar’s Costume',[457,881,154,40],[421,909,275,446],
       outlines.india_prince,
-      'dalim','body',[186,840,1,1],{coversLegs:true,tabs:[[463,966,490,923,447,888,416,927],[596,918,626,959,673,932,647,887]]}),
+      'dalim','body',[186,840,1,1],{tabs:[[463,966,490,923,447,888,416,927],[596,918,626,959,673,932,647,887]]}),
     part('turban','羽饰头巾','Prince Dalim Kumar’s Turban',[190,244,124,74],[158,60,230,289],
       outlines.india_turban,
       'dalim','head',[194,540,1,1],{tabs:[[161,307,163,274,133,274,134,307],[164,229,192,198,167,175,138,216],[292,168,322,186,339,152,299,140],[372,231,380,253,403,243,391,218]]}),
