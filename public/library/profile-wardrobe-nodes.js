@@ -12,6 +12,7 @@ import {eyewear} from './eyewear.js';
 import {hairContact,bunContact} from './hair-contact.js';
 import {fitToga} from './toga-fit.js';
 import {buildToga,togaPresets} from './toga-model.js';
+import {buildPovoynik} from './sarafan-ensemble.js';
 import {buildSarafan,sarafanPresets} from './sarafan-model.js';
 import {whole} from './wear-order.js';
 import {buildFez,fezLooks} from './fez-model.js';
@@ -185,6 +186,7 @@ export const HAT_CHOICES = [
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['lhasa-black-hat', '黑色宽檐帽'],
   ['fez', '菲兹帽'],
+  ['povoynik','波沃伊尼克'],
   ['beret', '贝雷帽'],
   ['doctorate', '博士帽'],
 ];
@@ -655,6 +657,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
+    if(hatId==='povoynik'){
+      hatGroup=buildPovoynik(color||undefined);
+      hatGroup.position.sub(new T.Vector3(0,2.004,.035));
+      headBone.add(hatGroup);
+      invalidate();return;
+    }
     if(hatId==='yi-adu-hat'){
       hatGroup=buildAduHat(accent);
       headBone.add(hatGroup);
@@ -931,7 +939,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(mode==='toga'){
       garmentGroup=buildToga({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{border:bottomTint,trim:presetObj.params.trim||5}:{})},3,null,fitToga(model));
     }else if(mode==='sarafan'){
-      garmentGroup=buildSarafan({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trimColor:bottomTint}:{})});
+      garmentGroup=buildSarafan({...presetObj.params,cap:false,...(topTint?{color:topTint}:{}),...(bottomTint?{trimColor:bottomTint}:{})});
     }else if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {

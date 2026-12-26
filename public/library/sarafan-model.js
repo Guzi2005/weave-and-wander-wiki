@@ -1,30 +1,53 @@
+import {museumDrawing,shirtDrawing} from './sarafan-sheets.js';
+import {makeBrocade,makeRubakha,buildPovoynik} from './sarafan-ensemble.js';
 import * as T from '../vendor/three/build/three.module.js';
-import {armSectionAt,wearableGLB} from './garment-patterns-model.js';
+import {wearableGLB} from './garment-patterns-model.js';
 
 export const sarafanSpecs=[
   ['length','裙长',75,110,1],['front','单前幅',30,44,.5],['back','后幅',30,52,.5],
   ['fore','前楔底弧',10,42,1],['rear','后楔底弧',20,68,1],
   ['strap','肩带长',40,60,1],['band','肩带宽',2,6,.5],['trim','襟宽',2,10,.5]
 ];
+export const museumSpecs=[
+  ['length','裙长',85,115,1],['shoulder','肩带宽',4,9,.5],['sweep','单楔底弧',20,44,1],
+  ['trim','单侧襟带',3,9,.5],['buttons','襟扣',10,36,1]
+];
+export const shirtSpecs=[['sleeve','衫袖长',45,60,1]];
 export const sarafanPresets=[
   {id:'indigo',label:'蓝地红襟',params:{color:'#14275d',trimColor:'#a75b52',shirt:'#fcf4e6',edge:'#edc098',stripe:false}},
   {id:'kirillov',label:'基里洛夫',params:{color:'#793073',trimColor:'#d99467',shirt:'#e8364d',edge:'#718446',stripe:true}},
-  {id:'brocade',label:'红地金缘',params:{color:'#a42632',trimColor:'#d4a44f',shirt:'#fff5da',edge:'#f1dc91',stripe:false}}
+  {id:'brocade',label:'红地金缘',params:{museum:true,cap:true,length:110,shoulder:6,sweep:36,trim:7,buttons:26,
+    color:'#af252b',trimColor:'#c9a477',shirt:'#fff9ef',edge:'#ead4a3',stripe:false}}
 ];
 export const sarafanDefaults={length:100,front:35.5,back:36,fore:23,rear:43,strap:50,band:3,trim:6,...sarafanPresets[0].params};
 const {sin,cos,PI}=Math;
 export function sarafanRecipe(input={}){
-  const p={...sarafanDefaults};
-  for(const [key,,min,max,step] of sarafanSpecs){
+  const p={...sarafanDefaults,sleeve:56,museum:input.museum===true,shirtOnly:input.shirtOnly===true};
+  if(p.museum){
+    for(const k of ['fore','rear','strap','band'])delete p[k];
+    Object.assign(p,sarafanPresets[2].params,{cap:input.cap!==false});
+  }
+  for(const [key,,min,max,step] of [...(p.museum?museumSpecs:sarafanSpecs),...shirtSpecs]){
     const n=Number(input[key]);
     if(Number.isFinite(n))p[key]=T.MathUtils.clamp(Math.round(n/step)*step,min,max);
   }
   for(const key of ['color','trimColor','shirt','edge'])if(/^#[0-9a-f]{6}$/i.test(input[key]))p[key]=input[key];
-  p.stripe=input.stripe===true;
+  p.stripe=!p.museum&&input.stripe===true;
+  const rubakha={unit:'cm',source:'Гусева, рис. 40',estimated:true,panels:[
+    ['chest','前上身',38,28,1],['spine','后上身',38,32,1],['sleeve','袖',44,p.sleeve,2],
+    ['gusset','腋片',11,11,2],['skirt','下身',37,57,4],['neck','领条',80,7,1],['cuff','袖口',44,4,2]
+  ].map(([key,label,width,length,count])=>({key,label,width,length,count}))};
   const top=p.front*2+p.back;
   return {schema:'ww-node-recipe-v1',id:'sarafan',group:'garment-patterns',label:'萨拉凡',model:'sarafan',
     image:'/assets/node-styles/sarafan.webp',record_id:'WW-LOC-03954',parameters:p,
-    pattern:{unit:'cm',allowance:0,top,hem:top+2*(p.fore+p.rear),
+    rubakha,
+    pattern:p.museum?{
+      unit:'cm',allowance:0,top,hem:top+12*p.sweep,
+      source:{'Гр.Б-1611':[110,270],'В-740':[87,110],...(p.cap?{'В-2990':[7,19]}:{})},
+      estimated:['front','back','shoulder','sweep','trim','buttons','sleeve'],
+      panels:[{key:'front',count:2,width:p.front,length:p.length},{key:'back',count:1,width:p.back,length:p.length},
+        {key:'wedge',count:12,radius:p.length-18,arc:p.sweep}]
+    }:{unit:'cm',allowance:0,top,hem:top+2*(p.fore+p.rear),
       source:{front:35.5,back:36,length:100},estimated:['fore','rear','strap','band','trim'],
       panels:['front','back','fore','rear','strap'].map(key=>({key,count:key==='back'?1:2,
         ...(['fore','rear'].includes(key)?{radius:p.length,arc:p[key]}:
@@ -32,7 +55,9 @@ export function sarafanRecipe(input={}){
 }
 
 export function sarafanDrawing(input={},active=''){
-  const {parameters:p,pattern}=sarafanRecipe(input);
+  const {parameters:p,pattern,rubakha}=sarafanRecipe(input);
+  if(p.shirtOnly)return shirtDrawing(rubakha.panels,active);
+  if(p.museum)return museumDrawing(p,pattern,active);
   let x=4;
   const shapes=pattern.panels.map(({key,count,width,length,radius:r,arc})=>{
     const w=arc?r*sin(arc/r):width,h=arc?r:length;
@@ -80,30 +105,20 @@ export function buildSarafan(input={},active=''){
     mesh.name=name;group.add(mesh);
     return mesh;
   }
-  function rings(name,color,profile){
-    surface(name,color,48,profile.length-1,(u,t)=>{
-      const [y,x,z,w,d]=profile[Math.round(t*(profile.length-1))];
-      return [x+w*sin(2*PI*u),y,z+d*cos(2*PI*u)];
-    });
-  }
-  rings('Rubakha',p.shirt,[[1.938,0,0,.094,.094],[1.907,0,0,.131,.101],[1.843,0,0,.174,.136],[1.797,0,0,.19,.145],
-    [1.70,0,0,.199,.148],[1.55,0,0,.188,.139],[1.44,0,0,.18,.125]]);
-  for(const sign of [-1,1]){
-    const sleeve=[[1.894,sign*.119,0,.011,.025],[1.858,sign*.134,0,.042,.065]];
-    for(const y of [1.82,1.78,1.76,1.71,1.64,1.56,1.46,1.38,1.32,1.29,1.26,1.21]){
-      const [,x,z,w,d]=armSectionAt(y),ease=y<1.3?.009:.026;
-      sleeve.push([y,sign*x,z,w+ease,d+ease]);
-    }
-    rings('SarafanSleeve',p.shirt,sleeve);
-    rings('SarafanCuff',p.trimColor,sleeve.slice(-2).map(([y,x,z,w,d])=>[y,x,z,w+.002,d+.002]));
+  makeRubakha(surface,p,active);
+  if(p.shirtOnly)return group;
+  if(p.museum){
+    makeBrocade(surface,p,pattern,active);
+    if(p.cap)group.add(buildPovoynik());
+    return group;
   }
   const top=1.708-(p.strap-50)*.004,drop=p.length*.0137;
   function cross(t){return pattern.top+2*t*(p.fore+p.rear)}
   function position(a,t,offset=0){
     const fullness=(cross(t)-107)*.00118;
     const drape=.012*t*(1-cos(12*a))+.004*t*sin(21*a);
-    const radius=.206+.047*Math.min(1,t*4)+fullness+drape+offset;
-    return [sin(a)*radius,top-drop*t,.01+cos(a)*(.158+fullness*.78+.043*Math.min(1,t*4)+drape+offset)];
+    const radius=Math.max(.206+.047*Math.min(1,t*4)+fullness,.21+.108*Math.min(1,t*2.15))+drape+offset;
+    return [sin(a)*radius,top-drop*t,.01+cos(a)*(Math.max(.173+fullness*.78+.043*Math.min(1,t*4),.171+.07*Math.min(1,t*2.3))+drape+offset)];
   }
   const tint=key=>key===active?'#f3ca85':p.color;
   for(const sign of [-1,1]){
@@ -114,13 +129,16 @@ export function buildSarafan(input={},active=''){
     ]){
       surface(key,tint(key),30,42,(u,t)=>position(sign*2*PI*T.MathUtils.lerp(start(t),end(t),u)/cross(t),t));
     }
-    const [bx,,bz]=position(.58*sign*107/pattern.top,0);
-    const route=new T.CatmullRomCurve3([[bx,top-.015,bz+.004],[sign*.104,1.821,.131],
-      [sign*.105,1.91,.065],[sign*.107,1.931,0],[sign*.099,1.905,-.069],
-      [sign*.068,1.826,-.135],[sign*.024,top-.012,-.153]].map(v=>new T.Vector3(...v)));
-    surface('strap',active==='strap'?'#f3ca85':p.color,4,38,(u,t)=>{
-      const q=route.getPointAt(t);return [q.x+(u-.5)*p.band*.012,q.y,q.z];
+    // Both ends follow the same elliptical boundary as the skirt, even after resizing.
+    const span=p.band*.012,front=.58*107/pattern.top,back=PI-Math.max(.16,span/.40);
+    const paths=Array.from({length:13},(_,i)=>{
+      const d=span*(i/12-.5),angle=d/(Math.max(.21,.206+(pattern.top-107)*.00118));
+      const start=position(sign*(front+angle),0),end=position(sign*(back-angle),0);
+      return new T.CatmullRomCurve3([start,[sign*(.108+d),1.817,.146],
+        [sign*(.114+d),1.913,.078],[sign*(.114+d),1.942,0],[sign*(.103+d),1.91,-.078],
+        [sign*(.078+d),1.817,-.146],end].map(v=>new T.Vector3(...v)));
     });
+    surface('strap',tint('strap'),12,44,(u,t)=>paths[Math.round(u*12)].getPoint(t).toArray());
   }
   function strip(name,color,center,width,level){
     surface(name,color,8,44,(u,t)=>position(center+(u-.5)*2*PI*width/cross(t),t,level));

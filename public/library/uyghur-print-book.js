@@ -1,3 +1,4 @@
+import {kizhiBook} from './kizhi-book.js';
 import {symbolSheet} from './by-symbols.js';
 import {weavingRecords} from './by1953-sources.js';
 import {buryatBook} from './buryat-book.js';
@@ -39,7 +40,7 @@ export const diaguitaBook={
 export function includePrintBook(db){
   includeBookSeries(db);
   includeTextileBooks(db);
-  for(const book of [symbolSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks]){
+  for(const book of [kizhiBook,symbolSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;

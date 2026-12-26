@@ -43,12 +43,17 @@ test('故宫名画记仅保留三项服饰相关专题及各自的展址与横�
   }
 });
 
-test('站点不显示运营机构的地理位置，旧站点带有坐标也不绘图',()=>{
+test('站点仅在明示馆址时显示运营机构的位置，旧站点带有坐标也不绘图',()=>{
   const [museum,site]=parents;
   assert.equal(site.place,undefined);
   assert.equal(site.coordinates,undefined);
   assert.equal(entryLocationMapHTML({...museum,kind:'websites'}),'');
-  for(const row of resources.filter(r=>r.kind==='websites'))assert.equal(entryLocationMapHTML(row),'',row.title);
+  for(const row of resources.filter(r=>r.kind==='websites'&&!r.showHostLocation))assert.equal(entryLocationMapHTML(row),'',row.title);
+  for(const id of ['rem-collections','virtual-russian-museum','kizhi-library']){
+    const row=resources.find(r=>r.id===id);
+    assert.ok(row.showHostLocation&&row.address);
+    assert.ok(entryLocationMapHTML(row).includes(row.coordinates.lat+','+row.coordinates.lng+'.webp'));
+  }
 });
 
 test('实体条目按坐标加载本地街区图，点图可在开放街图中查看同一地点',()=>{

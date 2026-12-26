@@ -19,7 +19,66 @@
     "trimColor": "#a75b52",
     "shirt": "#fcf4e6",
     "edge": "#edc098",
-    "stripe": false
+    "stripe": false,
+    "sleeve": 56,
+    "museum": false,
+    "shirtOnly": false
+  },
+  "rubakha": {
+    "unit": "cm",
+    "source": "Гусева, рис. 40",
+    "estimated": true,
+    "panels": [
+      {
+        "key": "chest",
+        "label": "前上身",
+        "width": 38,
+        "length": 28,
+        "count": 1
+      },
+      {
+        "key": "spine",
+        "label": "后上身",
+        "width": 38,
+        "length": 32,
+        "count": 1
+      },
+      {
+        "key": "sleeve",
+        "label": "袖",
+        "width": 44,
+        "length": 56,
+        "count": 2
+      },
+      {
+        "key": "gusset",
+        "label": "腋片",
+        "width": 11,
+        "length": 11,
+        "count": 2
+      },
+      {
+        "key": "skirt",
+        "label": "下身",
+        "width": 37,
+        "length": 57,
+        "count": 4
+      },
+      {
+        "key": "neck",
+        "label": "领条",
+        "width": 80,
+        "length": 7,
+        "count": 1
+      },
+      {
+        "key": "cuff",
+        "label": "袖口",
+        "width": 44,
+        "length": 4,
+        "count": 2
+      }
+    ]
   },
   "pattern": {
     "unit": "cm",

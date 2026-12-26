@@ -678,3 +678,4 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   .sb-plate-strip figcaption a:first-child{font-size:14px}
 }
 @media(max-width:500px){.sb-volume details ol{grid-template-columns:1fr}}
+img[src$="/sarafan/rmlogo.svg"]{background-color:#293e54;padding:.6rem;box-sizing:border-box}

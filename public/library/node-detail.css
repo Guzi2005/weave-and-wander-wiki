@@ -551,3 +551,4 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   #view .shibazi-options nav img{max-width:4rem}
   #view .shibazi-options>div{margin-block:.4rem}
 }
+.sarafan-page .outfit-fields [hidden]{display:none!important}

@@ -487,8 +487,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       [profile.dateLabel,profile.date],['举办部门',profile.organizer]
     ]:[];
     const studio=institutionCategories.find(row=>row.label===entry.studioCategory);
-    const info=[['站点分类',studio&&link(categoryHref(studio),studio.label)],['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',!websiteDetail&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
-      [hostLabel,!host&&entry.host],['地址',!websiteDetail&&entry.address],['展期',dates]].filter(([,v])=>v);
+    const info=[['站点分类',studio&&link(categoryHref(studio),studio.label)],['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',(!websiteDetail||entry.showHostLocation)&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
+      [hostLabel,!host&&entry.host],[websiteDetail?'馆址':'地址',(!websiteDetail||entry.showHostLocation)&&entry.address],['展期',dates]].filter(([,v])=>v);
     const code=researchCode(entry);
     if(code)info.push(['档案编号',code]);
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));

@@ -1,4 +1,38 @@
 {
+ "WW-BIB-TKZ-2018": {
+  "aiSections": ["intro","catalog","contents"],
+  "tocSource": "原书第 3 页 · PDF 第 4 页",
+  "contentsImages": [{"page":4,"image":"/library/book-covers/kizhi-2018-toc.webp"}],
+  "toc": [
+   {"title":"前言","pages":"4"},
+   {"title":"男式节庆服饰","pages":"5"},
+   {"title":"男衫","pages":"6"},
+   {"title":"亚麻男衫的侧片与排料","pages":"7"},
+   {"title":"直袖贯头衫的缝合","pages":"8"},
+   {"title":"男裤","pages":"12"},
+   {"title":"男裤排料","pages":"12"},
+   {"title":"男裤缝合","pages":"13"},
+   {"title":"女式节庆服饰","pages":"15"},
+   {"title":"斜楔式萨拉凡","pages":"17"},
+   {"title":"斜楔式排料","pages":"18"},
+   {"title":"斜楔式缝合","pages":"19"},
+   {"title":"直幅抽褶式萨拉凡","pages":"21"},
+   {"title":"直幅式排料","pages":"22"},
+   {"title":"直幅式缝制","pages":"23"},
+   {"title":"女衫（рубаха）","pages":"25"},
+   {"title":"女衫排料","pages":"26"},
+   {"title":"女衫缝合","pages":"27"},
+   {"title":"围裙","pages":"29"},
+   {"title":"围裙缝合","pages":"29"},
+   {"title":"女帽（чепец）","pages":"30"},
+   {"title":"女帽缝制","pages":"30"},
+   {"title":"少女服饰","pages":"31"},
+   {"title":"附录一　量体","pages":"33"},
+   {"title":"附录二　传统缝型","pages":"34"},
+   {"title":"附录三　术语表","pages":"39"},
+   {"title":"参考文献","pages":"41"}
+  ]
+ },
  "WW-BIB-SU-BNK-1987": {
   "aiSections": [
    "intro",

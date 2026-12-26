@@ -128,7 +128,7 @@ const ENSEMBLES = [
   ['basic', '基础套装', { top: 'basic', bottom: 'basic', shoes: 'basic' }],
   ['lhasa', '拉萨博拉', { top: 'lhasa', bottom: 'lhasa', shoes: 'basic' }],
   ['toga', '托加', { top: 'toga', bottom: 'toga', shoes: 'default' }],
-  ['sarafan', '萨拉凡', { top: 'sarafan', bottom: 'sarafan', shoes: 'default' }],
+  ['sarafan', '萨拉凡', { top: 'sarafan', bottom: 'sarafan', hat:'povoynik', shoes: 'default' }],
   ['qipao', '民国旗袍', { top: 'qipao', bottom: 'qipao', shoes: 'default' }],
   ['aoqun', '民国袄裙', { top: 'aoqun', bottom: 'aoqun', shoes: 'default' }],
 ];
@@ -1066,7 +1066,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     if(key==='fezStyle'&&val!==(state.fezStyle??'fes')){delete state.hatColor;delete state.fezSilk;}
     if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {
-      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].some(id=>id==='fez'||id==='buryat-tassel'))) delete state.hatColor;
+      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].some(id=>id==='fez'||id==='buryat-tassel'||id==='povoynik'))) delete state.hatColor;
       delete state.simunaHat;
     }
     if (key==='simunaHat') {
@@ -1103,7 +1103,8 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
         Object.assign(state, found[2]);
         delete state.topColor; delete state.bottomColor; delete state.shoesColor;
         if(val==='simuna')state.shoesColor=simunaLook.shoesColor;
-        delete state.garmentPreset;
+        if(val==='sarafan'){state.garmentPreset='brocade';delete state.hatColor}
+        else delete state.garmentPreset;
         if(state.top==='estonian')state.wearLayers=JSON.stringify(wearPlan({...state,wearLayers:JSON.stringify({order:['top:alussark','top'],groups:[],colors:{}})}));
       }
     } else if (key === 'top' || key === 'bottom') {

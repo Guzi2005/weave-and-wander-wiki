@@ -327,10 +327,15 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const dress of clothing)add(dress.href,dress.title,'category');
   const sarafan=garments.get('sarafan').href;
   connect(sarafan,assetPage('WW-LOC-03954'),'参考影像','服饰类别');
+  connect(sarafan,assetPage('WW-BIB-TKZ-2018'),'裁制图册','服饰类别');
+  reference('#/asset/node-sarafan',assetPage('WW-BIB-TKZ-2018'),'裁制图册','相关版型');
   connect(sarafan,assetPage('WW-BIB-HORC'),'参考图书','服饰类别');
   connect(sarafan,'#/asset/node-sarafan','复原版型','服饰类别');
   connect(sarafan,tagHref('world-643'),'关联地区','服饰类别');
-  for(const source of ['rem-spb','rem-collections'])reference(sarafan,researchPage(source),'馆藏资料','服饰类别');
+  for(const source of ['rem-spb','rem-collections','state-russian-museum','virtual-russian-museum','kizhi-museum','kizhi-library']){
+    reference(sarafan,researchPage(source),'馆藏资料','服饰类别');
+    reference('#/asset/node-sarafan',researchPage(source),'参考资料','相关版型');
+  }
   for(const dress of clothing){
     if(dress.parent)connect(dress.href,garments.get(dress.parent).href,'上级服饰','下级服饰');
     else if(dress.examples.every(s=>s.group.href&&s.group===dress.examples[0].group))connect(dress.href,dress.examples[0].group.href,dress.examples[0].group.setKey?'相关套票':'相关系列','服饰类别');

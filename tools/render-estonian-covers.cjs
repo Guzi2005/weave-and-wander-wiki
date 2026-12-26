@@ -99,6 +99,7 @@ const fs=require('node:fs');
      const kihelkonna=await dressed({top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'});
      for(const [style,yaw] of [['sarafan',-.22],['toga',.14],['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
        const look={top:style,bottom:style,shoes:'default'};
+       if(style==='sarafan')Object.assign(look,{garmentPreset:'brocade',hat:'povoynik'});
        if(style==='chaobu')Object.assign(look,rainLook);
        simuna[style]=fullLength(await dressed(look),yaw);
      }
