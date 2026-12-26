@@ -57,7 +57,22 @@ const edo=[
     catalogUrl:'https://ndlsearch.ndl.go.jp/books/R100000039-I'+pid,
     links:[['图版 · 第 '+scan+' 幅扫描',reader+'/1/'+scan],['版权页',reader+'/1/'+imprint],['全 4 辑书目',ndl('000000581342')]]});
 });
+const catalogShop={6:152965101,7:152965332,8:152965347,9:152965358,10:152965364,11:152965382};
 const history=[
+  [1,'落合計策縄文時代遺物コレクション','落合计策收藏 · 绳文时代遗物','2001-03',341,'000003576308','第一册以落合计策收藏为单位编排绳文时代遗物。同系列第十一、十二册则按出土遗址查找。'],
+  [3,'紀州徳川家伝来楽器コレクション','纪州德川家传世乐器收藏','2004-03',414,'000007509065','以纪州德川家传世乐器为对象。与第十三册生田收藏中的鼓胴对读时，可以分别检索乐器整体和鼓身部件。'],
+  [4,'瓦コレクション','古瓦收藏','2006-02',267,'000008340470','以馆藏古瓦为主题。比对器表纹饰和染织花纹时，可同时记录材料、施纹位置和边界形状。'],
+  [6,'弥生青銅器コレクション','弥生青铜器收藏','2009-03',253,'000010098822','收录弥生时期青铜器。馆方销售目录列 2008 年，国会图书馆与大学联合目录的出版记录均为 2009 年 3 月。此处依馆藏本著录。',
+   [['发行目录 · 目次','https://www.rekishin.or.jp/yayoiseidoukimokuzi.jpg']]],
+  [7,'死絵','死绘 · 役者追悼版画','2010-02','246，另编 5','000010790784','歌舞伎演员去世后，出版者将其肖像与讣告、追悼信息合成锦绘。图版从第 5 页开始。2016 年的莱顿与历博合藏图录另收后续入藏作品。',
+   [['发行目录 · 目次','https://www.rekishin.or.jp/siniemokuzi.jpg'],['两馆合藏图录 · 编纂缘起','https://archive.rekihaku.ac.jp/research/list/joint/2010/siebold/jp/oc/oc20160318.html']]],
+  [8,'古墳関連資料','古坟相关资料','2012-03',169,'023571191','按古坟相关资料编成的图录。馆方另提供原书目录影像，可依目录回查器物和图版位置。',
+   [['发行目录 · 目次','https://www.rekishin.or.jp/kohunkanrenmokuzi.jpg']]],
+  [11,'亀ヶ岡遺跡・是川遺跡縄文時代遺物','龟冈遗址与是川遗址的绳文时代遗物','2015-03',283,'026340753','分列龟冈、是川两处遗址的绳文时代遗物。国会图书馆馆藏本著录 283 页，发行目录列 284 页，两者的计页差异待核。',
+   [['发行目录 · 目次','https://www.rekishin.or.jp/kamegaokaisekimokuji.jpg']]],
+  [12,'槻の木遺跡出土品','槻之木遗址出土品','2022-03',165,'032105080','第十二册以槻之木遗址为单位整理出土品。与按收藏人归组的第一册合查时，宜保留出土地点与收藏来源两个字段。'],
+  [13,'生田コレクション 鼓胴','生田收藏 · 鼓胴','2024-03',183,'033460966','以生田收藏的鼓身为对象。大学图书馆联合目录采用「鼓胴：生田コレクション」的题名次序。'],
+  [14,'棟梁鈴木家資料江戸城御殿造営関係絵図面','铃木家匠师资料 · 江户城御殿营建图纸','2025-03',152,'034058240','整理匠师铃木家传下的江户城御殿营建图纸。原题中的「絵図面」指建筑营建资料，检索时可据此与衣装雏形图区分。'],
   [2,'野村コレクション小袖屏風','野村收藏 · 小袖屏风','2002-03',263,'000003576310','以野村收藏的小袖屏风为对象。馆藏 H-936 的说明列出多处能够与野村屏风互相参照的残片，保留了查找相关织物的馆藏号。',
    [['馆藏对照 · H-936','https://khirin.rekihaku.ac.jp/pid/nmjh_collection/H-936.html'],['大学馆藏书目','https://ci.nii.ac.jp/ncid/BA56769492']]],
   [5,'武具コレクション','武具收藏','2007-03',209,'000009203630','收录多组日本及海外武具资料，附分类目录与索引。可与《日本设计》兽、鱼与贝卷中有关武具装饰的讨论对读。',
@@ -66,11 +81,24 @@ const history=[
    [['目录影像','https://www.rekishin.or.jp/nomuramokuzi.jpg']]],
   [10,'野村コレクション服飾 2','野村收藏 · 服饰（二）','2014-03',355,'025398932','第二册收公家、武家意匠以及格子、条纹和絣，另列儿童服饰、带与能装束。依馆方藏品记录，图 247 至 249 可对看矢絣振袖与细格子组合。第 308–309 页图 314 为麻叶、七宝、梅竹合组的带。',
    [['目录影像','https://www.rekishin.or.jp/nomura2mokuji.jpg'],...[1098,1095,1089,273].map((id,i)=>['馆藏记录 · 图 '+[247,248,249,314][i],'https://khirin.rekihaku.ac.jp/pid/nmjh_collection/H-35-'+id+'.html'])]]
-].map(([n,original,title,date,pages,id,description,links])=>record({
+].sort((a,b)=>a[0]-b[0]).map(([n,original,title,date,pages,id,description,links=[]])=>record({
   key:'REKIHAKU-CATALOG-'+n,title,original,author:'国立歴史民俗博物館',credits:[['编者','国立歴史民俗博物館']],
-  place:'佐仓',publisher:'国立歴史民俗博物館',date,pages,description,series:'国立历史民俗博物馆资料图录',part:'第 '+n+' 册',
-  catalogUrl:ndl(id),links,extra:['国立歴史民俗博物館資料図録 '+n]
+  place:'佐仓',publisher:n===5?'歴史民俗博物館振興会':(n>=6&&n!==13?'人間文化研究機構':'')+'国立歴史民俗博物館',
+  date,pages,description,series:'国立历史民俗博物馆资料图录',part:'第 '+n+' 册',
+  cover:catalogShop[n]?'rekihaku-'+n:undefined,catalogUrl:ndl(id),extra:['国立歴史民俗博物館資料図録 '+n],
+  links:[...links,['国会图书馆 · 分册书目',ndl(id)],['大学图书馆 · 丛书总目','https://ci.nii.ac.jp/ncid/BA56769390'],
+    ...(catalogShop[n]?[['馆方书店 · 封面','https://rekihakushop.shop-pro.jp/?pid='+catalogShop[n]]]:[])]
 }));
+// The 2016 catalogue has no volume number and supplements the holdings in volume 7.
+const shinie=record({
+  key:'SHINIE-2016',title:'死绘 · 莱顿与日本国立历史民俗博物馆藏品',original:'ライデン国立民族学博物館・国立歴史民俗博物館所蔵 死絵',
+  author:'国立歴史民俗博物館',credits:[['编者','国立歴史民俗博物館']],place:'佐仓',publisher:'人間文化研究機構国立歴史民俗博物館',
+  date:'2016-03-18',pages:160,cover:'rekihaku-shinie',catalogUrl:'https://ndlsearch.ndl.go.jp/books/R100000136-I1970586434869242503',
+  description:'第一部分为莱顿国立民族学博物馆所藏的歌舞伎演员追悼版画，第二部分收入日本国立历史民俗博物馆在 2010 年《死绘》出版后收藏、前册未载的作品。目录将图版与解说、翻刻分列。馆方销售页记 160 页。',
+  links:[['历博 · 编纂缘起与发行日期','https://archive.rekihaku.ac.jp/research/list/joint/2010/siebold/jp/oc/oc20160318.html'],
+    ['目录 · 一页','https://archive.rekihaku.ac.jp/research/list/joint/2010/siebold/img/oc20160318/oc20160318.pdf'],
+    ['馆方书店 · 封面','https://rekihakushop.shop-pro.jp/?pid=152965461'],['前编 · 图录第 7 册',ndl('000010790784')]]
+});
 // The six volumes share a single set ISBN. Preserve the source's leaf numbers.
 const colors=[
   ['古代の色','古代之色','古代的染色样本。全套贴有 1395 枚织物小样，沿时代排列。第一卷馆目记 20 枚。'],
@@ -89,4 +117,4 @@ const colors=[
   });
   return {...book,tagIds:[...(n===6?[]:format),'book-subject-color','book-subject-ethnic-color']};
 });
-export const japaneseDesignBooks=[...edo,...designs,cuts,...history,...colors];
+export const japaneseDesignBooks=[...edo,...designs,cuts,...history,shinie,...colors];

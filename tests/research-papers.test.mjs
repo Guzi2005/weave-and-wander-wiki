@@ -13,7 +13,11 @@ import {japaneseDesignBooks} from '../public/library/japanese-design-books.js';
 
 test('日文图案书按辑、卷及同馆图录著录，样页与馆藏目录不算全文',()=>{
   const books=atlasRecords({data:{records:[]},state:{records:{}}}).filter(b=>japaneseDesignBooks.some(row=>row.id===b.id));
-  assert.equal(books.length,31);
+  assert.equal(books.length,42);
+  const museum=books.filter(b=>b.id.startsWith('WW-BIB-REKIHAKU-CATALOG-'));
+  assert.deepEqual(museum.map(b=>Number(b.id.split('-').pop())).sort((a,b)=>a-b),Array.from({length:14},(_,i)=>i+1));
+  assert.equal(museum.filter(b=>b.media.length).length,6);
+  assert.doesNotMatch(books.find(b=>b.id==='WW-BIB-SHINIE-2016').notes,/册次：/);
   const swatches=books.filter(b=>b.id.startsWith('WW-BIB-SHIKISAI-TAIKAN-'));
   assert.equal(swatches.length,6);
   assert.equal(new Set(swatches.map(b=>b.catalogUrl)).size,6);
