@@ -6,10 +6,6 @@
 .mi-page details .mi-tags{margin:.75rem 0}
 .mp-asset-links.mi-browse{margin:1rem 0 1.4rem}
 .mi-browse>span{margin-right:.4rem}
-.ap-textile-comparison{margin:1rem 0;text-align:center}
-.ap-textile-comparison>a{display:inline-block;max-width:100%;vertical-align:top}
-.ap-textile-comparison svg{display:block;max-width:100%;height:auto;overflow:hidden}
-.ap-textile-comparison .ap-caption{margin:.6rem 0 0;text-wrap:balance}
 .rm-toc-site .rm-site-brand img[src$="/japan-textiles/bunka.svg"]{max-height:7.5rem;filter:brightness(.46)}
 .mi-tags a.ap-bookmark-tag:is(:hover,:focus-visible){background:var(--sage);color:var(--paper);text-decoration:none}
 .mi-tags a.ap-bookmark-tag:focus-visible{outline-offset:-2px;outline-color:var(--sage)}
@@ -17,7 +13,7 @@
 .mi-page .mi-actions a:not(.ap-bookmark-tag):is(:hover,:focus-visible),
 .mi-page .mi-example:is(:hover,:focus-visible)>span{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
 
-.mi-filter,.mi-actions,.mi-object-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.1rem}
+.mi-filter,.mi-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.1rem}
 .mi-filter{margin:1rem 0 1.35rem}
 .mi-filter .mi-search{position:relative;flex:1 1 12rem;min-width:0;margin:0;font:inherit;color:inherit}
 .mi-search .ui-line-icon{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none}
@@ -51,7 +47,6 @@
 .mi-no-0402{background-position:77.77778% 25%}
 .mi-no-0458{background-position:33.33333% 100%}
 
-.mi-object{margin-top:1.25rem}
 .mi-page .mi-actions>a{color:var(--sage)}
 .mi-page details{margin-top:1.3rem}
 .mi-page summary{cursor:pointer;color:var(--sage);width:fit-content}

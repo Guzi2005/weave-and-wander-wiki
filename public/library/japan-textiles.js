@@ -25,7 +25,6 @@ const portals=[
 ];
 const col=(number,code,label)=>({path:folder+code+'.jpg',width:number==='I-3208'?609:514,height:686,
   role:'source',label,title:label+' · 东京国立博物馆 / ColBase',originalUrl:'https://colbase.nich.go.jp/media/tnm/'+number+'/image/slideshow_l/'+number+'_'+code+'.jpg'});
-const ns63Catalogue='https://online.bunka.go.jp/heritages/detail/256870';
 export const textiles=[
   {key:'TNM-I-3208',owner:'tnm',portal:'colbase',accession:'I-3208',title:'蓝白段籠目唐草纹厚板',original:'厚板 藍白段籠目唐草模様',
     type:'能装束 · 厚板',material:'丝，浮织',date:'江户时代 · 17 世纪',url:'https://colbase.nich.go.jp/collection_items/tnm/I-3208?locale=ja',other:'https://online.bunka.go.jp/heritages/detail/479116',
@@ -38,16 +37,12 @@ export const textiles=[
   {key:'TNM-I-2027',owner:'tnm',portal:'colbase',accession:'I-2027',title:'淡红地籠目秋草花丸纹唐织',original:'唐織 淡紅地籠目秋草花丸模様',
     type:'能装束 · 唐织',dimensions:'衣长 156.2 厘米，裄长 69.8 厘米',date:'江户时代 · 18 世纪',
     url:'https://colbase.nich.go.jp/collection_items/tnm/I-2027?locale=ja',other:'https://online.bunka.go.jp/heritages/detail/489438',
-    text:'淡红地上织出籠目，成团的花丸与散布的秋草相间。从背面看，深蓝、朱红和浅蓝的花叶从后身延伸到两袖。国立能乐堂在 NS63 的藏品说明中提到，这件唐织由上杉家传藏。',
-    related:['WW-NTJ-NS63'],references:[cite('上杉家传藏及两件唐织的比较 · NS63',ns63Catalogue,'国立能楽堂')],
+    text:'淡红地上织出籠目，成团的花丸与散布的秋草相间。从背面看，深蓝、朱红和浅蓝的花叶从后身延伸到两袖。据国立能乐堂记载，这件唐织由上杉家传藏。',
+    references:[cite('上杉家传藏记载（见同类唐织说明末段）','https://online.bunka.go.jp/heritages/detail/256870','国立能楽堂')],
     imageNumber:'E0096353',photographed:'2018-11-05',archiveUrl:'https://webarchives.tnm.jp/imgsearch/show/E0096353',
     license:'东京国立博物馆研究信息档案 · 非商业使用须署名并注明加工',rights:'https://www.tnm.jp/modules/r_free_page/index.php?id=1841&lang=ja',rightsLanguage:'ja',
     media:[{path:folder+'E0096353.jpg',width:936,height:1250,role:'source',label:'背面全貌 · 东京国立博物馆提供 · E0096353',
       title:'唐織 淡紅地籠目秋草花丸模様 · I-2027 · 东京国立博物馆',originalUrl:'https://image.tnm.jp/image/1024/E0096353.jpg'}]},
-  {key:'NTJ-NS63',owner:'ntj',portal:'bunka',accession:'NS63',title:'浅红地籠目花丸纹唐织',original:'薄紅地籠目花丸模様唐織',
-    type:'能装束 · 唐织',material:'彩纬、金线',dimensions:'衣长 154.5 厘米，裄长 75 厘米',date:'江户后期 · 19 世纪',url:ns63Catalogue,
-    related:['WW-TNM-I-2027'],comparison:{id:'WW-TNM-I-2027',imageNumber:'E0096353',x:286,y:284,width:356,height:386},
-    text:'浅红地上以金线织出籠目，以彩纬织成梅、芍药、菊三种花丸，间饰萩与铁线莲。馆方没有将梅花细分为捻梅。国立能乐堂指出，本件与东京国立博物馆藏 I-2027 的剪裁有别，推测两件可能同时织成。本件照片见侧栏的馆方原页。'},
   {key:'MAK-OR-3925-7523',owner:'mak',accession:'OR 3925-7523',title:'捻梅与花苞纹染型纸',original:'stencil (katagami 型紙) · “twisted” plum blossoms (nejiume ねじ梅) and buds',
     language:'en',type:'染型纸 · 组套之一',material:'涩纸，突雕',dimensions:'纸高 23.4 厘米，宽 41.5 厘米。纹区高 13.7 厘米，宽 35.5 厘米',
     place:'日本 · 三重',date:'江户时代 · 19 世纪',url:'https://sammlung.mak.at/en/collect/part-of-a-set-plant-pattern-shokubutsu-monyo-%E6%A4%8D%E7%89%A9%E6%96%87%E6%A7%98-nature-pattern-shizen-monyo-%E8%87%AA%E7%84%B6%E6%96%87%E6%A7%98-surface-pattern-waritsuke-monyo-%E5%89%B2_354546',

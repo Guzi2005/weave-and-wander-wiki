@@ -38,14 +38,12 @@ const crest=(no,title,topic,view='单花')=>({
 const chinaPlate=(plate,title,topic,view)=>({
   region:'CN',source:china,plate,title,topics:[topic],view,medium:'图鉴',href:'#/asset/'+china
 });
-export const ns63={region:'JP',title:'薄紅地籠目花丸模様唐織',topics:['plum','kagome'],source:'NS63',
-  medium:'馆藏',view:'花丸',href:'https://online.bunka.go.jp/heritages/detail/256870'};
 export const evidence=[
   chinaPlate('01','梅花纹 · 图鉴概览','plum','单花'),crest('0375','梅','plum'),
   crest('0376','梅鉢','umebachi'),crest('0396','捻じ梅','twisted'),
   chinaPlate('02','红地折枝梅花纹','sprig','带枝'),crest('0458','枝梅','edaume','带枝'),
   chinaPlate('03','冰裂梅花纹','plum','组合'),chinaPlate('04','黄地斜方格梅花纹','plum','组合'),
-  crest('0397','中陰捻じ梅','twisted'),crest('0402','変り捻じ梅','twisted'),ns63,
+  crest('0397','中陰捻じ梅','twisted'),crest('0402','変り捻じ梅','twisted'),
   {region:'JP',title:stencil.title,topics:['twisted'],source:stencil.accession,medium:'染型纸',view:'组合',href:stencil.href,photo:stencil.media[0].path}
 ];
 export function matchEvidence({topic='plum',region='',view='',text=''}={}){
@@ -59,9 +57,9 @@ export function matchEvidence({topic='plum',region='',view='',text=''}={}){
 }
 export const pages={
   'WW-PAT-PLUM':{title:'梅纹',keywords:[...terms.filter(t=>ancestors(t.key).includes('plum')).flatMap(t=>names(t.key)),'中日 跨文化纹样索引']},
-  'WW-PAT-PLUM-JP':{title:'梅纹 × 日本',keywords:['梅花文 枝梅 梅樹文 光琳梅 槍梅 梅寄せ 日本人の装いと梅 梅鉢 ねじ梅 寺田朋代 NS63']},
+  'WW-PAT-PLUM-JP':{title:'梅纹 × 日本',keywords:['梅花文 枝梅 梅樹文 光琳梅 槍梅 梅寄せ 日本人の装いと梅 梅鉢 ねじ梅 寺田朋代']},
   'WW-PAT-NEJIUME':{title:'捻梅',keywords:[...names('twisted'),'260 0396 错列散花 変捻梅 OR 3925-7523']},
-  'WW-PAT-KAGOME':{title:'籠目',keywords:[...names('kagome'),'三色籠目 五线带 三色带 1000 1680 NS63 I-2027 I-3208 I-3119 1989.52.n9 染型纸']}
+  'WW-PAT-KAGOME':{title:'籠目',keywords:[...names('kagome'),'三色籠目 五线带 三色带 1000 1680 I-2027 I-3208 I-3119 1989.52.n9 染型纸']}
 };
 // These are attestations of spellings. Preferred labels are a local editorial choice.
 const attestations=[

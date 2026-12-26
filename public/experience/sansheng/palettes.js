@@ -38,7 +38,7 @@ export function studyColors(id){
   const colors=id==='1680'?['#dbdcdc','#eb0000','#00381c','#c79f62']:['#4b4f63','#ffffff'];
   return [
     {name:'网页配色 · '+(id==='1680'?'三色带':'五线带'),palette:colors},
-    {name:'NS63 浅红地金线 · 示意',palette:['#e8b0ac','#a77c39']},
+    {name:'现代试色 · 浅红与金',palette:['#e8b0ac','#a77c39']},
     {name:'现代试色 · 靛与白',palette:['#f4eedf','#263a5f']}
   ];
 }

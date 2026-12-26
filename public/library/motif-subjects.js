@@ -1,7 +1,7 @@
 import {textiles,exhibition} from './japan-textiles.js';
 import {lineIcon} from './line-icons.js';
 import {breadcrumbHTML} from './breadcrumb.js';
-import {matchEvidence,ns63,pages,skosDocument,areas,china,japan,evidence,names} from './motif-vocabulary.js';
+import {matchEvidence,pages,skosDocument,areas,china,japan,evidence,names} from './motif-vocabulary.js';
 import {studyRecipe,motifStudies} from '../experience/sansheng/recipe.js';
 import {patternSvg} from '../experience/sansheng/render.js';
 
@@ -11,7 +11,7 @@ const art=(i,label)=>'<span class="mi-crest mi-no-'+i+'" role="img" aria-label="
 const studyHref=id=>'#/experience/sansheng?study='+id;
 const section=(page,key,title,body)=>'<section class="ap-detail-section" data-ai-section="'+page+':'+key+'"><h2>'+title+'</h2>'+body+'</section>';
 const terada='WW-BIB-TERADA-UME-2013',kobayashi='WW-BIB-KOBAYASHI-UME-2007',atlas='WW-BIB-HQS-2021';
-const relatedTopics=o=>o.owner==='ntj'?[plural,jp,kg]:o.owner==='mak'?[plural,jp,nej]:[kg];
+const relatedTopics=o=>o.owner==='mak'?[plural,jp,nej]:[kg];
 function references(id,reference){
   const current='#/asset/'+id;
   const group=(name,items)=>items.length?'<template data-source-site><div class="rm-toc-site node-object"><small>'+name+'</small>'+items.join('')+'</div></template>':'';
@@ -54,15 +54,8 @@ function specimen(row){
   return '<a href="'+row.href+'" class="mi-example"><div>'+image+'</div><span>'+row.title+'</span><small>'+
     areas[row.region].label+' · '+row.medium+' '+(row.photo?row.source:row.number||'图 '+Number(row.plate))+'</small></a>';
 }
-function garment(current){
-  const related=[jp,kg].filter(href=>href!==current).map(topic);
-  return '<div class="mi-object"><div class="mi-object-title">'+ns63.title+
-    '<small>国立能乐堂 · NS63</small>'+tagRow(related)+'</div>'+
-    '<p>这件 19 世纪的唐织以浅红为地，金线织出籠目，梅、芍药和菊各自构成花丸。馆方确认了梅花题材，花瓣是否旋合仍待辨认。</p></div>';
-}
 function results(rows){
-  const gallery=rows.filter(row=>row!==ns63).map(specimen).join('');
-  return (gallery?'<div class="mi-gallery">'+gallery+'</div>':'')+(rows.includes(ns63)?garment(plural):'')||
+  return rows.length?'<div class="mi-gallery">'+rows.map(specimen).join('')+'</div>':
     '<p>没有符合这些条件的图例。可清除筛选，再用原题或编号查找。</p>';
 }
 function recipe(id,text){
@@ -103,7 +96,6 @@ function japanPage(id){
     '<div class="mi-gallery">'+['0375','0376','0396','0458'].map(no=>specimen(evidence.find(r=>r.number===no))).join('')+'</div>')+
     section(id,'forms','先看花瓣，再看枝势','<p>光琳梅以弧线点出花蕊。梅鉢把花瓣简化为五个分离的圆。捻梅（ねじ梅）的五瓣围绕花心朝同一个方向旋合，辨认时可以顺着瓣与瓣之间的弯线看。</p>'+
     '<p>槍梅以向上伸展的新枝取势，枝梅把花与枝条画在一起。梅寄せ把花朵、花苞聚在一处。作者还举出江户时代从新年到早春穿着梅纹衣裳的例子。这个时段不宜推广为所有梅纹的穿用规则。</p>')+
-    section(id,'evidence','同一件衣物上的两种纹样',garment(jp))+
     section(id,'studio','从捻梅到连续散花',recipe('260','将五枚等大的圆片每隔 72° 排开，让相邻圆片依次相压，首尾相接。隔行错开半个周期，浅黄、珊瑚红和薄荷绿取自现代网页。'));
 }
 function nejiume(id){
@@ -115,11 +107,10 @@ function nejiume(id){
     section(id,'studio','五片圆如何相叠',recipe('260','同一圆片每隔 72° 重复一次。选「环列」调大圆心距可拆开五片，反转叠向可看交界弧线换向。点编号可单改一片的大小、位置或主色。精确圆片、无花心和错列是本次复原网页的画法，配色尚无同款实物依据。'));
 }
 function kagome(id){
-  return section(id,'construction','三向编带的交点','<p>横带与两组斜带在交点轮流穿过对方，围成三角形和六角形的空隙。下列实物可核对籠目在日本服装上的用法。线数、色条宽度与穿插方向按现代设计分别试做。</p>'+
-    '<p>东京国立博物馆藏厚板在白色横段织出籠目。火消半纏的外侧则用型染表现同一题材。</p>'+
-    garment(kg))+
+  return section(id,'construction','三向编带的交点','<p>横带与两组斜带在交点轮流穿过对方，围成三角形和六角形的空隙。线数、色条宽度与穿插方向按现代设计分别试做。</p>'+
+    '<p>东京国立博物馆藏厚板在白色横段织出籠目，淡红地唐织则在籠目上织出秋草与花丸。火消半纏的外侧用型染表现籠目。</p>')+
     section(id,'collection','从染型纸看六角纹',
-      '<p>汉堡工艺美术博物馆收藏的日本染型纸将这种六角纹称为「籠目」。对照刻空的形状，可以看清六角形之间的小三角。三生万物中的浅红地金线预设参考上面那件唐织的文字记录，色值为示意。</p>')+
+      '<p>汉堡工艺美术博物馆收藏的日本染型纸将这种六角纹称为「籠目」。对照刻空的形状，可以看清六角形之间的小三角。</p>')+
     section(id,'studio','两种穿插与分色',recipe('1000','灰蓝底透过五道白线之间的空隙。右上斜带压住横带。可改变条数、线宽和间隙。')+recipe('1680','红、深绿和赭黄三条色带相接，居中的深绿较宽。横带压住右上斜带。可反转全部穿插，也可只反转一个交点。'));
 }
 const renderers={'WW-PAT-PLUM':indexPage,'WW-PAT-PLUM-JP':japanPage,'WW-PAT-NEJIUME':nejiume,'WW-PAT-KAGOME':kagome};
