@@ -18,7 +18,7 @@ export function tartanAlbum(items){
       <strong lang="en">${title(t)}</strong><small>${source} · ${count(t)} 根</small></a>`;
   }).join('');
   return `<div class="sett-tools">
-    <input type="search" aria-label="查找格纹" placeholder="名称、地名、书名或登记号">
+    <input type="search" aria-label="查找格纹" placeholder="查找格纹" title="按名称、地名、书名或登记号查找">
     <select aria-label="筛选格纹"><option value="">全部配方</option><option value="book">Douglas 1949</option><option value="black">Black 1959</option><option value="srt">附登记号</option><option value="place">名称含地名</option></select>
     <output aria-live="polite">${items.length} 款</output></div>
     <div class="sett-gallery">${cards}</div>`;

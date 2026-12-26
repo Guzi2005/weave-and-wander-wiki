@@ -39,10 +39,58 @@ button.pt-add{appearance:none;cursor:pointer;font:inherit;color:inherit;backgrou
 [data-pattern-browser] .by-grid .ap-card-caption{display:grid;justify-content:center;justify-items:center;color:var(--ink)}
 [data-pattern-browser] .by-grid [lang=be]{color:var(--ink-soft);font:500 1rem/1.3 var(--sans)}
 @media(max-width:650px){[data-pattern-browser] .ap-pattern-directories{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.sett-tools{display:flex;align-items:center;gap:.75rem;margin:1.5rem 0 1rem;flex-wrap:wrap;font:inherit}
-.sett-tools :is(input,select){font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);padding:.5rem .7rem;min-width:0}
-.sett-tools input{flex:1 1 15rem}.sett-tools select{width:auto}.sett-sheet a.btn:any-link{background:var(--accent,#24796c);color:white;text-decoration:none}.sett-sheet a.btn:hover{filter:brightness(.88)}
-.sett-tools output{font-variant-numeric:tabular-nums;color:var(--muted)}
+/* The tartan index has no reading rail. Use its actual available width,
+   keeping the folio and individual pattern pages on their own layouts. */
+main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5rem)}
+.is-pattern-page .rm-article:has(.sett-tools){
+  max-width:none;width:100%;min-width:0;padding-inline:0;
+  display:flex;flex-wrap:wrap;align-items:center;column-gap:clamp(.6rem,1.4vw,1.5rem);
+}
+.is-pattern-page .rm-article:has(.sett-tools)>*{flex:1 0 100%;min-width:0}
+#view .is-pattern-page .rm-article:has(.sett-tools)>h1{
+  flex:0 1 auto;margin:.55rem 0 .85rem;font-size:clamp(1.48rem,calc(1rem + 2vw),2.9rem);line-height:1.25;
+}
+.is-pattern-page .rm-article:has(.sett-tools)>.mp-asset-links{flex:0 0 auto;margin:0 0 .3rem}
+[data-pattern-browser]:has(>.sett-tools){min-width:0}
+.sett-tools{
+  display:grid;grid-template-columns:minmax(0,1fr) max-content 4em;
+  align-items:center;gap:clamp(.4rem,1vw,.85rem);margin:0 0 .9rem;font:inherit;
+}
+.sett-tools :is(input,select){
+  box-sizing:border-box;font:inherit;background:var(--paper);color:inherit;border:1px solid var(--line);
+  padding:0 .65rem;min-width:0;width:100%;height:2.6rem;
+}
+.sett-tools output{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;text-align:right}
+.sett-tools + .sett-gallery{
+  --gap:clamp(.65rem,1.1vw,1.25rem);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(9rem,calc(7.25rem + 4vw),12rem)),1fr));
+  gap:clamp(1.1rem,2vw,1.8rem) var(--gap);
+}
+.sett-tools + .sett-gallery a:not([hidden]){display:flex;flex-direction:column;gap:.24rem}
+.sett-tools + .sett-gallery strong{margin:.25rem 0 0;line-height:1.2;text-wrap:pretty}
+.sett-tools + .sett-gallery small{margin-top:auto;line-height:1.3;text-wrap:balance}
+@media(min-width:960px){
+  .is-pattern-page .rm-article>[data-pattern-browser]:has(>.sett-tools:first-child){display:contents}
+  .sett-tools:first-child{flex:1 1 24rem;max-width:42rem;margin:.55rem 0 .85rem auto}
+  .sett-tools + .sett-gallery{flex:1 0 100%;min-width:0}
+}
+@media(max-width:490px){
+  .sett-tools{grid-template-columns:minmax(0,1fr) max-content 3.4em;font-size:.82rem;margin-bottom:.7rem}
+  .sett-tools :is(input,select){padding-inline:.4rem;height:2.45rem}
+  .sett-tools input{font-size:1rem}
+  .sett-tools input::placeholder{font-size:.76rem}
+  .sett-tools + .sett-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sett-tools + .sett-gallery strong{font-size:.92rem}
+  .sett-tools select{max-width:7.3rem}
+  .sett-tools + .sett-gallery small{font-size:.78rem}
+}
+@media(max-width:315px){
+  .sett-tools{grid-template-columns:1fr auto}
+  .sett-tools input{grid-column:1/-1}
+  .sett-tools select{width:auto;justify-self:start}
+}
+.sett-sheet a.btn:any-link{background:var(--accent,#24796c);color:white;text-decoration:none}.sett-sheet a.btn:hover{filter:brightness(.88)}
+
 .sett-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1.65rem 1rem}
 .sett-gallery a{color:inherit;text-decoration:none;min-width:0}
 .sett-gallery a[hidden]{display:none}
