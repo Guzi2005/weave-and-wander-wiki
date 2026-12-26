@@ -46,6 +46,12 @@ export function sheet(canvas,img,page,s,selected,read=false){
     ctx.setLineDash([9,8]);ctx.lineWidth=2;ctx.strokeStyle='#a38858';ctx.stroke(d);
   }
   if(!selected)return;
+  if(read){
+    ctx.lineWidth=2.5;ctx.strokeStyle='#a33f47cd';ctx.stroke(geometry(selected));
+    ctx.fillStyle='#edbd4f40';
+    for(const b of [selected.note,selected.instructionNote])if(b)ctx.fillRect(...b);
+    return;
+  }
   ctx.setLineDash([11,6]);ctx.lineWidth=4;ctx.strokeStyle='#b74829';
   ctx.stroke(geometry(selected));ctx.setLineDash([]);
   for(const b of [selected.note,selected.instructionNote])if(b){

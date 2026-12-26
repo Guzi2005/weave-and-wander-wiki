@@ -7,8 +7,27 @@ import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
 import {writePlate} from '../public/library/stickers/editor.js';
 import {validSection} from '../cloud/accounts.mjs';
+import {bubblePosition} from '../public/library/stickers/plate-bubble.js';
 
 const [egypt,china,india,italy]=plates;
+test('图注气泡优先靠书页外侧，窄屏避让贴纸，四角和高贴片不溢出',()=>{
+  const wide={left:9,right:1241,top:9,bottom:891};
+  const piece={left:640,right:850,top:350,bottom:650};
+  assert.equal(bubblePosition(piece,296,236,wide).side,'left');
+  assert.equal(bubblePosition({...piece,left:375,right:565},296,236,wide).side,'right');
+  const narrow={left:9,right:366,top:9,bottom:803};
+  const middle={left:190,right:298,top:435,bottom:585};
+  const above=bubblePosition(middle,296,236,narrow,{x:240,y:490});
+  assert.equal(above.side,'bottom');assert.ok(above.y+236<middle.top);
+  const below=bubblePosition({...middle,top:50,bottom:190},296,236,narrow);
+  assert.equal(below.side,'top');assert.ok(below.y>190);
+  for(const x of [10,180,364])for(const y of [12,390,791]){
+    const pos=bubblePosition({left:9,right:365,top:10,bottom:799},296,272,narrow,{x,y});
+    assert.ok(pos.x>=9&&pos.x+296<=366&&pos.y>=9&&pos.y+272<=803);
+    assert.ok(pos.y>y||pos.y+272<y);
+    assert.ok(pos.tip>=16&&pos.tip<=280);
+  }
+});
 test('日本篇玩偶能在多莉身旁单独穿脱和服，保留图注归属和旧搭配',()=>{
   const page=plates.find(p=>p.id==='japan');
   const doll=byId(page,'cherry'),suit=byId(page,'cherry-kimono');

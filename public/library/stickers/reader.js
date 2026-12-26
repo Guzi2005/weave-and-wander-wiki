@@ -1,7 +1,8 @@
 import {bookHref} from './books.js';
 import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,wearable,movable,kindNames} from './plates.js';
 import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf,storeKey} from './model.js';
-import {tile,pick,sheet} from './paint.js';
+import {tile,sheet} from './paint.js';
+import {plateBubble} from './plate-bubble.js';
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,loadRoom} from './scenery.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
@@ -9,10 +10,6 @@ import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const point=(c,e)=>{
-  const r=c.getBoundingClientRect();
-  return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];
-};
 let visiting=false;
 function startVisit(root){
   if(visiting||!collection.historical)return;
@@ -54,8 +51,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     gameMarkup(page,btn)+
     '<nav class="sb-nav" aria-label="翻阅图版">'+plates.map(p=>'<a href="'+pageHref(p)+'&view=read" '+(page.id===p.id?'aria-current="page"':'')+'>'+p.title+'篇</a>').join('')+'</nav>'+
     '<div class="sb-main" hidden><div class="sb-book">'+
-    '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas></div></div>'+
-    '<aside class="sb-notes"><div class="sb-information" aria-live="polite"></div><div class="sb-tray"></div></aside></div>'+
+    '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div></div>'+
+    '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
     '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+base.number+
     (base.source?'　·　<a href="'+base.source+'" target="_blank" rel="noreferrer">'+base.credit+'</a>':'')+
     '</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
@@ -64,7 +61,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
   const read=params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play');
-  let state=scene(page,shelf.pages[page.id]),mode=read?'read':'play',img=new Image(),hover=null;
+  let state=scene(page,shelf.pages[page.id]),mode=read?'read':'play',img=new Image();
   let selected=byId(page,params.get('piece'))||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
   if(selected?.kind==='person')state.actor=selected.id;
   else if(selected?.owner)state.actor=selected.owner;
@@ -105,44 +102,49 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
       focus(byId(page,state.looks[state.actor].outfit)||byId(page,state.actor));
     }
   });
-  const mark=()=>sheet(scan,img,page,state,hover||selected,true);
-  function focus(p){
-    selected=p;hover=null;
+  const bubble=plateBubble({scan,info:q('.sb-bubble'),information,
+    mark:p=>sheet(scan,img,page,state,p,true),select:p=>{select(p);save()}});
+  function select(p){
+    selected=p;
     if(p.kind==='person')state.actor=p.id;
     else if(p.owner&&wearable(p))state.actor=p.owner;
-    render();
   }
+  function focus(p){select(p);render()}
   function use(p,position){
     mode='play';
-    playPiece(page,state,p,position);selected=p;hover=null;
+    playPiece(page,state,p,position);selected=p;
     render();
   }
-  function information(){
-    const p=selected,used=placed(state,p.id),info=q('.sb-information');
+  function information(p){
+    const used=placed(state,p.id),info=q('.sb-information');
     const label=movable(p)?(used?'收回道具':'加入布景'):used?'放回图版':p.kind==='head'?'戴上':'穿上';
     const usable=movable(p)||wearable(p);
-    const raw=p.instruction&&p.caption&&!p.instructionNote?p.instruction:[p.caption,p.instruction].filter(Boolean).join(' · ');
-    info.innerHTML='<div class="sb-kicker">'+(p.toy?'玩偶':kindNames[p.kind])+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
-      '<h2>'+esc(p.name)+'</h2>'+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
+    const raw=[...new Set([p.caption,p.instruction].filter(Boolean))].join(' · ');
+    const box=p.instructionNote||p.note;
+    info.innerHTML='<button type="button" data-close aria-label="关闭图注">'+lineIcon('x')+'</button>'+
+      '<div class="sb-kicker">'+(p.toy?'玩偶':kindNames[p.kind])+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
+      '<h2>'+esc(p.name)+'</h2>'+(box?'<canvas aria-label="原图注"></canvas>':'')+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
       (p.translation?'<p>'+esc(p.translation)+'</p>':'')+
-      (p.tabs.length?'<label class="sb-fold"><input data-fold type="checkbox" '+(shelf.fold===false?'':'checked')+'> 折耳动画</label>':'')+
-      (usable?btn('use',label):'')+(mode==='read'?btn('zoom','放大图版'):'');
+      '<div class="sb-commands">'+(usable?btn('use',label):'')+btn('zoom','放大图版')+
+      (p.tabs.length?'<label class="sb-fold"><input data-fold type="checkbox" '+(shelf.fold===false?'':'checked')+'> 折耳动画</label>':'')+'</div>';
+    if(box){
+      const c=info.querySelector('canvas');
+      c.width=box[2];c.height=box[3];c.getContext('2d').drawImage(img,...box,0,0,c.width,c.height);
+    }
     if(usable)action('use',()=>game.wear(p));
     if(q('[data-fold]'))q('[data-fold]').onchange=e=>{shelf.fold=e.target.checked;save()};
-    if(mode==='read')action('zoom',()=>{
+    action('zoom',()=>{
       openDialog(page.title+'篇','<div class="sb-zoom"><img src="'+esc(page.src)+'" alt="'+page.title+'篇"></div>');
-      const zoom=q('.sb-zoom'),[x,y,w,h]=p.note||p.box;
-      zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2);
+      const zoom=q('.sb-zoom'),[x,y,w,h]=box||p.box;
+      zoom.firstChild.decode().then(()=>zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2)).catch(()=>{});
     });
   }
   function thumb(p,parent,activate){
     const b=document.createElement('button');b.type='button';b.dataset.item=p.id;
     b.setAttribute('aria-pressed',selected?.id===p.id);
     b.innerHTML='<canvas></canvas><span>'+esc(p.name)+'</span>';
-    tile(b.firstChild,img,p,10,mode==='read');
+    tile(b.firstChild,img,p);
     b.onclick=activate;
-    b.onpointerenter=()=>{if(mode==='read'){hover=p;mark()}};
-    b.onpointerleave=()=>{if(mode==='read'){hover=null;mark()}};
     parent.append(b);return b;
   }
   let lines;
@@ -195,11 +197,12 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     const p=selected,box=p.instructionNote||p.note,info=q('.sb-evidence');
     info.innerHTML=(box?'<canvas aria-label="原图注"></canvas>':'')+'<div><strong>'+esc(p.name)+' · '+kindNames[p.kind]+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
     if(box){const c=info.firstChild;c.width=box[2];c.height=box[3];c.getContext('2d').drawImage(img,...box,0,0,c.width,c.height)}
-    action('locate',()=>{mode='read';render()});
+    action('locate',()=>{mode='read';render();bubble.reveal(selected)});
   }
 
   function render(){
     lines?.disconnect();
+    bubble.close();
     if(mode==='play'&&root.dataset.mode!=='play'){
       if(params.has('piece')||params.has('view'))history.replaceState(history.state,'',pageHref(page));
       if(matchMedia('(orientation:landscape) and (max-height:545px)').matches)
@@ -214,32 +217,14 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     if(mode!=='play')game.dismiss();
     if(mode==='play'){enterPlay(page,state);game.draw()}
     if(mode==='graph')graph();
-    if(mode==='read'){
-      mark();information();
-      const tray=q('.sb-tray');tray.replaceChildren();
-      for(const [label,pieces] of [['纸偶与衣装',page.pieces.filter(p=>p.kind!=='prop')],['布景道具',page.pieces.filter(p=>p.kind==='prop')]]){
-        const heading=document.createElement('h3');heading.textContent=label;tray.append(heading);
-        const grid=document.createElement('div');tray.append(grid);
-        for(const p of pieces){
-          const b=thumb(p,grid,()=>focus(p));
-          if(placed(state,p.id))b.classList.add('sb-used');
-        }
-      }
-    }
+    if(mode==='read')bubble.reset(page);
     if(oldFocus)root.querySelector('[data-item="'+oldFocus+'"]:not([hidden] *)')?.focus({preventScroll:true});
     save();
   }
   for(const key of ['play','read','graph'])action(key,()=>{
-    mode=key;hover=null;
+    mode=key;
     render();
   });
-  const pieceAt=e=>pick(scan.getContext('2d'),page,...point(scan,e));
-  scan.onclick=e=>{const p=pieceAt(e);if(p)focus(p)};
-  scan.onpointermove=e=>{
-    if(e.pointerType!=='mouse')return;
-    const p=pieceAt(e);if(p!==hover){hover=p;mark()}
-  };
-  scan.onpointerleave=()=>{hover=null;mark()};
   action('save',()=>{
     const now=new Date();
     const entry={page:page.id,state:structuredClone(state),view:game.photoView(),title:page.title+'篇 · '+byId(page,state.actor).name,
@@ -310,5 +295,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   try{await img.decode()}catch{tell('图版未能加载，请刷新重试。');return}
   room=await roomReady;
   if(!room&&state.background==='room')state.background='travel';
-  if(!isStale(token))render();
+  if(!isStale(token)){
+    render();
+    if(mode==='read'&&byId(page,params.get('piece')))bubble.reveal(selected);
+  }
 }
