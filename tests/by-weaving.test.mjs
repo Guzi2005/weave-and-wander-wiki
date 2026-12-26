@@ -36,6 +36,10 @@ test('图版 8 · 目录与扫描页、生成器互联，图版 4 和 8 支持�
   const page=patternBrowser({},n=>n.title);
   const album=page.render('by-ornament-1953',[]);
   assert.match(album,/蓝灰格纹/);
+  assert.match(album,/<h1>Беларускі народны арнамент<\/h1>[^]*?class="by-album-book" href="#\/asset\/WW-BIB-BY-1953"[^>]*><img src="\/assets\/research\/by1953\/1.jpg"/);
+  const updated=patternBrowser({bookCover:id=>id===bookId?'/media/current.webp':''},n=>n.title);
+  assert.ok(updated.render('by-ornament-1953',[]).includes('/media/current.webp'));
+  assert.ok(!updated.render('by-ornaments',[]).includes('by-album-book'));
   const red=page.render('by-ornament-1953-04',[]);
   assert.ok(red.includes(scanId(12)));
   assert.match(red,/plaid\?preset=by1953-04/);

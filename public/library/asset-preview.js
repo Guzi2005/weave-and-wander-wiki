@@ -325,7 +325,7 @@ const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:
   asset:preset.asset,entry:preset.entry,record:preset.record,lhasaOutfit:preset.lhasaOutfit,
   presetHost:item.id,presetId:preset.id});
 export function createAssetPreview(data,options={}){
-  const patterns=patternBrowser({...options,settReference:source=>sourceFooter({kind:'motifs',record:{source}},true)},card);
+  const patterns=patternBrowser({...options,bookCover:id=>byId.get(id)?.cover,settReference:source=>sourceFooter({kind:'motifs',record:{source}},true)},card);
   for(const record of data.records)indexNativeNames(record.names);
   const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);

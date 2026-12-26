@@ -108,6 +108,7 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 #view .ap-detail-heading.by-heading{display:flex;flex-wrap:nowrap;flex-direction:row;align-items:center;gap:.6rem;margin-bottom:.6rem;text-align:left}
 #view .by-heading h1{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 .by-heading .by-actions{display:flex;flex:none;align-items:center;gap:.26rem;margin:0 0 0 auto}
+.by-actions .by-album-book img{display:block;width:auto;height:clamp(3.4rem,6.5vw,5.25rem);max-width:5rem;object-fit:contain;margin:0;box-shadow:0 1px 4px #0002}
 .by-actions .by-tool{display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%}
 .by-actions .by-tool img{width:1.8rem;height:1.8rem;object-fit:contain;display:block;margin:0}
 .by-actions .ribbon-icon{border-radius:50%}

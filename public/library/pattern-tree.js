@@ -2,6 +2,8 @@ import {plaids,plaidsAlbum,plaidsBook} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage} from './by-symbols.js';
+import {bookId as folkBookId,scanPath} from './by1953-sources.js';
+import {patternHeading} from './pattern-heading.js';
 import {folkAlbum,folkPlates,weavingPage} from './by-weaving.js';
 import {tartanAlbum,tartanPlate,mountTartan} from './tartan-album.js';
 import {addTartanTree,nestedSetts,groupInfo,regionTags} from './tartan-groups.js';
@@ -99,7 +101,7 @@ function source(){
     <ol>${plateSources.map(([name,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('')}</ol></section>`;
 }
 
-export function patternBrowser({sections=[],canEditTags=false,settReference},card){
+export function patternBrowser({sections=[],canEditTags=false,bookCover,settReference},card){
   const row=sections.find(r=>r.id===treeKey);
   let folders=[],error='',tree,here;
   try{folders=readFolders(row)}catch(e){error=e.message}
@@ -143,7 +145,13 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
       const list=`<nav class="ap-pattern-directories" aria-label="${section||'纹样分类'}">${links}${i===sections.length-1?add:''}</nav>`;
       nav+=section?`<section class="ap-pattern-section" data-ai-section="${slug}:${section==='服饰部位'?'parts':'motifs'}"><h2>${section}</h2>${list}</section>`:list;
     });
-    const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
+    let heading=current?`<h1>${esc(current.title)}</h1>`:'';
+    if(slug===folkAlbum.id){
+      const cover=bookCover?.(folkBookId)||scanPath(1);
+      const label=esc('来源图书 · '+folkAlbum.native);
+      heading=patternHeading(heading,`<a class="by-album-book" href="${href(folkBookId)}" title="${label}" aria-label="${label}"><img src="${esc(cover)}" alt=""></a>`);
+    }
+    const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.id===plaidsAlbum&&settReference?settReference({record_id:plaidsBook,title:current.bookTitle}):
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
