@@ -8,6 +8,9 @@ export const catalog=[
   [cn,'盘长','long','一字盘长','pan',3,1,'盤長結'],
   [cn,'花结','coin','双钱结','coin',1,1,'雙錢結 Double Coin'],
   [cn,'连续编结','square','双向平结','square',3,1,'平結 Square knot'],
+  [cn,'连续编结','snake','蛇结','snake',4,1,'蛇結 Snake knot'],
+  [cn,'花结','luck','吉祥结','luck',1,1,'吉祥結 Good Luck 菊結び'],
+  [cn,'扣结','button','纽扣结','button',1,1,'紐扣結 Chinese button knot'],
   [ce,'连续边饰','braid','双行交织','grid',6,2,'Celtic braid'],
   [ce,'连续边饰','border','折返边饰','grid',8,3,'Celtic border'],
   [ce,'方形结纹','panel','四方交织','grid',4,4,'Celtic panel'],
@@ -17,7 +20,7 @@ export const catalog=[
 ].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
 export function recipe(id){
   const p=catalog.find(k=>k.id===id)||catalog[0];
-  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='pan'?6.6:p.type==='grid'?8:9,
+  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='button'?12:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
     count:p.group===jp?(id==='awaji'?3:5):1,colors:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
     tension:20,flip:{},tiles:{},paths:null};
 }
@@ -94,6 +97,39 @@ export function generate(s){
   if(s.paths)return {paths:s.paths};
   if(type==='pan')return pan(s);
   if(type==='grid')return interlace(s);
+  if(type==='snake'){
+    // The two ends circle in opposite directions. Stagger the returns
+    // so that one working end passes through the other loop.
+    const e=s.ear+12;
+    const a=[[-8,-24]],b=[[8,-24]];
+    for(let i=0;i<s.w;i++){
+      const y=60*i;
+      a.push([-8,y],[e,y],[e,y+31],[-e,y+31],[-e,y+9],[-8,y+9],[-8,y+48]);
+      b.push([8,y+12],[-21,y+16],[-21,y+47],[22,y+47],[22,y+20],[8,y+20],[8,y+52]);
+    }
+    a.push([-8,60*s.w+23]);b.push([8,60*s.w+23]);
+    return {paths:[path(a),path(b)]};
+  }
+  if(type==='luck'){
+    // Four opposing crown folds. The fourth long bight stays open at the foot.
+    const points=[],long=63+s.ear*1.6,corner=33+s.ear*.75;
+    for(let i=0;i<4;i++){
+      const rot=([x,y])=>[[x,y],[-y,x],[-x,-y],[y,-x]][i];
+      const pass=[[-9,long],[-9,-24],[-36,-24],[-36,23],[-corner-11,corner+11],[-19,52],[-19,9],[-long,9]];
+      points.push(...pass.map(rot));
+    }
+    return {paths:[{...path(points),radius:20}]};
+  }
+  if(type==='button'){
+    // Open basket projection. Both tails emerge at the central aperture.
+    const points=[[-6,0]];
+    for(let i=0;i<=96;i++){
+      const a=(i/96-.5)*(6*Math.PI-.76),r=42-(s.ear*.72)*Math.cos(a*4/3);
+      points.push([r*Math.sin(a),-r*Math.cos(a)]);
+    }
+    points.push([6,0]);
+    return {paths:[path(points)]};
+  }
   if(type==='square'){
     const a=[],b=[];
     for(let i=0;i<2*s.w;i++){

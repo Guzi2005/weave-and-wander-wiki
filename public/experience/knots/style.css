@@ -23,3 +23,17 @@
 .kn-studio summary{cursor:pointer}
 .kn-log button{font-size:12px;padding:5px;margin:2px}
 @media(max-width:700px){.kn-studio{grid-template-columns:1fr;grid-template-rows:57% 43%}.kn-studio aside{padding:12px 16px}.kn-foot{margin:6px}.kn-studio button{padding:7px}}
+.kn-studio .kn-params label{margin:12px 0;line-height:22px}
+.kn-track{grid-column:1/-1;position:relative;display:grid;align-items:center}
+.kn-studio .kn-track input[type=range]{border:none!important;padding:0!important;box-shadow:none!important;background:transparent!important;margin:0;height:24px;min-height:0}
+.kn-track i{position:absolute;top:17px;width:1px;height:4px;background:#847768;pointer-events:none}
+.kn-studio .kn-params fieldset{margin:13px 0;padding:0;min-width:0;border:0}
+.kn-steps,.kn-inline,.kn-list{display:flex;align-items:center;gap:4px;margin:6px 0}
+.kn-list{flex-wrap:wrap}
+.kn-studio .kn-steps button{flex:1;padding:5px 0;position:relative;font-variant-numeric:tabular-nums}
+.kn-steps .kn-default:after{content:"";background:currentColor;position:absolute;left:50%;width:4px;height:2px;bottom:2px}
+.kn-studio .kn-inline select{min-width:0;flex:1;font-size:13px}
+.kn-parts button{font-size:13px;white-space:nowrap;padding:6px 8px}
+.kn-studio .kn-parts .kn-list button{font-size:12px}
+.kn-studio .kn-params label,.kn-studio .kn-params legend{color:#403f3b;font-size:14px}
+.kn-studio .kn-params output{font:inherit;font-variant-numeric:tabular-nums;text-align:right}

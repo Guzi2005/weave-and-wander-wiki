@@ -23,9 +23,35 @@ const notes={
   'celtic-knotwork':['爱尔兰','《杜罗书》中，交织纹带围住福音书作者的象征图像。这里用方格演示绳带如何交替穿压。把交点换成折返，原先各自闭合的环有时会连成一条。地域关联取自这件手抄本。'],
   mizuhiki:['日本','水引用于系束礼物，也用于配饰。淡路结（あわじ結び）可进一步变化成梅花结。将多根纸绳排成扁束，转弯时观察内外两股的长度差。']
 };
+export function knotCitation(el,source,fragment=''){
+  return el('sup',{'data-section-cite':JSON.stringify(source),'data-fragment':fragment});
+}
+export function knotReferenceCard(el,label,items){
+  const template=el('template',{'data-source-site':''});
+  const card=el('div',{class:'rm-toc-site'},[el('small',{text:label})]);
+  for(const item of items){
+    const [title,href]=Array.isArray(item)?item:[item.title,item.href||item.url];
+    const link=el('a',{href,class:'kn-source-card'},[
+      el('small',{text:new URL(href).hostname.replace(/^www\./,'')}),
+      el('strong',{text:title})
+    ]);
+    if(/^https?:/i.test(href)){link.target='_blank';link.rel='noopener noreferrer';}
+    card.append(link);
+  }
+  template.content.append(card);
+  return template;
+}
 export function knotAtlas(el,row,section){
   const rows=catalog.filter(p=>p.group===row.id);
   const [place,note]=notes[row.id],tags=[...new Set(rows.map(p=>p.category))];
+  const routeSources=sources[row.id].map(([title,url],i)=>({
+    id:row.id+'-route-'+(i+1),title,url,locator:''
+  }));
+  const handRows=row.id==='chinese-knotting'?[
+    ['蛇结','https://zhongguojie.5000yan.com/62814.html','两端反向绕圈，后一端从前一圈中穿出。逐节抽紧可编成手链。'],
+    ['吉祥结','https://chineseknotting.org/luck/howto4/','先按一个方向依次翻折四组绳耳，再反向翻折第二层，整理角上的小耳。'],
+    ['纽扣结','https://chineseknotting.org/button/howto1/','两端各绕半圈，穿回中央的菱形空隙，再逐段抽紧成扣头。']
+  ]:[];
   const select=el('select',{},['全部',...tags].map(text=>el('option',{text})));
   const input=el('input',{type:'search',placeholder:'结名或别名',autocomplete:'off'});
   const list=el('div',{'aria-live':'polite'});
@@ -46,15 +72,22 @@ export function knotAtlas(el,row,section){
   input.oninput=select.onchange=render;render();
   const form=el('form',{role:'search'},[el('label',{},['分类 ',select]),el('label',{},['检索 ',input])]);
   form.onsubmit=e=>e.preventDefault();
+  function cited(text,...ids){
+    return el('p',{},[text,...ids.map(i=>knotCitation(el,routeSources[i],text))]);
+  }
+  const reading=row.id==='chinese-knotting'?[
+    cited(note,0,1,2),
+    cited('双钱结的绳路在结心交叠。双向平结则用左右两端交替绕过中间的芯线。',3,4)
+  ]:row.id==='mizuhiki'?[cited(note,0,2),cited('在走线图中点击交叉处，可互换上下两股。',1)]:[cited(note,0,1)];
   return [
     el('a',{href:'#/region/'+row.regions[0],text:place}),
     el('div',{class:'kamon-directory'},[form,list]),
-    section('construction','读图',el('p',{text:note}),el('p',{text:'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
-    ...(row.id==='chinese-knotting'?[section('hand','手工编法',el('ul',{},[
-      ['蛇结','https://zhongguojie.5000yan.com/62814.html','两端反向绕圈，后一端从前一圈中穿出。逐节抽紧可编成手链。'],
-      ['吉祥结','https://chineseknotting.org/luck/howto4/','先按一个方向依次翻折四组绳耳，再反向翻折第二层，整理角上的小耳。'],
-      ['纽扣结','https://chineseknotting.org/button/howto1/','两端各绕半圈，穿回中央的菱形空隙，再逐段抽紧成扣头。']
-    ].map(([text,href,desc])=>el('li',{},[el('a',{text,href,target:'_blank',rel:'noopener noreferrer'}),'　'+desc]))))]:[]),
-    section('route-sources','图样参考',el('ul',{},sources[row.id].map(([text,href])=>el('li',{},[el('a',{text,href,target:'_blank',rel:'noopener noreferrer'})]))))
+    section('construction','读图',...reading,el('p',{text:'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
+    ...(handRows.length?[section('hand','手工编法',el('ul',{},handRows.map(([name,href,desc],i)=>el('li',{},[
+      el('strong',{text:name}),
+      '　'+desc,
+      knotCitation(el,{id:'chinese-knotting-hand-'+(i+1),title:name,url:href,locator:''},desc)
+    ]))))]:[]),
+    knotReferenceCard(el,'图样参考',sources[row.id].slice(0,row.id==='chinese-knotting'?1:2))
   ];
 }

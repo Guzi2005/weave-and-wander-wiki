@@ -87,7 +87,7 @@ export function paint(ctx,g,s,bg,focus=-1){
     const w=s.diameter;
     ctx.lineJoin=ctx.lineCap='round';
     stroke(list,w+1.8,bg);
-    stroke(list,w,s.colors[l.index%2]);
+    stroke(list,w,l.color||s.colors[l.index%2]);
     if(s.count>1){
       for(let j=0;j<s.count;j++){
         const offset=(j-(s.count-1)/2)*w/s.count;
@@ -104,6 +104,20 @@ export function paint(ctx,g,s,bg,focus=-1){
     const r=s.diameter*.79;
     ctx.save();ctx.beginPath();ctx.arc(cut.x,cut.y,r+.9,0,7);ctx.clip();
     strand(l,Array.from({length:11},(_,i)=>point(l,h.d+r*(i-5)/4)));
+    ctx.restore();
+  }
+  for(const node of g.modules||[]){
+    if(node.kind==='knot')continue;
+    ctx.save();ctx.translate(...node.p);ctx.scale(node.size/100,node.size/100);ctx.fillStyle=node.color;
+    if(node.kind==='tassel'){
+      ctx.beginPath();ctx.arc(0,8,8,0,7);ctx.fill();ctx.fillRect(-7,10,14,16);
+      for(let j=-8;j<=8;j++)stroke([[j*.75,25],[j*1.65,93-Math.abs(j)*.5]],2,node.color);
+    }else{
+      ctx.beginPath();
+      if(node.kind==='facet')for(let j=0;j<8;j++)ctx.lineTo(15*Math.cos(j*Math.PI/4),15*Math.sin(j*Math.PI/4));
+      else ctx.arc(0,0,15,0,7);
+      ctx.fill();
+    }
     ctx.restore();
   }
   if(g.cuts[focus]){

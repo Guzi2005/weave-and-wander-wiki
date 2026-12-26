@@ -61,3 +61,51 @@ test('project format preserves settings and rejects malformed paths',()=>{
   s.paths=null;s.colors[0]='not a color';
   assert.throws(()=>readKnot(save()));
 });
+import {simulate} from '../public/experience/knots/physics.js';
+import {moduleFor,project,addModule,compose,plug,removeModule} from '../public/experience/knots/assembly.js';
+
+test('three new routes have paired crossings and repeatable snake units',()=>{
+  const s=recipe('snake'),g=weave(s);
+  assert.equal(g.lines.length,2);
+  assert.equal(g.cuts.length,8*s.w);
+  s.w=6;assert.equal(weave(s).cuts.length,48);
+  for(const id of ['button','luck']){
+    const node=moduleFor(id);
+    assert.equal(project(node).ports.length,2);
+    assert.ok(weave(node.state).cuts.length>=8);
+  }
+});
+test('pulling preserves centreline length and separates nonadjacent capsules',()=>{
+  for(const p of catalog){
+    const s={...recipe(p.id),tension:100};
+    const r=simulate(weave(s),s);
+    assert.ok(Math.abs(1-r.length/r.rest)<.005,p.id);
+    assert.ok(r.clearance>=s.diameter*.99,p.id);
+  }
+});
+test('connect, reverse, disconnect, and reopen bead and tassel assembly',()=>{
+  const s=recipe('coin'),graph=s.graph={nodes:[],edges:[]};
+  for(const id of ['snake','bead','tassel'])addModule(graph,moduleFor(id));
+  assert.equal(graph.edges.length,2);
+  const g=compose(s);
+  assert.equal(g.lines.length,2);
+  assert.equal(g.modules[1].line,g.modules[2].line);
+  const data=JSON.stringify({schema:'ww-knot-1',recipe:s});
+  const loaded=readKnot(data);
+  assert.deepEqual(compose(loaded).paths,g.paths);
+  plug(graph,'0:0','1:0');assert.equal(compose(s).lines.length,2);
+  removeModule(graph,1);assert.equal(graph.edges.length,0);
+  assert.equal(compose(s).lines.length,3);
+  graph.edges=[['0:0','0:0']];
+  assert.throws(()=>readKnot(JSON.stringify({schema:'ww-knot-1',recipe:s})));
+});
+
+test('打包保留每款原始绳长与交叉上下顺序',()=>{
+  for(const {id} of catalog){
+    const s=recipe(id),before=weave(s);
+    const after=compose({...s,graph:{nodes:[moduleFor(id,s)],edges:[]}});
+    assert.deepEqual(after.cuts.map(c=>c.pair[0].up),before.cuts.map(c=>c.pair[0].up),id);
+    assert.equal(after.lines.length,before.lines.length,id);
+    after.lines.forEach((l,i)=>assert.ok(Math.abs(l.len-before.lines[i].len)<1e-6,id));
+  }
+});

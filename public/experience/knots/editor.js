@@ -1,3 +1,5 @@
+import {params,graphPanel} from './panel.js';
+import {compose,moduleFor,plug,addModule,removeModule} from './assembly.js';
 import {readKnot} from './file.js';
 import {catalog,groups,recipe} from './routes.js';
 import {distance,paint,weave} from './weave.js';
@@ -13,7 +15,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
       <div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div>
     </div>
     <aside><select aria-label="结式">${options}</select><a class="kn-source"></a>
-    <div class="kn-params"></div><p class="kn-guide"></p>
+    <div class="kn-parts"></div><div class="kn-params"></div><p class="kn-guide"></p>
     <div class="kn-free"><label><input type="checkbox" checked> 吸附网格</label><button data-add>另起一绳</button><button data-loop>首尾相接</button></div>
     <div class="kn-colors"></div>
     <div class="kn-actions"><button data-store>保存草稿</button><button data-load>读取草稿</button><button data-export>导出图纸</button><button data-json>导出绳路</button><button data-open>导入绳路</button><input type="file" hidden accept=".json"></div>
@@ -21,6 +23,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
     </aside></div>`);
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
   const ctx=canvas.getContext('2d'),history=[];
+  let selected=0,pending=null,partDrag=null;
   let s=recipe(preset),g,mode='plan',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
   function remember(){history.push(structuredClone(s));if(history.length>50)history.shift();}
   function freeze(){
@@ -35,23 +38,17 @@ export function mountKnots({root,frame,preset,signal,notice}){
     el.parentNode.style.color=parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.6+parseInt(c.slice(5),16)*.1>154?'#171717':'white';
   }
   function controls(){
-    const p=catalog.find(r=>r.id===s.id),grid=p.type==='grid',pan=p.type==='pan';
+    const p=catalog.find(r=>r.id===(s.graph?.nodes[selected]?.state?.id||s.id));
     $('select').value=s.id;
     $('.kn-source').href='#/research/techniques/entries/'+p.group;
     $('.kn-source').textContent=groups[p.group]+'图集 ↗';
-    const sliders=[];
-    const add=(name,label,min,max,step=1)=>sliders.push(`<label>${label}<output>${s[name]}</output><input type="range" data-key="${name}" min="${min}" max="${max}" step="${step}" value="${s[name]}"></label>`);
-    if(!s.paths){
-      if(pan||grid){add('w',grid?'横格':'横向回数',grid?2:1,grid?10:4);add('h',grid?'纵格':'纵向回数',grid?2:1,grid?10:4);}
-      if(p.type==='square')add('w','重复次数',1,8);
-      if(!grid)add('ear',p.type==='square'?'结宽':'耳翼',16,40);
-    }
-    add('diameter','绳束宽度',3,pan?8:12,.1);
-    add('count','并线股数',1,5);
-    add('tension','三维收紧',0,100);
-    $('.kn-params').innerHTML=sliders.join('');
-    const n=Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
-    $('.kn-colors').innerHTML=s.colors.slice(0,n).map((c,i)=>`<label>${n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
+    selected=Math.max(0,Math.min(selected,(s.graph?.nodes.length||1)-1));
+    graphPanel($,s,selected,options);
+    params($,s,selected,mode);
+    $('select').hidden=!!s.graph;
+    $('[data-mode=edit]').hidden=!!s.graph;
+    const n=s.graph?1:Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
+    $('.kn-colors').innerHTML=(s.graph?[s.graph.nodes[selected].color]:s.colors).slice(0,n).map((c,i)=>`<label>${s.graph?'节点色':n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
     $('.kn-colors').querySelectorAll('input').forEach(tint);
     $('[data-load]').disabled=!localStorage.getItem(key);
   }
@@ -64,7 +61,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
     const w=canvas.clientWidth,h=canvas.clientHeight,pixel=Math.min(devicePixelRatio,2);
     canvas.width=w*pixel;canvas.height=h*pixel;
     const [x,y,X,Y]=g.box;
-    if(!matrix||mode!=='edit'){
+    if(!matrix||mode!=='edit'&&!partDrag){
       const z=Math.min(w/(X-x+42),h/(Y-y+42));
       matrix={z,l:(w-z*(x+X))/2,t:(h-z*(y+Y))/2};
     }
@@ -76,18 +73,26 @@ export function mountKnots({root,frame,preset,signal,notice}){
         for(let j=Math.floor(-t/z/10)*10;j<(h-t)/z;j+=10)dot(i,j,.9/z,'#c1bcb4');
     }
     paint(ctx,g,s,'#f8f6f1',focus);
+    if(g.ports){
+      for(const {key,p} of g.ports){
+        const used=s.graph.edges.some(e=>e.includes(key));
+        dot(...p,(used?4:7)/z,key===pending?'#d98423':used?'#858782':'#15786c');
+        if(!used)dot(...p,3/z,'#fff');
+      }
+      const m=g.modules[selected];if(m)dot(m.x,m.y,5/z,'#f7a231');
+    }
     if(mode==='edit'){
       g.paths.forEach(({points},i)=>{for(const [a,b] of points)dot(a,b,4/z,i===active?'#dc8f36':'#19695e');});
       if(seed)dot(...seed,5/z,'#dc8f36');
     }
   }
   async function refresh(reset=false){
-    g=weave(s);
-    if(reset){matrix=null;focus=-1;seed=null;active=-1;controls();}
+    g=s.graph?compose(s):weave(s);
+    if(reset){pending=null;matrix=null;focus=-1;seed=null;active=-1;controls();}
     $('[data-undo]').disabled=!history.length;
     $('.kn-foot span').textContent=g.lines.length+' 绳 · '+g.cuts.length+' 交点';
     $('.kn-free').hidden=mode!=='edit';
-    $('.kn-guide').textContent=mode==='edit'?'拖动圆点改变绳路，点击空处续线。改线后保留当前轮廓并重新计算交点。':mode==='space'?'拖动旋转，滚轮缩放。收紧为定长趋势与接触约束的近似预览。':g.cells?'点击格心轮换交叉和两种折返，按住 Shift 点击交叉可交换上下。':'点击交叉处，交换两股绳的上下位置。';
+    $('.kn-guide').textContent=mode==='edit'?'拖动圆点改变绳路，点击空处续线。改线后保留当前轮廓并重新计算交点。':mode==='space'?'拖动旋转，滚轮缩放。抽紧沿自由端牵拉，闭环从两侧对拉。':s.graph?'拖动结体排布，依次点两个绿色线端接线。点下方的连接记录可拆开。':g.cells?'点击格心轮换交叉和两种折返，按住 Shift 点击交叉可交换上下。':'点击交叉处，交换两股绳的上下位置。';
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
     canvas.hidden=mode==='space';space.hidden=!canvas.hidden;
     log();draw();
@@ -109,7 +114,43 @@ export function mountKnots({root,frame,preset,signal,notice}){
   studio.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
-    if(d.mode){if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;}
+    if('pack'in d){
+      if(!g.lines.length)return notice('请先画出绳路');
+      remember();
+      const node=moduleFor(s.id,s);
+      selected=0;s={...recipe('coin'),diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
+      mode='plan';return refresh(true);
+    }
+    if(s.graph){
+      const graph=s.graph;
+      if('part'in d){selected=+d.part;return refresh(true);}
+      if('insert'in d||'copy'in d){
+        if(graph.nodes.length>=16)return notice('每组最多 16 个节点');
+        remember();addModule(graph,'copy'in d?structuredClone(graph.nodes[selected]):moduleFor($('[data-pick]').value));
+        selected=graph.nodes.length-1;s.flip={};return refresh(true);
+      }
+      if('remove'in d){remember();removeModule(graph,selected);s.flip={};return refresh(true);}
+      if('unlink'in d){remember();graph.edges.splice(+d.unlink,1);s.flip={};return refresh(true);}
+      if('join'in d){remember();plug(graph,$('[data-port-a]').value,$('[data-port-b]').value);s.flip={};return refresh(true);}
+      if('split'in d){
+        remember();const st=graph.nodes[selected].state;
+        st.paths=weave(st).paths.map(l=>({...l,closed:false}));
+        st.flip={};s.flip={};return refresh(true);
+      }
+      if('flatten'in d){
+        if(graph.nodes.some(n=>n.kind!=='knot'))return notice('请先移除珠子和流苏，保留绳路再展开');
+        remember();delete s.graph;s.paths=null;freeze();mode='edit';return refresh(true);
+      }
+    }
+    if(d.step){
+      remember();const k=d.step,n=+d.value;
+      if(k==='width'||k==='height'){
+        const state=s.graph.nodes[selected].state;state[k==='width'?'w':'h']=n;state.flip={};
+      }else s[k]=n;
+      if(k!=='count'){s.tiles={};s.flip={};}
+      return refresh(true);
+    }
+    if(d.mode){if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
     if('clear'in d){remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
     if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':'plan';return refresh(true);}
     if('add'in d){active=-1;seed=null;}
@@ -147,9 +188,11 @@ export function mountKnots({root,frame,preset,signal,notice}){
     if(!k&&color==null)return;
     if(editing!==el){remember();editing=el;}
     if(k){
-      s[k]=+el.value;el.previousElementSibling.value=el.value;
+      if(k==='angle'||k==='size'){s.graph.nodes[selected][k]=+el.value;s.flip={};}
+      else s[k]=+el.value;
+      el.closest('label').querySelector('output').value=el.value;
       if(k==='w'||k==='h'){s.flip={};s.tiles={};focus=-1;}
-    }else{s.colors[color]=el.value;tint(el);}
+    }else{if(s.graph)s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);}
     refresh();
   });
   studio.addEventListener('change',e=>{
@@ -178,6 +221,22 @@ export function mountKnots({root,frame,preset,signal,notice}){
   canvas.onpointerdown=e=>{
     if(!matrix)return;
     const p=xy(e),{z,l,t}=matrix,raw=[(e.offsetX-l)/z,(e.offsetY-t)/z];
+    if(s.graph){
+      const port=g.ports.find(o=>distance(raw,o.p)*z<11&&!s.graph.edges.some(edge=>edge.includes(o.key)));
+      if(port){
+        if(pending&&pending!==port.key){
+          remember();plug(s.graph,pending,port.key);s.flip={};return refresh(true);
+        }
+        pending=pending===port.key?null:port.key;draw();return;
+      }
+      const hit=g.cuts.some(c=>distance(raw,[c.x,c.y])*z<7);
+      if(!hit){
+        selected=g.modules.map((m,i)=>({i,d:distance(raw,m.p)})).sort((a,b)=>a.d-b.d)[0].i;
+        const m=s.graph.nodes[selected];
+        partDrag={x:raw[0]-m.x,y:raw[1]-m.y};canvas.setPointerCapture(e.pointerId);
+        controls();draw();return;
+      }
+    }
     if(mode==='edit'){
       const hits=g.paths.flatMap(({points},i)=>points.map((q,j)=>({i,j,d:distance(raw,q)*z}))).sort((a,b)=>a.d-b.d);
       if(hits[0]?.d<10){drag=hits[0];active=drag.i;canvas.setPointerCapture(e.pointerId);draw();return;}
@@ -200,6 +259,11 @@ export function mountKnots({root,frame,preset,signal,notice}){
     refresh();controls();
   };
   canvas.onpointermove=e=>{
+    if(partDrag&&matrix){
+      if(!partDrag.moved){remember();partDrag.moved=true;}
+      const [x,y]=xy(e),m=s.graph.nodes[selected];
+      m.x=x-partDrag.x;m.y=y-partDrag.y;s.flip={};refresh();return;
+    }
     if(!drag||!matrix)return;
     if(!drag.moved){remember();freeze();drag.moved=true;}
     if(s.paths[drag.i].points.every((p,i)=>i===drag.j||distance(p,xy(e))<1))return;
@@ -207,6 +271,6 @@ export function mountKnots({root,frame,preset,signal,notice}){
     s.paths[drag.i].points[drag.j]=xy(e);refresh();
     if(before!==g.cuts.length){s.flip={};refresh();}
   };
-  canvas.onlostpointercapture=()=>{drag=null;controls();};
+  canvas.onlostpointercapture=()=>{drag=null;partDrag=null;controls();draw();};
   refresh(true);
 }
