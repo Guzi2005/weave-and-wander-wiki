@@ -24,14 +24,15 @@ export function cut(ctx,img,p,open=0){
     draw(ctx,img,new Path2D(hinge(tab)));ctx.restore();
   }
 }
-export function tile(canvas,image,p,margin=10){
-  const xs=p.tabs.flatMap(t=>t.filter((_,i)=>i%2===0)),ys=p.tabs.flatMap(t=>t.filter((_,i)=>i%2));
+export function tile(canvas,image,p,margin=10,showTabs=false){
+  const tabs=showTabs?p.tabs:[];
+  const xs=tabs.flatMap(t=>t.filter((_,i)=>i%2===0)),ys=tabs.flatMap(t=>t.filter((_,i)=>i%2));
   const [x,y,w,h]=p.box;
   const x0=Math.min(x,...xs)-margin,y0=Math.min(y,...ys)-margin;
   const width=Math.max(x+w,...xs)+margin-x0,height=Math.max(y+h,...ys)+margin-y0;
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
-  ctx.translate(-x0,-y0);cut(ctx,image,p,1);
+  ctx.translate(-x0,-y0);cut(ctx,image,p,showTabs?1:0);
 }
 export function pick(ctx,page,x,y){
   return page.pieces.find(p=>ctx.isPointInPath(geometry(p),x,y,'evenodd'))||

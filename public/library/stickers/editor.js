@@ -2,6 +2,7 @@ import {people,byId,editKey,wearable} from './plates.js';
 import {scene,applyPiece,checkedPage,clamp} from './model.js';
 import {stage,geometry} from './paint.js';
 import {rectify} from './rectify.js';
+import {reviewCutout} from './cutout-dialog.js';
 
 function sheetCanvas(page,source){
   const c=document.createElement('canvas');c.width=page.width;c.height=page.height;
@@ -33,7 +34,7 @@ export function editPlate(base,source,selected,api,saved){
     '<div class="sb-tuning"><select aria-label="贴片"></select><div class="sb-edit-fields">'+
     '<label>名称<input data-name maxlength="60"></label><label>归属<select data-owner></select></label>'+
     '<label><input type="checkbox" data-unsure> 归属为推定</label><label>图注原文<textarea rows="2" maxlength="800"></textarea></label></div>'+
-    '<details open><summary>勾勒与定位</summary><div class="sb-actions">'+button('outline','重描外轮廓')+button('hole','新增镂空')+button('tab','新增折耳')+button('label','框选图注')+'</div>'+
+    '<details open><summary>勾勒与定位</summary><div class="sb-actions">'+button('cutout','沿墨线抠图')+button('outline','重描外轮廓')+button('hole','新增镂空')+button('tab','新增折耳')+button('label','框选图注')+'</div>'+
     '<p data-tip>在图版上选择贴片，右侧预览穿戴效果。</p>'+
     '<div class="sb-actions">'+button('finish','完成描点')+button('undo','撤销一点')+button('cancel','取消描点')+button('holes','清除镂空')+button('tabs','清除折耳')+button('original','撤销本片修改')+'</div></details>'+
     '<details data-adjust open><summary>穿戴校准</summary><label><input type="checkbox" data-ghost checked> 半透明对位与参考线</label><div class="sb-adjust"></div></details>'+
@@ -100,6 +101,14 @@ export function editPlate(base,source,selected,api,saved){
   owner.onchange=()=>{p.owner=owner.value||null;redraw()};
   q('[data-unsure]').onchange=e=>p.inferred=e.target.checked;
   for(const key of ['outline','hole','tab','label','corners'])action(key,()=>begin(key));
+  action('cutout',()=>{
+    if(mode){status.textContent='请先完成或取消描点。';return}
+    try{
+      reviewCutout(image,p,page.pieces,path=>{
+        p.path=path;status.textContent='已采用新轮廓，保存本页后生效。';redraw();
+      });
+    }catch(error){status.textContent=error.message}
+  });
   action('cancel',()=>begin());
   action('original',()=>{p=page.pieces[page.pieces.indexOf(p)]=structuredClone(byId(base,p.id));picker.selectedOptions[0].textContent=p.name;show()});
   action('undo',()=>{pts.pop();redraw()});

@@ -72,6 +72,22 @@ export function applyPiece(page,s,p,point){
 export function related(page,doll){
   return page.pieces.filter(p=>p.owner===doll.id||(!p.owner&&p.kind==='prop'));
 }
+// Pick a different wearable combination, even for a doll with a single outfit.
+// The other doll and the scenery are never part of a wardrobe change.
+export function surprise(page,s,random=Math.random){
+  const available=page.pieces.filter(p=>wearable(p)&&p.owner===s.actor);
+  const hats=available.filter(p=>p.kind==='head');
+  const choices=[];
+  for(const outfit of available.filter(p=>p.kind!=='head')){
+    choices.push({outfit:outfit.id});
+    if(!outfit.face)for(const hat of hats)choices.push({outfit:outfit.id,hat:hat.id});
+  }
+  const look=s.looks[s.actor];
+  const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat);
+  if(!next.length)return;
+  s.looks[s.actor]=next[Math.floor(random()*next.length)];
+  return byId(page,s.looks[s.actor].outfit);
+}
 export const storeKey='ww.sticker.dolly.world.v1';
 export function readShelf(){
   try{

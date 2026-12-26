@@ -3,12 +3,13 @@
 const masks=new Map();
 const size=96;
 export function silhouette(img){
-  if(masks.has(img.src))return masks.get(img.src);
+  if(img.src&&masks.has(img.src))return masks.get(img.src);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d');
-  const ratio=size/Math.max(img.naturalWidth,img.naturalHeight);
-  const w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;
+  const width=img.naturalWidth||img.width,height=img.naturalHeight||img.height;
+  const ratio=size/Math.max(width,height);
+  const w=width*ratio,h=height*ratio;
   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
   let data;
   try{data=ctx.getImageData(0,0,size,size).data}catch{return null}
@@ -22,8 +23,10 @@ export function silhouette(img){
   }
   if(right<=left||bottom<=top)return null;
   const result={mask,x:(left+right+1)/size-1,y:(top+bottom+1)/size-1};
-  if(masks.size>=256)masks.delete(masks.keys().next().value);
-  masks.set(img.src,result);
+  if(img.src){
+    if(masks.size>=256)masks.delete(masks.keys().next().value);
+    masks.set(img.src,result);
+  }
   return result;
 }
 // Match SVG xMidYMid meet. Pick an interior origin even on a crescent or island chain.
