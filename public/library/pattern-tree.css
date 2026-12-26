@@ -163,4 +163,15 @@ button.sett-compare{cursor:crosshair}
 .sett-original select,.sett-wiki-actions select{box-sizing:border-box;min-width:0;width:100%;padding:.42rem .2rem;border:1px solid var(--line);border-radius:0;color:var(--ink);background:var(--paper);font:.86rem/1.4 var(--sans);text-overflow:ellipsis}
 
 [data-cloth-trait][aria-pressed=true]{background:var(--sage,#187c70);color:white}
-[data-pattern-browser] .ap-filter-results .ap-card[hidden]{display:none}
+[data-pattern-browser] :is(.ap-filter-results,.ap-pattern-directories) .ap-card[hidden]{display:none}
+
+.cloth-table{border-collapse:collapse;width:100%;max-width:48rem;line-height:1.7;margin:1rem 0}
+.cloth-table :is(td,th){border-bottom:1px solid var(--line);padding:.6rem;text-align:left}
+.cloth-table th{font-weight:500;white-space:nowrap;color:var(--ink)}
+.cloth-table thead{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cloth-table td:nth-child(2){text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:540px){.cloth-table :is(td,th){padding:.45rem .3rem;font-size:.9rem}}
+
+[data-pattern-browser] .cloth-filter + .ap-pattern-directories{border-bottom:1px solid var(--line);padding:1rem 0 1.4rem;gap:1rem;margin-bottom:1.4rem}
+[data-pattern-browser] .cloth-filter + .ap-pattern-directories .ap-card-image{aspect-ratio:3/2}
+[data-pattern-browser] .cloth-filter + .ap-pattern-directories .ap-card-image img{object-fit:cover}

@@ -1,10 +1,12 @@
+import {note,projectPhoto,projectReference} from './ich/project-citations.js';
+import projectImages from './ich/project-images.json' with {type:'json'};
 import {ballFlowers,ballSource} from '../experience/plaid/ball-flower.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
 export const wovenId='WW-PAT-YARN-DYED';
 export const jiangnanId='WW-PAT-CN-JIANGNAN';
 const images='/assets/patterns/jiangnan/';
-const yuyao='#/research/techniques/china/14478';
-const archive='https://www.ihningbo.cn/';
+
+
 const report='https://www.yynews.com.cn/17006/202305/';
 const chongming='https://www.shcm.gov.cn/xwzx/002003/20240530/e4531c36-b417-4ffd-ad3a-cddf3c37375e.html';
 const photos='https://export.shobserver.com/wx/detail.do?id=757615';
@@ -17,14 +19,14 @@ export const clothTraits=[
 export function clothFilters(rows){
   const traits=clothTraits.filter(t=>rows.some(r=>r.traits?.includes(t.id)));
   if(!traits.length)return '';
-  return `<div class="mp-asset-links" aria-label="按踏板数筛选">${traits.map(t=>`<button class="ap-bookmark-tag" type="button" data-cloth-trait="${t.id}" aria-pressed="false">${t.name}</button>`).join('')}</div>`;
+  return `<div class="mp-asset-links cloth-filter" aria-label="按踏板数筛选">${traits.map(t=>`<button class="ap-bookmark-tag" type="button" data-cloth-trait="${t.id}" aria-pressed="false">${t.name}</button>`).join('')}</div>`;
 }
 export function mountClothFilters(ui,rows){
   const buttons=ui.querySelectorAll('[data-cloth-trait]');
   for(const btn of buttons)btn.onclick=()=>{
     const trait=btn.getAttribute('aria-pressed')==='true'?'':btn.dataset.clothTrait;
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.clothTrait===trait));
-    for(const a of ui.querySelectorAll('.ap-filter-results a.ap-card')){
+    for(const a of ui.querySelectorAll('.ap-pattern-directories a.ap-card,.ap-filter-results a.ap-card')){
       const row=rows.find(r=>(r.href||'#/asset/'+r.id)===a.getAttribute('href'));
       a.hidden=!!trait&&!row?.traits?.includes(trait);
     }
@@ -33,10 +35,9 @@ export function mountClothFilters(ui,rows){
 export function addJiangnan(add){
   add({id:jiangnanId,title:'江南土布',cover:images+'yuyao.jpg'},wovenId,true);
   for(const ball of ballFlowers)add({id:ball.id,title:ball.title,cover:ball.cover,ball},jiangnanId);
-  add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',href:yuyao,traits:clothTraits.map(t=>t.id)},jiangnanId);
-  add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId);
+  add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
+  add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
-const external=(url,title)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>`;
 export function ballPage({ball}){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
@@ -48,51 +49,39 @@ export function ballPage({ball}){
       <p>江南　据图复原</p>
       <p>经线 ${warp} 根　经密 ${d.ends} 根／厘米<br>纬线 ${weft} 梭　纬密 ${d.picks} 根／厘米</p>
       <p>${ball.key==='pointed'?'蓝白色经与红纬交织，山形斜纹分九层换向。':'蓝经与白纬交织，四种斜纹交替构成大小相间的方格。'}</p>
-      <p>据邓璐瑶等《江南色织土布组织结构变化规律研究》图 ${ball.figure}、表 2 复原。纱色近似，穿综和踏序为推演方案。样本的具体采集地未标明。</p>
+      <p>纱色近似，穿综和踏序为推演方案。样本的具体采集地未标明。${note('据图复原','邓璐瑶等《江南色织土布组织结构变化规律研究》',ballSource,'图 '+ball.figure+'、表 2')}</p>
       </section></div>
     <template data-source-site><div class="rm-toc-site"><small>产业用纺织品　2024 年第 5 期<br>第 41–42 页</small><a class="rm-site-original" href="${ballSource}" target="_blank" rel="noopener noreferrer">查看原文</a></div></template>
     </article>`;
 }
 export function chongmingPage(row){
+  const quoted=(text,part)=>text+note(text,'崇明区人民政府《崇明土布数据库正在建立——记录“经纬间的美好”》',chongming,'2024-05-30，'+part);
+  const excerpt='就拿最普遍的“芦扉花”纹样来说，其取材于岛上常见的芦苇，基础纹样是三横三纵，几何图案简洁又美观。';
   return `<article data-pattern-browser class="folio-plate"><h1>崇明土布</h1>
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/310000">上海市</a><a class="ap-bookmark-tag" href="#/region/310151">崇明区</a></div>
     <template data-source-site><div class="rm-toc-site" data-weave-locator="310151"></div></template>
-    <figure class="cloth-figure"><img src="${row.cover}" alt="崇明土布实样与手写的经纬配色记录"><figcaption>木棉花开工坊的二页综纹样本　${external(photos,'上观新闻')}</figcaption></figure>
-    <section data-ai-section="${row.id}:samples"><h2>二页综纹样本</h2>
-    <p>宋荣耀团队把布样和逐根清点的经纬记录放在一起，按色序和根数录入织造软件。2024 年崇明区公布的进度为六百余种二页综纹样。</p>
-    <h3>芦扉花</h3><p>纹样取意于芦席，基本图形由三横三纵构成。</p>
-    <h3>桂花芦扉花</h3><p>桂花与芦扉花组合，棉线有红、白、芷青三色。公开记录只刊出部分色序，尚不能据此还原完整循环。</p>
-    <template data-source-site><div class="rm-toc-site"><small>崇明区人民政府　2024-05-30</small><a class="rm-site-original" href="${chongming}" target="_blank" rel="noopener noreferrer">查看原文</a></div></template></section></article>`;
+    ${projectPhoto({src:row.cover,caption:'木棉花开工坊的二页综纹样本',site:'上观新闻',title:'织土布只能靠口传心授？上海崇明，两位“淡人”为土布打造纹样数据库',url:photos,date:'2024-06-05'})}
+    <section data-ai-section="${row.id}:samples" data-content-origin="original"><h2>二页综纹样本</h2>
+    <p>${quoted(excerpt,'芦扉花')}</p><p>${quoted('“桂花芦扉花”土布，融合了桂花、芦扉花两种纹样，使用了红、白、芷青三种颜色的棉线。','桂花芦扉花')}</p></section></article>`;
 }
-
-export function yuyaoSection(el){
-  const intro=el('section',{'data-ai-section':'ich-14478:weaves'},[el('h2',{text:'织法与布样'})]);
-  const figure=el('figure',{class:'cloth-figure'},[el('img',{src:images+'yuyao.jpg',alt:'余姚土布织造，织机上排列着多色经线'})]);
-  const caption=el('figcaption',{text:'宁波市非物质文化遗产网　'});
-  const cite=(url,title)=>el('a',{href:url,text:title,target:'_blank',rel:'noopener noreferrer'});
-  caption.append(cite(archive+'directory/show/32','国家级项目图录'),'　',cite(archive+'directory/show/119','省级项目图录'));
-  figure.append(caption);
-  intro.append(el('div',{class:'mp-asset-links'},['330000','330200','330281'].map((id,i)=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+id,text:['浙江省','宁波市','余姚市'][i]}))));
-  intro.append(figure,el('p',{text:'小曹娥镇的织布人按织机所用脚踏板的数量区分织法。格子、条子和桂花等名称描述布面花样，可与织法合用。当地日用土布中，格子布常用于衣裙，条子布常用于裤装。'}));
-  const tags=el('nav',{class:'mp-asset-links','aria-label':'织法标签'});
-  intro.append(tags);
-  for(const [name,text] of [
-    ['两脚布','两块踏板交替控制经线。'],
-    ['三脚布','潘爱芬复织的桂花纹三脚布，蓝格与黑底白格相间，蓝格内又有黄蓝小格。织造时部分梭次需要同时踩下两块踏板。'],
-    ['四脚布','小曹娥镇余姚土布展示馆曾组织复织斜纹四脚布。除经线排列外，投梭时还要按花色更换梭子。']
-  ]){
-    const trait=clothTraits.find(t=>t.name===name);
-    const heading=el('h3',{text:name,'data-trait':trait.id});
-    const button=el('button',{class:'ap-bookmark-tag',type:'button',text:name});
-    button.onclick=()=>heading.scrollIntoView({block:'center',behavior:'smooth'});
-    tags.append(button);
-    intro.append(heading,el('p',{text}));
-  }
-  intro.append(el('p',{},[el('a',{href:'#/asset/'+jiangnanId,class:'ap-bookmark-tag',text:'江南土布'})]));
-  const sources=el('details',{},[el('summary',{text:'织造记录'})]);
-  for(const [name,url] of [['王桂凤与余姚土布',archive+'news/show/2353'],['潘爱芬复织三脚布',report+'t20230518_515390.shtml'],['小曹娥镇复织四脚布',report+'t20230518_505916.shtml']])sources.append(el('p',{},[cite(url,name)]));
-  const locator=el('template',{'data-source-site':''});
-  locator.content.append(el('div',{class:'rm-toc-site','data-weave-locator':'330281'}));
-  intro.append(sources,locator);
-  return intro;
+const weaves=[
+  ['两脚布','不像两脚布一天可以织十多尺，三脚布一天最多织四五尺。',3],
+  ['三脚布','有时一只脚要同时踩住两块脚踏板。',3],
+  ['四脚布','四脚布中的四脚是指需要用到织布机的四个踏板，四脚布的花纹都是斜纹，所以四脚布也被称为斜纹布。',4]
+];
+function source(text,key){
+  const [name,path]=key===3?['潘爱芬：潜心研究织就“三脚布”','515390']:['小曹娥镇非遗传承出新成果：“四脚布”重新面世','505916'];
+  return note(text,'余姚新闻网《'+name+'》',report+'t20230518_'+path+'.shtml','2022-11-30，'+(text.startsWith('不像')?'织造进度':text.startsWith('一个')?'桂花纹':'踏板'));
+}
+export function yuyaoPage(row){
+  const quote='一个个蓝色方格和黑底白色方格井然有序，蓝色方格中还有黄蓝相间的小方格，形成了精巧美丽的桂花纹样。';
+  return `<article data-pattern-browser class="folio-plate"><h1>余姚土布</h1>
+    <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/330000">浙江省</a><a class="ap-bookmark-tag" href="#/region/330200">宁波市</a><a class="ap-bookmark-tag" href="#/region/330281">余姚市</a></div>
+    <template data-source-site><div class="rm-toc-site" data-weave-locator="330281"></div></template>
+    ${projectReference('14478','传统棉纺织技艺（余姚土布制作技艺）','Ⅷ-100')}
+    ${projectPhoto(projectImages['14478'])}
+    <section data-ai-section="${row.id}:weaves" data-content-origin="original"><h2>织法与布样</h2>
+    <table class="cloth-table"><thead><tr><th scope="col">织法</th><th scope="col">踏板数</th><th scope="col">织造记录</th></tr></thead><tbody>
+    ${weaves.map(([name,text,key],i)=>`<tr><th scope="row">${name}</th><td>${clothTraits[i].pedals}</td><td>${text+source(text,key)}</td></tr>`).join('')}
+    </tbody></table><p>桂花纹三脚布　${quote}${source(quote,3)}</p></section></article>`;
 }

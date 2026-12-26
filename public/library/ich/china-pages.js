@@ -6,7 +6,9 @@ import {loadChinaCatalog} from './china-catalog-loader.js';
 import {mountRelationEntry} from '../relation-entry.js';
 
 import {createArticleToc} from '../article-toc.js';
-import {yuyaoSection} from '../jiangnan.js';
+import {note,projectPhoto} from './project-citations.js';
+import projectImages from './project-images.json' with {type:'json'};
+import {refreshFootnotes} from '../section-sources.js';
 export const CHINA_INDEX='#/research/techniques/catalog/china';
 export const CHINA_CATALOG_TITLE='国家级非物质文化遗产代表性项目名录';
 const introduction=[
@@ -60,14 +62,36 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       if(value)facts.append(el('dt',{text:name}),typeof value==='string'?el('dd',{text:value}):el('dd',{},[value]));
     }
     page.append(tags(row),facts);
-    if(row.introduction?.length)page.append(el('h2',{text:'项目介绍'}),...row.introduction.map(text=>el('p',{class:'ich-summary',text})));
-    page.append(el('p',{},[external(row.url,'中国非物质文化遗产网 · 官方项目档案 ↗')]));
-    if(row.id==='14478')page.append(yuyaoSection(el));
-    if(row.id==='14177')page.append(el('blockquote',{class:'rm-source-excerpt'},[
-      el('p',{text:'湟中堆绣艺术品的制作主要在塔尔寺周边地区，是湟中汉藏文化融合的艺术精品。'}),
-      el('footer',{},[external(row.ethnicSource,'西宁市湟中区人民政府《湟中堆绣——寺院艺术成商品》')])
+    const aside=el('template',{'data-source-site':''});
+    aside.content.append(el('div',{class:'rm-toc-site'},[
+      el('small',{text:'国家级非遗名录'}),
+      el('strong',{text:'中国非物质文化遗产网'}),
+      el('a',{class:'rm-site-original',href:row.url,text:'查看原文',target:'_blank',rel:'noopener noreferrer'})
     ]));
-    else if(row.ethnicSource)page.append(el('p',{},[external(row.ethnicSource,'民族归属参考 ↗')]));
+    page.append(aside);
+    if(row.id==='14478'){
+      const related=el('template',{'data-source-site':''});
+      related.content.append(el('div',{class:'rm-toc-site','data-weave-locator':'330281'}),
+        el('div',{class:'rm-toc-site'},[el('small',{text:'关联纹样'}),link('#/asset/WW-PAT-CN-JIANGNAN-YUYAO','余姚土布')]));
+      page.append(related);
+    }
+    const photo=projectImages[row.id];
+    if(photo)page.insertAdjacentHTML('beforeend',projectPhoto(photo));
+    if(row.introduction?.length){
+      const section=el('section',{'data-ai-section':'ich-'+row.id+':introduction','data-content-origin':'original'},[el('h2',{text:'项目介绍'})]);
+      for(const text of row.introduction)section.append(el('p',{class:'ich-summary',text}));
+      section.lastElementChild.insertAdjacentHTML('beforeend',note(row.introduction.at(-1),'中国非物质文化遗产网《'+row.title+'》',row.url,row.area));
+      page.append(section);
+    }
+    if(row.id==='14177'){
+      const text='湟中堆绣艺术品的制作主要在塔尔寺周边地区，是湟中汉藏文化融合的艺术精品。';
+      const paragraph=el('p',{text});
+      paragraph.insertAdjacentHTML('beforeend',note(text,'西宁市湟中区人民政府《湟中堆绣——寺院艺术成商品》',row.ethnicSource));
+      page.append(el('blockquote',{class:'rm-source-excerpt'},[paragraph]));
+    }else if(row.ethnicSource){
+      const tag=page.querySelector('.ap-community-tag,a[href^="#/ethnic/"]');
+      if(tag)tag.insertAdjacentHTML('afterend',note(tag.textContent,'民族归属参考',row.ethnicSource));
+    }
   }else if(parts[3]!=='china'){
     page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
@@ -105,7 +129,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     page.append(el('p',{class:'ich-count',role:'status',text:'共 '+rows.length+' 个子项 · 第 '+current+' / '+total+' 页'}));
     page.append(el('ol',{class:'ich-results'},rows.slice((current-1)*24,current*24).map(row=>el('li',{},[
       el('div',{class:'ich-year',text:row.year?String(row.year):'—'}),
-      el('div',{},[el('h3',{},[link(detailHref(row.id),row.title)]),el('p',{text:[row.projectCode,row.area,row.category].filter(Boolean).join(' · ')}),tags(row)])
+      el('div',{},[...(projectImages[row.id]?[el('img',{class:'ich-project-thumb',src:projectImages[row.id].src,alt:'',loading:'lazy'})]:[]),el('h3',{},[link(detailHref(row.id),row.title)]),el('p',{text:[row.projectCode,row.area,row.category].filter(Boolean).join(' · ')}),tags(row)])
     ]))));
     if(!rows.length)page.append(el('p',{text:'没有符合条件的项目。'}));
     if(total>1){
@@ -113,13 +137,14 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       page.append(pageNavigationForChina(el,current,total,href));
     }
   }
-  page.append(el('footer',{class:'ich-source-note'},[
+  if(parts[3]!=='china')page.append(el('footer',{class:'ich-source-note'},[
     ...(parts[3]==='china'?[]:[el('h2',{text:'采集说明'}),el('p',{text:'从国家级名录中整理服饰与鞋帽、刺绣花边、纺织染整及饰物制作相关项目，保留不同申报地区的独立子项。'})]),
     external(catalog.source,'中国非物质文化遗产网 · 国家级代表性项目名录'),
     el('p',{text:'核对于 '+catalog.retrieved+'。扫描官方 '+catalog.selection.scanned+' 个子项，按项目名筛选收录 '+catalog.entries.length+' 个子项，涉及 '+new Set(catalog.entries.map(r=>r.projectCode)).size+' 个项目编号。'})
   ]));
-  if(selected?.id==='14478'){
+  if(selected){
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    refreshFootnotes(page);
     const toc=createArticleToc([]);
     toc.mount('ich:'+selected.id,page);
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});

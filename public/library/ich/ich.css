@@ -152,3 +152,6 @@
 
 .ich-facts[data-authority] dd{min-width:0;overflow-wrap:anywhere}
 .ich-facts[data-authority] dd>a{max-width:100%;white-space:normal}
+
+.ich-project-thumb{float:right;width:clamp(4.5rem,14vw,9rem);aspect-ratio:3/2;object-fit:cover;margin:0 0 .4rem 1rem}
+.ich-page .cloth-figure img{max-height:60vh;width:auto;max-width:100%;object-fit:contain}
