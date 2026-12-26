@@ -197,11 +197,12 @@ export function renderBookshelf(books,shelves,index){
     return `<div class="ap-decorative-spines ap-spines-${variant}" aria-hidden="true">${pieces.join('')}</div>`;
   };
   const rows=bookShelfRows(books,shelves,index).map(({items,title,id})=>{
-    for(let end=items.length-1;id!=='papers' && end>0;end--){
+    const plain=id==='papers'||id==='stickers';
+    for(let end=items.length-1;!plain && end>0;end--){
       const other=Math.floor(Math.random()*(end+1));
       [items[end],items[other]]=[items[other],items[end]];
     }
-    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${items.map((item,n)=>renderShelfBook(item)+(id==='papers'?'':spines(n))).join('')}</div></div>`;
+    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${items.map((item,n)=>renderShelfBook(item)+(plain?'':spines(n))).join('')}</div></div>`;
   });
   return `<div class="ap-bookshelf">${rows.join('')}</div>`;
 }

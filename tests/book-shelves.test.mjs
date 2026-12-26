@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bookShelfRows, defaultBookShelves} from '../public/library/book-index.js';
 import {renderBookshelf} from '../public/library/asset-preview.js';
+import {stickerBooks} from '../public/library/stickers/books.js';
 
 const books=[
   {id:'a',title:'刺绣图谱',record:{notes:'出版社：甲社\n出版年：2016',source:{readerPath:'/a.pdf'}}},
@@ -11,6 +12,21 @@ const books=[
 test('两排默认书架互补，显式语种优先于书名文字',()=>{
   const rows=bookShelfRows(books);
   assert.deepEqual(rows.map(row=>row.items.map(b=>b.id)),[['a','c'],['b']]);
+});
+test('贴纸书单排展示实书，普通人偶图书保留在语种架，文献仍排在末尾',()=>{
+  const albums=stickerBooks.map(record=>({id:record.id,title:record.title,record,cover:record.media[0].path}));
+  const doll={id:'WW-BIB-JENNY-03-1997',title:'ジェニー',tagIds:['book-subject-dolls']};
+  const paper={id:'paper',title:'论文',tagIds:['book-format-paper']};
+  const all=[...books,doll,...albums,paper];
+  const rows=bookShelfRows(all);
+  assert.deepEqual(rows.map(row=>row.id),['chinese','foreign','stickers','papers']);
+  assert.deepEqual(rows[1].items.map(item=>item.id),['b',doll.id]);
+  assert.deepEqual(rows[2].items,albums);
+  const html=renderBookshelf(all);
+  const row=html.split('data-shelf-id="stickers"')[1].split('data-shelf-id="papers"')[0];
+  assert.doesNotMatch(row,/ap-decorative-spines|ap-book-placeholder|sb-shortcut|sb-shelf-label/);
+  assert.deepEqual([...row.matchAll(/data-cover="([^"]+)"/g)].map(match=>match[1]),albums.map(book=>book.cover));
+  for(const {id} of albums)assert.equal(html.split('href="#/asset/'+id+'"').length,2);
 });
 test('附加排可交叉检索，多条件取交集，空排隐藏且不改动原书目',()=>{
   const shelves=[...defaultBookShelves,

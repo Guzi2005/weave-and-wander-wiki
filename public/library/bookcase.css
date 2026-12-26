@@ -4,4 +4,7 @@
 .research-books .ap-shelf-group::after{content:"";display:block;position:relative;flex:none;height:clamp(7px,1.5vh,15px);background:#75513d var(--timber);border-block:1px solid #967560;border-bottom:3px solid #493328;box-shadow:none}
 .research-books .ap-bookshelf-row{display:flex;align-items:flex-end;gap:clamp(.4rem,.65vw,.8rem);overflow-x:auto;position:relative;--shelf-height:min(81cqh,26vw,22rem);padding:4px clamp(8px,1.4vw,22px) 0;min-height:0;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .research-books .ap-bookshelf-row::-webkit-scrollbar{display:none}
-@media(max-width:600px){.research-books .ap-bookshelf-row{--shelf-height:min(82cqh,48vw)}}
+@media(max-width:600px){
+  .research-books .ap-bookshelf-row{--shelf-height:min(82cqh,48vw)}
+  .research-books [data-shelf-id="stickers"] .ap-bookshelf-row{--shelf-height:min(82cqh,40vw)}
+}

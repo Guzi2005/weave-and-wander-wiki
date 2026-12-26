@@ -2,6 +2,7 @@ import {bookLanguages} from './book-languages.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
+import {isStickerBook} from './stickers/books.js';
 import {bookIdentity} from './book-archive.js';
 import {isbnKeys} from './isbn-normalize.js';
 import {fold} from './book-match.js';
@@ -17,8 +18,9 @@ export function isChineseEdition(item){
 }
 
 export const defaultBookShelves=[
-  {id:'chinese',title:'中文图书',filter:{chinese:true,paper:false}},
-  {id:'foreign',title:'外文图书',filter:{chinese:false,paper:false}},
+  {id:'chinese',title:'中文图书',filter:{chinese:true,paper:false,sticker:false}},
+  {id:'foreign',title:'外文图书',filter:{chinese:false,paper:false,sticker:false}},
+  {id:'stickers',title:'贴纸书',filter:{sticker:true,paper:false}},
   {id:'papers',title:'文献',filter:{paper:true}}
 ];
 
@@ -55,7 +57,7 @@ export function bookIndexEntry(book, sources=bibliography) {
     isbn:codes([fields.get('ISBN'),bookIdentity(canonicalBookId(book.id)).isbn,...(entry?.facts||[]).filter(([k])=>k==='ISBN').map(r=>r[1])]),decade:year?year.slice(0,3)+'0':''
   }];
   return {
-    chinese:isChineseEdition(book),paper:isPaper(record),
+    chinese:isChineseEdition(book),paper:isPaper(record),sticker:isStickerBook(book.id),
     versions,
     text: [book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
     subject: [book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
@@ -65,7 +67,8 @@ export function bookIndexEntry(book, sources=bibliography) {
 }
 
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
-export function bookIndexMatches(entry, {chinese, paper, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
+export function bookIndexMatches(entry, {chinese, paper, sticker, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
+  if(sticker!==undefined&&entry.sticker!==sticker)return false;
   const number=isbnKeys(isbn)[0]||isbn.normalize('NFKC').replace(/[\s-]/g,'').toUpperCase();
   const termMatch=entry.text.includes(term.trim().toLocaleLowerCase())||Boolean(fold(term)&&fold(entry.text).includes(fold(term)));
   return (paper===undefined || entry.paper===paper) && (chinese===undefined || entry.chinese===chinese) && termMatch && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
@@ -82,7 +85,7 @@ export function mountBookIndex(page, books, index=createBookIndex(books)) {
       <header><h2>文献目录卡</h2><output aria-live="polite"></output></header>
       <label class="wide"><span>题名／责任者</span><input type="search" name="term" placeholder="题名、丛书、作者、刊名或 DOI"></label>
       <label class="wide"><span>内容关键词</span><input type="search" name="subject" list="book-keywords" placeholder="主题词、文献类型、目录或民族与族群"></label>
-      <datalist id="book-keywords"><option value="论文"></option><option value="教科书"></option><option value="色彩"></option><option value="民族色"></option><option value="人偶"></option></datalist>
+      <datalist id="book-keywords"><option value="论文"></option><option value="教科书"></option><option value="色彩"></option><option value="民族色"></option><option value="人偶"></option><option value="贴纸书"></option></datalist>
       <label><span>出版社</span><input type="search" name="publisher" placeholder="出版机构名称"></label>
       <label><span>出版年代</span><select name="decade"><option value="">不限年代</option></select></label>
       <label class="wide"><span>ISBN</span><input type="search" name="isbn" placeholder="可省略连接号"></label>
