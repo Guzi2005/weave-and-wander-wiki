@@ -1,3 +1,4 @@
+import {registrationNote} from '../experience/plaid/registration-notes.js';
 import {comparisonImage,mountComparisons} from './sett-comparison.js';
 import { blackId, settSources, accessibleTartans, patternCard } from './tartan-sources.js';
 import { fromClan } from '../experience/plaid/catalogue.js';
@@ -44,7 +45,7 @@ export function mountTartan(ui){
 }
 
 export function tartanPlate(current,scotland,esc,reference){
-  const t=current.tartan,{warp,mirror}=fromClan(t.id);
+  const t=current.tartan,registration=registrationNote(t),{warp,mirror}=fromClan(t.id);
   const sources=settSources(t);
   const sidebar=reference?sources.map(reference).join(''):'';
   const countLink=sidebar&&sources.some(s=>s.url===t.countUrl)?'':`<p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a></p>`;
@@ -75,5 +76,10 @@ export function tartanPlate(current,scotland,esc,reference){
         ${countLink}${sidebar}
         <a class="btn" href="#/experience/plaid?preset=${t.sampleId||t.id}">${sample?'打开三段织样':'在格纹生成器中打开'}</a>
         ${sample?`<a class="btn" href="#/experience/plaid?preset=${t.id}">打开中心格纹</a>`:''}
-      </section></div></article>`;
+      </section></div>
+    ${registration?`<section class="sett-history" data-ai-section="${current.id}:registration"><h2>设计与沿革</h2>
+      ${registration.text.map(s=>`<p>${esc(s)}</p>`).join('')}
+      <blockquote lang="en">${esc(registration.excerpt)}</blockquote>
+      <small>原文节选　苏格兰格纹登记册 SRT ${registration.ref}　Registration notes</small>
+    </section>`:''}</article>`;
 }

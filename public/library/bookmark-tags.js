@@ -13,6 +13,8 @@ for(const item of clothing){
 
 function parentKey(key){
   if(parents.has(key))return parents.get(key);
+  const country=key.match(/^(#\/region\/world-\d{3})\/adm1\/[a-z]{2}-[a-z0-9]+$/i);
+  if(country)return country[1];
   const code=key.match(/^#\/region\/(\d{6}(?:\d{3})?)$/)?.[1];
   if(code?.length===9)return '#/region/'+code.slice(0,6);
   if(code&&!code.endsWith('0000')){

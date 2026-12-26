@@ -60,7 +60,7 @@ export const tartanSites=[
     country:'英国',regionId:'world-826',place:'苏格兰 · 爱丁堡',address:'2 Princes Street, Edinburgh, EH1 3YY',
     summary:'苏格兰国家档案机构管理的格纹登记平台。公众可以检索、比对格纹设计，查询每条记录的名称、类别、设计者和使用限制。网站也受理新设计的登记申请。',
     sections:[{key:'count',title:'织造记录',sourceUrl:register+'threadcount',text:'线数表以字母表示颜色，数字表示该色连续排列的纱线根数。对称格纹可记到折返点，再按相反方向读取。申请获取登记的线数资料需登录。'}],
-    relatedLinks:[album,...accessibleTartans.filter(t=>t.ref).map(patternCard)]
+    relatedLinks:[album,...accessibleTartans.filter(t=>t.ref||t.registration).map(patternCard)]
   },[['Threadcount',register+'threadcount'],['MacInnes',register+'qResults?searchString=macinnes']]),
   site('az','arizona-weaving','亚利桑那大学织造文献数字档案','On-Line Digital Archive of Documents on Weaving and Related Topics',archive,'University of Arizona',{
     country:'美国',regionId:'world-840',summary:'档案收集织造、篮编、蕾丝等领域的图书、期刊、手稿、专利和图版。读者可按文献类型、主题或语言浏览。馆藏多为纸本文献的数字副本，也包括为网络撰写的资料。',
@@ -82,6 +82,8 @@ export function settSources(t){
     addWiki(t.enUrl,'Vestiarium Scoticum','en','Plate '+t.plate);
     addWiki(t.jaUrl,'スコットランドの衣類','ja','図版 '+t.jpPlate);
   }
+  if(t.registration)refs.push({site_id:'scottish-register-of-tartans',url:register+'tartanDetails?ref='+t.registration.ref,
+    title:t.clan+' · SRT '+t.registration.ref,figure:'Registration notes',author:'The Scottish Register of Tartans',language:'en',accessed:'2026-12-26'});
   if(t.region)addWiki(wikiAmerican,'List of U.S. state tartans','en',t.clan);
   if(t.countUrl.startsWith(commons))addWiki(t.countUrl,t.countUrl.includes('Scott_tartan')?'Scott tartan (Vestiarium Scoticum)':t.clan+' tartan');
   if(t.countUrl.includes('/wiki/Clan_MacLeod'))addWiki(t.countUrl,'Clan MacLeod');

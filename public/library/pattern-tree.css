@@ -123,6 +123,13 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 }
 .rm-article-toc .by-scan a{display:block;max-width:9rem}
 
+.sett-history{max-width:68rem;margin:2rem auto;line-height:1.8}
+.sett-history p,.sett-history blockquote{max-width:46rem}
+.sett-history blockquote{margin:1rem 0 0;padding-inline-start:1rem;border-inline-start:2px solid var(--accent);font-style:italic}
+.sett-history small{color:var(--muted)}
+.folio-comparison{max-width:26rem;min-width:0}
+.folio-comparison details{margin-top:.8rem}
+.folio-comparison summary{cursor:pointer;color:var(--accent);font-size:.9rem}
 .folio-plate .sett-sheet img{aspect-ratio:auto;max-width:26rem}
 .folio-plate .sett-sheet h3{font-size:1rem;margin:1.5rem 0 .55rem}
 .folio-plate .sett-tokens{font: .88rem/1.45 var(--sans);gap:.35rem .7rem}

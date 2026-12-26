@@ -47,16 +47,16 @@ export const references={
   }
 };
 
-export function comparisonImage(id,img,detail=false){
-  const ref=references[id];
+export function comparisonImage(id,img,detail=false,ref=references[id]){
   if(!ref)return img;
+  const source=ref.scan?` data-scan="${ref.scan}" data-crop="${ref.crop.join(',')}"`:'';
   const layers=img+'<canvas width="840" height="840" aria-hidden="true"></canvas>';
-  if(!detail)return `<span class="sett-compare" data-comparison="${id}">${layers}</span>`;
-  const credit=ref.author
+  if(!detail)return `<span class="sett-compare" data-comparison="${id}"${source}>${layers}</span>`;
+  const credit=ref.scan?'':ref.author
     ?`参考图　${ref.author}　<a href="https://creativecommons.org/licenses/by-sa/2.5/" target="_blank" rel="noopener">CC BY-SA 2.5</a>（截取循环）`
     :`<a href="${ref.url}" target="_blank" rel="noopener">原书 PDF 第 ${ref.page} 页</a>（按色带校准）`;
-  return `<div><button type="button" class="sett-compare" data-comparison="${id}" aria-label="对照原图，点击固定或取消" aria-pressed="false">${layers}</button>
-    <small class="sett-credit">悬停对照，点击固定<br>${credit}</small></div>`;
+  return `<div><button type="button" class="sett-compare" data-comparison="${id}"${source} aria-label="对照原图，点击固定或取消" aria-pressed="false">${layers}</button>
+    <small class="sett-credit">悬停对照，点击固定${credit?'<br>'+credit:''}</small></div>`;
 }
 
 export function segments(ref,axis){
@@ -87,10 +87,19 @@ export function mountComparisons(root){
       if(pending||el.classList.contains('is-ready'))return;
       pending=true;
       const image=new Image();
-      image.src='/assets/patterns/tartan/references/'+ref.file+'.png';
+      image.src=el.dataset.scan||'/assets/patterns/tartan/references/'+ref.file+'.png';
       try{await image.decode()}catch{pending=false;return}
       if(!el.isConnected)return;
       const ctx=canvas.getContext('2d'),n=canvas.width;
+      if(el.dataset.scan){
+        // The generated swatch follows the skew of the cloth. Use the original
+        // pixels without straightening the scan a second time.
+        const [left,top,side]=el.dataset.crop.split(',').map(Number);
+        const dx=image.naturalWidth/315,dy=image.naturalHeight/315;
+        ctx.drawImage(image,left*dx,top*dy,side*dx,side*dy,0,0,n,n);
+        el.classList.add('is-ready');
+        return;
+      }
       const cols=segments(ref,'x'),rows=segments(ref,'y');
       for(const [y,h,v,dh] of rows)for(const [x,w,u,dw] of cols){
         ctx.drawImage(image,x,y,w,h,Math.round(n*u),Math.round(n*v),Math.round(n*(u+dw))-Math.round(n*u),Math.round(n*(v+dh))-Math.round(n*v));

@@ -1,3 +1,4 @@
+import {stateNotes} from './registration-notes.js';
 import {plates} from './vestiarium.js';
 
 const wiki='https://en.wikipedia.org/wiki/';
@@ -58,7 +59,7 @@ function stateSetts(){
     if(key==='WI')Object.assign(colors,{B:'#2c2c80',R:'#ed1c24',K:'#101010'});
     return (image?['table','image']:['table']).map(variant=>{
       const scan=variant==='image',label=scan?'配图版':'表列版';
-      return {id:'us-'+key.toLowerCase()+(scan?'-image':''),clan,zh,colors,variant,region:'US-'+key,
+      return {id:'us-'+key.toLowerCase()+(scan?'-image':''),clan,zh,colors,variant,registration:stateNotes[key],region:'US-'+key,
         name:clan+' · '+zh+'州 '+label,publication:'美国州格纹 · '+label,verified:proof,
         countUrl:scan?'https://commons.wikimedia.org/wiki/File:'+file:wikiAmerican,
         countSource:(scan?'Wikimedia Commons · ':'Wikipedia · ')+clan+' state tartan',
