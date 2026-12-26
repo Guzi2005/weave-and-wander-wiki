@@ -1,7 +1,7 @@
 import {detectCover,snapCorner} from './cover-detect.js';
 import {mountBookMatch,reviewMatches} from './admin-book-match.js';
 import {bookLanguageOptions,bookLanguages} from './book-languages.js';
-import { transformCover, coverDimensions } from './book-cover-transform.js';
+import { transformCover, coverDimensions, moveCoverEdge } from './book-cover-transform.js';
 import {mountDesign} from './book-cover-design.js';
 import {chooseCover} from './cover-upload.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
@@ -23,11 +23,13 @@ for(const {name,code} of bookLanguageOptions)document.querySelector('#book-langu
 const WEBP_QUALITY = 0.88;
 
 
-const state = { image: null, anchors: [], dragging: -1 };
+const state = { image: null, anchors: [], dragging: null };
 const sourceCanvas = $('#source');
 const sourceCtx = sourceCanvas.getContext('2d');
 const previewSlot = $('#preview-slot');
 const handles = [...document.querySelectorAll('.bk-handle')];
+const edges = [...document.querySelectorAll('.bk-edges line')];
+const cropControls = [...handles, ...edges];
 const fileInput = $('#file');
 
 const notice = message => { $('#notice').textContent = message; };
@@ -166,11 +168,20 @@ function drawSource(anchors=state.anchors) {
 
 function placeHandles(anchors=state.anchors) {
   const { image } = state;
+  const {width,height}=sourceCanvas;
   handles.forEach((handle, i) => {
     handle.hidden = !image || anchors.length !== 4;
     if (handle.hidden) return;
-    handle.style.left = (anchors[i][0] / sourceCanvas.width * 100) + '%';
-    handle.style.top = (anchors[i][1] / sourceCanvas.height * 100) + '%';
+    const [x,y]=anchors[i], [u,v]=anchors[(i+1)%4];
+    const edge=edges[i];
+    handle.style.left = x/width*100+'%';
+    handle.style.top = y/height*100+'%';
+    edge.setAttribute('x1',handle.style.left);
+    edge.setAttribute('y1',handle.style.top);
+    edge.setAttribute('x2',u/width*100+'%');
+    edge.setAttribute('y2',v/height*100+'%');
+    edge.setAttribute('aria-valuemax',i%2?width:height);
+    edge.setAttribute('aria-valuenow',Math.round((i%2?x+u:y+v)/2));
   });
 }
 
@@ -281,7 +292,6 @@ function setImage(image, saved, automatic=false, uncut=null) {
 
 function pointerToImage(event) {
   const rect = sourceCanvas.getBoundingClientRect();
-  const { image } = state;
   return [
     (event.clientX - rect.left) / rect.width * sourceCanvas.width,
     (event.clientY - rect.top) / rect.height * sourceCanvas.height,
@@ -310,27 +320,41 @@ function inspectCorner(index){
   loupe.style.right=loupe.style.left==='auto'?'14px':'auto';
   loupe.hidden=false;
 }
-handles.forEach((handle, index) => {
+cropControls.forEach((handle, i) => {
+  const edge=i>=handles.length, index=i%4;
+  const slide=(anchors,dx,dy)=>moveCoverEdge(anchors,index,dx,dy,sourceCanvas.width,sourceCanvas.height);
+  const ownsDrag=event=>state.dragging?.handle===handle && state.dragging.pointerId===event.pointerId;
   handle.addEventListener('pointerdown', event => {
+    if(!event.isPrimary || event.button!==0 || state.dragging)return;
     event.preventDefault();
     interrupt();
-    state.dragging = index;
+    state.dragging={handle,pointerId:event.pointerId,start:pointerToImage(event),anchors:state.anchors};
     handle.classList.add('is-active');
     handle.setPointerCapture(event.pointerId);
-    handle.focus();
-    inspectCorner(index);
+    handle.focus({preventScroll:true});
+    if(!edge)inspectCorner(index);
   });
   handle.addEventListener('pointermove', event => {
-    if (state.dragging !== index) return;
+    if(!ownsDrag(event))return;
     const point=pointerToImage(event);
+    if(edge){
+      const {anchors,start}=state.dragging;
+      state.anchors=slide(anchors,point[0]-start[0],point[1]-start[1]);
+      redraw();
+      return;
+    }
     const radius=7*sourceCanvas.width/sourceCanvas.getBoundingClientRect().width;
     state.anchors[index]=event.altKey?point:snapCorner(point,index,scan?.choices||[],radius);
     redraw();
     inspectCorner(index);
   });
   const release = event => {
-    if (state.dragging !== index) return;
-    state.dragging = -1;
+    if(!ownsDrag(event))return;
+    if(edge && event.type==='pointercancel'){
+      state.anchors=state.dragging.anchors;
+      redraw();
+    }
+    state.dragging=null;
     loupe.hidden=true;
     handle.classList.remove('is-active');
     if (handle.hasPointerCapture?.(event.pointerId)) handle.releasePointerCapture(event.pointerId);
@@ -344,8 +368,11 @@ handles.forEach((handle, index) => {
     if (!move) return;
     event.preventDefault();
     interrupt();
-    const [x, y] = state.anchors[index];
-    state.anchors[index] = [x + move[0], y + move[1]];
+    if(edge)state.anchors=slide(state.anchors,...move);
+    else{
+      const [x, y] = state.anchors[index];
+      state.anchors[index] = [x + move[0], y + move[1]];
+    }
     redraw();
   });
 });
@@ -784,7 +811,7 @@ function mountHistory(){
     const step=JSON.parse(steps[index]);
     state.anchors=step.anchors;configure(step.options);redraw();update();
   }
-  for(const handle of handles){
+  for(const handle of cropControls){
     for(const type of ['lostpointercapture','keyup'])handle.addEventListener(type,remember);
   }
   $('#corrections').addEventListener('change',remember);

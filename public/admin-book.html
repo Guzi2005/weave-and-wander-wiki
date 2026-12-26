@@ -39,7 +39,7 @@
     <div id="book-match" tabindex="-1" role="status" aria-live="polite" hidden></div>
     <section class="bk-section">
       <h2 id="cover-title">封面</h2>
-      <p class="bk-hint">拖动吸附边角，按住 <kbd>Alt</kbd> 自由移动　<kbd>方向键</kbd> 1 px　<kbd>Shift</kbd> + <kbd>方向键</kbd> 10 px</p>
+      <p class="bk-hint">拖边平移，拖角自动吸附，按住 <kbd>Alt</kbd> 自由调角　<kbd>方向键</kbd> 1 px　<kbd>Shift</kbd> + <kbd>方向键</kbd> 10 px</p>
       <div class="bk-cover">
         <div class="bk-stage-wrap">
           <div class="bk-toolbar" role="group" aria-label="封面裁切">
@@ -52,6 +52,12 @@
           </div>
           <div class="bk-stage" id="stage" hidden>
             <canvas id="source" aria-label="封面原图与裁切锚点"></canvas>
+            <svg class="bk-edges" role="group" aria-label="裁切边线">
+              <line tabindex="0" role="slider" aria-label="上边" aria-orientation="vertical"></line>
+              <line tabindex="0" role="slider" aria-label="右边" aria-orientation="horizontal"></line>
+              <line tabindex="0" role="slider" aria-label="下边" aria-orientation="vertical"></line>
+              <line tabindex="0" role="slider" aria-label="左边" aria-orientation="horizontal"></line>
+            </svg>
             <button type="button" class="bk-handle" data-anchor="0" aria-label="左上锚点"></button>
             <button type="button" class="bk-handle" data-anchor="1" aria-label="右上锚点"></button>
             <button type="button" class="bk-handle" data-anchor="2" aria-label="右下锚点"></button>

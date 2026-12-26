@@ -1,10 +1,37 @@
+function validQuad(points) {
+  return points.length===4 && points.every(([x,y],i)=>{
+    const [u,v]=points[(i+1)%4], [a,b]=points[(i+2)%4];
+    return (u-x)*(b-v)-(v-y)*(a-u)>1;
+  });
+}
+
+// Both endpoints get the same offset, including when just one hits the image border.
+export function moveCoverEdge(points,edge,dx,dy,width,height) {
+  const axis=(edge+1)%2, next=(edge+1)%4;
+  const a=points[edge][axis], b=points[next][axis], limit=axis?height:width;
+  const delta=Math.trunc(Math.max(-Math.min(a,b),Math.min(limit-Math.max(a,b),Math.round(axis?dy:dx))));
+  if(!delta)return points;
+  const shifted=distance=>points.map(([x,y],i)=>{
+    if(i!==edge && i!==next)return [x,y];
+    return axis?[x,y+distance]:[x+distance,y];
+  });
+  const valid=q=>validQuad(q)&&validQuad(q.map(p=>p.map(Math.round)));
+  const result=shifted(delta);
+  if(valid(result))return result;
+  // Stop at the last usable pixel before the quad folds, including after save-time rounding.
+  let near=0,far=delta;
+  while(Math.abs(far-near)>1){
+    const mid=Math.trunc((near+far)/2);
+    if(valid(shifted(mid)))near=mid;
+    else far=mid;
+  }
+  return shifted(near);
+}
+
 // Map the unit rectangle back into the photographed quadrilateral with a single
 // homography. Coordinates are measured at pixel edges, not pixel centres.
 export function projection(points) {
-  if(points.length!==4 || !points.every(([x,y],i)=>{
-    const [u,v]=points[(i+1)%4], [a,b]=points[(i+2)%4];
-    return (u-x)*(b-v)-(v-y)*(a-u)>1;
-  })) throw new Error('请按左上、右上、右下、左下的顺序放置锚点，边线不能交叉。');
+  if(!validQuad(points)) throw new Error('请按左上、右上、右下、左下的顺序放置锚点，边线不能交叉。');
   const [[x,y],[u,v],[a,b],[p,q]]=points;
   const dx=x-u+a-p, dy=y-v+b-q;
   const det=(u-a)*(q-b)-(p-a)*(v-b);

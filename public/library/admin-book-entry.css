@@ -104,6 +104,16 @@
   overflow: visible;
 }
 .bk-stage canvas { display: block; width: 100%; height: auto; }
+.bk-edges {
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+  pointer-events:none; touch-action:none;
+}
+.bk-edges line {
+  stroke:transparent; stroke-width:16px; pointer-events:stroke; cursor:ns-resize;
+}
+.bk-edges [aria-orientation="horizontal"] { cursor:ew-resize; }
+.bk-edges line:is(:hover,:focus-visible,.is-active) { stroke:#63bea950; }
+.bk-edges line:focus-visible { outline:2px solid #63bea9; outline-offset:1px; }
 .bk-handle {
   position: absolute;
   width: 20px;
@@ -178,6 +188,7 @@
   .bk-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2rem; }
 }
 @media (pointer:coarse) {
+  .bk-edges line { stroke-width:30px; }
   .bk-handle::after { content: ""; position:absolute; inset:-11px; }
 }
 .bk-stage-wrap {min-width:0;}

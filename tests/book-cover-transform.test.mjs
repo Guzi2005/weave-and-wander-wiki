@@ -1,7 +1,35 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {applyBookCovers, coverKey, savedCover} from '../public/library/book-cover-edits.js';
-import {projection, transformCover} from '../public/library/book-cover-transform.js';
+import {moveCoverEdge, projection, transformCover} from '../public/library/book-cover-transform.js';
+
+test('拖动任意裁切边只平移这条边的两端，忽略沿边的手势偏移',()=>{
+  const q=[[10,10],[98,16],[96,154],[5,160]];
+  const original=structuredClone(q);
+  assert.deepEqual(moveCoverEdge(q,0,30,7,110,170),[[10,17],[98,23],q[2],q[3]]);
+  assert.deepEqual(moveCoverEdge(q,1,-8,17,110,170),[q[0],[90,16],[88,154],q[3]]);
+  assert.deepEqual(moveCoverEdge(q,2,9,-24,110,170),[q[0],q[1],[96,130],[5,136]]);
+  assert.deepEqual(moveCoverEdge(q,3,12,6,110,170),[[22,10],q[1],q[2],[17,160]]);
+  assert.deepEqual(q,original);
+});
+
+test('平移斜边时以先碰到原图边界的端点为限，极限内移仍能透视矫正与保存',()=>{
+  const q=[[10,10],[98,16],[96,154],[5,160]];
+  assert.deepEqual(moveCoverEdge(q,0,0,-300,110,170),[[10,0],[98,6],q[2],q[3]]);
+  assert.deepEqual(moveCoverEdge(q,1,300,0,110,170),[q[0],[110,16],[108,154],q[3]]);
+  assert.deepEqual(moveCoverEdge(q,2,0,300,110,170),[q[0],q[1],[96,164],[5,170]]);
+  assert.deepEqual(moveCoverEdge(q,3,-300,0,110,170),[[5,10],q[1],q[2],[0,160]]);
+  for(const [edge,dx,dy] of [[0,0,500],[1,-500,0],[2,0,-500],[3,500,0]]){
+    const p=moveCoverEdge(q,edge,dx,dy,110,170);
+    assert.notDeepEqual(p,q);
+    assert.doesNotThrow(()=>projection(p));
+    assert.deepEqual(moveCoverEdge(p,edge,dx,dy,110,170),p);
+  }
+  const fractional=[[0,0.2],[80,0.2],[80,60.4],[0,60.4]];
+  const inward=moveCoverEdge(fractional,0,0,100,80,90);
+  assert.equal(inward[0][1],59.2);
+  assert.doesNotThrow(()=>projection(inward.map(p=>p.map(Math.round))));
+});
 
 test('封面四点透视映射保持直线和四角，拒绝自交、退化选区',()=>{
   const points=[[11,8],[103,20],[90,181],[0,154]];
