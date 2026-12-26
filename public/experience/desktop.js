@@ -92,7 +92,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
         ['sansheng','三生万物','编辑原型与连续纹样'],
         ['ribbon','织带生成器','选择带样，定长拼接'],
-        ['plaid','格纹生成器','编排经纬色序与织法'],
+        ['plaid','色织编辑器','编排经纬色序与织法'],
         ['material-lab','材质实验室','调节珠型、纹理与透光'],
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
       ])}
@@ -119,7 +119,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   }
 
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
-  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):preset?'?preset='+encodeURIComponent(preset):'')+'" title="格纹生成器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
+  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):preset?'?preset='+encodeURIComponent(preset):'')+'" title="色织编辑器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){
     if(key==='print')return fabricPicker(entries(),'skirt',skirt.layers[index].pattern);
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');

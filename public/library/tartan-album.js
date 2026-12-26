@@ -50,7 +50,8 @@ export function tartanPlate(current,scotland,esc,reference){
   const t=current.tartan,registration=registrationNote(t),{warp,mirror}=fromClan(t.id);
   const sources=settSources(t);
   if(!sources.some(s=>s.url===t.countUrl))sources.unshift({url:t.countUrl,title:t.countSource});
-  const sidebar=sources.map(source=>settReference(source,reference)).join('');
+  const locator=t.region|| (t.place?'GB-SCT':'');
+  const sidebar=(locator?`<template data-source-site><div class="rm-toc-site" data-weave-locator="${locator}"></div></template>`:'')+sources.map(source=>settReference(source,reference)).join('');
   const sample=!!t.sampleId;
   const others=t.variant?accessibleTartans.filter(other=>other!==t&&(t.region?other.region===t.region:other.plate===t.plate)):[];
   const switches=others.map(other=>`<a href="${patternCard(other).href}">对照${version[other.variant]}</a>`).join('');

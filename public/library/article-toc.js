@@ -194,6 +194,8 @@ export function createArticleToc(resources,compositions){
       }
       rail.append(fragment);
     }
+    const locator=rail.querySelector('[data-weave-locator]');
+    if(locator)import('./weave-locator.js').then(m=>m.drawWeaveLocator(locator));
     rail.querySelectorAll('.ich-reference').forEach(illustrateHeritage);
     const photos=rail.querySelector('[data-photo-label]');
     if(photos&&rail.querySelector('.rm-toc-site:not(.node-photos),.rm-toc-book,.rm-region-sites')){

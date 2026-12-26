@@ -5,6 +5,8 @@ import {pageNavigation} from './page-navigation.js';
 import {loadChinaCatalog} from './china-catalog-loader.js';
 import {mountRelationEntry} from '../relation-entry.js';
 
+import {createArticleToc} from '../article-toc.js';
+import {yuyaoSection} from '../jiangnan.js';
 export const CHINA_INDEX='#/research/techniques/catalog/china';
 export const CHINA_CATALOG_TITLE='国家级非物质文化遗产代表性项目名录';
 const introduction=[
@@ -60,6 +62,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     page.append(tags(row),facts);
     if(row.introduction?.length)page.append(el('h2',{text:'项目介绍'}),...row.introduction.map(text=>el('p',{class:'ich-summary',text})));
     page.append(el('p',{},[external(row.url,'中国非物质文化遗产网 · 官方项目档案 ↗')]));
+    if(row.id==='14478')page.append(yuyaoSection(el));
     if(row.id==='14177')page.append(el('blockquote',{class:'rm-source-excerpt'},[
       el('p',{text:'湟中堆绣艺术品的制作主要在塔尔寺周边地区，是湟中汉藏文化融合的艺术精品。'}),
       el('footer',{},[external(row.ethnicSource,'西宁市湟中区人民政府《湟中堆绣——寺院艺术成商品》')])
@@ -115,7 +118,12 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     external(catalog.source,'中国非物质文化遗产网 · 国家级代表性项目名录'),
     el('p',{text:'核对于 '+catalog.retrieved+'。扫描官方 '+catalog.selection.scanned+' 个子项，按项目名筛选收录 '+catalog.entries.length+' 个子项，涉及 '+new Set(catalog.entries.map(r=>r.projectCode)).size+' 个项目编号。'})
   ]));
-  view.replaceChildren(page);
+  if(selected?.id==='14478'){
+    view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    const toc=createArticleToc([]);
+    toc.mount('ich:'+selected.id,page);
+    window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
+  }else view.replaceChildren(page);
   joinBookmarks(page);
   if(selected)mountRelationEntry(page,detailHref(selected.id));
   window.scrollTo({top:0,behavior:'instant'});

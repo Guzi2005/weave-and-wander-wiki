@@ -1,5 +1,6 @@
+import {addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
 import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
-import {plaids,plaidsAlbum,plaidsBook} from '../experience/plaid/hickman.js';
+import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage} from './by-symbols.js';
@@ -39,13 +40,14 @@ export function readFolders(row){
 export function patternTree(items,folders=[]){
   const nodes=new Map();
   function add(item,parent='',folder=false){
-    if(nodes.get(item.id)?.settGroup||nodes.get(item.id)?.plaid||item.id===plaidsAlbum&&nodes.has(plaidsAlbum)||nodes.get(item.id)?.tartan||item.id===tartan&&nodes.has(tartan))return;
+    if(nodes.get(item.id)?.settGroup||nodes.get(item.id)?.plaid||item.id===plaidsAlbum||nodes.get(item.id)?.cloth||nodes.get(item.id)?.tartan||item.id===tartan&&nodes.has(tartan))return;
     nodes.set(item.id,{...item,parent,folder,kind:'motifs',children:[]});
   }
   // A generic record with the same slug must not shadow a recipe.
-  addTartanTree(add);
-  add({id:plaidsAlbum,title:'格纹织样 Plaids',bookId:plaidsBook,bookTitle:'Plaids'},'',true);
-  for(const p of plaids)add({id:p.id,title:p.key+' '+p.name,cover:p.cover,plaid:p},plaidsAlbum);
+  add({id:wovenId,title:'格纹与色织',cover:'/assets/patterns/hickman/07.webp'},'',true);
+  addTartanTree(add,wovenId);
+  addJiangnan(add);
+  for(const p of plaids)add({id:p.id,title:p.key+' '+p.name,cover:p.cover,plaid:p},wovenId);
   add(belarusRoot,'',true);
   add(belarusAlbum,belarusRoot.id,true);
   add(folkAlbum,belarusRoot.id,true);
@@ -117,11 +119,15 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
   }
   function render(slug,items){
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
+    if(slug===plaidsAlbum)slug=wovenId;
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
     if(slug==='by-ornament-symbol-fertility-05')slug='by-ornament-symbol-fertility-04';
     const subject=motifSubject(slug,settReference);
     if(subject){here=slug;return subject}
     const current=tree.nodes.get(slug);
+    if(current?.ball){here=slug;return crumbs(current)+ballPage(current)}
+    if(current?.cloth){here=slug;return crumbs(current)+chongmingPage(current)}
+    if(current?.href&&current.id.endsWith('-YUYAO'))return crumbs(current)+`<a href="${current.href}">余姚土布制作技艺</a>`;
     if(current?.plaid){here=slug;return crumbs(current)+plaidPlate(current.plaid,settReference)}
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;
@@ -156,7 +162,6 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     }
     const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
-      current?.id===plaidsAlbum&&settReference?settReference({record_id:plaidsBook,title:current.bookTitle}):
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';

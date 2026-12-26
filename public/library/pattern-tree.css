@@ -127,6 +127,9 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 .sett-history p,.sett-history blockquote{max-width:46rem}
 .sett-history blockquote{margin:1rem 0 0;padding-inline-start:1rem;border-inline-start:2px solid var(--accent);font-style:italic}
 .sett-history small{color:var(--muted)}
+.cloth-figure{margin:1rem 0;max-width:42rem}
+.cloth-figure img{display:block;width:100%;height:auto}
+.cloth-figure figcaption{font:.86rem/1.6 var(--sans);color:var(--ink-soft);margin-top:.45rem}
 .folio-comparison{max-width:26rem;min-width:0}
 .folio-comparison details{margin-top:.8rem}
 .folio-comparison summary{cursor:pointer;color:var(--accent);font-size:.9rem}

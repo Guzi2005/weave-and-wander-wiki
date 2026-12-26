@@ -11,7 +11,7 @@ export function patternTool(id,preset,label=appNames[id]){
 }
 
 export function plaidTool(preset,sample){
-  const label='在格纹编辑器打开';
+  const label='在色织编辑器打开';
   if(!sample)return patternTool('plaid',preset,label);
   return `<details class="ap-download-menu">
     <summary class="by-tool" aria-label="${label}" title="${label}">${icon('plaid')}</summary>

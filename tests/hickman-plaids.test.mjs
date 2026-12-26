@@ -9,13 +9,17 @@ import {patternTree,patternBrowser} from '../public/library/pattern-tree.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {includeTextileBooks} from '../public/library/textile-books.js';
 
-test('Plaids 独立目录按原编号排列，书目与全部织样、工坊、扫描页互链',()=>{
+test('Plaids 散列织样按原编号排列，书目与全部织样、工坊、扫描页互链',()=>{
   const data={records:[],assets:{},motifs:[],nodes:[]};
   includeTextileBooks(data);
   const preview=createAssetPreview(data),book=preview.render('asset:'+plaidsBook);
   const tree=patternTree([]), browser=patternBrowser({},()=>''),album=browser.render(plaidsAlbum,[]);
-  assert.equal(tree.nodes.get(plaidsAlbum).count,24);
-  assert.deepEqual(tree.nodes.get(plaidsAlbum).children.map(c=>c.plaid.number),Array.from({length:24},(_,i)=>i+1));
+  const woven=tree.nodes.get('WW-PAT-YARN-DYED');
+  assert.ok(!tree.nodes.has(plaidsAlbum));
+  assert.ok(woven.children.some(n=>n.settGroup==='all'));
+  assert.ok(woven.children.some(n=>n.title==='江南土布'));
+  assert.equal(browser.render(woven.id,[]),album);
+  assert.deepEqual(woven.children.filter(c=>c.plaid).map(c=>c.plaid.number),Array.from({length:24},(_,i)=>i+1));
   for(const p of plaids){
     const html=preview.render('asset:'+p.id);
     assert.equal(html.split('hew_plad.pdf#page=').length,2);

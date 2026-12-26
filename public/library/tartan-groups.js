@@ -22,8 +22,8 @@ function category(t){
   if(/^(Johnston|Elliot)/.test(t.name))return 'border';
   return area.get(t.clan)||'other';
 }
-export function addTartanTree(add){
-  add({id:tartanId,title:'格纹 Tartan',settGroup:'all',cover:'/assets/patterns/tartan/black-watch-277.webp'},'',true);
+export function addTartanTree(add,parentId=''){
+  add({id:tartanId,title:'格纹 Tartan',settGroup:'all',cover:'/assets/patterns/tartan/black-watch-277.webp'},parentId,true);
   for(const [key,title,parent] of groups){
     add({id:id(key),title,settGroup:key,region:key.startsWith('US-')?key:key==='us'?'US':key==='regional'?'':'GB-SCT'},parent?id(parent):tartanId,true);
   }

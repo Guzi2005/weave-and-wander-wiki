@@ -1,4 +1,4 @@
-import { expandedBands, threadSequence, warpFaceUp, geometricRole, pickPeriod, WEAVE_PERIOD } from './weave.js';
+import { expandedBands, threadSequence, loomPlan, geometricRole } from './weave.js';
 import { makePatchwork } from './patchwork.js';
 import { modulo } from './grid.js';
 
@@ -66,9 +66,9 @@ function stepFor(columns, rows) {
 
 /** Drawdown grid: one cell per thread crossing, carrying both colour and which thread floats. */
 function wovenGrid(state) {
-  const period = WEAVE_PERIOD[state.weave];
+  const {w:period,h,onTop}=loomPlan(state);
   const warp = threadSequence(state.warp, state.mirror, period);
-  const weft = threadSequence(state.linked ? state.warp : state.weft, state.mirror, pickPeriod(state.weave));
+  const weft = threadSequence(state.linked ? state.warp : state.weft, state.mirror, h);
   const step = stepFor(warp.length, weft.length);
   const columns = Math.ceil(warp.length / step), rows = Math.ceil(weft.length / step);
   const palette = paletteOf([...warp, ...weft]);
@@ -76,7 +76,7 @@ function wovenGrid(state) {
   const face = new Uint8Array(columns * rows);
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const tx = column * step, ty = row * step;
-    const up = warpFaceUp(state.weave, tx, ty);
+    const up = onTop(tx,ty);
     const color = up ? warp[tx] : weft[ty];
     cells[row * columns + column] = Math.max(0, palette.indexOf(color));
     face[row * columns + column] = up ? 1 : 0;

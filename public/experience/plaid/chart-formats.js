@@ -49,27 +49,31 @@ export function chartWif(project, name) {
   if (!wifSupported(project)) throw new Error('WIF 导出需要经纬格纹；几何与拼布请用图解 SVG、OXS 或图片。');
   if(project.origin==='folio:hickman-22' && project.weave==='plain')name+=' (plain weave simulation only)';
   const chart = buildChart(project, 'weaving');
-  const shafts = chart.weave==='dundee'?2:WEAVE_PERIOD[chart.weave];
+  const d=project.draft;
+  const shafts=d?.shafts??(chart.weave==='dundee'?2:WEAVE_PERIOD[chart.weave]);
+  const pedals=d?.tieup.length??shafts;
+  const pedalList=mask=>Array.from({length:pedals},(_,i)=>i+1).filter(i=>mask&(1<<(i-1))).join(',')||'0';
+  const density=n=>d?['Units='+(d.unit==='cm'?'centimeters':'inches'),'Spacing='+(1/n).toFixed(7)]:['Units=Decipoints','Thickness=10'];
   const colors = [];
   for (const color of [...chart.warp, ...chart.weft]) if (!colors.includes(color)) colors.push(color);
   const colorIndex = color => colors.indexOf(color) + 1;
   const section = (title, lines) => `[${title}]\n${lines.join('\n')}\n\n`;
-  const threading = chart.warp.map((_, index) => `${index + 1}=${shaftAt(chart.weave,index) + 1}`);
-  const treadling = chart.weft.map((_, index) => `${index + 1}=${pedalAt(chart.weave,index) + 1}`);
+  const threading = chart.warp.map((_, index) => `${index + 1}=${(d?d.threading[index%d.threading.length]:shaftAt(chart.weave,index)) + 1}`);
+  const treadling = chart.weft.map((_, index) => `${index + 1}=${d?pedalList(d.treadling[index%d.treadling.length]):pedalAt(chart.weave,index) + 1}`);
   // Use the same tie-up and draft sequences as the preview.
-  const tieup = Array.from({ length: shafts }, (_, treadle) => {
+  const tieup = Array.from({ length: pedals }, (_, treadle) => {
     const lifted = Array.from({ length: shafts }, (_, shaft) => shaft)
-      .filter(shaft => liftAt(chart.weave, shaft, treadle))
+      .filter(shaft => d?d.tieup[treadle]&(1<<shaft):liftAt(chart.weave, shaft, treadle))
       .map(shaft => shaft + 1);
-    return `${treadle + 1}=${lifted.join(',')}`;
+    return `${treadle + 1}=${lifted.join(',')||'0'}`;
   });
   return [
     section('WIF', ['Version=1.1', 'Date=April 20, 1997', 'Developers=wif@mhsoft.com', 'Source Program=Gewu Fabric Studio', 'Source Version=1.0']),
     section('CONTENTS', ['COLOR PALETTE=yes', 'TEXT=yes', 'WEAVING=yes', 'WARP=yes', 'WEFT=yes', 'COLOR TABLE=yes', 'THREADING=yes', 'TIEUP=yes', 'TREADLING=yes', 'WARP COLORS=yes', 'WEFT COLORS=yes']),
     section('TEXT', [`Title=${name}`, 'Author=', 'Address=', 'EMail=', 'Telephone=', 'FAX=']),
-    section('WEAVING', ['Rising Shed=yes', `Treadles=${shafts}`, `Shafts=${shafts}`]),
-    section('WARP', [`Threads=${chart.warp.length}`, 'Units=Decipoints', 'Thickness=10', `Color=${colorIndex(chart.warp[0])}`]),
-    section('WEFT', [`Threads=${chart.weft.length}`, 'Units=Decipoints', 'Thickness=10', `Color=${colorIndex(chart.weft[0])}`]),
+    section('WEAVING', ['Rising Shed=yes', `Treadles=${pedals}`, `Shafts=${shafts}`]),
+    section('WARP', [`Threads=${chart.warp.length}`, ...density(d?.ends), `Color=${colorIndex(chart.warp[0])}`]),
+    section('WEFT', [`Threads=${chart.weft.length}`, ...density(d?.picks), `Color=${colorIndex(chart.weft[0])}`]),
     section('COLOR PALETTE', [`Entries=${colors.length}`, 'Range=0,255']),
     section('COLOR TABLE', colors.map((color, index) => `${index + 1}=${[1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16)).join(',')}`)),
     section('THREADING', threading),

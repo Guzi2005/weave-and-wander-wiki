@@ -1,8 +1,9 @@
 import {createShelf} from '../shelf-store.js';
+import {fromBallFlower} from './ball-flower.js';
 import {fromPlaid} from './hickman.js';
 import { MAX_BANDS, PALETTES, fromPreset, makeTile, validateProject, expandedBands, threadCount, geometricRole } from './weave.js';
 import { PATCH_PRESETS, fromPatchPreset, makePatchwork, validatePatchProject } from './patchwork.js';
-import { fromClan, createAtlas, originInfo, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
+import { fromClan, createAtlas, originInfo, compactCode, bandCode, parseBandCode, expandedCode, OPEN_REFERENCES } from './catalogue.js';
 import { createColorPicker } from './color-picker.js';
 import { axisLayout, localPoint, modulo } from './grid.js';
 import { blockTemplate, createBlockEditor } from './block-editor.js';
@@ -16,6 +17,8 @@ const $ = id => document.getElementById(id);
 const clone = value => structuredClone(value);
 const storageKey = 'gewu-fabric-project-v1';
 const WORKSPACES = ['weave'];
+import {editLoom} from './loom-editor.js';
+const weaveLabel=s=>s.draft?`${s.draft.shafts} 综 ${s.draft.tieup.length} 踏板`:WEAVE_LABELS[s.weave];
 const WEAVE_LABELS = { plain: '1/1 平纹', twill: '2/2 斜纹', basket: '2×2 方平', oxford:'High Fashion 混合踏序', dundee:'Dundee 双线平纹' };
 const crochetStats = () => ({ total: 0 });
 const makeSwatch = () => document.createElement('canvas');
@@ -29,7 +32,7 @@ let savedId;
 const drawing=new URLSearchParams(location.search).get('drawing');
 const clanPreset=new URLSearchParams(location.search).get('preset');
 if(!drawing&&clanPreset){
-  try{state=clanPreset.startsWith('hickman-')?fromPlaid(clanPreset):clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
+  try{state=clanPreset.startsWith('ball-')?fromBallFlower(clanPreset):clanPreset.startsWith('hickman-')?fromPlaid(clanPreset):clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
     if(state.geometry?.type==='quilt')$('structure-section').open=true;}catch(e){toast(e.message);}
 }
 if(drawing){
@@ -911,12 +914,12 @@ function fitSettPaper() {
 function renderStructure() {
   const s = activeFabric(), info = originInfo(s), geometric = !!s.geometry;
   $('structure-title').textContent = geometric ? '几何结构' : '结构与配方';
-  $('structure-summary').textContent = info ? `${info.entry.name} · ${info.unchanged ? info.type !== 'template' ? '公开配方示意' : '模板结构' : '已编辑的衍生设计'}` : geometric ? '自由几何配色' : `${WEAVE_LABELS[s.weave]} · ${s.linked ? '经纬同组' : '经纬独立'} · ${s.mirror ? '折返' : '重复'}`;
+  $('structure-summary').textContent = info ? `${info.entry.name} · ${info.unchanged ? info.type !== 'template' ? '公开配方示意' : '模板结构' : '已编辑的衍生设计'}` : geometric ? '自由几何配色' : `${weaveLabel(s)} · ${s.linked ? '经纬同组' : '经纬独立'} · ${s.mirror ? '折返' : '重复'}`;
   $('structure-provenance').textContent = ['clan','folio'].includes(info?.type) ? `${info.unchanged ? `公开配方示意 · ${info.entry.countSource}` : `已改动，不代表${info.entry.ref ? '原登记纹样' : '文献原配方'}。`} 商业使用须核实权利。` : '';
   $('structure-provenance').hidden = !['clan','folio'].includes(info?.type);
   $('structure-summary').dataset.tip = ['clan','folio'].includes(info?.type) ? '' : info?.entry.description ?? '经纬轴序定义条带与格子；织法决定交织，几何按格子分色。';
   $('sett-editor').hidden = geometric; $('geometry-editor').hidden = !geometric;
-  $('sett-code').value = bandCode(currentBands()); $('sett-expanded').textContent = expandedCode(s, axis); fitSettPaper();
+  $('sett-code').value = compactCode(currentBands()); $('sett-expanded').textContent = expandedCode(s, axis); fitSettPaper();
   if (geometric) {
     for (const [id, value] of (s.geometry.type === 'argyle' ? [['geometry-cell', s.geometry.cell], ['geometry-line', s.geometry.line]] : [['geometry-cell', s.geometry.cell]])) { $(id).value = value; $(`${id}-value`).textContent = value; $(id).style.setProperty('--fill', `${(value - Number($(id).min)) / (Number($(id).max) - Number($(id).min)) * 100}%`); }
     const grid=s.geometry;
@@ -974,7 +977,7 @@ function syncSelectedColor() {
 }
 function renderTabDetails() {
   const weaveDetail = document.querySelector('#mode-weave .tab-detail');
-  if (weaveDetail) weaveDetail.textContent = state.geometry ? '几何配色' : `${state.warp.length} 条 · ${WEAVE_LABELS[state.weave]}`;
+  if (weaveDetail) weaveDetail.textContent = state.geometry ? '几何配色' : `${state.warp.length} 条 · ${weaveLabel(state)}`;
 }
 /** Crochet owns its inspector, chart strip and legend, so it renders a separate column of labels. */
 function renderCrochet() {
@@ -1011,6 +1014,8 @@ function renderCrochet() {
 function render(bands = true) {
   if (workspaceMode === 'crochet') { renderCrochet(); return; }
   const state = activeFabric(), project = workspaceMode === 'patch' ? patchState : state;
+  $('open-loom').textContent=state.draft?'上机图　'+weaveLabel(state):'编辑上机图';
+  $('open-loom').classList.toggle('active',!!state.draft);
   const stripePanel = workspaceMode === 'patch' && patchState.panels[selectedPanel].type === 'stripe';
   if (stripePanel) axis = 'weft';
   if (state.geometry) axis = 'warp';
@@ -1018,7 +1023,7 @@ function render(bands = true) {
   document.body.dataset.mode = workspaceMode; document.body.dataset.stripePanel = String(stripePanel); document.body.dataset.geometry = String(!!state.geometry);
   renderStructure();
   syncTabs();
-  $('workspace-title').textContent = workspaceMode === 'patch' ? '单向拼接 · L1' : state.geometry?.type === 'quilt' ? '格子纹样' : '布料格纹制作';
+  $('workspace-title').textContent = workspaceMode === 'patch' ? '单向拼接 · L1' : state.geometry?.type === 'quilt' ? '格子纹样' : '色织编辑器';
   $('open-block').textContent = state.geometry?.type === 'quilt' ? '编辑格子' : '格子单元';
   $('bands-title').textContent = state.geometry ? '几何用色' : workspaceMode === 'patch' ? `${stripePanel ? '裁片色条' : '裁片经纬'} · ${selectedPanel + 1}` : '经纬条带';
   if ($('patch-controls')) $('patch-controls').hidden = workspaceMode !== 'patch';
@@ -1046,15 +1051,15 @@ function render(bands = true) {
   }));
   $('stripe-preview').setAttribute('aria-label', '条带色序，点击选择，拖动分界线调整纱线数');
   $('add-band').disabled = !!state.geometry || currentBands().length >= MAX_BANDS;
-  $('texture').value = Math.round(state.texture * 100); $('texture-value').textContent = `${Math.round(state.texture * 100)}%`;
+  $('texture').value = Math.round(state.texture * 100); $('texture-value').value = Math.round(state.texture * 100);
   $('texture').style.setProperty('--fill', `${state.texture * 100}%`);
-  $('pattern-scale').value = Math.round(state.scale * 100); $('scale-value').textContent = `${state.scale.toFixed(1)}×`;
+  $('pattern-scale').value = Math.round(state.scale * 100); $('scale-value').value = Number(state.scale.toFixed(2));
   $('pattern-scale').style.setProperty('--fill', `${(state.scale - 0.4) / 2 * 100}%`);
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   renderTabDetails();
   const info = originInfo(state);
-  $('swatch-spec').textContent = workspaceMode === 'patch' ? `${patchState.panels.length} 片 / 单向拼布` : ['clan','folio'].includes(info?.type) ? `${info.entry.ref ? `SRT ${info.entry.ref}` : info.entry.name} / ${info.unchanged ? '公开配方示意' : '衍生设计'}` : state.geometry ? '几何配色 / 非织造模拟' : `${WEAVE_LABELS[state.weave]} / 色织样本`;
-  document.querySelectorAll('[data-weave]').forEach(b => { b.classList.toggle('selected', b.dataset.weave === state.weave); b.setAttribute('aria-pressed', String(b.dataset.weave === state.weave)); });
+  $('swatch-spec').textContent = workspaceMode === 'patch' ? `${patchState.panels.length} 片 / 单向拼布` : ['clan','folio'].includes(info?.type) ? `${info.entry.ref ? `SRT ${info.entry.ref}` : info.entry.name} / ${info.unchanged ? '公开配方示意' : '衍生设计'}` : state.geometry ? '几何配色 / 非织造模拟' : `${weaveLabel(state)} / 色织样本`;
+  document.querySelectorAll('[data-weave]').forEach(b => { b.classList.toggle('selected', !state.draft && b.dataset.weave === state.weave); b.setAttribute('aria-pressed', String(!state.draft && b.dataset.weave === state.weave)); });
   renderPalette(state.palette);
   scheduleDraw();
   $('view-caption').textContent = previewCaption();
@@ -1217,8 +1222,16 @@ $('warp-tab').onclick = () => switchAxis('warp'); $('weft-tab').onclick = () => 
 for (const id of ['warp-tab', 'weft-tab']) $(id).onkeydown = e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const next = axis === 'warp' ? 'weft' : 'warp'; switchAxis(next); $(`${next}-tab`).focus(); } };
 $('link-axes').onchange = e => mutate(s => { s.linked = e.target.checked; if (s.linked && axis === 'weft') s.warp = clone(s.weft); });
 $('mirror').onchange = e => mutate(s => { s.mirror = e.target.checked; });
-document.querySelectorAll('[data-weave]').forEach(b => b.onclick = () => mutate(s => { s.weave = b.dataset.weave; }));
+$('open-loom').onclick=()=>editLoom(activeFabric(),draft=>mutate(s=>{s.draft=draft}));
+document.querySelectorAll('[data-weave]').forEach(b => b.onclick = () => mutate(s => { delete s.draft; s.weave = b.dataset.weave; }));
 for (const [id, property] of [['texture', 'texture'], ['pattern-scale', 'scale']]) {
+  const field=$(id==='texture'?'texture-value':'scale-value');
+  field.onchange=()=>{
+    if(field.value===''){field.value=id==='texture'?$(id).value:$(id).value/100;return}
+    $(id).value=Math.round(field.valueAsNumber*(id==='texture'?1:100));
+    $(id).dispatchEvent(new Event('input'));
+    $(id).dispatchEvent(new Event('change'));
+  };
   $(id).oninput = e => mutate(s => { s[property] = Number(e.target.value) / 100; }, { bands: false, group: id });
   $(id).onchange = () => { sliderGroup = null; };
 }

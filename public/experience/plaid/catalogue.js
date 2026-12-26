@@ -29,13 +29,50 @@ export function fromPattern(id) {
   return validateProject({ version: 1, name: p.name, warp, weft, linked: !p.weftWidths, mirror: !!p.mirror, weave: p.weave ?? 'plain', texture: 0.3, scale: 1, palette: 0, origin: `template:${id}`, ...(p.geometry ? { geometry: { ...p.geometry } } : {}) });
 }
 export function structureKey(project) {
-  return JSON.stringify({ warp: project.warp, weft: project.linked ? project.warp : project.weft, linked: project.linked, mirror: project.mirror, weave: project.geometry ? null : project.weave, geometry: project.geometry ?? null });
+  return JSON.stringify({ draft:project.draft, warp: project.warp, weft: project.linked ? project.warp : project.weft, linked: project.linked, mirror: project.mirror, weave: project.geometry ? null : project.weave, geometry: project.geometry ?? null });
 }
 export function bandCode(bands) {
   return bands.map(b => `${b.color.toUpperCase()}:${b.width}`).join(' ');
 }
+export function compactCode(bands){
+  const tokens=bandCode(bands).split(' '),out=[];
+  for(let i=0;i<tokens.length;){
+    let length=1,times=1;
+    for(let n=1;i+2*n<=tokens.length;n++){
+      let j=n;
+      while(i+j<tokens.length&&tokens[i+j]===tokens[i+j%n])j++;
+      if(Math.floor(j/n)*n-n>length*(times-1)){length=n;times=Math.floor(j/n)}
+    }
+    const part=tokens.slice(i,i+length).join(' ');
+    out.push(times>1?`(${part})×${times}`:part);
+    i+=length*times;
+  }
+  return out.join(' ');
+}
 export function parseBandCode(text) {
-  const tokens = text.trim().split(/\s+/);
+  const input=text.trim().replace(/([()~])/g,' $1 ').replace(/[×*]\s*(\d+)/g,' ×$1 ').trim().split(/\s+/);
+  let pos=0;
+  function group(depth){
+    if(depth>8)throw Error('最多嵌套 8 层');
+    const out=[];
+    while(pos<input.length&&input[pos]!==')'){
+      const reverse=input[pos]==='~';
+      if(reverse)pos++;
+      if(input[pos]==='('){
+        pos++;
+        const part=group(depth+1);
+        if(!part.length||input[pos++]!==')')throw Error('请检查分组括号');
+        if(reverse)part.reverse();
+        const count=/^×[1-9]\d?$/.test(input[pos])?Number(input[pos++].slice(1)):1;
+        if(out.length+part.length*count>MAX_BANDS)throw Error('展开后最多 64 条');
+        for(let i=0;i<count;i++)out.push(...part);
+      }else if(reverse)throw Error('倒序需用 ~( … )');
+      else out.push(input[pos++]);
+    }
+    return out;
+  }
+  const tokens=group(0);
+  if(pos!==input.length)throw Error('请检查分组括号');
   if (tokens.length < 1 || tokens.length > MAX_BANDS) throw new Error('请输入 1–64 条「#颜色:根数」，以空格分隔');
   return tokens.map(token => {
     const match = /^(#[0-9a-f]{6}):(\d{1,3})$/i.exec(token);
@@ -209,8 +246,15 @@ export function fromClan(id) {
   }
   return validateProject({ version: 1, name: `${entry.name} · 公开配方示意`, warp: bands, weft: bands.map(b => ({ ...b })), linked: true, mirror: entry.mirror !== false, weave: 'twill', texture: 0.3, scale: 1, palette: 0, origin: `clan:${id}` });
 }
+import {fromBallFlower,ballFlowers} from './ball-flower.js';
 export function originInfo(project) {
   const [type, id] = (project.origin ?? '').split(':');
+  if(type==='folio'&&id.startsWith('ball-')){
+    const row=ballFlowers.find(r=>r.preset===id);
+    if(!row)return null;
+    const description='据《产业用纺织品》2024 年第 5 期图 '+row.figure+' 和表 2 复原，纱色近似，上机方案为推演。';
+    return {type,entry:{...row,name:row.title,description,countSource:description},unchanged:structureKey(project)===structureKey(fromBallFlower(id))};
+  }
   if(type==='folio'){
     const row=plaids.find(p=>p.preset===id);
     if(!row)return null;
@@ -231,9 +275,11 @@ export function createAtlas(onLoad) {
   const node = (tag, className, text) => { const n = document.createElement(tag); n.className = className; if (text !== undefined) n.textContent = text; return n; };
   const link = (label, url) => { const a = node('a', 'atlas-source', label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
   const workshop = PRESETS.map((p, i) => ({ id: String(i), name: p.name, english: p.subtitle, family: '工坊原创', description: '原创数字配色练习，没有真实面料扫描或 clan 登记身份。' }));
-  const tabs = { patterns: PATTERNS, clans: CLANS, workshop };
+  const cloth=[...ballFlowers,...plaids].map(row=>({id:row.preset,name:row.title||row.name,
+    family:row.figure?'江南土布':'色织织样',description:originInfo(row.figure?fromBallFlower(row.preset):fromPlaid(row.preset)).entry.description}));
+  const tabs = { patterns: [...PATTERNS,...cloth], clans: CLANS, workshop };
   let tab = 'patterns', selected = PATTERNS[0].id;
-  const projectFor = entry => tab === 'patterns' ? fromPattern(entry.id) : tab === 'workshop' ? fromPreset(Number(entry.id)) : entry.sett && !entry.restricted ? fromClan(entry.sampleId||entry.id) : null;
+  const projectFor = entry => entry.id.startsWith('ball-')?fromBallFlower(entry.id):entry.id.startsWith('hickman-')?fromPlaid(entry.id):tab === 'patterns' ? fromPattern(entry.id) : tab === 'workshop' ? fromPreset(Number(entry.id)) : entry.sett && !entry.restricted ? fromClan(entry.sampleId||entry.id) : null;
   function swatch(project, large = false) {
     const canvas = node('canvas', large ? 'atlas-large-swatch' : 'atlas-swatch'); canvas.width = large ? 420 : 180; canvas.height = large ? 190 : 124; canvas.setAttribute('aria-hidden', 'true');
     const source = makeTile(project), c = canvas.getContext('2d');
@@ -267,10 +313,10 @@ export function createAtlas(onLoad) {
       if (entry.countUrl) host.append(link(entry.restricted?'查看氏族资料 ↗':'查看公开配方来源 ↗', entry.countUrl));
       for (const source of SOURCE_LINKS) host.append(link(source.name, source.url));
     } else {
-      fields.append(field('生成方式', project.geometry ? '几何单元 + 配色 + 覆盖线' : `${project.weave === 'plain' ? '1/1 平纹' : '2/2 斜纹'} / ${project.linked ? '经纬同组' : '经纬独立'}`), field('循环结构', project.geometry ? `${project.geometry.cell * 2} × ${project.geometry.cell * 2} px` : `${threadCount(project.warp, project.mirror)} × ${threadCount(project.linked ? project.warp : project.weft, project.mirror)} 根 / ${project.mirror ? '端点间折返' : '直接重复'}`));
+      fields.append(field('生成方式', project.geometry ? '几何单元 + 配色 + 覆盖线' : `${project.draft?project.draft.shafts+' 综':({plain:'1/1 平纹',basket:'方平',oxford:'混合踏序',dundee:'双线平纹'}[project.weave]||'2/2 斜纹')} / ${project.linked ? '经纬同组' : '经纬独立'}`), field('循环结构', project.geometry ? `${project.geometry.cell * 2} × ${project.geometry.cell * 2} px` : `${threadCount(project.warp, project.mirror)} × ${threadCount(project.linked ? project.warp : project.weft, project.mirror)} 根 / ${project.mirror ? '端点间折返' : '直接重复'}`));
       host.append(fields);
       if (!project.geometry) host.append(node('code', 'atlas-sett', bandCode(project.warp)));
-      host.append(node('p', 'atlas-caution', '这些是可编辑的结构示范，不把类型名称当成某块传统面料的身份。用户参考图中的起源标签未经采纳。'));
+      if(!project.origin?.startsWith('folio:'))host.append(node('p', 'atlas-caution', '结构示范，颜色与根数可调整。'));
     }
     const load = node('button', 'button primary atlas-load', project ? clan ? '载入公开配方并编辑' : '载入结构并编辑' : '仅供查阅 · 暂无可载入配方');
     load.disabled = !project; load.onclick = () => { onLoad(projectFor(entry)); $('library-dialog').close(); }; host.append(load);
@@ -285,7 +331,7 @@ export function createAtlas(onLoad) {
       const project = projectFor(entry);
       if (project) card.append(swatch(project));
       else card.append(node('span', 'atlas-record-cover', `SRT ${entry.ref}`));
-      card.append(node('strong', '', entry.name), node('small', '', tab === 'clans' ? `${entry.clan} · ${project ? '公开配方' : entry.restricted ? '使用受限' : '登记资料'}` : `${entry.english} / ${entry.family}`));
+      card.append(node('strong', '', entry.name), node('small', '', tab === 'clans' ? `${entry.clan} · ${project ? '公开配方' : entry.restricted ? '使用受限' : '登记资料'}` : [entry.english,entry.family].filter(Boolean).join(' / ')));
       card.onclick = () => { selected = entry.id; for (const button of $('atlas-list').children) { const active = button.dataset.atlasId === selected; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); } detail(entry); };
       return card;
     }));

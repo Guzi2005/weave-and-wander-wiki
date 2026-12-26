@@ -46,13 +46,13 @@ test('plaid generator and plaid atlas library load cleanly without crochet modul
 
 test('Wiki desktop and navigation expose #/experience/plaid', () => {
   const desktop = readFileSync(new URL('../public/experience/desktop.js', import.meta.url), 'utf8');
-  assert.equal(appNames.plaid, '格纹生成器');
+  assert.equal(appNames.plaid, '色织编辑器');
   assert.ok(desktop.includes('appNames['));
   assert.ok(desktop.includes('/experience/plaid/index.html'));
   assert.ok(existsSync(new URL('../public/experience/plaid/favicon.svg', import.meta.url)));
 
   const navItem = tabSections.experience.find(item => item.href === '#/experience/plaid');
   assert.ok(navItem, 'navigation includes #/experience/plaid');
-  assert.equal(navItem.label, '格纹生成器');
+  assert.equal(navItem.label, '色织编辑器');
   assert.ok(lineIcon(navItem.icon).includes('<svg'));
 });

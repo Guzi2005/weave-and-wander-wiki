@@ -13,7 +13,7 @@ const weaveNames={plain:'平纹',twill:'2/2 斜纹',oxford:'四综混合踏序',
 export function plaidGallery(nodes){
   return `<div class="sett-gallery">${nodes.map(({plaid:p})=>`<a href="#/asset/${p.id}">
     ${swatch(p)}<strong lang="en">${p.key}　${p.name}</strong>
-    <small>${p.number===22?'色序示意':weaveNames[p.weave]} · PDF 第 ${p.page} 页</small></a>`).join('')}</div>`;
+    <small>${p.number===22?'色序示意':weaveNames[p.weave]}</small></a>`).join('')}</div>`;
 }
 function sequence(p,title,code,unit){
   const bands=code.split(' ').map(token=>{

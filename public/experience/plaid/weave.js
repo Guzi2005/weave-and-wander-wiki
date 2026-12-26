@@ -60,7 +60,11 @@ export function threadSequence(bands, mirror, period) {
   return Array.from({ length: factor }, () => colors).flat();
 }
 function threads(bands, mirror, period) {
-  return threadSequence(bands, mirror, period).map(color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)));
+  const rgb=new Map(bands.map(({color})=>[color,[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))]));
+  const colors=threadSequence(bands,mirror,1).map(color=>rgb.get(color));
+  let length=colors.length;
+  while(length%period)length+=colors.length;
+  return {length,at:i=>colors[i%colors.length]};
 }
 export function geometricRole(geometry, x, y) {
   if (geometry.type === 'quilt') return blockRole(geometry, x, y);
@@ -96,15 +100,23 @@ function makeGeometricTile(state, textured) {
   c.putImageData(image, 0, 0);
   return canvas;
 }
-export function makeTile(state, textured = true) {
+import {draftFace,validateDraft} from './loom.js';
+export function loomPlan(state){
+  const d=state.draft;
+  const w=d?.threading.length??WEAVE_PERIOD[state.weave];
+  const h=d?.treadling.length??pickPeriod(state.weave);
+  return {w,h,onTop:d?draftFace(d):(x,y)=>warpFaceUp(state.weave,x,y)};
+}
+export function makeTile(state, textured = true, maxSide = 4096) {
   if (state.geometry) return makeGeometricTile(state, textured);
-  const period = WEAVE_PERIOD[state.weave];
-  const warp = threads(state.warp, state.mirror, period);
-  const weft = threads(state.linked ? state.warp : state.weft, state.mirror, pickPeriod(state.weave));
+  const {w,h,onTop:face}=loomPlan(state);
+  const warp = threads(state.warp, state.mirror, w);
+  const weft = threads(state.linked ? state.warp : state.weft, state.mirror, h);
   const canvas = document.createElement('canvas');
-  const yarnPixels = Math.min(2, 4096 / Math.max(warp.length, weft.length));
+  const ratio=state.draft?state.draft.ends/state.draft.picks:1;
+  const yarnPixels = Math.min(2, maxSide / Math.max(warp.length, weft.length*ratio));
   canvas.width = Math.max(1, Math.round(warp.length * yarnPixels));
-  canvas.height = Math.max(1, Math.round(weft.length * yarnPixels));
+  canvas.height = Math.max(1, Math.round(weft.length * yarnPixels * ratio));
   canvas.dataset.warpThreads = warp.length;
   canvas.dataset.weftThreads = weft.length;
   canvas.dataset.yarnPixels = yarnPixels;
@@ -115,9 +127,9 @@ export function makeTile(state, textured = true) {
     const ty = Math.min(weft.length - 1, Math.floor((y + 0.5) / canvas.height * weft.length));
     for (let x = 0; x < canvas.width; x++) {
       const tx = Math.min(warp.length - 1, Math.floor((x + 0.5) / canvas.width * warp.length));
-      const onTop = warpFaceUp(state.weave, tx, ty);
-      const top = onTop ? warp[tx] : weft[ty];
-      const bottom = onTop ? weft[ty] : warp[tx];
+      const onTop = face(tx,ty);
+      const top = onTop ? warp.at(tx) : weft.at(ty);
+      const bottom = onTop ? weft.at(ty) : warp.at(tx);
       const grain = (((tx * 17 + ty * 31) % 19) / 19 - 0.5) * amount * 0.1;
       const rib = ((onTop ? x : y) % 2 === 0 ? 0.06 : -0.08) * amount;
       const idx = (y * canvas.width + x) * 4;
@@ -137,6 +149,10 @@ export function validateProject(value) {
   if (typeof value.weave!=='string'||!Object.hasOwn(WEAVE_PERIOD,value.weave) || typeof value.linked !== 'boolean' || typeof value.mirror !== 'boolean') throw new Error('织法设置无效');
   if (!Number.isFinite(value.texture) || value.texture < 0 || value.texture > 1 || !Number.isFinite(value.scale) || value.scale < 0.4 || value.scale > 2.4 || !Number.isInteger(value.palette) || value.palette < 0 || value.palette >= PALETTES.length) throw new Error('预览设置无效');
   const result = { version: 1, name: value.name, warp: value.warp.map(b => ({ color: b.color, width: b.width })), weft: value.weft.map(b => ({ color: b.color, width: b.width })), linked: value.linked, mirror: value.mirror, weave: value.weave, texture: value.texture, scale: value.scale, palette: value.palette };
+  if(value.draft!==undefined){
+    if(value.geometry)throw Error('几何纹样不使用上机图');
+    result.draft=validateDraft(value.draft);
+  }
   if (value.geometry !== undefined) {
     const g = value.geometry;
     if (!g || typeof g !== 'object' || Array.isArray(g) || !value.linked || value.mirror) throw new Error('几何纹样参数无效');
