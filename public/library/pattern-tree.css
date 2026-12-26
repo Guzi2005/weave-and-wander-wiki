@@ -138,3 +138,14 @@ button.sett-compare{cursor:crosshair}
 }
 .sett-credit{display:block;line-height:1.7;color:var(--ink-soft);margin-top:.55rem}
 @media(prefers-reduced-motion:reduce){.sett-compare canvas{transition:none}}
+
+.sett-register{margin:.6rem 0 1rem;color:var(--ink-soft);line-height:1.7}
+.sett-register summary{cursor:pointer;width:fit-content}
+.sett-register dt{font-weight:600}
+.sett-register dd{margin:0 0 .5rem;overflow-wrap:anywhere}
+.sett-versions{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+.sett-versions a{padding:.25rem .6rem;background:var(--paper);border:1px solid currentColor}
+
+.rm-toc-site.sett-wiki-site .rm-site-brand img{max-height:4.5rem}
+.rm-source-actions.sett-wiki-actions{display:grid;gap:.35rem;font: .9rem/1.4 var(--sans)}
+.sett-wiki-actions span:not(:first-child){margin-top:.5rem}

@@ -120,9 +120,26 @@ export function createArticleToc(resources,compositions){
       holder.innerHTML=institutionReference(org,'关联机构');
       templates.push(holder.firstElementChild);
     }
+    let wikiActions;
     for(const template of templates){
       const fragment=template.content.cloneNode(true);
       const group=fragment.querySelector('.rm-toc-site');
+      if(template.dataset.wikiLabel&&group){
+        const actions=group.querySelector('.rm-source-actions');
+        const link=actions.querySelector('a.rm-site-original');
+        if(link){
+          const text=document.createElement('span');
+          text.textContent=template.dataset.wikiLabel;
+          actions.prepend(text);
+          if(wikiActions){
+            wikiActions.append(text,link);
+            continue;
+          }
+          actions.classList.add('sett-wiki-actions');
+          group.classList.add('sett-wiki-site');
+          wikiActions=actions;
+        }
+      }
       const label=group?.querySelector(':scope > small')?.textContent.trim();
       const card=group?.querySelector(':scope > a.org-reference');
       if(card&&label){

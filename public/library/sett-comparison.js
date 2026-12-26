@@ -18,7 +18,7 @@ export function comparisonImage(id,img,detail=false){
   const layers=img+'<canvas width="840" height="840" aria-hidden="true"></canvas>';
   if(!detail)return `<span class="sett-compare" data-comparison="${id}">${layers}</span>`;
   const credit=ref.author
-    ?`<a href="${ref.url}" target="_blank" rel="noopener">参考图　${ref.author}</a>　<a href="https://creativecommons.org/licenses/by-sa/2.5/" target="_blank" rel="noopener">CC BY-SA 2.5</a>（截取循环）`
+    ?`参考图　${ref.author}　<a href="https://creativecommons.org/licenses/by-sa/2.5/" target="_blank" rel="noopener">CC BY-SA 2.5</a>（截取循环）`
     :`<a href="${ref.url}" target="_blank" rel="noopener">原书第 12 页</a>（按色带校准）`;
   return `<div><button type="button" class="sett-compare" data-comparison="${id}" aria-label="对照原图，点击固定或取消" aria-pressed="false">${layers}</button>
     <small class="sett-credit">悬停对照，点击固定<br>${credit}</small></div>`;

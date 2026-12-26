@@ -824,7 +824,8 @@ export function createAssetPreview(data,options={}){
       const original=entry?.originalUrl;
       const more=(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
-      siteCard=`<template data-source-site><div class="rm-toc-site">
+      const wikiLabel=site.id==='wikipedia'?({ja:'日文',en:'英文',de:'德文'}[source.language]||'')+'　'+source.title:'';
+      siteCard=`<template data-source-site${wikiLabel?' data-wiki-label="'+escape(wikiLabel)+'"':''}><div class="rm-toc-site">
         <div class="rm-source-identity">
           <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}${site.kind==='institutions'&&site.cover&&!site.logoOnly&&(site.logo||site.backdropLogo)&&site.cover!==(site.logo||site.backdropLogo)?image(site.cover,''):''}</a>
           <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>${citations?`<ol>${citations}</ol>`:''}</div>

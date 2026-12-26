@@ -1,3 +1,4 @@
+import {nestedSetts} from '../public/library/tartan-groups.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -52,11 +53,13 @@ test('苏格兰格纹仅展示可载入的公开配方，每款附有图样和�
   const {CLANS,fromClan}=await import('../public/experience/plaid/catalogue.js');
   const album=patternTree([]).nodes.get('WW-PAT-SC-TARTAN');
   const page=patternBrowser({},card);
-  assert.deepEqual(album.children.map(c=>c.tartan),CLANS.filter(t=>t.sett&&!t.restricted));
-  assert.equal(new Set(album.children.map(c=>c.id)).size,album.children.length);
+  assert.ok(album.children.every(c=>c.folder));
+  const entries=nestedSetts(album);
+  assert.deepEqual(entries.map(c=>c.tartan.id).sort(),CLANS.filter(t=>t.sett&&!t.restricted).map(t=>t.id).sort());
+  assert.equal(new Set(entries.map(c=>c.id)).size,entries.length);
   const gallery=page.render(album.id,[]);
   assert.ok(gallery.includes('data-place="Appin"'));
-  for(const {id,cover,tartan} of album.children){
+  for(const {id,cover,tartan} of entries){
     assert.ok(gallery.includes('#/asset/'+id));
     if(tartan.place)assert.ok(gallery.includes('data-place="'+tartan.place+'"'));
     if(tartan.ends){
@@ -119,7 +122,8 @@ test('苏格兰格纹共用地域书签，只有有据地名才向下连接',asy
   const {bookmarkChains}=await import('../public/library/bookmark-tags.js');
   const {placeTrail}=await import('../public/library/scottish-places.js');
   const album=patternTree([]).nodes.get('WW-PAT-SC-TARTAN');
-  for(const n of album.children){
+  for(const n of nestedSetts(album)){
+    if(n.tartan.region){assert.equal(n.region,n.tartan.region);continue}
     const trail=placeTrail(n.tartan.place);
     assert.equal(trail[0].name,'苏格兰');
     if(n.tartan.place){

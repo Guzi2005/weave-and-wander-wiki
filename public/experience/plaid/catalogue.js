@@ -1,3 +1,4 @@
+import {wikiSetts} from './wiki-setts.js';
 import {plaids,fromPlaid} from './hickman.js';
 import { MAX_BANDS, validateProject, expandedBands, threadCount, makeTile, PRESETS, fromPreset } from './weave.js';
 
@@ -167,6 +168,7 @@ export const CLANS = [
   ...blackSetts,
   { id: 'macinnes-homecoming-5772', countUrl: 'https://macinnes.org/tartans/tartan7.html', clan: 'MacInnes', name: 'MacInnes Homecoming', ref: 5772, category: 'Clan/Family', date: '2008-12-08', url: 'https://www.tartanregister.gov.uk/tartanDetails?ref=5772', restricted: true, note: 'Trudie Ainsworth 设计；登记记载协会授权。版权归 House of Edgar / Macnaughton Holdings，Restrictions 为 Yes，因此不内置其配方或可导出的织纹。' },
 ];
+CLANS.push(...wikiSetts(tartanDisplay,CLANS));
 export const SOURCE_LINKS = [
   { name: 'SRT · threadcount 与 pivot 说明', url: 'https://www.tartanregister.gov.uk/threadcount.aspx' },
   { name: 'SRT · 版权与历史档案说明', url: 'https://www.tartanregister.gov.uk/copyright.aspx' },

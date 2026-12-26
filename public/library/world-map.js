@@ -245,6 +245,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
       }
       const local=records.filter(r=>belongsTo(r,href)).map(recordCard);
       local.push(...regionalStamps(id));
+      local.push(...accessibleTartans.filter(t=>t.region&&t.region===division.id).map(t=>({...patternCard(t),title:t.name})));
       if(division.id==='GB-SCT')local.push({title:'苏格兰格纹 Tartan',category:'纹样',href:'#/asset/WW-PAT-SC-TARTAN',cover:'/assets/patterns/tartan/black-watch-277.webp'});
       return regionCover(country.key,esc(division.name),divisionNames(division),esc(division.id))+
         breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+

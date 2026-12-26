@@ -1,7 +1,9 @@
+import {wikiIndex,wikiGerman,wikiJapanese,wikiAmerican} from '../experience/plaid/wiki-setts.js';
 import {CLANS} from '../experience/plaid/catalogue.js';
 
 export const douglasId='WW-BIB-SCOTCH-TARTAN-SETTS-1949';
 export const blackId='WW-BIB-BLACK-TARTANS-1959';
+import {references} from './sett-comparison.js';
 const dir='/assets/research/tartan/';
 const museum='https://scottishtartansmuseum.org/';
 const clan='https://macinnes.org/';
@@ -9,7 +11,7 @@ const register='https://www.tartanregister.gov.uk/';
 const archive='https://www2.cs.arizona.edu/patterns/weaving/';
 const pdf=archive+'monographs/dhc_tar.pdf';
 export const tartanId='WW-PAT-SC-TARTAN';
-const album={label:'苏格兰格纹 Tartan',href:'#/asset/'+tartanId,category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
+const album={label:'格纹 Tartan',href:'#/asset/'+tartanId,category:'纹样',cover:'/assets/patterns/tartan/black-watch-277.webp'};
 export const accessibleTartans=CLANS.filter(t=>t.sett&&!t.restricted);
 export const douglasPatterns=accessibleTartans.filter(t=>t.publication==='1949');
 export const bookSetts=new Map([
@@ -17,18 +19,31 @@ export const bookSetts=new Map([
   [blackId,accessibleTartans.filter(t=>t.bookId===blackId)]
 ]);
 export function patternCard(t){
-  const id=tartanId+'-'+t.id;
-  return {id,label:t.name.split(' · ')[0],href:'#/asset/'+id,category:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
+  const id=(t.region?'WW-PAT-TARTAN':tartanId)+'-'+t.id;
+  return {id,label:t.variant?t.name:t.name.split(' · ')[0],href:'#/asset/'+id,category:t.variant||t.id==='scott-vestiarium'?t.publication:t.ref?'SRT '+t.ref:'PDF 第 '+(t.page||t.countUrl.split('#page=')[1])+' 页',cover:'/assets/patterns/tartan/'+t.id+'.webp'};
 }
 function site(key,id,title,english,url,host,details,links){
-  const logo=dir+key+'.webp',cover=dir+key+'-home.webp';
+  const logo=dir+(details.mark||key+'.webp'),cover=dir+(details.home||key+'-home.webp');
   return {id,title,names:[{lang:'en',text:english}],kind:'websites',url,host,logo,cover,logoOnly:true,siteSplit:32,
     siteImages:[{src:logo,alt:title+'标志',view:{scale:.9}},{src:cover,alt:title+'首页'}],
     curated:true,summarySourceUrl:url,summaryOrigin:'original-edited',...details,
     sections:(details.sections||[]).map(part=>({...part,origin:'original-edited'})),
-    sources:[[english,url],...links].map(([title,url])=>({title,url,author:host,accessed:'2026-12-21'}))};
+    sources:[[english,url],...links].map(([title,url])=>({title,url,author:host,accessed:details.checked||'2026-12-21'}))};
 }
+const wikipedia='https://www.wikipedia.org/';
+const commons='https://commons.wikimedia.org/';
 export const tartanSites=[
+  site('wikipedia','wikipedia','维基百科','Wikipedia',wikipedia,'Wikimedia Foundation',{
+    mark:'wikipedia.png',home:'wikipedia-home.jpg',checked:'2026-12-26',
+    summary:'自由的百科全书',summaryOrigin:'original',summarySourceUrl:'https://zh.wikipedia.org/',
+    relatedResources:['wikimedia-commons'],
+    relatedLinks:[album,...accessibleTartans.filter(t=>t.plate||t.region||t.countUrl.startsWith('https://en.wikipedia.org/')).map(patternCard)]
+  },[['List of tartans',wikiIndex],['Vestiarium Scoticum','https://en.wikipedia.org/wiki/Vestiarium_Scoticum#Tartans'],['スコットランドの衣類',wikiJapanese],['Liste schottischer Tartans',wikiGerman],['List of U.S. state tartans',wikiAmerican],['Clan MacLeod','https://en.wikipedia.org/wiki/Clan_MacLeod#Clan_tartan']]),
+  site('commons','wikimedia-commons','维基共享资源','Wikimedia Commons',commons,'Wikimedia Foundation',{
+    mark:'commons.svg',home:'commons-home.jpg',checked:'2026-12-26',
+    summary:'维基共享资源收集并提供可自由使用的图像、声音和视频文件。',summarySourceUrl:commons+'wiki/Commons:Welcome',
+    relatedResources:['wikipedia'],relatedLinks:accessibleTartans.filter(t=>t.countUrl.startsWith(commons)||t.id.startsWith('macleod-')&&t.ref).map(patternCard)
+  },[['Commons:Welcome',commons+'wiki/Commons:Welcome']]),
   site('stm','scottish-tartans-museum','苏格兰格纹博物馆与遗产中心官网','The Scottish Tartans Museum and Heritage Center',museum,'The Scottish Tartans Museum and Heritage Center, Inc.',{
     country:'美国',regionId:'world-840',place:'美国 · 北卡罗来纳州 · 富兰克林',address:'86 E. Main St., Franklin, NC 28734',
     summary:'博物馆于 1988 年在美国北卡罗来纳州海兰兹创立，1994 年迁至富兰克林。馆方通过展陈与教育活动介绍苏格兰高地服饰和格纹，服务当地的苏格兰裔社群。',
@@ -62,6 +77,16 @@ export function settSources(t){
   }else if(t.countUrl.startsWith(clan)){
     refs.push({site_id:'clan-macinnes',url:t.countUrl,title:t.name,author:'Clan MacInnes International'});
   }
+  const addWiki=(url,title,language='en',figure='')=>refs.push({site_id:url.startsWith(commons)?'wikimedia-commons':'wikipedia',title,url,language,figure,accessed:'2026-12-26'});
+  if(t.plate){
+    addWiki(t.enUrl,'Vestiarium Scoticum','en','Plate '+t.plate);
+    addWiki(t.jaUrl,'スコットランドの衣類','ja','図版 '+t.jpPlate);
+  }
+  if(t.region)addWiki(wikiAmerican,'List of U.S. state tartans','en',t.clan);
+  if(t.countUrl.startsWith(commons))addWiki(t.countUrl,t.countUrl.includes('Scott_tartan')?'Scott tartan (Vestiarium Scoticum)':t.clan+' tartan');
+  if(t.countUrl.includes('/wiki/Clan_MacLeod'))addWiki(t.countUrl,'Clan MacLeod');
+  const image=references[t.id];
+  if(image?.author)addWiki(image.url,image.author+' · '+t.name);
   if(t.ref)refs.push({site_id:'scottish-register-of-tartans',url:t.url,title:'SRT '+t.ref,author:'The Scottish Register of Tartans'});
   return refs;
 }
