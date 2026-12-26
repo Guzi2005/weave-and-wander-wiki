@@ -11,6 +11,7 @@ export const techniques = [
   {id:'belarus-ribbons',title:'白俄罗斯织带',parent:'ribbons',regions:['world-112'],ethnicities:[],
    cover:'/experience/ribbon/belarus.webp',tools:[{href:'#/experience/ribbon',name:'织带生成器'}]},
   {id:'knotting',title:'结艺',regions:[],ethnicities:[],cover:'/assets/node-styles/knotting.webp'},
+  {id:'hat-knots',title:'帽饰结艺',parent:'knotting',regions:['world-496','world-410','world-156'],ethnicities:['ethnic-02','ethnic-09','ethnic-10'],cover:'/experience/knots/sampin.webp'},
   {id:'chinese-knotting',title:'中国结',parent:'knotting',regions:['world-156'],ethnicities:[],cover:'/experience/knots/pan2.webp'},
   {id:'celtic-knotwork',title:'凯尔特绳结',native:'Celtic knotwork',aliases:['凯尔特结纹','Celtic knots'],parent:'knotting',regions:['world-372'],ethnicities:[],cover:'/experience/knots/panel.webp'},
   {id:'mizuhiki',title:'水引',native:'水引',aliases:['Mizuhiki','みずひき','日本水引'],parent:'knotting',regions:['world-392'],ethnicities:[],cover:'/experience/knots/awaji.webp'},

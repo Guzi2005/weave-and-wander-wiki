@@ -17,6 +17,7 @@ import {buildSarafan,sarafanPresets} from './sarafan-model.js';
 import {whole} from './wear-order.js';
 import {buildFez,fezLooks} from './fez-model.js';
 import {buildLhasaHat} from './lhasa-hat.js';
+import {wornWarmHat} from './warm-hat-model.js';
 import {applyAvatarFlat,braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {createBraidMotion} from './braid-motion.js';
 import {moveShoulder,restoreShoulder} from './shoulder-motion.js';
@@ -82,7 +83,7 @@ import { createSkirtRig } from '../experience/skirt-rig.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-
+const WARM_HAT_IDS = new Set(['manchu-warm','mongol-warm','jobawi']);
 // Fitting is independent of the mesh recipe. Keep the three angles with
 // their own hat so switching ensembles does not move a different hat.
 export function wardrobeHatFit(state, prefix) {
@@ -126,6 +127,9 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
   { id: 'lhasa-black-hat', tab: 'hat', field: 'hat', label: '黑色宽檐帽' },
   { id: 'fez', tab: 'hat', field: 'hat', label: '菲兹帽' },
+  { id: 'manchu-warm', tab: 'hat', field: 'hat', label: '红绒结顶暖帽' },
+  { id: 'mongol-warm', tab: 'hat', field: 'hat', label: '蒙古四瓣暖帽' },
+  { id: 'jobawi', tab: 'hat', field: 'hat', label: '조바위 暖帽' },
   { id: 'beret', tab: 'hat', field: 'hat', label: '贝雷帽' },
   { id: 'doctorate', tab: 'hat', field: 'hat', label: '博士帽' },
   { id: 'waist-band', tab: 'headband', field: 'waistKnot', label: '系结腰带' },
@@ -186,6 +190,9 @@ export const HAT_CHOICES = [
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['lhasa-black-hat', '黑色宽檐帽'],
   ['fez', '菲兹帽'],
+  ['manchu-warm', '红绒结顶暖帽'],
+  ['mongol-warm', '蒙古四瓣暖帽'],
+  ['jobawi', '조바위 暖帽'],
   ['povoynik','波沃伊尼克'],
   ['beret', '贝雷帽'],
   ['doctorate', '博士帽'],
@@ -626,7 +633,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       cordLength: d.tasselLength ?? preset.cordLength,
       stiffness: d.tasselStiffness ?? 1, density:d.tasselDensity ?? preset.density,
     } : null;
-    const accent = hatId==='yi-adu-hat' ? aduOptions(d) : hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
+    const warm = WARM_HAT_IDS.has(hatId);
+    const knotColor = warm ? (isHex(d.hatKnotColor) ? d.hatKnotColor : '') : '';
+    const accent = warm ? knotColor : hatId==='yi-adu-hat' ? aduOptions(d) : hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
     const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     const previousFit = hatFit, previousSilk = silkKey;
@@ -657,6 +666,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       return;
     }
 
+    if (warm) {
+      hatGroup = wornWarmHat(hatId,{color,knotColor});
+      if (hatGroup) headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
     if(hatId==='povoynik'){
       hatGroup=buildPovoynik(color||undefined);
       hatGroup.position.sub(new T.Vector3(0,2.004,.035));

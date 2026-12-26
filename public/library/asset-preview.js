@@ -117,7 +117,9 @@ function archiveEditor([id,editor]){
     mount:({root,signal,onContentChanged})=>editor.mount(root,signal,onContentChanged)
   });
 }
+import {warmEditors} from './warm-hat-page.js';
 const archiveEditors=[
+  ...warmEditors,
   ['shibazi',shibaziEditor],
   ['yi-hero-band',heroEditor],
   ...tasselEditors,

@@ -94,7 +94,8 @@ export function compose(s){
   const g=weave({...s,graph:null,id:'coin',paths,flip:{}});
   const originals=parts.flatMap(q=>q.cuts);
   for(const cut of g.cuts){
-    const found=originals.find(h=>distance(h.p,[cut.x,cut.y])<3);
+    let found,nearest=3;
+    for(const h of originals){const d=distance(h.p,[cut.x,cut.y]);if(d<nearest){found=h;nearest=d;}}
     const [a,b]=cut.pair;
     if(found){
       const along=h=>{

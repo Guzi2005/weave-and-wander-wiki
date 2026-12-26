@@ -1,3 +1,4 @@
+import {fibers,styles} from './cord.js';
 import {ornaments,moduleFor,project} from './assembly.js';
 import {catalog,recipe} from './routes.js';
 
@@ -17,6 +18,11 @@ export function readKnot(text,nested=false){
   }
   check(Array.isArray(input.colors)&&input.colors.length===3&&input.colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)));
   s.colors=input.colors;
+  for(const [key,choices] of [['material',fibers],['style',styles]]){
+    if(input[key]===undefined)continue;
+    check(typeof input[key]==='string'&&Object.hasOwn(choices,input[key]));
+    s[key]=input[key];
+  }
   for(const [key,v] of Object.entries(input.flip)){
     check(/^\d+$/.test(key)&&typeof v==='boolean');s.flip[key]=v;
   }

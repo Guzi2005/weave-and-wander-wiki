@@ -682,6 +682,9 @@
       "parameters": {},
       "record_id": "WW-EST-002"
     },
+    {"id": "manchu-warm", "label": "红绒结顶暖帽", "group": "hats", "image": "/assets/node-styles/manchu-warm.webp", "parameters": {}},
+    {"id": "mongol-warm", "label": "蒙古四瓣暖帽", "group": "hats", "image": "/assets/node-styles/mongol-warm.webp", "parameters": {}},
+    {"id": "jobawi", "label": "조바위 暖帽", "group": "hats", "image": "/assets/node-styles/jobawi.webp", "parameters": {}},
     {
       "id": "simuna-braid",
       "label": "单麻花辫 · Simuna",

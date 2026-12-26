@@ -1,3 +1,4 @@
+import {cordMaterial} from './cord.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {OrbitControls} from '../../vendor/three/addons/controls/OrbitControls.js';
 import {simulate} from './physics.js';
@@ -111,7 +112,7 @@ export function viewer(canvas){
           };
           const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
           const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
-          const mat=new T.MeshStandardMaterial({color:g.lines[i].color||s.colors[s.count===1?i%2:j%3],roughness:.62});
+          const mat=cordMaterial(g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
           group.add(new T.Mesh(geo,mat));
           const caps=[];
           updates.push(()=>{

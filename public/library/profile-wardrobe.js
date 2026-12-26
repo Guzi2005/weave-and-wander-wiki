@@ -77,6 +77,8 @@ const PALETTES = {
   jewelryColor: ['#bf9454', '#ccb46d', '#a5a8aa', '#b46d5d', '#657c70', '#815979'],
   textile: ['#f7f2e4', '#33303c', '#485d89', '#31756d', '#ac4948', '#c99c52'],
 };
+const WARM_HAT_IDS = new Set(['manchu-warm', 'mongol-warm', 'jobawi']);
+const WARM_HAT_KNOTS = ['#b3322e', '#df1720', '#c99c52', '#f5ecdb', '#33303c'];
 
 export const OUTFIT_CHOICES = {
   top: [
@@ -785,6 +787,11 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
           +(p.aduCord==='on'?rangeHTML(...aduFields.at(-1)):'');
       }
       if (state.hat === 'buryat-tassel') return hats + winterHatFields();
+      if (WARM_HAT_IDS.has(state.hat)) {
+        return hats
+          + swatchesHTML('hatColor', '帽胎配色', PALETTES.textile, '')
+          + swatchesHTML('hatKnotColor', '结色', [...WARM_HAT_KNOTS, ...PALETTES.textile], '');
+      }
       return hats
         + (state.hat==='yuden'?hatFitControls()+choicesHTML('yudenMode','戴法',yudenModes,state.top==='chaobu'?rainLook.yudenMode:'chin')+choicesHTML('buryatPreset','帽袍配色',rainChoices,'black'):'')
         + (state.hat && state.hat !== 'none' ? swatchesHTML('hatColor', '帽身配色', PALETTES.textile, '') : '');
@@ -1066,12 +1073,16 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     if(key==='fezStyle'&&val!==(state.fezStyle??'fes')){delete state.hatColor;delete state.fezSilk;}
     if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {
-      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].some(id=>id==='fez'||id==='buryat-tassel'||id==='povoynik'))) delete state.hatColor;
+      if (state.simunaHat==='on' || (val!==state.hat && [val,state.hat].some(id=>id==='fez'||id==='buryat-tassel'||id==='povoynik'||WARM_HAT_IDS.has(id)))) delete state.hatColor;
+      if (val!==state.hat && (WARM_HAT_IDS.has(val)||WARM_HAT_IDS.has(state.hat))) delete state.hatKnotColor;
       delete state.simunaHat;
     }
     if (key==='simunaHat') {
       if ((state.simunaHat??'off')!==val) delete state.hatColor;
-      if (val==='on') state.hat = 'none';
+      if (val==='on') {
+        if (WARM_HAT_IDS.has(state.hat)) delete state.hatKnotColor;
+        state.hat = 'none';
+      }
     }
     if (key === 'tasselStyle' && val !== (state.tasselStyle ?? 'dark')) {
       // Switch to the selected colourway and its cord length. The wearer's

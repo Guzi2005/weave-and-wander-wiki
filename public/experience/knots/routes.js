@@ -1,5 +1,5 @@
 // All coordinates describe editable centre lines, in units of a tenth of a grid cell.
-export const groups={'chinese-knotting':'中国结','celtic-knotwork':'凯尔特绳结',mizuhiki:'水引'};
+export const groups={'chinese-knotting':'中国结','celtic-knotwork':'凯尔特绳结',mizuhiki:'水引','hat-knots':'帽饰结艺'};
 const cn='chinese-knotting',ce='celtic-knotwork',jp='mizuhiki';
 export const catalog=[
   [cn,'盘长','pan2','二回盘长','pan',2,2,'盤長結 Pan Chang Mystic knot'],
@@ -11,6 +11,10 @@ export const catalog=[
   [cn,'连续编结','snake','蛇结','snake',4,1,'蛇結 Snake knot'],
   [cn,'花结','luck','吉祥结','luck',1,1,'吉祥結 Good Luck 菊結び'],
   [cn,'扣结','button','单线纽扣结','button',1,1,'紐扣結 Chinese button knot'],
+  [cn,'扣结','double-button','双线纽扣结','double',1,1,'雙線紐扣結 Diamond knot'],
+  ['hat-knots','蒙古族','sampin','сампин','double',1,1,'сампин 蒙古帽顶结'],
+  ['hat-knots','朝鲜族','ginger','生姜形结 · 생쪽매듭','ginger',1,1,'생쪽매듭'],
+  ['hat-knots','朝鲜族','gukhwa','菊花结 · 국화매듭','flower',2,2,'국화매듭 두벌감개'],
   [ce,'连续边饰','braid','双行交织','grid',6,2,'Celtic braid'],
   [ce,'连续边饰','border','折返边饰','grid',8,3,'Celtic border'],
   [ce,'方形结纹','panel','四方交织','grid',4,4,'Celtic panel'],
@@ -20,8 +24,8 @@ export const catalog=[
 ].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
 export function recipe(id){
   const p=catalog.find(k=>k.id===id)||catalog[0];
-  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='button'?8:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
-    count:p.group===jp?(id==='awaji'?3:5):1,colors:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
+  return {id:p.id,w:p.w,h:p.h,ear:22,material:id==="sampin"?"satin":"silk",style:id==="sampin"?"wrapped":"braid",diameter:p.type==='double'?(id==='sampin'?12:11):p.type==='flower'?7:p.type==='button'?8:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
+    count:p.group===jp?(id==='awaji'?3:5):1,colors:id==='ginger'?['#ba3428','#254477','#957030']:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
     tension:20,flip:{},tiles:{},paths:null};
 }
 const path=(points,closed=false)=>({points,closed});
@@ -95,6 +99,34 @@ function interlace({w,h,id,tiles}){
 export function generate(s){
   const {type}=catalog.find(p=>p.id===s.id);
   if(s.paths)return {paths:s.paths};
+  if(type==='double'){
+    // Fold to feet. The two working ends return through the centre in turn.
+    const red=[[122,52],[69,110],[56,201],[90,295],[176,295],[259,226],[240,141],[168,132],[89,189],[54,277],[93,343],[228,351],[320,297],[342,168],[280,97],[196,121],[151,154],[144,330],[211,476]];
+    const pink=[[122,52],[188,73],[218,164],[148,177],[16,184],[8,279],[100,321],[197,299],[215,208],[169,144],[103,118],[34,132],[39,202],[135,299],[142,480]];
+    const cloth=s.id==='sampin',k=.65*s.ear/22;
+    const points=[...red.slice(1).reverse(),[176,cloth?52:4],...pink.slice(1)]
+      .map(([x,y])=>[(x-176)*k,(y-225)*k]);
+    return {paths:[{...path(points),radius:14*k/.65}],schedule:'OOOUUUUUOUUOUOUUOUUUUU'};
+  }
+  if(type==='ginger'){
+    const side=[[-12,-104],[-12,34],[47,34],[47,16],[-74,16],[-105,10],[-113,-46],[-64,-60],[-29,-31],[-29,105]];
+    const k=s.ear/22;
+    return {paths:[side,side.map(([x,y])=>[-x,-y]).reverse()].map(ps=>({
+      ...path(ps.map(([x,y])=>[x*k,y*k])),radius:14*k
+    })),schedule:'OUOUUOOUOUOU'};
+  }
+  if(type==='flower'){
+    // Double wind with paired ears. Only round the outer turns, keep
+    // the two interleaved sets of crossings in the central square.
+    const g=pan({w:2,h:2,ear:s.ear+10});
+    const ps=g.paths[0].points;
+    const inset=v=>v>80?80+(v-80)*.82:v<-10?-10+(v+10)*.82:v;
+    for(let i=0;i<ps.length;i++){
+      const [x,y]=ps[i],a=inset((y+x)*Math.SQRT1_2),b=inset((y-x)*Math.SQRT1_2);
+      ps[i]=[(a-b)*Math.SQRT1_2,(a+b)*Math.SQRT1_2];
+    }
+    return g;
+  }
   if(type==='pan')return pan(s);
   if(type==='grid')return interlace(s);
   if(type==='snake'){

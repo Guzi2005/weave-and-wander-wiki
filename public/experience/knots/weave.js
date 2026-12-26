@@ -36,7 +36,7 @@ function intersections(lines){
   return cuts;
 }
 export function weave(s){
-  const {paths,cells,bounds}=generate(s),lines=paths.map(line),cuts=intersections(lines);
+  const {paths,cells,bounds,schedule:pattern}=generate(s),lines=paths.map(line),cuts=intersections(lines);
   // A second loop may start on the opposite beat. Propagate parity through
   // the component graph before applying any local exceptions.
   const phase=[];
@@ -54,7 +54,7 @@ export function weave(s){
   const type=!s.paths&&catalog.find(p=>p.id===s.id).type;
   // First visit to each numbered crossing along the working cord.
   // 62814 fig.3 (brown then green), 62822 fig.5 (left tail first).
-  const schedule=type==='snake'?'OUUUOOOU':type==='button'?'OOUUUOOUOUOUOOO':null;
+  const schedule=pattern|| (type==='snake'?'OUUUOOOU':type==='button'?'OOUUUOOUOUOUOOO':null);
   const layer=n=>n<10||n>50?0:n<30?2:1;
   for(const {x,y,pair:[a,b]} of cuts){
     let up=((a.order+phase[a.line])%2===0);

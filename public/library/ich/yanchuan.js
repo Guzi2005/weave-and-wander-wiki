@@ -43,6 +43,7 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
     ]);
     const body=row.parent?[
       ...knotAtlas(el,row,section),
+      ...(row.id==='hat-knots'?[sourcesSection]:[]),
       ...(row.id==='chinese-knotting'?[
       section('dress','服饰中的结饰',
         el('p',{},[dressText,knotCitation(el,yantai,dressExcerpt),knotCitation(el,zzgx,dressExcerpt)]),

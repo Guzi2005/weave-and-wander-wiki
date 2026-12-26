@@ -1,6 +1,16 @@
+import {buttonLesson} from './hat-lessons.js';
 import {catalog} from '../../experience/knots/routes.js';
 
 const sources={
+  'hat-knots':[
+    ['《Дизайн технологи IX》2019 年版 · 第 28 页图 2.5、2.6','https://www.scribd.com/document/681210054/09-Design-Technology#page=28'],
+    ['蒙古语大词典 · сампин','https://mongoltoli.mn/search.php?opt=1&ug_id=76245'],
+    ['韩国国立民俗博物馆 · 조바위','https://folkency.nfm.go.kr/topic/detail/7180'],
+    ['Intro to Maedeup · 生姜形结 · 第 3 页','https://dellacivetta.org/goldandjade/wp-content/uploads/sites/11/2020/02/IntroToMaedeup.pdf#page=3'],
+    ['《매듭장》 · 菊花结 · 照片 116 起','https://koreantk.com/ktkp2014/asset/pdf/original/ko/0000000000003.view#page=101'],
+    ['陈夏生《中国结的源流、应用与发展》 · 《紫禁城》2024 年第 6 期','https://www.dpm.org.cn/Uploads/File/2024/07/04/u66860c8def50f.pdf#page=3'],
+    ['国立故宫博物院 · 黑貂便帽','https://digitalarchive.npm.gov.tw/Collection/Detail/67614?dep=U']
+  ],
   'chinese-knotting':[
     ['张露芳、彭建波、刘肖健《典型结艺产品三维结构快速设计方法》 · 2011 · 图 11–19','https://www.jcad.cn/en/article/pdf/preview/4901cb39-fcda-4729-a606-e92b61f28b02.pdf#page=5'],
     ['Carol Wang · 盘长结','https://chineseknotting.org/mystic/'],
@@ -19,6 +29,7 @@ const sources={
   ]
 };
 const notes={
+  'hat-knots':['蒙古国','蒙古教材先讲包芯布绳，再讲 сампин。斜裁窄布条，包住捻好的芯线，缝合后翻正。结成的扣头既可用于衣襟，也能缝在帽顶。'],
   'chinese-knotting':['中国','盘长的结心可拆看上下两层。编结时，绳子在边缘折回，围出结耳。试着把横向回数加一，再沿一端追踪它怎样回到另一端。'],
   'celtic-knotwork':['爱尔兰','《杜罗书》中，交织纹带围住福音书作者的象征图像。这里用方格演示绳带如何交替穿压。把交点换成折返，原先各自闭合的环有时会连成一条。地域关联取自这件手抄本。'],
   mizuhiki:['日本','水引用于系束礼物，也用于配饰。淡路结（あわじ結び）可进一步变化成梅花结。将多根纸绳排成扁束，转弯时观察内外两股的长度差。']
@@ -42,7 +53,7 @@ export function knotReferenceCard(el,label,items){
   return template;
 }
 export function knotAtlas(el,row,section){
-  const rows=catalog.filter(p=>p.group===row.id);
+  const hats=row.id==='hat-knots',rows=catalog.filter(p=>p.group===row.id||hats&&p.id==='double-button');
   const [place,note]=notes[row.id],tags=[...new Set(rows.map(p=>p.category))];
   const routeSources=sources[row.id].map(([title,url],i)=>({
     id:row.id+'-route-'+(i+1),title,url,locator:''
@@ -51,7 +62,7 @@ export function knotAtlas(el,row,section){
     ['蛇结','https://zhongguojie.5000yan.com/62814.html','两端反向绕圈，后一端从前一圈中穿出。逐节抽紧可编成手链。'],
     ['吉祥结','https://chineseknotting.org/luck/howto4/','先按一个方向依次翻折四组绳耳，再反向翻折第二层，整理角上的小耳。'],
     ['单线纽扣结','https://zhongguojie.5000yan.com/62822.html','参照第 4 至 5 步，先交替穿过两个圈，再穿出三个圈。图集从左侧绳尾向回读。'],
-    ['双线纽扣结','https://chineseknotting.org/button/howto1/','另一种做法用对折后的两端分别绕回中央，保留顶环。']
+    ['双线纽扣结','https://zhongguojie.5000yan.com/62823.html','另一种做法用对折后的两端分别绕回中央，保留顶环。']
   ]:[];
   const select=el('select',{},['全部',...tags].map(text=>el('option',{text})));
   const input=el('input',{type:'search',placeholder:'结名或别名',autocomplete:'off'});
@@ -76,14 +87,24 @@ export function knotAtlas(el,row,section){
   function cited(text,...ids){
     return el('p',{},[text,...ids.map(i=>knotCitation(el,routeSources[i],text))]);
   }
-  const reading=row.id==='chinese-knotting'?[
+  const reading=hats?[
+    cited(note,0,1),
+    cited('清宫黑貂便帽的红绒结周围缀有珠花。本站用双线纽扣结示范顶结的装配。',5,6),
+    cited('조바위 的帽顶敞开，串珠从额前跨到脑后。生姜形结左右成耳。菊花结先并排绕两圈，穿回后先紧结心，再逐瓣整理外耳。本站以双层交织近似菊花结，尚未逐股核实。',2,3,4)
+  ]:row.id==='chinese-knotting'?[
     cited(note,0,1,2),
     cited('双钱结的绳路在结心交叠。双向平结则用左右两端交替绕过中间的芯线。',3,4)
   ]:row.id==='mizuhiki'?[cited(note,0,2),cited('在走线图中点击交叉处，可互换上下两股。',1)]:[cited(note,0,1)];
   return [
-    el('a',{href:'#/region/'+row.regions[0],text:place}),
+    ...(!hats?[el('a',{href:'#/region/'+row.regions[0],text:place})]:[]),
     el('div',{class:'kamon-directory'},[form,list]),
     section('construction','读图',...reading,el('p',{text:'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
+    ...(hats||handRows.length?[section('steps',hats?'сампин · 包芯与收结':'双线纽扣结 · 两端回穿',
+      el('p',{text:hats?'教材第 28 页图 2.5、2.6 分别展示布绳和扣头。以下借用双线纽扣结的八步绳路说明回穿，红蓝代表同一根绳的两端。教材未画清的遮挡处为推演。':'红蓝代表同一根绳的两端，绿点标出线头。最后两次回穿共用中央孔，点图可转动结体、拖动绳头。'}),
+      buttonLesson(el,hats?'sampin':'double-button'))]:[]),
+    ...(hats?[section('hats','暖帽组合',el('div',{class:'kamon-family-links'},[
+      ['manchu-warm','满族 · 红绒结顶暖帽'],['mongol-warm','蒙古族 · 四瓣暖帽'],['jobawi','朝鲜族 · 조바위']
+    ].map(([id,text])=>el('a',{class:'kamon-family',href:'#/asset/node-'+id},[el('img',{src:'/assets/node-styles/'+id+'.webp',width:96,height:96,alt:''}),el('span',{text})]))))]:[]),
     ...(handRows.length?[section('hand','手工编法',el('ul',{},handRows.map(([name,href,desc],i)=>el('li',{},[
       el('strong',{text:name}),
       '　'+desc,

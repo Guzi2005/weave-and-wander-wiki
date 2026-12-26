@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hats,parts,wornWarmHat} from '../public/library/warm-hat-model.js';
+import {recipe} from '../public/experience/knots/routes.js';
+import {weave} from '../public/experience/knots/weave.js';
+import {readKnot} from '../public/experience/knots/file.js';
+import {moduleFor,project} from '../public/experience/knots/assembly.js';
+
+test('帽饰绳路改变耳宽保留交点、线端与材质',()=>{
+  for(const [id,n,ports] of [['double-button',22,2],['sampin',22,2],['ginger',12,4],['gukhwa',72,2]]){
+    for(let ear=16;ear<=40;ear++){
+      const s={...recipe(id),ear,material:'cotton',style:'twist'};
+      assert.equal(weave(s).cuts.length,n,id+' '+ear);
+      assert.equal(project(moduleFor(id,s)).ports.length,ports);
+      const json=JSON.stringify({schema:'ww-knot-1',recipe:s});
+      assert.deepEqual(readKnot(json),s);
+      assert.throws(()=>readKnot(json.replace('twist','invalid')));
+    }
+  }
+});
+test('七类帽饰共用佩戴基准，结饰与流苏可以替换或独立隐藏',()=>{
+  for(const [id,spec] of Object.entries(hats)){
+    const hat=wornWarmHat(id,{});
+    assert.deepEqual(hat.children.map(n=>n.name),Object.keys(parts));
+    assert.equal(hat.position.y,.292+.103);
+    assert.ok(hat.getObjectByName(spec.knot));
+    for(const node of hat.children)if(node.visible)assert.ok(node.children.length,node.name);
+    hat.userData.advance(.016,0,.4);
+    hat.traverse(o=>{if(o.geometry)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));});
+  }
+  const alternative=wornWarmHat('jobawi',{flower:true,drops:false});
+  assert.equal(alternative.getObjectByName('drops').visible,false);
+  assert.equal(alternative.getObjectByName('knot').children.filter(o=>o.name==='gukhwa').length,2);
+});

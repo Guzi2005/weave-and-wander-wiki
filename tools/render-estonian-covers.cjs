@@ -117,7 +117,7 @@ const fs=require('node:fs');
        simuna['fez-'+key]=render(piece,false,.42,box.getCenter(new T.Vector3()).y,params.angle<0?-.38:.38);
      }
      simuna['yi-adu-hat']=render(await dressed({hat:'yi-adu-hat'}),false,.82,2.24,-.38);
-     simuna['hats-family']=await banner([simuna['yi-adu-hat'],'yi-liberation-cap-plain',blackHat,fez,'beret','doctorate','yuden',winter,bonnet]);
+     simuna['hats-family']=await banner([simuna['yi-adu-hat'],'yi-liberation-cap-plain',blackHat,fez,'beret','doctorate','yuden',winter,bonnet,'manchu-warm','mongol-warm','jobawi']);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
      const accessories=await banner(['ainu-necklace','sylianka','ainu-bracelet','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel']);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));

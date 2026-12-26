@@ -24,7 +24,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
   const ctx=canvas.getContext('2d'),history=[];
   let selected=0,pending=null,partDrag=null;
-  let s=recipe(preset),g,mode='plan',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
+  let s=recipe(preset),g,mode='space',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
   function remember(){history.push(structuredClone(s));if(history.length>50)history.shift();}
   function freeze(){
     if(s.paths)return;
@@ -113,7 +113,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   }
   const resize=new ResizeObserver(()=>{matrix=null;draw();});resize.observe($('.kn-stage'));
   signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(raf);view?.dispose();},{once:true});
-  $('select').onchange=e=>{remember();s=recipe(e.target.value);mode='plan';refresh(true);};
+  $('select').onchange=e=>{remember();s=recipe(e.target.value);mode='space';refresh(true);};
   $('details').ontoggle=log;
   const studio=root.querySelector('.kn-studio');
   studio.addEventListener('click',e=>{
@@ -123,8 +123,8 @@ export function mountKnots({root,frame,preset,signal,notice}){
       if(!g.lines.length)return notice('请先画出绳路');
       remember();
       const node=moduleFor(s.id,s);
-      selected=0;s={...recipe('coin'),diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
-      mode='plan';return refresh(true);
+      selected=0;s={...recipe('coin'),style:s.style,material:s.material,diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
+      mode=mode==='edit'?'plan':mode;return refresh(true);
     }
     if(s.graph){
       const graph=s.graph;
@@ -157,7 +157,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
     }
     if(d.mode){if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
     if('clear'in d){remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
-    if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':'plan';return refresh(true);}
+    if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':mode==='edit'?'space':mode;return refresh(true);}
     if('add'in d){active=-1;seed=null;}
     if('loop'in d){
       if(!g.paths.length)return;
@@ -202,6 +202,8 @@ export function mountKnots({root,frame,preset,signal,notice}){
   });
   studio.addEventListener('change',e=>{
     editing=null;
+    const field=e.target.dataset.cord;
+    if(field){remember();s[field]=e.target.value;refresh();return;}
     const name=e.target.dataset.key;
     if(name==='count'||name==='h'||name==='w'){
       controls();$('[data-key="'+name+'"]').focus({preventScroll:true});
@@ -210,7 +212,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   function restore(text){
     try{
       const next=readKnot(text);
-      remember();s=next;mode=s.paths?'edit':'plan';refresh(true);
+      remember();s=next;mode=s.paths&&!s.paths.length?'edit':'space';refresh(true);
     }catch{notice('无法读取，请使用结艺编辑器导出的绳路文件',true);}
   }
   $('input[type=file]').onchange=async e=>{

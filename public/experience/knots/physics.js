@@ -7,7 +7,7 @@ import {point} from './weave.js';
 export function simulate(g,s){
   const d=s.diameter,k=s.tension/100,segments=[],bends=[],pull=[],motion=[];
   const v=new Vector3(),normal=new Vector3(),pairs=[];
-  const buttons=g.modules?.filter(m=>m.state?.id==='button'&&!m.state.paths)||[];
+  const buttons=g.modules?.filter(m=>['button','double-button','sampin'].includes(m.state?.id)&&!m.state.paths)||[];
   const strands=g.lines.map(l=>{
     const n=Math.max(8,Math.ceil(l.len/(d*.68))),pts=[];
     for(let i=0;i<(l.closed?n:n+1);i++){
@@ -23,13 +23,15 @@ export function simulate(g,s){
       }
       const p=new Vector3(x,-y,base+z*d*.7/Math.max(sum,.78));
       const button=buttons.find(m=>m.line===l.index&&Math.hypot(x-m.p[0],y-m.p[1])<160*m.size/100);
-      if(button||s.id==='button'&&!s.paths&&!g.modules){
+      if(button||['button','double-button','sampin'].includes(s.id)&&!s.paths&&!g.modules){
         // Roll the basket onto a spherical surface. Leave the tails outside
         // the turn so they can be gripped from the front of the model.
         const [cx,cy]=button?.p||[0,0],scale=(button?.size||100)/100;
         const dx=(x-cx)/scale,dy=(y-cy)/scale,r=Math.hypot(dx,dy);
-        const theta=2*Math.atan(Math.min(80,r)/52),R=29*scale+p.z;
-        const span=R*Math.sin(theta)+Math.max(0,r-80)*.72*scale;
+        const double=(button?.state.id||s.id)!=='button';
+        const theta=double?Math.min(2.77,Math.max(0,r-17)*.032):2*Math.atan(Math.min(80,r)/52);
+        const R=(double?30:29)*scale+p.z;
+        const span=R*Math.sin(theta)+Math.max(0,r-(double?104:80))*(double?.83:.72)*scale;
         const wrapped=new Vector3(cx+span*dx/(r||1),-cy-span*dy/(r||1),R*Math.cos(theta));
         p.lerp(wrapped,button?Math.min(1,(160-r)/45):1);
       }

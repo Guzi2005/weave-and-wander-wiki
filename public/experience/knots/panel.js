@@ -1,3 +1,4 @@
+import {fibers,styles} from './cord.js';
 import {catalog,recipe} from './routes.js';
 import {ornaments,project} from './assembly.js';
 
@@ -31,6 +32,9 @@ export function params($,s,selected,mode){
   add('diameter','绳束宽度',3,pan?8:12,.1);
   if(!graph)add('count','并线股数',1,5);
   if(mode==='space'){
+    for(const [field,title,values] of [['material','绳材',fibers],['style','绳样',styles]]){
+      sliders.push(`<label>${title}<select data-cord="${field}" aria-label="${title}">${Object.entries(values).map(([key,label])=>`<option value="${key}" ${key===s[field]?'selected':''}>${label}</option>`).join('')}</select></label>`);
+    }
     add('tension','抽紧',0,100);
     add('stiffness','抗弯',0,100,1,s,30);
     add('friction','接触摩擦',0,100,1,s,35);
