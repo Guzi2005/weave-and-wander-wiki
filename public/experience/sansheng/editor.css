@@ -115,7 +115,12 @@
 .xp[data-app=sansheng] .ss-grid.ss-inks button[aria-pressed=true],.xp[data-app=sansheng] .ss-grid.ss-palettes button[aria-pressed=true]{box-shadow:inset 0 -2px var(--indigo)}
 .ss-inherited{display:flex;gap:8px;align-items:center;color:var(--ink-soft);font-size:13px;margin-bottom:20px}
 .ss-inherited svg{width:100px;height:26px}
-.ss-palette{display:flex;gap:3px;margin-bottom:16px}
+.ss-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.65rem,1fr));gap:3px;margin-bottom:8px}
+.ss-card-row{display:flex;gap:.4rem;align-items:center;margin:.25rem 0}
+.xp[data-app=sansheng] .ss-card-row [data-choose-card]{flex:1;min-width:0;display:grid;grid-template-columns:minmax(3.2rem,29%) 1fr;gap:.6rem;text-align:left;overflow-wrap:anywhere}
+.ss-card-row svg{width:100%;display:block}
+.xp[data-app=sansheng] .ss-card-row [data-remove-card]{color:var(--ink-soft);font-size:1.1rem}
+.ss-card-tools{margin-bottom:.75rem}
 .ss-palette label{flex:1;min-width:0;text-align:center;color:var(--ink-soft);font-size:12px}
 .xp[data-app=sansheng] .ss-palette input[type=color]{display:block;width:100%;height:46px;cursor:pointer;margin-bottom:6px;padding:0;border:0;border-radius:0;background:transparent}
 .ss-palette input::-webkit-color-swatch-wrapper{padding:0}
@@ -292,7 +297,7 @@
 .xp[data-app=sansheng] .ss-bricks button svg{overflow:hidden}
 .ss-dye-picker canvas{width:100%;max-width:82px}
 .xp[data-app=sansheng] .ss-dye-picker button{flex-direction:column;font-size:12px;gap:4px}
-.ss-dye{display:grid;grid-template-columns:3em repeat(6,minmax(0,1fr));gap:3px;align-items:center;margin:4px 0}
+.ss-dye{display:grid;grid-template-columns:3em repeat(auto-fit,minmax(1.8rem,1fr));gap:3px;align-items:center;margin:4px 0}
 .ss-dye span{font-size:12px}
 .xp[data-app=sansheng] .ss-dye button{height:34px;padding:3px}
 .ss-dye i{display:block;width:100%;height:100%;border:1px solid var(--ss-muted)}

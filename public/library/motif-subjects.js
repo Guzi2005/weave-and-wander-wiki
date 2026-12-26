@@ -1,0 +1,153 @@
+import {textiles,exhibition} from './japan-textiles.js';
+import {lineIcon} from './line-icons.js';
+import {breadcrumbHTML} from './breadcrumb.js';
+import {matchEvidence,ns63,pages,skosDocument,areas,china,japan,evidence,names} from './motif-vocabulary.js';
+import {studyRecipe,motifStudies} from '../experience/sansheng/recipe.js';
+import {patternSvg} from '../experience/sansheng/render.js';
+
+const plural='#/asset/WW-PAT-PLUM',jp=plural+'-JP',nej='#/asset/WW-PAT-NEJIUME',kg='#/asset/WW-PAT-KAGOME';
+const link=(href,title)=>'<a href="'+href+'">'+title+'</a>';
+const art=(i,label)=>'<span class="mi-crest mi-no-'+i+'" role="img" aria-label="'+label+'"></span>';
+const studyHref=id=>'#/experience/sansheng?study='+id;
+const section=(page,key,title,body)=>'<section class="ap-detail-section" data-ai-section="'+page+':'+key+'"><h2>'+title+'</h2>'+body+'</section>';
+const terada='WW-BIB-TERADA-UME-2013',kobayashi='WW-BIB-KOBAYASHI-UME-2007',atlas='WW-BIB-HQS-2021';
+const relatedTopics=o=>o.owner==='ntj'?[plural,jp,kg]:o.owner==='mak'?[plural,jp,nej]:[kg];
+function references(id,reference){
+  const current='#/asset/'+id;
+  const group=(name,items)=>items.length?'<template data-source-site><div class="rm-toc-site node-object"><small>'+name+'</small>'+items.join('')+'</div></template>':'';
+  const card=(href,title,src)=>'<a href="'+href+'"'+(href.startsWith('https:')?' target="_blank" rel="noreferrer"':'')+'>'+
+    (src?'<img loading="lazy" src="'+src+'" alt="">':'')+'<span>'+title+'</span></a>';
+  const cards=[];
+  if(current===plural)cards.push(reference({record_id:atlas,title:'中国经典纹样图鉴',pages:'156–159'}));
+  if(current===jp||current===nej)cards.push(reference({record_id:terada,title:'日本人的衣着与梅',page:'331'}));
+  if(current===nej)cards.push(reference({record_id:kobayashi,title:'春日纹样 · 梅',page:'35'}));
+  if(current!==kg)cards.push(reference({website_id:'black-silk',language:'ja',title:'梅（うめ）',url:'https://www.black-silk.com/crest-list/crest-plum-blossom/'}));
+  cards.push(group('参考藏品',textiles.filter(o=>relatedTopics(o).includes(current)).map(o=>card(o.href,o.title+' · '+o.accession,o.media?.[0].path))));
+  if(current===nej)cards.push(group('展品目录',[card(exhibition,'国立能乐堂 · 第 28 号','/assets/research/japan-textiles/ntj.svg')]));
+  const designs=current===kg?['1000','1680']:current===plural?[]:['260'];
+  if(designs.length)cards.push(group('现代设计参考',designs.map(n=>card('https://bg-patterns.com/?p='+n,'BG-patterns · '+n,n===designs[0]?'/assets/research/japan-textiles/bg-logo.gif':''))));
+  if(current===plural)cards.push(group('词表与标准',[card('https://vocabularies.unesco.org/en/','UNESCO 通用叙词表'),
+    card('https://www.w3.org/TR/skos-reference/','W3C SKOS'),card('https://www.w3.org/TR/skos-reference/skos-xl.html','W3C SKOS-XL')]));
+  return cards.join('');
+}
+
+// Primary tags share the entry heading and tag picker with other pattern pages.
+const tag=(title,href)=>href
+  ?'<a class="ap-bookmark-tag" data-primary-tag href="'+href+'">'+title+'</a>'
+  :'<span class="ap-bookmark-tag" data-primary-tag>'+title+'</span>';
+const topic=href=>tag(pages[href.slice('#/asset/'.length)].title,href);
+const tagRow=tags=>'<div class="mp-asset-links mi-tags">'+tags.join('')+'</div>';
+function heading(id){
+  const current='#/asset/'+id;
+  const tags=[tag('纹样','#/assets?type=motifs')];
+  if(current===kg)tags.push(tag('几何纹'));
+  else tags.push(tag('植物纹'),tag('花卉纹'));
+  if(current!==plural)tags.push(tag('日本','#/region/world-'+areas.JP.m49));
+  if(current===plural)tags.push(topic(jp),topic(nej));
+  if(current===jp)tags.push(topic(nej));
+  if(current===nej)tags.push(topic(jp));
+  return '<header class="ap-detail-heading"><div class="ap-heading-copy"><h1>'+pages[id].title+
+    (current===jp?' <small lang="ja">梅の文様</small>':'')+'</h1>'+tagRow(tags)+'</div></header>';
+}
+function specimen(row){
+  const image=row.number?art(row.number,row.title):'<img src="'+(row.photo||'/assets/patterns/pattern-038-'+row.plate+'.jpg')+'" alt="">';
+  return '<a href="'+row.href+'" class="mi-example"><div>'+image+'</div><span>'+row.title+'</span><small>'+
+    areas[row.region].label+' · '+row.medium+' '+(row.photo?row.source:row.number||'图 '+Number(row.plate))+'</small></a>';
+}
+function garment(current){
+  const related=[jp,kg].filter(href=>href!==current).map(topic);
+  return '<div class="mi-object"><div class="mi-object-title">'+ns63.title+
+    '<small>国立能乐堂 · NS63</small>'+tagRow(related)+'</div>'+
+    '<p>这件 19 世纪的唐织以浅红为地，金线织出籠目，梅、芍药和菊各自构成花丸。馆方确认了梅花题材，花瓣是否旋合仍待辨认。</p></div>';
+}
+function results(rows){
+  const gallery=rows.filter(row=>row!==ns63).map(specimen).join('');
+  return (gallery?'<div class="mi-gallery">'+gallery+'</div>':'')+(rows.includes(ns63)?garment(plural):'')||
+    '<p>没有符合这些条件的图例。可清除筛选，再用原题或编号查找。</p>';
+}
+function recipe(id,text){
+  return '<div class="mi-recipe"><a class="mi-preview" href="'+studyHref(id)+'" aria-label="试做 '+id+'">'+
+    patternSvg(studyRecipe(id),3).replaceAll('tile','study'+id+'tile')+'</a><div><b>'+motifStudies[id]+'　'+id+
+    '</b><p>'+text+'</p><div class="mi-actions">'+link(studyHref(id),'用三生万物编辑')+
+    '<small>现代配色</small></div></div></div>';
+}
+function search(){
+  const filter=(k,label,options)=>'<select data-filter="'+k+'" aria-label="'+label+'"><option value="">'+label+'</option>'+
+    Object.entries(options).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select>';
+  const filterViews=Object.fromEntries([...new Set(matchEvidence().map(r=>r.view))].map(v=>[v,v]));
+  return '<div class="mi-filter" role="search" aria-label="图例筛选"><label class="mi-search">'+lineIcon('search')+
+    '<input type="search" placeholder="搜捻梅、ねじ梅、0396…" data-filter="text" aria-label="检索梅纹图例"></label>'+
+    filter('region','全部地域',{CN:'中国',JP:'日本'})+filter('view','全部构图',filterViews)+
+    '<button type="button" data-mi-reset disabled>清除筛选</button><span role="status" data-count>'+matchEvidence().length+' 例</span></div>'+
+    '<div data-mi-results>'+results(matchEvidence())+'</div>';
+}
+function download(extended){
+  const json=JSON.stringify(skosDocument({extendLabels:extended}),null,2);
+  return '<a download="ww-motifs'+(extended?'-xl':'')+'.jsonld" href="data:application/ld+json;charset=utf-8,'+
+    encodeURIComponent(json)+'">'+lineIcon('download')+(extended?'SKOS-XL · 含名称出处':'SKOS · 题材词表')+'</a>';
+}
+function vocabulary(){
+  return '<details><summary>词表与数据</summary>'+
+    '<p>「捻梅」的上位概念是「梅纹」。检索「'+names('twisted').join('」「')+'」可以找到同一题材。SKOS 记录各语言的首选名和别名，SKOS-XL 还为每种日文写法分别标注出处。首选写法由本站选定。</p>'+
+    tagRow([tag('纹样 Pattern','#/research/techniques/concept/vocabulary_ich_146'),tag('花卉 Flowers','#/research/techniques/concept/vocabulary_ich_986')])+
+    '<p>以上是非遗词表中的相关概念。UNESCO 通用叙词表的 Flowers（concept10945）指植物产品，和「花卉纹」仅作相关映射。中国（concept5114）与日本（concept835）用于地域对照。这些映射由本站编者提出，不代表 UNESCO 对图例的认证。</p>'+
+    '<div class="mi-actions">'+download(false)+download(true)+'<small>JSON-LD</small></div>'+
+    '</details>';
+}
+function indexPage(id){
+  return section(id,'compare','中日图例对照','<p>从单花、带枝或组合构图入手，比较花瓣、花心和枝条。图例保留各自的原名。形态相似的两例，可能有不同用途和来历。</p>'+search())+
+    section(id,'origin','题材与地域','<p>《中国经典纹样图鉴》的梅花纹图版沿用原条目的待考证标记。日本家纹保留京の黒染屋的图号。地域按资料讨论的范围标注，收藏地不作为起源依据。</p>'+vocabulary());
+}
+function japanPage(id){
+  return section(id,'frames','从一朵花到一树梅','<p>梅纹可以只取花朵，也可以把枝干画进来，甚至让整株梅树横贯衣面。寺田朋代讨论和服时，将这三种取景分别称作「梅花文」「枝梅」和「梅樹文」。这套分法用于阅读文中的例子。</p>'+
+    '<div class="mi-gallery">'+['0375','0376','0396','0458'].map(no=>specimen(evidence.find(r=>r.number===no))).join('')+'</div>')+
+    section(id,'forms','先看花瓣，再看枝势','<p>光琳梅以弧线点出花蕊。梅鉢把花瓣简化为五个分离的圆。捻梅（ねじ梅）的五瓣围绕花心朝同一个方向旋合，辨认时可以顺着瓣与瓣之间的弯线看。</p>'+
+    '<p>槍梅以向上伸展的新枝取势，枝梅把花与枝条画在一起。梅寄せ把花朵、花苞聚在一处。作者还举出江户时代从新年到早春穿着梅纹衣裳的例子。这个时段不宜推广为所有梅纹的穿用规则。</p>')+
+    section(id,'evidence','同一件衣物上的两种纹样',garment(jp))+
+    section(id,'studio','从捻梅到连续散花',recipe('260','将五枚等大的圆片每隔 72° 排开，让相邻圆片依次相压，首尾相接。隔行错开半个周期，浅黄、珊瑚红和薄荷绿取自现代网页。'));
+}
+function nejiume(id){
+  return section(id,'petals','五瓣如何旋合','<p>日文写作「ねじ梅」，家纹目录也写作「捻じ梅」。从花心向外追踪，五片花瓣的边界沿同一个方向弯转。对照三款家纹与一张染型纸，可以看到外轮廓、花心和花蕊的不同处理。</p>'+
+    results(matchEvidence({topic:'twisted'})))+
+    section(id,'catalogues','同一花形的不同写法',
+      '<p>维也纳应用艺术博物馆收藏的日本三重染型纸，把「ねじ梅」与花苞列在一起。型纸上还刻有七宝、雪轮和青海波。纸的褐色无法说明衣料染成后的颜色。</p>'+
+      '<p>寺田朋代写作「ねじ梅（捻ジ梅）」。小林彩子把「捻じ梅」列为家纹用例，配图展示的则是梅格子。国立能乐堂展品目录第 28 号的题名中另有「変捻梅」的写法。</p>')+
+    section(id,'studio','五片圆如何相叠',recipe('260','同一圆片每隔 72° 重复一次。选「环列」调大圆心距可拆开五片，反转叠向可看交界弧线换向。点编号可单改一片的大小、位置或主色。精确圆片、无花心和错列是本次复原网页的画法，配色尚无同款实物依据。'));
+}
+function kagome(id){
+  return section(id,'construction','三向编带的交点','<p>横带与两组斜带在交点轮流穿过对方，围成三角形和六角形的空隙。下列实物可核对籠目在日本服装上的用法。线数、色条宽度与穿插方向按现代设计分别试做。</p>'+
+    '<p>东京国立博物馆藏厚板在白色横段织出籠目。火消半纏的外侧则用型染表现同一题材。</p>'+
+    garment(kg))+
+    section(id,'collection','从染型纸看六角纹',
+      '<p>汉堡工艺美术博物馆收藏的日本染型纸将这种六角纹称为「籠目」。对照刻空的形状，可以看清六角形之间的小三角。三生万物中的浅红地金线预设参考上面那件唐织的文字记录，色值为示意。</p>')+
+    section(id,'studio','两种穿插与分色',recipe('1000','灰蓝底透过五道白线之间的空隙。右上斜带压住横带。可改变条数、线宽和间隙。')+recipe('1680','红、深绿和赭黄三条色带相接，居中的深绿较宽。横带压住右上斜带。可反转全部穿插，也可只反转一个交点。'));
+}
+const renderers={'WW-PAT-PLUM':indexPage,'WW-PAT-PLUM-JP':japanPage,'WW-PAT-NEJIUME':nejiume,'WW-PAT-KAGOME':kagome};
+export function motifSubject(id,reference=()=>''){
+  if(!Object.hasOwn(renderers,id))return '';
+  const parent=[jp,nej].includes('#/asset/'+id)?[['梅纹',plural]]:[];
+  return breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],...parent,pages[id].title)+
+    '<article class="mi-page" data-pattern-browser>'+heading(id)+renderers[id](id)+references(id,reference)+'</article>';
+}
+export function subjectLinks(source){
+  const item=textiles.find(o=>o.id===source);
+  const links=!source?[plural,jp,nej,kg]:item?relatedTopics(item):
+    source===atlas?[plural]:source===kobayashi?[nej]:source===terada?[jp,nej]:
+    [china,japan].includes('images-'+source)?[plural,jp,nej]:[];
+  if(!links.length)return '';
+  return '<nav class="mp-asset-links mi-tags mi-browse" aria-label="纹样题材"><span>按题材浏览</span>'+links.map(topic).join('')+'</nav>';
+}
+export function mountSubjects(ui,signal){
+  const bar=ui.querySelector('.mi-filter');
+  if(!bar)return;
+  const fields=[...bar.querySelectorAll('[data-filter]')];
+  const reset=bar.querySelector('[data-mi-reset]');
+  function filter(){
+    reset.disabled=!fields.some(f=>f.value);
+    const matches=matchEvidence(Object.fromEntries(fields.map(el=>[el.dataset.filter,el.value])));
+    ui.querySelector('[data-mi-results]').innerHTML=results(matches);
+    bar.querySelector('[data-count]').textContent=matches.length+' 例';
+  }
+  bar.addEventListener('input',filter,{signal});
+  reset.addEventListener('click',()=>{for(const f of fields)f.value='';filter();fields[0].focus()},{signal});
+}

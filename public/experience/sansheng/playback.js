@@ -7,6 +7,31 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 const mix=(a,b,t)=>a+(b-a)*t;
 
+function staggeredRows(tile){
+  const settings=tile.settings?.p1;
+  return tile.rule==='p1'&&tile.stagger&&!tile.columns&&!tile.single&&!settings?.brick&&!settings?.corners&&!tile.edges.length;
+}
+
+// Coordinates are measured from the centre flower, in lattice pitches.
+// Retain the integer column for colour cycling even on the moving diagonals.
+export function rowCopies(stagger,stage,t,cols,rows){
+  const copies=[];
+  for(let row=-rows;row<=rows;row++){
+    const distance=Math.abs(row);
+    const advanced=distance<=1?0:(distance-2)*.66;
+    const k=distance===0?1:stage<1?0:distance===1?(stage===1?t:1):
+      stage<2?0:ease(t*(1+Math.max(0,rows-2)*.66)-advanced);
+    if(!k)continue;
+    const y=distance===1?row*k:row-Math.sign(row)*2*(1-k);
+    const dx=distance%2?stagger*(distance===1?k:1):0;
+    for(let col=-cols;col<=cols;col++){
+      const slide=stage===0&&col?ease(t*(1+.45*(cols-1))-.45*(Math.abs(col)-1)):1;
+      if(slide)copies.push({col,x:col-Math.sign(col)*(1-slide)+dx,y,alpha:Math.min(1,2*slide,2*k)});
+    }
+  }
+  return copies;
+}
+
 export function timeline(recipe){
   const {byId,plane,out}=chain(recipe);
   const steps=[],seen=new Set();
@@ -23,6 +48,13 @@ export function timeline(recipe){
     for(const id of single&&n.infill?n.inputs.slice(0,1):n.inputs)visit(byId.get(id),view);
     if(single&&n.infill)return;
     if(n.op==='tile'&&single){add(n,view,'单枚纹样',360);return}
+    if(n.op==='motif'&&n.kind==='core'&&n.core===0)return;
+    if(n.op==='tile'&&staggeredRows(n)){
+      add(n,view,'从中间向左右排成一行',1450,0);
+      add(n,view,'斜移插空',1300,1);
+      add(n,view,'向上下两侧铺开',2000,2);
+      return;
+    }
     if(n.op==='tile'){
       const name=rules.find(([id])=>id===n.rule)[1];
       const {steps:ops}=ruleProgram(n.rule,n.settings?.[n.rule]?.brick,n.settings?.[n.rule]?.corners);
@@ -91,8 +123,11 @@ function film(recipe,canvas){
     output.translate(w/2,h/2);
     // Cloth, alternating grounds and boundaries stay on the settled lattice.
     // Only the transparent print layer enters the animated transforms.
-    const target=Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
-    const left=-sx*target*xmax/2,top=-sy*target*ymax/2;
+    const rows=!!staggeredRows(tile);
+    const dx=spec.pitchX*sx,dy=spec.pitchY*sy;
+    const target=rows?Math.max(w/(dx*19),h/(dy*39),Math.min(w/(dx*5.4),h/(sy*3.25))):
+      Math.min(w*.89/(sx*xmax),h*.82/(sy*ymax));
+    const left=-(rows?dx:sx*xmax)*target/2,top=-(rows?dy:sy*ymax)*target/2;
     function repeat(layer,x,y,rw,rh){
       const bitmap=image(step.view,layer);
       if(tile.single){
@@ -105,7 +140,7 @@ function film(recipe,canvas){
     }
     repeat('ground',-w/2,-h/2,w,h);
     if(final){
-      const x=mix(left,-w/2,t),y=d.band?top:mix(top,-h/2,t);
+      const x=rows?-w/2:mix(left,-w/2,t),y=rows?-h/2:d.band?top:mix(top,-h/2,t);
       repeat('art',x,y,-2*x,-2*y);
     }else if(spec.sections){
       const ctx=output;
@@ -136,7 +171,14 @@ function film(recipe,canvas){
       const art=instances(recipe,null,tile.inputs[0],id=>progress(schedule.get(id)),tile);
       const {indices,steps:ops}=program;
       const live=new Map([[0,positions[0]]]);
-      for(let i=0;i<=step.operation;i++){
+      if(rows&&step.operation!==undefined){
+        live.clear();
+        const cols=Math.ceil((w/target+sx)/(2*dx)+Math.abs(spec.stagger));
+        const count=Math.ceil((h/target+sy)/(2*dy));
+        for(const cell of rowCopies(spec.stagger,step.operation,t,cols,count)){
+          live.set(live.size,[positions[0][0]+cell.x*spec.pitchX,positions[0][1]+cell.y*spec.pitchY,1,0,0,1,cell]);
+        }
+      }else for(let i=0;i<=step.operation;i++){
         const op=ops[i];
         for(const pair of op.copies){
           const mid=pair.mid&&position(pair.mid);
@@ -145,25 +187,28 @@ function film(recipe,canvas){
           live.set(pair.to,i===step.operation?interpolate(src,dst,t,op.angle):dst);
         }
       }
-      const zoom=ease(((step.operation??-1)+t)/1.4);
+      const zoom=ease(((step.operation??-1)+t)/(rows?1:1.4));
       const single=Math.min(w*.72/sx,h*.72/sy)/(2*d.radius);
       const scale=mix(single,target,zoom);
       ctx.scale(sx*scale,sy*scale);
-      ctx.translate(-mix(positions[0][0],xmax/2,zoom),-mix(positions[0][1],ymax/2,zoom));
-      for(const [i,[x,y,a,b,c,e]] of live){
+      const pan=rows?0:zoom;
+      ctx.translate(-mix(positions[0][0],xmax/2,pan),-mix(positions[0][1],ymax/2,pan));
+      for(const [i,[x,y,a,b,c,e,cell]] of live){
         ctx.save();ctx.translate(x,y);ctx.transform(a,b,c,e,0,0);ctx.translate(-d.s[0],-d.s[1]);
         ctx.clip(outline);
         const index=indices[i%indices.length];
-        const col=Math.round(point(program.marks[i],d.s)[0]-point(d.group[index],d.s)[0]);
+        const col=cell?.col??Math.round(point(program.marks[i],d.s)[0]-point(d.group[index],d.s)[0]);
         printHalves(ctx,d,()=>{
         ctx.save();ctx.translate(...d.s);ctx.scale(d.radius/100,d.radius/100);
         for(const {n,m,opacity} of art){
-          const key=n.id+'|'+(n.local||'');
-          if(!paths.has(key))paths.set(key,shapes(n).map(s=>({...s,path:new Path2D(s.path)})));
-          ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity;
+          const key=n.id+'|'+(n.local||'')+'|'+(n.scope?.instanceInk||'')+'|'+n.twist+'|'+n.curve;
+          // Disc cutouts depend on the neighbouring copy at the current frame.
+          const layers=()=>shapes(n,(n.scope?.color||color).palette.length).map(s=>({...s,path:new Path2D(s.path)}));
+          if(!n.coverDisc&&!paths.has(key))paths.set(key,layers());
+          ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity*(cell?.alpha??1);
           const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
           const size=spec.period*d.radius/100*Math.hypot(m[0],m[1]);
-          for(const {path,slot,clip,even} of paths.get(key)){
+          for(const {path,slot,clip,even} of n.coverDisc?layers():paths.get(key)){
             if(slot===0&&ink===color){
               ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
               continue;

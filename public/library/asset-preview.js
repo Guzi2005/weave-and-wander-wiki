@@ -26,6 +26,7 @@ import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
 import {plaids,plaidsBook,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {bookSetts,patternCard} from './tartan-sources.js';
+import {subjectLinks} from './motif-subjects.js';
 import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
@@ -492,15 +493,15 @@ export function createAssetPreview(data,options={}){
   }
   function paperCatalog(item){
     const {dc,paper,source}=item.record;
-    const conference=source.documentType==='C/OL',working=source.documentType==='R/OL';
+    const student=source.documentType==='D/OL',conference=source.documentType==='C/OL',working=source.documentType==='R/OL';
     const rows=[
-      ['原题名',dc.title],['作者',dc.creator.join('；')],[working?'系列':conference?'论文集':'期刊',dc.isPartOf+' · '+paper.pages],...(paper.isbn?[['ISBN',paper.isbn]]:[]),
-      ['出版者',dc.publisher],['发表日期',dc.issued],['主题词',dc.subject.join(' · ')]
+      ['原题名',dc.title],['作者',dc.creator.join('；')],[student?'收录于':working?'系列':conference?'论文集':'期刊',dc.isPartOf+' · '+paper.pages],...(paper.isbn?[['ISBN',paper.isbn]]:[]),
+      [student?'收录单位':'出版者',dc.publisher],[student?'学年':'发表日期',dc.issued],['主题词',dc.subject.join(' · ')]
     ];
     const external=(label,url)=>!url.startsWith('https://')?escape(label):`<a href="${escape(url)}" target="_blank" rel="noreferrer">${escape(label)}</a>`;
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
-      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
+      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?'学生毕业研究':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
       ${rows.map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
@@ -718,8 +719,9 @@ export function createAssetPreview(data,options={}){
       field('类别',object.type);
       field('材质',object.material);
       field('尺寸',object.dimensions);
-      if(isSampler(record)||isMuseumDoll(record)){
+      if(isSampler(record)||isMuseumDoll(record)||record.collection_id==='japan-textiles'){
         field('馆方题名',object.original);
+        if(record.collection_id==='japan-textiles')field('图像许可',source.license);
         field('馆方分类',object.nativeType);
         field('使用地',object.usePlace);
         field('征集地',object.acquisitionPlace);
@@ -835,7 +837,8 @@ export function createAssetPreview(data,options={}){
     if(source?.record_id){
       const book=byId.get(source.record_id);
       const title=book?.title||source.title||'查看图书条目';
-      const cover=book?.kind==='books'&&book.cover?image(book.cover,''):'';
+      const bookImage=book?.record?.paper?.firstPage||book?.cover;
+      const cover=book?.kind==='books'&&bookImage?image(bookImage,''):'';
       const pdfPage=pdfLocation(source);
       const pages=pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
@@ -1202,7 +1205,7 @@ export function createAssetPreview(data,options={}){
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
       : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">在馆方图录查看样布 ↗</a></p>'):'';
-    return detail(item,params)+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
+    return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');

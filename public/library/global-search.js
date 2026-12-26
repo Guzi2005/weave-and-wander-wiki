@@ -1,4 +1,5 @@
 import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
+import {pages as motifTopics} from './motif-vocabulary.js';
 import {folkAlbum,folkPlates} from './by-weaving.js';
 import {chinaDivisions} from './china-prefectures.js';
 import {localityEntries} from './liangshan-regions.js';
@@ -55,6 +56,9 @@ export function loadSiteIndex() {
     const assets = bootstrap?.data?.assets || {};
     const research = withResearchPresets(bootstrap?.data?.researchResources || []);
     const items = [];
+    for(const [id,{title,keywords}] of Object.entries(motifTopics)){
+      items.push({group:'服饰与纹样',title,sub:'纹样题材',href:'#/asset/'+id,search:fold([title,...keywords].join(' '))});
+    }
     for(const row of localityEntries)items.push({group:'地域与民族',title:row.name,sub:'凉山彝族地域',href:'#/ethnic/'+row.id,search:fold('凉山彝族 '+row.name)});
     const [china,unesco]=await Promise.all(['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(()=>null)));
     for(const [kind,list,label] of [['china',china?.entries,'国家级非遗'],['element',unesco?.entries,'UNESCO 非遗'],

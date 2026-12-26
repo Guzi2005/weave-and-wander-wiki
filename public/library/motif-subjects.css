@@ -1,0 +1,70 @@
+.mi-page{margin-bottom:4rem;line-height:1.8;color:var(--ink)}
+.mi-page p{max-width:56em;margin:.45rem 0}
+.mi-page small,.mi-browse>span,.mi-filter [data-count]{color:var(--ink-soft);font-size:.84rem}
+.mi-page .ap-heading-copy h1 small{font-size:.55em}
+.mi-page .mp-asset-links,.mp-asset-links.mi-browse{margin:0;align-items:center;gap:.35rem .5rem}
+.mi-page details .mi-tags{margin:.75rem 0}
+.mp-asset-links.mi-browse{margin:1rem 0 1.4rem}
+.mi-browse>span{margin-right:.4rem}
+.mi-tags a.ap-bookmark-tag:is(:hover,:focus-visible){background:var(--sage);color:var(--paper);text-decoration:none}
+.mi-tags a.ap-bookmark-tag:focus-visible{outline-offset:-2px;outline-color:var(--sage)}
+.mi-page a:not(.ap-bookmark-tag){color:inherit;text-decoration:none}
+.mi-page .mi-actions a:not(.ap-bookmark-tag):is(:hover,:focus-visible),
+.mi-page .mi-example:is(:hover,:focus-visible)>span{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
+
+.mi-filter,.mi-actions,.mi-object-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.1rem}
+.mi-filter{margin:1rem 0 1.35rem}
+.mi-filter .mi-search{position:relative;flex:1 1 12rem;min-width:0;margin:0;font:inherit;color:inherit}
+.mi-search .ui-line-icon{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none}
+.mi-filter :is(input,select,button){
+  font:inherit;line-height:1.5;color:inherit;max-width:100%;margin:0;padding:.38rem 0;
+  background:transparent;border:0;border-radius:0;box-shadow:none
+}
+.mi-filter :is(input,select){border-bottom:1px solid var(--line-dark);height:2.3rem}
+.mi-filter input{display:block;width:100%;padding-inline-start:1.6em}
+@media(pointer:coarse){.mi-filter :is(input,select){font-size:max(16px,1em);height:2.75rem}}
+.mi-filter select{width:auto;cursor:pointer}
+.mi-filter button{cursor:pointer;color:var(--sage)}
+.mi-filter button:disabled{color:var(--ink-soft);cursor:default}
+.mi-filter :is(input,select):focus{outline:none;border-bottom:2px solid var(--sage)}
+.mi-search:focus-within .ui-line-icon{color:var(--sage)}
+.mi-filter button:is(:hover:not(:disabled),:focus-visible){text-decoration:underline;text-underline-offset:.25em}
+.mi-filter [data-count]{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
+@media(forced-colors:active){.mi-filter :is(input,select):focus{border-bottom-color:Highlight}}
+
+.mi-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:1.5rem .85rem;margin:1rem 0 1.5rem}
+.mi-example{min-width:0;text-align:center;line-height:1.5}
+.mi-example>div{height:clamp(7rem,12vw,10rem);display:grid;place-items:center;grid-template-columns:minmax(0,1fr);margin-bottom:.45rem}
+.mi-example img[src^="/assets/patterns/"],.mi-crest{mix-blend-mode:multiply}
+.mi-example small{display:block;font-variant-numeric:tabular-nums}
+.mi-example img{width:100%;height:clamp(7rem,12vw,10rem);object-fit:contain}
+.mi-crest{width:min(6rem,85%);display:block;aspect-ratio:1;background:url("/assets/research/black-silk/plates/crest-plum-blossom.webp?v=ink1") no-repeat;background-size:1000% 900%}
+.mi-no-0375{background-position:0.00000% 0%}
+.mi-no-0376{background-position:11.11111% 0%}
+.mi-no-0396{background-position:11.11111% 25%}
+.mi-no-0397{background-position:22.22222% 25%}
+.mi-no-0402{background-position:77.77778% 25%}
+.mi-no-0458{background-position:33.33333% 100%}
+
+.mi-object{margin-top:1.25rem}
+.mi-page .mi-actions>a{color:var(--sage)}
+.mi-page details{margin-top:1.3rem}
+.mi-page summary{cursor:pointer;color:var(--sage);width:fit-content}
+.mi-actions{margin:.75rem 0}
+.mi-actions .ui-line-icon{margin-right:.35rem}
+.mi-recipe{display:grid;grid-template-columns:minmax(12rem,34%) 1fr;gap:1.25rem;margin:1rem 0 1.6rem;align-items:center}
+.mi-preview{display:block;max-height:216px;overflow:hidden}
+.mi-recipe svg{display:block;width:100%;height:auto}
+@media(max-width:720px){
+  .mi-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .65rem;padding-inline-end:calc(var(--floating-hit,48px) - .5rem)}
+  .mi-recipe{grid-template-columns:1fr;gap:.8rem}
+  .mi-filter{gap:.45rem .8rem}
+  .mi-filter .mi-search{flex-basis:100%}
+  .mi-page details .mi-actions{padding-inline-end:calc(var(--floating-hit,48px) - .5rem)}
+  .mi-filter [data-count]{margin-left:auto;min-width:auto}
+}
+@media(max-width:365px){
+  .mi-filter{gap:.35rem .5rem}
+  .mi-filter [data-count]{order:-1;min-width:2.8rem}
+  .mi-filter .mi-search{order:-2;flex:1 1 60%}
+}

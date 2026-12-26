@@ -140,9 +140,9 @@ export function createArticleToc(resources,compositions){
     }
     if(regionSites)toc.querySelector('.rm-toc-body').insertAdjacentHTML('beforeend',regionSites);
     if(ltLayer)mountLithuaniaLocation(toc.querySelector('.rm-toc-body'),recordId,ltLayer);
-    const sourceBook=article.querySelector('template[data-source-book]')?.content.firstElementChild;
-    if(sourceBook){
-      const book=sourceBook.cloneNode(true);
+    for(const template of article.querySelectorAll('template[data-source-book]')){
+      const book=template.content.firstElementChild?.cloneNode(true);
+      if(!book)continue;
       const image=book.querySelector('img');
       if(image){
         const cover=document.createElement('span');

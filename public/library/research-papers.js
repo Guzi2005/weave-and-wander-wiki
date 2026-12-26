@@ -1,6 +1,19 @@
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
 const articles=[
   {
+    key:'TERADA-UME-2013',zh:'日本人的衣着与梅',title:'日本人の装いと梅',creator:['寺田朋代'],language:'ja',
+    issued:'2013',citationYear:'2013年度',student:true,publisher:'京都学園大学人間文化学会',venue:'歴史民俗・日本語日本文化学科 卒業研究',pages:'335–328',
+    subject:['日本','和服','梅纹','捻梅'],fullText:'https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf',
+    description:'寺田朋代从衣着中的梅纹谈到穿用季节与构图。第 331 页列举梅花文、枝梅和梅樹文，并写到「ねじ梅（捻ジ梅）」。页码按原刊阅读方向递减，年度据学校毕业研究目录。',
+    links:[['梅纹分类 · 第 331 页','https://lab.kuas.ac.jp/~jinbungakkai/pdf/2013/h2013_09.pdf#page=5'],['2013 年度毕业研究目录','https://lab.kuas.ac.jp/~jinbungakkai/human_association_2013.html']]
+  },
+  {
+    key:'KOBAYASHI-UME-2007',zh:'春日纹样 · 梅',title:'春の意匠―梅―',creator:['小林彩子'],language:'ja',
+    issued:'2007-02',citationYear:'2007-02',publisher:'文化庁',venue:'文化庁月報',pages:'35',
+    subject:['日本','梅纹','家纹','捻梅'],fullText:'https://www.bunka.go.jp/tokei_hakusho_shuppan/hakusho_nenjihokokusho/archive/pdf/93927201_02.pdf#page=11',version:'全文 · 第 35 页',
+    description:'小林彩子介绍春日梅纹及其在家纹中的运用。文中列出「捻じ梅」这一名称。页上图示为梅格子，捻梅的轮廓需另查图例。'
+  },
+  {
     key:'BAICOL-2026',zh:'大理白族女性传统服饰的色彩特征与聚类图谱',title:'Color Feature Extraction and Clustering Map Construction of Bai Women’s Traditional Costumes in Dali Using Deep Neural Networks',
     creator:['Yan Gao','Qingxia Fang','Jiahao Zhang','Shanxiong Chen'],issued:'2026-11-05',publisher:'MDPI',venue:'Heritage',pages:'9(11), 463',
     doi:'10.3390/heritage9110463',subject:['民族色','白族','大理','传统女装','色彩聚类'],fullText:'https://www.mdpi.com/2571-9408/9/11/463',
@@ -99,13 +112,13 @@ const articles=[
   }
 ];
 
-export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,isbn,language='en',fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,version,links=[],related=[],citationYear=issued.slice(0,4)})=>{
   const identifier=doi?'https://doi.org/'+doi:fullText;
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
   const resources=[[fullText?(version||'全文'):'摘要',fullText||abstract],...links];
   const dc={
     title,alternative:zh,creator,subject,description,publisher,issued,language,identifier,isPartOf:venue,
-    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(working?'c_8042':conference?'c_5794':'c_6501')],
+    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(student?'c_46ec':working?'c_8042':conference?'c_5794':'c_6501')],
     bibliographicCitation:`${creator.join(', ')}. ${title}. ${venue}, ${citationYear}, ${pages}.${doi?' DOI: '+doi:''}`,
     relation:[...resources,...related].map(([,url])=>url).filter(url=>url!==identifier)
   };
@@ -113,8 +126,8 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
     id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
     media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],
     tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
-    source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:working?'R/OL':conference?'C/OL':'J/OL'},
-    notes:`出版社：${publisher}\n出版日期：${issued}\n语言：${language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
+    source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
+    notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
     dc,paper:{isbn,firstPage,pages,resources,related,readable:Boolean(fullText)}
   };
 });

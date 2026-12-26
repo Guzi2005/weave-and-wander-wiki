@@ -1,3 +1,6 @@
+import {paletteInk} from './palettes.js';
+import {discLayers,overlapDiscs} from './circle-overlap.js';
+import {interlace,curlLayers,centerLayers} from './interlace.js';
 import {divisions} from './corners.js';
 import {curveSites,customLayer} from './curve.js';
 import {motifStamps as stamps} from './stamps.js';
@@ -35,16 +38,20 @@ function star(count,r,inner){
 function round(n){return Math.round(n*100000)/100000}
 paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
-  if(n.kind==='custom'||stamps[n.kind])return shapes(n).map(layer=>layer.path);
+  if(['custom','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
   return paths[n.kind];
 }
-export function shapes(n){
+export function shapes(n,paletteSize=0){
   let layers;
   // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
-  if(stamps[n.kind]){
+  if(n.kind==='interlace')layers=interlace(n);
+  else if(n.kind==='curl')layers=curlLayers(n);
+  else if(n.kind==='disc')layers=discLayers(n);
+  else if(n.kind==='core')layers=centerLayers(n);
+  else if(stamps[n.kind]){
     const {paths,chart}=stamps[n.kind];
-    // Four editable ink slots. Keep additional indexed colors exact.
-    layers=paths.map((path,i)=>({path,slot:!chart?1:i<4?i+1:chart.palette[i+1],even:!chart&&!stamps[n.kind].nonzero}));
+    // Older five-colour recipes store any remaining inks on the chart itself.
+    layers=paths.map((path,i)=>({path,slot:!chart?1:(i<4||i+1<paletteSize)?i+1:chart.palette[i+1],even:!chart&&!stamps[n.kind].nonzero}));
   }
   else if(n.kind==='custom'){
     const layer=customLayer(n);
@@ -54,6 +61,7 @@ export function shapes(n){
     layers=paths[n.kind].map((path,i)=>({path,slot:i+1}));
     if(n.part!==undefined)layers=[layers[n.part]];
   }
+  if(n.scope?.instanceInk)layers=layers.map(layer=>layer.slot===1?{...layer,slot:n.scope.instanceInk}:layer);
   return n.local?layers.map(layer=>({...layer,slot:n.local[layer.slot]??layer.slot})):layers;
 }
 // Keep all four silhouettes inside the launcher's hexagonal crop.
@@ -81,6 +89,10 @@ export function instances(recipe,stopAt,root,motion,tile){
     const t=motion?.(id)??1;
     if(n.id===stopAt||n.op==='motif'){
       const source=n.op==='motif'&&style?{...n,local:style.local,scope:style}:n;
+      if(n.kind==='curl'&&style?.petal){
+        source.twist=style.petal.twist??source.twist;
+        source.curve=style.petal.curve??source.curve;
+      }
       if(t>0)list.push(motion?{n:source,m,opacity:opacity*t}:{n:source,m});
       return;
     }
@@ -98,13 +110,27 @@ export function instances(recipe,stopAt,root,motion,tile){
       if(t!==1&&n.flip){a[0]*=1-2*t;a[1]*=1-2*t}
       walk(n.inputs[0],compose(m,a),opacity,style);return;
     }
+    // Local-space transforms are composed after the repeat transform. Keep
+    // inheritance for all untouched properties and all nested siblings.
+    function copy(i,a,alpha){
+      const v=n.overrides?.[i];
+      let branch=style;
+      if(v){
+        const delta=transform({size:v.scale??100},v.turn??0,v.x??0,v.y??0);
+        delta[0]*=(v.stretch??100)/100;delta[1]*=(v.stretch??100)/100;
+        a=compose(a,delta);
+        if(v.color)branch={...style,instanceInk:v.color};
+        if(byId.get(n.inputs[0]).kind==='curl'&&(v.twist!==undefined||v.curve!==undefined))branch={...branch,petal:v};
+      }
+      walk(n.inputs[0],compose(m,a),alpha,branch);
+    }
     if(n.op==='path'){
       curveSites(n).forEach((site,i)=>{
         const k=Math.min(1,Math.max(0,t*n.copies-i));
         if(!k&&i)return;
         const a=transform(site,site.angle,site.x,site.y);
         if(site.flipY){a[2]*=-1;a[3]*=-1}
-        walk(n.inputs[0],compose(m,a),opacity*(i?k:1),style);
+        copy(i,a,opacity*(i?k:1));
       });
       return;
     }
@@ -119,18 +145,20 @@ export function instances(recipe,stopAt,root,motion,tile){
         if(!k&&i)return;
         for(const x of offsets(u*100))for(const y of offsets(v*100)){
           const a=transform(n,0,x*k,y*k);
-          walk(input.id,compose(m,a),opacity*(i?k:1),style);
+          copy(i,a,opacity*(i?k:1));
         }
       });
       return;
     }
+    const start=list.length;
     for(let i=0;i<n.copies;i++){
       const k=t===1?1:Math.min(1,Math.max(0,t*n.copies-i));
       if(!k&&i)continue;
       const a=n.angle*Math.min(1,t*n.copies)+360*(i?i-1+k:0)/n.copies;
       const distance=n.distance*Math.min(1,t*n.copies);
-      walk(n.inputs[0],compose(m,transform(n,n.fixed?0:a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance)),opacity*(i?k:1),style);
+      copy(i,transform(n,n.fixed?0:a,Math.sin(a*Math.PI/180)*distance,-Math.cos(a*Math.PI/180)*distance),opacity*(i?k:1));
     }
+    if(byId.get(n.inputs[0]).kind==='disc')overlapDiscs(list,start,n);
   }
   function start(id,owner){
     single=owner?.single&&owner.rule==='p1';
@@ -198,7 +226,7 @@ export function layout(recipe,node,parent){
   const pitchX=1+gapX/100,pitchY=d.band?1:1+gapY/100;
   const width=period*stride*pitchX,height=rows*period*d.h*tile.aspect/100*pitchY;
   const contour=outline(d,tile);
-  const tileArt=pieces.map(({n,m})=>({paths:shapes(n),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
+  const tileArt=pieces.map(({n,m})=>({paths:shapes(n,(n.scope?.color||color).palette.length),ink:n.ink,color:n.scope?.color||color,fabric:n.scope?.fabric||fabric,m:compose([d.radius/100,0,0,d.radius/100,...d.s],m)}));
   return {width,height,d,tile,period,rows,stagger,color,fabric,contour,tileArt,stride,pitchX,pitchY,mixed:tileArt.some(a=>a.fabric!==fabric)};
 }
 // Emit one exact horizontal colour period. Neighbours crossing the crop are
@@ -208,10 +236,10 @@ export function cellPhase({tile,color,d},index,col,ink=color){
   const v=tile.settings?.[tile.rule];
   if(!v)return phase;
   const [a,b,c,e]=d.group[index];
-  if(a*e-b*c<0)return (phase+v.mirrorInk)%4;
+  if(a*e-b*c<0)return (phase+v.mirrorInk)%Math.max(1,ink.palette.length-1);
   const order=Number(tile.rule[1])||2;
   const turn=Math.round(Math.atan2(b,a)*order/(2*Math.PI));
-  return (phase+(turn+order)%order*v.turnInk)%4;
+  return (phase+(turn+order)%order*v.turnInk)%Math.max(1,ink.palette.length-1);
 }
 // Spread centres without scaling rotated or mirrored art.
 export function spaced(spec,m){
@@ -245,12 +273,9 @@ function cells(spec,draw){
   }
 }
 export function ground(color,phase){
-  return color.palette[color.alternate&&phase%2?4:0];
+  return color.palette[color.alternate&&phase%2?color.palette.length-1:0];
 }
-export function layerInk(p,slot,ink,phase,base){
-  if(typeof slot==='string')return slot;
-  return slot?p[1+(ink+slot-2+phase)%4]:base;
-}
+export const layerInk=paletteInk;
 const matrix=m=>'matrix('+m.map(round).join(' ')+')';
 function weave(f){
   const dark='#16140e',light='#fffbed';
@@ -307,7 +332,7 @@ export function patternDefs(spec,id='tile',transparent=false,standalone=false){
       const print=d.reflect?`<clipPath id="${name}half"><path d="${d.half}"/></clipPath><g id="${name}seed" clip-path="url(#${name}half)">${layers}</g><use href="#${name}seed" transform="${matrix(d.reflect)}"/>`:layers;
       units.set(key,{name,svg:`<g id="${name}bg"><path d="${contour}" fill="${fill}" stroke="${fill}" stroke-width="0.003"/>
         ${bg?`<path d="${contour}" ${bg}/>`:''}</g><g id="${name}"><g clip-path="url(#${id}clip)">${print}</g>
-        ${tile.line?`<path d="${contour}" stroke="${p[3]}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`});
+        ${tile.line?`<path d="${contour}" stroke="${paletteInk(p,3)}" stroke-linejoin="round" stroke-width="${tile.line/250}" fill="none"/>`:''}</g>`});
     }
     if(!transparent)backgrounds+=`<use href="#${units.get(key).name}bg" transform="${matrix(m)}"/>`;
     content+=`<use href="#${units.get(key).name}" transform="${matrix(m)}"/>`;
@@ -383,7 +408,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
   // Paint grounds first so a negative gap cannot erase the previous motif.
   if(paintGround)cells(spec,(m,phase)=>{
     ctx.save();ctx.transform(...m);
-    ctx.fillStyle=ctx.strokeStyle=color.alternate&&phase%2?p[4]:p[0];
+    ctx.fillStyle=ctx.strokeStyle=ground(color,phase);
     ctx.lineWidth=.003;ctx.fill(path);ctx.stroke(path);
     if(spec.mixed)grainFill(ctx,fabric,path,spec.period);
     ctx.restore();
@@ -411,7 +436,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
   });
   if(paintGround&&tile.line)cells(spec,m=>{
     ctx.save();ctx.transform(...m);
-    ctx.strokeStyle=p[3];ctx.lineWidth=tile.line/250;ctx.stroke(path);ctx.restore();
+    ctx.strokeStyle=paletteInk(p,3);ctx.lineWidth=tile.line/250;ctx.stroke(path);ctx.restore();
   });
   ctx.restore();
   if(spec.mixed||fabric.kind==='paper'||!fabric.amount)return;

@@ -1,3 +1,5 @@
+import {bandDefaults,petalDefaults} from './interlace.js';
+import {colorLimit,readPalette,readPresets,studyColors} from './palettes.js';
 import {validCorners} from './corners.js';
 import {types} from './isohedral-data.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
@@ -12,7 +14,7 @@ export const colors=[
   ['春水','#eee8cc','#31746a','#e6a15f','#b24a33','#173c3b'],
   ['靛蓝','#182041','#48719c','#a8c9d4','#faebca','#b44b44']
 ];
-export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
+export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',interlace:'三向穿插',curl:'旋瓣',disc:'圆片',core:'圆心',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
 export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',path:'沿路径',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
 export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],path:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
@@ -126,6 +128,32 @@ export function splitMotif(recipe,id){
   return parsePattern(copy);
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
+export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','260':'捻梅 · 错列散花'};
+export function studyRecipe(id){
+  const study=String(id);
+  if(!Object.hasOwn(motifStudies,study))throw Error('找不到试做配方');
+  const r={schema:'ww-tessellation',version:1,study,nodes:[]};
+  const plum=study==='260',tricolor=study==='1680';
+  let source;
+  if(plum){
+    const disc=appendNode(r,'motif',[],{kind:'disc',rim:12});
+    const ring=appendNode(r,'radial',[disc.id],{copies:5,angle:-2,distance:30,size:32,overlap:1});
+    const core=appendNode(r,'motif',[],{kind:'core',core:0,ink:2});
+    source=appendNode(r,'merge',[ring.id,core.id],{label:'单花'});
+  }else{
+    source=appendNode(r,'motif',[],{kind:'interlace',...bandDefaults,...(tricolor?{
+      lines:3,coverage:100,bandWidth:37,reverse:true,
+      stripes:{1:{weight:200,ink:2},2:{ink:3}}
+    }:{})});
+  }
+  const tile=appendNode(r,'tile',[source.id],{period:128,aspect:plum?100:222/128*100,rule:'p1',line:0,
+    ...(plum?{stagger:50,settings:{p1:{...ruleDefaults,gapY:-50}}}:{})});
+  const out=appendNode(r,'out',[tile.id]);
+  out.scope.fabric={kind:'paper',amount:0,grain:3};
+  const cards=studyColors(study);
+  Object.assign(out.scope.color,{palette:[...cards[0].palette],presets:cards});
+  return parsePattern(r);
+}
 export function silkPreset(){
   const r=packedPreset(presets.findIndex(s=>s.kind==='medallion'));
   const {tile,out}=chain(r);
@@ -205,8 +233,8 @@ function readScope(raw){
   const scope={};
   if(raw.color!==undefined){
     const {palette,cycle,step,alternate}=raw.color||{};
-    requireValue(Array.isArray(palette)&&palette.length===5&&palette.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)),'配方需要五种颜色');
-    scope.color={palette:[...palette],cycle:num(cycle,1,4,true),step:num(step,0,3,true),alternate:bit(alternate)};
+    scope.color={palette:readPalette(palette),cycle:num(cycle,1,4,true),step:num(step,0,3,true),alternate:bit(alternate)};
+    if(raw.color.presets!==undefined)scope.color.presets=readPresets(raw.color.presets);
   }
   if(raw.fabric!==undefined){
     const {kind,amount,grain}=raw.fabric||{};
@@ -214,6 +242,35 @@ function readScope(raw){
     scope.fabric={kind,amount:num(amount,0,100),grain:num(grain,1,8,true)};
   }
   return scope;
+}
+// A reduction in copy count only hides slots. Deleting a scatter point
+// actually removes its slot and reindexes the remaining anchors.
+export function removePoint(n,key,i){
+  n[key].splice(i,1);
+  if(n.op==='scatter'&&n.overrides){
+    n.overrides=Object.fromEntries(Object.entries(n.overrides)
+      .filter(([slot])=>+slot!==i).map(([slot,v])=>[+slot>i?+slot-1:+slot,v]));
+    if(!Object.keys(n.overrides).length)delete n.overrides;
+  }
+}
+function sparse(raw,max,spec){
+  requireValue(raw&&typeof raw==='object'&&!Array.isArray(raw),'局部参数无效');
+  const result={};
+  for(const [slot,row] of Object.entries(raw)){
+    requireValue(/^(0|[1-9][0-9]?)$/.test(slot)&&+slot<max&&row&&typeof row==='object'&&!Array.isArray(row),'副本编号无效');
+    const item={};
+    for(const [key,value] of Object.entries(row)){
+      if(key==='color'&&spec.color){
+        requireValue(typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value),'局部色值无效');
+        item.color=value;
+      }else{
+        requireValue(Object.hasOwn(spec,key)&&Array.isArray(spec[key]),'未知的局部属性');
+        item[key]=num(value,...spec[key],true);
+      }
+    }
+    if(Object.keys(item).length)result[slot]=item;
+  }
+  return result;
 }
 function readNode(raw){
   requireValue(raw&&Object.hasOwn(ports,raw.op)&&typeof raw.op==='string','未识别的节点');
@@ -223,9 +280,9 @@ function readNode(raw){
   if(raw.scope!==undefined)n.scope=readScope(raw.scope);
   const remap=raw.local??raw.scope?.local;
   if(remap!==undefined){
-    requireValue(shapeOp(op)&&Array.isArray(remap)&&remap.length===5,'局部色卡需要五个色位');
+    requireValue(shapeOp(op)&&Array.isArray(remap)&&remap.length>0&&remap.length<=colorLimit,'局部色位无效');
     n.scope??={};
-    n.scope.local=remap.map(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)?c:num(c,0,4,true));
+    n.scope.local=remap.map(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)?c:num(c,0,colorLimit-1,true));
   }
   if(op==='out')requireValue(n.scope?.color&&n.scope.fabric,'全局域需要色卡和材质');
   if(raw.folded!==undefined){
@@ -241,6 +298,13 @@ function readNode(raw){
     n.label=raw.label;
   }
   const take=(key,lo,hi,int)=>n[key]=num(raw[key],lo,hi,int);
+  if(raw.overrides!==undefined){
+    requireValue(['radial','path','scatter'].includes(op));
+    n.overrides=sparse(raw.overrides,op==='radial'?12:32,{
+      x:[-100,100],y:[-100,100],turn:[-180,180],scale:[10,200],stretch:[30,180],color:true,
+      twist:[-36,36],curve:[28,68]
+    });
+  }
   switch(op){
     case 'motif':
       requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,canonicalSymbolStamp(raw.kind))||raw.kind==='flag'));
@@ -252,7 +316,28 @@ function readNode(raw){
           n.inner=raw.inner.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);
         }
       }
-      n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,4,true);
+      n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,colorLimit-1,true);
+      if(n.kind==='interlace'){
+        const b={...bandDefaults,...raw};
+        n.lines=num(b.lines,1,9,true);n.coverage=num(b.coverage,8,100,true);
+        n.bandWidth=num(b.bandWidth,6,45,true);n.reverse=bit(b.reverse);n.offset=num(b.offset,-50,50,true);
+        if(raw.stripes!==undefined)n.stripes=sparse(raw.stripes,9,{weight:[20,300],ink:[1,colorLimit-1]});
+        if(raw.hiddenAxes!==undefined){
+          requireValue(Array.isArray(raw.hiddenAxes)&&raw.hiddenAxes.length<3);
+          n.hiddenAxes=[...new Set(raw.hiddenAxes.map(i=>num(i,0,2,true)))];
+        }
+        if(raw.flips!==undefined){
+          requireValue(Array.isArray(raw.flips)&&raw.flips.length<=6);
+          n.flips=[...new Set(raw.flips.map(i=>num(i,0,5,true)))];
+        }
+      }
+      if(n.kind==='curl'){
+        const p={...petalDefaults,...raw};
+        n.twist=num(p.twist,-36,36,true);n.curve=num(p.curve,28,68,true);
+        n.outline=num(p.outline,0,32,true);
+      }
+      if(n.kind==='disc')n.rim=num(raw.rim??12,0,35,true);
+      if(n.kind==='core')n.core=num(raw.core??12,0,38,true);
       if(raw.part!==undefined)take('part',0,(partNames(n.kind)?.length||0)-1,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);
@@ -272,6 +357,7 @@ function readNode(raw){
       if(raw.catIndex!==undefined)take('catIndex',0,3,true);
       take('x',-100,100);take('y',-100,100);take('size',5,200);take('angle',-180,180);n.flip=bit(raw.flip);break;
     case 'radial':
+      if(raw.overlap!==undefined)take('overlap',-1,1,true);
       if(raw.outer!==undefined)n.outer=bit(raw.outer);
       if(raw.fixed!==undefined)n.fixed=bit(raw.fixed);
       take('copies',2,12,true);take('distance',0,100);take('size',5,120);take('angle',-180,180);break;
@@ -288,7 +374,7 @@ function readNode(raw){
     case 'tile': {
       if(raw.single!==undefined)n.single=bit(raw.single);
       requireValue(rules.some(([id])=>id===raw.rule),'未知的连续方式');
-      n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200,true);take('line',0,12);
+      n.rule=raw.rule;take('period',48,512,true);take('aspect',35,200);take('line',0,12);
       if(raw.stagger!==undefined)take('stagger',-100,100,true);
       if(raw.columns!==undefined)n.columns=bit(raw.columns);
       if(raw.settings!==undefined){
@@ -310,7 +396,7 @@ function readNode(raw){
             n.settings[id].corners=[...v.corners];
           }
           if(v.period!==undefined)Object.assign(n.settings[id],{
-            period:num(v.period,48,512,true),aspect:num(v.aspect,35,200,true),line:num(v.line,0,12)
+            period:num(v.period,48,512,true),aspect:num(v.aspect,35,200),line:num(v.line,0,12)
           });
         }
       }
@@ -395,6 +481,7 @@ export function parsePattern(input){
   nodes.forEach(visit);
   expansionLimit(nodes);
   const origin=typeof input.basedOn==='string'&&/^[a-f0-9-]{36}$/.test(input.basedOn)?{basedOn:input.basedOn}:{};
+  if(typeof input.study==='string'&&Object.hasOwn(motifStudies,input.study))origin.study=input.study;
   return {...origin,schema:'ww-tessellation',version:1,nodes};
 }
 export function syntax(recipe){

@@ -11,18 +11,18 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,14);
+  assert.equal(new Set(papers.map(p=>p.id)).size,16);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',15]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',17]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,15);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,12);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,17);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,14);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,12);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,14);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{
@@ -36,7 +36,7 @@ test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作�
     assert.deepEqual(dc.creator,record.dc.creator);
     assert.ok(dc.isPartOf && dc.bibliographicCitation && dc.identifier);
     assert.equal(dc.type[0],'http://purl.org/dc/dcmitype/Text');
-    assert.equal(dc.type[1].split('/').pop(),record.source.documentType==='R/OL'?'c_8042':record.source.documentType==='C/OL'?'c_5794':'c_6501');
+    assert.equal(dc.type[1].split('/').pop(),record.source.documentType==='D/OL'?'c_46ec':record.source.documentType==='R/OL'?'c_8042':record.source.documentType==='C/OL'?'c_5794':'c_6501');
     if(!record.paper.readable)assert.match(html,/>摘要<\/a>/);
   }
 });

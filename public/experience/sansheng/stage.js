@@ -1,5 +1,5 @@
 import {adjustable,dragCorner,divisions} from './corners.js';
-import {chain,ruleSettings} from './recipe.js';
+import {chain,ruleSettings,removePoint} from './recipe.js';
 import {point,vertex} from './symmetry.js';
 import {layout,tileCanvas,instances} from './render.js';
 
@@ -249,7 +249,7 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(p?.kind==='edge'){
       const before=structuredClone(read());active(read()).edges.splice(p.i,1);commit(before);
     }else if(p?.kind==='draw'&&focus().op!=='path'&&focus()[p.key].length>(focus().op==='scatter'?1:3)){
-      const before=structuredClone(read());focus()[p.key].splice(p.i,1);commit(before);
+      const before=structuredClone(read());removePoint(focus(),p.key,p.i);commit(before);
     }
   },{signal});
   const observer=new ResizeObserver(()=>refresh(false));observer.observe(canvas);

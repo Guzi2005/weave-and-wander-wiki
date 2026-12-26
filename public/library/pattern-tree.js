@@ -1,3 +1,4 @@
+import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum,plaidsBook} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
 import {bookLinkTitle} from './book-link-title.js';
@@ -118,6 +119,8 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
     if(slug==='by-ornament-symbol-fertility-05')slug='by-ornament-symbol-fertility-04';
+    const subject=motifSubject(slug,settReference);
+    if(subject){here=slug;return subject}
     const current=tree.nodes.get(slug);
     if(current?.plaid){here=slug;return crumbs(current)+plaidPlate(current.plaid,settReference)}
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
@@ -163,12 +166,13 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       return `<section data-ai-section="${slug}:${g.id}"><h2>${g.title} <small lang="ru">${g.native}</small></h2>
         <div class="by-grid ap-filter-results">${entries.map(n=>card(n)).join('')}</div></section>`;
     }).join('')+sheetReference():current?.settGroup?groupInfo(current.settGroup,settReference)+tartanAlbum(nestedSetts(current)):loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
-    return head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${nav}${search}${grid}
+    return (slug?'':subjectLinks())+head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${nav}${search}${grid}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }
   function mount(root,signal){
     const ui=root.querySelector('[data-pattern-browser]');
     if(!ui)return;
+    mountSubjects(ui,signal);
     mountTartan(ui);
     if(here==='jp-kamon')mountBlackSilkDirectory(ui,children(here).filter(n=>!n.folder).map(n=>n.record));
     const search=ui.querySelector('.pt-find');
