@@ -21,7 +21,8 @@ for(const entry of CLANS){
   const n=threads*pitch,pixels=Buffer.alloc(n*n*3);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const i=Math.floor(x/pitch),j=Math.floor(y/pitch);
-    const up=warpFaceUp(weave,i,j);
+    // Match the first visible diagonal in the reference, without shifting colour bands.
+    const up=warpFaceUp(weave,i+(entry.coverPhase||0),j);
     const color=up?ends[i%ends.length]:picks[j%picks.length];
     const u=2*(((up?x:y)%pitch+.5)/pitch)-1;
     const grain=Math.sin(x*13+y*7+i+j)*.025;

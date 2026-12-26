@@ -1,3 +1,8 @@
+## 2026-12-26 · 苏格兰格纹原图同位对照
+
+- MacLeod of Lewis、MacLeod Green、Shepherds Check 在图册及详情悬停显示同位参考图，详情可点按固定。标出参考图来源及许可。按 Celtus 图所列色序校正 Lewis 黑带，校准两款 MacLeod 的封面斜纹起点，扫描织样按实测边界分段映射。
+- npm run check、npm test 通过。回归测试核对经纬色带相关性与区间连续性，Edge 实测三款悬停、固定、Esc 及图册对照。
+
 ## 2026-12-26 · 还原 Shepherds Check 三段斜纹织样
 
 - 根据 Mary E. Black 1959 年原书 PDF 第 11、12 页补录两端纯色纬和中心交替纬。整幅按经纬密度相同模拟，保留中心八根循环的旧入口。封面按交织点多次采样，短循环展开重复，色序图采用 SVG。

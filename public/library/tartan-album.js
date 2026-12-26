@@ -1,3 +1,4 @@
+import {comparisonImage,mountComparisons} from './sett-comparison.js';
 import { blackId, settSources } from './tartan-sources.js';
 import { fromClan } from '../experience/plaid/catalogue.js';
 import { expandedBands, threadCount } from '../experience/plaid/weave.js';
@@ -14,7 +15,7 @@ export function tartanAlbum(items){
     const source=edition(t);
     const key=[t.name,t.clan,t.countSource,source,place(t)].join(' ').toLowerCase();
     return `<a href="#/asset/${id}" data-sett="${key}" data-edition="${t.publication==='1949'?'book':t.bookId===blackId?'black':t.ref?'srt':'other'}" data-place="${place(t)}">
-      <img loading="lazy" width="600" height="600" src="${cover}" alt="">
+      ${comparisonImage(t.id,`<img loading="lazy" width="600" height="600" src="${cover}" alt="">`)}
       <strong lang="en">${title(t)}</strong><small>${source} · ${count(t)} 根</small></a>`;
   }).join('');
   return `<div class="sett-tools">
@@ -25,6 +26,7 @@ export function tartanAlbum(items){
 }
 
 export function mountTartan(ui){
+  mountComparisons(ui);
   const bar=ui.querySelector('.sett-tools');
   if(!bar)return;
   const search=bar.querySelector('input'),filter=bar.querySelector('select');
@@ -54,13 +56,13 @@ export function tartanPlate(current,scotland,esc,reference){
     return `<rect x="${x}" width="${b.width}" height="1" fill="${b.color}"/>`;
   }).join('');
   const tokens=t.sett.split(' ').map((s,i)=>`<span><i><svg width="100%" height="100%"><rect width="100%" height="100%" fill="${warp[i].color}"/></svg></i>${s}</span>`).join('');
-  return `<article class="tartan-plate"><h1>${esc(title(t))}</h1>${scotland}
+  return `<article class="tartan-plate" data-pattern-browser><h1>${esc(title(t))}</h1>${scotland}
     <div class="sett-sheet">
-      <img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">
+      ${comparisonImage(t.id,`<img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">`,true)}
       <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
         <p>${esc(edition(t))}${place(t)?' · 名称中的地名 '+place(t):''}</p>
         <div class="sett-strip" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 ${offset} 1" preserveAspectRatio="none">${strip}</svg></div>
-        <p>${sample?'经线每':'一个循环 '}${count(t)} 根${sample?'一组':''} · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
+        <p>${sample?'经线每 ':'一个循环 '}${count(t)} 根${sample?'一组':''} · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
         <div class="sett-tokens" aria-label="色序与根数">${tokens}</div>
         ${sample?`<p>白、蓝各 4 根交替穿经。由下往上织，先用蓝纬织 1½ 英寸，中间用白、蓝各 4 梭交替织 3 英寸，最后用白纬织 1½ 英寸。</p>
         <p>Lily 5 号丝光珍珠棉，白 984、蓝 476。原书经密每英寸 20 根，模拟按相同纬密取 120 根经线、120 梭，颜色近似。</p>
