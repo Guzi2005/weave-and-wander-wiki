@@ -1,3 +1,5 @@
+import {lineIcon} from '../../library/line-icons.js';
+import {sendUnit} from './transfer.js';
 import {freshUnit,parseUnit,snapLine,artwork,unitSvg,reflection} from './unit.js';
 import {nameDrawing} from '../drawing-name.js';
 
@@ -20,20 +22,27 @@ function sample(u){
   u.grid=false;
   u.axis=[u.w/2,0,u.w/2,u.h];
   const X=u.w/2,H=u.h;
-  u.marks=[[.16,.22,52,20],[.07,.52,70,12],[.19,.72,45,25]].map(([a,b,size,bend])=>
-    shape('leaf',u.colors[1],size,bend,[X-5,H*.84,u.w*a,H*b],1));
+  u.marks=[[.18,.14,.51,.10],[.07,.39,.70,.13],[.14,.66,.86,.11]].map(([a,b,start,depth])=>{
+    const dx=u.w*a-X,dy=H*(b-start);
+    const points=Array.from({length:17},(_,i)=>{
+      const t=i/16,offset=depth*Math.sin(Math.PI*t);
+      return [X+dx*t-dy*offset,H*start+dy*t+dx*offset];
+    }).flat();
+    return {type:'willow',mode:'symmetric',points,color:u.colors[1],group:1};
+  });
   u.marks.push(shape('line',u.colors[2],6,0,[X,H*.92,X,H*.14],1));
 }
-export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,download}){
+export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,download,initial,finish}){
   let u=freshUnit(),saved,warning='';
-  if(drawing)try{
+  if(initial)u=parseUnit(initial);
+  else if(drawing)try{
     const row=shelf.list().find(item=>item.id===drawing);
     u=parseUnit(row?.payload);saved=row;
   }catch{warning='无法打开此纹样，已载入新的棋盘格。'}
   else if(preset==='leaf')sample(u);
   else if(preset==='blank')u.grid=false;
   const past=[],future=[];
-  let mode=u.grid?'grid':'leaf',selection=[],size=26,bend=12,step=15,drag,editing,multi=false;
+  let mode=u.grid?'grid':'leaf',selection=[],size=26,bend=12,step=15,drag,editing,multi=false,willow='chord';
   frame(`<main class="mu">
     <nav aria-label="绘制工具">${tools.map(([k,label,d])=>`<button type="button" data-tool="${k}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('')}</nav>
     <div class="mu-desk">
@@ -42,22 +51,27 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     </div>
     <aside>
       <div class="mu-row mu-start">${button('checker','棋盘格')}${button('blank','空白')}${button('flower','花枝示例')}</div>
-      <h2>配色</h2><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
-      <div class="mu-row mu-title"><h2>单元</h2><span></span></div>
-      <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
-      <div class="mu-row">${button('square','正方形')}${button('wide','横长方形')}${button('tall','竖长方形')}</div>
       <h2 class="mu-label"></h2>
       ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="1">`).join('')}</div>`).join('')}
       <div class="mu-row" data-tools="grid">${button('even','均分')}${button('variant','中心放大')}${button('visible','隐藏棋盘')}</div>
-      <label class="mu-row" data-tools="line axis leaf">角度吸附<select aria-label="角度吸附">${[0,5,15,30,45,90].map(v=>`<option value="${v}">${v?v+'°':'自由'}</option>`).join('')}</select></label>
+      <div class="mu-row mu-willow" data-tools="leaf">${button('chord','单弧成叶')}${button('symmetric','对称双弧')}</div>
+      <label class="mu-row" data-tools="line axis">角度吸附<select aria-label="角度吸附">${[0,5,15,30,45,90].map(v=>`<option value="${v}">${v?v+'°':'自由'}</option>`).join('')}</select></label>
       <div class="mu-row" data-tools="axis leaf line">${button('vertical','竖轴')}${button('horizontal','横轴')}${button('off','去掉轴')}</div>
       <div data-tools="move" class="mu-arrange">
         <div class="mu-row">${button('multi','多选')}${button('group','组合')}${button('split','拆分')}</div>
         <div class="mu-row">${button('copy','复制')}${button('rotate','旋转 45°')}${button('remove','删除')}</div>
       </div>
+      <h2>配色</h2><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
+      <div class="mu-row mu-title"><h2>单元</h2><span></span></div>
+      <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
+      <div class="mu-row">${button('square','正方形')}${button('wide','横长方形')}${button('tall','竖长方形')}</div>
     </aside></main>`);
   const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],btn=k=>q('[data-mu="'+k+'"]');
-  q('.xp-hud-caption').outerHTML=`<div class="mu-actions">${button('undo','撤销')}${button('redo','重做')}${button('export','SVG')}${button('save','存入抽屉')}</div>`;
+  if(!finish){
+    const shelfLink=q('.xp-hud-shelf');
+    shelfLink.innerHTML=lineIcon('archive');shelfLink.setAttribute('aria-label','抽屉');shelfLink.title='抽屉';
+  }
+  q('.xp-hud-caption').outerHTML=`<div class="mu-actions">${button('undo','撤销')}${button('redo','重做')}${finish?button('cancel','取消')+button('apply','应用并返回'):button('export','SVG')+button('save','存入抽屉')+button('sansheng','送到三生万物')+button('ribbon','送到织带')}</div>`;
   const canvas=q('.mu-canvas'),desk=q('.mu-surface');
   const chosen=()=>selection.map(i=>u.marks[i]).filter(Boolean);
   function remember(old){
@@ -87,7 +101,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(mode==='grid'&&u.grid)for(const k of ['x','y'])u[k].forEach((v,i)=>{
       const x=k==='x'?u.w*v:u.w/2,y=k==='x'?u.h/2:u.h*v;
       const d=k==='x'?'M'+x+' 0V'+u.h:'M0 '+y+'H'+u.w;
-      guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><circle cx="${x}" cy="${y}" r="${r}" class="mu-dot"/></g>`);
+      guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" class="mu-dot"/></g>`);
     });
     if(u.axis){
       const [x,y,a,b]=u.axis,t=Math.atan2(b-y,a-x),dx=2000*Math.cos(t),dy=2000*Math.sin(t);
@@ -99,15 +113,19 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   function render(active){
     paint();
+    for(const k of ['chord','symmetric'])btn(k).ariaPressed=String(willow===k);
+    btn('checker').ariaPressed=String(u.grid);
+    btn('blank').ariaPressed=String(!u.grid&&!u.marks.length);
     for(const b of all('[data-tool]'))b.ariaPressed=String(mode===b.dataset.tool);
     for(const row of all('[data-tools]'))row.hidden=!row.dataset.tools.split(' ').includes(mode);
+    q('.mu-willow').hidden=mode!=='leaf'&&!chosen().some(m=>m.type==='willow');
     for(const input of all('[data-dim]'))if(input!==active)input.value=u[input.dataset.dim];
     for(const input of all('[data-color]'))input.value=input.dataset.color==='2'&&selection.length?chosen()[0].color:u.colors[input.dataset.color];
     q('.mu-label').textContent=tools.find(([k])=>k===mode)[1]+(selection.length?' · 已选 '+selection.length+' 笔':'');
     for(const el of all('[data-field]')){
       const k=el.dataset.field;
-      el.hidden=k==='size'?!['line','leaf'].includes(mode)&&!selection.length:
-        k==='bend'?mode!=='leaf'&&!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!u.grid;
+      el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type!=='willow'):
+        k==='bend'?!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!u.grid;
       for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?size:k==='bend'?bend:u[k];
     }
     q('.mu select').value=step;
@@ -120,7 +138,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       grid:u.grid?'拖动四条分界线变格 · 拖右下角改变宽高':'拖动右下角改变宽高',
       move:'拖动移位 · Shift 点选多笔 · Delete 删除',
       line:'拖出直线 · 按住 Alt 自由取角',
-      leaf:'从叶根拖到叶尖 · 笔宽与弯度控制轮廓',
+      leaf:'画一条弧线，松手闭合 · 双弧沿首尾连线对称',
       axis:'拖出对称轴 · 所有笔画实时镜像'
     })[mode];
   }
@@ -128,12 +146,21 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     mode=next;selection=[];multi=false;q('.mu-read').textContent='';
     if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>{
       const pane=q('.mu aside');
-      if(pane)pane.scrollTop=next==='grid'?0:pane.scrollHeight;
+      if(pane)pane.scrollTop=0;
     });
   }
   function action(k){
     const old=copy(u);
     q('.mu-read').textContent='';
+    try{
+      if(k==='cancel')return finish();
+      if(k==='apply')return finish(parseUnit(u));
+      if(k==='sansheng'||k==='ribbon')return sendUnit(k,u);
+    }catch(error){return notice(error.message,true)}
+    if(k==='chord'||k==='symmetric'){
+      willow=k;
+      for(const m of chosen())if(m.type==='willow')m.mode=k;
+    }
     if(k==='undo'||k==='redo'){
       const undo=k==='undo',stack=undo?past:future;
       if(!stack.length)return;
@@ -141,7 +168,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     }else{
       if(k==='checker'){u.grid=true;switchTool('grid')}
       if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('leaf')}
-      if(k==='flower'){sample(u);switchTool('leaf')}
+      if(k==='flower'){sample(u);willow='symmetric';switchTool('leaf')}
       if(k==='swap')[u.colors[0],u.colors[1]]=[u.colors[1],u.colors[0]];
       if(k==='square')resize(540,540);
       if(k==='wide')resize(720,450);
@@ -169,7 +196,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         const list=chosen(),points=list.flatMap(m=>m.points);
         const mid=a=>{const vs=points.filter((_,i)=>i%2===a);return (Math.min(...vs)+Math.max(...vs))/2};
         const x=mid(0),y=mid(1);
-        for(const m of list)for(const i of [0,2]){
+        for(const m of list)for(let i=0;i<m.points.length;i+=2){
           const a=m.points[i]-x,b=m.points[i+1]-y;
           m.points[i]=x+(a-b)*Math.SQRT1_2;m.points[i+1]=y+(a+b)*Math.SQRT1_2;
         }
@@ -202,7 +229,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         if(input.dataset.color==='2')for(const m of chosen())m.color=input.value;
       }else if(k==='size'||k==='bend'){
         if(k==='size')size=n;else bend=n;
-        for(const m of chosen())m[k]=n;
+        for(const m of chosen())if(m.type!=='willow')m[k]=n;
       }else u[k]=n;
       render(input);
     };
@@ -221,11 +248,11 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       const ids=u.marks.flatMap((s,j)=>j===i||m.group&&m.group===s.group?[j]:[]);
       if(e.shiftKey||multi)selection=selection.includes(i)?selection.filter(j=>!ids.includes(j)):[...selection,...ids];
       else if(!selection.includes(i))selection=ids;
-      size=m.size;bend=m.bend;
+      size=m.size??size;bend=m.bend??bend;if(m.type==='willow')willow=m.mode;
     }
     if(mode==='grid'&&!seam&&!resize)return;
     if(['leaf','line'].includes(mode)&&u.marks.length>=1000)return notice('单元最多容纳 1000 笔',true);
-    drag={x,y,old:copy(u),id:e.pointerId,seam,resize,reflected,scale:canvas.getScreenCTM().a,left:-box.x,top:-box.y};
+    drag={x,y,trail:[x,y],old:copy(u),id:e.pointerId,seam,resize,reflected,scale:canvas.getScreenCTM().a,left:-box.x,top:-box.y};
     canvas.setPointerCapture(e.pointerId);render();
   };
   canvas.onpointermove=e=>{
@@ -244,6 +271,13 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         [dx,dy]=[a*dx+c*dy,b*dx+f*dy];
       }
       for(const m of chosen())m.points=m.points.map((v,i)=>v+(i%2?dy:dx));
+    }else if(mode==='leaf'){
+      const t=d.trail;
+      for(const event of [...(e.getCoalescedEvents?.()??[]),e]){
+        const p=point(event);
+        if(Math.hypot(p.x-t.at(-2),p.y-t.at(-1))*d.scale>=1.5)t.push(p.x,p.y);
+      }
+      if(t.length>=6)u.marks.push({type:'willow',mode:willow,color:u.colors[2],points:t.slice(),group:0});
     }else{
       const p=snapLine([d.x,d.y,x,y],e.altKey?0:step);
       d.line=p;
@@ -259,7 +293,13 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(!drag||drag.id!==e.pointerId)return;
-    if(e.type==='pointerup')remember(drag.old);else u=drag.old;
+    if(e.type==='pointerup'){
+      if(mode==='leaf'){
+        canvas.onpointermove(e);
+        try{parseUnit(u)}catch{u=drag.old;notice('笔画采样点过多，请分开绘制',true)}
+      }
+      remember(drag.old);
+    }else u=drag.old;
     drag=null;render();
   };
   window.addEventListener('keydown',e=>{

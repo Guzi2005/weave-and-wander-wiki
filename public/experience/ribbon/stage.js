@@ -45,7 +45,9 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       }else g.fillStyle=ink;
       g.fill(path);
     }
-    paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
+    if(b.art){
+      for(const {slot,path} of b.art){g.fillStyle=slot;g.fill(new Path2D(path))}
+    }else paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
     accents.forEach((color,j)=>paint(new Path2D(b.accentPaths[j]),color));
     const tile={path:b.path,size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,palette,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);

@@ -1,3 +1,4 @@
+import {parseUnit} from '../pattern/unit.js';
 import {bandDefaults,petalDefaults} from './interlace.js';
 import {colorLimit,readPalette,readPresets,studyColors} from './palettes.js';
 import {validCorners} from './corners.js';
@@ -190,6 +191,17 @@ export function patternPreset(index=0){
   const recipe=packedPreset(index);
   return splitMotif(recipe,'n0');
 }
+export function patternFromUnit(input){
+  const unit=parseUnit(input),p=packedPreset();
+  const [stamp,pose,tile,out]=p.nodes;
+  const aspect=Math.min(2,Math.max(.35,unit.h/unit.w));
+  Object.assign(stamp,{kind:'unit',unit,unitAspect:aspect});
+  Object.assign(pose,{size:100,x:0,y:0,angle:0,flip:false});
+  Object.assign(tile,{rule:'p1',period:240,aspect:aspect*100,line:0});
+  out.scope.color.palette=[...unit.colors,'#111111','#eeeeee'];
+  Object.assign(out.scope.fabric,{kind:'paper',amount:0});
+  return parsePattern(p);
+}
 export function packedPreset(index=0){
   const nodes=[],add=(op,inputs,params)=>nodes.push({...makeNode(op,'n'+nodes.length,inputs),...params});
   const {rule='p1',kind,period,aspect=100,palette,cloth}=presets[index];
@@ -325,7 +337,11 @@ function readNode(raw){
   }
   switch(op){
     case 'motif':
-      requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,canonicalSymbolStamp(raw.kind))||raw.kind==='flag'));
+      requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,canonicalSymbolStamp(raw.kind))||raw.kind==='unit'||raw.kind==='flag'));
+      if(raw.kind==='unit'){
+        n.unit=parseUnit(raw.unit);
+        n.unitAspect=num(raw.unitAspect,0.35,2);
+      }
       if(raw.kind==='custom'){
         if(raw.smooth!==undefined)n.smooth=bit(raw.smooth);
         if(raw.combine){

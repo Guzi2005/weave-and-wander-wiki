@@ -1,3 +1,6 @@
+import {reviseUnit} from '../pattern/bridge.js';
+import {receivedUnit} from '../pattern/transfer.js';
+import {unitRibbon,replaceUnit,originalsAt} from './model.js';
 import {openPatternEditor} from '../pattern/editor.js';
 import {editGrid,catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
@@ -11,10 +14,10 @@ const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
-function sample(id,colors,square=false,span=120,gaps,grid){
+function sample(id,colors,square=false,span=120,gaps,grid,unit){
   const band=bandFor(id);
   if(!colors&&!square)span=Math.max(span,Math.ceil(3*band.width),Math.ceil(5*band.height));
-  const url=imageUri(ribbonSvg({...ribbonPreset(id),layers:grid?[{height:band.height,fill:'fit',grid}]:undefined,gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
+  const url=imageUri(ribbonSvg({...ribbonPreset(id),layers:grid||unit?[{height:band.height,fill:'fit',grid,unit}]:undefined,gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
 const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
@@ -29,7 +32,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       if(!row)throw Error('抽屉中找不到这条织带');
       recipe=parseRibbon(row.payload);
       saved=row;
-    }else if(preset)recipe=ribbonPreset(preset==='by1953-14'?'by1953-14-flower':preset);
+    }else if(preset==='unit')recipe=unitRibbon(receivedUnit());
+    else if(preset)recipe=ribbonPreset(preset==='by1953-14'?'by1953-14-flower':preset);
   }catch(e){warning=e.message}
   if(!recipe.layers&&(!saved||recipe.width===undefined))recipe.fill??='fit';
   const past=[],future=[];
@@ -54,6 +58,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       </div>
       <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
+        <button data-rb="unit" hidden>编辑纹样单元</button>
         <button data-rb="grid" hidden>图版微调</button>
         <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
@@ -134,8 +139,10 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   };
   function controls(){
     const activeId=recipe.rows[index],band=bandFor(activeId);
+    control('unit').hidden=selected.length!==1||activeId!=='unit';
     control('grid').hidden=selected.length!==1||activeId!=='by1953-16';
     const source=q('.rb-catalog a');
+    source.hidden=activeId==='unit';
     source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7).replace(/^14-flower$/,'14'):ribbonEntry;
     source.firstChild.nodeValue=(band.chart?band.name:'白俄罗斯织带')+' ';
     source.title=band.chart?'查看纹样条目':'查看技艺条目';
@@ -179,7 +186,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   // Repeat across the entire layer row at fixed height, without cropping its selvedges.
   const layerSample=(i,p=recipe)=>{
     const id=p.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
-    return sample(id,colorsAt(p,i),false,span,p.gaps,p.layers?.[i]?.grid);
+    return sample(id,colorsAt(p,i),false,span,p.gaps,p.layers?.[i]?.grid,p.layers?.[i]?.unit);
   };
   function update(reset=false){
     syncSize();
@@ -241,7 +248,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     remember(read());recipe=next;selected=ids;anchor=index=ids[0];update(reset);
   }
   function applyColors(base,fn){
-    const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)],base.rows[i]):colorsAt(base,i));
+    const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)],base.rows[i],i):colorsAt(base,i));
     return parseRibbon({...base,colors});
   }
   let original;
@@ -448,6 +455,10 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(!b||b.disabled)return;
     if(skipClick)return;
     const {rb,choice,layerId,fill}=b.dataset;
+    if(rb==='unit'){
+      const i=index;
+      return reviseUnit(recipe.layers[i].unit,signal,unit=>apply(replaceUnit(recipe,i,unit),[i]));
+    }
     if(rb==='grid'){
       const id=recipe.rows[index],band=bandFor(id),initial=recipe.layers?.[index]?.grid;
       return openPatternEditor(q('.rb-work').parentElement,band.chart,initial,colorsAt(recipe,index),recipe.gaps?.[id]??band.gap,grid=>{
@@ -485,7 +496,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     }
     if(layerId!==undefined)return select(+layerId,e);
     if(rb==='all'){selected=recipe.rows.map((_,i)=>i);return update()}
-    if(rb==='swap'||rb==='default')return apply(applyColors(recipe,(pair,id)=>rb==='swap'?[pair[1],pair[0],...pair.slice(2)]:defaultColors(id)),selected);
+    if(rb==='swap'||rb==='default')return apply(applyColors(recipe,(pair,id,i)=>rb==='swap'?[pair[1],pair[0],...pair.slice(2)]:originalsAt(recipe,i)),selected);
     if(actions.some(([k])=>k===rb)){mode=rb;controls();return}
     if(choice){
       const action=mode;
@@ -493,7 +504,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         if(selected.every(i=>recipe.rows[i]===choice))return;
         const rows=recipe.rows.map((id,i)=>selected.includes(i)?choice:id);
         const colors=recipe.colors?.map((pair,i)=>pair.length===defaultColors(rows[i]).length?pair:defaultColors(rows[i]));
-        const layers=recipe.layers?.map((l,i)=>rows[i]===recipe.rows[i]?l:{...l,grid:undefined});
+        const layers=recipe.layers?.map((l,i)=>rows[i]===recipe.rows[i]?l:{...l,grid:undefined,unit:undefined});
         return apply(parseRibbon({...recipe,rows,colors,layers}),selected,true);
       }
       if(recipe.rows.length>=maxRows)return message('最多拼接 '+maxRows+' 层',true);
@@ -517,6 +528,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='export')download((saved?.name||'白俄罗斯织带')+'.svg',ribbonSvg(recipe),'image/svg+xml');
   },{signal});
   window.addEventListener('keydown',e=>{
+    if(document.querySelector('.mu-return[open]'))return;
     if(drag){if(e.key==='Escape')endDrag(false);return}
     if(e.target.matches('[data-tab]')&&['ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault();

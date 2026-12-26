@@ -19,8 +19,16 @@ export function parseUnit(data){
     return [...a];
   };
   check(Array.isArray(marks)&&marks.length<=1000);
+  let vertices=0;
   const strokes=Array.from(marks,m=>{
-    check(m&&['line','leaf'].includes(m.type)&&color(m.color)&&number(m.size,1,150)&&number(m.bend,-100,100)&&Number.isSafeInteger(m.group)&&m.group>=0);
+    check(m&&color(m.color)&&Number.isSafeInteger(m.group)&&m.group>=0);
+    if(m.type==='willow'){
+      check(['chord','symmetric'].includes(m.mode));
+      check(Array.isArray(m.points)&&m.points.length>=6&&m.points.length%2===0&&
+        (vertices+=m.points.length/2)<=50000&&Array.from(m.points).every(v=>number(v,-10000,10000)));
+      return {type:m.type,mode:m.mode,color:m.color,group:m.group,points:[...m.points]};
+    }
+    check(['line','leaf'].includes(m.type)&&number(m.size,1,150)&&number(m.bend,-100,100));
     return {type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
@@ -58,6 +66,7 @@ export function reflection([x,y,a,b]){
   return [c,s,s,-c,x-c*x-s*y,y-s*x+c*y].map(round).join(' ');
 }
 export function stroke(m){
+  if(m.type==='willow')return `<path fill="${m.color}" d="${willowPath(m.points,m.mode)}"/>`;
   const [x,y,a,b]=m.points;
   if(m.type==='line')return `<path d="M${x} ${y}L${a} ${b}" fill="none" stroke="${m.color}" stroke-width="${m.size}"/>`;
   const length=Math.hypot(a-x,b-y)||1;
@@ -75,4 +84,58 @@ export function artwork(u,selected=[]){
 export function unitSvg(input){
   const u=parseUnit(input);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${u.w}" height="${u.h}" viewBox="0 0 ${u.w} ${u.h}">${artwork(u)}</svg>`;
+}
+
+// The drawn edge is the silhouette. Close it with a chord or its reflection.
+export function willowPath(points,mode){
+  const p=[];
+  for(let i=0;i<points.length;i+=2)p.push([points[i],points[i+1]]);
+  const pair=([x,y])=>round(x)+' '+round(y);
+  function edge(list){
+    let d='L'+pair([(list[0][0]+list[1][0])/2,(list[0][1]+list[1][1])/2]);
+    for(let i=1;i<list.length-1;i++){
+      const [x,y]=list[i],next=list[i+1];
+      d+='Q'+pair([x,y])+' '+pair([(x+next[0])/2,(y+next[1])/2]);
+    }
+    return d+'L'+pair(list.at(-1));
+  }
+  let d='M'+pair(p[0])+edge(p);
+  const [x,y]=p[0],[a,b]=p.at(-1);
+  if(mode==='symmetric'&&Math.hypot(x-a,y-b)>1){
+    const mirror=reflector([x,y,a,b]);
+    d+=edge(p.reverse().map(([u,v])=>mirror(u,v)));
+  }
+  return d+'Z';
+}
+function reflector(axis){
+  const [a,b,c,d,e,f]=reflection(axis).split(' ').map(Number);
+  return (x,y)=>[a*x+c*y+e,b*x+d*y+f];
+}
+function outline(m){
+  if(m.type==='willow')return willowPath(m.points,m.mode);
+  if(m.type==='leaf')return stroke(m).match(/ d="([^"]+)"/)[1];
+  const [x,y,a,b]=m.points,k=m.size/2/(Math.hypot(a-x,b-y)||1),dx=(y-b)*k,dy=(a-x)*k;
+  return 'M'+[x+dx,y+dy]+'L'+[a+dx,b+dy]+'L'+[a-dx,b-dy]+'L'+[x-dx,y-dy]+'Z';
+}
+// Both receiving editors paint filled paths. Convert only our own absolute commands.
+export function unitLayers(u,w,h,left=0,top=0){
+  const point=(x,y)=>round(left+x*w/u.w)+' '+round(top+y*h/u.h);
+  const rect=(a,b,c,d)=>'M'+point(a,b)+'L'+point(c,b)+'L'+point(c,d)+'L'+point(a,d)+'Z';
+  const clip=rect(0,0,u.w,u.h),layers=[{slot:u.colors[0],path:clip}];
+  if(u.grid){
+    const X=divisions(u.nx,u.x,u.w),Y=divisions(u.ny,u.y,u.h);
+    let path='';
+    for(let j=0;j<u.ny;j++)for(let i=j%2;i<u.nx;i+=2){
+      const dx=(X[i+1]-X[i])*u.inset/200,dy=(Y[j+1]-Y[j])*u.inset/200;
+      path+=rect(X[i]+dx,Y[j]+dy,X[i+1]-dx,Y[j+1]-dy);
+    }
+    layers.push({slot:u.colors[1],path});
+  }
+  const mirror=u.axis&&reflector(u.axis);
+  for(const transform of mirror?[null,mirror]:[null])for(const m of u.marks){
+    const path=outline(m).replace(/([-+.\deE]+)[, ]+([-+.\deE]+)/g,(_,x,y)=>
+      transform?point(...transform(+x,+y)):point(+x,+y));
+    layers.push({path,slot:m.color,clip});
+  }
+  return layers;
 }

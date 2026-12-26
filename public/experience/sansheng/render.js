@@ -1,3 +1,4 @@
+import {unitLayers} from '../pattern/unit.js';
 import {paletteInk} from './palettes.js';
 import {discLayers,overlapDiscs} from './circle-overlap.js';
 import {interlace,curlLayers,centerLayers} from './interlace.js';
@@ -38,10 +39,15 @@ function star(count,r,inner){
 function round(n){return Math.round(n*100000)/100000}
 paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
-  if(['custom','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
+  if(['unit','custom','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
   return paths[n.kind];
 }
 export function shapes(n,paletteSize=0){
+  if(n.kind==='unit'){
+    const ratio=n.unit.h/n.unit.w/n.unitAspect;
+    const w=200/Math.max(1,ratio),h=200*Math.min(1,ratio);
+    return unitLayers(n.unit,w,h,-w/2,-h/2);
+  }
   let layers;
   // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
   if(n.kind==='interlace')layers=interlace(n);

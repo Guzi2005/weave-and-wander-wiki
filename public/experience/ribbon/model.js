@@ -1,3 +1,4 @@
+import {parseUnit,unitLayers} from '../pattern/unit.js';
 import {measuredGrid,readMeasurements} from '../pattern/measurements.js';
 import {wovenCharts,plate14} from './by1953.js';
 import {weavePaths} from './weave.js';
@@ -36,11 +37,41 @@ function wovenBand(chart){
 }
 export const catalogBands=[...bands,...wovenCharts.map(wovenBand)];
 const byId=new Map([...catalogBands,wovenBand(plate14),...basics].map(b=>[b.id,b]));
+byId.set('unit',{id:'unit',name:'自制单元',height:24,width:24,pitch:1});
+export function unitRibbon(input){
+  const unit=parseUnit(input);
+  return parseRibbon({...ribbonPreset('unit'),length:Math.round(96*unit.w/unit.h),
+    layers:[{height:24,fill:'fit',unit}]});
+}
+export function replaceUnit(p,i,input){
+  const next=parseRibbon(p),layer=next.layers?.[i];
+  if(!layer?.unit)throw Error('请选择自制单元');
+  const unit=parseUnit(input);
+  if(next.colors){
+    const old=unitColors(layer.unit),now=unitColors(unit);
+    next.colors[i]=next.colors[i].map((color,j)=>color===old[j]?now[j]:color);
+  }
+  layer.unit=unit;
+  return next;
+}
 export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
-export const colorsAt=(p,i)=>p.colors?.[i]??defaultColors(p.rows?.[i]);
+const unitColors=u=>[u.grid?u.colors[1]:u.marks[0]?.color??u.colors[2],u.colors[0]];
+export const originalsAt=(p,i)=>p.layers?.[i]?.unit?unitColors(p.layers[i].unit):defaultColors(p.rows?.[i]);
+export const colorsAt=(p,i)=>{
+  return p.colors?.[i]??originalsAt(p,i);
+};
 export const bandFor=id=>byId.get(id);
 export function recipeBand(p,id,i=p.rows.indexOf(id)){
   const band=bandFor(id),gap=p.gaps?.[id];
+  const unit=p.layers?.[i]?.unit;
+  if(unit){
+    const width=band.height*unit.w/unit.h;
+    const [ink,bg]=colorsAt(p,i);
+    const primary=unitColors(unit)[0];
+    const marks=unit.marks.map(m=>m.color===primary?{...m,color:ink}:m);
+    const art=unitLayers({...unit,marks,colors:[bg,ink,unit.colors[2]]},width,band.height);
+    return {...band,width,art,path:JSON.stringify(unit)};
+  }
   const edit=p.layers?.[i]?.grid;
   if(edit)return wovenBand({...measuredGrid(band.chart,edit),gap:gap??band.gap});
   return gap==null||gap===band.gap?band:wovenBand({...band.chart,gap});
@@ -92,6 +123,7 @@ export function parseRibbon(p){
       const {height,fill,stretch}=layer||{};
       if(!Number.isFinite(height)||height<=0||height>maxWidth||!['legacy','tile','fit','stretch'].includes(fill))throw Error('织带层尺寸或模式无效');
       const data={height,fill};
+      if(recipe.rows[i]==='unit')data.unit=parseUnit(layer.unit);
       if(layer.grid!==undefined){
         if(recipe.rows[i]!=='by1953-16')throw Error('该纹样不支持孔眼编辑');
         data.grid=readMeasurements(bandFor(recipe.rows[i]).chart,layer.grid);
@@ -105,6 +137,7 @@ export function parseRibbon(p){
     if(ribbonHeight(recipe)>maxWidth+1e-6)throw Error('织带总高度超限');
     delete recipe.width;
   }
+  if(recipe.rows.includes('unit')&&!recipe.layers)throw Error('缺少纹样单元');
   return recipe;
 }
 
@@ -188,7 +221,9 @@ export function changeRow(input,index,action,id){
   switch(action){
     case 'replace':
       if(result.colors&&result.colors[index].length!==defaultColors(id).length)result.colors[index]=[...defaultColors(id)];
-      if(result.layers&&rows[index]!==id)delete result.layers[index].grid;
+      if(result.layers&&rows[index]!==id){
+        delete result.layers[index].grid;delete result.layers[index].unit;
+      }
       rows[index]=id;return {recipe:parseRibbon(result),index};
     case 'above':case 'below':return insertRow(result,index+Number(action==='below'),id);
     case 'up':case 'down':return moveRow(result,index,index+(action==='up'?-1:1));
@@ -235,12 +270,12 @@ export function ribbonSvg(input,crop=false){
   const rows=p.rows.map((id,i)=>{
     const b=recipeBand(p,id,i),[ink,bg,...accents]=colorsAt(p,i);
     const material='m'+ink.slice(1)+bg.slice(1)+(b.chart?id:'')+(b.pitch===1?'f':'h');
-    const key='r'+id+(p.layers?.[i]?.grid?'_grid'+i+'_':'')+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
+    const key='r'+id+(b.art?'_'+i+'_':'')+(p.layers?.[i]?.grid?'_grid'+i+'_':'')+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
     if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
       const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
-      let content=b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      let content=b.art?b.art.map(({slot,path})=>`<path fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       accents.forEach((color,index)=>{
         const name=key+'a'+index;
         if(cross)defs.set(name,stitchDefs(name,color,b.pitch,b.chart.pitchX));
@@ -255,7 +290,7 @@ export function ribbonSvg(input,crop=false){
     y+=layerHeight(p,i);
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>bandFor(id).chart)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>id==='unit'||bandFor(id).chart)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){

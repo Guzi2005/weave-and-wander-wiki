@@ -1,3 +1,6 @@
+import {reviseUnit} from '../pattern/bridge.js';
+import {receivedUnit} from '../pattern/transfer.js';
+import {patternFromUnit} from './recipe.js';
 import {bgPatterns} from './bg-patterns.js';
 import {bgCard,studyColors,inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
@@ -279,12 +282,13 @@ function inspector(n,recipe,rows,bgPage=''){
       btn('frame','yes','双侧镜像边饰',n.frame)+'<button data-cmd="swap">互换输入</button></div>'+
       range(n,'ratio','首块占比',10,90)+range(n,'repeatA','首块重复',1,12)+range(n,'repeatB','次块重复',1,12)+
       dimensions;
-    case 'motif':return motifControls(n,recipe)+'<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染')+'</div>'+(partNames(n.kind)?'<div class="ss-row">'+
+    case 'motif':if(n.kind==='unit')return heading('自制单元',n.unit.w+' × '+n.unit.h)+'<div class="ss-row"><button data-cmd="edit-unit">编辑纹样单元</button></div>';
+      return motifControls(n,recipe)+'<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染')+'</div>'+(partNames(n.kind)?'<div class="ss-row">'+
       (n.part===undefined?'<button data-cmd="split">拆成元素节点</button>':btn('part','all','完整原型',false))+
       partNames(n.kind).map((label,i)=>btn('part',i,label,n.part===i)).join('')+'</div>':'')+heading('纹样',motifs[n.kind]||'旧版原型')+grid(Object.entries(motifs).filter(([k])=>!stamps[k]).map(([k,v])=>btn('motif',k,motifIcon(k,n.points),k===n.kind,v)),'ss-motifs')+
       (specimen(n.kind)&&(n.part===undefined||({medallion:[4,5],vine:[1,2,3],dots:[1,5],almond:[1],steps:[1,3,4,5],octagon:[0,1],cat:[2]})[n.kind]?.includes(n.part)||['cats','sprig'].includes(n.kind))?range(n,'detail',specimen(n.kind).tune,65,120):'')+
       (n.kind==='custom'?contours(n):'')+inkButtons(color,n)+elementLibrary(n);
-    case 'pose':return range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip);
+    case 'pose':return (recipe.nodes.some(a=>a.id===n.inputs[0]&&a.kind==='unit')?'<div class="ss-row"><button data-cmd="edit-unit">编辑纹样单元</button></div>':'')+range(n,'size','大小',5,200)+range(n,'angle','转角',-180,180)+range(n,'x','横移',-100,100)+range(n,'y','纵移',-100,100)+btn('flip','1','水平翻转',n.flip);
     case 'path':return heading(n.label||'三次贝塞尔路径','拖动端点与手柄')+
       range({...n,oddSize:n.oddSize??100},'oddSize','偶位缩放',20,150)+
       range(n,'copies','份数',2,32)+range(n,'size','起始大小',5,120)+range(n,'endSize','结束大小',5,120)+range(n,'angle','偏角',-180,180)+
@@ -439,7 +443,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   try{
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const shared=query.get('recipe');
-    if(shared)load(decodeShared(shared),false);
+    if(!drawing&&preset==='unit'){
+      load({name:'自制纹样',payload:patternFromUnit(receivedUnit())},false);
+      tab='motif';selected=recipe.nodes[0].id;
+    }else if(shared)load(decodeShared(shared),false);
     else if(drawing){
       const row=shelf.list().find(r=>r.id===drawing);
       if(!row)throw Error('找不到该配方');
@@ -627,7 +634,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const shapes=recipe.nodes.filter(a=>a.op==='motif'||a.op==='scatter'||a.op==='path'||a.op==='radial'||(a.op==='pose'&&byId.get(a.inputs[0]).op==='motif')||n===a);
       body.innerHTML=`<div class="ss-row ss-pieces">${shapes.map(a=>{
         const leaf=a.op==='pose'?byId.get(a.inputs[0]):a;
-        const label=a.catIndex!==undefined?['左上猫','右上猫','左下猫','右下猫'][a.catIndex]:partNames(leaf.kind)?.[leaf.part]||motifs[leaf.kind]||operators[a.op];
+        const label=leaf.kind==='unit'?'自制单元':a.catIndex!==undefined?['左上猫','右上猫','左下猫','右下猫'][a.catIndex]:partNames(leaf.kind)?.[leaf.part]||motifs[leaf.kind]||operators[a.op];
         return btn('focus',a.id,(a.op==='pose'?'↗ ':'')+label,n===a,operators[a.op]+' · '+a.id);
       }).join('')}</div>
       ${inspector(n,recipe,[])}<div class="ss-row"><button data-insert="motif">＋ 原型</button><button data-insert="pose">＋ 变换</button><button data-insert="radial">＋ 环列</button><button data-insert="scatter">＋ 布点</button><button data-insert="path">＋ 沿路径</button></div>`;
@@ -778,6 +785,15 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   async function command(cmd,key='points'){
     const {tile}=chain(recipe,selected),n=focus();
+    if(cmd==='edit-unit'){
+      const target=n.op==='pose'?recipe.nodes.find(a=>a.id===n.inputs[0]):n;
+      if(target?.kind!=='unit')return;
+      return reviseUnit(target.unit,signal,value=>{
+        const next=structuredClone(recipe);
+        next.nodes.find(a=>a.id===target.id).unit=value;
+        const before=recipe;recipe=parsePattern(next);history(before);render(false);
+      });
+    }
     if(cmd==='plus'||cmd==='minus'||cmd==='reset')showOriginal(null);
     if(cmd==='plus'||cmd==='minus'||cmd==='reset')return stage.zoom(cmd==='plus'?1.25:cmd==='minus'?.8:0);
     if(cmd==='fit'){tab='outline';selected=tile.id;return render(true)}
@@ -1283,6 +1299,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     }catch(error){fail(error)}
   },{signal});
   window.addEventListener('keydown',e=>{
+    if(document.querySelector('.mu-return[open]'))return;
     if(e.key==='Escape'&&!q('.ss-film').hidden)return playback.close();
     if(root.querySelector('dialog[open]'))return;
     if(e.key==='Escape'&&host.classList.contains('ss-board-full')&&!wire&&fileMenu.hidden)return command('shrinkBoard');
