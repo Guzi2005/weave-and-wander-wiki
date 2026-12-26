@@ -1,3 +1,4 @@
+import {patternHeading,plaidTool} from './pattern-heading.js';
 import {registrationNote} from '../experience/plaid/registration-notes.js';
 import {comparisonImage,mountComparisons} from './sett-comparison.js';
 import { blackId, settSources, accessibleTartans, patternCard } from './tartan-sources.js';
@@ -60,7 +61,7 @@ export function tartanPlate(current,scotland,esc,reference){
     return `<rect x="${x}" width="${b.width}" height="1" fill="${b.color}"/>`;
   }).join('');
   const tokens=t.sett.split(' ').map((s,i)=>`<span><i><svg width="100%" height="100%"><rect width="100%" height="100%" fill="${warp[i].color}"/></svg></i>${s}</span>`).join('');
-  return `<article class="tartan-plate" data-pattern-browser><h1>${esc(title(t))}</h1>${scotland}
+  return `<article class="tartan-plate" data-pattern-browser>${patternHeading(`<h1>${esc(title(t))}</h1>`,plaidTool(t.id,t.sampleId))}${scotland}
     <div class="sett-sheet">
       ${comparisonImage(t.id,`<img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">`,true)}
       <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
@@ -74,8 +75,6 @@ export function tartanPlate(current,scotland,esc,reference){
         <p>Lily 5 号丝光珍珠棉，白 984、蓝 476。原书经密每英寸 20 根，模拟按相同纬密取 120 根经线、120 梭，颜色近似。</p>
         <p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">第 11 页织法 ↗</a>　<a href="${esc(t.countUrl.split('#')[0])}#page=12" target="_blank" rel="noopener noreferrer">第 12 页实物 ↗</a></p>`:`<p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>`}
         ${countLink}${sidebar}
-        <a class="btn" href="#/experience/plaid?preset=${t.sampleId||t.id}">${sample?'打开三段织样':'在格纹生成器中打开'}</a>
-        ${sample?`<a class="btn" href="#/experience/plaid?preset=${t.id}">打开中心格纹</a>`:''}
       </section></div>
     ${registration?`<section class="sett-history" data-ai-section="${current.id}:registration"><h2>设计与沿革</h2>
       ${registration.text.map(s=>`<p>${esc(s)}</p>`).join('')}

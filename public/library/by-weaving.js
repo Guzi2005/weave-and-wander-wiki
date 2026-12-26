@@ -1,4 +1,4 @@
-import {icon,appNames} from '../experience/app-icons.js';
+import {patternHeading,patternTool} from './pattern-heading.js';
 import {downloadMenu} from './asset-detail-ui.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 import {weavingRecords,scanId,scanPath} from './by1953-sources.js';
@@ -39,9 +39,7 @@ export function weavingPage(plate,bookReference){
   const scan=weavingRecords.find(record=>record.id===scanId(plate.page));
   const book=bookReference?.(scan.source)??'';
 
-  const tools=['plaid','ribbon','sansheng'].map(id=>
-    `<a class="by-tool" href="#/experience/${id}?preset=${plate.chart.id}" aria-label="${appNames[id]}" title="${appNames[id]}">${icon(id)}</a>`
-  ).join('');
+  const tools=['plaid','ribbon','sansheng'].map(id=>patternTool(id,plate.chart.id)).join('');
   const file=`href="${chartCover(plate.chart)}" download="${plate.id}.svg"`;
   const label=full?'下载完整图样 SVG':'下载单循环 SVG';
   const download=plate.chart===upperOctagons||plate.chart===redFlower?downloadMenu(
@@ -50,9 +48,7 @@ export function weavingPage(plate,bookReference){
      <a href="${chartCover(octagonRepeat)}" download="by1953-10-repeat.svg">${lineIcon('drawings')}<span>横向单元 SVG</span></a>`
   ):`<a class="ap-download-icon" ${file} aria-label="${label}" title="${label}">${lineIcon('download')}</a>`;
   return `<article class="by-plate">
-    <div class="ap-detail-heading by-heading"><h1>${plate.title}</h1>
-      <nav class="by-actions" aria-label="纹样操作">${tools}${download}</nav>
-    </div>
+    ${patternHeading(`<h1>${plate.title}</h1>`,tools+download)}
     <img src="${plate.cover}" ${strip?'style="width:100%;max-width:58rem"':''} alt="${plate.title}${strip?'连续条带':full?'完整图样':'完整循环'}">
     <template data-source-site><div class="rm-toc-site by-scan">
       <small>参考图</small><a href="#/asset/${scan.id}"><img src="${scanPath(plate.page)}" alt=""><span>${plate.native}</span></a>

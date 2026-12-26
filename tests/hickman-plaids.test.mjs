@@ -22,7 +22,8 @@ test('Plaids 独立目录按原编号排列，书目与全部织样、工坊、�
     assert.ok(book.includes('#/asset/'+p.id));
     assert.ok(album.includes('#/asset/'+p.id));
     assert.ok(html.includes('#/asset/'+plaidsBook));
-    assert.ok(html.includes('#/experience/plaid?preset='+p.preset));
+    assert.ok(html.split('<div class="sett-sheet">')[0].includes('class="by-tool" href="#/experience/plaid?preset='+p.preset+'"'));
+    assert.equal(html.split('#/experience/plaid?preset=').length,2);
     assert.ok(html.includes('hew_plad.pdf#page='+(Math.ceil(p.number/2)+1)));
     assert.ok(existsSync('public'+p.cover));
     assert.ok(existsSync('public/assets/patterns/hickman/scan-'+p.key+'.jpg'));

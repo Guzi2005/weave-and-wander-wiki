@@ -1,3 +1,4 @@
+import {patternHeading,plaidTool} from './pattern-heading.js';
 import {plaidsBook,plaidsAlbum,plaidsPDF,plaidYarn,plaids} from '../experience/plaid/hickman.js';
 
 import {comparisonImage} from './sett-comparison.js';
@@ -26,7 +27,7 @@ function sequence(p,title,code,unit){
 export function plaidPlate(p,reference){
   const source={record_id:plaidsBook,site_id:'arizona-weaving',title:'Plaids',author:'Elmer Wallace Hickman',url:p.url,pages:'PDF 第 '+p.page+' 页'};
   const previous=plaids[p.number-2],next=plaids[p.number];
-  return `<article class="folio-plate" data-pattern-browser><h1 lang="en">${p.key}　${p.name}</h1>
+  return `<article class="folio-plate" data-pattern-browser>${patternHeading(`<h1 lang="en">${p.key}　${p.name}</h1>`,plaidTool(p.preset))}
     <p><a href="#/asset/${plaidsBook}"><i>Plaids</i></a>　<a href="${p.url}" target="_blank" rel="noopener noreferrer">PDF 第 ${p.page} 页 · ${p.number%2?'上':'下'}图 ↗</a></p>
     <div class="sett-sheet">
       <div class="folio-comparison">${swatch(p,true)}
@@ -35,7 +36,6 @@ export function plaidPlate(p,reference){
       <p>${p.material}　经密 ${p.epi} 根／英寸　${p.number===22?'六踏板，平纹占位':weaveNames[p.weave]}</p>
       <p>依原书纱色近似配色。${p.number===4?'对照图按配方校正白带宽度。':''}</p>
       ${p.note?`<p>${p.note}</p>`:''}
-      <a class="btn" href="#/experience/plaid?preset=${p.preset}">在格纹生成器中打开</a>
       ${sequence(p,'经线',p.warp,'根')}${sequence(p,'纬线',p.weft,'梭')}
       <p><a href="${plaidsPDF}#page=14" target="_blank" rel="noopener noreferrer">Tabby Talk　原书织造说明 ↗</a></p>
       ${reference?.(source)||''}</section>

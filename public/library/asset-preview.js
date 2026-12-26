@@ -1184,6 +1184,20 @@ export function createAssetPreview(data,options={}){
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
+  function mountActionMenu(root,signal){
+    const menu=root.querySelector('.ap-download-menu');
+    if(menu){
+      document.addEventListener('click',event=>{
+        if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
+      },{signal});
+      document.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&menu.open){
+          menu.open=false;
+          menu.querySelector('summary').focus();
+        }
+      },{signal});
+    }
+  }
   function mount(root,{onContentChanged}={}){
     if(root.querySelector('.color-shelves')){
       events=new AbortController();
@@ -1200,7 +1214,12 @@ export function createAssetPreview(data,options={}){
       }).catch(()=>{if(!signal.aborted)root.querySelector('h1').textContent='国色光谱加载失败，请刷新重试';});
       return;
     }
-    if(root.querySelector('[data-pattern-browser]')){events=new AbortController();patterns.mount(root,events.signal);return;}
+    if(root.querySelector('[data-pattern-browser]')){
+      events=new AbortController();
+      patterns.mount(root,events.signal);
+      mountActionMenu(root,events.signal);
+      return;
+    }
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');
     if(skirtRow){
@@ -1215,18 +1234,7 @@ export function createAssetPreview(data,options={}){
     if(!current&&!root.querySelector('.by-actions .ap-download-menu'))return;
     events=new AbortController();
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
-    const menu=root.querySelector('.ap-download-menu');
-    if(menu){
-      document.addEventListener('click',event=>{
-        if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
-      },{signal:events.signal});
-      document.addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&menu.open){
-          menu.open=false;
-          menu.querySelector('summary').focus();
-        }
-      },{signal:events.signal});
-    }
+    mountActionMenu(root,events.signal);
     if(!current)return;
     mountSourceMaps(root);
     if(current.kind==='books'){
