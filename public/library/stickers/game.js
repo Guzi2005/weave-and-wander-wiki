@@ -1,5 +1,5 @@
 import {byId,people,plates,wearable,pageHref} from './plates.js';
-import {placed,clamp,surprise,scene} from './model.js';
+import {placed,clamp,surprise,scene,layout} from './model.js';
 import {tile,propAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';
 import {lineIcon} from '../line-icons.js';
@@ -220,9 +220,13 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
         drag.moved=true;cancelAnimationFrame(anim);
         if(piece){
-          const copy=drag.copy=document.createElement('canvas');tile(copy,get().img,piece);
+          const {img,page,state}=get();
+          const copy=drag.copy=document.createElement('canvas');tile(copy,img,piece,0);
+          const prop=state.props.find(a=>a.id===piece.id);
+          const scale=layout(page,state.actor).scale*(prop?.scale??1);
+          copy.style.height=copy.height*scale*board.getBoundingClientRect().height/board.height+'px';
+          if(prop)copy.style.rotate=prop.angle+'deg';
           copy.className='sb-drag';game.append(copy);
-          copy.style.height=Math.min(180,board.clientHeight*.35)+'px';
         }
       }
       if(drag.copy){

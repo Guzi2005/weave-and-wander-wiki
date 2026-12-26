@@ -244,7 +244,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 .sb-scan{border-radius:4px 0 0 5px}
 .sb-scan:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(90deg,#88531212,transparent 3%,transparent 92%,#ad8d4f13 96%,#60401944)}
 .sb-book canvas{display:block;width:100%;touch-action:none;cursor:grab}
-.sb-drag{position:fixed;pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg);z-index:200;filter:drop-shadow(6px 9px 3px #31200b44)}
+.sb-drag{position:fixed;pointer-events:none;translate:-50% -50%;width:auto;max-width:none;z-index:200;filter:drop-shadow(3px 5px 3px #31200b44)}
 .sb-information{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sb-information{padding-bottom:14px;border-bottom:1px solid var(--edge)}
 .sb-information :is(p,h2,.sb-kicker){width:100%}
