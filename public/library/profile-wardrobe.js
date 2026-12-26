@@ -837,7 +837,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
           heroChoices.map(([k,label,opts])=>choicesHTML(k,label,opts,opts[0][0])).join('')
           +heroFields.filter(([k])=>!['heroLength','heroSpread','heroSwing','heroSoftness','heroDamping'].includes(k)||state.heroFringe!=='off').map(args=>rangeHTML(...args)).join('')
           +Object.entries(heroColors).map(([k,v],i)=>(k==='heroTrim'&&state.heroEdge===0||k==='heroSilk'&&state.heroBeads==='off'&&state.heroFringe==='off')?'':swatchesHTML(k,['带色','包边色','圆片色','穗色'][i],[v,'#161522','#a6222e','#e34941','#f5ecdb','#dfeaec'],v)).join(''):'')
-        + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串']], 'none')
+        + choicesHTML('bracelet', '民族手串', [['none', '无'], ['ainu-bracelet', '阿伊努玻璃珠手串'], ['shibazi-daci', '十八籽 · 大慈寺'], ['shibazi-jiming', '十八籽 · 鸡鸣寺']], 'none')
         + choicesHTML('flower','装饰花',[['none','无'],...flowers.map(f=>[f.id,f.label])],'none')
         + (state.flower&&state.flower!=='none'?choicesHTML('flowerUse','试戴位置',[['chest','胸针'],['hair','发夹']],'chest')
           + (state.flower===pouchId?choicesHTML('bagStyle','椿袋样式',pouchPresets.map(([id,label])=>[id,label]),'stripe'):'')

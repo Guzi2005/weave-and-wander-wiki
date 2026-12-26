@@ -72,7 +72,7 @@ const paths={
 };
 export function lineIcon(name){
   if(name==='affiliate')return '<img class="ui-line-icon kg-nav-symbol" src="/library/icons/tabler/affiliate.svg" width="24" height="24" alt="">';
-  if(name==='stripe-fan'||name==='sample-cabinet')
+  if(['stripe-fan','sample-cabinet','folk-strand','folk-sylianka-girl'].includes(name))
     return `<img class="ui-line-icon" src="/experience/icons/${name}.webp" width="24" height="24" alt="">`;
   const path=paths[name];
   if(!path)throw new Error(`Unknown line icon: ${name}`);

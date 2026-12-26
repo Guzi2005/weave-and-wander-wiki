@@ -77,6 +77,15 @@ export function parseBead(b){
       result[key]=Math.round(b[key]*100)/100;
     }
   }
+  if(b.inscription!==undefined){
+    requireValue(['大慈寺','鸡鸣寺'].includes(b.inscription));
+    result.inscription=b.inscription;
+  }
+  if(b.knot!==undefined){
+    const {inward,length,spread,diameter}=b.knot??{};
+    requireValue(typeof inward==='boolean'&&between(length,6,22)&&between(spread,20,65)&&between(diameter,3,8));
+    result.knot={inward,length,spread,diameter};
+  }
   if(b.finish!==undefined)result.finish=parseFinish(b.finish);
   if(b.form!==undefined)result.form=parseForm(b.form,b.shape);
   if(b.frosted!==undefined)result.frosted=parseFrosted(b.frosted);

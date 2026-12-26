@@ -6,6 +6,7 @@ import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {codeColor as bookCodeColor} from './archive-badge.js';
 import isbnSources from './book-isbn-sources.json' with {type:'json'};
 import {flowerEditors} from './flower-page.js';
+import {shibaziEditor} from './shibazi-page.js';
 import {heroEditor} from './hero-page.js';
 import {aduEditor} from './adu-page.js';
 import {verifiedName} from './word-gloss.js';
@@ -116,6 +117,7 @@ function archiveEditor([id,editor]){
   });
 }
 const archiveEditors=[
+  ['shibazi',shibaziEditor],
   ['yi-hero-band',heroEditor],
   ...tasselEditors,
   ['yi-adu-hat',aduEditor],

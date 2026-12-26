@@ -84,9 +84,15 @@ export function studioMarkup(){
         <div class="bead-color-row"><label class="bead-tint">颜色<input data-bead-field="color" type="text" maxlength="7" spellcheck="false" aria-label="自定义十六进制颜色"></label>
         <label class="bead-color-plus" title="打开调色板"><span aria-hidden="true">+</span><input type="color" data-color-picker aria-label="打开调色板"></label><div class="bead-colors">${colors.map(c=>`<button data-bead-color="${c}" aria-label="设为 ${c}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${c}"/></svg></button>`).join('')}</div><button class="bead-dye" data-bead-action="dye" aria-label="给珠子染色" title="给珠子染色" aria-pressed="false">${beadIcon('bucket')}</button></div>
         </div>
+        <div data-knot-tools hidden>
+          <div class="bead-pearl-tools"><button data-tail="in">双尾向内</button><button data-tail="out">双尾向外</button><button data-tail="erase">去字</button><button data-tail="none">去尾</button></div>
+          ${[['length','尾绳长',6,22,1,'mm'],['spread','分叉角',20,65,1,'°'],['diameter','尾珠径',3,8,.1,'mm']].map(([key,label,min,max,step,unit])=>
+            `<label class="bead-gem-row"><span>${label}</span><input type="range" data-tail-field="${key}" min="${min}" max="${max}" step="${step}" aria-label="${label}"><output data-unit="${unit}"></output></label>`).join('')}
+        </div>
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
         <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes" id="bead-shape-grid"></div><button class="bead-expand" data-bead-action="more-shapes" aria-controls="bead-shape-grid" aria-expanded="false">全部珠型</button></fieldset>
+        <button class="bead-text-action" data-tail="add" hidden>＋ 佛头与双尾</button>
         <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <details class="bead-frost"><summary>磨砂与珠中珠</summary><div data-frost-panel></div></details>
         <div data-craft></div>

@@ -74,6 +74,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml .ml-save{flex-wrap:wrap;font-size:12px;gap:6px}
 .ml footer{flex-wrap:wrap;justify-content:space-between}
 .ml footer a{display:grid;place-items:center;width:34px;height:34px;padding:0;color:var(--accent)}
+.ml footer a img{width:30px;height:30px;border-radius:7px}
 .ml footer a:is(:hover,:focus-visible){background:#44362a12}
 .ml-admin{flex-basis:100%;flex-wrap:wrap}
 .ml .ml-shape-name{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;margin:0}

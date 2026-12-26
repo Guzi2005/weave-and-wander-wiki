@@ -1,5 +1,7 @@
 import {shapeFlower} from './flower-shape.js';
 import {buildHeroBand,heroOptions} from './hero-band.js';
+import {makePreset} from '../experience/beads/model.js';
+import {SHIBAZI} from '../experience/beads/shibazi.js';
 import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
 import {wearable} from '../experience/beads/weave-wear.js';
@@ -141,6 +143,7 @@ export const PROFILE_NODE_CATALOG = [
   { id:'hero-tassel', tab:'jewelry', field:'heroFringe', label:'束头长穗', parent:'yi-hero-band' },
   { id:'aigala-tassel', tab:'jewelry', field:'agSpread', label:'艾格拉散穗', parent:'deang-aigala' },
   { id:'yi-hero-band', tab:'jewelry', field:'heroBand', label:'英雄带' },
+  { id: 'shibazi', tab: 'jewelry', field: 'bracelet', label: '十八籽' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'toga', tab: 'ensemble', field: 'top', label: '托加' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
@@ -880,7 +883,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateBracelet(d) {
-    const custom = d.workshop?.bracelet?.payload;
+    const custom = d.workshop?.bracelet?.payload ?? (SHIBAZI.some(p=>p.id===d.bracelet) ? makePreset(d.bracelet) : null);
     const active = custom || d.bracelet === 'ainu-bracelet';
     const nextKey = custom ? JSON.stringify(custom) : active ? 'ainu-bracelet' : '';
     if (nextKey === braceletKey) return;

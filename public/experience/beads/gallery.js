@@ -1,4 +1,4 @@
-import {cordPoint,makePreset,PRESETS,strandLayout} from './model.js';
+import {projectKnot,cordPoint,makePreset,PRESETS,strandLayout} from './model.js';
 import {beadWidth} from './mesh.js';
 
 export function galleryStrand(key){
@@ -18,6 +18,11 @@ function footprint(key){
     const b=strand.beads[i];
     return {x:x/pixelsPerMm,y:y/pixelsPerMm,r:b.size*Math.max(1,beadWidth(b))/2+6};
   }));
+  for(const [i,b] of strand.beads.entries())if(b.knot){
+    const p=positions[i];
+    for(const v of projectKnot(b,p,0,1))if(v.bead)
+      discs.push({x:p.x/pixelsPerMm+v.x,y:p.y/pixelsPerMm+v.y,r:v.bead.size/2+6});
+  }
   const w=Math.ceil(Math.max(...discs.map(p=>Math.abs(p.x)+p.r))/3)*2;
   const h=Math.ceil(Math.max(...discs.map(p=>Math.abs(p.y)+p.r))/3)*2;
   // A 3 mm occupancy grid keeps the search small even for a long necklace.

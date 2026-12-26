@@ -405,6 +405,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // 世界地图上的国家与地区统一挂到世界地图页，中国再连到 34 个省级地域，
   // 否则海外资料与节日条目各自成簇，谁也走不到谁。
   const chinaHref = '#/region/world-156';
+  if(bootstrap.data.nodes?.some(n=>n.id==='shibazi')){
+    add(chinaHref,'中国','region');
+    add('#/asset/node-shibazi','十八籽','component');
+    connect('#/asset/node-shibazi',chinaHref,'所属地区','节点样式');
+  }
   if(provinceIds.size&&!nodes.has(chinaHref))add(chinaHref,'中国','region');
   const worldMapHref = '#/region/abroad';
   for (const node of [...nodes.values()]) {

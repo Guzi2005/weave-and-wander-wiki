@@ -15,6 +15,7 @@ import {materialStyles} from './material-styles.js';
 import {catalogue,baseForm,applyShape,asRecipe,loadLibrary,saveItem,escapeText as esc} from './library.js';
 import {beadWidth} from './mesh.js';
 import {beadIcon,stamp} from './controls.js';
+import {icon as appIcon} from '../app-icons.js';
 
 const groups={studio:'样本',classic:'经典',samples:'珠盘',mine:'我的预设'};
 const lights={studio:'柔光',strong:'强光',flat:'图纸'};
@@ -65,7 +66,7 @@ function template(){
     <aside class="ml-editor">
       <nav data-tabs></nav><div class="ml-scroll"></div>
       <section class="ml-browser"><nav>${options('group',groups,'studio')}</nav><div class="ml-swatches"></div></section>
-      <footer><div class="ml-save"></div><a href="#/experience/beads" title="珠串编辑器" aria-label="珠串编辑器">${beadIcon('bracelet')}</a></footer>
+      <footer><div class="ml-save"></div><a href="#/experience/beads" title="珠串编辑器" aria-label="珠串编辑器">${appIcon('beads')}</a></footer>
     </aside></div>`;
 }
 

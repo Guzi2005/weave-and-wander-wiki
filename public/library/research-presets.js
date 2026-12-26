@@ -255,7 +255,7 @@ const presets=[
     summary:'PRECIOSA ORNELA 在捷克生产玻璃珠、玻璃棒和工艺玻璃。其米珠用于珠织、刺绣和服装贴饰。Rocailles 图录按珠孔、切面和表面处理列出珠样，另附尺寸与孔径表。',
     relatedLinks:[
       {label:'Rocailles',category:'民族色',href:'#/assets?type=colors&paint=rocailles-2',cover:'/library/paint-charts/rocailles-product.jpg'},
-      {label:'方孔米珠',category:'材质实验室',href:'#/experience/material-lab?preset=preciosa-rocailleSH',cover:'/experience/beads/icon.webp'}
+      {label:'方孔米珠',category:'材质实验室',href:'#/experience/material-lab?preset=preciosa-rocailleSH',cover:'/experience/icons/folk-strand.webp'}
     ],
     sources:[
       {title:'Rocailles',url:'https://www.preciosa-ornela.com/rocailles',author:'Preciosa Ornela',accessed:'2026-12-26'},

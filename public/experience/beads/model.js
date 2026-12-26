@@ -1,6 +1,7 @@
 import {boardRenderer,boardSpec,boards,sampleLayout} from './board.js';
 import {boardPoint,onTrack,rimClip,trackClips,clippedGroup,hiddenCord} from './recess.js';
 import {cordDrawing,parseCord} from './cord.js';
+import {SHIBAZI,knotParts} from './shibazi.js';
 import {SPRING_DESIGNS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
 import {beadWidth} from './mesh.js';
@@ -70,7 +71,7 @@ export const PRESETS = [
   {id:'frosted',name:'彩芯磨砂',length:21.6,beads:frostedBeads},
   ...SPRING_DESIGNS,
   // Appended last so existing saved drawings and preset indices keep their meaning.
-  ...SIMUNA_STRANDS,
+  ...SIMUNA_STRANDS,...SHIBAZI,
 ];
 export function presetIndex(key){
   const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);
@@ -79,9 +80,9 @@ export function presetIndex(key){
 export function makePreset(key) {
   const index=presetIndex(key);
   if(index<0)throw Error('未知的串珠款式。');
-  const {length,pattern,repeat,beads:preset,mode,pinApex,board}=PRESETS[index];
+  const {length,pattern,repeat,beads:preset,mode,pinApex,board,cord}=PRESETS[index];
   const beads=preset?preset.map(b=>structuredClone(b)):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
-  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(board?{board}:{}),...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
+  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(cord?{cord:{...cord}}:{}),...(board?{board}:{}),...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
 }
 export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*beadWidth(b),0)-1e-8)/10);
 function parseLayer(raw) {
@@ -139,6 +140,13 @@ export function parseStrand(raw) {
   }
   return design;
 }
+export function startingView(layer){
+  const i=layer.beads.findIndex(b=>b.inscription);
+  if(i<0)return {pitch:PITCH,yaw:0};
+  const phase=strandLayout(layer,{pitch:0}).positions[i].phase;
+  return {pitch:.19,yaw:(layer.beads[i].knot?.inward?Math.PI:0)-phase};
+}
+
 export function strandLayers(design) {
   return [{length:design.length,beads:design.beads,...(design.cord?{cord:design.cord}:{})},...(design.layers??[])];
 }
@@ -178,10 +186,19 @@ export function cordPoint(phase,pitch,mode='bracelet'){
   return {x:x*magnification,y:y*Math.cos(pitch)*magnification,angle,depth,magnification};
 }
 
+function knotMargin(layer,mode){
+  if(!layer.beads?.some(b=>b.knot&&!b.knot.inward))return 0;
+  const {radius,pixelsPerMm}=strandLayout(layer,{mode,pitch:0});
+  const reach=Math.max(...layer.beads.filter(b=>b.knot&&!b.knot.inward)
+    .flatMap(b=>knotParts(b).map(p=>p.to?Math.hypot(...p.to):Math.hypot(p.x,p.y)+p.bead.size/2)));
+  return Math.max(0,radius*(mode==='necklace'?1.34:1)+reach*pixelsPerMm-(mode==='necklace'?198:170));
+}
+
 export function layerViewBox(layers,index,mode='bracelet',board='none'){
   const n=layers.length;
   const spread=mode==='necklace'?27:34;
-  const height=(board!=='none'?472:mode==='necklace'?416:360)+(n-1)*spread;
+  const extra=board==='none'?Math.max(0,...layers.map(layer=>knotMargin(layer,mode))):0;
+  const height=extra*2+(board!=='none'?472:mode==='necklace'?416:360)+(n-1)*spread;
   // The shared board has no per-strand offset or length scaling.
   if(index===-1)return [-196*height/360,-height/2,392*height/360,height].join(' ');
   // Every layer is normalized by its own millimetres-to-SVG scale in
@@ -219,6 +236,28 @@ export function strandLayout(strand,{yaw=0,pitch=PITCH,mode=strand.mode??'bracel
       depth:depth+height*Math.cos(pitch)/radius,scale:bead.size*scale*magnification/18};
   });
   return {radius,positions,pixelsPerMm:scale};
+}
+
+// Project cap, cords and terminals in the same local frame as their
+// parent. Decorations don't contribute to thread length or bead count.
+export function projectKnot(bead,p,pitch,unit){
+  const c=Math.cos(p.angle),s=Math.sin(p.angle),k=Math.cos(pitch),m=Math.sin(pitch);
+  const point=([x,y])=>{
+    const v=(s*x+c*y)*unit;
+    return {x:(c*x-s*y)*unit,y:k*v,z:m*v};
+  };
+  return knotParts(bead).map(part=>part.from?
+    {from:point(part.from),to:point(part.to)}:
+    {...point([part.x,part.y]),bead:part.bead,angle:p.angle+part.angle});
+}
+export function knotDrawing(bead,p,pitch,environment,id){
+  if(!bead.knot)return '';
+  const unit=18/bead.size;
+  const parts=projectKnot(bead,p,pitch,unit);
+  const art=parts.map((v,i)=>v.from?
+    `<path d="M${v.from.x} ${v.from.y}L${v.to.x} ${v.to.y}" stroke="#392521" stroke-linecap="round" stroke-width="${unit*1.05}"/>`:
+    `<g transform="translate(${v.x} ${v.y}) scale(${v.bead.size/bead.size})">${beadStamp(v.bead,v.angle,id+'-k'+i,pitch,environment)}</g>`);
+  return `<g data-knot="">${art.filter((_,i)=>parts[i].from).join('')}${art.filter((_,i)=>!parts[i].from).join('')}</g>`;
 }
 
 export function cordPath(radius,pitch,mode,track,positions=[]){
@@ -310,7 +349,7 @@ export function* strandFrames(strand,{prefix='strand',selected=-1,interactive=fa
     shadows.push(shade+shadow+'</g>');
     const group=clippedGroup(prefix+'-lip-'+i,pose.clip,`transform="${pose.transform}" ${live?`data-pose="${i}" data-depth="${depth}" data-tangent="${tangent}"`:''} ${interactive?`data-ring-bead="${i}"${i===selected?' data-selected=""':''}`:''}`);
     beads.push({depth,svg:`${group}
-      <g transform="scale(${scale})">${interactive?`<ellipse class="bead-hit" rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
+      <g transform="scale(${scale})">${interactive?`<ellipse class="bead-hit" rx="${width+2}" ry="11" transform="rotate(${tangent})" fill="transparent"/>`:''}<g class="bead-art">${knotDrawing(bead,positions[i],pitch,environment,stampId)}${beadStamp(bead,angle,stampId,pitch,environment)}</g></g></g>`});
     yield;
   }
   beads.sort((a,b)=>a.depth-b.depth);

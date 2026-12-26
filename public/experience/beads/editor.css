@@ -379,3 +379,8 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
   .bead-studio.bead-open .bead-layout-tools{max-width:calc(100% - var(--drawer) - 24px)}
   .bead-studio.bead-open .bead-titlebar{right:calc(var(--drawer) + 60px)}
 }
+
+.bead-studio [data-knot-tools] .bead-pearl-tools{flex-wrap:wrap}
+.bead-studio [data-knot-tools] button[data-tail]{background:transparent;padding-inline:9px}
+.bead-studio [data-knot-tools] button[data-tail]:hover{background:var(--bead-wash)}
+.bead-studio [data-knot-tools] button[data-tail][aria-pressed=true]{background:var(--bead-active);color:white}

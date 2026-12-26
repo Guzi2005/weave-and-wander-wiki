@@ -1,5 +1,5 @@
 import {Vector3} from '../../../vendor/three/build/three.module.js';
-import {strandLayers,strandLayout} from '../model.js';
+import {strandLayers,strandLayout,knotDrawing} from '../model.js';
 import {cordStrokes,defaultCord} from '../cord.js';
 import {beadWidth} from '../mesh.js';
 import {beadStamp} from '../facets.js';
@@ -24,11 +24,12 @@ function necklaceAngles(drop){
 
 export async function braceletRenderer(canvas,design){
   const ctx=canvas.getContext('2d'),cache=new Map(),neck=design.mode==='necklace';
+  const spriteSpan=b=>b.knot?Math.max(54,40*(1.3+(b.knot.length+b.knot.diameter)/b.size)):Math.max(36,20*beadWidth(b));
   async function sprite(bead){
     const image=new Image(128,128);
-    const span=Math.max(36,20*beadWidth(bead));
+    const span=spriteSpan(bead);
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="${-span/2} ${-span/2} ${span} ${span}">`+
-      beadStamp(bead,0,'stone',.28,design.environment)+'</svg>';
+      knotDrawing(bead,{angle:0},.28,design.environment,'stone')+beadStamp(bead,0,'stone',.28,design.environment)+'</svg>';
     image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     await image.decode();return image;
   }
@@ -53,7 +54,7 @@ export async function braceletRenderer(canvas,design){
       const key=JSON.stringify(bead);
       if(!cache.has(key))cache.set(key,sprite(bead));
       return {angle:arc?arc.angle(angle/turn):angle,scale:arc?bead.size*arc.length/(layer.length*10*18):scale/radius,
-        span:Math.max(36,20*beadWidth(bead)),image:await cache.get(key)};
+        span:spriteSpan(bead),image:await cache.get(key)};
     }));
     return {shift,drop,beads,cord:layer.cord??defaultCord,unitsPerMm:(arc?.length??turn)/(layer.length*10)};
   }));

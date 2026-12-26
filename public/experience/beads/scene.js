@@ -1,4 +1,4 @@
-import {cordPoint,strandLayout} from './model.js';
+import {cordPoint,strandLayout,projectKnot,layerViewBox} from './model.js';
 import {galleryStrand} from './gallery.js';
 import {beadSupport,renderPixels} from './render.js';
 import {beadWidth} from './mesh.js';
@@ -12,7 +12,7 @@ export function renderThumbnail({material,preset,width,height,density}){
   if(material)return cordSwatch(material,width,height);
   const strand=galleryStrand(preset);
   const mode=strand.mode??'bracelet';
-  const unit=density?density/strandLayout(strand,{pitch:0}).pixelsPerMm:height/(mode==='necklace'?416:388);
+  const unit=density?density/strandLayout(strand,{pitch:0}).pixelsPerMm:height/Math.max(388,Number(layerViewBox([strand],0,mode).split(' ')[3]));
   return renderScene({width,height,cx:width/2,cy:height/2,unit,
     layers:[{strand,dx:0,dy:0,scale:1}],stock:[],mode,view:{},pitch:0,environment:'studio'});
 }
@@ -88,6 +88,7 @@ export function renderScene(frame,board){
     reach=Math.max(reach,layout.radius*scale*(mode==='necklace'?1.34:1));
     const cord=strand.cord??defaultCord;
     floor=Math.max(floor,cord.diameter*layout.pixelsPerMm*scale/2);
+    const knots=strand.beads.some(b=>b.knot)?cordRaster(w,h,'waxed'):null;
     if(cord.opacity>0){
       const tile=cordRaster(w,h,cord.material,environment==='strong');
       sweepStrand(strand,pose,layout,{...tile,unit:unit*scale,cx:cx+dx*unit,cy:cy+dy*unit});
@@ -98,8 +99,17 @@ export function renderScene(frame,board){
       const z=track?p.depth:p.depth*layout.radius*scale;
       const size=p.scale*scale;
       floor=Math.max(floor,beadSupport(bead)*bead.size*layout.pixelsPerMm*scale/2);
-      objects.push({bead,x:dx+p.x*scale,y:dy+p.y*scale,z,size,angle:p.angle});
+      const x=dx+p.x*scale,y=dy+p.y*scale;
+      objects.push({bead,x,y,z,size,angle:p.angle});
+      if(!bead.knot)continue;
+      const mm=size*18/bead.size;
+      const pixel=a=>({x:cx+(x+a.x)*unit,y:cy+(y+a.y)*unit,z:(z+a.z)*unit});
+      for(const part of projectKnot(bead,p,pitch,mm)){
+        if(part.from)knots.segment(pixel(part.from),pixel(part.to),mm*.53*unit);
+        else objects.push({bead:part.bead,x:x+part.x,y:y+part.y,z:z+part.z,size:part.bead.size*mm/18,angle:part.angle});
+      }
     }
+    if(knots)for(let i=0;i<depth.length;i++)if(knots.depth[i]>depth[i])put(i,knots.depth[i],knots.rgba,4*i);
   }
   for(const p of stock){
     const sin=Math.sin(pitch),cos=Math.cos(pitch),m=1/(1-.18*p.y*sin/150);

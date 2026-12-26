@@ -26,7 +26,8 @@ export function createWearRail(host,choices,getParts,select,save,planFor=wearPla
   };
   function thumb(id){
     const slot=id.split(':')[0];
-    const url=covers[id]?'/assets/node-styles/'+covers[id]+'.webp':icon(({shoes:'shoe',sockLength:'sock',earrings:'ear',top:'shirt'})[slot]||'hanger');
+    const cover=slot==='bracelet'&&['shibazi-daci','shibazi-jiming'].includes(state.bracelet)?state.bracelet:covers[id];
+    const url=cover?'/assets/node-styles/'+cover+'.webp':icon(({shoes:'shoe',sockLength:'sock',earrings:'ear',top:'shirt'})[slot]||'hanger');
     return '<img alt="" data-thumb="'+id+'" src="'+url+'">';
   }
   function images(attempt=0){

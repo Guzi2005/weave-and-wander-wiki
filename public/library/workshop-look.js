@@ -1,3 +1,5 @@
+import {knotParts} from '../experience/beads/shibazi.js';
+import {makeShader} from '../experience/beads/shader.js';
 import {whole} from './wear-order.js';
 import {parseWeave,weaveSlot} from '../experience/beads/weave-model.js';
 import {applyAvatarFlat} from './avatar-flat.js';
@@ -45,6 +47,53 @@ export function dress(base,look){
   return outfit;
 }
 
+// Bake the procedural colour in bead space so the markings turn with the wrist.
+function paintedRound(b){
+  const detail=b.inscription?144:48;
+  const geometry=new T.SphereGeometry(9,detail,detail/2);
+  const normals=geometry.attributes.normal,colors=[],shade=makeShader(b,'flat');
+  const rgba=new Uint8ClampedArray(4),color=new T.Color();
+  for(let i=0;i<normals.count;i++){
+    const x=normals.getX(i),y=normals.getY(i),z=normals.getZ(i);
+    shade(rgba,0,x,-y,z,x,-y,z,2*Math.abs(z),0,1-Math.abs(z));
+    color.setRGB(rgba[0]/255,rgba[1]/255,rgba[2]/255,T.SRGBColorSpace);
+    colors.push(color.r,color.g,color.b);
+  }
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return geometry;
+}
+function attachKnot(bead,b,unit,planar){
+  const group=new T.Group();
+  group.name='ShibaziKnot';
+  // On the wrist the two free ends hang down, outside the hand.
+  let y=planar?bead.position.clone().setY(0).negate():new T.Vector3(0,-1,0);
+  if(!planar){
+    const away=bead.position.clone().setY(0).normalize();
+    y.addScaledVector(away,.28).multiplyScalar(b.knot.inward?1:-1);
+  }
+  const x=new T.Vector3(1,0,0).applyQuaternion(bead.quaternion);
+  const z=x.clone().cross(y).normalize();
+  y.crossVectors(z,x);
+  group.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)).premultiply(bead.quaternion.clone().invert());
+  group.scale.setScalar(unit).divide(bead.scale);
+  bead.add(group);
+  for(const part of knotParts(b)){
+    if(part.from){
+      const a=new T.Vector3(...part.from,0),end=new T.Vector3(...part.to,0);
+      const cord=new T.Mesh(new T.CylinderGeometry(.53,.53,a.distanceTo(end),8),new T.MeshBasicMaterial({color:'#382019'}));
+      cord.position.lerpVectors(a,end,.5);
+      cord.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(a).normalize());
+      group.add(cord);
+    }else{
+      const p=part.bead,mesh=new T.Mesh(paintedRound(p),beadMaterial(p,true));
+      mesh.position.set(part.x,part.y,0);
+      mesh.rotation.z=part.angle;
+      mesh.scale.set(p.form?.length??1,1,p.form?.depth??1).multiplyScalar(p.size/18);
+      group.add(mesh);
+    }
+  }
+}
+
 function geometryFor(bead){
   const {vertices,faces}=beadMesh(bead.shape,bead.material,bead.shape==='facet');
   const g=new T.BufferGeometry(),triangles=[];
@@ -62,8 +111,8 @@ function geometryFor(bead){
   return g;
 }
 
-function beadMaterial(bead){
-  const mat=new T.MeshBasicMaterial({color:bead.color,side:T.DoubleSide,vertexColors:true});
+function beadMaterial(bead,painted=false){
+  const mat=new T.MeshBasicMaterial({color:painted?0xffffff:bead.color,side:T.DoubleSide,vertexColors:true});
   const frost=bead.frosted;
   if(!frost?.radius)return mat;
   // View-space dye diffusion, with no specular light on the frosted shell.
@@ -88,7 +137,6 @@ export const modelPerMetre=(2.646-.009)/1.60;
 export const pendantScale=modelPerMetre*1.3;
 export const beadScale=1.65;
 const mm=modelPerMetre/1000;
-const beadMm=mm*beadScale;
 
 // Measure the hand just below the cuff, excluding the thumb's outermost tip.
 // Both the shelf and the profile model export their mitten in bind coordinates.
@@ -107,7 +155,8 @@ export function wristSection(geometry){
   return {x:extent(xs,max.x-min.x),z:extent(zs,depth)};
 }
 
-export function wornStrand(design,neck,profile,held=false,wrist=wristSection(),{sticker=false}={}){
+export function wornStrand(design,neck,profile,held=false,wrist=wristSection(),{sticker=false,physical=false}={}){
+  const beadMm=physical?mm:mm*beadScale;
   const root=new T.Group(),geometries=new Map();
   root.name=held?'WorkshopLoop':neck?'WorkshopNecklace':'WorkshopBracelet';
   const fitted=!neck&&!held&&!sticker;
@@ -148,18 +197,27 @@ export function wornStrand(design,neck,profile,held=false,wrist=wristSection(),{
     const total=widths.reduce((sum,w)=>sum+w,0);
     // Limit the preview enlargement on crowded strings without flattening beads.
     const fit=held&&!sticker?1:Math.min(1,curve.getLength()/(total*beadMm));
-    let offset=0;
+    const detailed=layer.beads.some(b=>b.knot||b.inscription);
+    let offset=detailed?-widths[0]/2:0;
     for(const [i,b] of layer.beads.entries()){
       const t=(offset+widths[i]/2)/total;
       offset+=widths[i];
       const key=b.shape+'-'+b.material;
-      if(!geometries.has(key))geometries.set(key,geometryFor(b));
-      const bead=new T.Mesh(geometries.get(key),beadMaterial(b));
+      const paint=detailed&&b.shape==='round'&&!b.frosted;
+      if(!paint&&!geometries.has(key))geometries.set(key,geometryFor(b));
+      const bead=new T.Mesh(paint?paintedRound(b):geometries.get(key),beadMaterial(b,paint));
       bead.userData.strandFraction=t;
       bead.position.copy(curve.getPointAt(t));
-      bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),curve.getTangentAt(t));
+      const tangent=curve.getTangentAt(t);
+      if(detailed&&sticker&&!held&&!neck){
+        // The bead shader uses screen coordinates (+y down); orient the
+        // stamped face towards +Y on the horizontal model and shelf.
+        const normal=new T.Vector3(0,1,0);
+        bead.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tangent,normal.clone().cross(tangent),normal));
+      }else bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),tangent);
       bead.rotateX((b.angle??0)*Math.PI/180);
       bead.scale.set(b.form?.length??1,1,b.form?.depth??1).multiplyScalar(b.size*beadMm*fit/18);
+      if(b.knot)attachKnot(bead,b,beadMm*fit,sticker&&!neck&&!held);
       root.add(bead);
     }
   }

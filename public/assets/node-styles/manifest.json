@@ -507,6 +507,19 @@
       }
     },
     {
+      "id": "shibazi",
+      "group": "ethnic-accessories",
+      "label": "十八籽",
+      "image": "/assets/node-styles/shibazi-daci.webp",
+      "recipe": "/experience/beads/shibazi.js",
+      "aliases": ["中国", "手串", "十八子", "大慈寺", "鸡鸣寺"],
+      "parameters": {"环珠": 18, "佛头": 1, "尾珠": 2},
+      "culturalStyles": [
+        {"id":"shibazi-daci","title":"十八籽 · 大慈寺","regionHref":"#/region/world-156","aliases":["中国","成都","十八子","手串"],"image":"/assets/node-styles/shibazi-daci.webp"},
+        {"id":"shibazi-jiming","title":"十八籽 · 鸡鸣寺","regionHref":"#/region/world-156","aliases":["中国","南京","十八子","手串"],"image":"/assets/node-styles/shibazi-jiming.webp"}
+      ]
+    },
+    {
       "id": "ainu-bracelet",
       "group": "ethnic-accessories",
       "label": "手串",

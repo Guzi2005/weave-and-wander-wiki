@@ -17,7 +17,6 @@ const drawing = (key, prefix) => strandDrawing(strandLayers(designs[key])[0], {p
 const pages = {
   'ainu-necklace': [1040, 1040 * 416 / 452.7, `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${layerViewBox(strandLayers(designs['ainu-necklace']), 0, 'necklace')}">${drawing('ainu-necklace', 'cover-necklace')}</svg>`],
   'ainu-bracelet': [1040, 1040 * 360 / 392, `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${layerViewBox(strandLayers(designs['ainu-bracelet']), 0, 'bracelet')}">${drawing('ainu-bracelet', 'cover-bracelet')}</svg>`],
-  'ethnic-accessories-family': [1360, 1040, `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 680 520"><g transform="translate(290 262) scale(1.02)">${drawing('ainu-necklace', 'family-necklace')}</g><g transform="translate(556 300) scale(.52)">${drawing('ainu-bracelet', 'family-bracelet')}</g></svg>`],
 };
 const shots = {};
 for (const [name, [width, height, inner]] of Object.entries(pages)) {
@@ -28,7 +27,7 @@ for (const [name, [width, height, inner]] of Object.entries(pages)) {
   if (!fs.existsSync(png)) throw new Error(`Edge 截图失败：${name}\n${run.stderr}`);
   shots[name] = png;
 }
-const sizes = {'ainu-necklace': [560, 520], 'ainu-bracelet': [560, 520], 'ethnic-accessories-family': [680, 520]};
+const sizes = {'ainu-necklace': [560, 520], 'ainu-bracelet': [560, 520]};
 const py = spawnSync('python', ['-c', `
 import json, sys
 from PIL import Image

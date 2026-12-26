@@ -16,7 +16,7 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
 import {instantiate,newSeed} from './materials.js';
-import {SHAPES,MATERIALS,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
+import {SHAPES,MATERIALS,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,startingView,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
 import {defaultTray,readTray,saveTray} from './tray.js';
@@ -99,7 +99,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   let focused=-1,dye=null,moving=false;const layerCache=new WeakMap();
   const past=[],future=[];
   let page='detail',liveSize=null,liveGem=null,renderedMaterial,renderedFree,renderedShapeKey;
-  let view={yaw:0,pitch:PITCH,zoom:1,panX:0,panY:0},ringFrame=0,renderedStrand,renderedViewKey,renderedTray;
+
+  let view={...startingView(strand),zoom:1,panX:0,panY:0},ringFrame=0,renderedStrand,renderedViewKey,renderedTray;
   let library,items=catalogue(),classics=[],trayView=tray,requestId=0;
   const privateFinishes=new WeakSet();
   frame(studioMarkup());
@@ -645,6 +646,18 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     const gemPanel=get('[data-gem-panel]');
     get('[data-gem-row=transmit]').hidden=!!bead.frosted;
     gemPanel.hidden=!!bead.finish||!GEM_MATERIALS.has(bead.material);
+    const knot=bead.knot;
+    get('[data-knot-tools]').hidden=!knot;
+    get('[data-tail=erase]').hidden=!bead.inscription;
+    get('[data-tail=add]').hidden=!!knot||!placed();
+    if(knot){
+      for(const b of ui.querySelectorAll('[data-tail=in],[data-tail=out]'))
+        b.setAttribute('aria-pressed',String(knot.inward===(b.dataset.tail==='in')));
+      for(const input of ui.querySelectorAll('[data-tail-field]')){
+        input.value=knot[input.dataset.tailField];
+        input.nextElementSibling.textContent=input.value+input.nextElementSibling.dataset.unit;
+      }
+    }
     get('[data-pearl-tools]').hidden=bead.shape!=='baroque';
     action('lock').setAttribute('aria-pressed',String(!!bead.locked));
     action('lock').textContent=bead.locked?'已锁定':'锁定珠形';
@@ -654,7 +667,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       get(`[data-gem-field="${key}"]`).value=String(pct);
       get(`[data-gem-val="${key}"]`).textContent=pct+'%';
     }
-    get('[data-reading]').textContent=length+' cm';get('[data-count]').textContent=beads.length+' 颗珠子';
+    get('[data-reading]').textContent=length+' cm';const heads=beads.filter(b=>b.knot).length;
+    get('[data-count]').textContent=heads?(beads.length-heads)+' 颗环珠 + '+heads+' 颗佛头':beads.length+' 颗珠子';
     get('[data-bead-length]').value=length;
     syncCord(current().cord??defaultCord);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];
@@ -775,6 +789,19 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     edit('size',slider.valueAsNumber,true);sizeInput.value=brush().size;
   },{signal});
   slider.addEventListener('change',finishSize,{signal});
+  for(const input of ui.querySelectorAll('[data-tail-field]')){
+    let editing=false;
+    input.addEventListener('input',()=>{
+      const b=brush();
+      if(!b.knot)return;
+      const beads=current().beads.slice();
+      const updated={...b,knot:{...b.knot,[input.dataset.tailField]:input.valueAsNumber}};
+      if(placed())beads[state.selected]=updated;
+      apply(placed()?{strand:{...current(),beads}}:{tray:freeTray(updated),slot:'free'},{record:!editing});
+      editing=true;
+    },{signal});
+    input.addEventListener('change',()=>{editing=false;},{signal});
+  }
   for(const gemInput of ui.querySelectorAll('[data-gem-field]')){
     const field=gemInput.dataset.gemField;
     gemInput.addEventListener('input',()=>{
@@ -821,6 +848,14 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   ui.addEventListener('click',event=>{
     const b=event.target.closest('button');if(!b)return;
     gestures.cancel();
+    if(b.dataset.tail){
+      const bead={...brush()};
+      if(b.dataset.tail==='none'){delete bead.knot;delete bead.inscription;}
+      else if(b.dataset.tail==='add')bead.knot={inward:true,length:12,spread:32,diameter:6};
+      else if(b.dataset.tail==='erase')delete bead.inscription;
+      else bead.knot={...bead.knot,inward:b.dataset.tail==='in'};
+      return setBrush(bead);
+    }
     if(b.dataset.cordMaterial){
       const old=current().cord??defaultCord,material=b.dataset.cordMaterial;
       if(material!==old.material)apply({strand:{...current(),cord:{...old,material,opacity:cordMaterials[material].opacity}}});
@@ -865,7 +900,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     if(b.dataset.beadPreset!==undefined){
       const key=b.dataset.beadPreset,empty=key==='empty',next=empty?null:makePreset(presetIndex(key));
       const {mode=state.mode,pinApex,board=state.board}=next??{};
-      const strand=empty?{...current(),beads:[]}:{...next,cord:current().cord};
+      const strand=empty?{...current(),beads:[]}:{...next,cord:next.cord??current().cord};
+      if(!empty)view={...view,...startingView(strand),zoom:1,panX:0,panY:0};
       apply({strand,selected:-1,boardBeads:stockForPreset(strand,mode,board),mode,board,pinApex:Boolean(pinApex),
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
@@ -915,7 +951,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       case 'redo':history(true);break;
       case 'collapse':showPage(null);break;
       case 'free':useFree();break;
-      case 'reset-view':focused=-1;view={...view,yaw:0,pitch:PITCH,zoom:1,panX:0,panY:0};drawRing();break;
+      case 'reset-view':focused=-1;view={...view,...startingView(current()),zoom:1,panX:0,panY:0};drawRing();break;
       case 'collect':{
         const key='custom-'+crypto.randomUUID(),bead={...brush()};
         const name=SHAPES[bead.shape]+' · '+bead.size+' mm';

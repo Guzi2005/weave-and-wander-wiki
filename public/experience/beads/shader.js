@@ -43,6 +43,23 @@ function mask(type,x,y,z,s,nx){
   const u=x*s,v=y*s,w=z*s;
   const warp=()=>cloud(x*2+5,y*2,z*2)-.5;
   switch(type){
+    case 'seedDots':{
+      // Jittered pores in three dimensions avoid a seam at the poles.
+      const i=Math.floor(u),j=Math.floor(v),k=Math.floor(w);
+      const r=.145+.15*hash(i,j,k);
+      const d=Math.hypot(u-i-.31-.38*hash(i+5,j,k),v-j-.31-.38*hash(i,j+9,k),w-k-.5);
+      return ease(clamp(2.3-d/r*1.62));
+    }
+    case 'seedFurrows':{
+      const fold=noise(u,v,w)*.72+.28*noise(2*u,2*v,2*w);
+      const lobe=Math.sin(2.5*Math.atan2(y,z)+.52*fold+.31*x);
+      return Math.max(band(Math.abs(fold-.49),.068),.72*band(Math.abs(lobe),.18));
+    }
+    case 'seedEye':{
+      const a=Math.abs(y+.14*x),rim=.36*Math.max(0,1-1.62*x*x);
+      return Math.max(.91*band(Math.abs(a-rim+.036*warp()),.021*s),
+        .45*band(Math.hypot(x,y),.048*s),.28*noise(u*5,v*5,w*5));
+    }
     case 'flow':{
       // Distort a broad translucent ribbon and finer folds in bead coordinates.
       const fold=cloud(1.36*x+3,1.64*y,1.33*z)-.5;
@@ -247,9 +264,33 @@ function glassFinish(bead,impression){
     return result;
   };
 }
+// Read a curved wood stamp in local coordinates, including in a render
+// worker. Only the two fixed, validated inscriptions use this texture.
+const stamps=new Map();
+function woodStamp(label){
+  if(stamps.has(label))return stamps.get(label);
+  if(typeof OffscreenCanvas==='undefined'&&typeof document==='undefined')return null;
+  const c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(120,360):document.createElement('canvas');
+  c.width=120;c.height=360;
+  const ctx=c.getContext('2d');
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 108px KaiTi, "Noto Serif SC", serif';
+  Array.from(label).forEach((ch,i)=>ctx.fillText(ch,60,60+i*120));
+  const data=ctx.getImageData(0,0,120,360).data;
+  const sign=label==='大慈寺'?-1:1;
+  const mask=(x,y,z)=>{
+    if(z<0)return 0;
+    x*=sign;y*=sign;
+    const u=Math.floor(60+260*x),v=Math.floor(180+260*Math.asin(clamp((y+1)/2)*2-1));
+    return u<0||v<0||u>=120||v>=360?0:data[(v*120+u)*4+3]/255;
+  };
+  stamps.set(label,mask);return mask;
+}
+
 export function makeShader(bead,environment,rotate=p=>p){
   const impression=impressionFor(bead);
   const finish=bead.czech?glassFinish(bead,impression):null;
+  const ink=bead.inscription&&woodStamp(bead.inscription);
   const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression,rotate);
   const amber=bead.material==='amber'&&!finish;
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
@@ -257,6 +298,10 @@ export function makeShader(bead,environment,rotate=p=>p){
   function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
     const p=sample(x,y,z,nx,mask),f=finish?.(p,x,y,z,nx,nz,rim);
     let pigment=f?.color??p.color;
+    if(ink){
+      const c=ink(x,y,z);
+      if(c)pigment=[mix(pigment[0],.27,c),mix(pigment[1],.10,c),mix(pigment[2],.04,c)];
+    }
     // Cornelian has a white annulus around the open bore beneath coloured glass.
     if(bead.shape==='cornelian'){
       const taper=1+(bead.form?.taper??0)*x/(rocailles.cornelian.width*(bead.form?.length??1));
@@ -335,5 +380,6 @@ export function makeShader(bead,environment,rotate=p=>p){
     const shellAlpha=mix(bead.material==='resin'?mix(alpha,1,.5):alpha,1-clamp(.32*strength)*(1-m)*(.48+.52*nz),matte);
     out[i+3]=255*mix(shellAlpha,1,visibility);
   }
-  shade.height=sample.height;return shade;
+  shade.height=ink?(x,y,z,nx,core)=>(sample.height?.(x,y,z,nx,core)??0)-ink(x,y,z)*.016:sample.height;
+  return shade;
 }

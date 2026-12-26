@@ -519,3 +519,21 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .yi-skirt .yi-end a{flex:2;text-align:center;padding:.55rem;background:var(--sage);color:var(--paper)}
 #view .yi-skirt .yi-bands button{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;justify-items:center;gap:4px;white-space:nowrap}
 #view .yi-skirt .yi-bands canvas{max-width:100%;height:1.45rem;object-fit:fill}
+
+#view .shibazi-editor{align-items:center;grid-template-columns:minmax(0,1fr) clamp(14rem,30cqi,19rem)}
+#view .shibazi-stage{touch-action:none;cursor:grab;user-select:none;width:min(100%,max(22rem,calc(100dvh - 19rem)));aspect-ratio:1;margin:auto}
+#view .shibazi-stage:active{cursor:grabbing}
+#view .shibazi-stage :is(canvas,img){width:100%;height:100%;pointer-events:none}
+#view .shibazi-stage [hidden]{display:none}
+#view .shibazi-options nav{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+#view .shibazi-options nav a{display:grid;justify-items:center;gap:.25rem;padding:.6rem;color:var(--ink);text-decoration:none}
+#view .shibazi-options nav a:is(:hover,[aria-current]){background:color-mix(in srgb,var(--sage) 12%,transparent)}
+#view .shibazi-options nav img{width:100%;max-width:7rem}
+#view .shibazi-options>div{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-block:1rem}
+#view .shibazi-options .by-tool img{width:3rem;height:3rem}
+@container node-detail (max-width: 40rem){
+  #view .shibazi-editor{grid-template-columns:1fr;gap:0}
+  #view .shibazi-editor .shibazi-stage{position:static;width:min(100%,42dvh)}
+  #view .shibazi-options nav img{max-width:4rem}
+  #view .shibazi-options>div{margin-block:.4rem}
+}
