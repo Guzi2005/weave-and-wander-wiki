@@ -1,8 +1,8 @@
 import {collection,plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
-import {currentPage,scene,placed,related,applyPiece,readShelf,storeKey} from './model.js';
+import {currentPage,scene,photoScene,placed,related,applyPiece,readShelf,storeKey} from './model.js';
 import {tile,pick,sheet} from './paint.js';
 import {gameMarkup,dressingRoom} from './game.js';
-import {backdrop,photograph} from './scenery.js';
+import {backdrop,photograph,loadRoom} from './scenery.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
@@ -34,6 +34,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   const shelf=readShelf();
   const base=plates.find(p=>p.id===(params.get('plate')||shelf.last))||plates[0];
+  const roomReady=loadRoom();
   let rows=await api('/api/section-edits',{cache:'no-store'}).catch(()=>null);
   if(isStale(token))return;
   const volume=plates.map(p=>{
@@ -85,8 +86,9 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
       '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd><dt>出版物与年代</dt><dd>待考</dd><dt>图版来源</dt><dd>读者提供的扫描件</dd></dl>');
     dialog.querySelectorAll('a').forEach(a=>a.onclick=()=>dialog.close());
   });
+  let room;
   const game=dressingRoom({root,action,use,focus,render,
-    get:()=>({img,page,state,fold:shelf.fold!==false}),
+    get:()=>({img,page,state,room,fold:shelf.fold!==false}),
     restore:next=>{
       state=next;
       focus(byId(page,state.looks[state.actor].outfit)||byId(page,state.actor));
@@ -254,17 +256,18 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     for(const entry of shelf.album){
       const source=volume.find(p=>p.id===entry.page);
       if(!source)continue;
-      const saved=scene(source,entry.state);
+      const saved=photoScene(source,entry.state);
       const card=document.createElement('div');
       card.innerHTML='<button><canvas></canvas><strong>'+esc(entry.title)+'</strong><small>'+esc(entry.date)+'</small></button><button>移除</button>';
       const photo=new Image();
       photo.onload=()=>{
         if(!card.isConnected)return;
-        if(!backgrounds.has(source.id)){
-          const bg=document.createElement('canvas');backdrop(bg,source.id);backgrounds.set(source.id,bg);
+        const key=source.id+'-'+saved.background;
+        if(!backgrounds.has(key)){
+          const bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
         }
         const large=document.createElement('canvas'),thumb=card.querySelector('canvas');
-        photograph(large,backgrounds.get(source.id),photo,source,saved);
+        photograph(large,backgrounds.get(key),photo,source,saved);
         thumb.width=400;thumb.height=235;thumb.getContext('2d').drawImage(large,0,0,400,235);
       };
       photo.src=source.src;
@@ -292,5 +295,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   });
   img.src=page.src;
   try{await img.decode()}catch{tell('图版未能加载，请刷新重试。');return}
+  room=await roomReady;
+  if(!room&&state.background==='room')state.background='travel';
   if(!isStale(token))render();
 }

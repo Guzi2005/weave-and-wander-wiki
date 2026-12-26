@@ -10,19 +10,25 @@ export function gameMarkup(page,btn){
     const dest=plates[(index+offset+plates.length)%plates.length];
     return '<a href="'+pageHref(dest)+'" aria-label="前往'+dest.title+'篇" title="'+dest.title+'篇">'+lineIcon(icon)+'</a>';
   };
+  const tool=(cmd,label,icon)=>'<button type="button" data-cmd="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+lineIcon(icon)+'</button>';
   return '<section class="sb-game" aria-label="换装小游戏">'+
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
-    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动布景道具"></canvas>'+
-    '<div class="sb-people" role="group" aria-label="更换纸偶"></div>'+
-    '<div class="sb-tools">'+btn('undo','撤回','arrow-back-up')+btn('clear','重来','restore')+'</div>'+
-    '<div class="sb-prop" hidden>'+btn('smaller','缩小')+btn('larger','放大')+btn('turn','转动','rotate')+btn('remove','收起','x')+'</div>'+
-    '<div class="sb-shutter">'+btn('save','拍照','camera')+'</div></div>'+
+    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动布景道具"></canvas></div>'+
     '<div class="sb-closet">'+
-    '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',page.title+'篇','book-2')+turn(1,'chevron-right')+'</div>'+
-    '<div class="sb-tabs" role="group" aria-label="挑选贴纸">'+btn('clothes','衣橱','hanger')+btn('props','布景道具','images')+'</div>'+
-    '<div class="sb-rack"></div>'+
-    '<div class="sb-lucky">'+btn('mix','试试手气')+'</div>'+
-    '</div></section>';
+      '<div class="sb-tabs" role="group" aria-label="打开或收起衣橱、布景道具和背景">'+
+        btn('clothes','衣橱','hanger')+btn('props','道具','basket')+btn('scenes','布景','images')+
+      '</div>'+
+      '<div class="sb-leaf">'+
+        '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',page.title+'篇')+turn(1,'chevron-right')+'</div>'+
+        '<div class="sb-people" role="group" aria-label="更换纸偶"></div>'+
+        '<div class="sb-rack"></div>'+
+        '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
+        '<div class="sb-prop" hidden>'+tool('smaller','缩小','minus')+tool('larger','放大','plus')+tool('turn','转动','rotate')+tool('remove','收起道具','x')+'</div>'+
+      '</div>'+
+    '</div>'+
+    '<div class="sb-tools">'+tool('undo','撤回','arrow-back-up')+tool('clear','重来','restore')+
+      tool('expand','全屏','maximize')+btn('save','拍照','camera')+'</div>'+
+  '</section>';
 }
 
 export function dressingRoom({root,action,use,focus,get,restore,render}){
@@ -53,55 +59,114 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       anim=requestAnimationFrame(step);
     }else board.animate([{transform:'translateY(-4px)'},{transform:'translateY(0)'}],{duration:190});
   }
-  function draw(){
-    cancelAnimationFrame(anim);
-    const {page,state,img}=get(),actors=people(page);
-    if(lastPage!==page){
-      backdrop(q('.sb-land'),page.id);
-      peopleBox.replaceChildren();
-      peopleBox.hidden=actors.length<2;
-      for(const actor of actors){
-        const b=document.createElement('button'),face=document.createElement('canvas');
-        b.type='button';b.dataset.person=actor.id;b.title=actor.name;
-        tile(face,img,actor);
-        b.append(face,document.createTextNode(actor.name));
-        b.onclick=()=>{
-          if(get().state.actor===actor.id)return;
-          active=null;category='clothes';focus(actor);
-        };
-        peopleBox.append(b);
-      }
+  const tabs=['clothes','props','scenes'];
+  const leaf=q('.sb-leaf'),expand=q('[data-cmd=expand]');
+  q('[data-cmd=mix]').title='随机换装';
+  q('[data-cmd=index]').title='翻阅各篇';
+  q('[data-cmd=save]').title='拍照';
+  expand.hidden=!document.fullscreenEnabled;
+  root.onfullscreenchange=()=>{
+    const full=document.fullscreenElement===root;
+    expand.title=full?'退出全屏':'全屏';
+    expand.setAttribute('aria-label',expand.title);
+    expand.innerHTML=lineIcon(full?'minimize':'maximize');
+  };
+  action('expand',async()=>{
+    try{
+      if(document.fullscreenElement===root)await document.exitFullscreen();
+      else await root.requestFullscreen();
+    }catch{expand.hidden=true}
+  });
+
+  function drawPeople(actors,img){
+    peopleBox.replaceChildren();
+    for(const actor of actors){
+      const b=document.createElement('button'),face=document.createElement('canvas'),label=document.createElement('span');
+      b.type='button';b.dataset.person=actor.id;b.title=actor.name;
+      // Crop only the preview to the head. The sticker retains its complete outline.
+      tile(face,img,actor,0);
+      face.style.setProperty('--head',actor.box[2]/(actor.neck-actor.box[1]));
+      label.textContent=actor.name;
+      b.append(face,label);
+      b.onclick=()=>{
+        if(get().state.actor===actor.id)return;
+        active=null;category='clothes';focus(actor);
+      };
+      peopleBox.append(b);
     }
-    for(const b of peopleBox.children)b.setAttribute('aria-pressed',b.dataset.person===state.actor);
-    const props=category==='props';
-    for(const name of ['props','clothes'])q('[data-cmd='+name+']').setAttribute('aria-pressed',category===name);
-    if(lastPage!==page||lastActor!==state.actor||lastCategory!==category){
-      const items=page.pieces.filter(p=>props?p.kind==='prop':wearable(p)&&p.owner===state.actor);
-      rack.replaceChildren();
-      rack.style.setProperty('--items',items.length);
-      rack.dataset.size=items.length;
-      for(const p of items){
-        const b=document.createElement('button'),canvas=document.createElement('canvas');
-        b.type='button';b.dataset.item=p.id;b.title=p.name;b.setAttribute('aria-label',p.name);
-        tile(canvas,img,p);
-        b.append(canvas);
+  }
+  function drawRack({page,state,img,room}){
+    rack.replaceChildren();
+    function option(name){
+      const b=document.createElement('button'),canvas=document.createElement('canvas'),label=document.createElement('span');
+      b.type='button';b.title=name;
+      b.setAttribute('aria-label',name);
+      label.textContent=name;
+      b.append(canvas,label);rack.append(b);
+      return b;
+    }
+    if(category==='scenes'){
+      for(const [id,title] of [['room','缝纫室'],['travel',page.title+'风景'],['paper','素纸']]){
+        if(!room&&id==='room')continue;
+        const b=option(title);
+        b.dataset.background=id;
+        backdrop(b.firstChild,page.id,id,room);
+        b.onclick=()=>{
+          if(get().state.background===id)return;
+          remember();get().state.background=id;render();
+        };
+      }
+    }else{
+      for(const p of page.pieces){
+        if(category==='props'?p.kind!=='prop':!wearable(p)||p.owner!==state.actor)continue;
+        const b=option(p.name);
+        b.dataset.item=p.id;
+        tile(b.firstChild,img,p);
         b.onclick=e=>{if(e.detail===0)wear(p)};
         bindDrag(b,p);
-        rack.append(b);
       }
+    }
+    rack.style.setProperty('--items',rack.childElementCount);
+    rack.dataset.size=rack.childElementCount;
+  }
+  let lastBackground;
+  function draw(){
+    cancelAnimationFrame(anim);
+    const {page,state,img,room}=get();
+    if(lastPage!==page||lastBackground!==state.background){
+      backdrop(q('.sb-land'),page.id,state.background,room);
+      game.dataset.background=state.background;
+      lastBackground=state.background;
+    }
+    if(lastPage!==page)drawPeople(people(page),img);
+    for(const b of peopleBox.children)b.setAttribute('aria-pressed',b.dataset.person===state.actor);
+    peopleBox.hidden=peopleBox.childElementCount<2||category!=='clothes';
+    game.dataset.category=category;
+    for(const name of tabs){
+      const tab=q('[data-cmd='+name+']');
+      tab.setAttribute('aria-pressed',name===category&&!leaf.hidden);
+      tab.setAttribute('aria-expanded',name===category&&!leaf.hidden);
+      tab.title=(category===name&&!leaf.hidden?'收起':'打开')+tab.textContent;
+    }
+    if(lastPage!==page||lastActor!==state.actor||lastCategory!==category){
+      drawRack({page,state,img,room});
       lastPage=page;lastActor=state.actor;lastCategory=category;
     }
     for(const b of rack.children){
-      const on=placed(state,b.dataset.item);
+      const on=b.dataset.background?state.background===b.dataset.background:placed(state,b.dataset.item);
       b.setAttribute('aria-pressed',on);b.classList.toggle('sb-used',on);
     }
     if(!state.props.some(a=>a.id===active))active=null;
     q('.sb-prop').hidden=!active;
+    q('.sb-lucky').hidden=category!=='clothes';
     q('[data-cmd=undo]').disabled=!past.length;
     q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
     paint();
   }
-  for(const tab of ['props','clothes'])action(tab,()=>{category=tab;active=null;draw()});
+  for(const tab of tabs)action(tab,()=>{
+    leaf.hidden=category===tab&&!leaf.hidden;
+    category=tab;active=null;draw();
+  });
   action('undo',()=>{
     if(!past.length)return;
     active=null;restore(past.pop());
@@ -175,16 +240,26 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       if(e.type!=='pointerup'){paint();return}
       if(!moved){
         if(piece)wear(p);
-        else{active=active===p.id?null:p.id;draw()}
+        else{
+          active=active===p.id?null:p.id;
+          if(active){category='props';leaf.hidden=false}
+          draw();
+        }
         return;
       }
       const [x,y]=point(e);
       const area=q('.sb-scene').getBoundingClientRect();
-      if(e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom)wear(p,[x+dx,y+dy]);
-      else if(!piece&&q('.sb-closet').contains(document.elementFromPoint(e.clientX,e.clientY)))wear(p);
+      if(q('.sb-closet').contains(document.elementFromPoint(e.clientX,e.clientY))){
+        if(!piece)wear(p);else paint();
+      }
+      else if(e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom)wear(p,[x+dx,y+dy]);
       else paint();
     };
   }
   bindDrag(board);
-  return {draw,wear,remember,dismiss(){active=null;cancelAnimationFrame(anim)}};
+  function dismiss(){
+    active=null;category='clothes';leaf.hidden=false;
+    cancelAnimationFrame(anim);
+  }
+  return {draw,wear,remember,dismiss};
 }

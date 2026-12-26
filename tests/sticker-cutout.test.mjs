@@ -77,6 +77,14 @@ test('visitor game has a dressing room and a shutter, without editing controls',
   assert.match(html,/前往意大利篇/);assert.match(html,/前往中国篇/);
   assert.doesNotMatch(html,/整理台|input|折耳动画/);
 });
+test('clothes, loose props and backdrops share one collapsible sheet beside the stage',()=>{
+  const html=gameMarkup(plates[0],(key,label)=>'<button data-cmd="'+key+'">'+label+'</button>');
+  for(const btn of ['clothes','props','scenes','mix','undo','clear','expand','save']){
+    assert.equal(html.split('data-cmd="'+btn+'"').length,2,btn);
+  }
+  assert.match(html,/class="sb-leaf"[\s\S]*class="sb-people"[\s\S]*class="sb-rack"/);
+  assert.match(html,/class="sb-board"[^>]*><\/canvas><\/div>/);
+});
 
 test('the versioned public library includes the complete dressing room stylesheet',async()=>{
   const keep=mirrorFilter(await collectReferenced('public/library'));

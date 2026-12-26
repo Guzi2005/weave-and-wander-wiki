@@ -8,9 +8,24 @@ const palettes={
   india:['#cca1a9','#ffebcb','#efa873','#d0a899','#9c797b','#56576a','#839c9d'],
   italy:['#78b2c6','#fff2cf','#f6c183','#b1bca0','#779476','#3b6655','#5d9da6']
 };
-export function backdrop(canvas,id){
+export const roomSrc='/library/stickers/sewing-room.webp';
+export async function loadRoom(){
+  const room=new Image();
+  room.src=roomSrc;
+  try{await room.decode();return room}catch{return null}
+}
+export function backdrop(canvas,id,background='travel',room){
   canvas.width=1600;canvas.height=940;
   const c=canvas.getContext('2d');
+  if(background==='room'&&room){
+    c.drawImage(room,0,0,1600,940);
+    return;
+  }
+  if(background==='paper'){
+    c.fillStyle='#faf9f2';
+    c.fillRect(0,0,1600,940);
+    return;
+  }
   const [sky,light,sand,far,near,leaf,water]=palettes[id];
   let seed=13;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);

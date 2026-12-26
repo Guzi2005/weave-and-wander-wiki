@@ -2,12 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {collection,plates,people,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
-import {scene,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
+import {scene,photoScene,applyPiece,placed,related,currentPage,checkedPage} from '../public/library/stickers/model.js';
+import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
 import {writePlate} from '../public/library/stickers/editor.js';
 import {validSection} from '../cloud/accounts.mjs';
 
 const [egypt,china,india,italy]=plates;
+test('dressing room opens in the illustrated room while legacy photos retain their original stage',async()=>{
+  const art=await sharp('public'+roomSrc).metadata();
+  assert.equal(art.format,'webp');
+  assert.ok(art.width>=1600&&art.height>=940);
+  for(const page of plates){
+    const current=scene(page);
+    assert.equal(current.background,'room');
+    applyPiece(page,current,page.pieces.find(p=>p.kind==='prop'));
+    const {background,...legacy}=current;
+    assert.deepEqual(photoScene(page,legacy),{...current,background:'travel'});
+    for(const name of [background,'travel','paper']){
+      const saved={...current,background:name};
+      assert.deepEqual(photoScene(page,saved),saved);
+      assert.deepEqual(scene(page,saved),saved);
+    }
+    assert.equal(scene(page,{background:'other'}).background,'room');
+  }
+});
 test('four independent plates and their cut pieces use one coordinate system per page',async()=>{
   assert.equal(collection.historical,true);
   assert.equal(plates.length,4);

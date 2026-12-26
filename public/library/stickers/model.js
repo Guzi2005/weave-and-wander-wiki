@@ -43,7 +43,12 @@ export function scene(page,old={}){
     if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
     props.push({id:item.id,x:clamp(item.x,50,710),y:clamp(item.y,60,880),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
-  return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props};
+  const background=['travel','paper'].includes(old?.background)?old.background:'room';
+  return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props,background};
+}
+// Earlier photos were taken on the illustrated travel stage.
+export function photoScene(page,saved){
+  return scene(page,{background:'travel',...saved});
 }
 export function placed(s,id){
   return s.props.some(p=>p.id===id)||Object.values(s.looks).some(v=>Object.values(v).includes(id));
