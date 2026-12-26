@@ -38,8 +38,8 @@ import {additionalNames,namedTitle,referenceUrl,webReference} from './web-refere
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
-import {isSampler,samplersHref,isDoll,dollsHref} from './image-navigation.js';
-import {dollGroups,dollHref,dollKind} from './doll-directory.js';
+import {isSampler,samplersHref,isDoll} from './image-navigation.js';
+import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
 import {samplerCredit} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
@@ -738,15 +738,29 @@ export function createAssetPreview(data,options={}){
         const group=peopleById.get(id);
         field('民族',group?group.name+'（'+group.native+'）':ethnicHeading(id),'#/ethnic/'+encodeURIComponent(id));
       }
-      if(!record.ethnicities?.length)field('文化',record.culture?.text);
+      if(isDoll(record))field('所属文化区',record.culture?.text||'未注明');
+      else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
       field('流行年代',object.popularity);
-      field(isDoll(record)?'来源地':'产地',record.place);
+      field(isDoll(record)?object.placeRole||'来源地':'产地',record.place);
       field('类别',object.type);
       if(isDoll(record)){
+        const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
+        field('国家归属',object.country);
+        field('数量',object.quantity);
+        field('配件',object.accessories);
+        field('称呼（摄影者）',object.localName);
+        field(photoNote?'服饰（摄影者）':'服饰',object.costume);
+        field('面部（摄影者）',object.technique);
+        field('相似类型（摄影者）',object.similarTo);
         field('品牌',object.brand);
         field('实物标记',object.mark);
+        field('采集者',object.collector);
+        field('赠送人',object.donor);
+        field('赠送日期',object.giftDate);
+        field('拍摄地',object.photographedAt);
         field('拍摄日期',object.photographed);
+        if(source.site_id==='wikimedia-commons')field('原文件名',source.title);
         field('图像许可',source.license);
       }
       field('材质',object.material);
@@ -799,13 +813,7 @@ export function createAssetPreview(data,options={}){
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
     const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
-    const body=description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
-    const study=isDoll(record)&&record.museumObject.study;
-    if(!study)return body;
-    const comparisons=(record.citations||[]).filter(ref=>ref.figure&&referenceUrl(ref)).map(ref=>
-      `<a href="${escape(referenceUrl(ref))}" target="_blank" rel="noopener noreferrer">${escape(ref.figure)}${externalLinkMark(ref.url)}</a>`
-    ).join('　');
-    return body+`<section class="ap-detail-section" data-ai-section="${escape(record.id)}:attribution"><h2>${escape(study.title)}</h2><p>${catalogText(study.text)}</p><p>${comparisons}</p></section>`;
+    return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {
     if(book.id===plaidsBook){
@@ -980,7 +988,8 @@ export function createAssetPreview(data,options={}){
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
     if(isDoll(item.record)){
       const kind=dollKind(item.record);
-      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['人偶',dollsHref],[kind.name,dollHref(kind)]);
+      const topic=dollTopic(kind);
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href],[kind.name,dollHref(kind)]);
     }else if(isSampler(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['母花',samplersHref]);
     }else if(placement){

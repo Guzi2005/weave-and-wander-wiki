@@ -1,8 +1,8 @@
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
-import {isSampler,samplersHref,isDoll,dollsHref} from './image-navigation.js';
-import {dollGroups,dollHref,dollKind} from './doll-directory.js';
+import {isSampler,samplersHref,isDoll} from './image-navigation.js';
+import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
@@ -247,30 +247,31 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
 
   // Views of a museum object share its accession and a single graph node.
-  for(const [matches,topic,title] of [[isSampler,samplersHref,'母花'],[isDoll,dollsHref,'人偶']]){
-    for(const record of records.filter(matches)){
-      add(topic,title,'topic');
-      const href=assetPage(record.id);
-      if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
-      reference(href,topic,'所属专题',record.museumObject.type);
-      const kind=dollKind(record);
-      if(kind){
-        const shelf=dollHref(kind);
-        if(!nodes.has(shelf)){
-          add(shelf,kind.name,'topic');
-          reference(shelf,dollsHref,'所属专题','人偶分类');
-        }
-        reference(href,shelf,'所属分类',record.museumObject.type);
+  for(const record of records){
+    if(!isSampler(record)&&!isDoll(record))continue;
+    const kind=dollKind(record);
+    const topic=kind?dollTopic(kind):{href:samplersHref,name:'母花'};
+    add(topic.href,topic.name,'topic');
+    const href=assetPage(record.id);
+    if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
+    reference(href,topic.href,'所属专题',record.museumObject.type);
+    if(kind){
+      const shelf=dollHref(kind);
+      if(!nodes.has(shelf)){
+        add(shelf,kind.name,'topic');
+        reference(shelf,topic.href,'所属专题',topic.name+'分类');
       }
+      reference(href,shelf,'所属分类',record.museumObject.type);
     }
   }
   for(const group of dollGroups){
     const books=group.books.map(assetPage).filter(href=>nodes.has(href));
     if(!books.length)continue;
-    add(dollsHref,'人偶','topic');
+    const topic=dollTopic(group);
+    add(topic.href,topic.name,'topic');
     const ip=dollHref(group);
     add(ip,group.name,'topic');
-    reference(ip,dollsHref,'所属专题','人偶 IP');
+    reference(ip,topic.href,'所属专题',topic.name+' IP');
     for(const book of books)reference(book,ip,'所属 IP','相关图书');
   }
 

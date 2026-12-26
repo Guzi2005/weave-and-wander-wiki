@@ -8,7 +8,7 @@ import data from './fixtures/library-data.mjs';
 import {addDollRecords} from '../lib/mek-dolls.mjs';
 import {imageLibrary,recordImages} from '../public/library/image-library.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
-import {imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
+import {imageLibraryHref,stampsHref,dollsHref,paperDollsHref} from '../public/library/image-navigation.js';
 import {dollGroups,dollHref,dollKinds,dollKind} from '../public/library/doll-directory.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
 import {bookPlates,byId,people,players,slot,pageHref,pieceKind} from '../public/library/stickers/plates.js';
@@ -37,8 +37,8 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
 });
 
-test('影像、邮票、人偶共用栏目导航，各自只选中一个栏目',()=>{
-  const tabs=[imageLibraryHref,stampsHref,dollsHref];
+test('影像、邮票、纸偶、人偶共用栏目导航，各自只选中一个栏目',()=>{
+  const tabs=[imageLibraryHref,stampsHref,dollsHref,paperDollsHref];
   for(const href of tabs){
     const nav=render(href).match(/<nav class="image-tabs".*?<\/nav>/s)[0];
     for(const item of tabs)assert.ok(nav.includes('href="'+item+'"'));
@@ -49,30 +49,35 @@ test('影像、邮票、人偶共用栏目导航，各自只选中一个栏目',
   }
 });
 
-test('同角色跨册聚合，目录去掉按馆藏分类，IP 参数只选已知分组',()=>{
-  const index=render(dollsHref);
-  const local=db.records.filter(record=>dollIds.includes(record.id));
-  assert.deepEqual(local.map(record=>record.id).sort(),[...dollIds].sort());
-  for(const record of local){
+test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分组',()=>{
+  const paper=render(paperDollsHref),dolls=render(dollsHref);
+  for(const [i,id] of dollIds.entries()){
+    const record=db.records.find(r=>r.id===id);
     assert.equal(record.category,'图像');
     assert.ok(record.media[0].path.startsWith('/assets/research/mek-berlin/dolls/'));
-    assert.ok(index.includes('href="#/asset/'+record.id+'"'));
-    assert.ok(index.includes('src="'+record.media[0].path+'"'));
-  }
-  assert.equal(index.match(/href="#\/asset\/WW-MEK-/g).length,dollIds.length);
-  assert.doesNotMatch(index,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
-  assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
-  assert.equal(render(dollsHref+'&kind=unknown'),index);
-  assert.equal(render(dollsHref+'&ip=%3Cscript%3E'),index);
-  for(const group of dollGroups){
-    const html=render(dollHref(group));
-    assert.ok(index.includes(dollHref(group)));
-    assert.equal(html.includes('data-doll-album'),!!group.albums);
-    assert.doesNotMatch(html,/search\.smb\.museum|#\/asset\/WW-MEK-/);
-    for(const id of dollGroups.flatMap(row=>row.books)){
-      assert.ok(index.includes('#/asset/'+id));
-      assert.equal(html.includes('#/asset/'+id),group.books.includes(id));
+    for(const page of [paper,dolls]){
+      assert.equal(page.includes('href="#/asset/'+id+'"'),(i<4)===(page===paper));
+      assert.equal(page.includes('src="'+record.media[0].path+'"'),(i<4)===(page===paper));
     }
+  }
+  assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
+  assert.doesNotMatch(paper,/旅行纪念品|Jenny|WW-DOLL-|WW-AM-/);
+  assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
+  assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
+  assert.equal(render(dollsHref+'&kind=unknown'),dolls);
+  assert.equal(render(dollsHref+'&ip=%3Cscript%3E'),dolls);
+  assert.equal(render(paperDollsHref+'&kind=souvenir'),paper);
+  assert.equal(render(dollsHref+'&kind=paper'),render(paperDollsHref+'&kind=paper'));
+  for(const group of dollGroups){
+    const page=render(dollHref(group));
+    const index=group.id==='jenny'?dolls:paper;
+    assert.ok(index.includes(dollHref(group)));
+    assert.equal(render(dollsHref+'&ip='+group.id),page);
+    assert.equal(page.includes('data-doll-album'),!!group.albums);
+    assert.doesNotMatch(page,/search\.smb\.museum|#\/asset\/WW-MEK-/);
+    for(const id of group.books)assert.ok(index.includes('#/asset/'+id));
+    for(const id of dollGroups.flatMap(row=>row.books))
+      assert.equal(page.includes('#/asset/'+id),group.books.includes(id));
   }
 });
 
@@ -96,7 +101,7 @@ test('旅行纪念品跨来源，四个分类互斥，礼品、换装纸偶和 I
   assert.deepEqual(seen,new Set([...dollIds,...others]));
 });
 
-test('实物各成一图并返回人偶目录，柏林馆藏归属与编号进入侧栏',async()=>{
+test('实物各成一图并返回各自目录，柏林馆藏归属与编号进入侧栏',async()=>{
   const dolls=db.records.filter(record=>dollIds.includes(record.id));
   const images=recordImages(db.records).filter(row=>dollIds.includes(row.recordId));
   assert.equal(images.length,dollIds.length);
@@ -116,12 +121,13 @@ test('实物各成一图并返回人偶目录，柏林馆藏归属与编号进�
     for(const value of ['馆藏机构',mek.title,record.museumObject.accession,researchEntryHref(mek)])assert.ok(sidebar.includes(value),value);
     assert.ok(page.includes(record.source.site));
     assert.ok(page.includes(record.source.url));
-    assert.ok(page.includes('data-ai-section="'+record.id+':description"><h2>'));
+    assert.ok(page.includes('所属文化区</dt><dd>'+(record.culture?.text||'未注明')));
+    assert.doesNotMatch(page,/馆藏说明|品牌考证|:description"|:attribution"/);
     const photo=record.media[0];
     assert.ok(page.includes(photo.originalUrl));
     const {width,height}=await sharp('public'+photo.path).metadata();
     assert.deepEqual([width,height],[photo.width,photo.height]);
-    assert.ok(plain(page).includes('href="'+dollsHref+'"'));
+    assert.ok(plain(page).includes('href="'+(dollIds.slice(0,4).includes(record.id)?paperDollsHref:dollsHref)+'"'));
     assert.ok(plain(page).includes('href="'+dollHref(dollKind(record))+'"'));
   }
 });
@@ -139,24 +145,47 @@ test('影像来源不作收藏机构，署名、许可、原图与照片尺寸�
   }
 });
 
-test('实物标记、制作者与同类比对分开，萨米与波兰考证均可独立复核',()=>{
+test('原题与馆方类型分开，文化区不按制作地、使用地或征集地推定',()=>{
   const preview=createAssetPreview({...data,records:db.records});
-  for(const id of ['WW-MEK-516627','WW-MEK-516628','WW-MEK-1515933']){
-    const record=db.records.find(r=>r.id===id);
-    const html=preview.render('asset:'+id);
-    assert.ok(html.includes('data-ai-section="'+id+':attribution"><h2>'));
-    const study=html.split(id+':attribution">')[1].split('</section>')[0];
-    for(const ref of record.citations)assert.ok(study.includes('href="'+ref.url+'"'));
-    assert.equal(record.museumObject.maker,undefined);
-    if(id==='WW-MEK-1515933')assert.match(html,/Polish-Dolls[\s\S]*145/);
-    else {
-      assert.equal(record.museumObject.brand,'未详');
-      assert.match(html,/Karesuando Hemslöjd/);
-      assert.ok(html.includes('#/asset/WW-MEK-'+(id.endsWith('7')?'516628':'516627')));
-    }
+  const row=id=>db.records.find(r=>r.id===id);
+  const metadata=id=>preview.render('asset:'+id).split('<template data-asset-metadata>')[1].split('</template>')[0];
+  for(const id of [...dollIds,...others]){
+    const record=row(id);
+    assert.deepEqual(record.observations,[]);
+    assert.equal(record.museumObject.study,undefined);
+    assert.ok(metadata(id).includes('所属文化区'));
+    if(record.museumObject.original)assert.equal(record.title,record.museumObject.original);
+    if(dollIds.includes(id))assert.equal(record.source.title,record.museumObject.original||record.museumObject.nativeType);
   }
-  assert.match(preview.render('asset:WW-MEK-549062'),/实物标记<\/dt><dd>Made in Poland, Podimex/);
-  assert.match(preview.render('asset:WW-MEK-538517'),/制作者<\/dt><dd>VEB Spreewaldpuppe/);
+  for(const [id,title] of [['WW-MEK-516627','冬装人偶'],['WW-MEK-516628','夏装人偶']]){
+    assert.equal(row(id).title,title);
+    assert.equal(row(id).museumObject.maker,undefined);
+    const html=metadata(id);
+    assert.match(html,/所属文化区<\/dt><dd>萨米地区（Sápmi，北欧）/);
+    assert.match(html,/征集地<\/dt><dd>瑞典卡雷苏安多/);
+    assert.match(html,/品牌<\/dt><dd>未详/);
+    assert.doesNotMatch(html,/馆方题名|Karesuando Hemslöjd/);
+    assert.ok(preview.render('asset:'+id).includes('#/asset/WW-MEK-'+(id.endsWith('7')?'516628':'516627')));
+  }
+  assert.match(metadata('WW-MEK-549062'),/实物标记<\/dt><dd>Made in Poland, Podimex/);
+  assert.match(metadata('WW-MEK-538517'),/施普雷森林[\s\S]*制作地[\s\S]*科尔克维茨[\s\S]*使用地<\/dt><dd>柏林[\s\S]*制作者<\/dt><dd>VEB Spreewaldpuppe/);
+  assert.match(metadata('WW-MEK-548756'),/所属文化区<\/dt><dd>巴伐利亚[\s\S]*制作地<\/dt><dd>德国图林根州/);
+  assert.match(metadata('WW-MEK-572073'),/赠送日期<\/dt><dd>1986-04-18/);
+  assert.match(metadata('WW-MEK-549323'),/信封邮戳 Berlin-Charlottenburg，1929-07-06/);
+  assert.match(metadata('WW-MEK-1515933'),/馆方推测可能来自克拉科夫一带/);
+  assert.doesNotMatch(preview.render('asset:WW-MEK-1515933'),/Polish-Dolls|花冠人偶/);
+});
+
+test('Commons 文件题名与摄影者的服饰说明分开，保留来源和拍摄地点',()=>{
+  const preview=createAssetPreview({...data,records:db.records});
+  const jp=preview.render('asset:WW-DOLL-JP-HAORI');
+  assert.match(jp,/日本纪念人偶（背着孩子的女子）/);
+  assert.match(jp,/服饰（摄影者）<\/dt><dd>短羽织下穿着两层和服/);
+  assert.match(jp,/相似类型（摄影者）<\/dt><dd>toso dolls/);
+  assert.match(jp,/原文件名<\/dt><dd>Japanese souvenir doll of woman carrying a child on her back 1\.jpg/);
+  assert.match(jp,/所属文化区<\/dt><dd>日本[\s\S]*拍摄地<\/dt><dd>瑞典/);
+  assert.doesNotMatch(jp,/绿色短羽织|背孩子的羽织女子|形制与来历/);
+  assert.match(jp,/Japanese_souvenir_doll_of_woman_carrying_a_child_on_her_back_1.jpg/);
 });
 
 test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目与各自的目录',()=>{
@@ -167,7 +196,9 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
     assert.ok(graph.get(b).edges.some(edge=>edge.href===a));
   }
   for(const id of [...dollIds,...others]){
-    linked('#/asset/'+id,dollsHref);
+    const paper=dollIds.slice(0,4).includes(id);
+    linked('#/asset/'+id,paper?paperDollsHref:dollsHref);
+    assert.ok(!graph.get('#/asset/'+id).edges.some(edge=>edge.href===(paper?dollsHref:paperDollsHref)));
     linked('#/asset/'+id,dollHref(dollKind(db.records.find(row=>row.id===id))));
     linked('#/asset/'+id,'#/research/item/'+(dollIds.includes(id)?mek.id:'wikimedia-commons'));
   }
@@ -180,6 +211,7 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
     assert.ok(sidebar.includes(group.name),id+' 侧栏缺 IP 名称');
     for(const other of dollGroups)if(other!==group)assert.ok(!sidebar.includes(dollHref(other)));
     linked('#/asset/'+id,dollHref(group));
+    linked(dollHref(group),group.id==='jenny'?dollsHref:paperDollsHref);
   }
 });
 

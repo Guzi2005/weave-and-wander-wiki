@@ -1,7 +1,7 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,isSampler} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,isSampler,dollTopics} from './image-navigation.js';
 import {samplerDirectory} from './sampler-directory.js';
 import {dollDirectory} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -137,7 +137,8 @@ function applyAnnotations(rows,annotations){
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
   if(params.get('topic')==='stamps')return stampView(params,permissions);
-  if(params.get('topic')==='dolls')return dollDirectory(params,items,data.records);
+  const topic=dollTopics.find(row=>row.id===params.get('topic'));
+  if(topic)return dollDirectory(params,items,data.records,topic);
   if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));
