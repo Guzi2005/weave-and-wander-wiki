@@ -77,7 +77,7 @@ export function loadSiteIndex() {
     for(const p of [belarusRoot,symbolAlbum,...symbols]){
       items.push({group:'服饰与纹样',sub:p.group||'纹样',title:p.title,href:recordHref(p.id),
         cover:p.cover,wanderBucket:'motifs',rich:true,
-        search:fold([belarusRoot.title,symbolAlbum.title,p.group,p.native,p.title].join(' '))});
+        search:fold([...(p.regions?.map(r=>r.title)??[belarusRoot.title,symbolAlbum.title]),p.group,p.native,p.title].join(' '))});
     }
     for(const plate of [folkAlbum,...folkPlates]){
       items.push({group:'服饰与纹样',sub:plate.native,title:plate.title,href:recordHref(plate.id),

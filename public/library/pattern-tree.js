@@ -115,6 +115,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
   function render(slug,items){
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
+    if(slug==='by-ornament-symbol-fertility-05')slug='by-ornament-symbol-fertility-04';
     const current=tree.nodes.get(slug);
     if(current?.plaid){here=slug;return crumbs(current)+plaidPlate(current.plaid,settReference)}
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}

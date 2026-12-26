@@ -1,3 +1,4 @@
+import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
@@ -154,7 +155,7 @@ function tileControls(n,showBrick=true,nested=false){
 }
 function elementLibrary(n){
   const items=Object.entries(stamps).map(([id,s])=>btn(n?'motif':'start-stamp',id,motifIcon(id)+`<span>${s.name}</span>`,n?.kind===id,s.name));
-  return heading('纹样元素库','白俄罗斯几何纹样 · '+items.length)+(n?'':'<p>选一款图章新建配方</p>')+grid(items,'ss-stamps')+
+  return heading('纹样元素库','几何纹样 · '+items.length)+(n?'':'<p>选一款图章新建配方</p>')+grid(items,'ss-stamps')+
     (stamps[n?.kind]?'<div class="ss-row">'+btn('stamp','red',stamps[n.kind].chart||stamps[n.kind].ink?'原图色':'原图红',n.scope?.local?.[1]===stampInk(n.kind))+btn('stamp','palette','跟随色卡',!n.scope?.local)+'</div>':'');
 }
 function contours(n){
@@ -347,8 +348,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       load(row,true);
     }else if(chartStamps.has(preset)){
       startStamp(chartStamps.get(preset));
-    }else if(Object.hasOwn(stamps,query.get('stamp'))){
-      startStamp(query.get('stamp'));
+    }else if(Object.hasOwn(stamps,canonicalSymbolStamp(query.get('stamp')))){
+      startStamp(canonicalSymbolStamp(query.get('stamp')));
     }else if(preset&&Number.isInteger(+preset)&&titles[+preset]){
       load({name:titles[+preset],payload:patternPreset(+preset)},false);
       if(recipe.nodes.some(a=>a.part!==undefined||a.catIndex!==undefined))tab='nodes';

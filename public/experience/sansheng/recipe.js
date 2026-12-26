@@ -1,5 +1,6 @@
 import {validCorners} from './corners.js';
 import {types} from './isohedral-data.js';
+import {canonicalSymbolStamp} from './by-symbols.js';
 import {motifStamps as stamps} from './stamps.js';
 import {catCopies,presets,specimen,singleCat,parts,atoms,dotSites} from './collection.js';
 import {domain,rules,bricks} from './symmetry.js';
@@ -242,7 +243,7 @@ function readNode(raw){
   const take=(key,lo,hi,int)=>n[key]=num(raw[key],lo,hi,int);
   switch(op){
     case 'motif':
-      requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,raw.kind)||raw.kind==='flag'));
+      requireValue(typeof raw.kind==='string'&&(Object.hasOwn(motifs,canonicalSymbolStamp(raw.kind))||raw.kind==='flag'));
       if(raw.kind==='custom'){
         if(raw.smooth!==undefined)n.smooth=bit(raw.smooth);
         if(raw.combine){
@@ -251,7 +252,7 @@ function readNode(raw){
           n.inner=raw.inner.map(p=>[num(p[0],-1,1),num(p[1],-1,1)]);
         }
       }
-      n.kind=raw.kind;take('ink',1,4,true);
+      n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,4,true);
       if(raw.part!==undefined)take('part',0,(partNames(n.kind)?.length||0)-1,true);
       if(specimen(n.kind))n.detail=num(raw.detail??100,65,120,true);
       requireValue(Array.isArray(raw.points)&&raw.points.length>=3&&raw.points.length<=32);

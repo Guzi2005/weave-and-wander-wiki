@@ -1,9 +1,59 @@
-import {symbolGroups,symbols} from '../experience/sansheng/by-symbols.js';
+import {symbolGroups,symbols as drawings} from '../experience/sansheng/by-symbols.js';
 import {patternHeading} from './pattern-heading.js';
 import {icon} from '../experience/app-icons.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
-export {symbolGroups,symbols};
+// Each locator is a visual match, never a country inherited from a folder.
+// Entries without sufficient evidence stay untagged. Column numbers are
+// one-based within a row of slide 29, independent of the review numbers.
+const lesson='https://nsportal.ru/shkola/izobrazitelnoe-iskusstvo/library/2020/10/21/formirovanie-duhovno-nravstvennogo-vospitaniya';
+const belarusText='https://polpred.com/news?page=10&ss%5B401%5D=on#:~:text=%D1%80%D0%BE%D0%BC%D0%B1%20%D1%81%20%D1%82%D0%BE%D1%87%D0%BA%D0%BE%D0%B9%20%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B8';
+const ru=(row,column,feature)=>({id:'world-643',title:'俄罗斯',url:lesson,
+  source:'俄罗斯民间服饰课件 · 第 29 页',locator:row+'第 '+column+' 图',feature});
+const matches={
+  sun_01:[ru('夜太阳',1,'外圆内八齿、单圆心')],
+  sun_02:[ru('夜太阳',2,'内外两圈旋芒，尖端向左')],
+  sun_03:[ru('夜太阳',3,'五条辐线，外圈短划')],
+  sun_04:[ru('夜太阳',4,'内外两圈旋芒，尖端向右')],
+  sun_05:[ru('夜太阳',5,'八向各两条短划')],
+  sun_06:[ru('夜太阳',6,'圆周八向三叉')],
+  sun_07:[ru('夜太阳',7,'斜十字外四组排线')],
+  tree_01:[ru('生命之树',1,'四线交菱，下接直干')],
+  tree_02:[ru('生命之树',2,'四枝交替向内卷曲')],
+  tree_03:[ru('生命之树',3,'直干贯穿两层折枝')],
+  tree_04:[ru('生命之树',4,'三菱纵连，两端开叉')],
+  tree_05:[ru('生命之树',5,'五菱十字排列，上方两长斜枝')],
+  tree_06:[ru('生命之树',6,'三层上举，末端三角实填')],
+  tree_07:[ru('生命之树',7,'沿直干分三层向下斜出')],
+  fertility_01:[ru('丰饶',1,'等臂空心十字')],
+  fertility_02:[ru('丰饶',2,'正方形内单实心圆')],
+  fertility_03:[ru('丰饶',3,'中央大菱形四角各接小菱形')],
+  fertility_06:[ru('丰饶',5,'菱形四边接钩，外有四短划')],
+  fertility_07:[ru('丰饶',6,'四道交弧内套空心十字')],
+  fertility_08:[ru('丰饶',7,'直干贯穿横框，上及左右三处折笔')],
+  field_01:[ru('土地上排',1,'外圆内接空菱')],
+  field_02:[ru('土地上排',2,'圆内斜十字，四向弧形分隔')],
+  field_03:[ru('土地上排',3,'外圆内菱再套方框')],
+  field_05:[ru('土地上排',5,'菱形正中单点'),
+    {id:'world-112',title:'白俄罗斯',url:belarusText,source:'白俄罗斯织巾纹样报道（转载摘要）',
+      locator:'ромб с точкой внутри',feature:'菱形内单点，按构形对应'}],
+  field_06:[ru('土地上排',6,'四格菱形，每格内一圆环')],
+  field_07:[ru('土地上排',7,'菱内四环，四边各有五短划')],
+  field_08:[ru('土地下排',1,'共底线四枚正三角')],
+  field_09:[ru('土地下排',2,'竖长菱形中央套圆环')],
+  field_11:[ru('土地下排',4,'四菱横连，两端开叉')],
+  field_12:[ru('土地下排',5,'五根平行斜划')]
+};
+export {symbolGroups};
+export const symbols=drawings.map(p=>({...p,regions:matches[p.stamp.slice(4)]??[]}));
+export function regionalSymbols(id){
+  return symbols.filter(p=>p.regions.some(r=>r.id===id));
+}
+function regionTags(p){
+  if(!p.regions.length)return '';
+  return '<div class="mp-asset-links">'+p.regions.map(r=>
+    `<a class="ap-bookmark-tag" href="#/region/${r.id}" title="${r.feature}">${r.title}</a>`).join('')+'</div>';
+}
 export const belarusRoot={id:'by-ornament-library',title:'白俄罗斯纹样',cover:symbols[0].cover};
 export const symbolAlbum={id:'by-ornament-symbols',title:'白俄罗斯符号及其含义',cover:symbols[5].cover};
 export const symbolSheet={
@@ -13,16 +63,20 @@ export const symbolSheet={
   media:[{role:'source',path:'/assets/patterns/belarus/symbols.webp',width:1812,height:2560,label:symbolAlbum.title}]
 };
 
-export function sheetReference(){
+export function sheetReference(p){
+  const references=p?p.regions:[{source:'俄罗斯民间服饰课件',url:lesson,locator:'第 29 页'}];
   return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small>
     <a href="#/asset/${symbolSheet.id}"><img src="${symbolSheet.media[0].path}" alt=""><span>${symbolSheet.title}</span></a>
+    ${references.map(r=>`<a href="${r.url}" target="_blank" rel="noopener noreferrer"><span>${r.source}<br>${r.locator}</span></a>`).join('')}
   </div></template>`;
 }
 export function symbolPage(p){
   const actions=`<a class="by-tool" href="#/experience/sansheng?stamp=${p.stamp}" aria-label="在三生万物中使用" title="三生万物">${icon('sansheng')}</a>
     <a class="ap-download-icon" href="${p.cover}" download="${p.id}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a>`;
   return `<article class="by-plate">${patternHeading('<h1>'+p.title+'</h1>',actions)}
+    ${regionTags(p)}
     <img src="${p.cover}" alt="${p.title}">
     <p class="ap-directory-source">原图分组　${p.group} · <span lang="ru">${p.native}</span></p>
-    ${sheetReference()}</article>`;
+    ${p.number===18?'<small>上部菱格细节待核</small>':''}
+    ${sheetReference(p)}</article>`;
 }
