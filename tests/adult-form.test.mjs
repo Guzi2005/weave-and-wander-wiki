@@ -58,6 +58,7 @@ for(const kind of ['female','male'])test('平裁 · 固定人台只读量体，�
   pose();
   assert.ok(body.getVertexPosition(i,new Vector3()).distanceTo(hand)<1e-6);
   checkCuffs(form,fitGraph(g,kind),pose,90);
+  checkShoulder(form,pose,90,kind);
   assert.deepEqual(vertices,before);
 });
 test('平裁拒绝未知来源人台',()=>assert.throws(()=>readGraph({...start('long'),form:'unknown'})));
@@ -86,6 +87,34 @@ function checkCuffs(model,g,pose,limit){
   }
 }
 
+// Measure the actual sewn edge in the moving upper-arm frame. A fixed
+// sleeve cap can pass the cuff test while still bunching at the shoulder.
+function checkShoulder(model,pose,limit,kind='doll'){
+  const g=fitGraph(start('long'),kind);
+  const i=g.pieces.findIndex(p=>p.name==='左袖');
+  const {edges,samples}=tessellate(g.pieces[i].points,9);
+  const seam=edges[0].at(-1);
+  const warp=samples.map(([x,y],id)=>({x,y,id}))
+    .filter(p=>Math.abs(p.x-samples[seam][0])<1e-6)
+    .sort((a,b)=>a.y-b.y);
+  assert.ok(warp.length>=18);
+  pose([limit,limit]);
+  model.updateMatrixWorld(true);
+  const cloth=assemble(g,model);
+  for(let j=0;j<32;j++)cloth.userData.advance();
+  pose([0,0]);
+  model.updateMatrixWorld(true);
+  cloth.userData.bindCloth(model);
+  const joint=name=>model.getObjectByName(name+'L').getWorldPosition(new Vector3());
+  const shoulder=joint('UpperArm'),axis=joint('Forearm').sub(shoulder).normalize();
+  const run=id=>new Vector3().fromBufferAttribute(cloth.children[i].geometry.attributes.position,id).sub(shoulder).dot(axis);
+  cloth.userData.advance();
+  const initial=run(seam);
+  for(let j=0;j<45;j++)cloth.userData.advance();
+  assert.ok(run(seam)>initial+.003,'放下手后接袖缝仍应沿上臂滑落');
+  assert.ok(run(seam)>.025,'接袖缝落在上臂上');
+  for(let j=1;j<=9;j++)assert.ok(run(warp[j].id)>run(warp[j-1].id),'肩头布料不翻折');
+}
 test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始终包住腕部',async()=>{
   const bytes=Uint8Array.from(readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url))).buffer;
   const {scene:model}=await new GLTFLoader().parseAsync(bytes,'');
@@ -95,7 +124,10 @@ test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始�
   assert.ok(at('Hips').y>1.29&&at('Hips').y<1.34);
   assert.ok(at('ThighL').y>1.2);
   ['ShinL','FootR','UpperArmL'].forEach((name,i)=>assert.ok(at(name).distanceTo(fixed[i])<1e-6));
-  checkCuffs(model,start('long'),angles=>['L','R'].forEach((s,i)=>poseBlouseArm(model,s,angles[i])),58);
+  const pose=angles=>['L','R'].forEach((s,i)=>poseBlouseArm(model,s,angles[i]));
+  checkCuffs(model,start('long'),pose,58);
+  checkCuffs(model,start('short'),pose,58);
+  checkShoulder(model,pose,58);
 });
 
 test('平裁 · 单幅托加与节点配方互通，按人台披挂，保留原纸样',()=>{
