@@ -24,7 +24,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     const [ink,bg,...accents]=colors,palette=colors.join();
     const size=cross?pixelSize*2:clamp(Math.ceil(s*2),b.gap?10:2,20);
     const old=tiles.get(i);
-    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.gap===b.gap&&old.palette===palette)return old;
+    if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.gap===b.gap&&old.palette===palette&&old.path===b.path)return old;
     const c=document.createElement('canvas');
     c.width=Math.round(b.width*size);c.height=b.height*size;
     const g=c.getContext('2d');
@@ -47,7 +47,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     }
     paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
     accents.forEach((color,j)=>paint(new Path2D(b.accentPaths[j]),color));
-    const tile={size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,palette,pattern:ctx.createPattern(c,'repeat')};
+    const tile={path:b.path,size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,palette,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);
     return tile;
   }
@@ -118,7 +118,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     ctx.save();ctx.beginPath();ctx.rect(0,39,w,h-72);ctx.clip();
     function strip(id,y,rowHeight,i,active){
       if(y+rowHeight<0||y>h)return;
-      const b=recipeBand(recipe,id),[sx,sy]=patternScale(recipe,i);
+      const b=recipeBand(recipe,id,i),[sx,sy]=patternScale(recipe,i);
       const tile=repeat(b,scale*r*Math.max(sx,sy),i,colorsAt(recipe,i),recipe.surface==='cross');
       const period=scale*b.width*sx;
       tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.xSize,scale*sy/tile.size));

@@ -1,4 +1,5 @@
-import {catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
+import {openGridAdjustment} from '../plaid/grid-adjustment.js';
+import {editGrid,catalogBands as bands,defaultColors,basics,bandFor,colorsAt,fillSelection,layerFill,resizeSelection,selectionHeight,reorder,insertRow,maxLength,maxRows,moveGroup,parseRibbon,resizeRibbon,ribbonEntry,ribbonHeight,ribbonPreset,ribbonSvg,imageUri} from './model.js';
 import {ribbonStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {toolIcon} from '../skirt-controls.js';
@@ -10,10 +11,10 @@ const button=(key,label,icon)=>`<button type="button" data-rb="${key}" title="${
 const actions=[['replace','替换'],['above','接在上方'],['below','接在下方']];
 const title=id=>bandFor(id).name||id;
 const caption=id=>bandFor(id).name?('<span>'+title(id)+'</span>'):('<span data-number>'+id+'</span>');
-function sample(id,colors,square=false,span=120,gaps){
+function sample(id,colors,square=false,span=120,gaps,grid){
   const band=bandFor(id);
   if(!colors&&!square)span=Math.max(span,Math.ceil(3*band.width),Math.ceil(5*band.height));
-  const url=imageUri(ribbonSvg({...ribbonPreset(id),gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
+  const url=imageUri(ribbonSvg({...ribbonPreset(id),layers:grid?[{height:band.height,fill:'fit',grid}]:undefined,gaps,length:square?bandFor(id).height:span,colors:colors?[colors]:undefined}));
   return `<img draggable="false" src="${url}" alt="">`;
 }
 const samples=list=>list.map(b=>`<button type="button" draggable="false" data-choice="${b.id}" title="拖入拼接，或点击应用">${caption(b.id)}${sample(b.id)}</button>`).join('');
@@ -53,6 +54,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
       </div>
       <canvas title="拖空白或按 Shift 拖动框选 · Alt 拖动平移 · 拖动条带排序 · 拖动边缘调整尺寸" aria-label="织带预览，拖动边缘调整长宽，拖动条带排序，拖空白框选，Alt 拖动平移"></canvas>
       <div class="rb-viewtools">
+        <button data-rb="grid" hidden>格纹编辑器 ↗</button>
         <span>拖空白框选 · Alt 平移 · 拖动排序</span>
         <div>${button('out','缩小','−')}${button('fit','显示全部','全览')}${button('in','放大','＋')}</div>
       </div>
@@ -132,6 +134,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   };
   function controls(){
     const activeId=recipe.rows[index],band=bandFor(activeId);
+    control('grid').hidden=selected.length!==1||activeId!=='by1953-16';
     const source=q('.rb-catalog a');
     source.href=band.chart?'#/asset/by-ornament-1953-'+activeId.slice(7).replace(/^14-flower$/,'14'):ribbonEntry;
     source.firstChild.nodeValue=(band.chart?band.name:'白俄罗斯织带')+' ';
@@ -176,7 +179,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   // Repeat across the entire layer row at fixed height, without cropping its selvedges.
   const layerSample=(i,p=recipe)=>{
     const id=p.rows[i],span=Math.max(1,Math.round(stack.clientWidth*bandFor(id).height/34));
-    return sample(id,colorsAt(p,i),false,span,p.gaps);
+    return sample(id,colorsAt(p,i),false,span,p.gaps,p.layers?.[i]?.grid);
   };
   function update(reset=false){
     syncSize();
@@ -445,6 +448,12 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(!b||b.disabled)return;
     if(skipClick)return;
     const {rb,choice,layerId,fill}=b.dataset;
+    if(rb==='grid'){
+      const id=recipe.rows[index],band=bandFor(id),initial=recipe.layers?.[index]?.grid;
+      return openGridAdjustment(root,id,initial,colorsAt(recipe,index),recipe.gaps?.[id]??band.gap,grid=>{
+        if(JSON.stringify(initial)!==JSON.stringify(grid))apply(editGrid(recipe,index,grid),[index]);
+      });
+    }
     if(b.dataset.surface){
       if((recipe.surface||'grid')!==b.dataset.surface){
         remember(read());
@@ -484,7 +493,8 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
         if(selected.every(i=>recipe.rows[i]===choice))return;
         const rows=recipe.rows.map((id,i)=>selected.includes(i)?choice:id);
         const colors=recipe.colors?.map((pair,i)=>pair.length===defaultColors(rows[i]).length?pair:defaultColors(rows[i]));
-        return apply(parseRibbon({...recipe,rows,colors}),selected,true);
+        const layers=recipe.layers?.map((l,i)=>rows[i]===recipe.rows[i]?l:{...l,grid:undefined});
+        return apply(parseRibbon({...recipe,rows,colors,layers}),selected,true);
       }
       if(recipe.rows.length>=maxRows)return message('最多拼接 '+maxRows+' 层',true);
       const to=action==='above'?selected[0]:selected.at(-1)+1;

@@ -1,3 +1,4 @@
+import {measuredGrid,readMeasurements} from '../plaid/measurements.js';
 import {wovenCharts,plate14} from './by1953.js';
 import {weavePaths} from './weave.js';
 import {stitchDefs} from './stitch.js';
@@ -38,8 +39,10 @@ const byId=new Map([...catalogBands,wovenBand(plate14),...basics].map(b=>[b.id,b
 export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
 export const colorsAt=(p,i)=>p.colors?.[i]??defaultColors(p.rows?.[i]);
 export const bandFor=id=>byId.get(id);
-export function recipeBand(p,id){
+export function recipeBand(p,id,i=p.rows.indexOf(id)){
   const band=bandFor(id),gap=p.gaps?.[id];
+  const edit=p.layers?.[i]?.grid;
+  if(edit)return wovenBand({...measuredGrid(band.chart,edit),gap:gap??band.gap});
   return gap==null||gap===band.gap?band:wovenBand({...band.chart,gap});
 }
 export function ribbonPreset(id='01'){
@@ -85,10 +88,14 @@ export function parseRibbon(p){
   }
   if(p.layers!==undefined){
     if(!Array.isArray(p.layers)||p.layers.length!==p.rows.length)throw Error('织带层数不符');
-    recipe.layers=Array.from(p.layers,layer=>{
+    recipe.layers=Array.from(p.layers,(layer,i)=>{
       const {height,fill,stretch}=layer||{};
       if(!Number.isFinite(height)||height<=0||height>maxWidth||!['legacy','tile','fit','stretch'].includes(fill))throw Error('织带层尺寸或模式无效');
       const data={height,fill};
+      if(layer.grid!==undefined){
+        if(recipe.rows[i]!=='by1953-16')throw Error('该纹样不支持孔眼编辑');
+        data.grid=readMeasurements(bandFor(recipe.rows[i]).chart,layer.grid);
+      }
       if(fill==='stretch'){
         if(!Array.isArray(stretch)||stretch.length!==2||!Array.from(stretch).every(x=>Number.isFinite(x)&&x>0))throw Error('拉伸比例无效');
         data.stretch=[...stretch];
@@ -114,6 +121,10 @@ function materialize(p){
     return {height,fill,...(fill==='stretch'?{stretch:[sx/p.length,sy/height]}:{})};
   });
 }
+export function editGrid(p,index,grid){
+  const layers=materialize(p).map((l,i)=>i===index?{...l,grid}:l);
+  return parseRibbon({...p,layers});
+}
 export function resizeSelection(p,ids,value){
   const from=selectionHeight(p,ids),rest=ribbonHeight(p)-from;
   const to=Math.min(maxWidth-rest,Math.max(1,value));
@@ -124,7 +135,7 @@ export function fillSelection(p,ids,fill){
   const layers=materialize(p).map((l,i)=>{
     if(!ids.includes(i)||l.fill===fill)return l;
     const [sx,sy]=patternScale(p,i);
-    return {height:l.height,fill,stretch:[sx/p.length,sy/l.height]};
+    return {...l,fill,stretch:[sx/p.length,sy/l.height]};
   });
   return parseRibbon({...p,layers});
 }
@@ -177,6 +188,7 @@ export function changeRow(input,index,action,id){
   switch(action){
     case 'replace':
       if(result.colors&&result.colors[index].length!==defaultColors(id).length)result.colors[index]=[...defaultColors(id)];
+      if(result.layers&&rows[index]!==id)delete result.layers[index].grid;
       rows[index]=id;return {recipe:parseRibbon(result),index};
     case 'above':case 'below':return insertRow(result,index+Number(action==='below'),id);
     case 'up':case 'down':return moveRow(result,index,index+(action==='up'?-1:1));
@@ -221,9 +233,9 @@ export function ribbonSvg(input,crop=false){
   const defs=new Map(),cross=p.surface==='cross';
   let y=0;
   const rows=p.rows.map((id,i)=>{
-    const b=recipeBand(p,id),[ink,bg,...accents]=colorsAt(p,i);
+    const b=recipeBand(p,id,i),[ink,bg,...accents]=colorsAt(p,i);
     const material='m'+ink.slice(1)+bg.slice(1)+(b.chart?id:'')+(b.pitch===1?'f':'h');
-    const key='r'+id+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
+    const key='r'+id+(p.layers?.[i]?.grid?'_grid'+i+'_':'')+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
     if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
