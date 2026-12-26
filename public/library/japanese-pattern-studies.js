@@ -1,6 +1,14 @@
 // 用原刊页码定位论证，PDF 页序只用于打开影像。
 export const japanesePatternStudies=[
   {
+    key:'CONTOUR-2017',zh:'用轮廓线与欧氏距离生成壁纸群图案',title:'輪郭線とユークリッド距離を用いた文様群画像の生成',
+    creator:['平岡透','安高尚毅'],issued:'2017-09',publisher:'産業応用工学会',venue:'産業応用工学会論文誌',pages:'5(2), 75–79',
+    doi:'10.12792/jjiiae.5.2.75',subject:['几何纹样','连续纹样','图案生成','轮廓线'],
+    fullText:'https://www.jstage.jst.go.jp/article/jjiiae/5/2/5_75/_pdf/-char/ja',
+    description:'将一个格子内的几何图形铺成连续纹，关键在于边界能与相邻格衔接。作者利用轮廓线和距离反复计算，在相同格距下比较不同迭代次数产生的灰度图形，再把三次结果分配给红、绿、蓝通道。该方法可用于试验接缝和重复规律，不能用来判定历史衣料的配色。',
+    locators:[['方法 · 第 76 页',2],['生成示例 · 第 78 页',4],['结论 · 第 79 页',5]]
+  },
+  {
     key:'KOSODE-DB-2020',zh:'小袖屏风数据库的构建与叙事展示',title:'小袖屛風に関するデータベースシステムの構築とストーリーに沿った情報提示',
     creator:['萩生田明徳','大門利都子','田中友章','富井尚志'],issued:'2020-03-31',publisher:'国立歴史民俗博物館',venue:'国立歴史民俗博物館研究報告',pages:'220, 137–167',
     doi:'10.15024/0000002562',subject:['小袖','屏风','纹样','图像标注','数据库'],fullText:'https://rekihaku.repo.nii.ac.jp/record/2562/files/kenkyuhokoku_220_07.pdf',

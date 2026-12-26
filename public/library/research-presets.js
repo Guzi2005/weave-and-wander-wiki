@@ -285,6 +285,27 @@ const presets=[
       {title:'Галерея українських орнаментів',author:'Ornament Name',url:'https://www.ornament.name/public?page=2',accessed:'2026-12-23'}]
   },
   {
+    id:'khirin',kind:'websites',title:'khirin',url:'https://khirin.rekihaku.ac.jp/',
+    country:'日本',place:'日本千叶县佐仓市',regionId:'world-392',nodeRefs:['#/region/world-392'],host:'日本国立历史民俗博物馆',
+    names:[{lang:'en',text:'Knowledgebase of Historical Resources in Institutes'},{lang:'ja',text:'国立歴史民俗博物館 歴史情報基盤システム'}],
+    logo:'/assets/research/khirin.png',cover:'/assets/research/khirin.png',coverFit:'contain',curated:true,
+    siteImages:[{src:'/assets/research/khirin.png',alt:'khirin 标志'},{src:'/assets/research/khirin-home.webp',alt:'khirin 首页与馆藏检索框'}],summaryOrigin:'original-edited',
+    summarySourceUrl:'https://khirin.rekihaku.ac.jp/about',
+    summary:'日本国立历史民俗博物馆建设的历史资料平台，汇集馆藏记录和合作机构的资料。可按日文题名、资料编号搜索，再从单件记录追查年代、材料、著录说明和权利标示。部分记录另有图像或文本。平台整合关联数据、IIIF 影像和 TEI 文本，各条记录可用的资源不同。',
+    sections:[
+      {key:'kosode',origin:'original-edited',title:'从小袖图案到实物残片',sourceUrl:'https://khirin.rekihaku.ac.jp/pid/nmjh_collection/H-936.html',
+       text:'小袖雏形本 H-514 收录三册江户时期的衣装图案。馆藏说明提到，雏形本可供设计者参照，也用作吴服店的订货样本。小袖残片贴装屏风 H-936 保留了十九种织物残片，馆方辨认出其中十三种与野村收藏的小袖屏风有对应关系。查阅时可按屏风左右扇的记录，追到具体残片与藏号。'},
+      {key:'yagasuri',origin:'original-edited',title:'用「矢絣」查找振袖',sourceUrl:'https://khirin.rekihaku.ac.jp/pid/nmjh_collection/H-35-1095.html',
+       text:'H-35-1098、H-35-1095 和 H-35-1089 分别见《野村收藏·服饰（二）》图 247、248、249。第二件在矢絣上还有细格，图录简称为格子絣。把「矢絣」和「格子絣」分别检索，再核对藏号、部位和图号，能找到只查一种题名时容易遗漏的组合。'}
+    ],
+    sources:[
+      ['站点首页',''],['关于 khirin','about'],['检索帮助','help'],['小袖雛形本 · H-514','pid/nmjh_collection/H-514.html'],
+      ['小袖裂貼装屏風 · H-936','pid/nmjh_collection/H-936.html'],
+      ...[1098,1095,1089].map((id,i)=>['振袖 · H-35-'+id+' · 图 '+(247+i),'pid/nmjh_collection/H-35-'+id+'.html']),
+      ['站点标志','img/logo/khirin.svg']
+    ].map(([title,path])=>({author:'国立歴史民俗博物館',title,url:'https://khirin.rekihaku.ac.jp/'+path,accessed:'2026-12-27'}))
+  },
+  {
     id:'histovear',kind:'websites',studioCategory:'复原工作室',title:'HistoVeaR',url:'https://histovear.de/en/',
     country:'德国',place:'德国',regionId:'world-276',nodeRefs:['#/region/world-276'],
     logo:'/assets/research/histovear/logo.png',cover:'/assets/research/histovear/logo.png',coverFit:'contain',
