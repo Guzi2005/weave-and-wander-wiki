@@ -36,7 +36,8 @@ import {additionalNames,namedTitle,referenceUrl,webReference} from './web-refere
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
-import {isSampler,samplersHref} from './image-navigation.js';
+import {isSampler,samplersHref,isMuseumDoll,dollsHref} from './image-navigation.js';
+import {dollGroups,dollHref} from './doll-directory.js';
 import {samplerCredit} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
@@ -539,6 +540,8 @@ export function createAssetPreview(data,options={}){
     const rows=main.map(row),detailRows=print.map(row);
     const stickerLinks=bookLinks(item.id);
     if(stickerLinks)rows.unshift(stickerLinks);
+    const ip=dollGroups.find(group=>group.books.includes(item.id));
+    if(ip)rows.unshift(`<template data-source-site><div class="rm-toc-site node-object"><small>所属 IP</small><a href="${escape(dollHref(ip))}"><span>${escape(ip.name)}</span></a></div></template>`);
     const series=seriesMembers(items,item);
     if(series.length>1){
       const links=series.map(member=>member.id===item.id
@@ -708,22 +711,23 @@ export function createAssetPreview(data,options={}){
       if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
       field('流行年代',object.popularity);
-      field('产地',record.place);
+      field(isMuseumDoll(record)?'来源地':'产地',record.place);
       field('类别',object.type);
       field('材质',object.material);
       field('尺寸',object.dimensions);
-      if(isSampler(record)){
+      if(isSampler(record)||isMuseumDoll(record)){
         field('馆方题名',object.original);
         field('馆方分类',object.nativeType);
         field('使用地',object.usePlace);
+        field('征集地',object.acquisitionPlace);
       }
-      if(record.collection_id==='sylianka'||isSampler(record)){
+      if(record.collection_id==='sylianka'||isSampler(record)||isMuseumDoll(record)){
         field('制作者',object.maker);
         field('馆方对象编号',object.objectId);
       }
       field('入藏来源',object.credit);
       field('展厅',object.gallery);
-      if(!isSampler(record))field('摄影',object.photographer);
+      if(!isSampler(record))field(isMuseumDoll(record)?'图像署名':'摄影',object.photographer);
       if(record.collection_id==='eyewear'){
         field('原名',source.title);
         field('馆方对象编号',object.objectId);
@@ -919,7 +923,9 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    if(isSampler(item.record)){
+    if(isMuseumDoll(item.record)){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['人偶',dollsHref]);
+    }else if(isSampler(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['母花',samplersHref]);
     }else if(placement){
       path.splice(0,path.length,...placement);

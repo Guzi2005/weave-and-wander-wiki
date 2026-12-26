@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {imageLibrary} from '../public/library/image-library.js';
+import sharp from 'sharp';
+import {buildRelations} from '../public/library/relations.js';
+import {mek} from '../public/library/mek-berlin.js';
+import data from './fixtures/library-data.mjs';
+import {addDollRecords} from '../lib/mek-dolls.mjs';
+import {imageLibrary,recordImages} from '../public/library/image-library.js';
+import {createAssetPreview} from '../public/library/asset-preview.js';
 import {imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
 import {dollGroups,dollHref} from '../public/library/doll-directory.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
@@ -11,7 +17,19 @@ import {includeTextileBooks} from '../public/library/textile-books.js';
 const db={records:[...stickerBooks]};
 includeTextileBooks(db);
 const books=db.records.map(record=>({record,id:record.id,title:record.title,cover:record.media[0].path}));
+addDollRecords(db);
 const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),books).html;
+const dollIds=[549322,549323,549324,549325,516627,516628].map(id=>'WW-MEK-'+id);
+const plain=html=>html.replaceAll('&amp;','&');
+
+test('重复补入馆藏人偶保留人工校订',()=>{
+  const saved={id:dollIds[0],revision:2,title:'校订题名'};
+  const other={records:[saved]};
+  addDollRecords(other);
+  addDollRecords(other);
+  assert.equal(other.records.length,6);
+  assert.equal(other.records[0],saved);
+});
 
 test('影像、邮票、人偶共用栏目导航，各自只选中一个栏目',()=>{
   const tabs=[imageLibraryHref,stampsHref,dollsHref];
@@ -23,19 +41,78 @@ test('影像、邮票、人偶共用栏目导航，各自只选中一个栏目',
   }
 });
 
-test('同角色跨册聚合，馆藏单件仅出现在总目录，IP 参数只选已知分组',()=>{
+test('同角色跨册聚合，馆藏人偶以六张本地图像单列，IP 参数只选已知分组',()=>{
   const index=render(dollsHref);
-  assert.equal(index.match(/search.smb.museum\/object\/obj-/g).length,6);
+  const local=db.records.filter(record=>dollIds.includes(record.id));
+  assert.deepEqual(local.map(record=>record.id).sort(),[...dollIds].sort());
+  for(const record of local){
+    assert.equal(record.category,'图像');
+    assert.ok(record.media[0].path.startsWith('/assets/research/mek-berlin/dolls/'));
+    assert.ok(index.includes('href="#/asset/'+record.id+'"'));
+    assert.ok(index.includes('src="'+record.media[0].path+'"'));
+  }
+  assert.equal(index.match(/href="#\/asset\/WW-MEK-/g).length,6);
+  assert.doesNotMatch(index,/search\.smb\.museum/);
   assert.equal(render(dollsHref+'&ip=%3Cscript%3E'),index);
   for(const group of dollGroups){
     const html=render(dollHref(group));
     assert.ok(index.includes(dollHref(group)));
     assert.equal(html.includes('data-doll-album'),group.id==='dolly');
-    assert.doesNotMatch(html,/search.smb.museum/);
+    assert.doesNotMatch(html,/search\.smb\.museum|#\/asset\/WW-MEK-/);
     for(const id of dollGroups.flatMap(row=>row.books)){
       assert.ok(index.includes('#/asset/'+id));
       assert.equal(html.includes('#/asset/'+id),group.books.includes(id));
     }
+  }
+});
+
+test('馆藏人偶各成一图并返回人偶目录，照片与编号对应',async()=>{
+  const dolls=db.records.filter(record=>dollIds.includes(record.id));
+  const images=recordImages(db.records).filter(row=>dollIds.includes(row.recordId));
+  assert.equal(images.length,6);
+  assert.equal(new Set(dolls.map(record=>record.museumObject.accession)).size,6);
+  const preview=createAssetPreview({...data,records:db.records});
+  const fromMuseum=render(mek.relatedLinks.find(link=>link.category==='图像').href);
+  assert.equal(fromMuseum.match(/href="#\/asset\/WW-MEK-/g).length,6);
+  for(const record of dolls){
+    const rows=images.filter(row=>row.recordId===record.id);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].cover,record.media[0].path);
+    assert.equal(rows[0].href,'#/asset/'+record.id);
+    assert.equal(rows[0].source,'mek-berlin');
+    const page=preview.render('asset:'+record.id);
+    assert.ok(page.includes(record.museumObject.accession));
+    assert.ok(page.includes(record.source.site));
+    assert.ok(page.includes(record.source.url));
+    assert.ok(page.includes('data-ai-section="'+record.id+':description"><h2>'));
+    const photo=record.media[0];
+    assert.ok(page.includes(photo.originalUrl));
+    const {width,height}=await sharp('public'+photo.path).metadata();
+    assert.deepEqual([width,height],[photo.width,photo.height]);
+    assert.ok(plain(page).includes('href="'+dollsHref+'"'));
+  }
+});
+
+test('五本书的侧栏只列出所属 IP，图谱连接馆藏、书目与各自的目录',()=>{
+  const preview=createAssetPreview({...data,records:db.records});
+  const graph=buildRelations({data:structuredClone(db)});
+  function linked(a,b){
+    assert.ok(graph.get(a).edges.some(edge=>edge.href===b));
+    assert.ok(graph.get(b).edges.some(edge=>edge.href===a));
+  }
+  for(const id of dollIds){
+    linked('#/asset/'+id,dollsHref);
+    linked('#/asset/'+id,'#/research/item/'+mek.id);
+  }
+  const memberships=dollGroups.flatMap(group=>group.books.map(id=>({id,group})));
+  assert.equal(memberships.length,5);
+  for(const {id,group} of memberships){
+    const page=plain(preview.render('asset:'+id));
+    const sidebar=[...page.matchAll(/<template data-source-site[^>]*>[\s\S]*?<\/template>/g)].map(match=>match[0]).join('');
+    assert.ok(sidebar.includes('href="'+dollHref(group)+'"'),id+' 侧栏缺 IP 链接');
+    assert.ok(sidebar.includes(group.name),id+' 侧栏缺 IP 名称');
+    for(const other of dollGroups)if(other!==group)assert.ok(!sidebar.includes(dollHref(other)));
+    linked('#/asset/'+id,dollHref(group));
   }
 });
 

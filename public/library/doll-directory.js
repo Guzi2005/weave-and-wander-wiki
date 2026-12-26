@@ -1,5 +1,6 @@
 import {breadcrumbHTML} from './breadcrumb.js';
-import {imageLibraryHref,dollsHref,imageNavigation} from './image-navigation.js';
+import {imageLibraryHref,dollsHref,imageNavigation,isMuseumDoll} from './image-navigation.js';
+import {recordHref} from './geography.js';
 import {collection,bookHref,stickerBooks} from './stickers/books.js';
 import {mek} from './mek-berlin.js';
 import {researchEntryHref} from './research-routes.js';
@@ -13,15 +14,21 @@ export const dollGroups=[
 export const dollHref=group=>group?dollsHref+'&ip='+group.id:dollsHref;
 
 // Individual museum objects without an identified series stay outside the IP list.
-const objects=[
-  ['换装纸偶',[[549322,'Inge Maria'],[549323,'Elfchen'],[549324,'Hans-Lutz'],[549325,'Hildegard']]],
-  ['萨米服饰人偶',[[516627,'冬装'],[516628,'夏装']]]
-];
-function museumLinks(){
-  return '<section class="doll-sources"><h2>馆藏人偶</h2><a href="'+researchEntryHref(mek)+'">'+mek.title+'</a><dl>'+
-    objects.map(([label,rows])=>'<dt>'+label+'</dt><dd>'+rows.map(([id,title])=>
-      '<a href="https://search.smb.museum/object/obj-'+id+'" target="_blank" rel="noreferrer">'+title+' ↗</a>'
-    ).join('')+'</dd>').join('')+'</dl></section>';
+function museumGallery(records){
+  const groups=new Map();
+  for(const record of records.filter(isMuseumDoll)){
+    const photo=record.media?.find(m=>m.role==='source'&&m.path);
+    if(!photo)continue;
+    const {type}=record.museumObject;
+    if(!groups.has(type))groups.set(type,[]);
+    groups.get(type).push('<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
+      esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span></a>');
+  }
+  if(!groups.size)return '';
+  return '<section class="doll-sources"><div class="doll-heading"><h2>馆藏人偶</h2><small><a href="'+
+    researchEntryHref(mek)+'">'+mek.title+'</a></small></div><div class="doll-collections">'+
+    [...groups].map(([type,cards])=>'<div><h3>'+esc(type)+'</h3><div class="doll-photos">'+cards.join('')+
+      '</div></div>').join('')+'</div></section>';
 }
 
 function groupSection(group,items){
@@ -40,7 +47,7 @@ function groupSection(group,items){
       esc(book.title.replace(/^ジェニー\s+/,''))+'</a>').join('')+'</div></section>';
 }
 
-export function dollDirectory(params,items){
+export function dollDirectory(params,items,records){
   const current=dollGroups.find(group=>group.id===params.get('ip'));
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const crumb=current?breadcrumbHTML(...path,['人偶',dollsHref],current.name):breadcrumbHTML(...path,'人偶');
@@ -51,7 +58,7 @@ export function dollDirectory(params,items){
       '<div class="image-toolbar">'+imageNavigation(dollsHref)+'<div class="image-filters"><label>IP'+
       '<select data-doll-ip><option value="'+dollsHref+'">全部</option>'+options+'</select></label></div></div>'+
       (current?[current]:dollGroups).map(group=>groupSection(group,items)).join('')+
-      (current?'':museumLinks())+'</section>',
+      (current?'':museumGallery(records))+'</section>',
     async mount(root,signal){
       const picker=root.querySelector('[data-doll-ip]');
       picker.addEventListener('change',()=>{location.hash=picker.value},{signal});

@@ -137,7 +137,7 @@ function applyAnnotations(rows,annotations){
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
   if(params.get('topic')==='stamps')return stampView(params,permissions);
-  if(params.get('topic')==='dolls')return dollDirectory(params,items);
+  if(params.get('topic')==='dolls')return dollDirectory(params,items,data.records);
   if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));

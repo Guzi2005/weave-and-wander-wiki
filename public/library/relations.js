@@ -1,7 +1,8 @@
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
-import {isSampler,samplersHref} from './image-navigation.js';
+import {isSampler,samplersHref,isMuseumDoll,dollsHref} from './image-navigation.js';
+import {dollGroups,dollHref} from './doll-directory.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
@@ -242,13 +243,23 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
   }
 
-  // Views of the same textile share its accession and a single graph node.
-  const samplers=records.filter(isSampler);
-  if(samplers.length)add(samplersHref,'母花','topic');
-  for(const record of samplers){
-    const href=assetPage(record.id);
-    if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
-    reference(href,samplersHref,'所属专题',record.museumObject.type);
+  // Views of a museum object share its accession and a single graph node.
+  for(const [matches,topic,title] of [[isSampler,samplersHref,'母花'],[isMuseumDoll,dollsHref,'人偶']]){
+    for(const record of records.filter(matches)){
+      add(topic,title,'topic');
+      const href=assetPage(record.id);
+      if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
+      reference(href,topic,'所属专题',record.museumObject.type);
+    }
+  }
+  for(const group of dollGroups){
+    const books=group.books.map(assetPage).filter(href=>nodes.has(href));
+    if(!books.length)continue;
+    add(dollsHref,'人偶','topic');
+    const ip=dollHref(group);
+    add(ip,group.name,'topic');
+    reference(ip,dollsHref,'所属专题','人偶 IP');
+    for(const book of books)reference(book,ip,'所属 IP','相关图书');
   }
 
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。

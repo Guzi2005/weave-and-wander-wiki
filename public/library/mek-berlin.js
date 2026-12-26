@@ -1,5 +1,5 @@
 import {bookHref,series} from './stickers/books.js';
-import {samplersHref} from './image-navigation.js';
+import {imageLibraryHref,samplersHref} from './image-navigation.js';
 
 const name='Museum Europäischer Kulturen';
 const home='https://www.smb.museum/en/museums-institutions/museum-europaeischer-kulturen/';
@@ -30,6 +30,7 @@ export const mek={
     source('正门照片（本站天际线为 AI 辅助绘制的示意图）','https://www.smb.museum/fileadmin/_processed_/0/5/csm_Museum-Europaeischer-Kulturen-Aussenansicht_3e9b62cf5c.jpg','Staatliche Museen zu Berlin / Christian Krug'),
     source('Museum Europäischer Kulturen · 地图坐标','https://de.wikipedia.org/wiki/Museum_Europ%C3%A4ischer_Kulturen','Wikipedia')],
   relatedLinks:[{href:bookHref,label:series.book,category:'图书'},
+    {href:imageLibraryHref+'&source=mek-berlin',label:'馆藏人偶',category:'图像',cover:'/assets/research/mek-berlin/dolls/4743225.jpg'},
     {href:samplersHref,label:'织补样布',category:'母花',cover:'/assets/research/mek-berlin/samplers/7854298.jpg'}]
 };
 export const mekSite={

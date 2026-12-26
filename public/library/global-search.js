@@ -10,7 +10,7 @@ import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {bookId as dollyId,isStickerBook} from './stickers/books.js';
 import {dollGroups,dollHref} from './doll-directory.js';
-import {isSampler,samplersHref} from './image-navigation.js';
+import {isSampler,samplersHref,isMuseumDoll} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -106,7 +106,7 @@ export function loadSiteIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const sub = isSampler(r)?['母花',r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
+      const sub = isSampler(r)||isMuseumDoll(r)?[isSampler(r)?'母花':r.museumObject.type,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
@@ -117,7 +117,7 @@ export function loadSiteIndex() {
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
-          ...(isSampler(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material]:[]),
+          ...(isSampler(r)||isMuseumDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,r.id===dollyId?'环球旅行 换装':'']:[])].filter(Boolean).join(' ')),
       });
       if (isKamon) {
