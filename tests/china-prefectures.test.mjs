@@ -9,7 +9,7 @@ test('全国省级地图的下辖区域均可读图、检索和打开对应词�
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
   const knowledge={provinceMap:new Map(provinces.map(r=>[r.id,r])),ethnicMap:new Map()};
   const ids=new Set();
-  for(const parent of provinces){
+  for(const parent of [...provinces,{id:'330200',name:'宁波市'}]){
     const children=chinaChildren(parent.id);
     const geo=await loadChinaChildren(parent.id);
     assert.ok(children.length,parent.name);
@@ -24,6 +24,7 @@ test('全国省级地图的下辖区域均可读图、检索和打开对应词�
       assert.match(article,/https:\/\//);
     }
   }
+  assert.equal(chinaChildren('330200').length,10);
   assert.equal(ids.size,chinaDivisions.length);
   assert.equal(chinaChildren('710000').length,22);
   assert.equal(chinaChildren('110000').find(r=>r.name==='东城区').level,'district');

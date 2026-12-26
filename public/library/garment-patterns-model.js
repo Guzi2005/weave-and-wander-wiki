@@ -8,7 +8,17 @@ const smoothstep = T.MathUtils.smoothstep;
 const num = (v, fallback, min, max) => clamp(Number.isFinite(Number(v)) ? Number(v) : fallback, min, max);
 const isHex = s => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
 
+import {ballFlowers,fromBallFlower} from '../experience/plaid/ball-flower.js';
+import {makeTile,threadCount} from '../experience/plaid/weave.js';
+
+export const homespuns=ballFlowers.map(row=>{
+  const width=threadCount(row.warp,false)/row.draft.ends;
+  const height=threadCount(row.weft,false)/row.draft.picks;
+  return {id:row.preset,label:row.title,url:row.cover,pattern:row.id,baseHex:row.warp[0].color,
+    repeatX:80/width,repeatY:96/height,borderBottom:false};
+});
 export const fabricCatalog = {
+  ...Object.fromEntries(homespuns.map(f=>[f.id,f])),
   'qipao-floral-red': {
     id: 'qipao-floral-red',
     label: '朱红散点碎花绉绸',
@@ -138,6 +148,11 @@ export const qipaoPresets = [
     liningColor: '#dfe6df',
   },
 ];
+
+qipaoPresets.push(...homespuns.map(f=>({
+  id:f.id,label:f.label,fabric:f.id,useOriginalFabric:true,baseColor:f.baseHex,
+  pipingColor:'#18254a',frogColor:'#f5e6c9',liningColor:'#e6e3d7'
+})));
 
 export const aoqunPresets = [
   {
@@ -271,6 +286,14 @@ function getFabricTexture(fabricId, scale, onReady) {
     if (tex.image) return tex;
     // Trigger invalidate once already-pending image finishes
     if (onReady && !tex.userData._waiters.includes(onReady)) tex.userData._waiters.push(onReady);
+    return tex;
+  }
+  if(entry.pattern){
+    const tex=new T.CanvasTexture(makeTile(fromBallFlower(entry.id),false));
+    tex.colorSpace=T.SRGBColorSpace;
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    tex.repeat.set(rx,ry);
+    textureCache.set(key,tex);
     return tex;
   }
   texLoader ||= new T.TextureLoader();
@@ -1266,9 +1289,11 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const patch = (['YiPleatedSkirt','YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
+    const woven=part.name.startsWith('Qipao')&&part.material.map?.isCanvasTexture;
+    const patch = (woven||['YiPleatedSkirt','YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
       (part.name.startsWith('Simuna')&&part.material.map?.isCanvasTexture)) && part.material.map;
     if(patch && uvAttr){
+      if(woven)for(let i=0;i<uvAttr.count;i++)uvAttr.setXY(i,uvAttr.getX(i)*patch.repeat.x,uvAttr.getY(i)*patch.repeat.y);
       if(patch.flipY)for(let i=0;i<uvAttr.count;i++)uvAttr.setY(i,1-uvAttr.getY(i));
       if(!textures.has(patch)){
         const bytes=Uint8Array.from(atob(patch.image.toDataURL('image/png').split(',')[1]),ch=>ch.charCodeAt(0));

@@ -161,3 +161,6 @@ button.sett-compare{cursor:crosshair}
 .sett-wiki-actions span:not(:first-child){margin-top:.5rem}
 .rm-toc-site.sett-original{margin-top:.35rem;padding-top:0;border:0}
 .sett-original select,.sett-wiki-actions select{box-sizing:border-box;min-width:0;width:100%;padding:.42rem .2rem;border:1px solid var(--line);border-radius:0;color:var(--ink);background:var(--paper);font:.86rem/1.4 var(--sans);text-overflow:ellipsis}
+
+[data-cloth-trait][aria-pressed=true]{background:var(--sage,#187c70);color:white}
+[data-pattern-browser] .ap-filter-results .ap-card[hidden]{display:none}

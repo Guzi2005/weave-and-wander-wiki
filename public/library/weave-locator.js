@@ -1,7 +1,7 @@
 // Administrative context only. Do not infer a workshop from a pattern name.
 const maps={
   '310151':['china-divisions/310000','上海市 · 崇明区','310151'],
-  '330200':['china-divisions/330000','浙江省 · 宁波市（余姚）','330200'],
+  '330281':['china-divisions/330200','宁波市 · 余姚市','330281'],
   'GB-SCT':['uk','英国 · 苏格兰','world-826/adm1/gb-sct']
 };
 const datasets=new Map();

@@ -931,7 +931,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }else if (mode === 'qipao') {
       const p = {
         ...qipaoDefaults,
-        ...presetObj.params,
+        ...(presetObj.params??presetObj),
         preset: presetObj.id,
         ...(topTint ? { baseColor: topTint, useOriginalFabric: false } : {}),
       };

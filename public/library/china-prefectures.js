@@ -1,10 +1,11 @@
 import directory from './china-divisions/directory.json' with {type:'json'};
 import {breadcrumbHTML} from './breadcrumb.js';
 
-export const chinaDivisions=directory;
-const byId=new Map(directory.map(row=>[row.id,row]));
+import ningbo from './china-divisions/ningbo.json' with {type:'json'};
+export const chinaDivisions=[...directory,...ningbo];
+const byId=new Map(chinaDivisions.map(row=>[row.id,row]));
 const children=new Map();
-for(const row of directory){
+for(const row of chinaDivisions){
   if(!children.has(row.parent))children.set(row.parent,[]);
   children.get(row.parent).push(row);
 }
@@ -33,7 +34,8 @@ export async function loadChinaChildren(id,options){
 export function chinaDivisionArticle(id,knowledge){
   const row=chinaDivision(id);
   if(!row)return '';
-  const province=knowledge?.provinceMap.get(row.parent)?.name;
+  const city=chinaDivision(row.parent);
+  const province=city?.name||knowledge?.provinceMap.get(row.parent)?.name;
   if(!province)return '';
   const parentHref='#/region/'+row.parent;
   const taiwan=row.parent==='710000';
@@ -42,7 +44,7 @@ export function chinaDivisionArticle(id,knowledge){
     row.parent==='810000'?'地区':row.level==='district'||row.level==='county'?'县级行政区':'地级行政区';
   const source=taiwan?'<a href="https://data.gov.tw/dataset/7442">直辖市、县市界线</a> · <a href="https://github.com/dkaoster/taiwan-atlas">Taiwan Atlas（2021）</a>':
     '<a href="https://geo.datav.aliyun.com/areas_v3/bound/'+row.parent+'_full.json">阿里云 DataV 地理小工具 · '+province+'下辖区域边界</a>';
-  return breadcrumbHTML(['地图','#/atlas'],['中国地域索引','#/regions'],[province,parentHref],row.name)+
+  return breadcrumbHTML(['地图','#/atlas'],['中国地域索引','#/regions'],...(city?[[knowledge.provinceMap.get(city.parent)?.name||'浙江省','#/region/'+city.parent]]:[]),[province,parentHref],row.name)+
     '<h1>'+row.name+'</h1><dl class="ich-facts"><dt>所属地域</dt><dd><a href="'+parentHref+'">'+province+'</a></dd>'+
     '<dt>地域类型</dt><dd>'+kind+'</dd><dt>图资区划代码</dt><dd>'+(row.sourceCode||id)+'</dd></dl>'+
     '<p class="sc-division-source">区划与边界来源：'+source+'。</p>';

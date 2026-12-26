@@ -91,6 +91,11 @@ test('node-styles exposes 服装版型 summary card and editable Qipao/Aoqun pat
   const qipaoHtml = preview.render('asset:node-qipao');
   assert.match(qipaoHtml, /<h1>旗袍<\/h1>/);
   assert.match(qipaoHtml, /data-gp-preset="crimson-floral"/);
+  for(const key of ['ball-broken','ball-pointed']){
+    assert.ok(qipaoHtml.includes('data-gp-cloth="'+key+'"'));
+    assert.ok(qipaoPresets.some(p=>p.fabric===key&&p.useOriginalFabric));
+    assert.ok(fabricCatalog[key].pattern.startsWith('WW-PAT-CN-JIANGNAN-'));
+  }
   assert.match(qipaoHtml, /data-gp="fabric"/);
 
   const aoqunHtml = preview.render('asset:node-aoqun');

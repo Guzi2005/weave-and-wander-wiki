@@ -1,7 +1,7 @@
 import {nodeDownloads} from './asset-detail-ui.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
-  fabricCatalog,
+  fabricCatalog, homespuns,
   qipaoPalette,
   aoqunPalette,
   qipaoPresets,
@@ -97,11 +97,14 @@ export function qipaoPage() {
       <div class="modern-acc-controls">
         <fieldset>
           <legend>配色方案</legend>
-          ${presetButtonsHTML(qipaoPresets, d.preset)}
+          ${presetButtonsHTML(qipaoPresets.filter(p=>!fabricCatalog[p.fabric].pattern), d.preset)}
         </fieldset>
         <fieldset>
           <legend>布料图案与色彩微调</legend>
-          ${fabricSelectHTML('fabric', '主身布料图案', d.fabric, ['qipao-floral-red', 'aoqun-brocade-ivory', 'aoqun-brocade-apricot', 'aoqun-brocade-royal', 'aoqun-brocade-ginger', 'plain'])}
+          ${fabricSelectHTML('fabric', '主身布料图案', d.fabric, ['qipao-floral-red', 'aoqun-brocade-ivory', 'aoqun-brocade-apricot', 'aoqun-brocade-royal', 'aoqun-brocade-ginger', 'plain', ...homespuns.map(f=>f.id)])}
+          <div class="gp-homespun"><span>江南土布</span><div class="garment-preset-grid">
+          ${homespuns.map(f=>`<button type="button" class="garment-preset-btn" data-gp-cloth="${f.id}" aria-pressed="false"><img src="${f.url}" width="48" height="48" alt="">${f.label}</button>`).join('')}
+          </div><a data-gp-source hidden>查看织样与配方</a></div>
           ${colorField('baseColor', '主身染底色', d.baseColor, qipaoPalette.baseColor)}
           ${colorField('pipingColor', '滚边颜色', d.pipingColor, qipaoPalette.pipingColor)}
           ${colorField('frogColor', '盘扣颜色', d.frogColor, qipaoPalette.frogColor)}
@@ -178,6 +181,13 @@ async function mountGarmentEditor(kind, root, signal) {
     for (const btn of root.querySelectorAll('[data-gp-preset]')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.gpPreset === params.preset));
     }
+    for(const btn of root.querySelectorAll('[data-gp-cloth]'))btn.setAttribute('aria-pressed',String(btn.dataset.gpCloth===params.fabric));
+    const source=root.querySelector('[data-gp-source]');
+    if(source){
+      const pattern=fabricCatalog[params.fabric]?.pattern;
+      source.hidden=!pattern;
+      if(pattern)source.href='#/asset/'+pattern;
+    }
     for (const thumb of root.querySelectorAll('[data-gp-thumb]')) {
       const f = fabricCatalog[params[thumb.dataset.gpThumb]];
       if (f?.url) {
@@ -233,6 +243,7 @@ async function mountGarmentEditor(kind, root, signal) {
     params[key] = val;
     if (key === 'baseColor') params.useOriginalFabric = false;
     if (key === 'fabric') {
+      params.preset='';
       const entry = fabricCatalog[val];
       if (entry && entry.id !== 'plain') {
         params.baseColor = entry.baseHex;
@@ -260,6 +271,13 @@ async function mountGarmentEditor(kind, root, signal) {
   }, { signal });
 
   root.addEventListener('click', event => {
+    const cloth=event.target.closest('[data-gp-cloth]');
+    if(cloth){
+      const field=root.querySelector('select[data-gp="fabric"]');
+      field.value=cloth.dataset.gpCloth;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
     const presetBtn = event.target.closest('[data-gp-preset]');
     if (presetBtn) {
       applyPreset(presetBtn.dataset.gpPreset);

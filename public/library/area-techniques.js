@@ -22,6 +22,7 @@ export function domesticDirectory(id,knowledge,records){
   const areas=[...new Map(children.map(row=>[row.id,row])).values()].map(row=>({title:row.name,href:'#/region/'+row.id}));
   for(const row of assets.filter(row=>row.category==='地区'))areas.push(recordCard(row));
   const entries=assets.filter(row=>row.category!=='地区').map(recordCard);
+  if(id==='330281')entries.push({title:'余姚土布制作技艺',href:'#/research/techniques/china/14478'});
   entries.push(...matchTechniques({region:id}),...regionalStamps(id));
   return (areas.length||!chinaDivision(id)?regionSection(id,'subregions','下一级地区',regionCardGrid(areas)):'')+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries));
