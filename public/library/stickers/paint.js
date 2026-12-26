@@ -103,7 +103,7 @@ function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   ctx.restore();
 }
 function drawDoll(ctx,img,page,doll,look,fold,ghost){
-  const outfit=byId(page,look.outfit),hat=byId(page,look.hat);
+  const outfit=byId(page,look.outfit),hat=byId(page,look.hat),expression=byId(page,look.expression);
   const [x,y,w,h]=doll.box;
   // One continuous cutout behind the head fills the entire underside. Only the
   // crown crosses in front. Both passes share the pivot, rotation and outline.
@@ -129,7 +129,15 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     keep.rect(...doll.box);
     ctx.clip(keep,'evenodd');
   }
-  cut(ctx,img,doll);ctx.restore();
+  if(expression){
+    ctx.save();
+    if(Number.isFinite(doll.chin)){
+      ctx.beginPath();ctx.rect(x,doll.chin,w,y+h-doll.chin);ctx.clip();
+    }
+    cut(ctx,img,doll);ctx.restore();
+    fitted(ctx,img,expression,fold,false,ghost===expression.id?.57:1);
+  }else cut(ctx,img,doll);
+  ctx.restore();
   for(const id of [look.leftShoe,look.rightShoe]){
     if(id)fitted(ctx,img,byId(page,id),fold,false,ghost===id?.57:1);
   }

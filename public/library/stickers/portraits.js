@@ -1,3 +1,4 @@
+import {albums,world} from './books.js';
 import {editions} from './catalog.js';
 import {byId,slot,wearable,pageHref} from './plates.js';
 import {scene} from './model.js';
@@ -5,6 +6,10 @@ import {stage,tile} from './paint.js';
 
 // Curated combinations by plate. Do not read or overwrite a visitor's saved outfit.
 const looks={
+  dingle:['afternoon','flowers','daily','jane-hat'],
+  billie:['rider','hat'],
+  kitty:['play','bow'],
+  swiss:['daily','formal','wedding-hat'],
   japan:['kimono','wig','cherry-kimono'],
   china:['princess','wig'],
   india:['sari','prince','turban'],
@@ -28,13 +33,14 @@ export function portraitScene(page,doll){
 }
 
 // Preserve the original piece kind, including toys that own a wardrobe.
-export function portraitGroup(p){
+export function portraitGroup(p,page){
   if(p.toy)return 'toys';
   if(p.pet)return 'pets';
-  if(p.kind==='person')return p.id==='dolly'?'lead':'friends';
+  if(p.kind==='person')return p.id==='dolly'||page&&page.album!==world.key?'lead':'friends';
 }
 
 function portraitLabel(page,p){
+  if(page.album!=='world'&&!p.toy&&!p.pet)return p.name;
   if(p.id==='dolly'||(p.toy&&['玩偶','小人玩偶'].includes(p.name)))return page.title+'篇';
   if(p.id==='wagon-doll')return '车上玩偶';
   if(p.id==='baby')return '蜡娃娃';
@@ -65,7 +71,7 @@ function portrait(row,page,doll,scan,signal){
 }
 
 export function showPortraits(album,edits,signal){
-  const rows={};
+  const rows={},group=albums.find(a=>a.key===album.dataset.dollAlbum)||world;
   album.replaceChildren();
   for(const [key,title] of Object.entries({lead:'',friends:'旅伴',toys:'玩偶',pets:'宠物'})){
     const section=document.createElement('div');
@@ -80,13 +86,14 @@ export function showPortraits(album,edits,signal){
     section.append(row);album.append(section);
     rows[key]=row;
   }
-  for(const page of editions(edits)){
+  for(const page of editions(edits,group)){
     const image=new Image();
     image.src=page.src;
     const scan=image.decode().then(()=>image);
     for(const p of page.pieces){
-      const row=rows[portraitGroup(p)];
+      const row=rows[portraitGroup(p,page)];
       if(row)portrait(row,page,p,scan,signal);
     }
   }
+  for(const row of Object.values(rows))if(!row.childElementCount)row.parentElement.remove();
 }

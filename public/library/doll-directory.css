@@ -10,6 +10,12 @@
 #view .doll-directory a:is(:hover,:focus-visible){color:var(--sage)}
 .doll-heading small,.doll-editions{font:400 .85rem/1.6 var(--sans);color:var(--ink-soft)}
 .doll-heading small{margin-left:auto}
+#view .doll-journey>h3 a{color:var(--ink);text-decoration:none}
+#view .doll-journey>h3 small{font:400 .88rem var(--sans)}
+.doll-journey>h3+div{margin:.6rem 0 1.4rem}
+[data-doll-album]:not([data-doll-album=world]) .doll-lead .doll-line{--columns:4}
+[data-doll-album]:not([data-doll-album=world]) :is(.doll-toys,.doll-pets) .doll-line{--columns:3}
+[data-doll-album=early] :is(.doll-toys,.doll-pets){grid-column:auto}
 [data-doll-album]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2rem}
 [data-doll-album]>:is(.doll-lead,.doll-friends,p){grid-column:1/-1}
 .doll-line{display:flex;align-items:start;justify-content:center;flex-wrap:wrap;--columns:6;row-gap:.7rem}

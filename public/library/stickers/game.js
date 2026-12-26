@@ -1,7 +1,9 @@
-import {byId,players,movable,toyOutfit,bookPlates as plates,wearable,pageHref,pieceKind} from './plates.js';
+import {albumFor} from './books.js';
+import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind} from './plates.js';
 import {placed,clamp,surprise,scene,layout,stageView,inView,turnAngle} from './model.js';
 import {tile,propAt,hatAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';
+import {sets} from './backdrops.js';
 import {lineIcon} from '../line-icons.js';
 
 const tabs=[
@@ -10,8 +12,10 @@ const tabs=[
 ];
 
 export function gameMarkup(page,btn){
+  const plates=albumPlates(albumFor(page));
   const index=plates.findIndex(p=>p.id===page.id);
   const turn=(offset,icon)=>{
+    if(plates.length===1)return '';
     const dest=plates[(index+offset+plates.length)%plates.length];
     return '<a href="'+pageHref(dest)+'" aria-label="前往'+dest.title+'篇" title="'+dest.title+'篇">'+lineIcon(icon)+'</a>';
   };
@@ -116,11 +120,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         };
       }
     }else if(category==='scenes'){
-      for(const [id,title] of [['room','缝纫室'],['travel',page.title+'风景'],['paper','素纸']]){
-        if(!room&&id==='room')continue;
+      for(const {id,title} of [...sets,{id:'paper',title:'素纸'}]){
+        if(id!=='paper'&&!room[id])continue;
         const b=option(title);
         b.dataset.background=id;
-        backdrop(b.firstChild,page.id,id,room);
+        backdrop(b.firstChild,page.id,id,room,true);
         b.onclick=()=>{
           if(get().state.background===id)return;
           remember();get().state.background=id;render();

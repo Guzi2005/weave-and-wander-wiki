@@ -1,5 +1,7 @@
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey} from './plates.js';
 
+import {sets} from './backdrops.js';
+
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const numbers=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000);
 const path=d=>typeof d==='string'&&d.length<16000&&/^M[MLQCZ0-9 ,.\-]+Z$/i.test(d);
@@ -53,7 +55,7 @@ export function scene(page,old={}){
   const actors=people(page),looks={};
   for(const doll of actors){
     const look=looks[doll.id]={};
-    for(const key of ['outfit','hat','leftShoe','rightShoe']){
+    for(const key of ['outfit','expression','hat','leftShoe','rightShoe']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
       if(wearable(p)&&p.owner===doll.id&&slot(p)===key)look[key]=p.id;
     }
@@ -67,7 +69,7 @@ export function scene(page,old={}){
     if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
     props.push({id:item.id,x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
-  const background=['travel','paper'].includes(old?.background)?old.background:'room';
+  const background=['travel','paper'].includes(old?.background)||sets.some(set=>set.id===old?.background)?old.background:'room';
   return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props,background};
 }
 // Earlier photos were taken on the illustrated travel stage.
@@ -167,13 +169,14 @@ export function surprise(page,s,random=Math.random){
   const look=s.looks[s.actor];
   const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat||c.leftShoe!==look.leftShoe||c.rightShoe!==look.rightShoe);
   if(!next.length)return;
-  s.looks[s.actor]=next[Math.floor(random()*next.length)];
+  const expression=available.find(p=>p.id===look.expression&&slot(p)==='expression');
+  s.looks[s.actor]={...next[Math.floor(random()*next.length)],...(expression?{expression:expression.id}:{})};
   return byId(page,s.looks[s.actor].outfit);
 }
 export const storeKey='ww.sticker.dolly.world.v1';
-export function readShelf(){
+export function readShelf(key=storeKey){
   try{
-    const s=JSON.parse(localStorage.getItem(storeKey));
+    const s=JSON.parse(localStorage.getItem(key));
     if(s?.pages&&Array.isArray(s.album))return s;
   }catch{}
   return {pages:{},album:[]};

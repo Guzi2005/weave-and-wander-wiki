@@ -3,17 +3,19 @@ import {travelOutlines as travel} from './travel-outlines.js';
 import {tourPlates} from './tour-plates.js';
 // Coordinates are in the current page image, including caption boxes and hinges.
 // A hinge runs from point 1 to point 2. The other two points fold around it.
-import {rootHref,journeys,series} from './books.js';
+import {albums,world,albumFor,series,lane} from './books.js';
+import {firstPlates} from './first-plates.js';
 export {rootHref,collection,series} from './books.js';
-export const kindNames={person:'纸偶',full:'整身装',body:'衣装',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
+export const kindNames={person:'纸偶',faceplate:'替换头像',full:'整身装',body:'衣装',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
 export const pieceKind=p=>p.toy?'玩偶':p.pet?'宠物':kindNames[p.kind];
 const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
 const person=(id,name,caption,note,box,path,neck,legs,extra)=>part(id,name,caption,note,box,path,null,'person',null,{neck,legs,...extra});
 const prop=(id,name,caption,note,box,path,owner=null,extra)=>part(id,name,caption,note,box,path,owner,'prop',null,extra);
 const plate=(id,title,original,height,pieces,extra={})=>{
-  const {number,end}=journeys.find(row=>row.plate===id);
-  return {id,title,original,number,end,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra};
+  const album=albums.find(a=>a.entries.some(row=>row.plate===id));
+  const {number,end}=album.entries.find(row=>row.plate===id);
+  return {id,title,original,album:album.key,number,end,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra};
 };
 export const plates=[
   plate('egypt','埃及','Dolly Visits the Land of the Pharaohs',1517,[
@@ -186,7 +188,9 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
 ];
 
 // Storage and photo references are keyed by id. Navigation follows the print order.
-export const bookPlates=[...plates].sort((a,b)=>a.number-b.number);
+export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane})];
+export const albumPlates=(album=world)=>allPlates.filter(p=>p.album===album.key).sort((a,b)=>a.number-b.number);
+export const bookPlates=albumPlates();
 export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);
 export const byId=(page,id)=>page.pieces.find(p=>p.id===id);
 export const people=page=>page.pieces.filter(p=>p.kind==='person');
@@ -194,7 +198,7 @@ export const people=page=>page.pieces.filter(p=>p.kind==='person');
 export const players=page=>people(page).filter(p=>!p.toy);
 export const movable=p=>p?.kind==='prop'||!!p?.toy;
 export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&p.owner===toy.id);
-export const wearable=p=>['head','body','full','shoe'].includes(p?.kind);
-export const slot=p=>p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
-export const pageHref=(p,piece)=>rootHref+'?plate='+p.id+(piece?'&piece='+piece.id:'');
-export const editKey=p=>'sticker-page:dolly-world-'+p.id;
+export const wearable=p=>['head','body','full','shoe','faceplate'].includes(p?.kind);
+export const slot=p=>p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
+export const pageHref=(p,piece)=>albumFor(p).href+'?plate='+p.id+(piece?'&piece='+piece.id:'');
+export const editKey=p=>'sticker-page:'+albumFor(p).ipId+'-'+p.album+'-'+p.id;

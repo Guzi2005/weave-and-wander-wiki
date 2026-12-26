@@ -1,6 +1,7 @@
-// Original cut-paper scenery. The same backdrop is used on stage and in photos.
+// Public-domain paper scenery. The same backdrop is used on stage and in photos.
 // Its centre 760 x 940 is the coordinate space of the saved stickers.
 import {stage} from './paint.js';
+import {sets} from './backdrops.js';
 
 const palettes={
   japan:['#92bbc9','#f9ebea','#d09481','#b4b8c6','#70908e','#3a6260','#86aaad'],
@@ -16,20 +17,31 @@ const palettes={
   ireland:['#9ebec7','#f3eee0','#c9bfa8','#9aafb1','#7f9d72','#3f6350','#7aa1a7'],
   christmas:['#8fa6bd','#e9dfd1','#e6e4e0','#99a8b9','#6e8378','#3a514b','#8aa7b2']
 };
-export const roomSrc='/library/stickers/sewing-room.webp';
+// Keep the travel renderer for older photographs.
+const path=set=>'/library/stickers/'+set.file+'.webp';
+export const roomSrc=path(sets.find(s=>s.id==='room'));
 export async function loadRoom(){
-  const room=new Image();
-  room.src=roomSrc;
-  try{await room.decode();return room}catch{return null}
+  const images={};
+  await Promise.all(sets.map(async set=>{
+    const image=new Image();
+    image.src=path(set);
+    try{await image.decode();images[set.id]=image}catch{/* Omit unavailable scenes. */}
+  }));
+  return images;
 }
-export function backdrop(canvas,id,background='travel',room){
+export function backdrop(canvas,id,background='travel',room,thumbnail=false){
   canvas.width=1600;canvas.height=940;
   const c=canvas.getContext('2d');
-  if(background==='room'&&room){
-    c.drawImage(room,0,0,1600,940);
+  const print=room?.[background];
+  if(print){
+    canvas.width=thumbnail?320:print.naturalWidth;
+    canvas.height=Math.round(canvas.width*print.naturalHeight/print.naturalWidth);
+    c.drawImage(print,0,0,canvas.width,canvas.height);
+    c.fillStyle='rgba(255,247,223,.36)';
+    c.fillRect(0,0,canvas.width,canvas.height);
     return;
   }
-  if(background==='paper'){
+  if(background!=='travel'||!palettes[id]){
     c.fillStyle='#faf9f2';
     c.fillRect(0,0,1600,940);
     return;
@@ -453,7 +465,7 @@ export function photograph(canvas,background,img,page,state,view){
   const w=canvas.width=view?.width||1600,h=canvas.height=view?.height||940;
   stage(doll,img,page,state,{view:view||{width:w,height:h,x:420,y:0}});
   const ctx=canvas.getContext('2d');
-  if(view&&state.background==='room'){
+  if(view&&sets.some(set=>set.id===state.background)){
     const scale=Math.max(w/background.width,h/background.height);
     const bw=background.width*scale,bh=background.height*scale;
     ctx.drawImage(background,(w-bw)*.5,(h-bh)*.87,bw,bh);

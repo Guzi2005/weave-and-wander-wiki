@@ -10,7 +10,7 @@ import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
-import {bookId as dollyId,isStickerBook} from './stickers/books.js';
+import {albums,albumPage,isStickerBook} from './stickers/books.js';
 import {dollGroups,dollHref} from './doll-directory.js';
 import {isSampler,samplersHref,isMuseumDoll} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
@@ -128,7 +128,7 @@ export function loadSiteIndex() {
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
           ...(isSampler(r)||isMuseumDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
-          ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,r.id===dollyId?'环球旅行 换装':'']:[])].filter(Boolean).join(' ')),
+          ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,...albums.filter(a=>a.bookId===r.id).map(a=>a.title+' 换装')]:[])].filter(Boolean).join(' ')),
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
@@ -154,13 +154,13 @@ export function loadSiteIndex() {
     items.push({group:'服饰与纹样',title:'人偶',sub:'影像',href:dollHref(),search:fold('人偶 影像 纸偶 娃娃')});
     for(const group of dollGroups){
       items.push({group:'服饰与纹样',title:group.name,sub:'影像 · 人偶',href:dollHref(group),
-        search:fold([group.name,group.alias,group.album,'人偶 娃娃'].filter(Boolean).join(' '))});
+        search:fold([group.name,group.alias,...(group.albums||[]).map(a=>a.title),'人偶 娃娃'].filter(Boolean).join(' '))});
     }
     const {editions,title,plateTerms}=await import('./stickers/catalog.js');
-    const {pageHref,plateNumber}=await import('./stickers/plates.js');
+    const {pageHref}=await import('./stickers/plates.js');
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
-    for(const p of editions(stickerEdits)){
-      items.push({group:'图书与文献',title:title(p),sub:'图版 '+plateNumber(p)+' · '+p.original,href:pageHref(p),cover:p.src,
+    for(const album of albums)for(const p of editions(stickerEdits,album)){
+      items.push({group:'图书与文献',title:title(p),sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
         wanderBucket:'research',rich:true,search:fold(plateTerms(p))});
     }
     for(const t of techniques){

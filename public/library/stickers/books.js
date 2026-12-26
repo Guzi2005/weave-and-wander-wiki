@@ -14,7 +14,9 @@ export const series={magazine:'Pictorial Review',year:1917,book:'Dolly Dingle Pa
 // Plate order from Jendrick's introduction and the two columns of the back cover.
 // The December instalment occupies two plates. Numbers are not PDF page indices.
 export const contents=[
-  {number:1,title:'Dolly Dingle'},{number:2,title:'Billie Bumps'},{number:3,title:'Kitty-Cutie'},
+  {number:1,title:'Dolly Dingle of Dingle Dell',plate:'dingle'},
+  {number:2,title:'Billie Bumps of Dingle Dell',plate:'billie'},
+  {number:3,title:'Kitty-Cutie of Dingle Dell',plate:'kitty'},
   {number:4,title:'日本 · 樱花之乡',plate:'japan'},
   {number:5,title:'中国',plate:'china'},{number:6,title:'印度',plate:'india'},
   {number:7,title:'埃及',plate:'egypt'},{number:8,title:'意大利',plate:'italy'},
@@ -22,7 +24,24 @@ export const contents=[
   {number:12,title:'荷兰 · 须德海畔的郁金香',plate:'holland'},{number:13,title:'苏格兰 · 石南花之乡',plate:'scotland'},
   {number:14,title:'爱尔兰 · 布拉尼石',plate:'ireland'},{number:15,end:16,title:'回到美国过圣诞节',plate:'christmas'}
 ];
-export const journeys=contents.filter(row=>row.plate);
+export const journeys=contents.slice(3);
+const issue='https://archive.org/details/ladies-home-journal-v-027-n-17-1910-12-15';
+export const lane={
+  key:'lane',ipId:'lettie',ip:'Lettie Lane',title:'环球派对',original:'Lettie Lane’s Around-the-World Party',
+  bookId:'WW-BIB-LHJ-19101215',book:'The Ladies’ Home Journal · 1910-12-15',
+  artist:'Sheila Young',year:1910,stamp:'1910-12-15',historical:true,
+  source:issue+'/page/n23/mode/1up',href:'#/research/books/stickers/lettie/party',
+  entries:[{number:22,plate:'swiss',title:'Two Little Swiss Girls'}],unit:'页'
+};
+const dolly={...collection,ipId:'dolly',bookId,book:series.book,unit:'图版'};
+export const early={...dolly,key:'early',href:'#/research/books/stickers/dolly/dell',
+  title:'丁格尔谷',original:'Dingle Dell',entries:contents.slice(0,3),year:1913,stamp:'1913 年 3 至 5 月'};
+export const world={...dolly,key:'world',href:rootHref,entries:journeys,year:1917,stamp:'1917 年'};
+export const albums=[world,early,lane];
+export const albumFor=page=>albums.find(a=>a.key===page.album);
+export const albumBook=a=>'#/asset/'+a.bookId;
+export const albumKey=a=>'ww.sticker.'+a.ipId+'.'+a.key+'.v1';
+export const albumPage=(a,p)=>a.unit==='页'?'第 '+p.number+' 页':'图版 '+p.number+(p.end?'–'+p.end:'');
 const msu='https://comics.lib.msu.edu/rri/drri/drawl.htm';
 function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
   const {catalogUrl,coverSource,notes,intro,chapters}=extra;
@@ -33,13 +52,13 @@ function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
     bookTitles:{foreign:title,chinese,subtitle,language:'en'},
     catalogUrl,coverSource:coverSource||'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false',
     media:[{role:'source',label:'封面',path:'/library/book-covers/'+cover+'.jpg'}],
-    aiSections:['catalog','intro',...(chapters?['contents']:[])],
+    aiSections:['catalog','intro',...(chapters?['early','contents']:[])],
     ...(chapters?{contents:chapters.map(row=>row.title)}:{}),
     notes:['绘者：'+collection.artist,'出版社：'+series.publisher,'出版年：'+year,'ISBN：'+isbn,'语言：英语',
       ...notes,'简介：'+intro].join('\n')
   };
 }
-export const stickerBooks=[
+export const dollyBooks=[
   volume(bookId,series.book,'多莉·丁格尔纸娃娃','Full Color Reproductions of 30 Antique Paper Dolls',series.edition,series.isbn,'ddpd-1978',{
     catalogUrl:series.record,chapters:contents,
     notes:['合作机构：The Margaret Woodbury Strong Museum','序言：Barbara Whitton Jendrick','图版：16 张，单面彩印','开本：31 × 23.5 cm','装帧：钉装'],
@@ -55,4 +74,16 @@ export const stickerBooks=[
     intro:'这册贴纸书收录 16 张彩色图版，选自《Pictorial Review》1916 至 1923 年刊登的纸娃娃作品。'
   })
 ];
+// The periodical issue is the bibliographic object. The party sheet is its game.
+export const stickerBooks=[...dollyBooks,{
+  id:lane.bookId,title:lane.book,category:'其他',collection_id:'costume_books',record_type:'object',revision:1,status:'已整理',
+  tagIds:['book-format-illustrated','book-subject-dolls'],
+  source:{title:lane.book,year:'1910',place:'Philadelphia',language:'en',url:issue},
+  bookTitles:{foreign:'The Ladies’ Home Journal',chinese:'妇女家庭杂志',subtitle:'1910-12-15',language:'en'},
+  catalogUrl:issue,coverSource:issue+'/page/n0/mode/1up',
+  media:[{role:'source',label:'封面',path:'/library/book-covers/lhj-19101215.jpg'}],
+  aiSections:['catalog','intro','contents'],contents:[lane.original+' · Two Little Swiss Girls'],
+  notes:['出版者：The Curtis Publishing Company','出版日期：1910-12-15','语言：英语',
+    '图版绘者：Sheila Young','简介：这期《妇女家庭杂志》第 22 页刊登了希拉·扬绘制的《莱蒂·莱恩的环球派对》。画页上有两位瑞士女孩，衣装按日常、工作、礼拜和婚礼等场合标注。'].join('\n')
+}];
 export const isStickerBook=id=>stickerBooks.some(book=>book.id===id);

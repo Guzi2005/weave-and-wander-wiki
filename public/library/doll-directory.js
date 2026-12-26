@@ -1,14 +1,15 @@
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,dollsHref,imageNavigation,isMuseumDoll} from './image-navigation.js';
 import {recordHref} from './geography.js';
-import {collection,bookHref,stickerBooks} from './stickers/books.js';
+import {world,early,lane,dollyBooks,albumBook} from './stickers/books.js';
 import {mek} from './mek-berlin.js';
 import {researchEntryHref} from './research-routes.js';
 import {esc} from './region-entry-cards.js';
 
 // An IP can have several books, and a person drawn in two plates is still one character.
 export const dollGroups=[
-  {id:'dolly',name:collection.ip,books:stickerBooks.map(book=>book.id),album:collection.title},
+  {id:'dolly',name:world.ip,books:dollyBooks.map(book=>book.id),albums:[world,early]},
+  {id:'lettie',name:lane.ip,books:[lane.bookId],albums:[lane]},
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];
 export const dollHref=group=>group?dollsHref+'&ip='+group.id:dollsHref;
@@ -34,12 +35,12 @@ function museumGallery(records){
 function groupSection(group,items){
   const books=group.books.map(id=>items.find(item=>item.id===id)).filter(Boolean);
   const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
-  if(group.album){
+  if(group.albums){
     const editions=books.map(book=>'<a href="#/asset/'+book.id+'" title="'+esc(book.title)+'">'+esc(book.record.source?.year||book.title)+'</a>').join('');
-    return '<section class="doll-journey"><div class="doll-heading">'+heading+
-      '<a href="'+bookHref+'">'+group.album+'</a><small>点图进入换装，点名字看图版</small></div>'+
-      '<div data-doll-album><p role="status">正在翻开图版…</p></div>'+
-      (editions?'<nav class="doll-editions" aria-label="Dolly Dingle 选本">贴纸书选本'+editions+'</nav>':'')+'</section>';
+    const shelves=group.albums.map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small><a href="'+albumBook(album)+'">'+album.stamp+'</a></small></h3>'+
+      '<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>').join('');
+    return '<section class="doll-journey"><div class="doll-heading">'+heading+'<small>点图进入换装，点名字看图版</small></div>'+
+      shelves+(books.length>1?'<nav class="doll-editions" aria-label="'+group.name+' 选本">贴纸书选本'+editions+'</nav>':'')+'</section>';
   }
   return '<section class="doll-volumes"><div class="doll-heading">'+heading+'<span lang="ja">'+group.alias+'</span></div>'+
     '<div class="doll-books">'+books.map(book=>'<a href="#/asset/'+book.id+'" lang="ja">'+
@@ -62,16 +63,16 @@ export function dollDirectory(params,items,records){
     async mount(root,signal){
       const picker=root.querySelector('[data-doll-ip]');
       picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
-      const album=root.querySelector('[data-doll-album]');
-      if(!album)return;
+      const shelves=root.querySelectorAll('[data-doll-album]');
+      if(!shelves.length)return;
       try{
         const [{showPortraits},edits]=await Promise.all([
           import('./stickers/portraits.js'),
           fetch('/api/section-edits',{cache:'no-store',signal}).then(r=>r.ok?r.json():[]).catch(()=>[])
         ]);
-        if(!signal.aborted)showPortraits(album,edits,signal);
+        if(!signal.aborted)for(const shelf of shelves)showPortraits(shelf,edits,signal);
       }catch{
-        if(!signal.aborted)album.innerHTML='<a href="'+bookHref+'">查看《环球旅行》图版</a>';
+        if(!signal.aborted)for(const shelf of shelves)shelf.textContent='图版未能加载，请刷新重试。';
       }
     }
   };

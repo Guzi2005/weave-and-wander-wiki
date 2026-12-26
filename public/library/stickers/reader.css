@@ -34,7 +34,7 @@
 .sb-game .sb-scene{position:relative;isolation:isolate;grid-area:1/1;overflow:hidden;min-height:0;min-width:0}
 .sb-game .sb-scene canvas{display:block;position:absolute}
 .sb-game .sb-land{height:100%;width:100%;max-width:none;pointer-events:none;top:0;left:0}
-.sb-game[data-background=room] .sb-land{object-fit:cover;object-position:50% 87%}
+.sb-game:not([data-background=travel]) .sb-land{object-fit:cover;object-position:50% 87%}
 .sb-game .sb-board{
   inset:0;width:100%;height:100%;max-width:none;max-height:none;
   filter:drop-shadow(2px 5px 2px #49392a3d);cursor:grab;touch-action:none
@@ -154,7 +154,11 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
   .sb-reader .sb-heading{gap:3px;justify-content:center;margin-bottom:6px}
   .sb-reader .sb-heading .sb-actions{gap:1px;justify-content:center}
   .sb-reader .sb-heading .sb-actions button{font-size:13px;padding:5px 6px;gap:4px;min-height:32px}
-  .sb-reader .sb-game .sb-land{width:145%;left:50%;translate:-50% 0;object-fit:fill}
+  .sb-reader .sb-game[data-background=travel] .sb-land{width:145%;left:50%;translate:-50% 0;object-fit:fill}
+  .sb-game .sb-rack:has(>:nth-child(7)){
+    grid-template-columns:repeat(var(--items),max(50px,16%));overflow-x:auto;overscroll-behavior-inline:contain
+  }
+  .sb-reader .sb-rack:has(>:nth-child(7)) [data-item]{touch-action:pan-x}
   .sb-game .sb-closet{
     position:static;grid-area:2/1;display:block;min-height:var(--row);background:var(--stock)
   }
@@ -331,6 +335,16 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
  .sb-grid{grid-template-columns:repeat(2,1fr)}
 }
 
+.sb-reader .sb-orbit[data-dense] button:not(.sb-centre){
+  width:min(16%,calc(215% / var(--count)));height:min(18%,calc(212% / var(--count)));
+  min-height:0;padding:0
+}
+.sb-reader .sb-orbit[data-dense] button:not(.sb-centre) canvas{height:100%}
+.sb-orbit[data-dense] button:not(.sb-centre) span{display:none}
+.sb-orbit[data-dense] button:not(.sb-centre):is(:hover,:focus-visible) span{
+  position:absolute;display:block;top:100%;width:max-content;max-width:25cqw;text-align:center
+}
+.sb-orbit[data-dense] button:is(:hover,:focus-visible){z-index:1}
 /* The plate and its proof share a single sheet of Wiki stationery. */
 body:has(.sb-editor[open]){overflow:hidden}
 dialog.sb-editor{

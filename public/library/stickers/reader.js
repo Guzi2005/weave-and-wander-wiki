@@ -1,18 +1,19 @@
-import {bookHref} from './books.js';
-import {collection,series,plateNumber,bookPlates as plates,rootHref,byId,pageHref,people,players,wearable,movable,pieceKind} from './plates.js';
-import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf,storeKey} from './model.js';
+import {albumBook,albumPage,albumKey,world,lane,early} from './books.js';
+import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind} from './plates.js';
+import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,loadRoom} from './scenery.js';
+import {sets,sceneGroups} from './backdrops.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let visiting=false;
-function startVisit(root){
-  if(visiting||!collection.historical)return;
+function startVisit(root,album){
+  if(visiting||!album.historical)return;
   visiting=true;
   const banner=root.querySelector('.sb-warning');
   banner.hidden=false;
@@ -20,17 +21,18 @@ function startVisit(root){
   banner.querySelector('button').onclick=dismiss;
   const timer=setTimeout(dismiss,8000);
   function leave(){
-    if(location.hash.split('?')[0]===rootHref)return;
+    if(location.hash.split('?')[0]===album.href)return;
     visiting=false;clearTimeout(timer);window.removeEventListener('hashchange',leave);
   }
   window.addEventListener('hashchange',leave);
 }
-export async function openAlbum({view,api,params,canEdit,isStale,token}){
+export async function openAlbum({view,api,params,album=world,canEdit,isStale,token}){
   if(!document.getElementById('sticker-book-style')){
     const css=document.createElement('link');
     css.rel='stylesheet';css.href=new URL('./reader.css',import.meta.url).href;css.id='sticker-book-style';document.head.append(css);
   }
-  const shelf=readShelf();
+  const plates=albumPlates(album),bookHref=albumBook(album),storeKey=albumKey(album);
+  const shelf=readShelf(storeKey);
   const base=plates.find(p=>p.id===(params.get('plate')||shelf.last))||plates[0];
   const roomReady=loadRoom();
   let rows=await api('/api/section-edits',{cache:'no-store'}).catch(()=>null);
@@ -43,9 +45,9 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   const root=document.createElement('article');root.className='sb-reader';
   const q=selector=>root.querySelector(selector);
   const btn=(key,label,icon='')=>'<button type="button" data-cmd="'+key+'">'+(icon?lineIcon(icon):'')+label+'</button>';
-  root.innerHTML=breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[series.book,bookHref,true],'环球旅行')+
+  root.innerHTML=breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[album.book,bookHref,true],album.title)+
     '<div class="sb-warning" role="status" hidden><span>历史图版　画面和原文保留了当时的表达，部分称谓或描绘今天可能令人不适。</span><button aria-label="关闭提示">×</button></div>'+
-    '<div class="sb-heading"><div><h1>Dolly Dingle <em>环球旅行</em></h1><small lang="en">'+page.original+'</small></div>'+
+    '<div class="sb-heading"><div><h1>'+album.ip+' <em>'+album.title+'</em></h1><small lang="en">'+page.original+'</small></div>'+
     '<div class="sb-actions">'+btn('play','继续换装','hanger')+btn('read','看图版','book-2')+btn('graph','知识图谱','nodes')+
     btn('album','我的贴纸册','images')+(canEdit&&rows?btn('edit','整理台','pencil'):'')+'</div></div>'+
     gameMarkup(page,btn)+
@@ -53,13 +55,13 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div></div>'+
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
-    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+plateNumber(base)+
+    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>'+album.artist+'　·　'+albumPage(album,base)+
     (base.source?'　·　<a href="'+base.source+'" target="_blank" rel="noreferrer">'+base.credit+'</a>':'')+
     '</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.toggleAttribute('data-spread',!!page.end);
   root.dataset.mode='loading';view.replaceChildren(root);
-  startVisit(root);
-  document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
+  startVisit(root,album);
+  document.title=album.ip+' · '+album.title+' · '+page.title+'篇 · W&W Wiki';
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
   const read=params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play');
   let state=scene(page,shelf.pages[page.id]),mode=read?'read':'play',img=new Image();
@@ -76,7 +78,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   if(!rows)tell('未能读取最新校订，显示随站图版。');
   function save(albumChanged=false){
     try{
-      const data=readShelf();data.last=page.id;data.pages[page.id]=state;
+      const data=readShelf(storeKey);data.last=page.id;data.pages[page.id]=state;
       if(albumChanged===true)data.album=shelf.album;else shelf.album=data.album;
       data.fold=shelf.fold;localStorage.setItem(storeKey,JSON.stringify(data));return true;
     }catch{tell('浏览器无法保存，请检查本机存储空间。');return false}
@@ -88,16 +90,21 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
   action('index',()=>{
-    openDialog(collection.title,'<a href="'+bookHref+'">'+series.book+' · 全书目录</a><p lang="en">'+collection.original+'</p>'+
-      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · 图版 '+plateNumber(p)+'</a>').join('')+'</div>'+
-      '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd>'+
-      '<dt>原刊</dt><dd><cite>'+series.magazine+'</cite>　'+series.year+' 年连载</dd>'+
+    openDialog(album.title,'<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+
+      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · '+albumPage(album,p)+'</a>').join('')+'</div>'+
+      '<dl><dt>绘者</dt><dd>'+album.artist+'</dd>'+
+      '<dt>原刊</dt><dd><cite>'+(album===lane?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
+      (album===lane?'<dt>图版来源</dt><dd><a href="'+lane.source+'" target="_blank" rel="noreferrer">原刊第 22 页</a>，衣帽归属按姿势与版型推定。</dd>':
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
+      (album===early?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+
-      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>'+
+      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>')+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
-      '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd></dl>');
+      '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd>')+
+      sceneGroups.map(group=>'<dt>'+group.title+'布景</dt><dd>'+group.credit+'<br>'+
+        group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+set.title+' · '+set.label+'</a>').join('<br>')+
+        '</dd>').join('')+'</dl>');
     dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
   });
   let room;
@@ -123,7 +130,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   function information(p){
     const used=placed(state,p.id),info=q('.sb-information');
-    const label=movable(p)?(used?'收回'+(p.toy||p.pet?pieceKind(p):'道具'):'加入布景'):used?'放回图版':p.kind==='head'?'戴上':'穿上';
+    const label=movable(p)?(used?'收回'+(p.toy||p.pet?pieceKind(p):'道具'):'加入布景'):used?'放回图版':p.kind==='faceplate'?'换头像':p.kind==='head'?'戴上':'穿上';
     const usable=movable(p)||wearable(p);
     const raw=[...new Set([p.caption,p.instruction].filter(Boolean))].join(' · ');
     const box=p.instructionNote||p.note;
@@ -146,7 +153,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     });
   }
   function thumb(p,parent,activate){
-    const b=document.createElement('button');b.type='button';b.dataset.item=p.id;
+    const b=document.createElement('button');b.type='button';b.dataset.item=p.id;b.title=p.name;b.setAttribute('aria-label',p.name);
     b.setAttribute('aria-pressed',selected?.id===p.id);
     b.innerHTML='<canvas></canvas><span>'+esc(p.name)+'</span>';
     tile(b.firstChild,img,p);
@@ -161,6 +168,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     for(const b of host.querySelectorAll('[data-doll]'))b.onclick=()=>focus(byId(page,b.dataset.doll));
     const orbit=q('.sb-orbit'),parts=related(page,doll);
     orbit.style.setProperty('--count',parts.length);orbit.toggleAttribute('data-many',parts.length>=8);
+    orbit.toggleAttribute('data-dense',parts.length>=11);
     const points=[];
     const node=(p,x,y)=>{
       const b=thumb(p,orbit,()=>focus(p));
@@ -180,7 +188,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     node(doll,50,50);
     parts.forEach((p,i)=>{
       const a=(i+(parts.length>=8?0:.5))*2*Math.PI/parts.length;
-      node(p,50-37*Math.sin(a),50-36*Math.cos(a));
+      const radius=parts.length>=11?40:37;
+      node(p,50-radius*Math.sin(a),50-radius*Math.cos(a));
     });
     // Match the site graph's alpha-based line endpoints, including when a
     // tall paper doll is shown inside a wider, transparent button.
@@ -279,7 +288,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
         dialog.close();
         if(page.id===source.id){game.remember();game.dismiss();state=saved;mode='play';focus(byId(page,saved.actor))}
         else{
-          const data=readShelf();data.pages[source.id]=saved;
+          const data=readShelf(storeKey);data.pages[source.id]=saved;
           try{localStorage.setItem(storeKey,JSON.stringify(data));location.hash=pageHref(source)}catch{tell('无法切换图版，请检查本机存储空间。')}
         }
       };
@@ -300,7 +309,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   img.src=page.src;
   try{await img.decode()}catch{tell('图版未能加载，请刷新重试。');return}
   room=await roomReady;
-  if(!room&&state.background==='room')state.background='travel';
+  if(sets.some(set=>set.id===state.background)&&!room[state.background])state.background='paper';
   if(!isStale(token)){
     if(companion)game.showCompanion(selected);
     else render();

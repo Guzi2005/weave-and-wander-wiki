@@ -1,7 +1,11 @@
 import test from 'node:test';
+import sharp from 'sharp';
+import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
+import {sets} from '../public/library/stickers/backdrops.js';
+import {portraitGroup} from '../public/library/stickers/portraits.js';
 import assert from 'node:assert/strict';
-import {bookId,bookHref,contents,stickerBooks,rootHref} from '../public/library/stickers/books.js';
-import {bookPlates,editKey,pageHref} from '../public/library/stickers/plates.js';
+import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
+import {bookPlates,editKey,pageHref,albumPlates,allPlates,byId,wearable} from '../public/library/stickers/plates.js';
 import {connectAlbum,editions,volumeContents,bookLinks} from '../public/library/stickers/catalog.js';
 import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
 import {bookIdentity} from '../public/library/book-archive.js';
@@ -14,15 +18,15 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
   const db={records:[]};
   includePrintBook(db);includePrintBook(db);
   assert.equal(db.records.filter(row=>row.id===bookId).length,1);
-  const catalog=stickerBooks.map(b=>bookIndexEntry(b));
-  for(const [i,b] of stickerBooks.entries()){
+  const catalog=dollyBooks.map(b=>bookIndexEntry(b));
+  for(const [i,b] of dollyBooks.entries()){
     const isbn=bookIdentity(b.id).isbn;
     assert.ok(existsSync('public'+b.media[0].path));
     assert.equal(catalog[i].readable,false);
     assert.equal(catalog.filter(item=>bookIndexMatches(item,{isbn,subject:'人偶'})).length,1);
     assert.equal(!!volumeContents(b.id),b.id===bookId);
     assert.equal(bookLinks(b.id).includes(rootHref),i===0);
-    assert.ok(bookLinks(b.id).includes(i===0?stickerBooks[1].id:bookHref));
+    assert.ok(bookLinks(b.id).includes(i===0?dollyBooks[1].id:bookHref));
   }
   assert.ok(bookIndexMatches(catalog[0],{isbn:'9780486237114',publisher:'Dover',decade:'1970',subject:'环球旅行'}));
   const admin={id:bookId,title:'管理员校订',revision:3};
@@ -39,7 +43,7 @@ test('the contents follow the printed plates and page links retain their stable 
   assert.equal(editions([row]).find(p=>p.id==='egypt').revision,2);
   const html=volumeContents(bookId,[row]);
   assert.ok(html.includes('/media/test.webp'));
-  assert.equal(html.match(/<figure>/g).length,12);
+  assert.equal(html.match(/<figure>/g).length,15);
   assert.match(html,/15–16　圣诞篇/);
   assert.deepEqual(bookPlates.flatMap(p=>p.end?[p.number,p.end]:[p.number]),contents.slice(3).flatMap(p=>p.end?[p.number,p.end]:[p.number]));
   for(const [number,viewer] of [[9,20],[11,24],[12,25],[14,29],[15,32]]){
@@ -70,7 +74,68 @@ test('connecting the album twice preserves the book, its cover and other graph e
   const graph=new Map([[shelf,{edges:[{href:bookHref}]}],[bookHref,{cover:'front.jpg',edges:[{href:shelf},{href:'#/existing'}]}]]);
   connectAlbum(graph);connectAlbum(graph);
   assert.equal(graph.get(bookHref).cover,'front.jpg');
-  assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref]);
+  assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref,early.href]);
   assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
-  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref]);
+  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane)]);
+});
+
+test('开篇三图、环球旅行与瑞士原刊按图集翻页、关联和保存',()=>{
+  const first=albumPlates(early),[swiss]=albumPlates(lane);
+  assert.deepEqual(first.map(p=>[p.number,p.original]),contents.slice(0,3).map(p=>[p.number,p.title]));
+  assert.deepEqual(first.map(p=>p.id),['dingle','billie','kitty']);
+  assert.equal(albumKey(world),storeKey);
+  assert.equal(new Set([early,world,lane].map(albumKey)).size,3);
+  assert.equal(new Set(allPlates.map(editKey)).size,allPlates.length);
+  assert.equal(albumPage(lane,swiss),'第 22 页');
+  assert.equal(swiss.source,lane.source);
+  assert.ok(swiss.pieces.filter(wearable).every(p=>p.inferred));
+  assert.ok(volumeContents(lane.bookId).includes(lane.source));
+  assert.ok(volumeContents(bookId).includes('data-ai-section="'+bookId+':early"'));
+  assert.ok(!volumeContents(bookId).includes(lane.href));
+  const nodes=new Map([['#/research/books',{edges:[]}]]);
+  connectAlbum(nodes);connectAlbum(nodes);
+  for(const a of [early,world,lane]){
+    assert.deepEqual(nodes.get(a.href).edges.map(e=>e.href),[albumBook(a),...albumPlates(a).map(p=>pageHref(p))]);
+    assert.ok(bookLinks(a.bookId).includes(a.href));
+    for(const p of albumPlates(a))assert.ok(pageHref(p).startsWith(a.href+'?plate='));
+  }
+  assert.equal(nodes.get(pageHref(first[1],byId(first[1],'look-right'))).edges[0].href,pageHref(first[1],byId(first[1],'billie')));
+  assert.deepEqual([...first,swiss].flatMap(page=>page.pieces.map(p=>portraitGroup(p,page)).filter(Boolean)),
+    ['lead','toys','lead','toys','lead','pets','lead','lead']);
+});
+
+test('开篇和瑞士图版的原图尺寸、版型与 66 个贴片可以复读',async()=>{
+  const added=[...albumPlates(early),...albumPlates(lane)];
+  assert.equal(added.flatMap(page=>page.pieces).length,66);
+  for(const page of added){
+    const {width,height}=await sharp('public'+page.src).metadata();
+    assert.deepEqual([width,height],[page.width,page.height]);
+    const checked=checkedPage(page,JSON.parse(JSON.stringify(page)));
+    assert.equal(new Set(checked.pieces.map(p=>p.id)).size,page.pieces.length);
+    for(const p of checked.pieces){
+      const s=scene(checked);
+      playPiece(checked,s,p);
+      assert.deepEqual(photoScene(checked,s),s,p.id);
+    }
+  }
+  for(const s of sets){
+    assert.ok(s.url.startsWith('https://')&&s.label&&existsSync('public/library/stickers/'+s.file+'.webp'));
+    assert.equal(photoScene(added[0],{background:s.id}).background,s.id);
+  }
+});
+
+test('换表情保留衣帽，整身雨衣只替换帽子，旧存档不串用其他人物的衣橱',()=>{
+  const [,boy,cat]=albumPlates(early),[swiss]=albumPlates(lane);
+  const dress=(page,s,...ids)=>ids.forEach(id=>playPiece(page,s,byId(page,id)));
+  const b=scene(boy);
+  dress(boy,b,'rider','look-left','hat','look-right');
+  assert.deepEqual(b.looks.billie,{outfit:'rider',hat:'hat',expression:'look-right'});
+  surprise(boy,b,()=>0);
+  assert.equal(b.looks.billie.expression,'look-right');
+  const c=scene(cat);
+  dress(cat,c,'side','bow','rain');
+  assert.deepEqual(c.looks.kitty,{outfit:'rain',expression:'side'});
+  dress(cat,c,'bonnet');
+  assert.deepEqual(c.looks.kitty,{hat:'bonnet',expression:'side'});
+  assert.deepEqual(scene(swiss,{looks:{front:{outfit:'daily'},profile:{expression:'white'}}}).looks,{front:{},profile:{}});
 });

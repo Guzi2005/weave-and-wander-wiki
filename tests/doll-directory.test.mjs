@@ -61,7 +61,7 @@ test('同角色跨册聚合，馆藏人偶以六张本地图像单列，IP 参�
   for(const group of dollGroups){
     const html=render(dollHref(group));
     assert.ok(index.includes(dollHref(group)));
-    assert.equal(html.includes('data-doll-album'),group.id==='dolly');
+    assert.equal(html.includes('data-doll-album'),!!group.albums);
     assert.doesNotMatch(html,/search\.smb\.museum|#\/asset\/WW-MEK-/);
     for(const id of dollGroups.flatMap(row=>row.books)){
       assert.ok(index.includes('#/asset/'+id));
@@ -97,7 +97,7 @@ test('馆藏人偶各成一图并返回人偶目录，照片与编号对应',asy
   }
 });
 
-test('五本书的侧栏只列出所属 IP，图谱连接馆藏、书目与各自的目录',()=>{
+test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目与各自的目录',()=>{
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   function linked(a,b){
@@ -109,7 +109,7 @@ test('五本书的侧栏只列出所属 IP，图谱连接馆藏、书目与各�
     linked('#/asset/'+id,'#/research/item/'+mek.id);
   }
   const memberships=dollGroups.flatMap(group=>group.books.map(id=>({id,group})));
-  assert.equal(memberships.length,5);
+  assert.equal(memberships.length,6);
   for(const {id,group} of memberships){
     const page=plain(preview.render('asset:'+id));
     const sidebar=[...page.matchAll(/<template data-source-site[^>]*>[\s\S]*?<\/template>/g)].map(match=>match[0]).join('');

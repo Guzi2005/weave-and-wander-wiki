@@ -1,5 +1,5 @@
 import {tagRows} from './library/entry-tags.js';
-import {rootHref as stickerBook,bookId as dollyId,stickerBooks} from './library/stickers/books.js';
+import {albums as stickerAlbums,stickerBooks} from './library/stickers/books.js';
 import {editions,keywords} from './library/stickers/catalog.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
@@ -114,9 +114,10 @@ function fitMuseumRows(list){
 
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,bookShelves,canEditComposition=false}){
   setNavCurrent('research');
-  if('#'+pathPart===stickerBook){
+  const album=stickerAlbums.find(a=>a.href==='#'+pathPart);
+  if(album){
     const {openAlbum}=await import('./library/stickers/reader.js');
-    if(!isStale(token))return openAlbum({view,api,params,canEdit:canEditComposition,isStale,token});
+    if(!isStale(token))return openAlbum({view,api,params,album,canEdit:canEditComposition,isStale,token});
     return;
   }
   const browse=pathPart==='/research/books'||pathPart==='/research';
@@ -294,7 +295,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       for(const {id} of stickerBooks){
         const album=index.get(id);
         if(!album)continue;
-        const terms=id===dollyId?' '+editions(edits).map(keywords).join(' ').toLowerCase():' 贴纸书';
+        const terms=' 贴纸书 '+stickerAlbums.filter(a=>a.bookId===id).flatMap(a=>editions(edits,a).map(keywords)).join(' ').toLowerCase();
         album.text+=terms;album.subject+=terms;
       }
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
