@@ -1,12 +1,11 @@
 import {plaidsBook,plaidsAlbum,plaidsPDF,yarns,plaids} from '../experience/plaid/hickman.js';
 
-import {swatches} from '../experience/plaid/hickman-alignment.js';
 import {comparisonImage} from './sett-comparison.js';
 
 const scan=p=>'/assets/patterns/hickman/scan-'+p.key+'.jpg';
 function swatch(p,detail=false){
   return comparisonImage(p.preset,`<img ${detail?'':'loading="lazy"'} width="600" height="600" src="${p.cover}" alt="${detail?p.name+' 色序模拟':''}">`,detail,
-    {scan:scan(p),crop:swatches[p.key].slice(0,3)});
+    {scan:'/assets/patterns/hickman/aligned-'+p.key+'.webp'});
 }
 const weaveNames={plain:'平纹',twill:'2/2 斜纹',oxford:'四综混合踏序',dundee:'双经双纬局部并线'};
 export function plaidGallery(nodes){
@@ -34,7 +33,7 @@ export function plaidPlate(p,reference){
       <details><summary>完整贴样</summary><a href="${p.url}" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="${scan(p)}" alt="${p.name} 原书织样"></a></details></div>
       <section data-ai-section="${p.id}:draft"><h2>经纬配方</h2>
       <p>${p.material}　经密 ${p.epi} 根／英寸　${p.number===22?'六踏板，平纹占位':weaveNames[p.weave]}</p>
-      <p>预览依贴样的色带位置和扫描色调整。${p.number===10?'图中藏蓝各五组，下列配方各四组。':p.number===4?'预览按贴样收窄白带。':''}</p>
+      <p>配色取自扫描图。${p.number===10?'图中藏蓝各五组，下列配方各四组。':p.number===4?'对照图按配方校正白带宽度。':''}</p>
       ${p.note?`<p>${p.note}</p>`:''}
       <a class="btn" href="#/experience/plaid?preset=${p.preset}">在格纹生成器中打开</a>
       ${sequence('经线',p.warp,'根')}${sequence('纬线',p.weft,'梭')}

@@ -30,12 +30,28 @@ async function profiles(image){
     return axis.map(v=>v/length);
   });
 }
+// Yarn crossings share the same horizontal and vertical boundaries across
+// the whole image. Skewing the weave spreads those edges across many pixels.
+async function checkGrid(image){
+  const {data,info:{width,height}}=await image.removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const xEdges=new Float64Array(width-1),yEdges=new Float64Array(height-1);
+  for(let y=1;y<height;y++)for(let x=1;x<width;x++)for(let k=0;k<3;k++){
+    const i=(y*width+x)*3+k;
+    xEdges[x-1]+=Math.abs(data[i]-data[i-3]);
+    yEdges[y-1]+=Math.abs(data[i]-data[i-3*width]);
+  }
+  const sum=v=>v.reduce((a,b)=>a+b,0);
+  for(const edges of [xEdges,yEdges]){
+    edges.sort();
+    assert.ok(sum(edges.slice(-Math.ceil(edges.length*.3)))>sum(edges)*.53,'经纬交点偏离直线');
+  }
+}
 for(const p of plaids)test('贴样同位 '+p.name,async()=>{
   const page=browser.render(p.id,[]);
-  const [x,y,w,,,warp,weft]=swatches[p.key];
+  const [,,,,,warp,weft]=swatches[p.key];
   for(const html of [cards,page]){
     assert.ok(html.includes('data-pattern-browser'));
-    assert.ok(html.includes(`data-comparison="${p.preset}" data-scan="/assets/patterns/hickman/scan-${p.key}.jpg" data-crop="${x},${y},${w}"`));
+    assert.ok(html.includes(`data-comparison="${p.preset}" data-scan="/assets/patterns/hickman/aligned-${p.key}.webp"`));
   }
   for(const a of [warp,weft]){
     assert.equal(a.length%2,0);
@@ -44,11 +60,14 @@ for(const p of plaids)test('贴样同位 '+p.name,async()=>{
       assert.ok((a[i+1]-a[i-1])*(a[3]-a[1])>0);
     }
   }
-  const scan=sharp('public/assets/patterns/hickman/scan-'+p.key+'.jpg');
+  assert.ok(page.includes(`src="/assets/patterns/hickman/scan-${p.key}.jpg"`));
+  const scan=sharp('public/assets/patterns/hickman/aligned-'+p.key+'.webp');
   const {width,height}=await scan.metadata();
-  const sample=await profiles(scan.extract({left:Math.round(x*width/315),top:Math.round(y*height/315),
-    width:Math.round(w*width/315),height:Math.round(w*height/315)}));
-  const replica=await profiles(sharp('public'+p.cover));
+  assert.deepEqual([width,height],[600,600]);
+  const sample=await profiles(scan);
+  const cover=sharp('public'+p.cover);
+  await checkGrid(cover.clone());
+  const replica=await profiles(cover);
   for(const [i,v] of sample.entries()){
     const correlation=v.reduce((s,n,j)=>s+n*replica[i][j],0);
     assert.ok(correlation>.82,`${p.key} ${i?'纬':'经'} ${correlation}`);

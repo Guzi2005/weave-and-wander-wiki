@@ -1,7 +1,7 @@
 // Coordinates in a 315 × 315 reference frame, before any CSS scaling.
 // [left, top, side, shearX, shearY, warp, weft]. Each axis alternates
 // position and thread boundary. Descending numbers follow reversed cloth.
-// Keep the scan intact. Apply the deformation to the generated weave only.
+// Use these measurements to straighten the scan onto a uniform yarn grid.
 export const swatches={
   '01':[71,92,159,-.064,.079,
     [54,-6,110,-24,117,-26,122,-28,144,-34,195,-50,202,-52,228,-60],

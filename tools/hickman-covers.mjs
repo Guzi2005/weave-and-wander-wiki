@@ -75,6 +75,53 @@ function offsets(samples,axis,d,color,side){
   };
 }
 
+// Only sample the interior where the inverse stays on the fabric. Keep
+// the two densities independent (some samples have much finer weft).
+function straightAxis({thread},knots,origin,side,shear){
+  const inset=Math.abs(shear)*side/2+4;
+  const first=thread(origin+inset),last=thread(origin+side-inset);
+  const direction=Math.sign(last-first);
+  const start=direction*Math.ceil(direction*first);
+  const end=direction*Math.floor(direction*last);
+  const at=f=>start+(end-start)*f;
+  function position(f){
+    const t=at(f);
+    let j=3;
+    while(j+2<knots.length&&direction*(t-knots[j])>0)j+=2;
+    const [a,i,b,k]=knots.slice(j-3,j+1);
+    return a+(t-i)*(b-a)/(k-i)-origin;
+  }
+  return {at,position};
+}
+
+// Invert the measured shear and displacement field for each destination
+// pixel. Interpolate once, directly from the original full-resolution scan.
+async function rectify(file,output,grid,shifts,[left,top,side,sx,sy]){
+  const {data,info:{width,height}}=await sharp(file).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true});
+  const size=600,rgb=Buffer.alloc(size*size*3);
+  const [cols,rows]=grid.map(axis=>Array.from({length:size},(_,i)=>axis.position((i+.5)/size)));
+  for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+    const u=cols[col],v=rows[row];
+    let x=u,y=v;
+    for(let step=0;step<12;step++){
+      const nextX=u-sx*(y-side/2)-shifts[0](x,y);
+      const nextY=v-sy*(x-side/2)-shifts[1](x,y);
+      const error=Math.max(Math.abs(x-nextX),Math.abs(y-nextY));
+      x=nextX;y=nextY;
+      if(error<.005)break;
+      if(step===11)throw Error('贴样逆变换未收敛 '+file);
+    }
+    const px=(left+x)*width/315-.5,py=(top+y)*height/315-.5;
+    const ix=Math.floor(px),iy=Math.floor(py),dx=px-ix,dy=py-iy;
+    if(!(ix>=0&&iy>=0&&ix+1<width&&iy+1<height))throw Error('贴样采样越界 '+file);
+    for(const k of channels){
+      const a=(iy*width+ix)*3+k,b=a+width*3;
+      rgb[(row*size+col)*3+k]=clamp((1-dy)*((1-dx)*data[a]+dx*data[a+3])+dy*((1-dx)*data[b]+dx*data[b+3]));
+    }
+  }
+  await sharp(rgb,{raw:{width:size,height:size,channels:3}}).webp({quality:94}).toFile(output);
+}
+
 for(const row of plaids){
   if(process.argv.length>2&&!process.argv.slice(2).includes(row.key))continue;
   const {warp,weft,weave}=fromPlaid(row.preset);
@@ -85,7 +132,8 @@ for(const row of plaids){
     .join(' ').split(' ').map(s=>({color:yarns[s[0]][1],width:Number(s.slice(1))})):weft;
   const axes=[axis(xKnots,warp),axis(yKnots,picks)];
   const project=(x,y)=>[left+x+sx*(y-side/2),top+y+sy*(x-side/2)];
-  const scan=await sharp(fileURLToPath(new URL('scan-'+row.key+'.jpg',base))).resize(630,630,{fit:'fill'}).removeAlpha().raw().toBuffer();
+  const file=fileURLToPath(new URL('scan-'+row.key+'.jpg',base));
+  const scan=await sharp(file).resize(630,630,{fit:'fill'}).removeAlpha().raw().toBuffer();
   const samples=[];
   for(let y=.25;y<side;y+=1)for(let x=.25;x<side;x+=1){
     const p=((top+y)*2-.5)*630+(left+x)*2-.5;
@@ -110,9 +158,12 @@ for(const row of plaids){
       if(score>high){phase=offset;sign=dir;high=score}
     }
   }
+  const grid=[straightAxis(axes[0],xKnots,left,side,sx),straightAxis(axes[1],yKnots,top,side,sy)];
+  await rectify(file,fileURLToPath(new URL('aligned-'+row.key+'.webp',base)),grid,shifts,swatches[row.key]);
   const size=1200,rgb=Buffer.alloc(size*size*3);
+  const [cols,rows]=grid.map(axis=>Array.from({length:size},(_,i)=>axis.at((i+.5)/size)));
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const [i,j]=locate((x+.5)*side/size,(y+.5)*side/size);
+    const i=cols[x],j=rows[y];
     const up=warpFaceUp(weave,mod(Math.floor(i)+phase,32),mod(sign*Math.floor(j),weave==='oxford'?54:32));
     const t=up?i:j,dye=dyes[up?0:1](t);
     const light=1.07-.22*(2*mod(t,1)-1)**2;
