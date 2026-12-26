@@ -11,8 +11,8 @@ import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {albums,albumPage,isStickerBook} from './stickers/books.js';
-import {dollGroups,dollHref} from './doll-directory.js';
-import {isSampler,samplersHref,isMuseumDoll} from './image-navigation.js';
+import {dollGroups,dollHref,dollKinds,dollKind} from './doll-directory.js';
+import {isSampler,samplersHref,isDoll} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -117,7 +117,7 @@ export function loadSiteIndex() {
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
       const textile = r.collection_id==='japan-textiles'&&r.museumObject;
-      const sub = isSampler(r)||isMuseumDoll(r)||textile?[isSampler(r)?'母花':r.museumObject.type,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
+      const sub = isSampler(r)||isDoll(r)||textile?[isSampler(r)?'母花':r.museumObject.type,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
@@ -129,7 +129,8 @@ export function loadSiteIndex() {
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
-          ...(isSampler(r)||isMuseumDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
+          ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
+          ...(isDoll(r)?[dollKind(r).name,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.study?.text]:[]),
           ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,...albums.filter(a=>a.bookId===r.id).map(a=>a.title+' 换装')]:[])].filter(Boolean).join(' ')),
       });
       if (isKamon) {
@@ -154,7 +155,7 @@ export function loadSiteIndex() {
 
     items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 织补样布',href:samplersHref,search:fold('母花 影像 织补样布 织补样本 Stopfmustertuch darning sampler')});
     items.push({group:'服饰与纹样',title:'人偶',sub:'影像',href:dollHref(),search:fold('人偶 影像 纸偶 娃娃')});
-    for(const group of dollGroups){
+    for(const group of [...dollKinds,...dollGroups]){
       items.push({group:'服饰与纹样',title:group.name,sub:'影像 · 人偶',href:dollHref(group),
         search:fold([group.name,group.alias,...(group.albums||[]).map(a=>a.title),'人偶 娃娃'].filter(Boolean).join(' '))});
     }

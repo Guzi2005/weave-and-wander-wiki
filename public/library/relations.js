@@ -1,8 +1,8 @@
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
-import {isSampler,samplersHref,isMuseumDoll,dollsHref} from './image-navigation.js';
-import {dollGroups,dollHref} from './doll-directory.js';
+import {isSampler,samplersHref,isDoll,dollsHref} from './image-navigation.js';
+import {dollGroups,dollHref,dollKind} from './doll-directory.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
@@ -154,7 +154,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
-    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id))reference(href,researchPage(provider),'来源机构','来源机构',true);
+    if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id)){
+      const label=isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
+      reference(href,researchPage(provider),label,label,true);
+    }
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {
       if (!place?.href||family&&place.href===family.source?.regionHref) continue;
@@ -244,12 +247,21 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
 
   // Views of a museum object share its accession and a single graph node.
-  for(const [matches,topic,title] of [[isSampler,samplersHref,'母花'],[isMuseumDoll,dollsHref,'人偶']]){
+  for(const [matches,topic,title] of [[isSampler,samplersHref,'母花'],[isDoll,dollsHref,'人偶']]){
     for(const record of records.filter(matches)){
       add(topic,title,'topic');
       const href=assetPage(record.id);
       if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
       reference(href,topic,'所属专题',record.museumObject.type);
+      const kind=dollKind(record);
+      if(kind){
+        const shelf=dollHref(kind);
+        if(!nodes.has(shelf)){
+          add(shelf,kind.name,'topic');
+          reference(shelf,dollsHref,'所属专题','人偶分类');
+        }
+        reference(href,shelf,'所属分类',record.museumObject.type);
+      }
     }
   }
   for(const group of dollGroups){
