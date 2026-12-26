@@ -18,6 +18,7 @@ test('Plaids 独立目录按原编号排列，书目与全部织样、工坊、�
   assert.deepEqual(tree.nodes.get(plaidsAlbum).children.map(c=>c.plaid.number),Array.from({length:24},(_,i)=>i+1));
   for(const p of plaids){
     const html=browser.render(p.id,[]);
+    assert.ok(html.includes('<details open><summary>完整贴样</summary>'));
     assert.ok(book.includes('#/asset/'+p.id));
     assert.ok(album.includes('#/asset/'+p.id));
     assert.ok(html.includes('#/asset/'+plaidsBook));
@@ -28,8 +29,8 @@ test('Plaids 独立目录按原编号排列，书目与全部织样、工坊、�
   }
 });
 test('经纬逐项复核、同经异纬、长交替色带、存档重载',()=>{
-  const ends=[26,26,136,88,68,58,72,76,76,44,20,52,104,88,72,96,56,90,58,49,52,72,32,68];
-  const shots=[35,24,82,88,68,82,92,40,48,68,20,40,60,88,72,77,40,84,29,49,54,72,32,68];
+  const ends=[26,26,136,88,68,58,80,76,76,44,20,52,104,88,72,96,56,90,58,49,52,72,32,68];
+  const shots=[35,24,82,88,68,82,92,40,48,82,20,40,60,88,72,77,40,84,29,49,54,72,32,68];
   for(const [i,p] of plaids.entries()){
     const draft=fromPlaid(p.preset);
     assert.deepEqual(validateProject(JSON.parse(JSON.stringify(draft))),draft);

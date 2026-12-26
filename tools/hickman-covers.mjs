@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import {fileURLToPath} from 'node:url';
-import {plaids,fromPlaid,yarns} from '../public/experience/plaid/hickman.js';
+import {plaids,fromPlaid} from '../public/experience/plaid/hickman.js';
 import {warpFaceUp} from '../public/experience/plaid/weave.js';
 import {swatches} from '../public/experience/plaid/hickman-alignment.js';
 
@@ -24,7 +24,7 @@ function axis(anchors,bands){
   return {thread,key};
 }
 
-// The printed yarn names describe the recipe. Estimate the preview colours
+// Estimate registration colours for locating bands and crossing phases
 // from the scan's marginal profiles, excluding the outer threads of each band.
 function estimate(samples,axes){
   const mean=triples(k=>samples.reduce((s,p)=>s+p.rgb[k],0)/samples.length);
@@ -126,11 +126,9 @@ for(const row of plaids){
   if(process.argv.length>2&&!process.argv.slice(2).includes(row.key))continue;
   const {warp,weft,weave}=fromPlaid(row.preset);
   const [left,top,side,sx,sy,xKnots,yKnots]=swatches[row.key];
-  // Bonnie Doon's attached sample has five navy groups on either side.
-  // The workshop retains the four-group version of the written draft.
-  const picks=row.number===10?['C7',...Array(4).fill('D6 A1'),'D6 A7',...Array(4).fill('D6 C1'),'D6']
-    .join(' ').split(' ').map(s=>({color:yarns[s[0]][1],width:Number(s.slice(1))})):weft;
-  const axes=[axis(xKnots,warp),axis(yKnots,picks)];
+  const axes=[axis(xKnots,warp),axis(yKnots,weft)];
+  // Scan estimates guide registration only. Draw with the workshop yarns.
+  const palette=new Map([...warp,...weft].map(({color})=>[color,Buffer.from(color.slice(1),'hex')]));
   const project=(x,y)=>[left+x+sx*(y-side/2),top+y+sy*(x-side/2)];
   const file=fileURLToPath(new URL('scan-'+row.key+'.jpg',base));
   const scan=await sharp(file).resize(630,630,{fit:'fill'}).removeAlpha().raw().toBuffer();
@@ -165,7 +163,7 @@ for(const row of plaids){
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
     const i=cols[x],j=rows[y];
     const up=warpFaceUp(weave,mod(Math.floor(i)+phase,32),mod(sign*Math.floor(j),weave==='oxford'?54:32));
-    const t=up?i:j,dye=dyes[up?0:1](t);
+    const t=up?i:j,dye=palette.get(axes[up?0:1].key(t));
     const light=1.07-.22*(2*mod(t,1)-1)**2;
     for(const k of channels)rgb[(y*size+x)*3+k]=clamp(light*dye[k]);
   }

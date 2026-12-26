@@ -16,10 +16,25 @@ export const yarns={
  OV:['橄榄绿','#666a36'], LO:['浅牛津灰','#8b8c8a'], DO:['深牛津灰','#38393b'], MW:['白圈圈马海毛','#f0eadc'],
  DR:['深玫瑰','#993e59'], DP:['灰粉','#ce9ca6'], DB:['深粉蓝','#546e89'], AQ:['浅水绿','#9ed6ce'], DI:['Diadem','#aa8dbf'], VI:['紫罗兰','#77538b']
 };
+// Approximate shades for the particular yarns, shared by the plate and loom.
+const shades={
+  2:{T:['浅棕','#be9d76'],Y:['金','#ae832f'],G:['绿','#536239'],K:['黑','#29221d']},
+  4:{G:['绿','#123423'],R:['布坎南红','#ad2722'],J:['玉绿','#18838a'],Y:['金','#dbb348']},
+  6:{B:['布坎南蓝','#285383']},
+  7:{B:['Skipper 蓝','#285383']},
+  12:{N:['本白','#ded1af'],DG:['深绿','#405133'],LG:['浅绿','#acc187'],X:['南瓜橙','#e18a31']},
+  13:{DG:['深瓶绿','#18442f']},
+  15:{T:['驼灰棕','#b99568']},
+  17:{H:['辣椒棕','#623e2a']},
+  19:{H:['烟草棕','#764d31'],GR:['烟灰','#a79c89'],BR:['青铜','#715425']},
+  21:{LO:['浅牛津灰','#646156'],DO:['深牛津灰','#59554c'],YE:['黄','#dfc560']},
+  24:{H:['辣椒棕','#623e2a']}
+};
+export const plaidYarn=(row,key)=>shades[row.number]?.[key]??yarns[key];
 const rep=(sequence,n)=>Array(n).fill(sequence).join(' ');
 const alt=rep('K1 W1',6);
 const shared='K12 I2 W12 '+alt+' K12 Q2 W12 '+alt;
-const navy='C7 '+rep('D6 A1',3)+' D6 A7 '+rep('D6 C1',3)+' D6';
+const navy='C7 '+rep('D6 A1',4)+' D6 A7 '+rep('D6 C1',4)+' D6';
 const pearl='Lily Mills 20 号珍珠棉',worsted='Hodgson 双股精纺毛线',rayon='Butterworth 双股竹节人造丝';
 const rows=[
  [1,'Bluecroft',24,'twill','Edgewater Croftwool 双股毛线',
@@ -33,11 +48,11 @@ const rows=[
  [5,'Annie Laurie',36,'plain',pearl,'K12 A2 K3 J2 K3 A2 K12 W12 M2 W4 M2 W12'],
  [6,'Highland Moor',24,'twill',worsted,'V18 J4 B4 J4 S6 L4 S6 J4 B4 J4','V26 J6 B6 J6 S8 L4 S8 J6 B6 J6','首组酒红可用 26 或 28 梭，取 26。'],
  [7,'Bonnie Scot',36,'twill','Robin & Russ 20/2 丝光埃及棉、Lily 20 号珍珠棉',
- 'R20 K2 Z4 R6 G4 K12 Z2 B8 Z2 K4 G8','R32 K2 Z4 R6 G4 K16 Z2 B10 Z2 K4 G10'],
+ 'R28 K2 Z4 R6 E4 K12 Z2 B8 Z2 K4 E8','R32 K2 Z4 R6 E4 K16 Z2 B10 Z2 K4 E10'],
  [8,'Heath Cliff',30,'plain','Oregon Worsted Willamette 20/2',shared,'K18 I2 K18 Q2','与第 9 款共用经线，黑白交替处每色各 6 根。'],
  [9,'Mardi Gras',30,'plain','Oregon Worsted Willamette 20/2',shared,'W10 I2 K12 W10 Q2 K12','与第 8 款同经异纬。'],
  [10,'Bonnie Doon',36,'plain',pearl,'K9 G1 K2 G1 K2 G1 K1 G2 A1 R1 W1 G1 A1 R1 W1 A1 W1 R1 W1 R1 W1 R1 W1 R1 W3 R1 W5',navy,
- '两段藏蓝均取 4 组，也可用 5 组。末组省去单梭强调色，循环交界的天蓝只计一次。'],
+ '原书允许用 4 或 5 组藏蓝，两段均依贴样取 5 组。末组省去单梭强调色，循环交界的天蓝只计一次。'],
  [11,'Sunburst',16,'plain','Lily 3343 人造丝与黄麻混纺','X1 CO1 H1 Y2 YE2 N6 YE2 Y2 H1 CO1 X1','H1 CO1 X2 CO1 H1 Y2 YE2 N6 YE2 Y2','采用另列的纬序，也可照经序投纬。'],
  [12,'Harlequin',16,'plain','Lily 3343 人造丝与黄麻混纺','N16 R4 H2 X8 YE2 H10 YE2 H2 YE2 H4','LG10 CO8 YE2 DG14 X6','纬线珊瑚色可换红，深绿可换棕。'],
  [13,'Clyde Heath',36,'plain',pearl,
@@ -71,7 +86,7 @@ export function fromPlaid(id){
   if(!row)throw Error('织样编号无效');
   const bands=s=>s.split(' ').map(code=>{
     const [,key,width]=/^([A-Z]+)(\d+)$/.exec(code);
-    return {color:yarns[key][1],width:Number(width)};
+    return {color:plaidYarn(row,key)[1],width:Number(width)};
   });
   return validateProject({version:1,name:row.name+(row.number===22?'（平纹示意）':''),origin:'folio:'+id,warp:bands(row.warp),weft:bands(row.weft),
     linked:row.warp===row.weft,mirror:false,weave:row.weave,texture:.3,scale:1,palette:0});

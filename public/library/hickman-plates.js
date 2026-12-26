@@ -1,4 +1,4 @@
-import {plaidsBook,plaidsAlbum,plaidsPDF,yarns,plaids} from '../experience/plaid/hickman.js';
+import {plaidsBook,plaidsAlbum,plaidsPDF,plaidYarn,plaids} from '../experience/plaid/hickman.js';
 
 import {comparisonImage} from './sett-comparison.js';
 
@@ -13,10 +13,10 @@ export function plaidGallery(nodes){
     ${swatch(p)}<strong lang="en">${p.key}　${p.name}</strong>
     <small>${p.number===22?'色序示意':weaveNames[p.weave]} · PDF 第 ${p.page} 页</small></a>`).join('')}</div>`;
 }
-function sequence(title,code,unit){
+function sequence(p,title,code,unit){
   const bands=code.split(' ').map(token=>{
     const [,key,value]=/^([A-Z]+)(\d+)$/.exec(token);
-    const [name,color]=yarns[key];
+    const [name,color]=plaidYarn(p,key);
     return {name,color,n:Number(value)};
   });
   return `<h3>${title}　${bands.reduce((s,b)=>s+b.n,0)} ${unit}</h3>
@@ -30,13 +30,13 @@ export function plaidPlate(p,reference){
     <p><a href="#/asset/${plaidsBook}"><i>Plaids</i></a>　<a href="${p.url}" target="_blank" rel="noopener noreferrer">PDF 第 ${p.page} 页 · ${p.number%2?'上':'下'}图 ↗</a></p>
     <div class="sett-sheet">
       <div class="folio-comparison">${swatch(p,true)}
-      <details><summary>完整贴样</summary><a href="${p.url}" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="${scan(p)}" alt="${p.name} 原书织样"></a></details></div>
+      <details open><summary>完整贴样</summary><a href="${p.url}" target="_blank" rel="noopener noreferrer"><img src="${scan(p)}" alt="${p.name} 原书织样"></a></details></div>
       <section data-ai-section="${p.id}:draft"><h2>经纬配方</h2>
       <p>${p.material}　经密 ${p.epi} 根／英寸　${p.number===22?'六踏板，平纹占位':weaveNames[p.weave]}</p>
-      <p>配色取自扫描图。${p.number===10?'图中藏蓝各五组，下列配方各四组。':p.number===4?'对照图按配方校正白带宽度。':''}</p>
+      <p>依原书纱色近似配色。${p.number===4?'对照图按配方校正白带宽度。':''}</p>
       ${p.note?`<p>${p.note}</p>`:''}
       <a class="btn" href="#/experience/plaid?preset=${p.preset}">在格纹生成器中打开</a>
-      ${sequence('经线',p.warp,'根')}${sequence('纬线',p.weft,'梭')}
+      ${sequence(p,'经线',p.warp,'根')}${sequence(p,'纬线',p.weft,'梭')}
       <p><a href="${plaidsPDF}#page=14" target="_blank" rel="noopener noreferrer">Tabby Talk　原书织造说明 ↗</a></p>
       ${reference?.(source)||''}</section>
     </div><nav aria-label="翻阅织样">${previous?`<a href="#/asset/${previous.id}">← ${previous.name}</a>`:''}
