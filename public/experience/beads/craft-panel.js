@@ -41,6 +41,7 @@ export function craftPanel(bead){
   const f=bead.czech??defaults;
   return `<div class="cz-panel">${palettePanel(bead)}${diePanel(bead)}
     <div class="cz-head">捷克珠工艺<button type="button" data-cz="switch" aria-pressed="${!!bead.czech}">${bead.czech?'已启用':'启用'}</button></div>
+    <a href="#/assets?type=colors&amp;paint=rocailles-2" target="_blank" rel="noopener">PRECIOSA 捷克珠色卡 ↗</a>
     ${blocks('method','成形',methods,bead.czech?.method)}
     ${blocks('body','玻璃底料',bodies,bead.czech?.body)}
     <div class="cz-fields">${color('color','主色',bead.color)}${color('second','混合色',f.second)}</div>

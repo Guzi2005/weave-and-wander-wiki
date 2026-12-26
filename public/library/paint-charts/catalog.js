@@ -1,14 +1,17 @@
+import {preciosaCharts} from './preciosa.js';
+import {mouline} from './dmc.js';
+
 // 依各套装原卡逐行录入。色号只在本卡内使用，空号不按位置补号。
 // 产品图与色卡均取自对应厂家产品页，核对日期 2026-12-26。
 const base='/library/paint-charts/';
 const kuretakePage=id=>'https://order.kuretake.co.jp/products/detail/'+id;
 function kuretake(id,page,model,title,rows,extra={}){
-  return {id,brand:'吴竹',lang:'ja',model,title,source:kuretakePage(page),
+  return {id,brand:'吴竹',aliases:'呉竹 Kuretake 颜彩耽美',lang:'ja',model,title,source:kuretakePage(page),
     product:base+id+'-product.jpg',chart:base+id+'.jpg',
     colors:rows.map(([code,name,reading,english])=>({code:String(code),name,reading,english})),...extra};
 }
 function maries(id,page,model,title,colors,extra={}){
-  return {id,brand:'马利',lang:'zh',model,title,
+  return {id,brand:'马利',aliases:"Marie's",lang:'zh',model,title,
     source:'https://www.chinamaries.com/ProductCenter/info.aspx?itemid='+page+'&lcid=141',
     product:base+id+'-product.png',chart:base+id+'.png',colors,...extra};
 }
@@ -113,4 +116,4 @@ const chinese=[
     [593,'Green Label 3','★★★'],[676,'Yellow Ochre','★★★'],[681,'Light Red','★★★★'],[684,'Burnt Sienna','★★★★'],[687,'Burnt Umber','★★★★'],[688,'Raw Umber','★★★★']
   ]),{lang:'en',packaging:{218:'藤黄',495:'花青',681:'土红'}})
 ];
-export const paintCharts=[...chinese,...japanese];
+export const paintCharts=[...chinese,...japanese,...preciosaCharts,mouline];
