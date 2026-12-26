@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import sharp from 'sharp';
+import {karaori} from '../public/experience/sansheng/palettes.js';
 import {terms,ancestors,evidence,skosDocument,matchEvidence,pages} from '../public/library/motif-vocabulary.js';
 import {motifSubject,subjectLinks} from '../public/library/motif-subjects.js';
 import {appendNode,makeNode,parsePattern,removePoint,studyRecipe,syntax,compile} from '../public/experience/sansheng/recipe.js';
@@ -86,7 +88,7 @@ test('预设独立保存可变长度的颜色，短卡替换长卡不丢失色�
   for(const [id,count] of [[260,3],[1680,4],[1000,2]]){
     const p=studyRecipe(id),color=p.nodes.at(-1).scope.color;
     assert.equal(color.palette.length,count);
-    assert.equal(color.presets.length,3);
+    assert.equal(color.presets.length,id===260?3:4);
     for(const size of [1,2,7,16]){
       color.palette=Array.from({length:size},(_,i)=>'#'+(i+1).toString(16).padStart(6,'0'));
       color.presets.push({name:'试色 '+size,palette:[...color.palette]});
@@ -150,6 +152,47 @@ test('撤下 NS63 和对照图，I-2027 仍有独立图集和籠目关联',()=>{
   assert.match(motifSubject('WW-PAT-KAGOME'),/images-WW-TNM-I-2027/);
   const visible=[db,textileSources,pages,evidence,html,...Object.keys(pages).map(id=>motifSubject(id)),studyRecipe(1000),studyRecipe(1680)];
   assert.doesNotMatch(JSON.stringify(visible),/NS63|浅红地籠目花丸|薄紅地籠目花丸|ap-textile-comparison|对照藏品|上面那件唐织/);
+});
+
+test('I-2027 背面局部与两种籠目共用同一张可复算的四色卡',async()=>{
+  const db={records:[]};
+  addTextileObjects(db);
+  const tnm=db.records.find(r=>r.id===karaori.source);
+  assert.equal(tnm.museumObject.imageNumber,karaori.imageNumber);
+  const {data,info}=await sharp(readFileSync(new URL('../public'+tnm.media[0].path,import.meta.url)))
+    .toColourspace('srgb').removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const [x0,y0,w,h]=karaori.crop;
+  assert.equal(info.channels,3);
+  assert(x0>=0&&y0>=0&&x0+w<=info.width&&y0+h<=info.height);
+  const palette=karaori.samples.map(({x,y,hex})=>{
+    assert(x>x0&&y>y0&&x+1<x0+w&&y+1<y0+h);
+    const rgb=[0,1,2].map(channel=>{
+      const values=[];
+      for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)values.push(data[(j*info.width+i)*3+channel]);
+      return values.sort((a,b)=>a-b)[4];
+    });
+    assert.equal('#'+Buffer.from(rgb).toString('hex'),hex);
+    return hex;
+  });
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...db.records]});
+  const html=preview.render('asset:'+tnm.id);
+  assert.match(html,/data-ai-section="WW-TNM-I-2027:palette"><h2>背面局部与取色/);
+  assert.ok(html.includes('viewBox="'+karaori.crop.join(' ')+'"'));
+  assert.equal(html.match(/data-sample-index=/g).length,4);
+  for(const id of [1000,1680]){
+    assert(html.includes('study='+id+'&amp;palette='+tnm.id));
+    const p=studyRecipe(id,tnm.id),color=p.nodes.at(-1).scope.color;
+    assert.deepEqual(color.palette,palette);
+    const [card]=color.presets.filter(c=>c.source===tnm.id);
+    assert.deepEqual(card.palette,palette);
+    assert.notEqual(color.palette,card.palette);
+    const svg=patternSvg(p,3);
+    for(const hex of palette.slice(0,id===1000?2:4))assert(svg.includes(hex));
+    assert.deepEqual(unpackRecipe(packRecipe({name:'唐织取色',payload:p})).payload,p);
+    card.palette[0]='#000000';
+    assert(!parsePattern(p).nodes.at(-1).scope.color.presets.some(c=>c.source));
+  }
+  assert.deepEqual(studyRecipe(260,tnm.id),studyRecipe(260));
 });
 
 test('三份配方均可重载、进入工坊填充和 SVG，未嵌入原站素材',()=>{

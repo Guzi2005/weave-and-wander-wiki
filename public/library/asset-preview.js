@@ -27,7 +27,7 @@ import {kamonVariantCode} from './pattern-code.js';
 import {patternDirectory,patternGroup} from './pattern-directories.js';
 import {plaids,plaidsBook,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {bookSetts,patternCard} from './tartan-sources.js';
-import {subjectLinks} from './motif-subjects.js';
+import {subjectLinks,textilePalette,mountTextilePalette} from './motif-subjects.js';
 import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
@@ -1054,6 +1054,7 @@ export function createAssetPreview(data,options={}){
       ${entryArchiveMetadata(item)}
       ${styleCards}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
+      ${textilePalette(item.record)}
       ${plateDescription(item.record)}
       ${locationMap}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
@@ -1272,6 +1273,7 @@ export function createAssetPreview(data,options={}){
     events=new AbortController();
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
+    mountTextilePalette(root,events.signal);
     if(!current)return;
     mountSourceMaps(root);
     if(current.kind==='books'){

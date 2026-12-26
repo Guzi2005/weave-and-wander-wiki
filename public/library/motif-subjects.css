@@ -6,6 +6,19 @@
 .mi-page details .mi-tags{margin:.75rem 0}
 .mp-asset-links.mi-browse{margin:1rem 0 1.4rem}
 .mi-browse>span{margin-right:.4rem}
+.mi-sampled{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));align-items:start;gap:1rem 2rem;margin-top:1rem}
+.mi-sampled figure{margin:0}
+.mi-sampled .mi-crop{display:block;width:100%;overflow:hidden}
+.mi-sampled .ap-caption{margin:.55rem 0 0}
+.mi-sample-mark{filter:drop-shadow(0 1px 1px #34291e)}
+.mi-samples{display:grid;gap:.45rem}
+.mi-samples button{display:grid;grid-template-columns:minmax(3rem,1fr) 5em 8ch;gap:.9rem;align-items:center;width:100%;padding:.12rem 0;background:transparent;color:inherit;font:inherit;border:0;cursor:pointer;text-align:left}
+.mi-samples button svg{display:block;width:100%;height:2rem}
+.mi-samples button code{background:transparent;color:var(--ink-soft);font: .87rem var(--mono,monospace);text-align:right;padding:0}
+.mi-samples button:is(:hover,[aria-pressed=true]) span{color:var(--sage);font-weight:600}
+.mi-sampled p{font-size:.87rem;line-height:1.7;color:var(--ink-soft);margin:1rem 0}
+.mi-sampled .mi-browse{margin:0}
+@media(max-width:640px){.mi-sampled{padding-inline-end:calc(var(--floating-hit,48px) - .5rem)}}
 .rm-toc-site .rm-site-brand img[src$="/japan-textiles/bunka.svg"]{max-height:7.5rem;filter:brightness(.46)}
 .mi-tags a.ap-bookmark-tag:is(:hover,:focus-visible){background:var(--sage);color:var(--paper);text-decoration:none}
 .mi-tags a.ap-bookmark-tag:focus-visible{outline-offset:-2px;outline-color:var(--sage)}

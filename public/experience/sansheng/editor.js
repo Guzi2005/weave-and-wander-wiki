@@ -1,4 +1,4 @@
-import {inkIndex,paletteInk,mappedSlot,colorLimit} from './palettes.js';
+import {inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {motifStudies,studyRecipe,removePoint} from './recipe.js';
@@ -243,8 +243,9 @@ function cardControls(n){
   return '<div class="ss-row ss-card-tools">'+
     btn('card','add','增加一色')+(n.palette.length>1?btn('card','less','移除末色'):'')+
     btn('card','save','存为预设')+'</div>'+
-    (cards.length?heading('配方预设',cards.length+' 套')+cards.map(({name,palette},i)=>
+    (cards.length?heading('配方预设',cards.length+' 套')+cards.map(({name,palette,source},i)=>
       '<div class="ss-card-row">'+btn('choose-card',i,swatches(palette)+'<span>'+esc(name)+' · '+palette.length+' 色</span>',palette.join()===n.palette.join(),name)+
+      (source===karaori.source?'<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>':'')+
       btn('remove-card',i,'×',false,'移除预设「'+name+'」')+'</div>').join(''):'');
 }
 function inspector(n,recipe,rows){
@@ -387,9 +388,11 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     slots.clear();recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
-  function startStudy(key){
-    load({payload:studyRecipe(key),name:motifStudies[key]},false);
-    tab='motif';selected=recipe.nodes[0].id;
+  function startStudy(key,paletteSource){
+    load({payload:studyRecipe(key,paletteSource),name:motifStudies[key]},false);
+    const out=chain(recipe).out;
+    const showColor=paletteSource&&out.scope.color.presets.some(c=>c.source===paletteSource);
+    tab=showColor?'color':'motif';selected=showColor?out.id:recipe.nodes[0].id;
   }
   function startStamp(key){
       const payload=packedPreset(),[stamp,pose,tile,out]=payload.nodes;
@@ -421,7 +424,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(!row)throw Error('找不到该配方');
       load(row,true);
     }else if(Object.hasOwn(motifStudies,query.get('study'))){
-      startStudy(query.get('study'));
+      startStudy(query.get('study'),query.get('palette'));
     }else if(chartStamps.has(preset)){
       startStamp(chartStamps.get(preset));
     }else if(Object.hasOwn(stamps,canonicalSymbolStamp(query.get('stamp')))){

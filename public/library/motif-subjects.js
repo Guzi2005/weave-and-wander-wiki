@@ -1,4 +1,5 @@
 import {textiles,exhibition} from './japan-textiles.js';
+import {karaori} from '../experience/sansheng/palettes.js';
 import {lineIcon} from './line-icons.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {matchEvidence,pages,skosDocument,areas,china,japan,evidence,names} from './motif-vocabulary.js';
@@ -119,6 +120,44 @@ export function motifSubject(id,reference=()=>''){
   const parent=[jp,nej].includes('#/asset/'+id)?[['梅纹',plural]]:[];
   return breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],...parent,pages[id].title)+
     '<article class="mi-page" data-pattern-browser>'+heading(id)+renderers[id](id)+references(id,reference)+'</article>';
+}
+export function textilePalette(record){
+  const {source,imageNumber,crop,samples}=karaori;
+  if(record?.id!==source||record.museumObject?.imageNumber!==imageNumber)return '';
+  const photo=record.media?.find(m=>m.path==='/assets/research/japan-textiles/'+imageNumber+'.jpg');
+  if(!photo||photo.width!==936||photo.height!==1250)return '';
+  const swatches=samples.map(({label,hex},i)=>
+    `<button type="button" data-sample-index="${i}" aria-pressed="false" title="在局部图上标出${label}的取色位置">
+      <svg viewBox="0 0 80 28" preserveAspectRatio="none" aria-hidden="true"><rect width="80" height="28" fill="${hex}"/></svg>
+      <span>${label}</span><code>${hex.toUpperCase()}</code></button>`).join('');
+  const links=['1000','1680'].map(id=>tag(motifStudies[id],studyHref(id)+'&amp;palette='+source));
+  return section(source,'palette','背面局部与取色',
+    `<div class="mi-sampled">
+      <figure><svg class="mi-crop" role="img" aria-label="淡红地唐织背面上部，籠目与秋草花丸" viewBox="${crop.join(' ')}">
+        <image href="${photo.path}" width="${photo.width}" height="${photo.height}"/>
+        <circle class="mi-sample-mark" r="7" fill="none" stroke="white" stroke-width="1.5" visibility="hidden"/>
+      </svg><figcaption class="ap-caption">东京国立博物馆提供 · ${imageNumber} 背面局部</figcaption></figure>
+      <div><div class="mi-samples" role="group" aria-label="选择颜色查看取色位置">${swatches}</div>
+      <p>浅红作底，五线带用深蓝，三色带再加朱红和米白。点选色块可查看取色位置。每色取自照片中 3 × 3 像素的红、绿、蓝各通道中位数，受拍摄光线影响。</p>
+      <nav class="mp-asset-links mi-tags mi-browse" aria-label="在三生万物中试色"><span>三生万物试色</span>${links.join('')}</nav></div>
+    </div>`);
+}
+export function mountTextilePalette(root,signal){
+  const detail=root.querySelector('.mi-sampled');
+  if(!detail)return;
+  const mark=detail.querySelector('.mi-sample-mark');
+  const buttons=detail.querySelectorAll('[data-sample-index]');
+  for(const button of buttons)button.addEventListener('click',()=>{
+    const active=button.getAttribute('aria-pressed')!=='true';
+    const {x,y}=karaori.samples[button.dataset.sampleIndex];
+    for(const other of buttons)other.setAttribute('aria-pressed',String(active&&other===button));
+    mark.setAttribute('cx',x+.5);
+    mark.setAttribute('cy',y+.5);
+    mark.setAttribute('visibility',active?'visible':'hidden');
+  },{signal});
+  if(new URLSearchParams(location.hash.split('?')[1]).get('section')==='palette'){
+    requestAnimationFrame(()=>{if(!signal.aborted)detail.closest('section').scrollIntoView({block:'start'})});
+  }
 }
 export function subjectLinks(source){
   const item=textiles.find(o=>o.id===source);

@@ -129,7 +129,7 @@ export function splitMotif(recipe,id){
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
 export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','260':'捻梅 · 错列散花'};
-export function studyRecipe(id){
+export function studyRecipe(id,paletteSource){
   const study=String(id);
   if(!Object.hasOwn(motifStudies,study))throw Error('找不到试做配方');
   const r={schema:'ww-tessellation',version:1,study,nodes:[]};
@@ -151,7 +151,8 @@ export function studyRecipe(id){
   const out=appendNode(r,'out',[tile.id]);
   out.scope.fabric={kind:'paper',amount:0,grain:3};
   const cards=studyColors(study);
-  Object.assign(out.scope.color,{palette:[...cards[0].palette],presets:cards});
+  const selected=cards.find(c=>c.source&&c.source===paletteSource)||cards[0];
+  Object.assign(out.scope.color,{palette:[...selected.palette],presets:cards});
   return parsePattern(r);
 }
 export function silkPreset(){

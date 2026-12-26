@@ -119,6 +119,8 @@
 .ss-card-row{display:flex;gap:.4rem;align-items:center;margin:.25rem 0}
 .xp[data-app=sansheng] .ss-card-row [data-choose-card]{flex:1;min-width:0;display:grid;grid-template-columns:minmax(3.2rem,29%) 1fr;gap:.6rem;text-align:left;overflow-wrap:anywhere}
 .ss-card-row svg{width:100%;display:block}
+.ss-card-row .ss-card-source{font-size:.8rem;color:var(--sage);white-space:nowrap;text-decoration:none;padding:.5rem 0}
+.ss-card-row .ss-card-source:hover{color:var(--indigo)}
 .xp[data-app=sansheng] .ss-card-row [data-remove-card]{color:var(--ink-soft);font-size:1.1rem}
 .ss-card-tools{margin-bottom:.75rem}
 .ss-palette label{flex:1;min-width:0;text-align:center;color:var(--ink-soft);font-size:12px}
