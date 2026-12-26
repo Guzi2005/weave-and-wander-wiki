@@ -474,3 +474,40 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .tuft-versions button { flex:1; border:none; background:transparent; font:13px var(--sans); padding:.4rem }
 #view .tuft-versions button[aria-pressed=true] { color:white; background:var(--sage) }
 #view [data-tuft-stage] + .outfit-fields label[hidden],#view .node-color-chip[hidden] {display:none}
+
+/* 节点详情右侧参考论文：复用书架论文封面，并显式限制书高以适配侧栏与浮层宽度。 */
+#view .rm-toc-site.node-object:has(> .ap-book.ap-paper) {
+  container-type: inline-size;
+  justify-items: start;
+  padding-inline-end: .3rem;
+}
+#view .rm-toc-site.node-object > .ap-book.ap-paper {
+  display: block;
+  justify-self: start;
+  --shelf-height: min(15.5rem, 140cqi);
+  width: max-content;
+  max-width: 100%;
+  color: var(--ink);
+  text-decoration: none;
+}
+#view .rm-toc-site.node-object > .ap-book.ap-paper:is(:hover,:focus-visible) {
+  color: var(--ink);
+  text-decoration: none;
+}
+#view .rm-toc-site.node-object > .ap-book.ap-paper .ap-book-cover {
+  font-size: clamp(11px, calc(var(--shelf-height) * .052), 15px);
+}
+/* 抵消通用 .node-object img 对论文首页扫描图的尺寸与间距限制。 */
+#view .rm-toc-site.node-object > .ap-book.ap-paper .ap-paper-scan {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  object-fit: cover;
+  object-position: top;
+  background: #fff;
+}

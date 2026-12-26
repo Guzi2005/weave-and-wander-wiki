@@ -774,7 +774,7 @@ export function createAssetPreview(data,options={}){
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
     const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':['hero-band','adu','buryat','estonian-dance','simuna','eyewear'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
-      <a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>
+      ${isPaper(record)?renderShelfBook(record,{direct:true}):`<a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>`}
     </div></template>`;
     return object+sourceFooter({record},true);
   }

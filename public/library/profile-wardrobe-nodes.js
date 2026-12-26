@@ -8,6 +8,7 @@ import {ornamentPendant} from './knot-model.js';
 import {ornaments} from './knot-patterns.js';
 import {eyewear} from './eyewear.js';
 import {hairContact,bunContact} from './hair-contact.js';
+import {fitToga} from './toga-fit.js';
 import {buildToga,togaPresets} from './toga-model.js';
 import {whole} from './wear-order.js';
 import {buildFez,fezLooks} from './fez-model.js';
@@ -64,7 +65,7 @@ import { AIGALA_PRESETS, makeAigalaPreset } from '../experience/aigala/model.js'
 import { buildAigalaMesh } from '../experience/aigala/mesh.js';
 import { AINU_BRACELET } from '../experience/beads/necklace-ainu.js';
 import {
-  SKIRT_ROWS, effectiveDrape,
+  SKIRT_ROWS, effectiveDrape, waistInfluence,
   buildLayerMesh,
   layerRanges,
   paintLayer,
@@ -194,6 +195,7 @@ export const PLEATED_SKIRT_PRESETS = [
   ['blue', '靛蓝条纹款'],
   ['green', '青绿拼色款'],
   ['plum', '绛紫百褶款'],
+  ['meigu','彩裙（美姑）'],
 ];
 
 export const GARMENT_PRESETS = {
@@ -317,7 +319,6 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom, drape } 
   group.add(rig.root);
 
   const ranges = layerRanges(design);
-  const smooth = t => t * t * (3 - 2 * t);
   // Conservative polar envelope of the fitted pleats. Sample while building
   // the cloth instead of intersecting its dense triangles every physics step.
   const sectors=32,bands=64,envelope=new Float32Array(sectors*bands);
@@ -331,13 +332,13 @@ function buildPleatedSkirtOutfit({ preset = 'blue', color = '', custom, drape } 
     const data = buildLayerMesh(design, i, rows);
     const geo = new T.BufferGeometry();
     const pos = new T.Float32BufferAttribute(data.positions, 3);
-    const fittedWaist = Math.min(design.waist, 68) / (200 * Math.PI);
+    const fittedWaist = design.waist / (200 * Math.PI);
     for (let j = 0; j < pos.count; j++) {
       const x = -pos.getX(j);
       const z = -pos.getZ(j);
       const radius = Math.hypot(x, z);
       const h = T.MathUtils.clamp(pos.getY(j) / skirtHeight, 0, 1);
-      const fit = smooth(h) / Math.max(0.001, radius);
+      const fit = waistInfluence(design,h) / Math.max(0.001, radius);
       const y = pos.getY(j);
       const contact = y < floor+.06 ? groundProfile(y,floor,Math.atan2(x,z),cloth) : null;
       const spread = (contact?.out ?? 0) / Math.max(.001,radius);
@@ -921,7 +922,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     smoothUnderbody = attachSmoothUnderbody(model);
     if(mode==='toga'){
-      garmentGroup=buildToga({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{border:bottomTint,trim:presetObj.params.trim||5}:{})});
+      garmentGroup=buildToga({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{border:bottomTint,trim:presetObj.params.trim||5}:{})},3,null,fitToga(model));
     }else if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {
@@ -950,7 +951,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   function updatePleatedSkirt(d) {
     const active = d.bottom === 'pleated' && !whole.includes(d.top);
-    const preset = ['blue', 'green', 'plum'].includes(d.pleatedPreset) ? d.pleatedPreset : 'blue';
+    const preset = PLEATED_SKIRT_PRESETS.some(([id])=>id===d.pleatedPreset) ? d.pleatedPreset : 'blue';
     const tint = isHex(d.bottomColor) ? d.bottomColor : '';
     const custom = d.workshop?.skirt?.payload;
     const nextKey = custom ? JSON.stringify(custom) : active ? `${preset}:${tint}` : '';

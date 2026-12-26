@@ -91,6 +91,8 @@ test('托加节点和论文双向关联，整套试穿占一个槽位',()=>{
   const page=preview.render('asset:node-toga');
   assert.match(page,/data-ai-section="node-toga:notes"/);
   assert.match(page,/参考论文/);
+  assert.match(page,/class="ap-paper-sheet"/);
+  assert.match(page,/paper-toga-2019.webp/);
   assert.match(page,/href="#\/asset\/WW-BIB-TOGA-2019"/);
   assert.match(preview.render('asset:'+entry.record_id),/href="#\/asset\/node-toga"/);
   assert.ok(PROFILE_NODE_CATALOG.some(row=>row.id==='toga'&&row.tab==='ensemble'));
@@ -104,4 +106,23 @@ test('托加 GLB 仅含带色彩的独立裁片',()=>{
   assert.equal(glb.meshes.length,1);
   assert.ok('COLOR_0' in glb.meshes[0].primitives[0].attributes);
   assert.ok(!JSON.stringify(glb).includes('TogaTunic'));
+});
+
+test('肩部位置与脚底取自当前模特，模型旋转不改变材料挂点',async()=>{
+  const {fitToga}=await import('../public/library/toga-fit.js');
+  const {Group,Bone,Mesh,BoxGeometry}=await import('../public/vendor/three/build/three.module.js');
+  const m=new Group();
+  for(const [name,x] of [['ShoulderGirdleL',-.18],['ShoulderGirdleR',.18]]){
+    const bone=new Bone();bone.name=name;bone.position.set(x,1.8,0);m.add(bone);
+  }
+  const shoe=new Mesh(new BoxGeometry(.2,.1,.3));shoe.name='FlatSole';shoe.position.y=.08;m.add(shoe);
+  m.rotation.y=.78;m.position.z=3;
+  const fit=fitToga(m),p=togaPattern({},fit);
+  assert.ok(Math.abs(fit.sole-.03)<1e-6);
+  assert.ok(Math.abs(p.shoulder-40)<1e-6);
+  const idx=patternMesh(p).triples[3][1][0];
+  const pos=mesh(buildToga({},3,null,fit)).attributes.position;
+  assert.ok(Math.abs(pos.getX(idx)-.18)<1e-6);
+  assert.ok(Math.abs(pos.getY(idx)-fit.left[1])<.03);
+  assert.ok(p.returnAt<p.Ph);
 });

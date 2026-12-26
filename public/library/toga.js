@@ -1,3 +1,4 @@
+import {fitToga} from './toga-fit.js';
 import {Vector3} from '../vendor/three/build/three.module.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -28,7 +29,7 @@ export function togaPage(){
     <section class="ap-detail-section" data-ai-section="node-toga:notes"><h2>一片布的披挂</h2>
       <p>这款托加取自 Carrière、Skouras 与 Hahmann 对公元前 50 年前后罗马男子托加的复原研究。沿 C 线收褶，搭上左肩，让长端从背后绕过右腋，在右髋处整理，再从胸前斜披回左肩。</p>
       <p>默认裁片为直径 6 米的半圆。展开图按论文图 5 构建五组三列控制点，半列距 λ 决定两侧邻点离中列的距离。由短端量出肩到脚底的距离得到 C，再沿直边依次量出肩宽和肩髋落差，确定 Ps、Ph。</p>
-      <p>网页按图 6 分两步收褶，在预先细分的网格上用位置约束和人体碰撞近似披挂。论文使用动态重划网格的 ARCSim，图 7 的人物双臂平举，这里按垂臂体型调整。内衫仅供试穿，石青为自选配色。</p>
+      <p>预览从人物肩部、脚底和手臂表面取样，按图 6 收褶。肩髋挂点之间的余量决定垂弧，布料网格在重力、拉伸、弯曲和简化碰撞约束下落稳。论文使用动态重划网格的 ARCSim，图 7 的人物双臂平举，这里按垂臂体型调整。内衫仅供试穿，石青为自选配色。</p>
       <p><a href="#/asset/WW-BIB-TOGA-2019">《古代服装的三维设计》</a>　<a href="https://diglib.eg.org/server/api/core/bitstreams/5e5f51f3-bc66-40db-935c-997679a51fb7/content#page=3" target="_blank" rel="noreferrer">第 75–76 页，图 2、5–7 ↗</a></p>
     </section>
   </article>`;
@@ -36,7 +37,7 @@ export function togaPage(){
 
 export async function mountToga(root,signal){
   const stage=root.querySelector('[data-toga-stage]'),panel=root.querySelector('.toga-page');
-  let p={...togaDefaults},step=3,model,cloth,viewer,frame;
+  let p={...togaDefaults},step=3,fit,model,cloth,viewer,frame;
   const body=[];
   const looks=panel.querySelectorAll('[data-toga-look]');
   looks.forEach((btn,i)=>{
@@ -51,7 +52,7 @@ export async function mountToga(root,signal){
     }
     for(const btn of panel.querySelectorAll('[data-toga-step]'))btn.setAttribute('aria-pressed',Number(btn.dataset.togaStep)===step);
     looks.forEach((btn,i)=>btn.setAttribute('aria-pressed',Object.entries(togaPresets[i].params).every(([k,v])=>p[k]===v)));
-    panel.querySelector('[data-toga-cut]').innerHTML=togaDrawing(p);
+    panel.querySelector('[data-toga-cut]').innerHTML=togaDrawing(p,fit);
   }
   function release(){
     cloth?.removeFromParent();
@@ -70,7 +71,7 @@ export async function mountToga(root,signal){
       ?cloth?.getObjectByName('Toga').geometry.attributes.position.array:undefined;
     release();
     for(const [o,visible] of body)o.visible=step!==0&&visible;
-    cloth=buildToga(p,step,start);
+    cloth=buildToga(p,step,start,fit);
     model.add(cloth);showMesh();
   }
   function edit(reframe=false,animate=false){
@@ -78,7 +79,7 @@ export async function mountToga(root,signal){
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
       rebuild(animate);
-      if(reframe||step===0)viewer?.setPortraitFrame(step===0?2.35:2.97,new Vector3(step===1?.72:step===2?-.44:0,1.35,0),[0,12,-32,-12][step],{center:true,fit:true,minWidth:step===0?p.length*.0065:step===3?1.36:3.1});
+      if(reframe||step===0)viewer?.setPortraitFrame(step===0?2.35:2.97,new Vector3(step===1?.72:step===2?-.44:0,1.35,0),[0,12,-32,18][step],{center:true,fit:true,minWidth:step===0?p.length*.0065:step===3?1.36:3.1});
     });
   }
   panel.addEventListener('input',e=>{
@@ -100,7 +101,7 @@ export async function mountToga(root,signal){
     if(togaReset!==undefined){meshButton.setAttribute('aria-pressed','false');p={...togaDefaults};step=3;edit(true)}
     if(format){
       e.preventDefault();
-      const data=format==='glb'?togaGLB(p):format==='svg'?togaDrawing(p):JSON.stringify(togaRecipe(p),null,2);
+      const data=format==='glb'?togaGLB(p,fit):format==='svg'?togaDrawing(p,fit):JSON.stringify(togaRecipe(p,fit),null,2);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([data],{type:{glb:'model/gltf-binary',svg:'image/svg+xml',json:'application/json'}[format]}));
       a.download='toga.'+format;a.click();
@@ -112,10 +113,11 @@ export async function mountToga(root,signal){
   const {mountViewer}=await import('../viewer.js');
   if(signal.aborted)return;
   viewer=mountViewer(stage,{root:stage,staticPose:true,modelUrl:'/experience/profile-granddaughter.glb',
-    initialYaw:-12,portraitHeight:2.97,portraitMinWidth:1.36,target:new Vector3(0,1.35,0),
+    initialYaw:18,portraitHeight:2.97,portraitMinWidth:1.36,target:new Vector3(0,1.35,0),
     prepareModel(avatar){
       model=avatar;
       attachSmoothUnderbody(model);
+      fit=fitToga(model);sync();
       model.traverse(o=>{if(o.isMesh)body.push([o,o.visible])});
       rebuild();
     },

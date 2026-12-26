@@ -1,3 +1,4 @@
+import {fitToga} from './toga-fit.js';
 import {unit,measurements,patternMesh,cutDepth} from './toga-pattern.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {wearableGLB} from './garment-patterns-model.js';
@@ -27,18 +28,18 @@ export function normalizeToga(input={}){
 
 // Coordinates along the straight selvedge, in cm. C, Ps and Ph follow fig. 5.
 // The shoulder span and shoulder-to-hip distance are scaled to the Wiki figure.
-export function togaPattern(input){
-  return measurements(normalizeToga(input));
+export function togaPattern(input,fit){
+  return measurements(normalizeToga(input),fit);
 }
-export function togaRecipe(input){
+export function togaRecipe(input,fit){
   return {schema:'ww-node-recipe-v1',id:'toga',group:'garment-patterns',label:'托加',model:'toga',
     image:'/assets/node-styles/toga.webp',record_id:'WW-BIB-TOGA-2019',parameters:normalizeToga(input),
-    pattern:{unit:'cm',...togaPattern(input)}};
+    pattern:{unit:'cm',...togaPattern(input,fit)}};
 }
 
-export function togaDrawing(input){
-  const {length:w,depth:h,C,Ps,Ph,returnAt,color,border,trim}=togaPattern(input);
-  const {points,faces,triples}=patternMesh(togaPattern(input),false);
+export function togaDrawing(input,fit){
+  const {length:w,depth:h,C,Ps,Ph,returnAt,color,border,trim}=togaPattern(input,fit);
+  const {points,faces,triples}=patternMesh(togaPattern(input,fit),false);
   let net='';
   for(let i=0;i<faces.length;i+=3)net+='M'+faces.slice(i,i+3).map(k=>points[k].join(',')).join('L')+'Z';
   const arc=`M0 0H${w}A${w/2} ${h} 0 0 1 0 0Z`;
@@ -76,90 +77,114 @@ function tunic(){
   return mesh;
 }
 
-// Initial placement for the constraint solver. Each branch follows a portion
-// of the straight edge. v runs across the cloth from selvedge to curved hem.
-function place(p,x,v,phase){
-  const {length:L,C,Ps,Ph,returnAt:R,folds}=p;
-  const wave=cos(2*PI*folds*v),ridge=(1-wave)/2;
-  const gather=vec(.162+.009*(p.m-1)*v,1.867-.19*ridge,.098*sin(PI*v));
-  // Once the cloth is on the shoulder, release the lower gathers.
-  if(phase>=2){
-    const release=smoothstep(v,.04,1);
-    gather.y-=1.36*release;
-    gather.x+=.18*sin(PI*v)-.01*release;
-    gather.z*=.36;
+// Warp paths are suspended between the two shoulder passes and the hip.
+// Compute the dip of a hanging span from the slack left after the turn
+// around the body. The shoulders pinch the fabric, folds fan out below.
+function warp(p,fit,v,phase){
+  const {C,Ps,Ph,returnAt:R,length:L}=p;
+  const [sx,sy,sz]=fit.left,[rx,ry,rz]=fit.right;
+  const shoulder=sy+.012,hip=ry-p.hip*unit;
+  const chest=fit.chest??.191,depth=fit.depth??.139,waist=fit.pelvis??.255;
+  const hem=Math.max(fit.sole+.19,shoulder-1.51-(p.depth-300)*.0024-(L-600)*.00065);
+  const cloth=(Ph-R)*unit;
+  const chord=hypot(sx+chest,shoulder-hip,2*depth);
+  const slack=Math.max(0,cloth-chord);
+  const spread=clamp(.19+slack*.19,.19,.37);
+  const loose=smoothstep(v,0,.36);
+  const phaseAngle=2*PI*(p.folds*(v+.046*sin(PI*v))+.05*sin(PI*v));
+  const ridge=(cos(phaseAngle)-.32*cos(2*phaseAngle))*(.032+.002*p.lambda);
+  const reach=lerp(chest+.024,waist+.07,v);
+  const A=vec(sx,shoulder,sz),B=vec(rx,ry+.014,rz-.081);
+  const H=vec(-reach,hip,0),D=vec(sx+.022,shoulder+.018,sz+.014);
+  const h=(y,offset=0)=>lerp(y,hem+offset,v);
+  const near=depth+.115+.05*v,far=-depth-.095-.045*v;
+  const gather=phase===1;
+  const Y=gather?sy-.06*v-.16*(1-cos(phaseAngle))*.5:h(A.y,.02);
+  const X=sx+(gather?.11*v:.22*v+.064*loose);
+  const knots=[];
+  const add=(x,q)=>knots.push([x,q]);
+  if(phase<3){
+    const origin=phase===1?C:Ph;
+    const end=phase===1?1.68:-1.46,z=phase===1?-.37:.36;
+    add(0,vec(end,1.10,z));
+    add(origin*.27,vec(.86*end,h(1.44,.20),z+ridge));
+    add(origin*.62,vec(.54*end,h(1.53,.09),z+ridge));
+    if(gather)add(C-.14*C,vec(.43,h(1.75,.04),z+ridge));
+    else add(Ph-22,vec(-reach-.13,h(hip+.04,.09),.24+ridge));
+  }else{
+    const end=shoulder-R*unit;
+    add(0,vec(.045,end,-depth-.20));
+    add(R*.43,vec(.105+.32*v,h(lerp(end,shoulder,.59),.14),far-.118+.025*v));
+    add(R-Math.min(37,R*.39),vec(sx+.015+.30*v,h(shoulder-.082,.19),far-.068));
+    add(R,vec(D.x+.31*v+.056*loose,h(D.y,.27),D.z+.02*v));
+    add(R+Math.min(36,(Ph-R)*.16),vec(sx-.06+.25*v,h(shoulder-.119,.28),near+.016+.097*loose+ridge*.45));
+    // Parabolic catenary approximation. Vertices follow the bias of each
+    // hanging span, with the deepest point below the line joining H and D.
+    for(const t of [.76,.52,.28]){
+      const bow=4*t*(1-t);
+      const drop=bow*(.43*spread+.10*sin(PI*v))*(1-.65*v);
+      const pinch=1-.56*t*t;
+      const y=lerp(h(hip,.07),h(shoulder,.27),t)-drop+
+        .26*t*t*sin(PI*v)+ridge*.30*bow;
+      add(lerp(Ph,R,t),vec(lerp(-reach,sx+.25*v,t),y,
+        near+.08*bow+ridge*bow*pinch-.11*(1-t)**3));
+    }
+    add(Ph-Math.min(10,(Ph-R)*.17),vec(-reach+.008,h(hip-.025,.04),.16+.04*v+ridge*.36));
   }
-  if(x>=C){
-    const t=(x-C)/(L-C),drop=unit*(x-C);
-    return gather.lerp(vec(.14-.14*t+.24*v*(1-t),1.867-drop-1.32*v*(1-t),
-      .19+.035*t+.022*sin(6*PI*v)+.014*cos(13*t)),smoothstep(t,0,.31));
+  if(!gather){
+    add(Ph,vec(H.x,h(H.y,.054),H.z));
+    add(lerp(Ph,Ps,.36),vec(-chest-.106*v,h(lerp(hip,B.y,.36),.038),far+.026+ridge*.6));
+    add(Ps,vec(B.x-.10*v,h(B.y,-.015),B.z-.16*loose));
+    add(lerp(Ps,C,.48),vec(.012,h(ry-.079,-.022),far-.04-ridge*.57));
+    add(C-p.lambda,vec(sx*.71+.14*v,h(shoulder-.038,.008),far*.71-.05*v));
   }
-  if(phase===1){
-    const t=(C-x)/C;
-    return gather.lerp(vec(.16+1.7*t,1.87-.45*t-v*cutDepth(p,x)*.005,-.27-.05*wave),smoothstep(t,0,.18));
-  }
-  const back=vec(-.162-.12*v,1.867-1.59*v,-.065-.15*sin(PI*v/2));
-  if(x>=Ps){
-    const t=(C-x)/(C-Ps);
-    const q=gather.lerp(back,t);
-    const fall=smoothstep(t,0,.48);
-    q.z-=sin(PI*t)*(.16+.14*v+.026*wave);
-    q.y-=.19*v*(fall-t);
-    q.x+=.03*v*sin(PI*t);
-    return q;
-  }
-  const hip=vec(-.215-.093*v,1.867-p.hip*unit-1.11*v,0);
-  if(x>=Ph){
-    const t=(Ps-x)/(Ps-Ph);
-    const q=back.lerp(hip,t);
-    q.z-=sin(PI*t)*(.064+.031*wave);
-    q.y-=sin(PI*t)*.07;
-    return q;
-  }
-  if(phase===2){
-    const t=(Ph-x)/Ph;
-    return hip.lerp(vec(-.23-1.58*t,1.37-1.12*v*cutDepth(p,x)/cutDepth(p,Ph)-.58*t,.1+.05*wave*(1-t)),smoothstep(t,0,.15));
-  }
-  const over=vec(.158+.30*v,1.901-1.17*v,.045);
-  if(x<=R){
-    const t=1-x/R;
-    const q=over.lerp(vec(.08-.25*t+.34*v*(1-t),1.9-unit*R*t-(1.18-.63*t)*v*Math.min(1,cutDepth(p,x)/100),
-      -.261+.034*(1-t)*cos(5*PI*v+2*t)),smoothstep(t,0,.43));
-    q.y=Math.max(.155,q.y);
-    return q;
-  }
-  const s=(Ph-x)/(Ph-R),arch=sin(PI*s);
-  const q=hip.lerp(over,s);
-  // Leave surplus length under the right arm for the hanging folds.
-  q.x+=.028*(2*s-1)*arch;
-  q.y-=(.085+.103*v)*arch+.057*v*sin(PI*s*2)+.074*sin(PI*v)*sin(2*PI*s);
-  q.z+=Math.pow(arch,.63)*(.30+.03*v+.036*wave+.018*cos(10*s+v*5));
-  return q;
+  add(C,vec(X,Y,sz));
+  add(C+p.lambda,vec(sx+.16*v,h(shoulder-.035,.03),.13+.09*loose));
+  add(C+(L-C)*.24,vec(sx*.86+.178*v,h(shoulder-.29,.055),.21+.055*v+ridge*.35));
+  add(C+(L-C)*.68,vec(.145+.13*v,h(shoulder-.92,.035),.226+.056*v));
+  add(L,vec(.14,Math.max(fit.sole+.14,hem+.04),.19));
+  const curve=new T.CatmullRomCurve3(knots.map(k=>k[1]),false,'catmullrom',.39);
+  return x=>{
+    let j=0;
+    while(j+2<knots.length&&knots[j+1][0]<x)j++;
+    const t=(x-knots[j][0])/(knots[j+1][0]-knots[j][0]);
+    return curve.getPoint((j+t)/(knots.length-1));
+  };
 }
 
-function buildSheet(p,phase){
-  const {points,faces,triples,grips}=patternMesh(p);
+
+
+function buildSheet(p,phase,fit){
+  const {points,faces,triples,grips,rows}=patternMesh(p);
+  const curves=Array.from({length:rows+1},(_,i)=>warp(p,fit,i/rows,phase));
   const target=[],uv=[],shades=[],flat=[],locked=new Float32Array(points.length).fill(1);
   const dye=new T.Color(p.color),trim=new T.Color(p.border);
   for(const [x,z] of points){
     const depth=cutDepth(p,x),v=depth?z/depth:0;
-    const q=phase?place(p,x,v,phase):vec((x-p.length/2)*.0056,2.32-z*.0056,.38);
+    const q=phase?curves[Math.round(v*rows)](x):vec((x-p.length/2)*.0056,2.32-z*.0056,.38);
+    if(phase){
+      const tip=x<p.length/2?0:p.length;
+      if(Math.abs(x-tip)<26){
+        const t=Math.sqrt(Math.abs(x-tip)/26);
+        q.lerp(curves[0](tip),1-t);
+      }
+    }
     target.push(q.x,q.y,q.z);
     flat.push(x*unit,z*unit);
     uv.push(x/p.length,1-z/p.depth);
     const dist=Math.min(z,(1-hypot(2*x/p.length-1,z/p.depth))*p.depth);
-    shades.push(...(p.trim&&dist<p.trim?trim:dye).toArray());
+    shades.push(...dye.clone().lerp(trim,p.trim?smoothstep(p.trim-dist,-2,2):0).toArray());
   }
   const gathered=[];
   for(const col of triples[3])for(let k=0;k<p.m;k+=2){
     const id=col[k];
     gathered.push([id,k]);
-    if(phase>=2&&k>0)continue;
+    if(phase>=2&&(k>0||col!==triples[3][1]))continue;
     locked[id]=0;
-    if(phase){
+    if(phase===1){
       const [x]=points[id];
-      target[id*3]=.162+k*.009;
-      target[id*3+1]=1.867-.05*(k/(p.m-1))**2;
+      target[id*3]=fit.left[0]+k*.009;
+      target[id*3+1]=fit.left[1]-.05*(k/(p.m-1))**2;
       target[id*3+2]=(x-p.C)*unit;
     }
   }
@@ -171,14 +196,31 @@ function buildSheet(p,phase){
   const sheet=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
   sheet.name='Toga';
   sheet.frustumCulled=false;
-  return {sheet,target:new Float32Array(target),flat,locked,shades,gathered};
+  return {sheet,target:new Float32Array(target),flat,locked,shades,gathered,rows};
 }
 
 // Each triangle shares its three structural links with its neighbours.
 // Across an interior edge a softer diagonal resists bending.
-function drape(p,state,phase,start){
+function drape(p,state,phase,start,fit){
   const {sheet,target:goal,flat,locked,shades,gathered}=state,g=sheet.geometry;
-  const target=goal.slice();
+  const target=goal.slice(),stride=state.rows+1;
+  // A curvature penalty in the two yarn directions damps saw-tooth modes
+  // that stretch-only links cannot constrain on the compressed side.
+  function relax(){
+    for(let i=1;i<locked.length-1;i++){
+      if(!locked[i])continue;
+      const k=3*i,j=(i-1)%stride;
+      const a=k-3*stride,b=k+3*stride;
+      const across=j>0&&j<stride-1;
+      const along=a>=3&&b<x.length-3;
+      const l=along?(flat[2*i]-flat[2*(i-stride)])/(flat[2*(i+stride)]-flat[2*(i-stride)]):0;
+      for(let d=0;d<3;d++){
+        const u=k+d;
+        if(along)x[u]+=(lerp(x[a+d],x[b+d],l)-x[u])*.132;
+        if(across)x[u]+=((x[u-3]+x[u+3])*.5-x[u])*(.054+stiff*.076);
+      }
+    }
+  }
   const {position,color}=g.attributes,x=position.array,prev=x.slice();
   const edges=[],stiff=p.stiffness/100,opposite=new Map();
   function link(i,j,k){
@@ -218,49 +260,63 @@ function drape(p,state,phase,start){
       const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
       if(d<1e-7)continue;
       // At display resolution, sub-grid folds allow compression.
-      const f=(1-constraints[n+2]/d)*constraints[n+3]*(d<constraints[n+2]?.012:1);
+      if(d<=constraints[n+2])continue;
+      const f=(1-constraints[n+2]/d)*constraints[n+3];
       const l=f*locked[a/3],r=f*locked[b/3];
       x[a]+=dx*l;x[a+1]+=dy*l;x[a+2]+=dz*l;
       x[b]-=dx*r;x[b+1]-=dy*r;x[b+2]-=dz*r;
     }
   }
+  const chest=fit.chest??.191,depth=fit.depth??.139,pelvis=fit.pelvis??.255;
+  const hipY=fit.hipY??1.14;
   function contact(){
     for(let i=0;i<x.length;i+=3){
       if(!locked[i/3])continue;
-      const y=x[i+1],side=Math.sign(x[i]);
-      x[i+1]=Math.max(.17,y);
-      if(y>1.93)continue;
-      const shoulder=smoothstep(y,1.78,1.93);
-      const t=clamp((1.86-y)/.64,0,1);
-      const leg=smoothstep(1.38-y,0,.32);
-      const rx=.204+.038*t+.072*leg-.07*shoulder,rz=.178+.032*t+.044*leg-.06*shoulder,cz=.018*t;
-      const a=x[i]/rx,b=(x[i+2]-cz)/rz,d=a*a+b*b;
+      const y=x[i+1],along=flat[2*i/3]/unit;
+      x[i+1]=Math.max(fit.sole+.07,y);
+      const shoulderY=fit.left[1];
+      if(y>shoulderY+.05)continue;
+      const shoulder=smoothstep(y,shoulderY-.13,shoulderY+.05);
+      const leg=smoothstep(hipY+.31-y,0,.40);
+      const t=clamp((shoulderY-y)/.65,0,1);
+      const outside=phase===3&&along<p.returnAt+Math.min(65,(p.Ph-p.returnAt)*.55);
+      const radius=lerp(chest+.026,pelvis+.075,leg)-.085*shoulder;
+      const rz=depth+.054+.083*leg-.035*shoulder,cz=.018*t;
+      const a=x[i]/radius,b=(x[i+2]-cz)/rz,d=a*a+b*b;
       if(d<1&&d>1e-9){
         const m=1/Math.sqrt(d);
         x[i]*=m;x[i+2]=cz+(x[i+2]-cz)*m;
       }
-      // Keep the hip turn in the channel between the right arm and torso.
-      // Outside this channel the folded cloth goes in front of or behind the arm.
-      const along=flat[2*i/3]/unit;
-      if(Math.abs(along-p.returnAt)<25&&x[i]>0&&y>1.025&&y<1.86&&Math.abs(x[i+2]-.028*t)<.155){
-        const width=.247+.19*t-.054*shoulder;
-        const clearance=clamp(1-Math.abs(x[i+2]-.028*t)/.155,0,1);
-        x[i]=Math.max(x[i],width-.46*(1-clearance)**2);
+      // The return passes outside the covered arm. The inner pass lies
+      // between tunic and return. Do not switch sides as folds move.
+      const level=clamp(Math.round((y-1)*50),0,47);
+      const ring=fit.profiles?.[1][level];
+      const span=ring?.outer??(.227+.182*t-.07*shoulder);
+      const clearance=smoothstep(y,1,1.18)*(1-.70*shoulder);
+      if(phase===3&&along>=p.C&&along<=p.C+p.lambda*5&&y>1.32){
+        const under=smoothstep(along,p.C,p.C+p.lambda)*smoothstep(y,1.32,1.55);
+        x[i+2]-=under*Math.max(0,x[i+2]-depth-.066);
       }
-      if(Math.abs(along-p.Ph)<26&&x[i]<0&&y<1.62){
-        const ease=smoothstep(y,.85,1.08);
-        const gap=Math.max(rx,clamp((1.63-y)*.142+.182,.182,.235));
+      if(outside&&along>p.returnAt&&x[i]>0){
+        const front=smoothstep(along,p.returnAt+12,p.returnAt+42);
+        x[i+2]+=front*Math.max(0,depth+.104+.041*t-x[i+2]);
+      }
+      if(outside&&x[i]>0){
+        const z=Math.abs(x[i+2]-(ring?(ring.front+ring.back)/2:.028*t));
+        const width=span+.036-.29*smoothstep(z,.05,.217);
+        x[i]+=clearance*Math.max(0,width-x[i]);
+      }
+      if(phase===2&&along<p.Ph&&x[i]<0){
+        const arm=fit.profiles?.[0][level];
+        const turn=smoothstep(p.Ph-along,0,13);
+        x[i+2]+=turn*Math.max(0,(arm?.front??.1)+.04-x[i+2]);
+      }
+      if(along>p.Ph-43&&along<p.Ps&&x[i]<0){
+        const arm=fit.profiles?.[0][level];
+        const gap=Math.max(radius,arm?-arm.inner-.006:.198+.05*t);
         const z=Math.abs(x[i+2]-cz);
-        const limit=gap+.08*smoothstep(z,.036,.14);
-        x[i]=lerp(x[i],Math.max(x[i],-limit),ease);
-      }
-      if(y<1.03||y>1.86)continue;
-      if(side<0&&Math.abs(along-p.Ph)<26&&y<1.39)continue;
-      const cx=side*(.144+.171*t),dx=x[i]-cx,dz=x[i+2]-.028*t;
-      const r=.078+.016*t-.036*shoulder+(along<=p.returnAt+25?.018:0),dd=dx*dx+dz*dz;
-      if(dd<r*r&&dd>1e-9){
-        const m=r/Math.sqrt(dd);
-        x[i]=cx+dx*m;x[i+2]=.028*t+dz*m;
+        const limit=gap+.13*smoothstep(z,.05,.18);
+        x[i]+=smoothstep(y,.87,1.10)*Math.max(0,-limit-x[i]);
       }
     }
   }
@@ -268,7 +324,7 @@ function drape(p,state,phase,start){
     for(let i=0;i<x.length;i+=3){
       if(!locked[i/3])continue;
       const free=clamp((1.91-target[i+1])*.62,0,1);
-      const guide=(.12+.06*stiff)*(1-.74*free);
+      const guide=(.030+.026*stiff)*(1-.59*free);
       const wind=turn*free*.26,dx=x[i],dz=x[i+2];
       for(let j=i;j<i+3;j++){
         const current=x[j];
@@ -276,9 +332,10 @@ function drape(p,state,phase,start){
         prev[j]=current;
       }
       x[i]-=dz*wind;x[i+2]+=dx*wind;
-      x[i+1]-=.00165;
+      x[i+1]-=.0011;
     }
-    for(let k=0;k<3;k++){solve();contact()}
+    relax();
+    for(let k=0;k<7;k++){solve();if(k%3===0)contact()}
   }
   function update(){
     position.needsUpdate=true;g.computeVertexNormals();
@@ -334,19 +391,19 @@ function drape(p,state,phase,start){
   };
 }
 
-export function buildToga(input={},phase=3,start){
-  const p=togaPattern(input),group=new T.Group();
-  const state=buildSheet(p,phase);
+export function buildToga(input={},phase=3,start,fit=fitToga()){
+  const p=togaPattern(input,fit),group=new T.Group();
+  const state=buildSheet(p,phase,fit);
   group.name='RomanToga';
   if(phase>0)group.add(tunic());
   group.add(state.sheet);
-  if(phase>0)group.userData.advance=drape(p,state,phase,start);
+  if(phase>0)group.userData.advance=drape(p,state,phase,start,fit);
   else {state.sheet.geometry.computeVertexNormals();group.userData.advance=()=>false}
   return group;
 }
 
-export function togaGLB(input){
-  const group=buildToga(input);
+export function togaGLB(input,fit){
+  const group=buildToga(input,3,null,fit);
   group.getObjectByName('TogaTunic').visible=false;
   return wearableGLB(group,'toga',normalizeToga(input));
 }

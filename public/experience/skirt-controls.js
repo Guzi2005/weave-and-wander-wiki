@@ -1,3 +1,4 @@
+import {skirtPresets,skirtSources} from './skirt-presets.js';
 import {effectiveDrape} from './skirt-model.js';
 const bookmarkIcons={layer:'Layers',shape:'Ruler',fabric:'SwatchBook',pattern:'Palette',project:'FileText',environment:'Sun'};
 export const toolIcon=name=>`<svg class="xp-tool-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/experience/icons/skirt-tools.svg#${name}"/></svg>`;
@@ -41,10 +42,10 @@ export function layerDrawing(layers,selected){
 export const drawerPages={layer:'裙片',shape:'廓形',fabric:'面料',pattern:'纹样',project:'图纸',person:'捏人',environment:'环境'};
 const backgrounds=[['white','白色'],['classic','墨绿'],['black','黑色']];
 export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer',background='white'}){
-  const drape=effectiveDrape(skirt);
+  const drape=effectiveDrape(skirt),source=skirtSources[skirt.sourcePreset];
   const rows=skirt.layers.map((l,i)=>`<fieldset data-layer="${i}"${i===selected?'':' hidden'}><legend>编辑第 ${i+1} 层 · ${roleOf(i,skirt.layers.length)}</legend>
     <section class="xp-control-group" data-drawer-page="layer" data-tone="pleat">
-    ${numberControl('层高权重','height',l.height,1,100,.1)}${numberControl('褶数','pleats',l.pleats,0,160)}${numberControl('褶深 / cm','depth',l.depth,.2,4,.01)}</section>
+    ${numberControl('层高权重','height',l.height,1,100,.1)}${numberControl('褶数','pleats',l.pleats,0,160)}${numberControl('褶深 / cm','depth',l.depth,.2,4,.01)}${numberControl('褶尾放松 / %','release',l.release??0,0,100)}</section>
     <section class="xp-control-group" data-drawer-page="pattern" data-tone="pattern">
     ${paletteOptions('print',i)}
     ${l.pattern?`<button type="button" data-sync-print aria-pressed="${!!l.syncPleats}">按褶数排布</button>
@@ -58,8 +59,8 @@ export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer',bac
     <div class="xp-layer-actions" data-drawer-page="layer"><button data-move="${i}" data-delta="-1" ${i===0?'disabled':''} aria-label="上移" title="上移">${toolIcon('ArrowUp')}</button><button data-move="${i}" data-delta="1" ${i===skirt.layers.length-1?'disabled':''} aria-label="下移" title="下移">${toolIcon('ArrowDown')}</button><button data-remove-layer="${i}" ${skirt.layers.length===1?'disabled':''} aria-label="移除" title="移除">${toolIcon('Trash2')}</button></div></fieldset>`).join('');
   return `<nav class="xp-drawer-bookmarks" aria-label="裙装参数分组">${Object.entries(drawerPages).map(([key,label])=>`<button type="button" data-bookmark="${key}" aria-label="${label}" title="${label}" aria-controls="skirt-inspector" aria-expanded="${open&&page===key}">${key==='person'?'<span class="xp-person-icon" aria-hidden="true"></span>':toolIcon(bookmarkIcons[key])}</button>`).join('')}</nav>
     <aside id="skirt-inspector" class="xp-inspector" aria-labelledby="xp-inspector-title" ${open?'':'inert'}><div class="xp-inspector-head"><h2 id="xp-inspector-title">${drawerPages[page]}</h2><button data-action="toggle-tools" aria-label="收起工具" title="收起工具">${toolIcon('ChevronRight')}</button></div>
-    <div class="xp-inspector-scroll"><div data-drawer-page="project">
-    <details class="xp-create-project"><summary>${toolIcon('Plus')}从款式新建图纸</summary><div class="xp-presets" aria-label="新图纸的起始款式"><button data-preset="blue">黑蓝</button><button data-preset="plum">绛紫</button><button data-preset="green">青绿</button></div></details></div>
+    <div class="xp-inspector-scroll">${source?`<a class="xp-skirt-source" href="#/asset/${source.id}" title="图版未标尺寸，裙围、裙长和褶数为试穿估算">${skirtPresets[skirt.sourcePreset]} · 原图第 ${source.page} 页 ↗</a>`:''}<div data-drawer-page="project">
+    <details class="xp-create-project"><summary>${toolIcon('Plus')}从款式新建图纸</summary><div class="xp-presets" aria-label="新图纸的起始款式">${Object.entries(skirtPresets).map(([id,label])=>`<button data-preset="${id}">${label}</button>`).join('')}</div></details></div>
     <section data-drawer-page="person" class="xp-person"></section>
     <section data-drawer-page="environment" class="xp-control-group">
     <div class="xp-choice-grid" role="radiogroup" aria-label="预览环境"><span>背景</span><div>${backgrounds.map(([value,label])=>`<label title="${label}"><input type="radio" name="skirt-background" value="${value}"${value===background?' checked':''}><span class="xp-background-swatch" data-background="${value}" aria-hidden="true"></span><span>${label}</span></label>`).join('')}</div></div></section>

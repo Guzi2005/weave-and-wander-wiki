@@ -3,7 +3,7 @@ import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
 import {createFigureViews} from '../library/figure-views.js';
 import {createProfileModelRig,mountProfileWardrobe} from '../library/profile-wardrobe.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
-import {buildLayerMesh,layerRanges,paintLayer,effectiveDrape,SKIRT_ROWS} from './skirt-model.js';
+import {buildLayerMesh,waistInfluence,layerRanges,paintLayer,effectiveDrape,SKIRT_ROWS} from './skirt-model.js';
 import {groundProfile} from './skirt-ground.js';
 import {legRadius,legTexture,applyLegContact} from './skirt-leg-contact.js';
 import {buildProjection} from './skirt-projections.js';
@@ -238,8 +238,8 @@ export function mountSkirtPreview(host,initial){
       for(let j=0;j<original.count;j++){
         const x=-original.getX(j),z=-original.getZ(j);
         const radius=Math.hypot(x,z),height=T.MathUtils.clamp(original.getY(j)/(next.length/100),0,1);
-        const fit=smooth(height)/Math.max(.001,radius);
-        const fittedWaist=Math.min(next.waist,68)/(200*Math.PI);
+        const fit=waistInfluence(next,height)/Math.max(.001,radius);
+        const fittedWaist=next.waist/(200*Math.PI);
         const y=original.getY(j);
         const contact=y<floor+.06?groundProfile(y,floor,Math.atan2(x,z),cloth):null;
         const spread=(contact?.out??0)/Math.max(.001,radius);
@@ -286,7 +286,7 @@ export function mountSkirtPreview(host,initial){
   }
   function update(next){
     const {layers,...construction}=next;
-    const geometryKey=JSON.stringify([construction,layers.map(l=>[l.height,l.pleats,l.depth])]);
+    const geometryKey=JSON.stringify([construction,layers.map(l=>[l.height,l.pleats,l.depth,l.release])]);
     if(shapeKey!==geometryKey){invalidateLayout();build(next);shapeKey=geometryKey;}
     panels.forEach((p,i)=>paint(p,next.layers[i]));
     host.dataset.layers=String(next.layers.length);host.dataset.pleats=next.layers.map(l=>l.pleats).join(',');

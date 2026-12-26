@@ -1,3 +1,4 @@
+import {skirtPresets} from './skirt-presets.js';
 import {mountRibbon} from './ribbon/editor.js';
 import {fabricPicker} from './sansheng/fill.js';
 import {mountSansheng} from './sansheng/editor.js';
@@ -25,8 +26,15 @@ import {profileRadius,effectiveDrape,defaultSkirt,parseSkirt,defaultPalette,pars
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let skirt=defaultSkirt(),palette=defaultPalette(),skirtName='彝族百褶裙 · 黑蓝',paletteName='靛紫与湖蓝',skirtId=null,paletteId=null;
 export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',drawing=null,preset=null,sourceImage=null,sourceName='',onNavigate=()=>{}}={}){
+  function newSkirt(key){
+    skirt=referenceSkirt(key);skirtId=null;
+    skirtName='彝族百褶裙 · '+skirtPresets[key];
+  }
+  const fromPlate=app==='skirt'&&!drawing&&Object.hasOwn(skirtPresets,preset);
+  if(fromPlate)newSkirt(preset);
   let personLook={};
   const abort=new AbortController();let closeLoom=null;let shelf,hemEditor=null,preview=null,disposed=false,generation=0,selectedLayer=1,viewMode='skirt',turntable=false,seated=false,fullscreenOwned=false,toolsOpen=false,drawerPage='layer',skirtBackground='white';
+  if(fromPlate){viewMode='flat';toolsOpen=innerWidth>=940;}
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
   document.body.classList.toggle('workshop-app',app!=='home');
@@ -504,7 +512,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     if(b.dataset.action==='seated'){seated=!seated;preview?.setSeated(seated);b.setAttribute('aria-pressed',String(seated));}
     if(b.dataset.action==='turntable'){turntable=!turntable;preview?.setTurntable(turntable);b.setAttribute('aria-pressed',String(turntable));}
     if(b.dataset.action==='reset-view')preview?.resetView();
-    if(app==='skirt'&&b.dataset.preset){skirt=referenceSkirt(b.dataset.preset);skirtId=null;skirtName='彝族百褶裙 · '+({blue:'黑蓝',plum:'绛紫',green:'青绿'}[b.dataset.preset]);selectedLayer=1;refreshSkirtDrawer();}
+    if(app==='skirt'&&Object.hasOwn(skirtPresets,b.dataset.preset)){newSkirt(b.dataset.preset);selectedLayer=1;drawerPage='layer';refreshSkirtDrawer();}
     if(b.dataset.action==='save-skirt')nameDrawing(root,abort.signal,skirtName,name=>{
       const row=shelf.put({id:skirtId||undefined,kind:'drawing',name,payload:parseSkirt(skirt)});
       skirtId=row.id;skirtName=row.name;syncDrawer();notice('图纸已保存到本机抽屉。');

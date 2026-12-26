@@ -42,7 +42,8 @@ export function rolledSkirtMaterial(material,design,range,weights,layer){
     shader.uniforms.panelRange={value:new T.Vector2(...range)};
     shader.uniforms.unfoldMix={value:weights};
     shader.uniforms.flatPleats={value:layer.depth>0?layer.pleats:0};
-    shader.fragmentShader='uniform vec2 unfoldMix;\nuniform float flatPleats;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+    shader.uniforms.pleatRelease={value:(layer.release||0)/100};
+    shader.fragmentShader='uniform vec2 panelRange;\nuniform float pleatRelease;\nuniform vec2 unfoldMix;\nuniform float flatPleats;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       // A narrow ink line follows each return fold on the flat drawing.
       float phase=vMapUv.x*flatPleats-.72;
@@ -50,7 +51,15 @@ export function rolledSkirtMaterial(material,design,range,weights,layer){
       float distanceToFold=abs(fract(phase+.5)-.5);
       float ink=1.-smoothstep(0.,max(.014,footprint*.8),distanceToFold);
       float visibility=(1.-smoothstep(.4,1.,footprint))*step(.5,flatPleats);
-      diffuseColor.rgb*=1.-.35*ink*visibility*smoothstep(.12,.96,unfoldMix.y);
+      float lineLength=.40+.54*fract(sin(floor(phase+.5)*7.29)*401.41);
+      float fade=1.-pleatRelease*smoothstep(lineLength-.25,lineLength,1.-vMapUv.y);
+      vec3 paperColor=diffuseColor.rgb*(1.-.63*ink*visibility*fade);
+      if(panelRange.x>0.)paperColor*=.72+.28*smoothstep(0.,fwidth(vMapUv.y)*1.35,1.-vMapUv.y);
+    `).replace('#include <colorspace_fragment>',`
+      // Keep colour close to the swatch while retaining the lit pleat relief.
+      vec3 clothColor=mix(gl_FragColor.rgb,diffuseColor.rgb,.54);
+      gl_FragColor.rgb=mix(clothColor,paperColor,smoothstep(.12,.96,unfoldMix.y));
+      #include <colorspace_fragment>
     `);
     shader.vertexShader=equations+shader.vertexShader.replace('#include <morphnormal_vertex>',`
       #include <morphnormal_vertex>

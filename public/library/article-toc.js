@@ -145,6 +145,7 @@ export function createArticleToc(resources,compositions){
     let savedCompositions;
     // Only decorate references in the rail. Inline credits and citation controls stay unchanged.
     function decorateReference(card){
+      if(card.matches('.ap-paper'))return;
       const name=card.querySelector(':scope > span:last-child');
       if(!name)return;
       const org=card.dataset.orgId&&all.find(r=>r.id===card.dataset.orgId);

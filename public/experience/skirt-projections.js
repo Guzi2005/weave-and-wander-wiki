@@ -1,4 +1,4 @@
-import {layerRanges,skirtSegments,SKIRT_ROWS,pleatOffset,drapeDelta} from './skirt-model.js';
+import {layerRanges,skirtSegments,SKIRT_ROWS,pleatOffset,drapeDelta,profileRadius} from './skirt-model.js';
 
 const TAU=2*Math.PI;
 // The original paper editor uses the rectangular cylinder limit below this sweep.
@@ -24,7 +24,7 @@ export function buildProjection(design,layerIndex,mode,rows=SKIRT_ROWS){
         // The fan seam opens at u=0/1, the centre back. Each wing folds
         // behind the nearest side; the same texels stay front and centre.
         const horizontal=u<.25?-u:u<=.75?u-.5:1-u;
-        x=horizontal*width;
+        x=horizontal*TAU*profileRadius(design,v,response);
         y=(1-v)*length;
         z=.0006*Math.cos(TAU*(u-.5));
       }else if(cylinder){

@@ -473,3 +473,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-app-shell[data-app=palette] .loom-toolbar{flex:1;min-width:0;padding:0;overflow:auto;border:0;background:none}
 .xp-app-shell[data-app=palette] .loom-files{flex-wrap:nowrap;white-space:nowrap}
 .xp-app-shell{--xp-dark-studio:radial-gradient(ellipse 68% 85% at 50% 42%, #212020, #121213 64%, #09090a)}
+.xp-studio .xp-presets {flex-wrap:wrap}
+.xp-studio .xp-presets [data-preset=meigu] {flex:1.8;white-space:nowrap}
+.xp-studio .xp-skirt-source {display:block;width:fit-content;color:var(--sage);font-size:13px;text-decoration:none;margin:.25rem 0 .65rem}

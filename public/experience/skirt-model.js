@@ -19,7 +19,17 @@ export function referenceSkirt(name='blue'){
   const solid=color=>parsePalette([{color,weight:1}]);
   const layer=(height,pleats,color,depth=1.1)=>({height,pleats,depth,direction:'horizontal',repeat:1,palette:solid(color),trim:defaultPalette()});
   const design={schema:'ww-layered-skirt',version:1,rise:0,length:92,waist:68,hem:300,...defaultCloth,layers:[]};
-  if(name==='green'){
+  if(name==='meigu'){
+    // Plate 21. Heights are measured in the drawing. Sizing and pleat counts
+    // are estimates for fitting, not measurements of a surviving garment.
+    const blue='#59a7f1',rose='#f84a7a',black='#383534';
+    const hem=layer(27.6,144,rose,.78);
+    hem.palette=parsePalette([{color:rose,weight:212},{color:black,weight:10},
+      {color:rose,weight:10},{color:black,weight:62}]);
+    Object.assign(design,{length:94,waist:94,hem:176,profileOffsets:[-1.2,.3,1.1],sharpness:.48,sourcePreset:name,
+      layers:[layer(14.6,0,blue),{...layer(20.8,112,blue,.66),release:36},
+        {...layer(37,56,'#86e6a6',1.06),release:82}, {...hem,release:54}]});
+  }else if(name==='green'){
     design.layers=[layer(35,12,'#20284b',.5),layer(25,128,'#8eab43'),layer(20,128,'#d7c4e7'),layer(20,64,'#202126')];
   }else{
     const plum=name==='plum',dark=plum?'#191d32':'#1b1e23';
@@ -76,11 +86,12 @@ export function drapeDelta(design){
 }
 export function parseSkirt(input){
   if(input?.schema!=='ww-layered-skirt'||input.version!==1||!Array.isArray(input.layers)||!input.layers.length||input.layers.length>8)throw Error('无法读取分层百褶裙图纸。');
-  return {schema:input.schema,version:1,...readCloth(input),rise:number(input.rise??0,-12,15,'腰线升降'),length:number(input.length,40,120,'裙长'),waist:number(input.waist,50,110,'腰围'),hem:number(input.hem,100,360,'裙摆'),layers:input.layers.map(l=>{
+  return {schema:input.schema,version:1,...readCloth(input),...(input.sourcePreset==='meigu'?{sourcePreset:'meigu'}:{}),rise:number(input.rise??0,-12,15,'腰线升降'),length:number(input.length,40,120,'裙长'),waist:number(input.waist,50,110,'腰围'),hem:number(input.hem,100,360,'裙摆'),layers:input.layers.map(l=>{
     if(!l||!['vertical','horizontal','both'].includes(l.direction))throw Error('条带方向无效');
     if(!Number.isInteger(l.pleats)||!Number.isInteger(l.repeat))throw Error('褶数和重复次数需为整数');
     if(l.pleats!==0&&l.pleats<8)throw Error('褶数需为 0（平顺）或 8–160');
     return {height:number(l.height,1,100,'层高'),pleats:number(l.pleats,0,160,'褶数'),depth:number(l.depth,.2,4,'褶深'),direction:l.direction,repeat:number(l.repeat,1,32,'重复次数'),palette:parsePalette(l.palette),trim:parsePalette(l.trim),
+      ...(l.release!==undefined?{release:number(l.release,0,100,'褶尾放松')}:{}),
       ...(l.pattern?{pattern:parsePattern(l.pattern),syncPleats:l.syncPleats===true}:{})};
   })};
 }
@@ -101,16 +112,23 @@ function seamFold(a,b,u,radius,sharpness){
   // denser panel open progressively below/above it, rather than closing every
   // panel onto a perfectly circular ring. A truly smooth yoke remains smooth.
   const coarse=a.pleats<=b.pleats?a:b;
-  return fold({...coarse,depth:(a.depth+b.depth)/2},u,radius,sharpness);
+  return fold({...coarse,depth:(a.depth+b.depth)/2*(1-(a.release||0)/100)},u,radius,sharpness);
 }
 export function pleatOffset(design,index,u,t,v,base,response=drapeDelta(design)){
   const l=design.layers[index];
   const sharpness=design.sharpness??.82;
-  let pleat=fold(l,u,base,sharpness);
+  let pleat=fold(l,u,base,sharpness)*(1-(l.release||0)/100*smooth((t-.06)/.86));
   const transition=.22;
   if(index>0&&t<transition)pleat=lerp(seamFold(design.layers[index-1],l,u,base,sharpness),pleat,smooth(t/transition));
   if(index<design.layers.length-1&&t>1-transition)pleat=lerp(seamFold(l,design.layers[index+1],u,base,sharpness),pleat,smooth((1-t)/transition));
   return pleat*smooth(v/.035)*(1-.45*response.opening*v+.18*response.bending);
+}
+// On the short, wide avatar a close-cut skirt can otherwise become a tube
+// when the entire waist correction disappears by the hem. Carry the ease
+// down the cloth for narrow cuts, tapering to legacy fitting for full skirts.
+export function waistInfluence(design,height){
+  const ease=1-smooth((design.hem/design.waist-1.8)/1.35);
+  return lerp(smooth(height),1,ease);
 }
 export function profileRadius(design,v,response=drapeDelta(design)){
   const waist=design.waist/(200*Math.PI),hem=design.hem/(200*Math.PI);
