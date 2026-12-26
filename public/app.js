@@ -593,6 +593,9 @@ async function renderWorkshop(params, token) {
 
 // ---------- 路由 ----------
 async function route() {
+  // A turn inside a mounted sticker book keeps its fullscreen element, scroll and controls.
+  const turn=!view.inert&&view.querySelector('.sb-reader')?.turnTo?.(location.hash);
+  if(turn)return turn;
   const token=++routeToken;
   window.dispatchEvent(new Event('wiki-route-loading'));
   let canonical=archiveRoute(canonicalBookRoute(location.hash));

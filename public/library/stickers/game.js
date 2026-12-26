@@ -1,7 +1,7 @@
 import {albumFor} from './books.js';
-import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind} from './plates.js';
-import {placed,clamp,surprise,scene,layout,stageView,inView,turnAngle} from './model.js';
-import {tile,propAt,hatAt,stage} from './paint.js';
+import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,fitting,wearAs,wearers} from './plates.js';
+import {placed,clamp,surprise,scene,castFrames,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
+import {tile,propAt,actorAt,stage,avatar} from './paint.js';
 import {backdrop} from './scenery.js';
 import {sets} from './backdrops.js';
 import {lineIcon} from '../line-icons.js';
@@ -23,6 +23,7 @@ export function gameMarkup(page,btn){
   return '<section class="sb-game" aria-label="换装小游戏">'+
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
     '<canvas class="sb-board" aria-label="纸偶舞台，可拖动道具、左右拖动帽子调整角度"></canvas></div>'+
+    '<div class="sb-cast" role="group" aria-label="在场角色，点头像切换衣橱"></div>'+
     '<div class="sb-closet">'+
       '<div class="sb-tabs" role="group" aria-label="打开或收起人物、衣橱、道具和布景">'+
         tabs.map(([key,label,icon])=>btn(key,label,icon)).join('')+
@@ -53,26 +54,40 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function windowView(){
     const inset=parseFloat(getComputedStyle(game).getPropertyValue('--inset'))/100;
-    return stageView(board.clientWidth,board.clientHeight,inset||0);
+    const view=stageView(board.clientWidth,board.clientHeight,inset||0);
+    const r=board.getBoundingClientRect(),s=view.width/r.width;
+    const closet=q('.sb-closet').getBoundingClientRect(),tools=q('.sb-tools').getBoundingClientRect();
+    const edge=closet.top<r.bottom-2?closet.right:r.left;
+    const right=tools.height>tools.width?tools.left:r.right;
+    view.left=(edge-r.left+10)*s-view.x;
+    view.right=(right-r.left-10)*s-view.x;
+    if(tools.width>=tools.height)view.floor=(tools.top-r.top-10)*s-view.y;
+    if(view.right-view.left<230){view.left=0;view.right=760}
+    return view;
   }
   const paint=(fold,state=get().state)=>{
-    if(board.clientWidth&&board.clientHeight)stage(board,get().img,get().page,state,{fold,view:windowView()});
+    if(state&&board.clientWidth&&board.clientHeight)stage(board,get().img,get().page,state,{fold,view:windowView()});
   };
   const observer=new ResizeObserver(()=>{if(board.isConnected)paint();else observer.disconnect()});
   observer.observe(board);
-  function wear(p,position){
+  function wear(p,position,target){
+    const {page,state}=get();
+    if(wearable(p)){
+      target??=fitting(p,state.actor)?state.actor:wearers(page,p)[0]?.id;
+      if(!fitting(p,target))return;
+    }
     remember();
-    const toy=wearable(p)&&byId(get().page,p.owner)?.toy;
-    active=toy?p.owner:movable(p)||p.kind==='head'?p.id:null;
+    const toy=byId(page,target)?.toy;
+    active=toy?target:movable(p)||p.kind==='head'?p.id:null;
     category=movable(p)||toy?'props':'clothes';
-    use(p,position);
-    if(!wearable(p)||!placed(get().state,p.id)||reduced())return;
+    use(p,position,target);
+    if(!worn(get().state,p,target)||reduced())return;
     if(p.tabs.length&&get().fold){
       const start=performance.now();
       function step(time){
         if(!board.isConnected)return;
         const progress=clamp((time-start)/330,0,1);
-        paint({id:p.id,open:Math.cos(progress*Math.PI/2)});
+        paint({id:p.id,actor:target,open:Math.cos(progress*Math.PI/2)});
         if(progress<1)anim=requestAnimationFrame(step);
       }
       anim=requestAnimationFrame(step);
@@ -96,6 +111,30 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }catch{expand.hidden=true}
   });
 
+  const cast=q('.sb-cast');
+  function chooseActor(actor){
+    active=null;leaf.hidden=false;category='clothes';focus(actor);
+  }
+  function drawCast(page,state,img){
+    const old=new Map([...cast.children].map(b=>[b.dataset.actor,b]));
+    for(const id of state.cast){
+      const doll=byId(page,id);
+      let b=old.get(id);
+      if(!b){
+        b=document.createElement('button');b.type='button';
+        b.dataset.actor=id;b.append(document.createElement('canvas'));
+        b.onclick=()=>chooseActor(byId(get().page,id));
+        cast.insertBefore(b,cast.children[state.cast.indexOf(id)]||null);
+      }
+      b.title=doll.name;b.setAttribute('aria-label','切换到'+doll.name);
+      b.setAttribute('aria-pressed',id===state.actor);
+      if(lastPage!==page||b.dataset.look!==JSON.stringify(state.looks[id])){
+        avatar(b.firstChild,img,page,doll,state.looks[id]);
+        b.dataset.look=JSON.stringify(state.looks[id]);
+      }
+    }
+    for(const [id,b] of old)if(!state.cast.includes(id))b.remove();
+  }
   function drawRack({page,state,img,room,toy}){
     rack.replaceChildren();
     function option(name){
@@ -115,7 +154,14 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         b.dataset.person=actor.id;
         tile(b.firstChild,img,actor,0);
         b.onclick=e=>{
-          category='clothes';focus(actor);
+          const current=get().state;
+          if(current.cast.includes(actor.id)&&current.cast.length>1){
+            remember();leaveStage(current,actor.id);
+            focus(byId(page,current.actor));
+          }else{
+            if(!current.cast.includes(actor.id))remember();
+            chooseActor(actor);
+          }
           if(e.detail===0)q('[data-cmd='+category+']').focus({preventScroll:true});
         };
       }
@@ -133,13 +179,13 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }else{
       for(const p of page.pieces){
         if(toy){
-          if(p.id!==toy&&!(wearable(p)&&p.owner===toy))continue;
-        }else if(category==='props'?!movable(p):!wearable(p)||p.owner!==state.actor)continue;
+          if(p.id!==toy&&!fitting(p,toy))continue;
+        }else if(category==='props'?!movable(p):!fitting(p,state.actor))continue;
         const b=option(p.name);
         b.dataset.item=p.id;
         tile(b.firstChild,img,p);
-        b.onclick=e=>{if(e.detail===0)wear(p)};
-        bindDrag(b,p);
+        b.onclick=e=>{if(e.detail===0)wear(p,undefined,toy)};
+        bindDrag(b,p,toy);
       }
     }
     rack.style.setProperty('--items',rack.childElementCount);
@@ -149,7 +195,8 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   function draw(){
     cancelAnimationFrame(anim);
     const {page,state,img,room}=get();
-    if(lastPage!==page||lastBackground!==state.background){
+    drawCast(page,state,img);
+    if((lastPage!==page&&state.background==='travel')||lastBackground!==state.background){
       backdrop(q('.sb-land'),page.id,state.background,room);
       game.dataset.background=state.background;
       lastBackground=state.background;
@@ -157,12 +204,13 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const hat=active&&active===state.looks[state.actor].hat;
     if(!hat&&!state.props.some(a=>a.id===active))active=null;
     const clothes=q('[data-cmd=clothes]');
-    clothes.disabled=!page.pieces.some(p=>wearable(p)&&p.owner===state.actor);
+    clothes.disabled=!page.pieces.some(p=>fitting(p,state.actor));
     if(clothes.disabled&&category==='clothes')category='props';
     // Keep the one-piece hanger for Cherry. A larger wardrobe opens beside
     // the selected toy, and touching the props tab returns to the whole tray.
-    const toy=category==='props'&&byId(page,active)?.toy&&
-      page.pieces.filter(p=>wearable(p)&&p.owner===active).length>1?active:null;
+    const companion=category==='props'&&byId(page,active);
+    const quick=companion?.toy&&toyOutfit(page,companion);
+    const toy=companion?.toy&&page.pieces.some(p=>p!==quick&&fitting(p,active))?active:null;
     game.dataset.category=category;
     for(const [name] of tabs){
       const tab=q('[data-cmd='+name+']');
@@ -170,17 +218,25 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       tab.setAttribute('aria-expanded',name===category&&!leaf.hidden);
       tab.title=toy&&name==='props'?'返回全部道具':(category===name&&!leaf.hidden?'收起':'打开')+tab.textContent;
     }
-    if(lastPage!==page||lastActor!==state.actor||lastCategory!==category||lastToy!==toy){
+    if(lastCategory!==category||(category!=='scenes'&&(lastPage!==page||lastActor!==state.actor||lastToy!==toy))){
       drawRack({page,state,img,room,toy});
-      lastPage=page;lastActor=state.actor;lastCategory=category;lastToy=toy;
     }
+    lastPage=page;lastActor=state.actor;lastCategory=category;lastToy=toy;
     for(const b of rack.children){
       const {person,background,item}=b.dataset;
-      const on=person?state.actor===person:background?state.background===background:placed(state,item);
+      const p=byId(page,item);
+      const on=person?state.cast.includes(person):background?state.background===background:
+        wearable(p)?worn(state,p,toy||state.actor):placed(state,item);
+      if(person){
+        const label=byId(page,person).name;
+        b.title=(on?(state.cast.length>1?'离场':'换装'):'登场')+' · '+label;
+        b.setAttribute('aria-label',b.title);
+        b.lastChild.textContent=label+(!on?' · 登场':state.cast.length>1?' · 离场':'');
+      }
       b.setAttribute('aria-pressed',on);b.classList.toggle('sb-used',on);
     }
     q('.sb-prop').hidden=!active;
-    const outfit=!toy&&toyOutfit(page,byId(page,active));
+    const outfit=!toy&&quick;
     const change=q('[data-cmd=toy-dress]');
     change.hidden=!outfit;
     if(outfit){
@@ -227,11 +283,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   action('larger',()=>changeProp(a=>a.scale=Math.min(2,a.scale+.2)));
   action('toy-dress',()=>{
     const {page}=get(),suit=toyOutfit(page,byId(page,active));
-    if(suit)wear(suit);
+    if(suit)wear(suit,undefined,active);
   });
   function tilt(state,id,delta){
     const look=state.looks[state.actor];
-    if(id===look.hat)look.hatAngle=turnAngle(look.hatAngle??byId(get().page,id).angle??0,delta);
+    if(id===look.hat)look.hatAngle=turnAngle(look.hatAngle??wearAs(byId(get().page,id),state.actor).angle??0,delta);
     else{
       const prop=state.props.find(a=>a.id===id);
       prop.angle=turnAngle(prop.angle,delta);
@@ -283,12 +339,15 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const r=board.getBoundingClientRect(),view=windowView();
     return [(e.clientX-r.left)*view.width/r.width-view.x,(e.clientY-r.top)*view.height/r.height-view.y];
   };
-  function bindDrag(target,piece){
+  function bindDrag(target,piece,toy){
     target.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||drag)return;
       const {state,page}=get(),[x,y]=point(e);
       const ctx=board.getContext('2d');
-      const p=piece||propAt(ctx,page,state,x,y,windowView())||hatAt(ctx,page,state,x,y);
+      const object=piece||propAt(ctx,page,state,x,y,windowView());
+      const hit=!object&&actorAt(ctx,page,state,x,y,windowView());
+      if(hit&&hit.doll.id!==state.actor){chooseActor(hit.doll);return}
+      const p=object||hit?.hat;
       if(!p){active=null;draw();return}
       const prop=!piece&&state.props.find(i=>i.id===p.id);
       const a=prop&&inView(prop,windowView());
@@ -308,9 +367,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
           const {img,page,state}=get();
           const copy=drag.copy=document.createElement('canvas');tile(copy,img,piece,0);
           const prop=state.props.find(a=>a.id===piece.id);
-          const scale=layout(page,state.actor).scale*(prop?.scale??1);
+          const scale=castFrames(page,state,windowView())[0].scale*(prop?.scale??1);
           copy.style.height=copy.height*scale*board.getBoundingClientRect().height/board.height+'px';
-          const tilt=prop?.angle??(state.looks[state.actor].hat===piece.id?state.looks[state.actor].hatAngle:null)??piece.angle;
+          const tilt=prop?.angle??(state.looks[state.actor].hat===piece.id?state.looks[state.actor].hatAngle:null)??wearAs(piece,toy||state.actor)?.angle??piece.angle;
           if(tilt)copy.style.rotate=tilt+'deg';
           copy.className='sb-drag';game.append(copy);
         }
@@ -338,7 +397,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       if(peek)return;
       if(e.type!=='pointerup'){paint();return}
       if(!moved){
-        if(piece)wear(p);
+        if(piece)wear(p,undefined,toy);
         else{
           active=active===p.id?null:p.id;
           if(active){category=movable(p)?'props':'clothes';leaf.hidden=false}
@@ -358,7 +417,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
       else if(e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom){
         const pos=inView({x:x+dx,y:y+dy},windowView());
-        wear(p,[pos.x,pos.y]);
+        const {state,page}=get();
+        const hit=piece&&wearable(p)&&!toy&&actorAt(board.getContext('2d'),page,state,x,y,windowView());
+        if(hit&&!fitting(p,hit.doll.id)){paint();return}
+        wear(p,[pos.x,pos.y],toy||hit?.doll.id);
       }
       else paint();
     };
@@ -377,5 +439,16 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     if(!placed(get().state,p.id))return wear(p);
     active=p.id;category='props';render();
   }
-  return {draw,wear,remember,dismiss,photoView,showCompanion};
+  function turnPage(page){
+    cancelAnimationFrame(anim);
+    if(drag){clearTimeout(drag.hold);drag.copy?.remove();drag=null}
+    past.length=0;active=null;
+    const pages=albumPlates(albumFor(page)),i=pages.findIndex(p=>p.id===page.id);
+    q('[data-cmd=index]').textContent=page.title+'篇';
+    for(const a of q('.sb-place').querySelectorAll('a')){
+      const next=pages[(i+(a.previousElementSibling?1:-1)+pages.length)%pages.length];
+      a.href=pageHref(next);a.title='前往'+next.title+'篇';a.setAttribute('aria-label',a.title);
+    }
+  }
+  return {draw,wear,remember,dismiss,photoView,showCompanion,turnPage};
 }

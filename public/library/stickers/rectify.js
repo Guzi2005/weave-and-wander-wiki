@@ -7,6 +7,32 @@ function clampTone(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Applies exposure, warmth, contrast, then saturation in one pass. All four
+// channels are written to the clamped output array only once, after every
+// grading step, so intermediate values are never quantized or re-clamped.
+function writeTonedPixel(out, o, r, g, b, a, tone) {
+  if (tone.hasExposureWarmth) {
+    r = r * tone.gain + tone.warmth;
+    g *= tone.gain;
+    b = b * tone.gain - tone.warmth;
+  }
+  if (tone.hasContrast) {
+    r = (r - 127.5) * tone.contrastFactor + 127.5;
+    g = (g - 127.5) * tone.contrastFactor + 127.5;
+    b = (b - 127.5) * tone.contrastFactor + 127.5;
+  }
+  if (tone.hasSaturation) {
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    r = luma + (r - luma) * tone.saturationFactor;
+    g = luma + (g - luma) * tone.saturationFactor;
+    b = luma + (b - luma) * tone.saturationFactor;
+  }
+  out[o] = r;
+  out[o + 1] = g;
+  out[o + 2] = b;
+  out[o + 3] = a;
+}
+
 function readCorners(corners, width, height) {
   if (!corners || typeof corners.length !== 'number' || corners.length !== 4) {
     throw new Error('corners must contain four [x, y] points');
@@ -56,8 +82,24 @@ export function rectify(input, width, height, corners, tone = {}) {
   const toneOptions = tone && typeof tone === 'object' ? tone : {};
   const exposure = clampTone(toneOptions.exposure, -1, 1);
   const warmth = clampTone(toneOptions.warmth, -30, 30);
+  const contrast = clampTone(toneOptions.contrast, -100, 100);
+  const saturation = clampTone(toneOptions.saturation, -100, 100);
   const gain = 2 ** exposure;
-  const hasTone = gain !== 1 || warmth !== 0;
+  const contrastFactor = 1 + contrast / 100;
+  const saturationFactor = 1 + saturation / 100;
+  const hasExposureWarmth = gain !== 1 || warmth !== 0;
+  const hasContrast = contrastFactor !== 1;
+  const hasSaturation = saturationFactor !== 1;
+  const hasTone = hasExposureWarmth || hasContrast || hasSaturation;
+  const toneState = {
+    gain,
+    warmth,
+    contrastFactor,
+    saturationFactor,
+    hasExposureWarmth,
+    hasContrast,
+    hasSaturation,
+  };
 
   const maxX = width - 1;
   const maxY = height - 1;
@@ -77,10 +119,7 @@ export function rectify(input, width, height, corners, tone = {}) {
       return out;
     }
     for (let i = 0; i < out.length; i += 4) {
-      out[i] = input[i] * gain + warmth;
-      out[i + 1] = input[i + 1] * gain;
-      out[i + 2] = input[i + 2] * gain - warmth;
-      out[i + 3] = input[i + 3];
+      writeTonedPixel(out, i, input[i], input[i + 1], input[i + 2], input[i + 3], toneState);
     }
     return out;
   }
@@ -166,19 +205,18 @@ export function rectify(input, width, height, corners, tone = {}) {
       const o01 = (iy1 * width + ix0) * 4;
       const o11 = (iy1 * width + ix1) * 4;
 
-      let r = input[o00] * w00 + input[o10] * w10 + input[o01] * w01 + input[o11] * w11;
-      let gr = input[o00 + 1] * w00 + input[o10 + 1] * w10 + input[o01 + 1] * w01 + input[o11 + 1] * w11;
-      let bl = input[o00 + 2] * w00 + input[o10 + 2] * w10 + input[o01 + 2] * w01 + input[o11 + 2] * w11;
+      const r = input[o00] * w00 + input[o10] * w10 + input[o01] * w01 + input[o11] * w11;
+      const gr = input[o00 + 1] * w00 + input[o10 + 1] * w10 + input[o01 + 1] * w01 + input[o11 + 1] * w11;
+      const bl = input[o00 + 2] * w00 + input[o10 + 2] * w10 + input[o01 + 2] * w01 + input[o11 + 2] * w11;
       const al = input[o00 + 3] * w00 + input[o10 + 3] * w10 + input[o01 + 3] * w01 + input[o11 + 3] * w11;
       if (hasTone) {
-        r = r * gain + warmth;
-        gr *= gain;
-        bl = bl * gain - warmth;
+        writeTonedPixel(out, o, r, gr, bl, al, toneState);
+      } else {
+        out[o] = r;
+        out[o + 1] = gr;
+        out[o + 2] = bl;
+        out[o + 3] = al;
       }
-      out[o] = r;
-      out[o + 1] = gr;
-      out[o + 2] = bl;
-      out[o + 3] = al;
     }
   }
   return out;

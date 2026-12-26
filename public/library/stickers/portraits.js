@@ -1,6 +1,6 @@
 import {albums,world} from './books.js';
 import {editions} from './catalog.js';
-import {byId,slot,wearable,pageHref} from './plates.js';
+import {byId,slot,fitting,pageHref} from './plates.js';
 import {scene} from './model.js';
 import {stage,tile} from './paint.js';
 
@@ -27,7 +27,7 @@ export function portraitScene(page,doll){
   const look={};
   for(const id of looks[page.id]||[]){
     const part=byId(page,id);
-    if(wearable(part)&&part.owner===doll.id)look[slot(part)]=id;
+    if(fitting(part,doll.id))look[slot(part)]=id;
   }
   return scene(page,{actor:doll.id,looks:{[doll.id]:look}});
 }

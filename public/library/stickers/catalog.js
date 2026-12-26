@@ -1,4 +1,4 @@
-import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind} from './plates.js';
+import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
 import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,dollyBooks,isStickerBook} from './books.js';
 import {currentPage} from './model.js';
 import {mek} from '../mek-berlin.js';
@@ -102,8 +102,14 @@ export function connectAlbum(nodes,edits){
         const isPerson=p.kind==='person',wear=wearable(p);
         const kind=p.toy?'paperToy':p.pet?'paperPet':isPerson?'paperDoll':wear?'paperClothes':'paperProp';
         put(pageHref(page,p),isPerson||p.toy||p.pet?p.name+' · '+page.title+'篇':p.name,kind,parent,
-          wear?[p.kind==='faceplate'?'替换头像':p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:[pieceKind(p),p.owner?'图注关联':'所在图版'],
+          wear&&p.skipOwner?['图注关联','原图归属']:wear?[p.kind==='faceplate'?'替换头像':p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:[pieceKind(p),p.owner?'图注关联':'所在图版'],
           {cover:page.src,sticker:p,...wear?{partOf:parent}:{}});
+        if(wear)for(const doll of wearers(page,p)){
+          if(doll.id===p.owner)continue;
+          const target=pageHref(page,doll),item=pageHref(page,p);
+          nodes.get(target).edges.push({href:item,label:'可穿戴'});
+          nodes.get(item).edges.push({href:target,label:'适配纸偶'});
+        }
       }
     }
   }

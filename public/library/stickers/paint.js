@@ -1,5 +1,5 @@
-import {byId} from './plates.js';
-import {placed,layout,inView} from './model.js';
+import {byId,wearAs} from './plates.js';
+import {placed,castFrames,inView} from './model.js';
 
 const hinge=t=>'M'+t.join(' ')+'Z';
 const shape=p=>new Path2D([p.path,...p.holes].join(' '));
@@ -64,13 +64,12 @@ function propTransform(p,a,sheetScale){
   return new DOMMatrix().translate(a.x,a.y).rotate(a.angle).scale(scale).translate(-x-w/2,-y-h/2);
 }
 export function propAt(ctx,page,s,x,y,view){
-  const {scale}=layout(page,s.actor);
+  const {scale}=castFrames(page,s,view)[0];
   for(const a of [...s.props].reverse()){
     const p=byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
     const look=p.toy&&s.looks[p.id];
-    if(look?.hat&&hitsFit(ctx,byId(page,look.hat),pos.x,pos.y,look.hatAngle))return p;
-    if(look?.outfit&&hitsFit(ctx,byId(page,look.outfit),pos.x,pos.y))return p;
+    if(look&&hitsLook(ctx,page,p,look,pos.x,pos.y))return p;
   }
 }
 function offset(p){
@@ -86,13 +85,23 @@ export function hitsFit(ctx,p,x,y,angle,behind=false){
   return ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd')&&
     (!behind||!brim(p)||ctx.isPointInPath(new Path2D(brim(p)),pos.x,pos.y));
 }
-export function hatAt(ctx,page,s,x,y){
-  const look=s.looks[s.actor],p=byId(page,look.hat);
-  if(!p)return;
-  const frame=layout(page,s.actor);
-  const u=(x-380)/frame.scale+frame.center,v=(y-878)/frame.scale+frame.baseline;
-  const covered=ctx.isPointInPath(shape(byId(page,s.actor)),u,v,'evenodd');
-  if(hitsFit(ctx,p,u,v,look.hatAngle,covered))return p;
+function hitsLook(ctx,page,doll,look,x,y){
+  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd');
+  const hat=wearAs(byId(page,look.hat),doll.id);
+  if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
+  if(covered)return doll;
+  for(const key of ['outfit','expression','leftShoe','rightShoe']){
+    const p=wearAs(byId(page,look[key]),doll.id);
+    if(p&&hitsFit(ctx,p,x,y))return doll;
+  }
+}
+export function actorAt(ctx,page,s,x,y,view){
+  for(const f of castFrames(page,s,view).reverse()){
+    const u=(x-f.x)/f.scale+f.center,v=(y-f.y)/f.scale+f.baseline;
+    const doll=byId(page,f.id);
+    const hit=hitsLook(ctx,page,doll,s.looks[f.id],u,v);
+    if(hit)return {doll,hat:hit.kind==='head'?hit:null};
+  }
 }
 function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   ctx.save();ctx.globalAlpha=opacity;
@@ -103,7 +112,8 @@ function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   ctx.restore();
 }
 function drawDoll(ctx,img,page,doll,look,fold,ghost){
-  const outfit=byId(page,look.outfit),hat=byId(page,look.hat),expression=byId(page,look.expression);
+  const layer=id=>wearAs(byId(page,id),doll.id);
+  const outfit=layer(look.outfit),hat=layer(look.hat),expression=layer(look.expression);
   const [x,y,w,h]=doll.box;
   // One continuous cutout behind the head fills the entire underside. Only the
   // crown crosses in front. Both passes share the pivot, rotation and outline.
@@ -139,31 +149,43 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   }else cut(ctx,img,doll);
   ctx.restore();
   for(const id of [look.leftShoe,look.rightShoe]){
-    if(id)fitted(ctx,img,byId(page,id),fold,false,ghost===id?.57:1);
+    if(id)fitted(ctx,img,layer(id),fold,false,ghost===id?.57:1);
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
   if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
+}
+export function avatar(canvas,img,page,doll,look){
+  const [x,y,w]=doll.box,h=doll.neck-y;
+  const size=Math.max(w*.82,h)*1.14;
+  canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.translate(64,64);ctx.scale(128/size,128/size);
+  ctx.translate(-x-w/2,-y-h*.48);
+  drawDoll(ctx,img,page,doll,look);
 }
 export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}){
   canvas.width=view?.width||760;canvas.height=view?.height||940;
   const ctx=canvas.getContext('2d');
   ctx.save();
   if(view)ctx.translate(view.x,view.y);
-  const doll=byId(page,s.actor),[x,,w]=doll.box;
-  const {center,baseline,scale}=frame||layout(page,doll.id);
+  const frames=frame?[{...frame,id:s.actor,x:380,y:878}]:castFrames(page,s,view);
+  const {scale}=frames[0];
   ctx.imageSmoothingQuality='high';
-  ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
-  drawDoll(ctx,img,page,doll,s.looks[s.actor],fold,ghost);
-  if(guides){
-    ctx.strokeStyle='#228473';ctx.lineWidth=2;ctx.setLineDash([4,5]);
-    for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
+  for(const f of frames){
+    const doll=byId(page,f.id),[x,,w]=doll.box;
+    ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.scale,f.scale);ctx.translate(-f.center,-f.baseline);
+    drawDoll(ctx,img,page,doll,s.looks[f.id],fold?.actor===f.id?fold:null,ghost);
+    if(guides){
+      ctx.strokeStyle='#228473';ctx.lineWidth=2;ctx.setLineDash([4,5]);
+      for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
+    }
+    ctx.restore();
   }
-  ctx.restore();
   for(const a of s.props){
     const p=byId(page,a.id);
     const m=propTransform(p,view?inView(a,view):a,scale);
     ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
-    if(p.toy&&s.looks[p.id])drawDoll(ctx,img,page,p,s.looks[p.id],fold,ghost);
+    if(p.toy&&s.looks[p.id])drawDoll(ctx,img,page,p,s.looks[p.id],fold?.actor===p.id?fold:null,ghost);
     else cut(ctx,img,p);
     if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();

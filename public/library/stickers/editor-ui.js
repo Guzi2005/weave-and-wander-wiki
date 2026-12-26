@@ -22,14 +22,17 @@ const trimming='<div class="sb-ed-tools" data-for="trim">'+
   '<div class="sb-line" data-delete>'+button('delete','删除选中','trash')+'</div></div>';
 const paper='<div class="sb-ed-tools" data-for="paper">'+
   '<input type="file" accept="image/jpeg,image/png,image/webp" hidden>'+button('file','更换扫描件','upload')+
-  slider('exposure','曝光',-1,1,0,.01)+slider('warmth','色温',-30,30)+slider('angle','旋转',-12,12,0,.1)+button('reset','还原图版','restore')+'</div>';
+  slider('exposure','曝光',-1,1,0,.01)+slider('warmth','色温',-30,30)+
+  slider('contrast','对比度',-100,100)+slider('saturation','饱和度',-100,100)+slider('angle','旋转',-12,12,0,.1)+button('reset','还原图版','restore')+'</div>';
 
 export function editorHTML(){
   return '<header><h2 id="sb-ed-title">'+categoryIcon('recipes')+'贴纸书整理台<small></small></h2>'+
     '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('trim','修边','scissors')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
     '<div class="sb-line" data-commit><output data-dirty></output>'+icon('undo','撤销 (Ctrl+Z)','arrow-back-up')+icon('redo','重做 (Ctrl+Shift+Z)','arrow-back-up')+
     '<button class="sb-primary" type="button" title="保存本页 (Ctrl+S)">'+lineIcon('check')+'保存本页</button>'+icon('close','关闭','x')+'</div></header>'+
-    trimming+paper+'<div class="sb-ed-tools" data-tilt hidden>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div>'+
+    trimming+paper+'<div class="sb-ed-tools" data-fitting hidden>'+
+      '<div class="sb-line" data-wearers role="group" aria-label="试穿角色"></div>'+
+      button('unfit','取消适配','minus')+'<div class="sb-line" data-tilt>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div></div>'+
     '<div class="sb-panes">'+
     '<section class="sb-source"><div class="sb-panel-title"><h3>图版</h3>'+
     button('pan','平移')+button('focus','定位贴片','crosshair')+zoom('left')+'</div>'+viewport('图版，滚轮缩放，拖动空白处平移')+'<p></p></section>'+

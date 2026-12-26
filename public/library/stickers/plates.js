@@ -196,8 +196,19 @@ export const byId=(page,id)=>page.pieces.find(p=>p.id===id);
 export const people=page=>page.pieces.filter(p=>p.kind==='person');
 // A dressable toy still owns its pattern and captions, but shares the stage with the player.
 export const players=page=>people(page).filter(p=>!p.toy);
+// The printed attribution stays independent from the fit used by each wearer.
+export function fitting(p,id){
+  if(!wearable(p))return;
+  if(p.owner===id)return p.skipOwner?undefined:p;
+  if(p.fits&&Object.hasOwn(p.fits,id))return p.fits[id];
+}
+export function wearAs(p,id){
+  const f=fitting(p,id);
+  if(f)return f===p?p:{...p,owner:id,skipOwner:false,fit:f.fit,angle:f.angle};
+}
+export const wearers=(page,p)=>people(page).filter(d=>fitting(p,d.id));
 export const movable=p=>p?.kind==='prop'||!!p?.toy;
-export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&p.owner===toy.id);
+export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&fitting(p,toy.id));
 export const wearable=p=>['head','body','full','shoe','faceplate'].includes(p?.kind);
 export const slot=p=>p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
 export const pageHref=(p,piece)=>albumFor(p).href+'?plate='+p.id+(piece?'&piece='+piece.id:'');

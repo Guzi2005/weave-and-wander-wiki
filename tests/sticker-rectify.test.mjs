@@ -56,6 +56,80 @@ const linearImage = (width, height) => {
   return image;
 };
 
+test('contrast adjusts around 127.5 and clamps percentages to -100..100', () => {
+  const input = new Uint8ClampedArray([
+    100, 64, 26, 77,
+    240, 250, 10, 200,
+    10, 20, 30, 40,
+    0, 255, 255, 255,
+  ]);
+  const soften = rectify(input, 2, 2, identity(2, 2), {contrast: -50});
+  assert.deepEqual(pixelAt(soften, 2, 0, 0), [114, 96, 77, 77]);
+
+  const full = rectify(input, 2, 2, identity(2, 2), {contrast: 100});
+  assert.deepEqual(pixelAt(full, 2, 0, 0), [72, 0, 0, 77]);
+  assert.deepEqual(pixelAt(full, 2, 1, 0), [255, 255, 0, 200]);
+
+  const flat = rectify(input, 2, 2, identity(2, 2), {contrast: -100});
+  assert.deepEqual(pixelAt(flat, 2, 0, 0), [128, 128, 128, 77]);
+
+  const clampedHigh = rectify(input, 2, 2, identity(2, 2), {contrast: 250});
+  assert.deepEqual(pixelAt(clampedHigh, 2, 0, 0), pixelAt(full, 2, 0, 0));
+  const clampedLow = rectify(input, 2, 2, identity(2, 2), {contrast: -250});
+  assert.deepEqual(pixelAt(clampedLow, 2, 0, 0), pixelAt(flat, 2, 0, 0));
+});
+
+test('saturation uses sRGB luma weights, scales by percentage and clamps', () => {
+  const input = new Uint8ClampedArray([
+    200, 100, 50, 66,
+    10, 200, 30, 88,
+    0,0,0,0, 0,0,0,0,
+  ]);
+  const gray = rectify(input, 2, 2, identity(2, 2), {saturation: -100});
+  assert.deepEqual(pixelAt(gray, 2, 0, 0), [118, 118, 118, 66]);
+
+  const vivid = rectify(input, 2, 2, identity(2, 2), {saturation: 100});
+  assert.deepEqual(pixelAt(vivid, 2, 0, 0), [255, 82, 0, 66]);
+  assert.deepEqual(pixelAt(vivid, 2, 1, 0), [0, 253, 0, 88]);
+
+  const clamped = rectify(input, 2, 2, identity(2, 2), {saturation: -400});
+  assert.deepEqual(pixelAt(clamped, 2, 0, 0), [118, 118, 118, 66]);
+});
+
+test('contrast and saturation apply after exposure and warmth with one final clamp', () => {
+  const input = new Uint8ClampedArray([
+    120, 80, 40, 55,
+    100, 64, 26, 77,
+    0,0,0,0, 0,0,0,0,
+  ]);
+  const combined = rectify(input, 2, 2, identity(2, 2), {
+    exposure: 1,
+    warmth: 20,
+    contrast: -50,
+    saturation: -100,
+  });
+  assert.deepEqual(pixelAt(combined, 2, 0, 0), [151, 151, 151, 55]);
+
+  // Intermediate channels after contrast exceed 0..255; saturation must still
+  // operate on those unclamped floats before the single final clamp.
+  const unclamped = rectify(input, 2, 2, identity(2, 2), {contrast: 100, saturation: 100});
+  assert.deepEqual(pixelAt(unclamped, 2, 1, 0), [135, 0, 0, 77]);
+});
+
+test('neutral tone fields and non-numeric values keep the identity fast path', () => {
+  const input = new Uint8ClampedArray(16).map((_,i)=>i+1);
+  const variants = [
+    {contrast: 0, saturation: 0},
+    {exposure: 0, warmth: 0, contrast: 0, saturation: 0},
+    {contrast: '50', saturation: null},
+    {contrast: NaN, saturation: Infinity},
+  ];
+  for (const tone of variants) {
+    const output = rectify(input, 2, 2, identity(2, 2), tone);
+    assert.equal(Buffer.compare(Buffer.from(output.buffer), Buffer.from(input.buffer)), 0);
+  }
+});
+
 test('affine zoom samples the mapped source quad with bilinear interpolation and tone', () => {
   const input = linearImage(5, 5);
   const corners = [[0, 0], [2, 0], [2, 2], [0, 2]];
@@ -68,6 +142,11 @@ test('affine zoom samples the mapped source quad with bilinear interpolation and
   }
   const toned = rectify(input, 5, 5, corners, {exposure: 1});
   assert.deepEqual(pixelAt(toned, 5, 2, 1), [80, 60, 20, 255]);
+
+  const graded = rectify(input, 5, 5, corners, {contrast: -50, saturation: -100});
+  assert.deepEqual(pixelAt(graded, 5, 1, 1), [77, 77, 77, 255]);
+  const neutral = rectify(input, 5, 5, corners, {contrast: 0, saturation: 0});
+  assert.deepEqual(pixelAt(neutral, 5, 2, 1), pixelAt(output, 5, 2, 1));
 });
 
 test('projective trapezoid maps corners exactly and bilinearly samples interiors', () => {
@@ -79,6 +158,17 @@ test('projective trapezoid maps corners exactly and bilinearly samples interiors
   assert.deepEqual(pixelAt(output, 5, 0, 3), pixelAt(input, 5, 1, 3));
   // Output (2,1) maps to source (2, 1.5): bilinear average of the two source rows.
   assert.deepEqual(pixelAt(output, 5, 2, 1), [80, 90, 10, 255]);
+});
+
+test('projective resampling applies contrast and saturation once after sampling and preserves alpha', () => {
+  const input = linearImage(5, 4);
+  input[3] = 77;
+  const corners = [[0, 0], [4, 0], [3, 3], [1, 3]];
+  const output = rectify(input, 5, 4, corners, {contrast: 100, saturation: 100});
+  assert.deepEqual(pixelAt(output, 5, 2, 1), [28, 68, 0, 255]);
+  assert.deepEqual(pixelAt(output, 5, 0, 0), [0, 0, 0, 77]);
+  const neutral = rectify(input, 5, 4, corners, {contrast: 0, saturation: 0});
+  assert.deepEqual(pixelAt(neutral, 5, 2, 1), [80, 90, 10, 255]);
 });
 
 test('invalid geometry and input are rejected', () => {

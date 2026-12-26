@@ -1,5 +1,5 @@
 import {clamp} from './model.js';
-import {byId,wearable} from './plates.js';
+import {byId,wearable,fitting,wearers} from './plates.js';
 
 export function bounds(points){
   const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]);
@@ -34,23 +34,50 @@ export function recut(p,path){
   const box=bounds(points);
   if(!box[2]||!box[3]||path.length>=16000)throw Error('轮廓无效，请重新描画。');
   if(wearable(p)){
-    p.fit[0]+=box[0]-p.box[0];
-    p.fit[1]+=box[1]-p.box[1];
+    for(const f of [p,...Object.values(p.fits||{})]){
+      f.fit[0]+=box[0]-p.box[0];
+      f.fit[1]+=box[1]-p.box[1];
+    }
   }
   p.path=path;p.box=box;
 }
-export function moveFit(p,frame,initial,dx,dy){
-  if(!wearable(p))return;
-  p.fit=[initial[0]+Math.round(dx/frame.scale),initial[1]+Math.round(dy/frame.scale),1,1];
+export function moveFit(p,frame,initial,dx,dy,actor=p.owner){
+  const f=fitting(p,actor);
+  if(!f)return;
+  f.fit=[initial[0]+Math.round(dx/frame.scale),initial[1]+Math.round(dy/frame.scale),1,1];
+}
+// Hats and clothing follow the neckline. Shoes follow the sole.
+export function initialPosition(page,p,id){
+  const from=byId(page,p.owner),to=byId(page,id);
+  const cx=d=>Math.round(d.box[0]+d.box[2]/2);
+  const anchor=d=>p.kind==='shoe'?d.box[1]+d.box[3]:d.neck;
+  return [p.fit[0]+cx(to)-cx(from),p.fit[1]+anchor(to)-anchor(from),1,1];
+}
+export function setWearer(page,p,id,on){
+  if(!wearable(p)||byId(page,id)?.kind!=='person'||!!fitting(p,id)===on)return;
+  if(!on&&wearers(page,p).length===1)return;
+  if(id===p.owner){
+    if(on)delete p.skipOwner;else p.skipOwner=true;
+  }else if(on){
+    (p.fits??={})[id]={fit:initialPosition(page,p,id),...p.angle?{angle:p.angle}:{}};
+  }else{
+    delete p.fits[id];
+    if(!Object.keys(p.fits).length)delete p.fits;
+  }
 }
 export function reassign(page,p,owner){
   if(wearable(p)){
-    const from=byId(page,p.owner),to=byId(page,owner);
-    if(to?.kind!=='person')throw Error('请选择纸偶。');
-    // Keep the same position relative to the neckline of the new owner.
-    const center=doll=>Math.round(doll.box[0]+doll.box[2]/2);
-    p.fit[0]+=center(to)-center(from);
-    p.fit[1]+=to.neck-from.neck;
+    if(byId(page,owner)?.kind!=='person')throw Error('请选择纸偶。');
+    if(owner===p.owner)return;
+    const next=fitting(p,owner);
+    if(next){
+      if(!p.skipOwner)p.fits[p.owner]={fit:p.fit,...p.angle?{angle:p.angle}:{}};
+      p.fit=next.fit;
+      if(next.angle)p.angle=next.angle;else delete p.angle;
+      delete p.fits[owner];
+      if(!Object.keys(p.fits).length)delete p.fits;
+    }else p.fit=initialPosition(page,p,owner);
+    delete p.skipOwner;
   }
   if(p.kind!=='person')p.owner=owner;
 }

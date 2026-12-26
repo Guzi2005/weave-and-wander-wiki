@@ -1,4 +1,4 @@
-import {byId,people,players,movable,toyOutfit,wearable,slot,editKey} from './plates.js';
+import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
 import {sets} from './backdrops.js';
 
@@ -40,6 +40,22 @@ export function checkedPage(base,edited){
       if(p.brim!==null&&!path(p.brim))throw Error('帽檐分界线无效');
       piece.brim=p.brim;
     }
+    if(wearable(piece)){
+      delete piece.skipOwner;delete piece.fits;
+      if(p.fits!==undefined){
+        if(!p.fits||typeof p.fits!=='object'||Array.isArray(p.fits))throw Error('贴片适配无效');
+        for(const [id,f] of Object.entries(p.fits)){
+          if(id===owner||byId(base,id)?.kind!=='person'||!numbers(f?.fit,4)||
+            f.fit[2]!==1||f.fit[3]!==1||f.angle!==undefined&&(p.kind!=='head'||!angle(f.angle)))
+            throw Error('请核对“'+original.name+'”的试穿角色和位置');
+          (piece.fits??={})[id]={fit:f.fit,...f.angle?{angle:f.angle}:{}};
+        }
+      }
+      if(p.skipOwner){
+        if(!piece.fits||p.skipOwner!==true)throw Error('请至少保留一位可穿戴角色');
+        piece.skipOwner=true;
+      }
+    }
     return piece;
   });
   return {...base,pieces,src:edited.src};
@@ -57,7 +73,7 @@ export function scene(page,old={}){
     const look=looks[doll.id]={};
     for(const key of ['outfit','expression','hat','leftShoe','rightShoe']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
-      if(wearable(p)&&p.owner===doll.id&&slot(p)===key)look[key]=p.id;
+      if(fitting(p,doll.id)&&slot(p)===key)look[key]=p.id;
     }
     if(byId(page,look.outfit)?.face)delete look.hat;
     const tilt=old?.looks?.[doll.id]?.hatAngle;
@@ -70,7 +86,25 @@ export function scene(page,old={}){
     props.push({id:item.id,x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
   const background=['travel','paper'].includes(old?.background)||sets.some(set=>set.id===old?.background)?old.background:'room';
-  return {actor:actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id,looks,props,background};
+  const actor=actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id;
+  const cast=players(page).filter(p=>Array.isArray(old?.cast)&&old.cast.includes(p.id)).map(p=>p.id);
+  const state={actor,cast,looks,props,background};
+  invite(page,state,actor);
+  return state;
+}
+// The active paper doll controls the wardrobe. Cast order stays in print order.
+export function invite(page,s,id){
+  if(!players(page).some(p=>p.id===id))return;
+  s.actor=id;
+  if(!s.cast.includes(id))s.cast=players(page).filter(p=>p.id===id||s.cast.includes(p.id)).map(p=>p.id);
+}
+export function leaveStage(s,id){
+  if(s.cast.length<2||!s.cast.includes(id))return;
+  s.cast=s.cast.filter(key=>key!==id);
+  if(s.actor===id)s.actor=s.cast[0];
+}
+export function worn(s,p,id=s.actor){
+  return wearable(p)&&s.looks[id]?.[slot(p)]===p.id;
 }
 // Earlier photos were taken on the illustrated travel stage.
 export function photoScene(page,saved){
@@ -82,22 +116,45 @@ export function placed(s,id){
 // Measure the complete wardrobe, never the selected look. Everyone on the same
 // printed sheet shares a ruler, including the tallest hat and the longest hem.
 export function layout(page,actor){
-  let height=1,radius=1,center,baseline;
+  let height=1,radius=1,center,baseline,span;
   for(const doll of people(page)){
     const [x,y,w,h]=doll.box,cx=x+w/2;
-    let top=y,bottom=y+h;
+    let top=y,bottom=y+h,half=w/2;
     radius=Math.max(radius,w/2);
     for(const p of page.pieces){
-      if(!wearable(p)||p.owner!==doll.id)continue;
-      const [left,start]=p.fit;
+      const f=fitting(p,doll.id);
+      if(!f)continue;
+      const [left,start]=f.fit;
       top=Math.min(top,start);
       bottom=Math.max(bottom,start+p.box[3]);
-      radius=Math.max(radius,cx-left,left+p.box[2]-cx);
+      half=Math.max(half,cx-left,left+p.box[2]-cx);
+      radius=Math.max(radius,half);
     }
     height=Math.max(height,bottom-top);
-    if(actor===doll.id){center=cx;baseline=bottom}
+    if(actor===doll.id){center=cx;baseline=bottom;span=half*2}
   }
-  return {center,baseline,scale:Math.min(805/height,360/radius)};
+  return {center,baseline,span,scale:Math.min(805/height,360/radius)};
+}
+// Stage, picking and photographs all use the same positions, including the
+// portion of the window occupied by the open wardrobe on narrow screens.
+export function castFrames(page,s,view){
+  const ids=s.cast?.includes(s.actor)?s.cast:[s.actor];
+  const frames=ids.map(id=>({id,...layout(page,id),x:380,y:878}));
+  if(ids.length===1)return frames;
+  const valid=Number.isFinite(view?.left)&&Number.isFinite(view.right)&&view.right-view.left>=230;
+  const left=valid?view.left:0,right=valid?view.right:760;
+  const floor=Number.isFinite(view?.floor)?clamp(view.floor,680,878):878;
+  const span=frames.reduce((n,f)=>n+f.span,0);
+  const gap=Math.min(54,(right-left)*.045);
+  const scale=Math.min(frames[0].scale*(floor-73)/805,((right-left)-gap*(ids.length-1))/span);
+  let x=(left+right-span*scale-gap*(ids.length-1))/2;
+  for(const f of frames){
+    f.x=x+f.span*scale/2;
+    f.y=Math.min(floor,f.y-Math.min(140,(1-scale/f.scale)*380));
+    f.scale=scale;
+    x+=f.span*scale+gap;
+  }
+  return frames;
 }
 function moveProp(page,s,p,point){
   const at=s.props.findIndex(a=>a.id===p.id);
@@ -113,12 +170,17 @@ function moveProp(page,s,p,point){
 // Preserve the original actor IDs for old photographs, reading and pattern fitting.
 export function enterPlay(page,s){
   const doll=byId(page,s.actor);
-  if(!doll?.toy)return;
-  s.actor=players(page)[0].id;
+  if(!doll?.toy){invite(page,s,s.actor);return}
+  invite(page,s,s.cast[0]||players(page)[0].id);
   if(!placed(s,doll.id))moveProp(page,s,doll);
 }
-export function playPiece(page,s,p,point){
-  if(byId(page,s.actor)?.toy)s.actor=players(page)[0].id;
+export function playPiece(page,s,p,point,target){
+  if(byId(page,s.actor)?.toy)invite(page,s,s.cast[0]||players(page)[0].id);
+  if(wearable(p)){
+    if(target&&!fitting(p,target))return;
+    p=wearAs(p,target||s.actor)||wearAs(p,wearers(page,p)[0]?.id);
+    if(!p)return;
+  }
   if(p.toy&&p.kind==='person'){
     const outfit=toyOutfit(page,p);
     if(!placed(s,p.id)&&outfit&&!s.looks[p.id].outfit)s.looks[p.id].outfit=outfit.id;
@@ -135,10 +197,11 @@ export function playPiece(page,s,p,point){
   applyPiece(page,s,p,point);
 }
 export function applyPiece(page,s,p,point){
-  if(p.kind==='person'){s.actor=p.id;return}
+  if(p.kind==='person'){if(p.toy)s.actor=p.id;else invite(page,s,p.id);return}
   if(p.kind==='prop')return moveProp(page,s,p,point);
+  if(!fitting(p,p.owner))p=wearAs(p,wearers(page,p)[0]?.id);
   dress(page,s,p,!point&&s.actor===p.owner);
-  s.actor=p.owner;
+  if(byId(page,p.owner)?.toy)s.actor=p.owner;else invite(page,s,p.owner);
 }
 function dress(page,s,p,toggle){
   const key=slot(p),look=s.looks[p.owner];
@@ -151,12 +214,12 @@ function dress(page,s,p,toggle){
   }
 }
 export function related(page,doll){
-  return page.pieces.filter(p=>p.owner===doll.id||(!doll.toy&&!p.owner&&p.kind==='prop'));
+  return page.pieces.filter(p=>wearable(p)?fitting(p,doll.id):p.owner===doll.id||(!doll.toy&&!p.owner&&p.kind==='prop'));
 }
 // Pick a different wearable combination, even for a doll with a single outfit.
 // The other doll and the scenery are never part of a wardrobe change.
 export function surprise(page,s,random=Math.random){
-  const available=page.pieces.filter(p=>wearable(p)&&p.owner===s.actor);
+  const available=page.pieces.filter(p=>fitting(p,s.actor));
   const hats=available.filter(p=>p.kind==='head');
   const choices=[];
   const shoes=Object.fromEntries(available.filter(p=>p.kind==='shoe').map(p=>[slot(p),p.id]));

@@ -7,10 +7,10 @@ export function sheetCanvas(page,source){
   if(source)c.getContext('2d').drawImage(source,0,0,c.width,c.height);
   return c;
 }
-export function corrected(page,input,{corners,angle,exposure,warmth}){
+export function corrected(page,input,{corners,angle,...tone}){
   const {width:w,height:h}=page;
   const buffer=input.getContext('2d').getImageData(0,0,w,h);
-  const data=rectify(buffer.data,w,h,corners,{exposure,warmth});
+  const data=rectify(buffer.data,w,h,corners,tone);
   const tmp=sheetCanvas(page);tmp.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
   if(!angle)return tmp;
   const result=sheetCanvas(page),ctx=result.getContext('2d');

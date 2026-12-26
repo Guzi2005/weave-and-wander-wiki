@@ -1,7 +1,7 @@
-import {people,byId,editKey,wearable,movable,pieceKind} from './plates.js';
+import {people,byId,editKey,wearable,movable,pieceKind,fitting,wearAs,wearers} from './plates.js';
 import {scene,layout,applyPiece,checkedPage,clamp,stageView} from './model.js';
 import {stage,tile,pick,cut,brim,hitsFit} from './paint.js';
-import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath} from './editor-model.js';
+import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath,setWearer,initialPosition} from './editor-model.js';
 import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
 import {canvasView} from './editor-view.js';
 import {editorHTML} from './editor-ui.js';
@@ -39,7 +39,7 @@ export function editPlate(base,source,selected,api,saved,look){
   const save=q('.sb-primary'),status=q('[role=status]');
   q('header small').textContent=page.title+'篇';
   const original=sheetCanvas(page,source);
-  const plain=()=>({corners:corners([0,0,page.width-1,page.height-1]),angle:0,exposure:0,warmth:0});
+  const plain=()=>({corners:corners([0,0,page.width-1,page.height-1]),angle:0,exposure:0,warmth:0,contrast:0,saturation:0});
   const stack=history();
   let input=original,image=original,paper=plain(),p=byId(page,selected.id);
   let mode='fit',tool='erase',state=scene(page,look),frame,view,ghost=false,moving=false;
@@ -62,7 +62,8 @@ export function editPlate(base,source,selected,api,saved,look){
   scan.width=page.width;scan.height=page.height;
   const ctx=scan.getContext('2d');
   const viewport=matchMedia('(max-width: 730px)');
-  const snapshot=()=>({pieces:structuredClone(page.pieces),id:p.id,paper:structuredClone(paper),input});
+  const target=()=>fitting(p,state.actor)||p;
+  const snapshot=()=>({actor:state.actor,pieces:structuredClone(page.pieces),id:p.id,paper:structuredClone(paper),input});
   const changed=s=>s.input!==input||JSON.stringify(s.paper)!==JSON.stringify(paper)||
     JSON.stringify(s.pieces)!==JSON.stringify(page.pieces);
   const startPage=snapshot();
@@ -89,7 +90,7 @@ export function editPlate(base,source,selected,api,saved,look){
     const different=next.input!==input||JSON.stringify(paper)!==JSON.stringify(next.paper);
     page.pieces=next.pieces;input=next.input;paper=next.paper;
     if(different)correct();
-    select(byId(page,next.id),false);
+    select(byId(page,next.id),false,next.actor);
   }
   function historyStep(dir){
     if(left.active||right.active||busy)return;
@@ -158,11 +159,12 @@ export function editPlate(base,source,selected,api,saved,look){
     dialog.dataset.side=side;
     press('left',side==='left');press('right',side==='right');
   }
-  function select(item,refocus=true){
+  function select(item,refocus=true,actor=state.actor){
     const switchPiece=p.id!==item.id,fromProp=movable(p);
     p=item;points=[];hover=active=mask=draft=null;
     state=scene(page,state);state.props=[];
-    if(p.kind!=='prop')applyPiece(page,state,p,[0,0]);
+    if(p.kind!=='prop')applyPiece(page,state,wearAs(p,actor)||p,[0,0]);
+    state.cast=[state.actor];
     delete state.looks[state.actor].hatAngle;
     if(p.kind==='person'&&switchPiece)state.looks[p.id]={};
     frame=layout(base,state.actor);
@@ -206,8 +208,12 @@ export function editPlate(base,source,selected,api,saved,look){
     for(const id of ['fit','trim','notes','paper'])press(id,id===mode);
     for(const el of all('[data-for]'))el.hidden=el.dataset.for!==mode;
     const fit=mode==='fit',trim=mode==='trim',notes=mode==='notes',prop=movable(p);
-    q('[data-tilt]').hidden=!fit||!(prop||p.kind==='head');
-    control('tilt').value=p.angle||0;control('tilt').nextElementSibling.value=(p.angle||0)+'°';
+    const multiple=wearable(p)&&people(page).length>1;
+    q('[data-fitting]').hidden=!fit||!(multiple||prop||p.kind==='head');
+    q('[data-tilt]').hidden=!(prop||p.kind==='head');
+    q('[data-wearers]').hidden=button('unfit').hidden=!multiple;
+    if(fit&&multiple)fitOptions();
+    control('tilt').value=target().angle||0;control('tilt').nextElementSibling.value=(target().angle||0)+'°';
     button('brim').hidden=p.kind!=='head';
     button('clear-brim').hidden=p.kind!=='head'||!brim(p)||!!points.length;
     const title={fit:prop?'布景道具':'试穿',trim:'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
@@ -233,7 +239,7 @@ export function editPlate(base,source,selected,api,saved,look){
     button('finish').disabled=points.length<(tool==='brim'?2:3);
     button('apply-ink').disabled=!draft;
     for(const b of all('[data-trim] button'))press(b.dataset.do,b.dataset.do===tool);
-    for(const id of ['angle','exposure','warmth']){
+    for(const id of ['angle','exposure','warmth','contrast','saturation']){
       const el=control(id);el.value=paper[id];el.nextElementSibling.value=el.value;
     }
     const hint={erase:'在边缘涂抹，擦掉多余的纸边',add:'在轮廓外涂抹，补回缺失的部分',
@@ -241,48 +247,72 @@ export function editPlate(base,source,selected,api,saved,look){
       brim:'沿帽檐虚线从一侧描到另一侧，两端自动补齐，上方为前片',
       tab:'依次点四个角，前两点定折线。拖动角点可调整'}[tool];
     q('.sb-source p').textContent={fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
-    q('.sb-fit p').textContent={fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动衣装对位，方向键微调':'点选图版或下方的衣装试穿',
-      trim:'滚轮或双指缩放，按住空格拖动画面',notes:'点下方贴片可继续校对',paper:'曝光和色温作用于整页'}[mode];
+    q('.sb-fit p').textContent={fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动对位，方向键微调。位置按角色保存':'点选图版或下方的衣装试穿',
+      trim:'滚轮或双指缩放，按住空格拖动画面',notes:'点下方贴片可继续校对',paper:'调色作用于整页，双击滑杆还原单项'}[mode];
     left.host.style.cursor=fit?'default':mode==='paper'?'grab':'crosshair';
     right.host.style.cursor=fit&&wearable(p)?'grab':'default';
   }
 
+  function fitOptions(){
+    const host=q('[data-wearers]');
+    host.replaceChildren('可穿戴');
+    for(const doll of people(page)){
+      const on=!!fitting(p,doll.id);
+      const choice=document.createElement('button');
+      choice.type='button';choice.dataset.wearer=doll.id;
+      choice.textContent=(on?'':'＋ ')+doll.name;
+      choice.title=on?'为'+doll.name+'调整位置':'允许'+doll.name+'穿戴并试穿';
+      choice.setAttribute('aria-pressed',String(state.actor===doll.id));
+      choice.onclick=()=>{
+        const before=snapshot();
+        setWearer(page,p,doll.id,true);select(p,false,doll.id);record(before);
+      };
+      host.append(choice);
+    }
+    button('unfit').disabled=wearers(page,p).length===1;
+    button('unfit').title='取消'+byId(page,state.actor).name+'的穿戴资格';
+  }
+  action('unfit',()=>{
+    const before=snapshot();
+    setWearer(page,p,state.actor,false);
+    select(p,false,wearers(page,p)[0].id);record(before);
+  });
+
   // Fit the visible layers in a stable reference frame, independent of zoom.
   function resetPosition(){
     const initial=byId(base,p.id);
-    const copy=structuredClone(initial);
-    reassign(page,copy,p.owner);
-    return [0,1].map(i=>copy.fit[i]+p.box[i]-initial.box[i]);
+    const fit=fitting(initial,state.actor)?.fit||initialPosition(page,initial,state.actor);
+    return [0,1].map(i=>fit[i]+p.box[i]-initial.box[i]);
   }
-  function samePosition(){return resetPosition().every((v,i)=>p.fit[i]===v)}
+  function samePosition(){return resetPosition().every((v,i)=>target().fit[i]===v)}
   action('home',()=>{
-    const before=snapshot();p.fit=[...resetPosition(),1,1];drawRight();record(before);
+    const before=snapshot();target().fit=[...resetPosition(),1,1];drawRight();record(before);
   });
   action('ghost',()=>{ghost=!ghost;press('ghost',ghost);drawRight()});
   action('light',()=>right.host.classList.toggle('sb-dark'));
   function hitOutfit([x,y]){
     if(mode!=='fit'||movable(p))return;
-    const {hat,outfit,leftShoe,rightShoe}=state.looks[state.actor];
-    for(const id of [hat,outfit,rightShoe,leftShoe]){
+    const {hat,outfit,expression,leftShoe,rightShoe}=state.looks[state.actor];
+    for(const id of [hat,outfit,expression,rightShoe,leftShoe]){
       const item=byId(page,id);
       if(!item)continue;
       const u=(x-view.x-380)/frame.scale+frame.center;
       const v=(y-view.y-878)/frame.scale+frame.baseline;
-      if(hitsFit(ctx,item,u,v))return item;
+      if(hitsFit(ctx,wearAs(item,state.actor),u,v))return item;
     }
   }
   function startRight(pos){
     const item=hitOutfit(pos);
     if(!item)return;
     if(p!==item)select(item,false);
-    const before=snapshot(),initial=p.fit.slice();
+    const before=snapshot(),initial=target().fit.slice();
     const move=at=>{
       moving=true;
-      moveFit(p,frame,initial,clamp(at[0],0,preview.width)-pos[0],clamp(at[1],0,preview.height)-pos[1]);
+      moveFit(p,frame,initial,clamp(at[0],0,preview.width)-pos[0],clamp(at[1],0,preview.height)-pos[1],state.actor);
       drawRight();
     };
     return {move,end(at){if(moving)move(at);moving=false;drawRight();record(before)},
-      cancel(){p.fit=initial;moving=false;drawRight()}};
+      cancel(){target().fit=initial;moving=false;drawRight()}};
   }
   function fillNotes(){
     q('[data-name]').value=p.name;q('textarea').value=p.caption;
@@ -301,7 +331,7 @@ export function editPlate(base,source,selected,api,saved,look){
       b.onclick=()=>{
         if(p.owner===id)return;
         const before=snapshot();
-        reassign(page,p,id);select(p,false);record(before);
+        reassign(page,p,id);select(p,false,id);record(before);
       };
       owners.append(b);
     }
@@ -531,14 +561,15 @@ export function editPlate(base,source,selected,api,saved,look){
       el.nextElementSibling.value=el.value;
       if(key==='tilt'){
         const before=snapshot();
-        if(Number(el.value))p.angle=Number(el.value);else delete p.angle;
-        el.nextElementSibling.value=el.value+'°';drawRight();record(before,p.id+'-tilt');
+        if(Number(el.value))target().angle=Number(el.value);else delete target().angle;
+        el.nextElementSibling.value=el.value+'°';drawRight();record(before,p.id+'-tilt-'+state.actor);
       }else if(key in paper){
         const before=snapshot();paper[key]=Number(el.value);
         if(!correct())paper=before.paper;
         drawRight();record(before,key);
       }
     };
+    if(key in paper)el.ondblclick=()=>{el.value=0;el.oninput()};
     if(['ink','gap'].includes(key))el.onchange=trace;
   }
   action('level',()=>{control('tilt').value=0;control('tilt').oninput()});
@@ -583,8 +614,8 @@ export function editPlate(base,source,selected,api,saved,look){
       e.preventDefault();
       const before=snapshot(),step=e.shiftKey?10:1;
       const [dx,dy]=arrows[e.key];
-      p.fit[0]+=dx*step;p.fit[1]+=dy*step;
-      drawRight();record(before,p.id+'-nudge');
+      const fit=target().fit;fit[0]+=dx*step;fit[1]+=dy*step;
+      drawRight();record(before,p.id+'-nudge-'+state.actor);
     }
   };
   dialog.onkeyup=e=>{if(e.key===' ')pan(false)};
