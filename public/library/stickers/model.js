@@ -1,5 +1,6 @@
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
+import {upgradeWorldCuts} from './world-cuts.js';
 import {priorCuts,priorFolds} from './first-outlines.js';
 import {sets} from './backdrops.js';
 
@@ -92,6 +93,7 @@ export function currentPage(base,rows){
       for(const axis of [0,1])fit[axis]+=piece.box[axis]-original.box[axis];
     }
   });
+  upgradeWorldCuts(base,page);
   return {...page,revision:row.revision};
 }
 export function scene(page,old={}){

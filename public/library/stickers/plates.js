@@ -1,5 +1,6 @@
 import {outlines} from './outlines.js';
 import {travelOutlines as travel} from './travel-outlines.js';
+import {applyWorldCuts} from './world-cuts.js';
 import {applyWorldFittings} from './world-fittings.js';
 import {tourPlates} from './tour-plates.js';
 // Coordinates are in the current page image, including caption boxes and hinges.
@@ -191,6 +192,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
 ];
 
 applyWorldFittings(plates);
+applyWorldCuts(plates);
 
 // Storage and photo references are keyed by id. Navigation follows the print order.
 export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane})];
