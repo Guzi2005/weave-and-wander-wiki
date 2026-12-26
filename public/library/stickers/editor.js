@@ -200,8 +200,8 @@ export function editPlate(base,source,selected,api,saved,look){
     const title={fit:prop?'布景道具':'试穿',trim:'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
     q('.sb-fit h3').textContent=title;
     button('right').textContent=title;
-    q('.sb-fit .sb-zoom').hidden=right.host.hidden=notes;
-    q('.sb-notes').hidden=!notes;
+    q('.sb-fit .sb-ed-zoom').hidden=right.host.hidden=notes;
+    q('.sb-ed-notes').hidden=!notes;
     q('footer').hidden=mode==='paper';
     button('ghost').hidden=button('home').hidden=!fit||!wearable(p);
     button('light').hidden=!(trim||fit&&prop);

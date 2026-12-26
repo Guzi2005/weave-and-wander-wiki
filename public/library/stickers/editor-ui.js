@@ -4,9 +4,9 @@ const button=(id,label,icon,only=false)=>'<button type="button" data-do="'+id+'"
   (icon?lineIcon(icon):'')+(only?'':'<span>'+label+'</span>')+'</button>';
 const icon=(id,label,name)=>button(id,label,name,true);
 const slider=(key,label,min,max,value=0,step=1)=>'<label>'+label+'<input aria-label="'+label+'" data-control="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><output>'+value+'</output></label>';
-const zoom=(id)=>'<div class="sb-zoom">'+icon(id+'-out','缩小','minus')+icon(id+'-in','放大','plus')+icon(id+'-fit','适合窗口','maximize')+'</div>';
+const zoom=(id)=>'<div class="sb-ed-zoom">'+icon(id+'-out','缩小','minus')+icon(id+'-in','放大','plus')+icon(id+'-fit','适合窗口','maximize')+'</div>';
 const viewport=label=>'<div class="sb-window" tabindex="0" aria-label="'+label+'"><canvas></canvas></div>';
-const notes='<div class="sb-notes"><div>'+
+const notes='<div class="sb-ed-notes"><div>'+
   '<label>名称<input data-name maxlength="60"></label>'+
   '<section data-belongs><div>归属<label><input type="checkbox" data-unsure> 推定</label></div><div class="sb-owners"></div></section>'+
   '<label>图注原文<textarea maxlength="800" rows="3"></textarea></label>'+
