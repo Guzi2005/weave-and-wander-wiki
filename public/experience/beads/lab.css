@@ -238,6 +238,33 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .xp-app-shell[data-app=material-lab]:has(.ml-table.dark){background:#383634;color:#faf7f1}
 .ml .ml-table.dark{background:transparent}
 .ml .ml-editor{color:var(--ink)}
+.ml .ml-finishes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0}
+.ml .ml-finishes button{display:grid;justify-items:center;gap:2px;min-width:0;font-size:12px;padding:4px 1px}
+.ml .ml-finishes button[aria-pressed=true]{background:#e6e0d8;font-weight:600}
+.ml-finishes svg{height:clamp(42px,6.4vh,60px);width:100%;filter:drop-shadow(0 3px 2px #44362a22)}
+.ml-finishes span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .ml-settings{font-size:12px;border-top:1px solid #44362a22}
+.ml .ml-tints{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 0 6px}
+.ml .ml-tints label{display:flex;align-items:center;gap:5px;margin:0;cursor:pointer}
+.ml .ml-tints input[type=color]{width:32px;height:26px;padding:0;border:none;min-height:0;background:none;cursor:pointer}
+.ml-tints input::-webkit-color-swatch-wrapper{padding:1px}
+.ml-tints input::-webkit-color-swatch{border:1px solid #44362a26;border-radius:3px}
+.ml .ml-settings fieldset{min-width:0;border:none;border-top:1px solid #44362a22;margin:9px 0 0;padding:2px 0 0}
+.ml .ml-settings legend{padding:0 9px 0 0;font-size:12px;font-weight:600}
+.ml .ml-slider{display:grid;align-items:center;grid-template-columns:4.25em minmax(0,1fr) 3.8em;gap:.5em;min-height:31px;margin:0}
+.ml .ml-slider input[type=range]{accent-color:var(--accent);min-width:0;min-height:0;width:100%;height:24px;margin:0;padding:0;background:none;box-shadow:none;border:none;cursor:pointer}
+.ml-slider output{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:780px) and (orientation:portrait){
+  .ml:not(.ml-closed):has([data-tab=nodes][aria-pressed=true]):not(:has(.ng:not([hidden]))){
+    grid-template-rows:38% minmax(0,1fr);
+    .ml-editor{position:static;width:auto;gap:6px;padding:8px 14px}
+    .ml-stage .ml-views,.ml-stage .ml-zoom,.ml-stage .ml-ground{display:none}
+    .ml-stage .ml-graph-open{left:auto;right:8px;transform:none;bottom:6px;font-size:11px}
+    .ml-finishes{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:6px 0}
+    .ml-finishes svg{height:38px}
+    .ml-blocks{margin-top:4px}
+  }
+}
 @media(max-width:780px){
   .ml .ml-views{bottom:56px}
   .ml .ml-graph-open{bottom:12px;left:50%}

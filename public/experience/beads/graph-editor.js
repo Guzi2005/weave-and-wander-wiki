@@ -274,10 +274,12 @@ export function mountGraph(root,signal,change){
     if(drag.before)bead.finish=drag.before.finish;
     drag=null;draw();
   },{signal});
-  view.addEventListener('input',e=>{
-    const input=e.target;if(!input.dataset.field||!input.validity.valid||!input.value)return;
+  function edit(input,field){
+    if(!field||!input.validity.valid||!input.value)return;
+    const [id,key]=field.split(':'),target=find(id);
+    if(!target||target.links[key])return;
     if(editing!==input){record();editing=input;}
-    const [id,key]=input.dataset.field.split(':'),v=find(id).values;
+    const v=target.values;
     if(input.type==='color'){
       if(v[key]==='base'){
         bead.color=input.value;
@@ -286,7 +288,9 @@ export function mountGraph(root,signal,change){
         }
       }else v[key]=input.value;
     }else v[key]=input.valueAsNumber/(key==='scale'?1:100);
-    change();
+  }
+  view.addEventListener('input',e=>{
+    edit(e.target,e.target.dataset.field);change();
   },{signal});
   view.addEventListener('focusout',e=>{
     editing=null;
@@ -304,7 +308,12 @@ export function mountGraph(root,signal,change){
   },{signal});
   const observer=new ResizeObserver(()=>{if(auto)fit();});
   observer.observe(view);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
-  return {reveal(){fit();paint();view.focus();},syncTransmission(){
+  return {reveal(){fit();paint();view.focus();},editMaterial(input){
+    const field=input.dataset.materialField;
+    edit(input,field);
+    const twin=nodes.querySelector('[data-field="'+field+'"]');
+    if(twin)twin.value=input.value;
+  },endEdit(){editing=null;},syncTransmission(){
     const surface=bead.finish.nodes.find(n=>n.type==='surface');
     const el=nodes.querySelector('input[data-field$=":transmit"]');
     if(el)el.value=String(Math.round(surface.values.transmit*100));
@@ -314,7 +323,7 @@ export function mountGraph(root,signal,change){
       if(find(i).values[k]==='base')el.value=bead.color;
     }
   },load(next){
-    drag=null;bead=next;bead.finish=toGraph(bead.finish);selected=null;auto=true;
+    drag=null;editing=null;bead=next;bead.finish=toGraph(bead.finish);selected=null;auto=true;
     past.length=future.length=0;toggleMenu(false);draw();
   }};
 }

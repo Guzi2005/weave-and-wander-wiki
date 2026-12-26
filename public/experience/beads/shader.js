@@ -43,6 +43,26 @@ function mask(type,x,y,z,s,nx){
   const u=x*s,v=y*s,w=z*s;
   const warp=()=>cloud(x*2+5,y*2,z*2)-.5;
   switch(type){
+    case 'flow':{
+      // Distort a broad translucent ribbon and finer folds in bead coordinates.
+      const fold=cloud(1.36*x+3,1.64*y,1.33*z)-.5;
+      const t=y+.46*x+.27*z+1.18*fold;
+      const grain=noise(2.4*x+fold,3*t,2*z+fold);
+      const phase=s*(t+.34*grain);
+      const body=ease(clamp(.51+.64*Math.sin(phase*2.9)+.6*(grain-.5)));
+      return clamp(body*(.59+.38*grain)+.24*band(Math.abs(Math.cos(phase*9)),.19));
+    }
+    case 'spangle':{
+      // Thin tilted discs catch light along an irregular rim.
+      const i=Math.floor(u),j=Math.floor(v),k=Math.floor(w),seed=hash(i,j,k);
+      const dx=u-i-.4-.2*hash(i+17,j,k),dy=v-j-.4-.2*hash(i,j+13,k);
+      const dz=w-k-.5,angle=seed*6.28,cs=Math.cos(angle),sn=Math.sin(angle);
+      const a=dx*cs+dy*sn,b=(dy*cs-dx*sn)*(.98+1.88*hash(i,j,k+7));
+      const r=Math.hypot(a,b)/(.14+.24*hash(i+9,j,k));
+      if(r>1.16)return 0;
+      const edge=band(Math.abs(r-1),.106),spark=clamp(.6+4*(a-b)+nx*.72);
+      return clamp(1-2.6*Math.abs(dz+.8*b))*(.55*edge+.45*clamp(10*(1-r)))*(.6+spark);
+    }
     case 'cloud':return ease(clamp(2.35*cloud(u,v,w)-.64));
     case 'vein':return matrix(u,v,w);
     case 'bands':return (.5+.5*Math.sin((y+.24*x+.35*warp())*s*4))**2;
@@ -231,6 +251,7 @@ export function makeShader(bead,environment,rotate=p=>p){
   const impression=impressionFor(bead);
   const finish=bead.czech?glassFinish(bead,impression):null;
   const sample=compile(toGraph(materialNodes(bead)),rgb(bead.color),impression,rotate);
+  const amber=bead.material==='amber'&&!finish;
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
   const frost=bead.frosted,inner=frost&&rgb(frost.core),haze=frost?.haze??0;
   function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
@@ -270,7 +291,11 @@ export function makeShader(bead,environment,rotate=p=>p){
     const phase=nacre?10*nz+2.4*noise(x*3,y*3,z*3)+1.4*path:0;
     const horizon=ease(clamp((ry+.1)/(rough+.12)));
     const edge=(1-nz)**2;
-    const tintDepth=f?.clear?1-Math.min(pigment[0],pigment[1],pigment[2]):0;
+    const tintDepth=f?.clear||amber?1-Math.min(pigment[0],pigment[1],pigment[2]):0;
+    // The pale wax scatters light while the clearer resin filters the light
+    // behind the bead. Keep a saturated rim instead of fading into grey.
+    const resin=amber?transmit*(.48+.52*tintDepth):0;
+    const glowBand=amber?clamp(.38*nx+.81*ny+.5*nz)**4:0;
     const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m)*(1-.79*tintDepth);
     const alpha=1-clear*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
       (1-.69*Math.min(1,Math.abs(returnLight)+Math.abs(crown)*.7));
@@ -286,9 +311,14 @@ export function makeShader(bead,environment,rotate=p=>p){
       const glass=absorption*(.42+.48*nz+.82*caustic+.16*rough+.27*tintDepth*nz+.59*returnLight+.76*crown)
         +.13*clamp(-returnLight)*(.7+.19*k)+.13*clamp(crown);
       let value=mix(body,glass,transmit);
+      if(amber){
+        const filtered=c*Math.exp(-(1-c)*(.85*path+.64*edge));
+        const through=filtered*(.6+.51*nz+.2*ny+.98*glowBand+1.32*caustic+.38*returnLight);
+        value=mix(value,through,resin);
+      }
       value=mix(value,c*(.22+sky*.93-.34*horizon+.3*clamp(ry)+reflection*1.06),m);
       value=mix(value,sky,fresnel*(1-m)*(.78-.51*rough));
-      value+=reflection*(.27+.14*transmit)*(1-m);
+      value+=reflection*(.27+.14*transmit+.48*resin)*(1-m);
       if(nacre)value+=nacre*(.11*Math.sin(phase+2.1*k)*(.27+.73*(1-nz))+.08*clamp(-ny+.2));
       if(bead.material==='resin')value=mix(value,c*(.81+.24*key+.09*nz)+.033,.42*(1-m));
       if(frost){

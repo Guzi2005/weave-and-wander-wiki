@@ -1,4 +1,4 @@
-export const LAYERS={cloud:'云絮',vein:'铁线',bands:'缠丝',malachite:'同心纹',fleck:'金砂',grain:'木理',gradient:'双色',eye:'眼纹',stripe:'镶带',fiber:'虎眼',pore:'砂粒',rutile:'发晶金丝',bubbles:'气泡'};
+export const LAYERS={cloud:'云絮',vein:'铁线',bands:'缠丝',malachite:'同心纹',fleck:'金砂',grain:'木理',gradient:'双色',eye:'眼纹',stripe:'镶带',fiber:'虎眼',pore:'砂粒',rutile:'发晶金丝',bubbles:'气泡',flow:'蜡质流纹',spangle:'冰花'};
 export const SURFACE={roughness:'粗糙度',metal:'金属度',transmit:'透光',nacre:'珠光',glow:'自发光'};
 
 const value=(name,initial=0)=>({name,initial});

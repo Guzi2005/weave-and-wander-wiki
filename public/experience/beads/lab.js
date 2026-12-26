@@ -5,10 +5,12 @@ import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {mountTurntable} from './turntable.js';
 import {mountGraph,graphMarkup} from './graph-editor.js';
-import {SHAPES,MATERIALS,parseBead,GEM_KEYS,MIN_SIZE,MAX_SIZE} from './recipe.js';
+import {SHAPES,MATERIALS,parseBead,MIN_SIZE,MAX_SIZE} from './recipe.js';
 import {isRocaille} from './rocailles.js';
 import {drawMaterial} from './render.js';
-import {STUDIO_PRESETS,materialNodes,newSeed} from './materials.js';
+import {STUDIO_PRESETS,newSeed} from './materials.js';
+import {materialRack,materialSettings} from './material-panel.js';
+import {materialStyles} from './material-styles.js';
 import {catalogue,baseForm,applyShape,asRecipe,loadLibrary,saveItem,escapeText as esc} from './library.js';
 import {beadWidth} from './mesh.js';
 import {beadIcon,stamp} from './controls.js';
@@ -50,6 +52,8 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
   let light='studio',raf,timer,busy=false;
   const camera=mountTurntable(get('.ml-stage'),signal,render);
+  const rack=materialRack();
+  const directStyle=!drawing&&preset&&Object.values(materialStyles).flat().find(s=>s.id===preset&&!s.kind);
   let shapeId='base-round',shapeName=SHAPES.round;
   if(drawing){
     try{
@@ -57,6 +61,8 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       if(!row)throw Error('抽屉里找不到该材质。');
       bead=asRecipe(parseBead(row.payload.bead));source=null;name=row.name;touched=true;savedId=row.id;
     }catch(e){notice(e.message,true);}
+  }else if(directStyle){
+    source=directStyle;name=source.name;bead=structuredClone(asRecipe(source.bead));
   }else if(preset){
     try{
       const key='bead-lab-'+preset,raw=sessionStorage.getItem(key);
@@ -64,13 +70,14 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     }catch{notice('无法读取编辑器样珠，已打开默认样本。',true);}
   }
   const sampleTab=()=>bead.frosted?'frost':bead.czech||isRocaille(bead.shape)?'czech':'samples';
-  tab=sampleTab();
+  tab=directStyle?'nodes':sampleTab();
   const graph=mountGraph(get('.ng'),signal,(preview=true)=>{
     touched=true;notice('');
     const base=get('[data-cz-field=color]');
     if(base)base.value=bead.color;
     if(tab==='czech')syncPalette(panel,bead);
     if(tab==='frost')syncFrost(panel,bead);
+    if(tab==='nodes'&&preview)get('.ml-settings').innerHTML=materialSettings(bead);
     if(preview)render(true);
   });
   const narrow=matchMedia('(max-width: 780px)');
@@ -162,9 +169,6 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(bead.shape!=='baroque')return '';
     return `<div class="ml-inline">${button('reroll','随机珠形')}${button('lock',bead.locked?'解除锁定':'锁定珠形')}</div>`;
   }
-  function nodes(){
-    return `<div class="ml-blocks">${options('material',MATERIALS,bead.material)}</div>`;
-  }
   const frostSamples=()=>items.presets.filter(s=>s.id.startsWith('frost-'));
   function frostTab(){
     return `<div class="cz-samples">${frostSamples().map((s,i)=>
@@ -198,7 +202,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     get('.ml-browser').hidden=tab!=='samples';
     get('.ml-editor').classList.toggle('ml-forms',tab!=='samples');
     const site=tab==='site',own=items.mine.some(r=>r.id===source?.id);
-    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?nodes():tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
+    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?rack.panel(bead):tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
     if(tab==='frost')syncFrost(panel,bead);
     panel.scrollTop=top;
     const selected=site?items.shapes.find(r=>r.id===shapeId):source;
@@ -279,18 +283,15 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(d.sample!==undefined||d.czSample!==undefined||d.frostSample!==undefined){
       source=d.frostSample!==undefined?frostSamples()[Number(d.frostSample)]:d.czSample!==undefined?glassSamples()[Number(d.czSample)]:samples()[Number(d.sample)];
       bead=structuredClone(asRecipe(source.bead));name=source.name;
-      syncShape();graph.load(bead);tab=sampleTab();panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
+      syncShape();graph.load(bead);rack.reset(bead,source);tab=sampleTab();panel.scrollTop=0;draw();if(narrow.matches)drawer(false);return;
     }
     if(d.shape!==undefined){
       const row=items.shapes[Number(d.shape)];
       bead=applyShape(bead,row);syncShape();graph.load(bead);
-    }else if(d.material){
-      if(bead.material===d.material)return;
-      bead.material=d.material;
-      for(const key of GEM_KEYS)delete bead[key];
-      const output=bead.finish.nodes.find(n=>n.type==='surface');
-      Object.assign(output.values,materialNodes({material:d.material}).surface);
-      graph.load(bead);
+    }else if(d.material||d.style){
+      if(btn.getAttribute('aria-pressed')==='true')return;
+      ({bead,name,source}=rack.select({bead,name,source},d.material??bead.material,d.style));
+      graph.load(bead);panel.scrollTop=0;
     }else if(d.cmd==='reroll')bead.seed=newSeed();
     else if(d.cmd==='lock')bead.locked=!bead.locked;
     else if(d.cmd==='drawer'){
@@ -306,7 +307,10 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   panel.addEventListener('input',({target:t})=>{
     touched=true;
     const d=t.dataset;
-    if(d.frostField){
+    if(d.materialField){
+      graph.editMaterial(t);
+      if(t.type==='range')t.nextElementSibling.value=t.value+(d.materialField.endsWith(':scale')?'×':'%');
+    }else if(d.frostField){
       Object.assign(bead,frostInput(bead,t));
       if(d.frostField==='color')graph.syncColor();
       if(d.frostField==='transmit')graph.syncTransmission();
@@ -328,6 +332,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     render(true);
   },{signal});
   panel.addEventListener('change',({target:t})=>{
+    if(t.dataset.materialField)graph.endEdit();
     if(t.dataset.czField&&(!t.validity.valid||!t.value||get('[data-cz=switch][aria-pressed=false]')&&bead.czech))drawPanel();
   },{signal});
   panel.addEventListener('focusout',({target:t})=>{
@@ -337,7 +342,9 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     }
   },{signal});
   signal.addEventListener('abort',()=>{clearTimeout(timer);cancelAnimationFrame(raf);},{once:true});
-  syncShape();graph.load(bead);draw();
+  syncShape();graph.load(bead);rack.reset(bead,source);
+  if(directStyle)source=null;
+  draw();
   const observer=new ResizeObserver(()=>render(true));observer.observe(get('.ml-stage'));
   signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
   function refresh(){return loadLibrary(signal).then(data=>{
@@ -352,6 +359,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       const first=items.presets[0];
       if(first){source=first;bead=structuredClone(asRecipe(first.bead));name=first.name;graph.load(bead);}
     }
+    if(!touched&&source)rack.reset(bead,source);
     syncShape();draw();
   }).catch(e=>{if(!signal.aborted)notice(e.message,true);});}
   refresh();
