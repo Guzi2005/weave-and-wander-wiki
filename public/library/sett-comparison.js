@@ -54,7 +54,7 @@ export function comparisonImage(id,img,detail=false,ref=references[id]){
   if(!detail)return `<span class="sett-compare" data-comparison="${id}"${source}>${layers}</span>`;
   const credit=ref.scan?'':ref.author
     ?`参考图　${ref.author}　<a href="https://creativecommons.org/licenses/by-sa/2.5/" target="_blank" rel="noopener">CC BY-SA 2.5</a>（截取循环）`
-    :`<a href="${ref.url}" target="_blank" rel="noopener">原书 PDF 第 ${ref.page} 页</a>（按色带校准）`;
+    :'';
   return `<div><button type="button" class="sett-compare" data-comparison="${id}"${source} aria-label="对照原图，点击固定或取消" aria-pressed="false">${layers}</button>
     <small class="sett-credit">${ref.scan?'悬停对照矫正贴样':'悬停对照'}，点击固定${credit?'<br>'+credit:''}</small></div>`;
 }

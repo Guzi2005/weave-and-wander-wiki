@@ -1,5 +1,6 @@
+import {settReference} from './sett-references.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
-import {plaidsBook,plaidsAlbum,plaidsPDF,plaidYarn,plaids} from '../experience/plaid/hickman.js';
+import {plaidsBook,plaidsAlbum,plaidYarn,plaids} from '../experience/plaid/hickman.js';
 
 import {comparisonImage} from './sett-comparison.js';
 
@@ -25,20 +26,18 @@ function sequence(p,title,code,unit){
     <div class="sett-tokens">${bands.map(b=>`<span><i style="background:${b.color}"></i>${b.name} ${b.n}</span>`).join('')}</div>`;
 }
 export function plaidPlate(p,reference){
-  const source={record_id:plaidsBook,site_id:'arizona-weaving',title:'Plaids',author:'Elmer Wallace Hickman',url:p.url,pages:'PDF 第 '+p.page+' 页'};
+  const source={record_id:plaidsBook,site_id:'arizona-weaving',title:'Plaids',author:'Elmer Wallace Hickman',url:p.url,pages:'PDF 第 '+p.page+' 页',part:p.number%2?'上图':'下图',extraPage:{page:14,label:'织造说明'}};
   const previous=plaids[p.number-2],next=plaids[p.number];
   return `<article class="folio-plate" data-pattern-browser>${patternHeading(`<h1 lang="en">${p.key}　${p.name}</h1>`,plaidTool(p.preset))}
-    <p><a href="#/asset/${plaidsBook}"><i>Plaids</i></a>　<a href="${p.url}" target="_blank" rel="noopener noreferrer">PDF 第 ${p.page} 页 · ${p.number%2?'上':'下'}图 ↗</a></p>
     <div class="sett-sheet">
       <div class="folio-comparison">${swatch(p,true)}
-      <details open><summary>完整贴样</summary><a href="${p.url}" target="_blank" rel="noopener noreferrer"><img src="${scan(p)}" alt="${p.name} 原书织样"></a></details></div>
+      <details open><summary>完整贴样</summary><img src="${scan(p)}" alt="${p.name} 原书织样"></details></div>
       <section data-ai-section="${p.id}:draft"><h2>经纬配方</h2>
       <p>${p.material}　经密 ${p.epi} 根／英寸　${p.number===22?'六踏板，平纹占位':weaveNames[p.weave]}</p>
       <p>依原书纱色近似配色。${p.number===4?'对照图按配方校正白带宽度。':''}</p>
       ${p.note?`<p>${p.note}</p>`:''}
       ${sequence(p,'经线',p.warp,'根')}${sequence(p,'纬线',p.weft,'梭')}
-      <p><a href="${plaidsPDF}#page=14" target="_blank" rel="noopener noreferrer">Tabby Talk　原书织造说明 ↗</a></p>
-      ${reference?.(source)||''}</section>
+      ${settReference(source,reference)}</section>
     </div><nav aria-label="翻阅织样">${previous?`<a href="#/asset/${previous.id}">← ${previous.name}</a>`:''}
     <a href="#/asset/${plaidsAlbum}">全部织样</a>
     ${next?`<a href="#/asset/${next.id}">${next.name} →</a>`:''}</nav></article>`;

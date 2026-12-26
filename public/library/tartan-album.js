@@ -1,3 +1,4 @@
+import {settReference} from './sett-references.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
 import {registrationNote} from '../experience/plaid/registration-notes.js';
 import {comparisonImage,mountComparisons} from './sett-comparison.js';
@@ -48,8 +49,8 @@ export function mountTartan(ui){
 export function tartanPlate(current,scotland,esc,reference){
   const t=current.tartan,registration=registrationNote(t),{warp,mirror}=fromClan(t.id);
   const sources=settSources(t);
-  const sidebar=reference?sources.map(reference).join(''):'';
-  const countLink=sidebar&&sources.some(s=>s.url===t.countUrl)?'':`<p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a></p>`;
+  if(!sources.some(s=>s.url===t.countUrl))sources.unshift({url:t.countUrl,title:t.countSource});
+  const sidebar=sources.map(source=>settReference(source,reference)).join('');
   const sample=!!t.sampleId;
   const others=t.variant?accessibleTartans.filter(other=>other!==t&&(t.region?other.region===t.region:other.plate===t.plate)):[];
   const switches=others.map(other=>`<a href="${patternCard(other).href}">对照${version[other.variant]}</a>`).join('');
@@ -72,9 +73,8 @@ export function tartanPlate(current,scotland,esc,reference){
         <p>${sample?'经线每 ':'一个循环 '}${count(t)} 根${sample?'一组':''} · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
         <div class="sett-tokens" aria-label="色序与根数">${tokens}</div>
         ${sample?`<p>白、蓝各 4 根交替穿经。由下往上织，先用蓝纬织 1½ 英寸，中间用白、蓝各 4 梭交替织 3 英寸，最后用白纬织 1½ 英寸。</p>
-        <p>Lily 5 号丝光珍珠棉，白 984、蓝 476。原书经密每英寸 20 根，模拟按相同纬密取 120 根经线、120 梭，颜色近似。</p>
-        <p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">第 11 页织法 ↗</a>　<a href="${esc(t.countUrl.split('#')[0])}#page=12" target="_blank" rel="noopener noreferrer">第 12 页实物 ↗</a></p>`:`<p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>`}
-        ${countLink}${sidebar}
+        <p>Lily 5 号丝光珍珠棉，白 984、蓝 476。原书经密每英寸 20 根，模拟按相同纬密取 120 根经线、120 梭，颜色近似。</p>`:`<p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>`}
+        ${sidebar}
       </section></div>
     ${registration?`<section class="sett-history" data-ai-section="${current.id}:registration"><h2>设计与沿革</h2>
       ${registration.text.map(s=>`<p>${esc(s)}</p>`).join('')}

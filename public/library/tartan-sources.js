@@ -73,7 +73,7 @@ export function settSources(t){
     const page=t.page||Number(t.countUrl.split('#page=')[1]);
     refs.push({record_id:douglasId,title:'Scotch Tartan Setts',pages:'PDF 第 '+page+' 页',site_id:'arizona-weaving',url:t.countUrl,author:'Harriet C. Douglas',year:'1949'});
   }else if(t.bookId===blackId){
-    refs.push({record_id:blackId,title:'The Sett and Weaving of Tartans',pages:'PDF 第 '+t.page+' 页',site_id:'arizona-weaving',url:t.countUrl,author:'Mary E. Black',year:'1959'});
+    refs.push({record_id:blackId,title:'The Sett and Weaving of Tartans',pages:'PDF 第 '+t.page+' 页',extraPage:references[t.id]?.page?{page:references[t.id].page,label:'实物'}:undefined,site_id:'arizona-weaving',url:t.countUrl,author:'Mary E. Black',year:'1959'});
   }else if(t.countUrl.startsWith(clan)){
     refs.push({site_id:'clan-macinnes',url:t.countUrl,title:t.name,author:'Clan MacInnes International'});
   }

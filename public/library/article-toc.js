@@ -5,6 +5,46 @@ import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {lithuaniaEntryLayer,mountLithuaniaLocation} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mountSettSources(rail,wikiActions,wikiCitations){
+  const pages=rail.querySelector('[data-sett-pages]');
+  if(pages){
+    const book=rail.querySelector('.rm-toc-book');
+    const original=pages.parentElement.querySelector('a.rm-site-original');
+    rail.querySelector('.rm-toc-folio')?.remove();
+    const update=()=>{
+      const url=new URL(original.href);
+      const hash=new URLSearchParams(url.hash.slice(1));
+      hash.set('page',pages.value);
+      url.hash=hash;
+      original.href=url.href;
+      if(book){
+        book.href=book.getAttribute('href').replace(/([?&]pdfPage=)\d+/,'$1'+pages.value);
+        book.setAttribute('aria-label',book.querySelector('.toc-reference-name').textContent+'，'+pages.selectedOptions[0].text);
+      }
+    };
+    pages.addEventListener('change',update);
+    update();
+  }
+  if(!wikiActions)return;
+  const links=[...wikiActions.querySelectorAll('a.rm-site-original')];
+  if(links.length<2)return;
+  const select=document.createElement('select');
+  select.setAttribute('aria-label','选择维基百科原文');
+  for(const [url,label] of new Map(links.map(a=>[a.href,a.previousElementSibling.textContent]))){
+    select.add(new Option(label,url));
+  }
+  const original=links[0];
+  const update=()=>{
+    original.href=select.value;
+    const citation=wikiCitations.get(select.value);
+    if(citation)wikiActions.parentElement.querySelector('.rm-site-citations')?.replaceWith(citation);
+    original.title=select.title=select.selectedOptions[0].text;
+  };
+  select.addEventListener('change',update);
+  update();
+  wikiActions.replaceChildren(select,original);
+}
+
 export function heritageReference(projects){
   if(!projects.length)return '';
   return '<template data-source-site><div class="rm-toc-site"><small>世界非遗名录</small>'+
@@ -121,6 +161,7 @@ export function createArticleToc(resources,compositions){
       templates.push(holder.firstElementChild);
     }
     let wikiActions;
+    const wikiCitations=new Map();
     for(const template of templates){
       const fragment=template.content.cloneNode(true);
       const group=fragment.querySelector('.rm-toc-site');
@@ -128,6 +169,7 @@ export function createArticleToc(resources,compositions){
         const actions=group.querySelector('.rm-source-actions');
         const link=actions.querySelector('a.rm-site-original');
         if(link){
+          wikiCitations.set(link.href,group.querySelector('.rm-site-citations'));
           const text=document.createElement('span');
           text.textContent=template.dataset.wikiLabel;
           actions.prepend(text);
@@ -193,6 +235,7 @@ export function createArticleToc(resources,compositions){
       fallback();
     }
     toc.querySelectorAll('.rm-toc-site > a,.rm-region-sites li > a,.rm-toc-book').forEach(decorateReference);
+    if(article.querySelector('[data-pattern-browser]'))mountSettSources(rail,wikiActions,wikiCitations);
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
     const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');

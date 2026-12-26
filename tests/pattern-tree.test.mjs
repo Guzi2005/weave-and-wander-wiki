@@ -76,6 +76,8 @@ test('苏格兰格纹仅展示可载入的公开配方，每款附有图样和�
     if(tartan.sampleId)assert.ok(head.includes('#/experience/plaid?preset='+tartan.sampleId+'"'));
     assert.ok(!body.includes('#/experience/plaid?preset='));
     assert.ok(html.includes(tartan.countUrl));
+    assert.equal(html.split(tartan.countUrl).length,2);
+    assert.doesNotMatch(body.replace(/<template[\s\S]*?<\/template>/g,''),/href="https?:[^"]*\.pdf/);
     assert.match(html,/class="sett-strip"/);
     assert.match(html,/class="sett-tokens"/);
     assert.doesNotMatch(html,/纯文本配方|<code>/);

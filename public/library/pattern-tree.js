@@ -139,6 +139,7 @@ export function patternBrowser({sections=[],canEditTags=false,settReference},car
     });
     const head=current?`${crumbs(current)}<h1>${esc(current.title)}</h1>`:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
+      current?.id===plaidsAlbum&&settReference?settReference({record_id:plaidsBook,title:current.bookTitle}):
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';

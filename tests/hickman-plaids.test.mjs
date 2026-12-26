@@ -12,12 +12,15 @@ import {includeTextileBooks} from '../public/library/textile-books.js';
 test('Plaids 独立目录按原编号排列，书目与全部织样、工坊、扫描页互链',()=>{
   const data={records:[],assets:{},motifs:[],nodes:[]};
   includeTextileBooks(data);
-  const book=createAssetPreview(data).render('asset:'+plaidsBook);
+  const preview=createAssetPreview(data),book=preview.render('asset:'+plaidsBook);
   const tree=patternTree([]), browser=patternBrowser({},()=>''),album=browser.render(plaidsAlbum,[]);
   assert.equal(tree.nodes.get(plaidsAlbum).count,24);
   assert.deepEqual(tree.nodes.get(plaidsAlbum).children.map(c=>c.plaid.number),Array.from({length:24},(_,i)=>i+1));
   for(const p of plaids){
-    const html=browser.render(p.id,[]);
+    const html=preview.render('asset:'+p.id);
+    assert.equal(html.split('hew_plad.pdf#page=').length,2);
+    assert.equal(html.split('data-source-book').length,2);
+    assert.ok(html.includes('value="14"'));
     assert.ok(html.includes('<details open><summary>完整贴样</summary>'));
     assert.ok(book.includes('#/asset/'+p.id));
     assert.ok(album.includes('#/asset/'+p.id));
