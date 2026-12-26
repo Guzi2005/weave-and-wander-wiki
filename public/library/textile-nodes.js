@@ -1,3 +1,4 @@
+import {nodeV1,nodeSnapshot} from './node-contract.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {downloadMenu} from './asset-detail-ui.js';
 import {lineIcon} from './line-icons.js?v=download-types';
@@ -76,7 +77,7 @@ function defaults(id){
 }
 export function parseTextileNode(node,id){
   const p=node?.parameters;
-  if(node?.schema!=='ww-node-recipe-v1'||node.model!=='woven-textile'||node.id!==id||!Object.hasOwn(references,id)||
+  if(node?.schema!==nodeV1.schema||node.model!=='woven-textile'||node.id!==id||!Object.hasOwn(references,id)||
     !Array.isArray(p?.colors)||p.colors.length!==references[id].colors.length||
     p.colors.some(c=>typeof c!=='string'||!/^#[a-f0-9]{6}$/i.test(c)))throw Error('请选择该图样的配方 JSON。');
   const result=defaults(id);
@@ -115,7 +116,16 @@ function page(id,cover){
   </article>`;
 }
 
-function mount(root,signal,id){
+function textileRecipe(id){
+  const read=node=>parseTextileNode(node,id);
+  return Object.freeze({...nodeV1,read,write(parameters){
+    const node=nodeSnapshot({id,label:references[id].name,model:'woven-textile',parameters});
+    node.parameters=read(node);
+    return node;
+  }});
+}
+
+function mount(root,signal,id,recipe){
   const find=s=>root.querySelector(s),preview=find('[data-fabric-preview]'),drawer=find('[data-fabric-drawer]');
   let p=defaults(id),active=0;
   const rows=[];
@@ -145,7 +155,7 @@ function mount(root,signal,id){
       if(source.size>1024*1024)throw Error('配方文件过大。');
       const data=JSON.parse(await source.text());
       if(signal.aborted)return;
-      p=parseTextileNode(data,id);active=0;controls();paint();status.textContent='';
+      p=recipe.read(data);active=0;controls();paint();status.textContent='';
     }catch(e){status.textContent=e.message;}
     finally{file.value='';}
   },{signal});
@@ -166,8 +176,7 @@ function mount(root,signal,id){
     if(t.dataset.fabricSave){
       e.preventDefault();
       const type=t.dataset.fabricSave,a=document.createElement('a');
-      const node={schema:'ww-node-recipe-v1',id,label:references[id].name,model:'woven-textile',parameters:p};
-      node.parameters=parseTextileNode(node,id);
+      const node=recipe.write(p);
       a.href=type==='png'?preview.firstChild.toDataURL():'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(node,null,2));
       a.download=id+'.'+type;a.click();t.closest('details').open=false;return;
     }
@@ -190,4 +199,7 @@ function mount(root,signal,id){
   },{signal});
   controls();paint();
 }
-export const textileEditors=Object.keys(references).map(id=>[id,{bookId:references[id].bookId,page:(_,cover)=>page(id,cover),mount:(root,signal)=>mount(root,signal,id)}]);
+export const textileEditors=Object.keys(references).map(id=>{
+  const recipe=textileRecipe(id);
+  return [id,{recipe,bookId:references[id].bookId,page:(_,cover)=>page(id,cover),mount:(root,signal)=>mount(root,signal,id,recipe)}];
+});

@@ -1,3 +1,4 @@
+import {defineNode,createNodeRegistry} from '../../library/node-contract.js';
 import {parseBead} from './recipe.js';
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
@@ -54,16 +55,26 @@ function poseStrand(svg,strand,view){
 }
 
 import {mountWeave} from './weave-editor.js';
+export const beadNodes=createNodeRegistry([
+  defineNode({id:'bead-strand',mount:mountStrand,recipe:{schema:'ww-bead-strand',version:1,read:parseStrand,write:parseStrand}}),
+  defineNode({id:'bead-weave',mount:mountWeave})
+]);
+
 export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null}){
   const woven=drawing && shelf.list().find(row=>row.id===drawing && row.payload?.schema==='ww-bead-weave');
-  if(woven || preset==='weave'||preset==='sylianka')return mountWeave({museum:preset==='sylianka',root,frame,shelf,entry:woven,signal,notice});
+  const weave=woven||preset==='weave'||preset==='sylianka';
+  const node=beadNodes.get(weave?'bead-weave':'bead-strand');
+  return node.create({frame,shelf,drawing,notice,preset,entry:woven,museum:preset==='sylianka'}).mount({root,signal});
+}
+
+function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   const start=Math.max(0,presetIndex(preset));
   let strand=makePreset(start),name=PRESETS[start].name,id,tray;
   if(drawing){
     try{
       const entry=shelf.list().find(row=>row.id===drawing);
       if(!entry)throw Error('抽屉中找不到这份串珠图纸。');
-      strand=parseStrand(entry.payload);name=entry.name;id=entry.id;
+      strand=recipe.read(entry.payload);name=entry.name;id=entry.id;
     }catch(error){frame('<a href="#/experience/beads">新建串珠图纸</a>');notice(error.message,true);return;}
   }
   let trayError=false;
@@ -914,7 +925,7 @@ export function mountBeads({root,frame,shelf,drawing,signal,notice,preset=null})
       }
       case 'save':
         nameDrawing(root,signal,id?name:state.name,cleanName=>{
-          const row=shelf.put({id,kind:'drawing',name:cleanName,payload:parseStrand(design())});
+          const row=shelf.put({id,kind:'drawing',name:cleanName,payload:recipe.write(design())});
           id=row.id;name=row.name;
           notice('串珠图纸已保存到本机抽屉。');
         });

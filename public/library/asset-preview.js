@@ -69,7 +69,8 @@ import {eyewear} from './eyewear.js';
 import {staffBadgePage,mountStaffBadge,armbandPage,mountArmband,glassesPage,mountGlasses,eyeCitation} from './modern-accessories-page.js';
 import {qipaoPage,aoqunPage,mountQipao,mountAoqun} from './garment-patterns-page.js';
 import {deangAigalaPage,mountDeangAigala} from './ethnic-pendants-page.js';
-import {braidPage,mountBraid} from './braid-preview.js';
+import {defineNode,createNodeRegistry} from './node-contract.js';
+import {braidPage,mountBraid,braidRecipe} from './braid-preview.js';
 import {hairPage,mountHair} from './hair-style-page.js';
 import {hairStyles,braidHairStyles,looseHairStyles} from './hair-styles.js';
 import {materialSections,tabSections} from './navigation-sections.js';
@@ -89,7 +90,25 @@ function editorFor(entry){
   if(entry?.id==='yi-adu-hat'&&!entry.parameters?.aduSurface)return null;
   return nodeEditors.get(entry?.id);
 }
-const nodeEditors=new Map([
+// Keep the historic source conventions at the boundary, out of the router.
+function archiveEditor([id,editor]){
+  return defineNode({
+    id,recipe:editor.recipe,
+    render({item,params,items,records,referenceObject}){
+      const reference=referenceObject(item);
+      if(editor.variantSources){
+        const variants=Object.fromEntries((item.entry.culturalStyles||[]).filter(style=>style.record_id)
+          .map(style=>[style.id,referenceObject(item,style.record_id)]));
+        return editor.page(params,reference,variants);
+      }
+      if(editor.bookId)return editor.page(params,items.find(row=>row.id===editor.bookId)?.cover)+reference;
+      if(item.entry.group==='eyewear')return editor.page(params,records.find(row=>row.id===item.entry.record_id))+reference;
+      return editor.page(params)+reference;
+    },
+    mount:({root,signal,onContentChanged})=>editor.mount(root,signal,onContentChanged)
+  });
+}
+const archiveEditors=[
   ['yi-hero-band',heroEditor],
   ...tasselEditors,
   ['yi-adu-hat',aduEditor],
@@ -111,6 +130,13 @@ const nodeEditors=new Map([
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
   ['deang-aigala', {page:deangAigalaPage, mount:mountDeangAigala}],
+];
+export const nodeEditors=createNodeRegistry([
+  ...archiveEditors.map(archiveEditor),
+  defineNode({id:'braid',recipe:braidRecipe,
+    render:({variants,initial})=>braidPage(variants,initial),
+    mount:({root,variants,signal})=>mountBraid(root,variants,signal)}),
+  defineNode({id:'hair',render:({style})=>hairPage(style),mount:({root,signal})=>mountHair(root,signal)})
 ]);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const assetHref=recordHref;
@@ -984,9 +1010,20 @@ export function createAssetPreview(data,options={}){
       ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'&&item.id!==douglasId?'':sourceFooter(item,item.kind==='books')}
       ${mediaDialog()}`;
   }
+  let activeEditor=null;
+  function openEditor(definition,context){
+    const instance=definition.create(context);
+    const html=instance.render();
+    activeEditor=instance;
+    return html;
+  }
+  function openBraid(variants,initial){
+    return openEditor(nodeEditors.get('braid'),{variants,initial});
+  }
   function render(id,assetType='all',params=new URLSearchParams()){
     items=createAssetItems(data);byId=indexItems(items);presetHosts=indexPresets(items);
     cleanup();
+    activeEditor=null;
     imageView=null;
     if(id==='assets'){
       current=null;filter=materialSections.some(s=>s.key===assetType)?assetType:'all';
@@ -1025,13 +1062,13 @@ export function createAssetPreview(data,options={}){
     }
     if(slug==='node-braid-bun'||bunAccessory.variants.some(v=>'node-'+v.id===slug)){
       current=bunAccessory;
-      return braidPage(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
+      return openBraid(current.variants,slug.startsWith('node-bun-')?slug.slice(5):current.initial);
     }
     if(slug==='node-simuna-braid'){
       // Preserve the historic look's URL and source while opening the shared editor.
       const source=current?referenceObject(current):'';
       current=braidFamilies([]).find(f=>f.style==='single');
-      return braidPage(current.variants,'single-simuna')+source;
+      return openBraid(current.variants,'single-simuna')+source;
     }
     if(current?.id==='node-sylianka'){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰',assetHref('node-ethnic-accessories')],['项链',assetHref('node-necklaces')],'西良卡')}
@@ -1045,19 +1082,8 @@ export function createAssetPreview(data,options={}){
         <a href="#/experience/beads?preset=weave">编辑宽领</a></section></div></div>${referenceObject(current)}`;
     }
     const editor=editorFor(current?.entry);
-    if(editor){
-      const reference=referenceObject(current);
-      if(!editor.variantSources){
-        if(editor.bookId)return editor.page(params,items.find(item=>item.id===editor.bookId)?.cover)+reference;
-        if(current.entry.group!=='eyewear')return editor.page(params)+reference;
-        const record=data.records.find(r=>r.id===current.entry.record_id);
-        return editor.page(params,record||undefined)+reference;
-      }
-      const variants=Object.fromEntries((current.entry.culturalStyles||[]).filter(style=>style.record_id)
-        .map(style=>[style.id,referenceObject(current,style.record_id)]));
-      return editor.page(params,reference,variants);
-    }
-    if(current?.hairStyle)return hairPage(current.hairStyle);
+    if(editor)return openEditor(editor,{item:current,params,items,records:data.records,referenceObject});
+    if(current?.hairStyle)return openEditor(nodeEditors.get('hair'),{style:current.hairStyle});
     if(current?.families){
       // 发辫卡片同时收录参数化辫子族与符合发辫定义的游戏内发型。
       const extras=(current.children||[]).map(card).join('');
@@ -1074,7 +1100,7 @@ export function createAssetPreview(data,options={}){
       const families=items.find(item=>item.id==='node-hair')?.children?.find(child=>child.id==='node-braids')?.families || [];
       const presetId=slug.slice(5);
       current=families.find(f=>f.id===slug || f.variants.some(v=>v.id===presetId));
-      if(current)return braidPage(current.variants,current.id===slug?current.initial:presetId);
+      if(current)return openBraid(current.variants,current.id===slug?current.initial:presetId);
     }
     if(!current){
       const record=data.records.find(row=>row.id===slug);
@@ -1190,11 +1216,8 @@ export function createAssetPreview(data,options={}){
       mountContentsScans(root,events.signal);
       mountEditionCard(root,events.signal);
     }
-    const editor=editorFor(current?.entry);
-    if(editor){editor.mount(root,events.signal,onContentChanged);return;}
-    if(current?.hairStyle){mountHair(root,events.signal);return;}
+    if(activeEditor){activeEditor.mount({root,signal:events.signal,onContentChanged});return;}
     if(current?.families||current?.children)return;
-    if(current?.variants){mountBraid(root,current.variants,events.signal);return;}
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;
     let redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);
     const syncHatControls=()=>{

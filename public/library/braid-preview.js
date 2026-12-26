@@ -1,3 +1,4 @@
+import {nodeV1,nodeSnapshot} from './node-contract.js';
 import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {recipeMenu,bindRecipe} from './asset-detail-ui.js';
 import {mountStreamerEditor} from './braid-streamers.js';
@@ -20,6 +21,9 @@ const fallback={
   '交叉相位 / °':0,
   '纤维纹理强度':.5
 };
+// The file id is the chosen variant, not the editor's registration id.
+export const braidRecipe=Object.freeze({...nodeV1,write:nodeSnapshot});
+
 const settings=[
   {key:'braid_count',label:'辫子数量',styles:['array','scalp'],min:2,max:80,step:1},
   {key:'ornament_yaw',label:'绕头位置 / °',min:90,max:270,step:1},
@@ -328,7 +332,7 @@ export async function mountBraid(root,variants,signal){
     }
     return false;
   };
-  bindRecipe(root,signal,()=>({id:selected().id||'braid',label:selected().label,parameters:draw()}));
+  bindRecipe(root,signal,()=>braidRecipe.write({id:selected().id||'braid',label:selected().label,parameters:draw()}));
   function draw(){
     const params={...selected().parameters,...placement.parameters(),node_section:root.querySelector('.braid-stage').dataset.nodeSection||'',appearance:appearance(),style:selected().style||'crown',weave_mode:weave.value,ribbon_slot:-1,ribbon_tail:0,strand_materials:materials.slice(0,weave.value==='ponytail'?1:Number(strands.value))};
     for(const field of editor.querySelectorAll('[data-part=color]')){
