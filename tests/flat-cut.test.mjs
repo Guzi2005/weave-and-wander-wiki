@@ -48,7 +48,7 @@ test('平裁配方拒绝异常尺寸和不合法布色',()=>{
     assert.throws(()=>parseDraft({...draft(),...bad}));
 });
 
-import {start,readGraph,piece,sew,split,removePiece,simple} from '../public/experience/flat-cut/graph.js';
+import {start,readGraph,clothRigidity,frontSlit,piece,sew,split,removePiece,simple} from '../public/experience/flat-cut/graph.js';
 import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
 
@@ -106,6 +106,7 @@ test('平裁 · 镜像与直边分段不产生退化面、悬空点或内部裂�
 
 test('平裁 · 静止后转动重新带动布料，往复运动保持缝线共点',()=>{
   const g=readGraph({...start('long'),rigidity:0});
+  assert.equal(clothRigidity(g),0);
   assert.equal(g.rigidity,0);
   assert.throws(()=>readGraph({...g,rigidity:2}));
   const model=assemble(g);
@@ -122,4 +123,15 @@ test('平裁 · 静止后转动重新带动布料，往复运动保持缝线共�
     assert.ok(geometry.attributes.position.array.every(v=>Math.abs(v)<4));
     assert.ok(geometry.attributes.normal.array.every(Number.isFinite));
   }
+});
+
+test('平裁 · 亚麻默认值、领扣与开襟纸样',()=>{
+  const g=start('long');
+  assert.equal(clothRigidity(g),.18);
+  assert.equal(clothRigidity(start('coat')),.5);
+  assert.equal(frontSlit(g),true);
+  assert.equal(frontSlit(start('coat')),false);
+  assert.equal(frontSlit(start('toga')),false);
+  assert.equal(readGraph({...g,fastened:true}).fastened,true);
+  assert.throws(()=>readGraph({...g,fastened:'false'}));
 });

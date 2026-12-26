@@ -158,6 +158,10 @@ export function preview(host,signal,select,notice,onReady){
   function physics(action,value){
     if(action==='wire')wire=value;
     if(action==='pause')paused=value;
+    if(action==='fasten'){
+      garment.userData.fasten?.(value);
+      if(paused)garment.userData.reset();
+    }
     if(action==='reset')garment.userData.reset();
     if(action==='stiffness')garment.userData.stiffness(value);
     highlight(active);
@@ -184,7 +188,7 @@ export function preview(host,signal,select,notice,onReady){
     if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)return;
     const rect=host.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
-    const hit=ray.intersectObjects(garment.children)[0];
+    const hit=ray.intersectObjects(garment.children,false)[0];
     if(hit&&!inspect)select(hit.object.userData.index);
   },{signal});
   controls.addEventListener('change',()=>dirty=true);

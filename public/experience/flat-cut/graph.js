@@ -118,6 +118,17 @@ export function togaBlock(parameters={},x=0,y=0){
   return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
 }
 export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():fromBlock(draft(k));
+// The long shirt defaults to light linen. Persist material overrides even
+// after the garment is renamed or fitted to another mannequin.
+export const linenRigidity=.18;
+export const clothRigidity=g=>g.rigidity??(g.name===presets.long[0]?linenRigidity:.5);
+export function frontSlit(g){
+  const halves=g.pieces.flatMap((p,i)=>p.place==='front'&&p.points.length>=8?[i]:[]);
+  if(halves.length!==2)return false;
+  const [a,b]=halves.map(i=>[i,g.pieces[i].points.length-2]);
+  return g.seams.some(s=>(same(s.a,a)&&same(s.b,b)||same(s.b,a)&&same(s.a,b))&&!s.flip)&&
+    ![a,b].some(([i,k])=>findSeam(g,[i,k+1])>=0);
+}
 export function readGraph(raw){
   if(raw?.schema==='ww-node-recipe-v1'&&raw.id==='toga'&&raw.parameters)return togaBlock(raw.parameters);
   if(raw?.schema==='ww-flat-cut-1')return readGraph(fromBlock(parseDraft(raw)));
@@ -129,6 +140,10 @@ export function readGraph(raw){
   if(raw.form!==undefined){
     if(!['female','male'].includes(raw.form))fail();
     g.form=raw.form;
+  }
+  if(raw.fastened!==undefined){
+    if(typeof raw.fastened!=='boolean')fail();
+    g.fastened=raw.fastened;
   }
   if(raw.rigidity!==undefined){
     if(!Number.isFinite(raw.rigidity)||raw.rigidity<0||raw.rigidity>1)fail();

@@ -1,6 +1,6 @@
 import {assembleToga} from './toga.js';
 import * as T from '../../vendor/three/build/three.module.js';
-import {bounds} from './graph.js';
+import {bounds,clothRigidity,frontSlit} from './graph.js';
 
 // Keep the lining and cloth contact surface concentric around the doll's
 // two thighs. The depth centre moves forward as the hip rounds out.
@@ -185,10 +185,71 @@ function shoulderContact(avatar,form){
   };
 }
 
+// Measure the posed mesh in the bone frame, including the offset between
+// the wrist joint and the visible forearm. Seed small gaps between sections
+// by interpolation; the skeleton alone is only a fallback for bare rigs.
+function armContact(avatar,form,side,joints){
+  const skin=avatar?.getObjectByName(form?'DressForm':'PreviewArm'+side);
+  const sign=side==='L'?-1:1;
+  const segments=joints.slice(0,2).map((start,i)=>{
+    const axis=joints[i+1].clone().sub(start),length2=axis.lengthSq();
+    const up=new T.Vector3(-axis.y*sign,axis.x*sign,0).normalize();
+    const across=new T.Vector3().crossVectors(axis,up).normalize();
+    const sections=Array.from({length:12},()=>({min:1,max:-1,back:1,front:-1}));
+    return {start,sign,axis,length2,up,across,sections};
+  });
+  if(skin?.geometry?.index){
+    skin.updateWorldMatrix(true,false);
+    const d=new T.Vector3();
+    const ids=skin.geometry.attributes.skinIndex,weights=skin.geometry.attributes.skinWeight;
+    const limb=skin.skeleton?.bones.map(b=>['UpperArm','Forearm','Hand'].some(n=>b.name===n+side));
+    const vertices=[];
+    for(let i=0;i<skin.geometry.attributes.position.count;i++){
+      if(form&&ids&&limb){
+        let w=0;
+        for(let k=0;k<4;k++)if(limb[ids.getComponent(i,k)])w+=weights.getComponent(i,k);
+        if(w<.32)continue;
+      }
+      vertices[i]=skin.getVertexPosition(i,new T.Vector3()).applyMatrix4(skin.matrixWorld);
+    }
+    const index=skin.geometry.index;
+    for(const {start,axis,length2,up,across,sections} of segments){
+      const local=vertices.map(p=>{
+        d.subVectors(p,start);
+        return {t:d.dot(axis)/length2*11,h:d.dot(up),z:d.dot(across)};
+      });
+      for(let i=0;i<index.count;i+=3)for(let j=0;j<3;j++){
+        const a=local[index.getX(i+j)],b=local[index.getX(i+(j+1)%3)];
+        if(!a||!b||a.t===b.t)continue;
+        const end=Math.min(11,Math.max(a.t,b.t));
+        for(let k=Math.max(0,Math.ceil(Math.min(a.t,b.t)));k<=end;k++){
+          const u=(k-a.t)/(b.t-a.t),row=sections[k];
+          const h=a.h+(b.h-a.h)*u,z=a.z+(b.z-a.z)*u;
+          row.min=Math.min(row.min,h);row.max=Math.max(row.max,h);
+          row.back=Math.min(row.back,z);row.front=Math.max(row.front,z);
+        }
+      }
+    }
+  }
+  for(const [i,seg] of segments.entries()){
+    const {sections}=seg;
+    const valid=sections.map((r,j)=>({...r,j})).filter(r=>r.max-r.min>.025&&r.front-r.back>.025);
+    const fallback=form?form.armRadius*(i?.65:1):.069;
+    seg.profile=sections.map((_,j)=>{
+      const a=valid.filter(r=>r.j<=j).at(-1)??valid[0],b=valid.find(r=>r.j>=j)??a;
+      if(!a)return {h:0,z:0,r:fallback+.005,w:fallback+.005};
+      const get=k=>T.MathUtils.lerp(a[k],b[k],(j-a.j)/(b.j-a.j||1));
+      const low=get('min'),high=get('max'),front=get('front'),back=get('back');
+      return {h:(low+high)*.5,z:(front+back)*.5,r:(high-low)*.5+.009,w:(front-back)*.5+.009};
+    });
+  }
+  return segments;
+}
+
 export function assemble(g,initialAvatar){
   if(g.toga)return assembleToga(g.toga,initialAvatar);
   const root=new T.Group(),nodes=[],links=[],panels=[],N=g.pieces.reduce((s,p)=>s+p.points.length,0)>220?4:9;
-  const diagonals=new Map(),bodyWarp=[],warp=[];
+  const diagonals=new Map(),bodyWarp=[],warp=[],weft=[];
   for(const [i,p] of g.pieces.entries()){
     const box=bounds(p.points),data=tessellate(p.points,N);
     const sleeve=data.straightSleeve&&['L','R'].includes(p.place);
@@ -196,6 +257,18 @@ export function assemble(g,initialAvatar){
       const q={pos:new T.Vector3(),id:nodes.length,body:data.body,u:x-box.x-box.w/2,v:y-box.y};
       nodes.push(q);return q;
     });
+    if(sleeve){
+      const rows=new Map();
+      for(const q of ids){
+        const k=Math.round(q.v*1e4);
+        if(!rows.has(k))rows.set(k,[]);
+        rows.get(k).push(q);
+      }
+      for(const row of rows.values()){
+        row.sort((a,b)=>a.u-b.u);
+        for(let i=1;i<row.length-1;i++)weft.push([row[i-1],row[i],row[i+1]]);
+      }
+    }
     const geometry=new T.BufferGeometry();
     geometry.setIndex(data.tri);
     geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(ids.length*3),3));
@@ -218,6 +291,11 @@ export function assemble(g,initialAvatar){
         links.push({sleeve,a,b,length:Math.hypot(du,dv)/100,k:(p.cross?du>dv:dv>du)?.43:.31});
       }
     }
+  }
+  const runs=[],previous=new Map(warp.map(([a,b])=>[b,a]));
+  for(const [b,c] of warp)if(previous.has(b)){
+    const a=previous.get(b);
+    runs.push([a,b,c,(b.v-a.v)/(c.v-a.v)]);
   }
   function first(q){return q.parent?q.parent=first(q.parent):q}
   const edge=([i,k])=>panels[i].edges[k];
@@ -249,7 +327,20 @@ export function assemble(g,initialAvatar){
   for(const {a,b,bend} of links)if(!bend&&a.insert){
     a.point.adjacent?.add(b.point);b.point.adjacent?.add(a.point);
   }
-  const rims=[];
+  const rims=[],slits=panels.filter(p=>p.body&&p.p.place==='front').map(p=>p.edges.at(-1).map(q=>q.point));
+  const opening=frontSlit(g)&&slits.length===2&&slits[0][0]===slits[1][0]&&slits[0][N]!==slits[1][N];
+  const laps=opening?slits[0].map((q,i)=>[q,slits[1][i]]):[];
+  // A button joins just the two free end points of a front slit.
+  // Keep it outside the panel array so selection and paper IDs stay stable.
+  const button=opening?new T.Mesh(new T.SphereGeometry(.006,14,10),
+    new T.MeshStandardMaterial({color:'#c8b696',roughness:.78})):null;
+  if(button){
+    button.name='CollarButton';
+    button.visible=!!g.fastened;
+    button.userData.index=panels.findIndex(p=>p.body&&p.p.place==='front');
+    root.children[button.userData.index].add(button);
+  }
+  const order=panels.find(p=>p.body&&p.p.place==='front')?.p.x<0?1:-1;
   for(const {body,edges} of panels)if(body){
     const row=edges[0].concat(edges[1].slice(1));
     for(let i=1;i<row.length-1;i++)rims.push([row[i-1].point,row[i].point,row[i+1].point]);
@@ -274,9 +365,8 @@ export function assemble(g,initialAvatar){
     }
   }
   const d=new T.Vector3(),delta=new T.Vector3();
-  const atHand=(run,length)=>T.MathUtils.smoothstep(run,length-.21,length-.115);
-  const arms=[],motion=new T.Vector3();
-  let elapsed=0,pendingTurn=0,idle=0,lastAvatar,initialized=false,rigidity=g.rigidity??.5;
+  const arms=[],rotation=new T.Quaternion(),motion=new T.Vector3();
+  let elapsed=0,pendingTurn=0,idle=0,lastAvatar,initialized=false,rigidity=clothRigidity(g);
   let form,fall,contact;
   // The body profile already includes clearance. From the fullest seat
   // down, carry its tangent past the thighs instead of tracing every dip.
@@ -302,16 +392,15 @@ export function assemble(g,initialAvatar){
     for(const side of ['L','R']){
       const joints=['UpperArm','Forearm','Hand'].map(name=>avatar?.getObjectByName(name+side)?.getWorldPosition(new T.Vector3()));
       if(joints.some(j=>!j))continue;
-      for(let i=0;i<2;i++){
-        const axis=joints[i+1].clone().sub(joints[i]);
-        arms.push({start:joints[i],axis,length2:axis.lengthSq(),radius:form?form.armRadius*(i?.93:1.13):i?.078:.086});
-      }
+      arms.push(...armContact(avatar,form,side,joints));
     }
     const cuffEnds={};
     for(const {p,box} of panels)if(box.h<=9&&p.y>0&&['L','R'].includes(p.place)){
       cuffEnds[p.place]=(p.y+box.h)/100;
     }
-    for(const q of particles){q.target.set(0,0,0);q.sleeve=false;q.face=0;q.capture=0;q.drape=0;q.guided=false;}
+    for(const q of particles){
+      if(q.guided)(q.lastAxis??=new T.Vector3()).copy(q.axis);
+      q.target.set(0,0,0);q.sleeve=false;q.face=0;q.cuff=false;q.guided=false;}
     for(const {ids,p,box,insert,body} of panels){
       if(insert)continue;
       const sign=p.place==='L'?-1:1;
@@ -327,43 +416,38 @@ export function assemble(g,initialAvatar){
       const cuff=arm&&box.h<=9&&p.y>0;
       const tangent=new T.Vector3(),normal=new T.Vector3(),across=new T.Vector3();
       upper.normalize();
+      // The width beyond the pivot is part of the flat shoulder seam.
+      const front=arm&&panels.find(r=>r.body&&r.p.place==='front'&&r.p.x*sign>0);
+      const seam=front?Math.abs(front.p.points[2][0]-front.p.points[1][0])*.01:0;
+      const drop=Math.min(length*.29,Math.max(.028,seam+(form?.061:.12)-Math.abs(shoulder.x)));
       for(const {u,v,point} of ids){
         const y=(form?.shoulderY??1.955)-(v+p.y)/100,x=(u+p.x)/100;
         if(arm){
           const a=x/box.w*100*Math.PI*2;
           const run=(v+p.y)/100;
-          // The joined sleeve hangs from the top of the arm. Extra circumference
-          // belongs below the arm; it must not inflate the sleeve cap.
-          const skin=form?form.armRadius:.081;
-          const t=T.MathUtils.smoothstep(run,0,length);
-          const clearance=Math.max(skin*(1.12-.15*t)+.009,form?0:.113*atHand(run,length));
-          const slack=Math.max(0,box.w/628-clearance);
-          const down=T.MathUtils.smoothstep(-upper.y,.16,.85);
-          const gather=T.MathUtils.smoothstep(run,0,length*.5);
-          const roll=cuff?0:down*gather*slack*Math.cos(5*a+.6*t)*.32;
-          const raised=.995-.18*T.MathUtils.smoothstep(run,length*.42,length*.94);
-          const radius=clearance+slack*(cuff?.22:T.MathUtils.lerp(raised,.07+.21*gather,down))+roll;
-          const fall=(radius-clearance)*(1.08-.25*t)*(1-.94*down);
-          point.sleeve=true;
-          const atWrist=T.MathUtils.smoothstep(run,length*.62,length*.91);
-          point.capture=Math.max(point.capture,cuff?.84:.036+.514*atWrist);
-          // A full-length cuff stops just above the wrist. Short sleeves retain
-          // their intended forearm length even when graded from a different form.
+          const skin=form?form.armRadius:.07;
           const end=cuffEnds[p.place];
           const reach=end&&end>length*.74?Math.min(end+.12,length-(form?.012:.036))/end:1;
-          const start=.028+down*skin*(1.1+.25*(1-Math.cos(a)));
-
-          const along=run*reach+start*(1-T.MathUtils.smoothstep(run,0,length*.86));
+          const start=Math.max(drop,.028+Math.max(0,-upper.y)*skin);
+          const along=run*reach+start*(1-T.MathUtils.smoothstep(run,0,length));
           tangent.copy(upper).lerp(lower,T.MathUtils.smoothstep(along,joint-.075,joint+.075)).normalize();
           normal.set(-tangent.y*sign,tangent.x*sign,0).normalize();
           across.crossVectors(tangent,normal).multiplyScalar(sign);
           d.copy(shoulder).addScaledVector(upper,Math.min(joint,along)).addScaledVector(lower,Math.max(0,along-joint));
-          d.addScaledVector(normal,radius*Math.cos(a)-fall+.012*(1-down)*(cuff?0:1)).addScaledVector(across,-(clearance+(radius-clearance)*.5+roll*.5)*Math.sin(a));
-          if(!cuff){
+          // Circular placement is only the initial threading of the sleeve.
+          // Retain the arm frame for transport, not a radial shape target.
+          const radius=Math.max(skin+.005,box.w/(200*Math.PI));
+          d.addScaledVector(normal,radius*Math.cos(a)).addScaledVector(across,-radius*Math.sin(a));
+          point.sleeve=true;
+          if(!cuff||!point.guided){
             point.guided=true;
+            point.nx=Math.cos(a);
+            point.nz=-sign*Math.sin(a);
+            point.side=sign;
             (point.guide??=new T.Vector3()).copy(d);
             (point.axis??=new T.Vector3()).copy(tangent);
           }
+          if(cuff)point.cuff=true;
         }else if(p.place==='flat')d.set(x,y,.32);
         else if(form){
           const row=ringAt(y),side=p.place==='back'?-1:1;
@@ -403,17 +487,6 @@ export function assemble(g,initialAvatar){
             d.x=T.MathUtils.lerp(d.x,side*(scale*.58*Math.sin(phi)+Math.max(0,Math.abs(x)-opening)*.8),shoulder);
             d.y=T.MathUtils.lerp(d.y,y+(form?.027:-.02)-.038*neck*(face>0?1:.18)-.07*Math.max(0,Math.abs(x)/scale-.65),shoulder);
           }
-          // Spare width in each quarter panel falls along the grain.
-          // Fade the flutes near the side seam and at the supported chest.
-          const amt=form?1-T.MathUtils.smoothstep(y/form.H,.59,.81):1-T.MathUtils.smoothstep(y,1.38,1.93);
-          const width=box.w/100;
-          const spare=Math.max(0,width-(form?form.dims.hip/400:.34));
-          if(amt>0&&spare>0&&box.h>35){
-            const grain=Math.min(1,Math.abs(x)/width);
-            const wave=Math.cos(4.6*Math.PI*grain+.44*amt);
-            d.z+=face*amt*Math.min(.020,spare*.17)*(.38-wave)*(1-T.MathUtils.smoothstep(grain,.62,.95));
-            point.drape=.055*amt;
-          }
         }
         point.target.add(d);
       }
@@ -444,15 +517,14 @@ export function assemble(g,initialAvatar){
       // Carry the local sleeve frame with a moving arm before integrating the
       // residual cloth velocity. This also handles one-frame jumps in pose.
       if(!restart&&q.sleeve){
-        motion.subVectors(q.target,q.goal);
-        if(q.guided&&q.capture<.53){
-          // Transport the cross-section on pose changes. Let the cloth
-          // travel the remaining distance along the arm under its own weight.
-          const slide=delta.subVectors(q.target,q.pos).dot(q.axis);
-          const lag=T.MathUtils.clamp(slide,0,.045)*(1-q.capture/.53);
-          motion.addScaledVector(q.axis,-Math.min(lag,motion.length()*.21));
+        if(q.guided&&q.lastAxis){
+          rotation.setFromUnitVectors(q.lastAxis,q.axis);
+          for(const p of [q.pos,q.prev])p.sub(q.goal).applyQuaternion(rotation).add(q.target);
+        }else{
+          motion.subVectors(q.target,q.goal);
+          q.pos.add(motion);q.prev.add(motion);
         }
-        q.pos.add(motion);q.prev.add(motion);q.goal.copy(q.target);
+        q.goal.copy(q.target);
       }
       if(restart){
         q.goal.copy(q.target);q.pos.copy(q.goal);q.prev.copy(q.goal);
@@ -460,58 +532,59 @@ export function assemble(g,initialAvatar){
     }
     if(restart){
       pendingTurn=elapsed=0;
-      for(let i=0;i<10;i++)step(0);
+      for(let i=0;i<18;i++)step(0);
       for(const q of particles)q.prev.copy(q.pos);
       paint();
     }
   }
   // Fixed-step damped Verlet. Pose changes move the supports without erasing velocity.
   function step(turn){
+    integrate(turn*.5);
+    return integrate(turn*.5);
+  }
+  function integrate(turn){
     let speed=0;
     for(const q of particles){
       const p=q.pos;
       motion.subVectors(q.target,q.goal).clampLength(0,.055);
       q.goal.add(motion);
-      delta.subVectors(p,q.prev).multiplyScalar(.91).clampLength(0,.036);
+      delta.subVectors(p,q.prev).multiplyScalar(.87).clampLength(0,.036);
       q.prev.copy(p);
       p.add(delta).addScaledVector(motion,.76);
       const lag=turn*(.12+.46*T.MathUtils.smoothstep(1.8-p.y,0,1.4));
       p.x-=lag*p.z;p.z+=lag*p.x;
-      p.y-=9.81/3600;
+      p.y-=9.81/14400;
     }
     for(let pass=0;pass<3;pass++){
       for(const q of particles){
-        const support=form?T.MathUtils.smoothstep(q.goal.y/form.H,.735,.816):T.MathUtils.smoothstep(q.goal.y,1.72,1.94);
-        if(q.guided&&q.capture<.53){
-          // Constrain across the arm. Leave the warp free to settle under
-          // gravity until the cuff, shoulder fabric or another fold stops it.
-          delta.subVectors(q.goal,q.pos);
-          const slip=delta.dot(q.axis);
-          const cross=.15+.08*T.MathUtils.smoothstep(q.axis.y,-.86,-.12);
-          q.pos.addScaledVector(delta,cross).addScaledVector(q.axis,(q.capture-cross)*slip);
-        }else q.pos.lerp(q.goal,q.sleeve?q.capture:.021+.018*support);
-
-        if(q.drape&&!q.sleeve)q.pos.z+=(q.goal.z-q.pos.z)*q.drape;
+        if(q.guided){
+          // Limit axial drift at the wrist seam. Its cross-section can slide
+          // freely down onto the skin, including when the arm is horizontal.
+          const slip=delta.subVectors(q.goal,q.pos).dot(q.axis);
+          if(q.cuff)q.pos.addScaledVector(q.axis,slip*.66);
+          else if(Math.abs(slip)>.02)q.pos.addScaledVector(q.axis,(slip-Math.sign(slip)*.02)*.36);
+        }else if(!q.sleeve){
+          if(!q.body)q.pos.lerp(q.goal,.024);
+          else q.pos.addScaledVector(delta.subVectors(q.goal,q.pos),.003);
+          if(q.body&&q.v<1e-6)q.pos.lerp(q.goal,.014);
+        }
       }
       for(const {a,b,length,k,bend,sleeve} of links){
         const x=a.point.pos,y=b.point.pos;
         delta.subVectors(x,y);
         const dist=delta.length();
         if(dist<1e-7)continue;
-        if(dist<length&&(sleeve||a.body||a.insert))continue;
-        const strength=bend ? .009+.065*rigidity : dist>length ? k : .036;
+        const strength=bend ? (sleeve?.001:.002)+.012*rigidity : dist>length ? k : sleeve?.002:.003;
         delta.multiplyScalar((1-length/dist)*strength);
         x.sub(delta);y.add(delta);
       }
       for(const [a,q,b] of rims){
         delta.copy(a.pos).lerp(b.pos,.5);
-        const lift=delta.y-q.pos.y;
-        q.pos.lerp(delta,.44);
-        if(lift>0)q.pos.y+=lift*.45;
+        q.pos.lerp(delta,.4);
       }
       // Relax the dihedral across each stitched edge. Correct only
       // perpendicular to that edge, without sliding one panel past another.
-      const bend=.065+.09*rigidity;
+      const bend=.052+.08*rigidity;
       for(const [a,b,c,e] of hinges){
         d.subVectors(a.pos,b.pos);
         delta.addVectors(c.pos,e.pos).sub(a.pos).sub(b.pos);
@@ -527,33 +600,70 @@ export function assemble(g,initialAvatar){
         delta.subVectors(b.pos,a.pos);
         const span=(v.v-u.v)/100;
         const gap=delta.dot(a.axis);
-        if(gap<span*.66){
-          motion.copy(a.axis).multiplyScalar((span*.66-gap)*.47);
+        if(gap<span*.6){
+          motion.copy(a.axis).multiplyScalar((span*.6-gap)*.47);
           a.pos.sub(motion);b.pos.add(motion);
         }
+      }
+      // Three-point bending along the grain. The interpolation weight is
+      // measured on the paper, including the much shorter gusset intervals.
+      for(const [u,v,w,f] of runs){
+        const a=u.point.pos,b=v.point.pos,c=w.point.pos;
+        delta.copy(a).lerp(c,f).sub(b).multiplyScalar(.26+.16*rigidity);
+        b.add(delta);a.addScaledVector(delta,f-1);c.addScaledVector(delta,-f);
+      }
+      for(const [u,v,w] of weft){
+        const a=u.point.pos,b=v.point.pos,c=w.point.pos;
+        delta.copy(a).lerp(c,.5).sub(b).multiplyScalar(.032+.065*rigidity);
+        b.add(delta);a.addScaledVector(delta,-.5);c.addScaledVector(delta,-.5);
       }
       // Prevent narrow triangles near the centre opening from turning
       // inside out along a vertical fold when one row meets the hip.
       for(const [u,v] of bodyWarp){
         if(u.point.sleeve||v.point.sleeve)continue;
         const a=u.point.pos,b=v.point.pos;
-        const w=T.MathUtils.smoothstep(u.v,32,52)*.43;
+        const w=T.MathUtils.smoothstep(u.v,32,52)*.31;
         const dx=(a.x-b.x)*w,dz=(a.z-b.z)*w;
         a.x-=dx;b.x+=dx;a.z-=dz;b.z+=dz;
       }
-      for(const q of particles){
-        collide(q.pos,q.goal,q.sleeve,Math.sign(q.face));
-        if(q.capture>.53){
-          const maxDrift=q.capture>.8?.006:.014;
-          delta.subVectors(q.pos,q.goal).clampLength(0,maxDrift);
-          q.pos.copy(q.goal).add(delta);
+      // A doubled selvedge resists kinks. Only its sewn end and the optional
+      // button transmit tension between the two edges.
+      if(opening)for(const hem of slits){
+        // The front edge has a narrow folded placket. Its longer-span
+        // bending resistance acts on this side only.
+        for(let i=1;i<N;i++){
+          const along=i/N,p=hem[i].pos;
+          delta.copy(hem[0].pos).lerp(hem[N].pos,along).sub(p);
+          const dx=delta.x*.092;
+          p.x+=dx;
+          hem[0].pos.x-=dx*(1-along);
+          hem[N].pos.x-=dx*along;
         }
+        for(let i=1;i<N;i++){
+          const a=hem[i-1].pos,b=hem[i].pos,c=hem[i+1].pos;
+          delta.copy(a).lerp(c,.5).sub(b).multiplyScalar(.56);
+          b.add(delta);a.addScaledVector(delta,-.25);c.addScaledVector(delta,-.25);
+        }
+      }
+      if(button?.visible){
+        const [a,b]=laps[N];
+        delta.subVectors(b.pos,a.pos).multiplyScalar(.5);
+        a.pos.add(delta);b.pos.sub(delta);
+      }
+      for(const [left,right] of laps){
+        const gap=(right.pos.x-left.pos.x)*order;
+        if(gap<0){
+          left.pos.x+=order*gap*.5;right.pos.x-=order*gap*.5;
+        }
+      }
+      for(const q of particles){
+        collide(q.pos,q.goal,q.sleeve,Math.sign(q.face),q);
       }
       // Spread contact from high points along the neckline. Only lift
       // valleys so the relaxed rim stays outside the shoulder surface.
       for(const [a,q,b] of rims){
         const lift=(a.pos.y+b.pos.y)*.5-q.pos.y;
-        if(lift>0)q.pos.y+=lift*.81;
+        if(lift>0)q.pos.y+=lift*.64;
       }
     }
     for(const q of particles){
@@ -561,7 +671,7 @@ export function assemble(g,initialAvatar){
     }
     return speed;
   }
-  function collide(q,goal,sleeve,face){
+  function collide(q,goal,sleeve,face,particle){
     if(sleeve){
       // Where the armpit closes, separate sideways instead of splitting
       // successive rows onto opposite faces of the chest.
@@ -639,23 +749,25 @@ export function assemble(g,initialAvatar){
         }
       }
     }
-    for(const arm of arms){
-      delta.subVectors(q,arm.start);
-      const t=T.MathUtils.clamp(delta.dot(arm.axis)/(arm.length2||1),0,1);
-      delta.addScaledVector(arm.axis,-t);
-      const len=delta.length();
-      if(sleeve&&t>0&&t<1&&len<arm.radius){
-        const r=arm.radius;
-        motion.subVectors(goal,arm.start);
-        motion.addScaledVector(arm.axis,-motion.dot(arm.axis)/arm.length2);
-        const length=motion.length();
-        if(length>.005&&goal.distanceToSquared(q)<.04){
-          motion.divideScalar(length);
-          const projection=delta.dot(motion);
-          if(projection<r*.9){q.addScaledVector(motion,r-projection);continue}
-        }
+    for(const {start,sign,axis,length2,up,across,profile} of arms){
+      delta.subVectors(q,start);
+      const t=delta.dot(axis)/length2;
+      if(t<-.095||t>1.12)continue;
+      const u=T.MathUtils.clamp(t*11,0,11),j=Math.min(10,Math.floor(u));
+      const a=profile[j],b=profile[j+1],f=u-j;
+      const h=delta.dot(up)-T.MathUtils.lerp(a.h,b.h,f);
+      const z=delta.dot(across)-T.MathUtils.lerp(a.z,b.z,f);
+      const r=T.MathUtils.lerp(a.r,b.r,f),w=T.MathUtils.lerp(a.w,b.w,f);
+      if(particle.guided&&particle.side===sign){
+        const nx=particle.nx,nz=particle.nz;
+        const gap=nx*h+nz*z-Math.hypot(r*nx,w*nz);
+        if(gap<0)q.addScaledVector(up,-nx*gap).addScaledVector(across,-nz*gap);
+        continue;
       }
-      if(len<arm.radius&&len>1e-7)q.addScaledVector(delta,arm.radius/len-1);
+      const len=h*h/(r*r)+z*z/(w*w);
+      if(len>=1||len<1e-10)continue;
+      const push=1/Math.sqrt(len)-1;
+      q.addScaledVector(up,h*push).addScaledVector(across,z*push);
     }
     // Arm contact must not push the front or back through the ribcage.
     if(form&&!sleeve&&face&&q.y>form.H*.60&&q.y<form.shoulderY-(contact?.217:.04)){
@@ -669,6 +781,10 @@ export function assemble(g,initialAvatar){
   }
   const normal=new T.Vector3();
   function paint(){
+    if(button?.visible){
+      button.position.copy(laps[N][0].pos).lerp(laps[N][1].pos,.5);
+      button.position.z+=.004;
+    }
     for(const q of particles)if(q.count>1)q.normal.set(0,0,0);
     for(const {geometry,ids} of panels){
       const a=geometry.attributes.position;
@@ -694,6 +810,11 @@ export function assemble(g,initialAvatar){
   }
   root.userData.bindCloth=fit;
   root.userData.reset=()=>fit(lastAvatar,true);
+  root.userData.fasten=value=>{
+    if(!button)return;
+    button.visible=value;
+    idle=0;
+  };
   root.userData.stiffness=value=>{rigidity=T.MathUtils.clamp(value,0,1);idle=0};
   root.userData.advance=(dt=1/60,turn=0)=>{
     if(!particles.length)return false;

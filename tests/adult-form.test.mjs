@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Raycaster,Vector3} from '../public/vendor/three/build/three.module.js';
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {attachSmoothUnderbody} from '../public/library/garment-patterns-model.js';
+import {skinStaticArmMeshesToHost} from '../public/library/umbrella-hold.js';
 import {poseBlouseArm} from '../public/library/shoulder-motion.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
 import {togaRecipe} from '../public/library/toga-model.js';
@@ -107,6 +109,19 @@ function checkSleeveProfile(model,pose,limit,kind='doll'){
     const band=Math.floor(10*v.dot(arm)/arm.lengthSq())-2;
     if(band>=0&&band<depths.length)depths[band]=Math.max(depths[band],-v.y);
   }
+  // Clearance at the upper surface, independent of the depth of loose cloth below.
+  const rigSkin=model.getObjectByName(kind==='doll'?'PreviewArmL':'DressForm');
+  if(rigSkin){
+    const top=(points,t)=>Math.max(...points.filter(p=>Math.abs(p.dot(arm)/arm.lengthSq()-t)<.065).map(p=>p.y));
+    const skin=Array.from({length:rigSkin.geometry.attributes.position.count},(_,k)=>
+      rigSkin.localToWorld(rigSkin.getVertexPosition(k,new Vector3())).sub(shoulder));
+    for(const [panel,t] of [[i,.5],[i,.73],[i+1,.93]]){
+      const attr=cloth.children[panel].geometry.attributes.position;
+      const samples=Array.from({length:attr.count},(_,k)=>new Vector3().fromBufferAttribute(attr,k).sub(shoulder));
+      const gap=top(samples,t)-top(skin,t);
+      assert.ok(gap>-.004&&gap<.019,'平举时袖面与手臂之间的距离 '+t+' / '+gap);
+    }
+  }
   assert.ok(Math.min(...depths)>.27*arm.length(),'平举时保留上臂下方的袖宽');
   assert.ok(Math.max(...depths)-Math.min(...depths)<.04*arm.length(),'腋下到肘部下缘平顺');
 
@@ -126,6 +141,20 @@ function checkSleeveProfile(model,pose,limit,kind='doll'){
     const hit=ray.intersectObject(skin,false)[0];
     assert.ok(hit&&v.z>hit.point.z&&v.z-hit.point.z<.033,'垂手后前领贴近颈根且不穿入人台');
   }
+  const edges=g.pieces.flatMap((p,i)=>{
+    if(!p.name.endsWith('前片'))return [];
+    const a=cloth.children[i].geometry.attributes.position;
+    return [tessellate(p.points,9).edges.at(-1).map(id=>()=>a.getX(id))];
+  });
+  const gaps=()=>edges[0].map((x,j)=>Math.abs(x()-edges[1][j]()));
+  const open=gaps();
+  assert.ok(open.at(-1)>.002&&open.at(-1)<.052&&Math.max(...open)<=open.at(-1)+.002,'开衩从顶端自然打开');
+  cloth.userData.fasten(true);
+  for(let j=0;j<30;j++)cloth.userData.advance();
+  assert.ok(gaps().at(-1)<.002&&Math.max(...gaps())<.014,'扣合时开口不被两侧袖子拉开');
+  cloth.userData.fasten(false);
+  for(let j=0;j<32;j++)cloth.userData.advance();
+  assert.ok(gaps().at(-1)>.002,'解开后恢复活动');
   const hip=rig?rig.H*.50:1.10;
   const back=cloth.children[1].geometry.attributes.position;
   const rear=y=>Math.min(...Array.from({length:back.count},(_,j)=>Math.abs(back.getY(j)-y)<.06?back.getZ(j):Infinity));
@@ -145,6 +174,8 @@ test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始�
   const pose=angles=>['L','R'].forEach((s,i)=>poseBlouseArm(model,s,angles[i]));
   checkCuffs(model,start('long'),pose,58);
   checkCuffs(model,start('short'),pose,58);
+  checkSleeveProfile(model,pose,58);
+  skinStaticArmMeshesToHost(attachSmoothUnderbody(model),model);
   checkSleeveProfile(model,pose,58);
 });
 

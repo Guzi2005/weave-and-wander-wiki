@@ -1,6 +1,6 @@
 import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
-import {fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
+import {clothRigidity,linenRigidity,frontSlit,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
 import {bodyFields} from './mannequin.js';
@@ -47,7 +47,8 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         </div>
       </div>
       <div class="fc-cloth">
-        <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
+        <button data-fc="fasten" aria-pressed="false" hidden>领扣</button>
+        <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="${linenRigidity}">亚麻</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
         <button data-fc="pause" aria-pressed="false">暂停解算</button>
         ${button('reset','重新垂挂')}<label><input type="checkbox" id="fc-wire">网格</label>
       </div>
@@ -174,7 +175,11 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     }
     info.innerHTML=html;
     paint();
-    q('#fc-rigidity').value=String(g.rigidity??.5);
+    q('#fc-rigidity').value=String(clothRigidity(g));
+    const fasten=q('[data-fc=fasten]');
+    fasten.hidden=!frontSlit(g);
+    fasten.setAttribute('aria-pressed',String(!!g.fastened));
+    fasten.textContent=g.fastened?'解开领扣':'扣上领扣';
     if(rebuild)refreshGarment();
     view?.highlight(s.index);
   }
@@ -239,6 +244,11 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(k==='less'||k==='more')zoom(k==='less'?.8:1.25);
     if(k==='fit')fit();
     if(k==='camera')view?.fit();
+    if(k==='fasten'){
+      change(()=>g.fastened=!g.fastened,false);
+      view?.physics('fasten',g.fastened);
+      return;
+    }
     if(k==='reset')view?.physics('reset');
     if(k==='pause'){
       const el=q('[data-fc=pause]'),paused=el.getAttribute('aria-pressed')!=='true';
@@ -296,7 +306,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(!v)return render();
     change(()=>{
       if(g.toga)g.toga[k]=['color','border'].includes(k)?v:Number(v);
-      else if(k==='title')g.name=v;
+      else if(k==='title'){g.rigidity=clothRigidity(g);g.name=v;}
       else if(k==='w'||k==='h'){
         const b=bounds(p.points),i=k==='w'?0:1,o=i?b.y:b.x;
         for(const a of p.points)a[i]=o+(a[i]-o)*Number(v)/b[k];
