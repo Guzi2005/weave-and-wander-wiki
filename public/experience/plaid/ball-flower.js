@@ -2,7 +2,7 @@ import {validateProject} from './weave.js';
 
 // 邓璐瑶等，《产业用纺织品》2024(5)，图 4、5 及表 2。由上至下读取图版。
 // The straight lift plans are a reconstruction, not a recorded loom setup.
-export const ballSource='https://cjournal.hep.com.cn/1004-7093/CN/1159973691040915877';
+
 const blue='#324989',white='#f7f5ee',red='#b72f42';
 const runs=s=>s.match(/B+|W+/g).map(run=>({width:run.length,color:run[0]==='B'?blue:white}));
 const repeats=(counts,a,b)=>counts.flatMap((n,i)=>Array(n).fill(i%2?b:a).flat());

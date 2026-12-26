@@ -1,6 +1,8 @@
 import {note,projectPhoto,projectReference} from './ich/project-citations.js';
 import projectImages from './ich/project-images.json' with {type:'json'};
-import {ballFlowers,ballSource} from '../experience/plaid/ball-flower.js';
+import {ballPaper} from './research-papers.js';
+import {settReference} from './sett-references.js';
+import {ballFlowers} from '../experience/plaid/ball-flower.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
 export const wovenId='WW-PAT-YARN-DYED';
 export const jiangnanId='WW-PAT-CN-JIANGNAN';
@@ -38,20 +40,22 @@ export function addJiangnan(add){
   add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
   add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
-export function ballPage({ball}){
+export function ballPage({ball},reference){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
   const weft=count(ball.weft),warp=count(ball.warp);
+  const source={record_id:'WW-BIB-'+ballPaper.key,title:ballPaper.title,url:ballPaper.fullText+'#page=4',
+    pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
     <div class="sett-sheet"><img src="${ball.cover}" alt="${ball.title}完整循环">
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
-      <p>江南　据图复原</p>
-      <p>经线 ${warp} 根　经密 ${d.ends} 根／厘米<br>纬线 ${weft} 梭　纬密 ${d.picks} 根／厘米</p>
-      <p>${ball.key==='pointed'?'蓝白色经与红纬交织，山形斜纹分九层换向。':'蓝经与白纬交织，四种斜纹交替构成大小相间的方格。'}</p>
-      <p>纱色近似，穿综和踏序为推演方案。样本的具体采集地未标明。${note('据图复原','邓璐瑶等《江南色织土布组织结构变化规律研究》',ballSource,'图 '+ball.figure+'、表 2')}</p>
+      <table class="cloth-table"><thead><tr><th scope="col">据图复原</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
+      <tbody><tr><th scope="row">纱色</th><td>${ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.key==='pointed'?'红':'白'}</td></tr>
+      <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
+      <tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr></tbody></table>
       </section></div>
-    <template data-source-site><div class="rm-toc-site"><small>产业用纺织品　2024 年第 5 期<br>第 41–42 页</small><a class="rm-site-original" href="${ballSource}" target="_blank" rel="noopener noreferrer">查看原文</a></div></template>
+    ${settReference(source,reference)}
     </article>`;
 }
 export function chongmingPage(row){

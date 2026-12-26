@@ -676,6 +676,19 @@
     "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
     "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
   },
+  "14277": {
+    "area": "江苏汉唐织锦科技有限公司",
+    "caption": "南京云锦木机妆花手工织造技艺代表性传承人、江苏汉唐织锦科技有限公司董事长金文",
+    "date": "2022-09-08",
+    "image": "https://wmbwg.wzu.edu.cn/__local/4/44/4E/1DA51BC91BE3EE2CE37F32C72FC_FF36793B_20DB7.jpg",
+    "projectCode": "Ⅷ-13",
+    "projectTitle": "南京云锦木机妆花手工织造技艺",
+    "sha256": "ca386ab16a6b230f9cdb8bbd888ab1681527d808d06b16a1381348ead54b11ab",
+    "site": "温州民俗博物馆",
+    "src": "/assets/research/china-ich/14277.jpg",
+    "title": "重磅！2021“中国非遗年度人物”正式公布！",
+    "url": "https://wmbwg.wzu.edu.cn/info/1015/3421.htm"
+  },
   "14278": {
     "area": "江苏省苏州市",
     "caption": "吴江盛泽宋锦织造现场",
@@ -884,6 +897,19 @@
     "src": "/assets/research/china-ich/14294.jpg",
     "title": "新疆英吉沙“模戳土印花布”：传统手艺记录生活之美",
     "url": "https://www.kashi.gov.cn/ksdqxzgs/c106706/202112/3a6ac41c0bce4e72a7ed85e547566f26.shtml"
+  },
+  "14295": {
+    "area": "新疆维吾尔自治区塔城地区",
+    "caption": "塔城地区托里县乌雪特乡中心学校开展哈萨克族花毡制作活动",
+    "date": "2025-04-03",
+    "image": "http://images.wenming.cn/web_xj/sdxf/xcfxsng/202504/W020250403675179246222.png",
+    "projectCode": "Ⅷ-23",
+    "projectTitle": "花毡、印花布织染技艺",
+    "sha256": "33bdc98d9409bd60b5028ca28f069d496d721cfd307eb03d64a8e82457d47f9c",
+    "site": "新疆文明网",
+    "src": "/assets/research/china-ich/14295.png",
+    "title": "托里县：乡村学校少年宫托举农牧区孩子七彩梦",
+    "url": "https://xj.wenming.cn/sdxf/xcfxsng/202504/t20250403_6879668.html"
   },
   "14296": {
     "area": "江苏省南通市",
@@ -1249,6 +1275,20 @@
     "title": "我院张学渝副教授一行赴四川凉山州、攀枝花市开展傈僳族火草麻布制作技艺田野调查",
     "url": "https://kjs.gxmzu.edu.cn/info/1049/13668.htm"
   },
+  "14482": {
+    "area": "四川省色达县",
+    "caption": "四川色达县代表性传承人冬措（左侧照片），教学录像 01:36",
+    "credit": "成都纺织高等专科学校 阳川",
+    "date": "2022-10-09",
+    "image": "http://gmzyk-viewfile.36ve.com/files/23/course/1bf856fd-9e94-3cd1-b441-dad22a8dbe3b/resource/0a55f8660f81521e8eed6c566e94595b.mp4#t=96",
+    "projectCode": "Ⅷ-101",
+    "projectTitle": "毛纺织及擀制技艺（藏族牛羊毛编织技艺）",
+    "sha256": "f4face1bbe2b2b1727b8dc283eab378b33961173fa20b0694aa6701971c2ba4b",
+    "site": "民族服装与服饰传承与创新专业教学资源库",
+    "src": "/assets/research/china-ich/14482.jpg",
+    "title": "藏族牛羊毛编织技艺国家级传承人冬措",
+    "url": "https://gmzyk.36ve.com/index.php/ResourceCenter/resource/show-resource?resource_id=85b55968-23b0-3541-a309-fe659e6a49c6"
+  },
   "14483": {
     "area": "四川省昭觉县",
     "caption": "彝族毛纺织及擀制技艺",
@@ -1272,6 +1312,19 @@
     "src": "/assets/research/china-ich/14484.jpg",
     "title": "【国家级非物质文化遗产】东乡族擀毡工艺",
     "url": "https://www.linxia.gov.cn/lxz/lxly/lxwh/gjfwzwhyc/art/2022/art_d85bcfc7ba0e496ca22c6dead5f909c4.html"
+  },
+  "14485": {
+    "area": "新疆维吾尔自治区柯坪县",
+    "caption": "柯坪花毡",
+    "date": "2023-08-23",
+    "image": "https://www.aksrb.cn/att/202308/23/9fd9e244-483d-482b-87b3-e6d69c4ff8e5.pdf",
+    "projectCode": "Ⅷ-101",
+    "projectTitle": "毛纺织及擀制技艺（维吾尔族花毡制作技艺）",
+    "sha256": "f74233f671d287b658a2679db15969abe9b6853d2fb0da80b16701dae55a21a5",
+    "site": "阿克苏日报",
+    "src": "/assets/research/china-ich/14485.jpg",
+    "title": "穿针引线锦添花（T09 版）",
+    "url": "https://www.aksrb.cn/att/202308/23/9fd9e244-483d-482b-87b3-e6d69c4ff8e5.pdf#page=1"
   },
   "14486": {
     "area": "江西省万载县",
@@ -1498,6 +1551,18 @@
     "src": "/assets/research/china-ich/14504.jpg",
     "title": "陇原非遗百科丨天水丝毯：“软黄金”上的雕刻",
     "url": "https://gs.ifeng.com/c/7sMZrEq1diR"
+  },
+  "14505": {
+    "area": "山西省交城县",
+    "caption": "交城滩羊皮成品",
+    "image": "https://bkimg.cdn.bcebos.com/smart/f9dcd100baa1cd11efbd5d05b712c8fcc3ce2d8f-bkimg-process,v_1,rw_378,rh_252,maxl_756?x-bce-process=image/format,f_auto",
+    "projectCode": "Ⅷ-111",
+    "projectTitle": "滩羊皮鞣制工艺",
+    "sha256": "b895db3b6b2f860adaf3c8a84ae05b3df57ed4c4cba0c19f880cb5f67e2bbefa",
+    "site": "百度百科",
+    "src": "/assets/research/china-ich/14505.jpg",
+    "title": "滩羊皮鞣制工艺",
+    "url": "https://baike.baidu.com/item/%E6%BB%A9%E7%BE%8A%E7%9A%AE%E9%9E%A3%E5%88%B6%E5%B7%A5%E8%89%BA/18713065"
   },
   "14506": {
     "area": "宁夏回族自治区",
@@ -1913,6 +1978,33 @@
     "title": "五彩凤凰出竹里 畲族文化入画来",
     "url": "https://fz.fjdsfzw.org.cn/wap/2024-01-29/content_135559.html"
   },
+  "15255": {
+    "area": "海南省锦绣织贝有限公司",
+    "caption": "海南锦绣织贝实业有限公司的黎锦博物馆",
+    "date": "2009-09-21",
+    "image": "https://fzys.dhu.edu.cn/_upload/article/e9/ba/1101783944d7a1f46890a73df713/a8f6e21a-5ea6-4440-8b6f-be53a3d34b7f.jpg",
+    "projectCode": "Ⅹ-111",
+    "projectTitle": "黎族服饰",
+    "sha256": "b0d7e05bd7c38b24069862a0117b69bbe5ffec4c3e2f6379c317920e82ad841a",
+    "site": "东华大学服装与艺术设计学院",
+    "src": "/assets/research/china-ich/15255.jpg",
+    "title": "东华锦绣织贝黎锦研发设计中心在东华大学成立",
+    "url": "https://fzys.dhu.edu.cn/2016/1031/c9812a153293/page.htm"
+  },
+  "15256": {
+    "area": "海南省民族研究所",
+    "caption": "黎族杞方言妇女盛装，配图出自海南省民族研究所编写的《黎族服饰》出版报道",
+    "credit": "海南日报记者 武威",
+    "date": "2014-12-01",
+    "image": "https://news.hndaily.cn/resfile/2014-12-01/019/717472_hnrbtp2_1417352555105_b.jpg",
+    "projectCode": "Ⅹ-111",
+    "projectTitle": "黎族服饰",
+    "sha256": "e668731f4857c2f3a211d48aed7c7088433f18d935928eaff0f5666f2c671ceb",
+    "site": "海南日报",
+    "src": "/assets/research/china-ich/15256.jpg",
+    "title": "黎族服饰：三千年的延续",
+    "url": "https://news.hndaily.cn/html/2014-12/01/content_18_1.htm"
+  },
   "15257": {
     "area": "西藏自治区隆子县",
     "caption": "隆子县斗玉珞巴族服饰展示",
@@ -2127,6 +2219,19 @@
     "src": "/assets/research/china-ich/15324.jpg",
     "title": "达斡尔“冰钓”吸引数万中外游客",
     "url": "https://travel.cnr.cn/list/20180101/t20180101_524082898.shtml"
+  },
+  "15325": {
+    "area": "内蒙古自治区陈巴尔虎旗",
+    "caption": "纪录片《卓拉的嫁期》剧照，影片记录其木德为女儿、女婿制作通古斯鄂温克族婚服的过程",
+    "credit": "呼伦贝尔市融媒体中心",
+    "image": "https://image.chinapavilion.com.cn/uploads/images/0908/175732393100074f4.jpg",
+    "projectCode": "Ⅹ-155",
+    "projectTitle": "鄂温克族服饰",
+    "sha256": "424c5ada310a789b177d71f1638c2ae9c8ecc1016e743f6d8f47f9a78d4e7c24",
+    "site": "中国联合展台",
+    "src": "/assets/research/china-ich/15325.jpg",
+    "title": "卓拉的嫁期",
+    "url": "https://yun.chinapavilion.com.cn/pro_det/id/3239.html"
   },
   "15326": {
     "area": "四川省昭觉县",
@@ -2482,6 +2587,19 @@
     "src": "/assets/research/china-ich/23744.png",
     "title": "织金苗族蜡染：国家级非物质文化遗产",
     "url": "https://gzbj.wenming.cn/tdbj/202603/t20260303_9176380.html"
+  },
+  "23754": {
+    "area": "天津市河东区",
+    "caption": "天津河东区“靴子张”纳制戏靴厚底",
+    "date": "2019-08-27",
+    "image": "https://5b0988e595225.cdn.sohucs.com/images/20190827/160be6a91940419cbc923eec924d8d88.jpeg",
+    "projectCode": "Ⅷ-82",
+    "projectTitle": "剧装戏具制作技艺（戏剧靴子制作技艺）",
+    "sha256": "c4c3f6567a9aeab02627a62198a346241ebe16e0b9990bd284a8fb592ee50bc2",
+    "site": "中华手工",
+    "src": "/assets/research/china-ich/23754.jpg",
+    "title": "「俗世奇人」：天津靴子张",
+    "url": "https://www.sohu.com/a/336848415_289194"
   },
   "23756": {
     "caption": "车间里织女们制作着多彩惠畅土布",

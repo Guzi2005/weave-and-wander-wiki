@@ -1,6 +1,16 @@
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
 import {japanesePatternStudies} from './japanese-pattern-studies.js';
+export const ballPaper={
+  key:'DENG-JIANGNAN-2024',title:'江南色织土布组织结构变化规律研究——以皮球花纹为例',
+  language:'zh',creator:['邓璐瑶','钱彬','崔翔宇','薛文良','刘蕴莹'],
+  issued:'2024-05-25',publisher:'东华大学期刊中心',venue:'产业用纺织品',pages:'42(05), 38–44',
+  subject:['江南色织土布','皮球花纹','纹样','组织结构','组织变化','色纱排布'],
+  description:'“江南色织土布是一种以多种染色棉纱按一定配色规律织造的棉布，广泛应用于传统服饰和家居产品中。”（原文摘自摘要）',
+  fullText:'https://jf2.hep.com.cn/4795f53209fe47aa81c0a8b7e4d2d7ff.pdf',
+  links:[['期刊原页','https://cjournal.hep.com.cn/1004-7093/CN/1159973691040915877']]
+};
 const articles=[
+  {...ballPaper,zh:ballPaper.title},
   ...japanesePatternStudies,
   {
     key:'TERADA-UME-2013',zh:'日本人的衣着与梅',title:'日本人の装いと梅',creator:['寺田朋代'],language:'ja',
@@ -128,9 +138,9 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
   return {
     id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
     media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],
-    tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:title,language},
+    tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:language==='zh'?'':title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
-    notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
+    notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='zh'?'中文':language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
     dc,paper:{isbn,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}
   };
 });

@@ -77,18 +77,18 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,27);
+  assert.equal(new Set(papers.map(p=>p.id)).size,28);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',28]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',29]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,28);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,25);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,29);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,26);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,25);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,26);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{
@@ -146,5 +146,17 @@ test('迪亚吉塔专著和马普切工作论文分架，西语原题与译题�
     const [site]=withResearchPresets().filter(r=>r.id===id);
     assert.equal(site.kind,'websites');
     assert.ok(site.logo&&site.cover&&!site.url.includes('utm_'));
+  }
+});
+
+test('两款皮球花引用同一篇站内论文，图号分列，查看原文定位图版页',()=>{
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...researchPapers]});
+  for(const [key,figure] of [['POINTED',4],['BROKEN',5]]){
+    const html=preview.render('asset:WW-PAT-CN-JIANGNAN-BALL-'+key);
+    assert.match(html,/href="#\/asset\/WW-BIB-DENG-JIANGNAN-2024\?pdfPage=4"/);
+    assert.ok(html.includes('第 41 页图 '+figure+'、第 42 页表 2'));
+    assert.match(html,/\.pdf#page=4"/);
+    assert.match(html,/class="cloth-table"/);
+    assert.doesNotMatch(html,/未标明|未注明/);
   }
 });
