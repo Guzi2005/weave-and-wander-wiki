@@ -1,4 +1,5 @@
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
+import {axisInput,bindAxes} from './parameter-axis.js';
 import {currentColourway} from './colourways.js';
 import {craftPanel,craftInput,craftChoice,diePanel,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
@@ -334,12 +335,14 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     }else if(d.cmd)return save(d.cmd);
     drawPanel();render();
   },{signal});
-  panel.addEventListener('input',({target:t})=>{
+  bindAxes(panel,signal);
+  panel.addEventListener('input',({target})=>{
+    const t=axisInput(target);
+    if(!t)return;
     touched=true;
     const d=t.dataset;
     if(d.materialField){
       graph.editMaterial(t);
-      if(t.type==='range')t.nextElementSibling.value=t.value+(d.materialField.endsWith(':scale')?'×':'%');
     }else if(d.frostField){
       Object.assign(bead,frostInput(bead,t));
       if(d.frostField==='color')graph.syncColor();
@@ -369,6 +372,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     if(t.dataset.czField&&(!t.validity.valid||!t.value||get('[data-cz=switch][aria-pressed=false]')&&bead.czech))drawPanel();
   },{signal});
   panel.addEventListener('focusout',({target:t})=>{
+    if(t.hasAttribute('data-axis-value'))graph.endEdit();
     if(t.dataset.czField&&(!t.validity.valid||!t.value))drawPanel();
     if(t.dataset.value&&(!t.validity.valid||!Number.isFinite(t.valueAsNumber))){
       const path=t.dataset.value;drawPanel();notice('数值超出可用范围，已恢复 '+get('[data-value="'+path+'"]').value,true);

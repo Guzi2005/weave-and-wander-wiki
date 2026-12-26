@@ -3,6 +3,7 @@ import {TYPES,SURFACE} from './graph.js';
 import {stamp} from './controls.js';
 import {materialStyles,applyMaterialStyle} from './material-styles.js';
 import {escapeText as esc} from './library.js';
+import {parameterAxis} from './parameter-axis.js';
 
 // Only expose controls that feed the current output. A wired input belongs to
 // the graph: changing a slider must never disconnect a user-authored link.
@@ -47,9 +48,8 @@ export function materialFields(bead){
 function slider({id,label,value}){
   const scale=id.endsWith(':scale'),max=scale?24:id.endsWith(':transmit')?150:100;
   const v=Number((value*(scale?1:100)).toFixed(2));
-  return `<label class="ml-slider"><span>${label}</span>
-    <input data-material-field="${id}" type="range" aria-label="${label}" min="${scale?.5:0}" max="${max}" step="${scale?.1:Number.isInteger(v)?1:.01}" value="${v}">
-    <output>${v}${scale?'×':'%'}</output></label>`;
+  return parameterAxis({field:`data-material-field="${id}"`,label,min:scale?.5:0,max,
+    step:scale?.1:Number.isInteger(v)?1:.01,value:v,unit:scale?'×':'%'});
 }
 export function materialSettings(bead){
   const {colors,surface,textures}=materialFields(bead);

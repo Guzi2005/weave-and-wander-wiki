@@ -1,6 +1,7 @@
 import {coreFit} from './render.js';
 import {materialNodes} from './materials.js';
 import {frostDefaults,frostFields} from './frosted.js';
+import {parameterAxis} from './parameter-axis.js';
 
 const color=(field,label,value)=>`<label>${label}<input data-frost-field="${field}" type="color" aria-label="${label}" value="${value}"></label>`;
 const mode=f=>!f?'off':f.radius?'core':'shell';
@@ -11,7 +12,7 @@ export function frostPanel(bead){
   if(!f)return `<div class="cz-panel"><div class="cz-options">${buttons}</div></div>`;
   const rows=Object.entries({transmit:['外壳透光',0,150],...frostFields}).map(([key,[label,min,max]])=>{
     const value=Math.round((f[key]??0)*100);
-    return `<label class="frost-control"><span>${label}</span><input type="range" min="${min}" max="${max}" step="1" aria-label="${label}" data-frost-field="${key}" value="${value}"><output>${value}%</output></label>`;
+    return parameterAxis({field:`data-frost-field="${key}"`,label,min,max,value});
   }).join('');
   return `<div class="cz-panel"><div class="cz-options">${buttons}</div>
     <div class="cz-fields">${color('color','外壳颜色',bead.color)}${color('core','内珠颜色',f.core)}</div>
@@ -51,8 +52,10 @@ export function syncFrost(panel,bead){
     const pct=Math.round(100*(k==='transmit'?transmission:f[k]));
     el.disabled=k==='transmit'&&!!output?.links.transmit;
     el.value=String(pct);
-    el.nextElementSibling.textContent=el.disabled?'已连线':pct+'%';
-    el.style.setProperty('--fill',(pct-Number(el.min))*100/(el.max-el.min)+'%');
+    const number=el.closest('.bead-axis').querySelector('[data-axis-value]');
+    number.disabled=number.hidden=el.disabled;
+    if(number.valueAsNumber!==pct)number.value=el.value;
+    number.nextElementSibling.textContent=el.disabled?'已连线':'%';
   }
   const hint=panel.querySelector('[data-frost-hint]');
   if(hint){

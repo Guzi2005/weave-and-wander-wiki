@@ -174,14 +174,22 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .cz-fields small{font-size:10px;color:#687e72}
 .bead-studio :is([data-craft],.bead-frost) summary{cursor:pointer;font-weight:550;font-size:12px;margin:7px 0;color:var(--bead-active)}
 .bead-studio .cz-panel{padding-bottom:10px}
-.frost-control{display:grid;grid-template-columns:62px minmax(0,1fr) 40px;align-items:center;gap:7px;font-size:12px;color:#405d54;min-height:34px}
-.frost-control output{font-variant-numeric:tabular-nums;text-align:right}
+/* The track and thumb come from the shared node-range.css. */
+.bead-axis{display:grid;grid-template-columns:minmax(0,1fr) 4.65em;align-items:center;gap:7px;min-height:32px;font-size:12px}
+:is(.ml,.bead-studio) .bead-axis label{display:flex;align-items:center;min-width:0;margin:0;padding:0;gap:7px;font:inherit}
+.bead-axis label:first-child span{flex:0 0 4.5em;white-space:nowrap}
+:is(.ml,.bead-studio) .bead-axis label input[type=range]{flex:1;min-width:0;width:100%;height:26px;min-height:26px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+.bead-axis input[type=range]:disabled{opacity:.45;cursor:default}
+:is(.ml,.bead-studio) .bead-axis .bead-reading{justify-content:flex-end;gap:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.ml,.bead-studio) .bead-axis .bead-reading input[data-axis-value][type=number]:not([hidden]){
+  appearance:textfield;min-width:0;width:100%;min-height:26px;margin:0;padding:0;border:0;border-radius:2px;background:transparent;
+  font:inherit;font-variant-numeric:tabular-nums;color:inherit;text-align:right;box-shadow:none
+}
+.bead-reading input::-webkit-inner-spin-button,.bead-reading input::-webkit-outer-spin-button{appearance:none;margin:0}
+.bead-reading:has(input:enabled):is(:hover,:focus-within){background:#fffc}
+:is(.ml,.bead-studio) .bead-axis .bead-reading:focus-within{outline:1px solid var(--sage);outline-offset:2px;color:var(--ink)}
+.bead-axis .bead-reading:has(:invalid){outline-color:#9e4e38}
 .frost-hint{display:block;font-size:11px;line-height:1.6;color:#577166;margin-top:6px}
-:is(.ml,.bead-studio) .frost-control input[type=range]{appearance:none;cursor:ew-resize;margin:0;padding:0;min-width:0;width:100%;height:22px;background:none;border:0;--rail:linear-gradient(to right,#478371 var(--fill),#34665122 var(--fill))}
-:is(.ml,.bead-studio) .frost-control input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--rail)}
-:is(.ml,.bead-studio) .frost-control input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-4px;height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}
-:is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--rail)}
-:is(.ml,.bead-studio) .frost-control input[type=range]::-moz-range-thumb{height:13px;width:13px;border-radius:50%;border:0;background:#2b6252}
 
 .xp-app-shell[data-app=material-lab]{
   --ink:#393530;--wash:#e4ded6;--frost:#f6f4ef;--accent:#604e58;--depth:none;
@@ -259,9 +267,6 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-tints input::-webkit-color-swatch{border:1px solid #44362a26;border-radius:3px}
 .ml .ml-settings fieldset{min-width:0;border:none;border-top:1px solid #44362a22;margin:9px 0 0;padding:2px 0 0}
 .ml .ml-settings legend{padding:0 9px 0 0;font-size:12px;font-weight:600}
-.ml .ml-slider{display:grid;align-items:center;grid-template-columns:4.25em minmax(0,1fr) 3.8em;gap:.5em;min-height:31px;margin:0}
-.ml .ml-slider input[type=range]{accent-color:var(--accent);min-width:0;min-height:0;width:100%;height:24px;margin:0;padding:0;background:none;box-shadow:none;border:none;cursor:pointer}
-.ml-slider output{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:780px) and (orientation:portrait){
   .ml:not(.ml-closed):has([data-tab=nodes][aria-pressed=true]):not(:has(.ng:not([hidden]))){
     grid-template-rows:38% minmax(0,1fr);

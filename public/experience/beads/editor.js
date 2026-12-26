@@ -10,6 +10,7 @@ import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
 import {sceneView,previewGallery} from './scene-view.js';
 import {arrangeGallery} from './gallery.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
+import {axisInput,bindAxes} from './parameter-axis.js';
 import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
@@ -483,7 +484,10 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     }
     syncFrost(frost,bead);
   }
-  frost.addEventListener('input',({target})=>{
+  bindAxes(frost,signal);
+  frost.addEventListener('input',({target:input})=>{
+    const target=axisInput(input);
+    if(!target)return;
     const before=brush(),updated=frostInput(before,target);
     // Transmission edits clone the graph. Retain the original preset's storage scope.
     if(privateFinishes.has(before.finish))privateFinishes.add(updated.finish);
