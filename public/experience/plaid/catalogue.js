@@ -48,6 +48,19 @@ export function expandedCode(project, axis) {
 }
 
 const tartanDisplay = { B: '#285080', G: '#28583f', K: '#101010', R: '#ba3434', W: '#f0ede5', Y: '#dfb843', LB: '#82adbf', LG: '#8ca76e', T: '#795541', O: '#d88438' };
+// Approximate yarn colours from same-colour crossings in the scanned plates.
+const plateColors={
+  'menzies':{R:'#f51e35',W:'#fbdcd1'},
+  'buchanan':{C:'#802540',K:'#261a20',W:'#fcf6f0'},
+  'menzies-2':{C:'#710b19',R:'#ea0b1a',W:'#faefe1'},
+  'menzies-3':{G:'#223a2b',LB:'#535591',R:'#e1020d',W:'#e8e6ef'},
+  'macleod-dress':{K:'#140700',R:'#890000',Y:'#e4c078'},
+  'johnstone':{B:'#18328f',G:'#0a501f',K:'#090914',Y:'#f2f3b3'},
+  'johnstone-reduced':{B:'#293c75',G:'#336a4c',K:'#090916',Y:'#d6e7b9'},
+  'macpherson':{K:'#1a2630',R:'#c33f42',W:'#f4ede7',Y:'#b7aa60'},
+  'mackintosh':{B:'#392963',G:'#3f7c60',R:'#e01532'},
+  'dress-stewart':{G:'#77845f',K:'#261110',LB:'#858996',R:'#ba3539',W:'#f0ded6',Y:'#b9aa65'},
+};
 // Black gives finite loom widths as well as repeat blocks. Tile just one
 // A+B cycle, retaining the sample order separately for reproduction.
 const blackSetts = [
@@ -64,7 +77,7 @@ const blackSetts = [
   ['dress-stewart','Dress Stewart',43,226,'W6 LB6 W48 R4 W48 LB6 W6','K12 Y2 K2 W2 K2 G16 R8 K2 R4 W2 R4 K2 R8 G16 K2 W2 K2 Y2 K12','A B A，350 根。',20],
 ].map(([key,clan,page,ends,a,b,sample,epi])=>({
   id:key+'-black-1959',bookId:'WW-BIB-BLACK-TARTANS-1959',clan,name:clan+' · Black 1959',publication:'1959',verified:'2026-12-26',
-  page,ends,sett:a+' '+b,mirror:false,colors:{...tartanDisplay,C:'#84203c'},
+  page,ends,sett:a+' '+b,mirror:false,colors:{...tartanDisplay,...plateColors[key]},
   ...(key==='shepherds-check'&&{
     sampleId:'shepherds-check-black-1959-sample',
     colors:{W:'#f2eee7',B:'#396ba2'}
@@ -72,7 +85,7 @@ const blackSetts = [
   countUrl:'https://www2.cs.arizona.edu/patterns/weaving/monographs/bme_tart.pdf#page='+page,
   countSource:'Mary E. Black · The Sett and Weaving of Tartans · PDF 第 '+page+' 页',
   countNote:(page===11?sample:'A 组 '+a+'，B 组 '+b+'。原样整经：'+sample)+' 经密每英寸 '+epi+' 根。',
-  colorSource:'按原书色名近似显示。'+(b.includes('C')?'C 为绯红。':''),
+  colorSource:(plateColors[key]?'按原书织样扫描图估色，非实物测色。':'按原书色名近似显示。')+(b.includes('C')?'C 为绯红。':''),
   note:'按 Black 的织样重建一个经纬循环。'+sample
 }));
 export const CLANS = [
