@@ -50,7 +50,8 @@ export function knotAtlas(el,row,section){
   const handRows=row.id==='chinese-knotting'?[
     ['蛇结','https://zhongguojie.5000yan.com/62814.html','两端反向绕圈，后一端从前一圈中穿出。逐节抽紧可编成手链。'],
     ['吉祥结','https://chineseknotting.org/luck/howto4/','先按一个方向依次翻折四组绳耳，再反向翻折第二层，整理角上的小耳。'],
-    ['纽扣结','https://chineseknotting.org/button/howto1/','两端各绕半圈，穿回中央的菱形空隙，再逐段抽紧成扣头。']
+    ['单线纽扣结','https://zhongguojie.5000yan.com/62822.html','参照第 4 至 5 步，先交替穿过两个圈，再穿出三个圈。图集从左侧绳尾向回读。'],
+    ['双线纽扣结','https://chineseknotting.org/button/howto1/','另一种做法用对折后的两端分别绕回中央，保留顶环。']
   ]:[];
   const select=el('select',{},['全部',...tags].map(text=>el('option',{text})));
   const input=el('input',{type:'search',placeholder:'结名或别名',autocomplete:'off'});

@@ -7,31 +7,31 @@ import {point} from './weave.js';
 export function simulate(g,s){
   const d=s.diameter,k=s.tension/100,segments=[],bends=[],pull=[],motion=[];
   const v=new Vector3(),normal=new Vector3(),pairs=[];
+  const buttons=g.modules?.filter(m=>m.state?.id==='button'&&!m.state.paths)||[];
   const strands=g.lines.map(l=>{
     const n=Math.max(8,Math.ceil(l.len/(d*.68))),pts=[];
     for(let i=0;i<(l.closed?n:n+1);i++){
       const u=i*l.len/n,[x,y]=point(l,u);
-      let z=0,sum=0;
+      let z=0,sum=0,base=0,closest=Infinity;
       for(const h of l.hits){
         let gap=Math.abs(u-h.d);
         if(l.closed)gap=Math.min(gap,l.len-gap);
+        if(h.layer!=null&&gap<closest){closest=gap;base=(h.layer-1)*d*1.7;}
         if(gap>d*1.7)continue;
         const w=Math.exp(-2.3*(gap/d)**2);
         sum+=w;z+=(h.up?1:-1)*w;
       }
-      const p=new Vector3(x,-y,z*d*.7/Math.max(sum,.78));
-      // Cup the basket on a spherical former. Preserve both centre exits.
-      const button=g.modules?.find(m=>m.state?.id==='button'&&m.line===l.index&&Math.hypot(x-m.x,y-m.y)<(42+m.state.ear*.72)*m.size/100+1);
-      const standalone=s.id==='button'&&!g.modules&&!s.paths;
-      if(standalone||button){
+      const p=new Vector3(x,-y,base+z*d*.7/Math.max(sum,.78));
+      const button=buttons.find(m=>m.line===l.index&&Math.hypot(x-m.p[0],y-m.p[1])<160*m.size/100);
+      if(button||s.id==='button'&&!s.paths&&!g.modules){
+        // Roll the basket onto a spherical surface. Leave the tails outside
+        // the turn so they can be gripped from the front of the model.
         const [cx,cy]=button?.p||[0,0],scale=(button?.size||100)/100;
-        const r=Math.hypot(x-cx,y-cy),max=(42+(button?.state.ear??s.ear)*.72)*scale;
-        if(r<max+1){
-          const band=(r/scale-42)/((button?.state.ear??s.ear)*.72);
-          const angle=band<-1?.73*r/(26*scale):1.63+.90*band;
-          const R=max*.405+p.z*.82;
-          p.set(cx+R*Math.sin(angle)*(x-cx)/(r||1),-cy+R*Math.cos(angle),-R*Math.sin(angle)*(y-cy)/(r||1));
-        }
+        const dx=(x-cx)/scale,dy=(y-cy)/scale,r=Math.hypot(dx,dy);
+        const theta=2*Math.atan(Math.min(80,r)/52),R=29*scale+p.z;
+        const span=R*Math.sin(theta)+Math.max(0,r-80)*.72*scale;
+        const wrapped=new Vector3(cx+span*dx/(r||1),-cy-span*dy/(r||1),R*Math.cos(theta));
+        p.lerp(wrapped,button?Math.min(1,(160-r)/45):1);
       }
       pts.push(p);
     }
@@ -126,13 +126,49 @@ export function simulate(g,s){
     for(let j=0;j<ordered.length;j++)constrain(ordered[i%2?ordered.length-1-j:j],1);
     projectContacts();
   }
-  const length=segments.reduce((sum,e)=>sum+e.a.distanceTo(e.b),0);
-  contacts();
-  let clearance=Infinity;
-  for(let j=0;j<pairs.length;j+=2){
-    const a=pairs[j],b=pairs[j+1];
-    clearance=Math.min(clearance,contact(a.a,a.b,b.a,b.b));
+  // Continue from the settled particles. Keep the opposite ends on the
+  // table, leaving the other working ends of a multi-cord knot free.
+  const anchors=strands.map(q=>[q[0].clone(),q.at(-1).clone()]);
+  function grip(i,end){
+    if(!strands[i]||g.lines[i].closed)return;
+    const tip=strands[i].at(end?-1:0);
+    const held=[];
+    strands.forEach((q,j)=>{
+      if(!g.lines[j].closed)held.push([q.at(end?0:-1),anchors[j][1-end].copy(q.at(end?0:-1))]);
+    });
+    for(const [p,prev] of motion)prev.copy(p);
+    return function advance(target,release=false){
+      const passes=release?40:4;
+      for(let step=0;step<passes;step++){
+        if(!release){
+          for(const [p,prev] of motion){
+            v.subVectors(p,prev).multiplyScalar(.91-.002*sFriction);
+            prev.copy(p);p.add(v.clampLength(0,d*.14));
+          }
+          tip.add(v.subVectors(target,tip).clampLength(0,d*.23));
+          for(const [p,anchor] of held)p.lerp(anchor,.75);
+          for(const b of bends)constrain(b,.014+(s.stiffness??30)*.0008);
+        }
+        contacts();
+        for(let j=0;j<6;j++){
+          for(let t=0;t<ordered.length;t++)constrain(ordered[j%2?ordered.length-t-1:t],1);
+          projectContacts();
+        }
+      }
+      return metrics();
+    };
   }
-  return {strands,rest,length,clearance};
+  const sFriction=s.friction??35;
+  function metrics(){
+    const length=segments.reduce((sum,e)=>sum+e.a.distanceTo(e.b),0);
+    contacts();
+    let clearance=Infinity;
+    for(let j=0;j<pairs.length;j+=2){
+      const a=pairs[j],b=pairs[j+1];
+      clearance=Math.min(clearance,contact(a.a,a.b,b.a,b.b));
+    }
+    return {strands,rest,length,clearance,grip};
+  }
+  return metrics();
 }
 export const relax=(g,s)=>simulate(g,s).strands;

@@ -11,7 +11,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
     <div class="kn-studio">
     <div class="kn-desk">
       <nav><button data-mode="plan">走线图</button><button data-mode="edit">改线</button><button data-mode="space">三维</button></nav>
-      <div class="kn-stage"><canvas aria-label="点击交点交换上下，改线时拖动控制点"></canvas><canvas hidden aria-label="拖动旋转，滚轮缩放"></canvas></div>
+      <div class="kn-stage"><canvas aria-label="点击交点交换上下，改线时拖动控制点"></canvas><canvas hidden aria-label="拖动绳头抽紧，拖动空白处旋转，滚轮缩放"></canvas></div>
       <div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div>
     </div>
     <aside><select aria-label="结式">${options}</select><a class="kn-source"></a>
@@ -54,7 +54,12 @@ export function mountKnots({root,frame,preset,signal,notice}){
   }
   function log(){
     if(!$('details').open)return;
-    $('.kn-log').innerHTML=g.lines.map(l=>`<p>第 ${l.index+1} 绳 · ${l.closed?'闭环':'开口'}</p>`+l.hits.map(h=>`<button data-cut="${h.id}">${h.id+1}${h.up?'上':'下'}</button>`).join('')).join('');
+    const guide=!s.graph&&!s.paths&&{
+      snake:'图 3 · 从上往下读。每节八处交点，两绳各自回绕一次。连编时省去顶部对折环。',
+      luck:'四耳吉祥结 · 从下端起读。起绳在底层，两轮翻折方向相反。双股交叠时，分别列出四个线间交点。',
+      button:'单线法图 5 · 从左绳尾逆读。结心密集处已拉开，按交点编号查对。'
+    }[s.id];
+    $('.kn-log').innerHTML=(guide?'<p>'+guide+'</p>':'')+g.lines.map(l=>`<p>第 ${l.index+1} 绳 · ${l.closed?'闭环':'开口'}</p>`+l.hits.map(h=>`<button data-cut="${h.id}">${h.id+1}${h.up?'上':'下'}</button>`).join('')).join('');
   }
   function draw(){
     if(mode==='space'||!canvas.clientWidth)return;
@@ -92,11 +97,11 @@ export function mountKnots({root,frame,preset,signal,notice}){
     $('[data-undo]').disabled=!history.length;
     $('.kn-foot span').textContent=g.lines.length+' 绳 · '+g.cuts.length+' 交点';
     $('.kn-free').hidden=mode!=='edit';
-    $('.kn-guide').textContent=mode==='edit'?'拖动圆点改变绳路，点击空处续线。改线后保留当前轮廓并重新计算交点。':mode==='space'?'拖动旋转，滚轮缩放。抽紧沿自由端牵拉，闭环从两侧对拉。':s.graph?'拖动结体排布，依次点两个绿色线端接线。点下方的连接记录可拆开。':g.cells?'点击格心轮换交叉和两种折返，按住 Shift 点击交叉可交换上下。':'点击交叉处，交换两股绳的上下位置。';
+    $('.kn-guide').textContent=mode==='edit'?'拖动圆点改变绳路，点击空处续线。改线后保留当前轮廓并重新计算交点。':mode==='space'?'拖住绳头逐步抽紧，松手定形。拖动空白处旋转，滚轮缩放。闭环可用抽紧轴。':s.graph?'拖动结体排布，依次点两个绿色线端接线。点下方的连接记录可拆开。':g.cells?'点击格心轮换交叉和两种折返，按住 Shift 点击交叉可交换上下。':'点击交叉处，交换两股绳的上下位置。';
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
     canvas.hidden=mode==='space';space.hidden=!canvas.hidden;
     log();draw();
-    if(mode!=='space')cancelAnimationFrame(raf);
+    if(mode!=='space'){cancelAnimationFrame(raf);view?.pause();}
     if(mode==='space'){
       try{
         const mod=await (loading??=import('./space.js'));

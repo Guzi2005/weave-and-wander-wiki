@@ -109,3 +109,48 @@ test('打包保留每款原始绳长与交叉上下顺序',()=>{
     after.lines.forEach((l,i)=>assert.ok(Math.abs(l.len-before.lines[i].len)<1e-6,id));
   }
 });
+
+test('分步图的读绳顺序在重复、改宽与打包后保持一致',()=>{
+  const code=l=>l.hits.map(h=>h.up?'O':'U').join('');
+  for(const ear of [16,22,40]){
+    for(const id of ['snake','button','luck']){
+      const s={...recipe(id),ear},g=weave(s);
+      if(id==='snake'){
+        assert.deepEqual(g.lines.map(code),['OUUUOOOU','UOOOUUUO'].map(x=>x.repeat(s.w)));
+      }else if(id==='button'){
+        assert.equal(code(g.lines[0]),'OOUUUOOUUOUOUUOOUOUOOUOUUOOUOU');
+      }else{
+        assert.equal(g.cuts.length,112);
+        const crowns=[0,0,0];
+        for(const {x,y,pair} of g.cuts){
+          const [over,under]=pair[0].up?pair:[pair[1],pair[0]];
+          if(over.layer===under.layer){
+            crowns[over.layer]++;
+            assert.equal(over.vertical,over.layer===2?x*y>0:x*y<0);
+          }else assert.ok(over.layer>under.layer);
+        }
+        assert.deepEqual(crowns,[0,16,16]);
+      }
+      const packed=compose({...s,graph:{nodes:[moduleFor(id,s)],edges:[]}});
+      assert.deepEqual(packed.lines.map(code),g.lines.map(code));
+    }
+  }
+});
+
+test('抓绳尾逐帧传力，释放后保持位移和绳长',()=>{
+  for(const id of ['snake','button','luck']){
+    const s=recipe(id),r=simulate(weave(s),s),advance=r.grip(0,1);
+    const line=r.strands[0],tail=line.at(-1),start=tail.clone(),target=start.clone();
+    target.y-=70;
+    const before=line.map(p=>p.clone());
+    advance(target);
+    const moved=tail.distanceTo(start);
+    assert.ok(moved>0&&moved<20,id);
+    for(let i=0;i<30;i++)advance(target);
+    const end=advance(target,true);
+    assert.ok(tail.distanceTo(start)>moved+10,id);
+    assert.ok(before.slice(0,-5).some((p,i)=>p.distanceTo(line[i])>2),id);
+    assert.ok(Math.abs(end.length/end.rest-1)<.005,id);
+    assert.ok(end.clearance>=s.diameter*.99,id);
+  }
+});

@@ -51,7 +51,11 @@ export function weave(s){
       queue.push(lines[other.line]);
     }
   }
-  const square=catalog.find(p=>p.id===s.id).type==='square';
+  const type=!s.paths&&catalog.find(p=>p.id===s.id).type;
+  // First visit to each numbered crossing along the working cord.
+  // 62814 fig.3 (brown then green), 62822 fig.5 (left tail first).
+  const schedule=type==='snake'?'OUUUOOOU':type==='button'?'OOUUUOOUOUOUOOO':null;
+  const layer=n=>n<10||n>50?0:n<30?2:1;
   for(const {x,y,pair:[a,b]} of cuts){
     let up=((a.order+phase[a.line])%2===0);
     if(bounds){
@@ -61,7 +65,17 @@ export function weave(s){
       a.vertical=(before[0]-after[0])*(before[1]-after[1])<0;
       const vertical=[[1,1,1,0],[0,0,1,0],[1,0,1,1],[1,0,0,0]][col][row];
       up=a.vertical===!!vertical;
-    }else if(square){
+    }else if(schedule){
+      // A green self-crossing is numbered after ALL brown repeats.
+      up=type==='snake'?a.line===1||schedule[a.order%8]==='O':schedule[a.id]==='O';
+    }else if(type==='luck'){
+      // Registration template: 5 and 55/65 are starting bends.
+      // The two crown passes change direction as a pair, never per thread.
+      const v=layer(Math.abs(x)),h=layer(Math.abs(y));
+      const vertical=v===h?(x*y>0)===(v===2):v>h;
+      up=a.vertical===vertical;
+      a.layer=a.vertical?v:h;b.layer=b.vertical?v:h;
+    }else if(type==='square'){
       const leftFirst=Math.floor(y/22)%2===0;
       up=a.line<2?b.line===3:!leftFirst;
     }

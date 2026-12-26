@@ -11,9 +11,63 @@ export function viewer(canvas){
   const ctl=new OrbitControls(camera,canvas),group=new T.Group();
   const key=new T.DirectionalLight(0xfff5e6,2.5);key.position.set(-2,4,6);
   scene.add(group,key,new T.HemisphereLight(0xfffafa,0xb9b0b0,1.9));
-  const render=()=>renderer.render(scene,camera);
+  const render=()=>{
+    renderer.render(scene,camera);
+    for(const {tip,mark} of live?.marks||[]){
+      const q=tip.clone().add(group.position).project(camera);
+      mark.style.left=(q.x+1)*50+'%';mark.style.top=(1-q.y)*50+'%';
+    }
+  };
   ctl.addEventListener('change',render);
   let size=0,frame=0,pendants=[];
+  let live,drag,anim=0;
+  const mouse=new T.Vector2(),ray=new T.Raycaster(),plane=new T.Plane(),hit=new T.Vector3();
+  function pick(e){
+    const r=canvas.getBoundingClientRect();
+    mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
+    ray.setFromCamera(mouse,camera);
+    let nearest,dist=22;
+    live?.strands.forEach((pts,i)=>{
+      if(live.closed[i])return;
+      for(const end of [0,1]){
+        const world=pts.at(end?-1:0).clone().add(group.position),ndc=world.clone().project(camera);
+        const delta=Math.hypot((ndc.x-mouse.x)*r.width/2,(ndc.y-mouse.y)*r.height/2);
+        if(delta<dist){nearest={i,end,world};dist=delta;}
+      }
+    });
+    return nearest;
+  }
+  function step(){
+    if(!drag)return;
+    live.redraw(drag.advance(drag.target));
+    if(++drag.steps<100)anim=requestAnimationFrame(step);
+    else anim=0;
+  }
+  function finish(e){
+    if(!drag||e&&e.pointerId!==drag.id)return;
+    cancelAnimationFrame(anim);anim=0;
+    const last=drag;drag=null;ctl.enabled=true;canvas.style.cursor='';
+    if(canvas.hasPointerCapture(last.id))canvas.releasePointerCapture(last.id);
+    live.redraw(last.advance(last.target,true));
+  }
+  const events=new AbortController(),opts={capture:true,signal:events.signal};
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0||drag)return;
+    const h=pick(e);if(!h)return;
+    e.stopImmediatePropagation();ctl.enabled=false;
+    canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';
+    plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),h.world);
+    ray.ray.intersectPlane(plane,hit);
+    drag={id:e.pointerId,target:h.world.clone().sub(group.position),offset:h.world.sub(hit).sub(group.position),advance:live.grip(h.i,h.end),steps:0};
+  },opts);
+  canvas.addEventListener('pointermove',e=>{
+    const h=pick(e);
+    if(!drag){canvas.style.cursor=h?'grab':'';return;}
+    if(e.pointerId!==drag.id||!ray.ray.intersectPlane(plane,hit))return;
+    drag.target.copy(hit).add(drag.offset);drag.steps=0;
+    if(!anim)anim=requestAnimationFrame(step);
+  },opts);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish,opts);
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
     renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
@@ -21,30 +75,68 @@ export function viewer(canvas){
   }
   const obs=new ResizeObserver(resize);obs.observe(canvas);
   function clear(){
-    cancelAnimationFrame(frame);pendants=[];
+    finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
     group.traverse(mesh=>{mesh.geometry?.dispose();mesh.material?.dispose();});
     group.clear();
   }
   return {
+    pause:clear,
     update(g,s,reset){
       clear();resize();
-      const {strands:ropes,length,rest,clearance}=simulate(g,s);
+      const result=simulate(g,s),ropes=result.strands,updates=[];
       const status=canvas.closest('.kn-studio')?.querySelector('.kn-foot span');
-      if(status)status.textContent='绳长偏差 '+(100*Math.abs(length/rest-1)).toFixed(2)+'%'+(clearance<s.diameter*.99?' · 局部绳股挤压':'');
+      const report=({length,rest,clearance})=>{if(status)status.textContent='绳长偏差 '+(100*Math.abs(length/rest-1)).toFixed(2)+'%'+(clearance<s.diameter*.99?' · 局部绳股挤压':'');
+      };
+      report(result);
+      const marks=[];
+      ropes.forEach((pts,i)=>{
+        if(g.lines[i].closed)return;
+        for(const tip of [pts[0],pts.at(-1)]){
+          const mark=document.createElement('span');mark.className='kn-tip';
+          mark.setAttribute('aria-hidden','true');canvas.parentNode.append(mark);
+          marks.push({tip,mark});
+        }
+      });
+      live={...result,marks,closed:g.lines.map(l=>l.closed),redraw:stats=>{
+        for(const update of updates)update();
+        report(stats);render();
+      }};
       ropes.forEach((pts,i)=>{
         for(let j=0;j<s.count;j++){
           const closed=g.lines[i].closed;
-          const curve=new T.CatmullRomCurve3(pts.map((p,a)=>{
+          const offset=(p,a)=>{
             const next=pts[a+1]||(closed?pts[0]:p),prev=pts[a-1]||(closed?pts.at(-1):p);
             const normal=new T.Vector3(next.y-prev.y,prev.x-next.x,0).normalize();
             return p.clone().addScaledVector(normal,(j-(s.count-1)/2)*s.diameter/s.count);
-          }),closed);
+          };
+          const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
           const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
           const mat=new T.MeshStandardMaterial({color:g.lines[i].color||s.colors[s.count===1?i%2:j%3],roughness:.62});
           group.add(new T.Mesh(geo,mat));
+          const caps=[];
+          updates.push(()=>{
+            pts.forEach((p,a)=>curve.points[a].copy(offset(p,a)));
+            curve.updateArcLengths();
+            // Reuse the index, UVs and GPU buffers while the ends move.
+            const {tubularSegments:n,radius,radialSegments:m}=geo.parameters;
+            const {normals,binormals}=curve.computeFrenetFrames(n,closed);
+            const {position,normal}=geo.attributes,center=new T.Vector3(),dir=new T.Vector3();
+            for(let t=0;t<=n;t++){
+              curve.getPointAt(t/n,center);
+              for(let k=0;k<=m;k++){
+                const angle=k*2*Math.PI/m,idx=t*(m+1)+k;
+                dir.copy(normals[t]).multiplyScalar(-Math.cos(angle)).addScaledVector(binormals[t],Math.sin(angle));
+                normal.setXYZ(idx,dir.x,dir.y,dir.z);
+                dir.multiplyScalar(radius).add(center);
+                position.setXYZ(idx,dir.x,dir.y,dir.z);
+              }
+            }
+            position.needsUpdate=normal.needsUpdate=true;geo.computeBoundingSphere();
+            caps.forEach((cap,k)=>cap.position.copy(curve.points.at(k?-1:0)));
+          });
           if(!closed)for(const t of [0,1]){
             const cap=new T.Mesh(new T.SphereGeometry(s.diameter*.485/s.count,16,10),mat);
-            cap.position.copy(curve.getPoint(t));group.add(cap);
+            cap.position.copy(curve.getPoint(t));group.add(cap);caps.push(cap);
           }
         }
       });
@@ -55,7 +147,7 @@ export function viewer(canvas){
         if(m.kind==='tassel'){
           const bundle=longTassel(.18,m.color,1,1,{strands:32});
           bundle.group.scale.setScalar(4*m.size);bundle.group.position.copy(pos);
-          group.add(bundle.group);pendants.push(bundle);
+          updates.push(()=>bundle.group.position.copy(line[a]).lerp(line[a+1],u-a));group.add(bundle.group);pendants.push(bundle);
         }else{
           const {vertices,faces}=beadMesh(m.kind==='facet'?'facet':'round','glass',m.kind==='facet');
           const geo=new T.BufferGeometry(),indices=[];
@@ -65,6 +157,10 @@ export function viewer(canvas){
           const bead=new T.Mesh(geo,new T.MeshPhysicalMaterial({color:m.color,flatShading:m.kind==='facet',side:T.DoubleSide,roughness:.23,clearcoat:.6}));
           bead.position.copy(pos);bead.scale.setScalar(m.size/60);
           bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),line[a+1].clone().sub(line[a]).normalize());
+          updates.push(()=>{
+            bead.position.copy(line[a]).lerp(line[a+1],u-a);
+            bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),line[a+1].clone().sub(line[a]).normalize());
+          });
           group.add(bead);
         }
       }
@@ -82,10 +178,10 @@ export function viewer(canvas){
       group.position.copy(box.getCenter(new T.Vector3())).negate();
       const dim=box.getSize(new T.Vector3()),extent=Math.max(dim.x/camera.aspect,dim.y);
       if(!size||reset||extent>size*1.3||extent<size*.65){
-        size=extent;camera.position.set(0,-.45*size,2.23*size);ctl.target.set(0,0,0);ctl.update();
+        size=extent*1.1;camera.position.set(0,-.45*size,2.23*size);ctl.target.set(0,0,0);ctl.update();
       }
       render();
     },
-    dispose(){obs.disconnect();ctl.dispose();clear();renderer.dispose();}
+    dispose(){events.abort();obs.disconnect();ctl.dispose();clear();renderer.dispose();}
   };
 }

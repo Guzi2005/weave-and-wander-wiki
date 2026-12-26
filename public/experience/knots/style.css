@@ -37,3 +37,4 @@
 .kn-studio .kn-parts .kn-list button{font-size:12px}
 .kn-studio .kn-params label,.kn-studio .kn-params legend{color:#403f3b;font-size:14px}
 .kn-studio .kn-params output{font:inherit;font-variant-numeric:tabular-nums;text-align:right}
+.kn-stage{overflow:hidden}.kn-stage .kn-tip{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:17px;height:17px;border-radius:50%;border:1.5px solid #18766c;box-shadow:0 0 0 1px #fff9,inset 0 0 0 1px #fff9}

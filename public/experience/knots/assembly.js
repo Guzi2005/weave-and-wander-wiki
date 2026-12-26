@@ -30,7 +30,7 @@ export function project(node){
     const hit=pair.find(h=>h.up),l=primitive.lines[hit.line];
     const j=l.points.findIndex(p=>p[2]>hit.d);
     const start=transform(l.points[Math.max(0,j-1)]),end=transform(l.points[j<0?l.points.length-1:j]);
-    return {p:transform([x,y]),dx:end[0]-start[0],dy:end[1]-start[1]};
+    return {upper:hit.layer,lower:pair.find(h=>!h.up).layer,p:transform([x,y]),dx:end[0]-start[0],dy:end[1]-start[1]};
   });
   return {ports,lines,cuts,center:transform([0,0]),top:transform([0,-23]),height:(d-b)*scale};
 }
@@ -103,6 +103,9 @@ export function compose(s){
         return Math.abs(dx*found.dx+dy*found.dy)/(Math.hypot(dx,dy)||1);
       };
       a.up=along(a)>along(b);
+      if(found.upper!=null){
+        a.layer=a.up?found.upper:found.lower;b.layer=a.up?found.lower:found.upper;
+      }
     }
     a.up=a.up!==!!s.flip[a.id];b.up=!a.up;
   }

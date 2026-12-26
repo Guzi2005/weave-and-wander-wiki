@@ -10,7 +10,7 @@ export const catalog=[
   [cn,'连续编结','square','双向平结','square',3,1,'平結 Square knot'],
   [cn,'连续编结','snake','蛇结','snake',4,1,'蛇結 Snake knot'],
   [cn,'花结','luck','吉祥结','luck',1,1,'吉祥結 Good Luck 菊結び'],
-  [cn,'扣结','button','纽扣结','button',1,1,'紐扣結 Chinese button knot'],
+  [cn,'扣结','button','单线纽扣结','button',1,1,'紐扣結 Chinese button knot'],
   [ce,'连续边饰','braid','双行交织','grid',6,2,'Celtic braid'],
   [ce,'连续边饰','border','折返边饰','grid',8,3,'Celtic border'],
   [ce,'方形结纹','panel','四方交织','grid',4,4,'Celtic panel'],
@@ -20,7 +20,7 @@ export const catalog=[
 ].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
 export function recipe(id){
   const p=catalog.find(k=>k.id===id)||catalog[0];
-  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='button'?12:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
+  return {id:p.id,w:p.w,h:p.h,ear:22,diameter:p.type==='button'?8:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
     count:p.group===jp?(id==='awaji'?3:5):1,colors:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
     tension:20,flip:{},tiles:{},paths:null};
 }
@@ -98,37 +98,30 @@ export function generate(s){
   if(type==='pan')return pan(s);
   if(type==='grid')return interlace(s);
   if(type==='snake'){
-    // The two ends circle in opposite directions. Stagger the returns
-    // so that one working end passes through the other loop.
-    const e=s.ear+12;
-    const a=[[-8,-24]],b=[[8,-24]];
+    // Step 3, one open repeat per pair of working ends, folded start omitted.
+    const a=[],b=[],k=(s.ear+24)/46;
     for(let i=0;i<s.w;i++){
-      const y=60*i;
-      a.push([-8,y],[e,y],[e,y+31],[-e,y+31],[-e,y+9],[-8,y+9],[-8,y+48]);
-      b.push([8,y+12],[-21,y+16],[-21,y+47],[22,y+47],[22,y+20],[8,y+20],[8,y+52]);
+      const loop=[[-26,-48],[-26,-8],[23,24],[58,24],[66,0],[58,-24],[23,-24],[-26,8],[-26,44]];
+      for(const [x,y] of loop){
+        a.push([x*k,y+i*94]);b.push([-x*k,y+3+i*94]);
+      }
     }
-    a.push([-8,60*s.w+23]);b.push([8,60*s.w+23]);
     return {paths:[path(a),path(b)]};
   }
   if(type==='luck'){
-    // Four opposing crown folds. The fourth long bight stays open at the foot.
-    const points=[],long=63+s.ear*1.6,corner=33+s.ear*.75;
+    const points=[],long=96+s.ear*1.7,ear=62+s.ear*.65;
+    // Two counter-rotating crowns. Double strips fold back through the
+    // opposite quadrant. Keep front and return passes separate in plan.
     for(let i=0;i<4;i++){
-      const rot=([x,y])=>[[x,y],[-y,x],[-x,-y],[y,-x]][i];
-      const pass=[[-9,long],[-9,-24],[-36,-24],[-36,23],[-corner-11,corner+11],[-19,52],[-19,9],[-long,9]];
-      points.push(...pass.map(rot));
+      const rot=([x,y])=>[[x,y],[y,-x],[-x,-y],[-y,x]][i];
+      points.push(...[[-15,long],[-15,72],[-15,-56],[-28,-ear-8],[-ear+8,-ear-10],[-45,-58],[-45,65],[5,65],[5,5],[55,5],[55,35],[-55,35],[-ear+15,40],[-ear+11,27],[-54,25],[65,25],[long,25]].map(rot));
     }
-    return {paths:[{...path(points),radius:20}]};
+    return {paths:[{...path(points.map(([x,y])=>[-x,y])),radius:14}]};
   }
   if(type==='button'){
-    // Open basket projection. Both tails emerge at the central aperture.
-    const points=[[-6,0]];
-    for(let i=0;i<=96;i++){
-      const a=(i/96-.5)*(6*Math.PI-.76),r=42-(s.ear*.72)*Math.cos(a*4/3);
-      points.push([r*Math.sin(a),-r*Math.cos(a)]);
-    }
-    points.push([6,0]);
-    return {paths:[path(points)]};
+    // Single cord, step 5. Spread the crowded centre so crossings are distinct.
+    const points=[[-100,340],[295,292],[553,287],[597,412],[501,499],[333,492],[276,361],[306,209],[484,202],[645,286],[605,416],[395,445],[309,222],[333,75],[529,75],[600,203],[483,415],[211,403],[140,158],[315,93],[490,185],[490,478],[490,745]];
+    return {paths:[path(points.map(([x,y])=>[(x-360)*(s.ear+38)/210,(y-300)*.29]))]};
   }
   if(type==='square'){
     const a=[],b=[];
