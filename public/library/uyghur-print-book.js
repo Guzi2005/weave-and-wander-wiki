@@ -5,6 +5,7 @@ import {includeTextileBooks} from './textile-books.js';
 import {beadAndLacquerBooks} from './bead-and-lacquer-books.js';
 import {researchPapers} from './research-papers.js';
 import {includeBookSeries} from './book-series.js';
+import {stickerBooks} from './stickers/books.js';
 export const uyghurPrintBook = {
   id:'WW-BIB-UY-PRINT-1981', title:'维吾尔民间印花布图案集', category:'其他',
   record_type:'object', collection_id:'costume_books', status:'已整理', revision:1,
@@ -35,7 +36,7 @@ export const diaguitaBook={
 export function includePrintBook(db){
   includeBookSeries(db);
   includeTextileBooks(db);
-  for(const book of [...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers]){
+  for(const book of [...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...stickerBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;

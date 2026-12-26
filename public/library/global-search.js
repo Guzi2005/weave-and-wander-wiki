@@ -8,6 +8,7 @@ import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
+import {bookId as dollyId,isStickerBook} from './stickers/books.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -112,7 +113,8 @@ export function loadSiteIndex() {
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
-        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[])].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
+          ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,r.id===dollyId?'环球旅行 换装':'']:[])].filter(Boolean).join(' ')),
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
@@ -134,12 +136,12 @@ export function loadSiteIndex() {
       }
     }
 
-    const {editions,title,keywords}=await import('./stickers/catalog.js');
+    const {editions,title}=await import('./stickers/catalog.js');
     const {pageHref}=await import('./stickers/plates.js');
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
     for(const p of editions(stickerEdits)){
-      items.push({group:'图书与文献',title:title(p),sub:'贴纸书 · '+p.original,href:pageHref(p),cover:p.src,
-        wanderBucket:'research',rich:true,search:fold(keywords(p))});
+      items.push({group:'图书与文献',title:title(p),sub:'图版 '+p.number+' · '+p.original,href:pageHref(p),cover:p.src,
+        wanderBucket:'research',rich:true,search:fold([p.title+'篇',p.original,...p.pieces.map(piece=>piece.name)].join(' '))});
     }
     for(const t of techniques){
       const entry=authority(t.href);

@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bookId,bookHref,contents,stickerBooks,rootHref} from '../public/library/stickers/books.js';
+import {bookPlates,editKey,pageHref} from '../public/library/stickers/plates.js';
+import {connectAlbum,editions,volumeContents,bookLinks} from '../public/library/stickers/catalog.js';
+import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
+import {bookIdentity} from '../public/library/book-archive.js';
+import {includePrintBook} from '../public/library/uyghur-print-book.js';
+import {existsSync} from 'node:fs';
+
+test('Dover selections keep their own covers and ISBNs, the four plates belong only to 1978',()=>{
+  const db={records:[]};
+  includePrintBook(db);includePrintBook(db);
+  assert.equal(db.records.filter(row=>row.id===bookId).length,1);
+  const catalog=stickerBooks.map(b=>bookIndexEntry(b));
+  for(const [i,b] of stickerBooks.entries()){
+    const isbn=bookIdentity(b.id).isbn;
+    assert.ok(existsSync('public'+b.media[0].path));
+    assert.equal(catalog[i].readable,false);
+    assert.equal(catalog.filter(item=>bookIndexMatches(item,{isbn,subject:'人偶'})).length,1);
+    assert.equal(!!volumeContents(b.id),b.id===bookId);
+    assert.equal(bookLinks(b.id).includes(rootHref),i===0);
+    assert.ok(bookLinks(b.id).includes(i===0?stickerBooks[1].id:bookHref));
+  }
+  assert.ok(bookIndexMatches(catalog[0],{isbn:'9780486237114',publisher:'Dover',decade:'1970',subject:'环球旅行'}));
+  const admin={id:bookId,title:'管理员校订',revision:3};
+  db.records=[admin];includePrintBook(db);
+  assert.equal(db.records.find(row=>row.id===bookId),admin);
+});
+
+test('the contents follow the printed plates and page links retain their stable edit IDs',()=>{
+  assert.deepEqual(contents.flatMap(p=>p.end?[p.number,p.end]:[p.number]),Array.from({length:16},(_,i)=>i+1));
+  assert.deepEqual(bookPlates.map(p=>[p.number,p.id]),[[5,'china'],[6,'india'],[7,'egypt'],[8,'italy']]);
+  const egypt=bookPlates[2];
+  const row={id:'sticker-page:dolly-world-egypt',revision:2,changes:JSON.stringify([[0,'plate',JSON.stringify({...egypt,src:'/media/test.webp'})]])};
+  assert.equal(row.id,editKey(egypt));
+  assert.equal(editions([row])[2].revision,2);
+  const html=volumeContents(bookId,[row]);
+  assert.ok(html.includes('/media/test.webp'));
+  assert.equal(html.match(/<figure>/g).length,4);
+  for(const p of bookPlates)assert.ok(html.includes('href="'+pageHref(p)+'"'));
+  assert.ok(html.includes('data-ai-section="'+bookId+':contents"'));
+});
+
+test('connecting the album twice preserves the book, its cover and other graph edges',()=>{
+  const shelf='#/research/books';
+  const graph=new Map([[shelf,{edges:[{href:bookHref}]}],[bookHref,{cover:'front.jpg',edges:[{href:shelf},{href:'#/existing'}]}]]);
+  connectAlbum(graph);connectAlbum(graph);
+  assert.equal(graph.get(bookHref).cover,'front.jpg');
+  assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref]);
+  assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
+  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref]);
+});

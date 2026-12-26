@@ -1,4 +1,5 @@
-import {collection,series,plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
+import {bookHref} from './books.js';
+import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,wearable,kindNames} from './plates.js';
 import {currentPage,scene,photoScene,placed,related,applyPiece,readShelf,storeKey} from './model.js';
 import {tile,pick,sheet} from './paint.js';
 import {gameMarkup,dressingRoom} from './game.js';
@@ -45,7 +46,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   const root=document.createElement('article');root.className='sb-reader';
   const q=selector=>root.querySelector(selector);
   const btn=(key,label,icon='')=>'<button type="button" data-cmd="'+key+'">'+(icon?lineIcon(icon):'')+label+'</button>';
-  root.innerHTML=breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],'贴纸书')+
+  root.innerHTML=breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[series.book,bookHref,true],'环球旅行')+
     '<div class="sb-warning" role="status" hidden><span>历史图版　画面和原文保留了当时的表达，部分称谓或描绘今天可能令人不适。</span><button aria-label="关闭提示">×</button></div>'+
     '<div class="sb-heading"><div><h1>Dolly Dingle <em>环球旅行</em></h1><small lang="en">'+page.original+'</small></div>'+
     '<div class="sb-actions">'+btn('play','继续换装','hanger')+btn('read','看图版','book-2')+btn('graph','知识图谱','nodes')+
@@ -55,7 +56,7 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas></div></div>'+
     '<aside class="sb-notes"><div class="sb-information" aria-live="polite"></div><div class="sb-tray"></div></aside></div>'+
-    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　'+(base.number?'Plate '+base.number:'Dolly Dingle’s Trip Around the World')+'</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
+    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+base.number+'</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.dataset.mode='loading';view.replaceChildren(root);
   startVisit(root);
   document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
@@ -81,8 +82,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   }
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
   action('index',()=>{
-    openDialog('贴纸书 · '+collection.ip,'<h3>'+collection.title+'</h3><p lang="en">'+collection.original+'</p>'+
-      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+(p.number?' · Plate '+p.number:'')+'</a>').join('')+'</div>'+
+    openDialog(collection.title,'<a href="'+bookHref+'">'+series.book+' · 全书目录</a><p lang="en">'+collection.original+'</p>'+
+      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · 图版 '+p.number+'</a>').join('')+'</div>'+
       '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd>'+
       '<dt>原刊</dt><dd><cite>'+series.magazine+'</cite>　'+series.year+' 年连载</dd>'+
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+

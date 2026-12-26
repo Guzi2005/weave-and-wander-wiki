@@ -1,4 +1,5 @@
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
+import {bookLinks,volumeContents} from './stickers/catalog.js';
 import {folkPlates} from './by-weaving.js';
 import {simunaParts} from './estonian-locality.js';
 import {estonianTags,estonianLocator} from './estonian-locality.js';
@@ -533,6 +534,8 @@ export function createAssetPreview(data,options={}){
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
     const rows=main.map(row),detailRows=print.map(row);
+    const stickerLinks=bookLinks(item.id);
+    if(stickerLinks)rows.unshift(stickerLinks);
     const series=seriesMembers(items,item);
     if(series.length>1){
       const links=series.map(member=>member.id===item.id
@@ -613,6 +616,8 @@ export function createAssetPreview(data,options={}){
   }
   function bookContents(item){
     if(!isBook(item.record))return '';
+    const album=volumeContents(item.id,options.sections);
+    if(album)return album;
     const entry=bibliography[canonicalBookId(item.id)];
     const extracts=(entry?.extracts||[]).filter(([label])=>label==='印刷目录识读');
     const scans=entry?.contentsImages||[];

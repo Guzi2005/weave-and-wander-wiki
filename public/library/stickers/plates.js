@@ -1,19 +1,15 @@
 import {outlines} from './outlines.js';
 // Coordinates are in the current page image, including caption boxes and hinges.
 // A hinge runs from point 1 to point 2. The other two points fold around it.
-export const rootHref='#/research/books/stickers/dolly/world';
-export const collection={ip:'Dolly Dingle',title:'环球旅行',original:'Dolly Dingle’s Trip Around the World',artist:'Grace G. Drayton',historical:true};
-export const series={magazine:'Pictorial Review',year:1917,book:'Dolly Dingle Paper Dolls',publisher:'Dover Publications',edition:1978,isbn:'0486237117',
-  record:'https://openlibrary.org/books/OL15240149M/Dolly_Dingle_paper_dolls',
-  museum:'https://search.smb.museum/object/obj-1701474',
-  archive:'https://archive.org/details/dollydinglepaper0000dray'};
+import {rootHref,journeys} from './books.js';
+export {rootHref,collection,series} from './books.js';
 export const kindNames={person:'纸偶',full:'整身装',body:'衣装',head:'头饰',prop:'布景道具'};
 const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
 const person=(id,name,caption,note,box,path,neck,legs,extra)=>part(id,name,caption,note,box,path,null,'person',null,{neck,legs,...extra});
 const prop=(id,name,caption,note,box,path,owner=null)=>part(id,name,caption,note,box,path,owner,'prop',null);
 const plate=(id,title,original,height,pieces,extra={})=>({
-  id,title,original,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra
+  id,title,original,number:journeys.find(row=>row.plate===id).number,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra
 });
 export const plates=[
   plate('egypt','埃及','Dolly Visits the Land of the Pharaohs',1517,[
@@ -41,7 +37,7 @@ export const plates=[
       outlines.egypt_box),
     prop('camel','玩具骆驼','Toy Camel',[358,1048,116,54],[364,894,282,260],
       outlines.egypt_camel)
-  ],{number:7}),
+  ]),
   plate('china','中国','Dolly Visits the Home of the Mandarins',1398,[
     person('dolly','多莉','Dolly',null,[158,104,295,691],
       outlines.china_dolly,374,579,
@@ -123,6 +119,8 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
   ])
 ];
 
+// Storage and photo references are keyed by id. Navigation follows the print order.
+export const bookPlates=[...plates].sort((a,b)=>a.number-b.number);
 export const byId=(page,id)=>page.pieces.find(p=>p.id===id);
 export const people=page=>page.pieces.filter(p=>p.kind==='person');
 export const wearable=p=>['head','body','full'].includes(p?.kind);

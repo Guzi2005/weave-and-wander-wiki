@@ -1,6 +1,6 @@
 import {tagRows} from './library/entry-tags.js';
-import {shelfRow} from './library/stickers/catalog.js';
-import {rootHref as stickerBook} from './library/stickers/plates.js';
+import {rootHref as stickerBook,bookHref,bookId as dollyId,stickerBooks,isStickerBook} from './library/stickers/books.js';
+import {editions,keywords} from './library/stickers/catalog.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
 import {sectionTimeline} from './library/section-timeline.js';
@@ -270,9 +270,21 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(section==='books'&&books.length){
       page.classList.add('research-books');
       const index=createBookIndex(books);
-      page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
-      page.querySelector('.ap-bookshelf').append(shelfRow(index,edits));
-      page.querySelector('.ap-bookshelf-row')?.prepend(link(stickerBook,'贴纸书','sb-shortcut'));
+      const album=index.get(dollyId);
+      if(album){
+        const terms=' '+editions(edits).map(keywords).join(' ').toLowerCase();
+        album.text+=terms;album.subject+=terms;
+      }
+      const albums=stickerBooks.map(r=>books.find(b=>b.id===r.id)).filter(Boolean);
+      page.insertAdjacentHTML('beforeend',renderBookshelf(bookShelves?books:books.filter(b=>!isStickerBook(b.id)),bookShelves,index));
+      if(albums.length){
+        const shelves=page.querySelector('.ap-bookshelf');
+        shelves.querySelector('.ap-bookshelf-row')?.prepend(link(bookHref,'贴纸书','sb-shortcut'));
+        shelves.insertAdjacentHTML('beforeend','<div class="ap-shelf-group" data-shelf-id="stickers">'+
+          '<div class="ap-bookshelf-row" role="region" aria-label="贴纸书书架" tabindex="0">'+
+          '<span class="sb-shelf-label">贴纸书</span>'+
+          albums.map(b=>renderShelfBook(b)).join('')+'</div></div>');
+      }
       for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
       mountBookIndex(page, books,index);

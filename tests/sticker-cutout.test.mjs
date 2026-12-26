@@ -74,7 +74,8 @@ test('random changes always select a different permitted outfit and preserve the
 test('visitor game has a dressing room and a shutter, without editing controls',()=>{
   const html=gameMarkup(plates[0],(k,label)=>label);
   assert.match(html,/衣橱/);assert.match(html,/拍照/);
-  assert.match(html,/前往意大利篇/);assert.match(html,/前往中国篇/);
+  // Egypt is plate 7, between India (6) and Italy (8) in the Dover volume.
+  assert.match(html,/前往意大利篇/);assert.match(html,/前往印度篇/);
   assert.doesNotMatch(html,/整理台|input|折耳动画/);
 });
 test('clothes, loose props and backdrops share one collapsible sheet beside the stage',()=>{

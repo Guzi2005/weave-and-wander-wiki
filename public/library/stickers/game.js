@@ -1,4 +1,4 @@
-import {byId,people,plates,wearable,pageHref} from './plates.js';
+import {byId,people,bookPlates as plates,wearable,pageHref} from './plates.js';
 import {placed,clamp,surprise,scene,layout} from './model.js';
 import {tile,propAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';

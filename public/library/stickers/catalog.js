@@ -1,4 +1,5 @@
-import {rootHref,pageHref,collection,series,plates,wearable,byId} from './plates.js';
+import {rootHref,pageHref,collection,series,bookPlates as plates,wearable,byId} from './plates.js';
+import {bookHref,bookId,contents,stickerBooks,isStickerBook} from './books.js';
 import {currentPage} from './model.js';
 
 export function editions(edits){
@@ -8,44 +9,58 @@ export const title=p=>collection.ip+' · '+collection.title+' · '+p.title+'篇'
 export const keywords=p=>['贴纸书','纸娃娃','换装','人偶','图鉴画册',collection.ip,collection.title,collection.artist,collection.original,
   series.magazine,series.year,series.book,series.publisher,series.edition,series.isbn,p.original,p.title,...p.pieces.map(i=>i.name)].join(' ');
 
-export function shelfRow(index,edits){
-  const row=document.createElement('div');
-  row.className='ap-shelf-group';row.dataset.shelfId='stickers';
-  const rail=document.createElement('div');
-  rail.className='ap-bookshelf-row';rail.setAttribute('role','region');rail.setAttribute('aria-label','贴纸书书架');rail.tabIndex=0;
-  row.append(rail);
-  const label=document.createElement('a');
-  label.href=rootHref;label.className='sb-shelf-label';label.textContent='贴纸书';rail.append(label);
-  for(const p of editions(edits)){
-    const id='dolly-world-'+p.id;
-    const words=keywords(p).toLowerCase();
-    index.set(id,{paper:false,chinese:false,versions:[{publisher:'',isbn:'',decade:''}],keywords:['人偶'],text:words,subject:words,readable:true});
-    const a=document.createElement('a');
-    a.className='ap-book sb-cover';a.dataset.bookKey=id;a.href=pageHref(p);
-    a.setAttribute('aria-label','贴纸书 · '+title(p));a.title=a.ariaLabel;
-    const cover=document.createElement('span');cover.className='ap-book-cover';
-    const img=new Image();img.src=p.src;img.alt=p.title+'篇';img.loading='lazy';
-    const ribbon=document.createElement('span');ribbon.textContent=p.title;
-    cover.append(img,ribbon);a.append(cover);rail.append(a);
-  }
-  return row;
+// The shelf and details share real bibliography IDs. Only the 1978 selection
+// contains this set of plates, even when another volume features the same doll.
+export function bookLinks(id){
+  if(!isStickerBook(id))return '';
+  const others=stickerBooks.filter(book=>book.id!==id);
+  const play=id===bookId?'<dt>贴纸书</dt><dd><a href="'+rootHref+'">进入《环球旅行》换装</a></dd>':'';
+  return play+'<dt>同角色选本</dt><dd>'+others.map(book=>'<a href="#/asset/'+book.id+'">'+book.title+' ('+book.source.year+')</a>').join('<br>')+'</dd>';
+}
+export function volumeContents(id,edits){
+  if(id!==bookId)return '';
+  const pages=editions(edits);
+  const group=(start,end)=>contents.slice(start,end).map(part=>{
+    const page=pages.find(p=>p.id===part.plate);
+    const number=String(part.number).padStart(2,'0')+(part.end?'–'+part.end:'');
+    const label=page?'<a href="'+pageHref(page)+'&amp;view=read">'+part.title+'</a>':part.title;
+    return '<li><span>'+number+'</span>'+label+'</li>';
+  }).join('');
+  const plates=pages.map(page=>{
+    const href=pageHref(page);
+    return '<figure><a href="'+href+'" aria-label="'+page.title+'篇换装"><img src="'+page.src+'" alt="'+page.title+'篇图版"></a>'+
+      '<figcaption><a href="'+href+'">'+page.number+'　'+page.title+'篇</a><a href="'+href+'&amp;view=read">读图</a></figcaption></figure>';
+  }).join('');
+  return '<section class="ap-detail-section sb-volume" data-ai-section="'+bookId+':contents"><h2>环球旅行</h2>'+
+    '<p>点图版换装，选「读图」查看整页和图注。四张扫描件由读者提供。</p>'+
+    '<div class="sb-plate-strip">'+plates+'</div>'+
+    '<details><summary>全书目录 · 16 张图版</summary>'+
+    '<h3>1913 年　早期纸娃娃</h3><ol>'+group(0,3)+'</ol>'+
+    '<h3>1917 年　环球旅行</h3><ol>'+group(3)+'</ol>'+
+    '<p>图版序号按书末目录与书内顺序排列。埃及篇左下角印有「PLATE 7」。</p></details>'+
+    '<p class="sb-volume-sources"><a target="_blank" rel="noreferrer" href="'+series.preview+'">扫描预览 · 序言与封底目录</a>'+
+    '<a target="_blank" rel="noreferrer" href="'+series.museum+'">柏林欧洲文化博物馆藏本</a>'+
+    '<a target="_blank" rel="noreferrer" href="'+series.archive+'">Internet Archive 藏本（借阅受限）</a></p></section>';
 }
 
 // Keep a page's doll separate from every other drawing of that character.
 export function connectAlbum(nodes,edits){
   const books='#/research/books';
   if(!nodes.has(books))return;
-  const previous=nodes.get(books);
-  previous.edges=previous.edges.filter(e=>e.href!==rootHref);
+  const shelf=nodes.get(books);
+  shelf.edges=shelf.edges.filter(e=>e.href!==rootHref);
   function put(href,label,kind,parent,relation,extra){
     const child={href,label,kind,edges:[{href:parent,label:relation[1]}],...extra};
     nodes.set(href,child);
     nodes.get(parent).edges.push({href,label:relation[0],...parent===books?{collection:true}:{}});
   }
-  put(rootHref,'贴纸书 · Dolly Dingle 环球旅行','book',books,['收录图集','所属栏目']);
+  if(!nodes.has(bookHref))put(bookHref,series.book,'book',books,['收录图书','所属栏目']);
+  const book=nodes.get(bookHref);
+  book.edges=book.edges.filter(e=>e.href!==rootHref);
+  put(rootHref,collection.ip+' · '+collection.title,'directory',bookHref,['收录图集','收录于']);
   for(const page of editions(edits)){
     const url=pageHref(page);
-    put(url,page.title+'篇','image',rootHref,['收录图版','所属图集'],{cover:page.src});
+    put(url,'图版 '+page.number+' · '+page.title+'篇','image',rootHref,['收录图版','所属图集'],{cover:page.src});
     for(const p of [...page.pieces].sort((a,b)=>Number(b.kind==='person')-Number(a.kind==='person'))){
       const parent=p.owner?pageHref(page,byId(page,p.owner)):url;
       const isPerson=p.kind==='person',wear=wearable(p);
