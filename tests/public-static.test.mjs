@@ -1,12 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {workerRoutes,publishStatic,digest} from '../lib/public-static.mjs';
 import {mediaIdentity,sameIllustration} from '../public/library/media-identity.js';
 import {mediaAnnotationsMap,parseMediaAnnotationInput} from '../cloud/accounts.mjs';
 import {recordImages} from '../public/library/image-library.js';
+
+test('材质实验室的版本随珠库脚本和样式变化，不受其他页面发布影响',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'ww-lab-version-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const beads=join(dir,'experience','beads');
+  await mkdir(beads,{recursive:true});
+  async function build(){
+    await writeFile(join(dir,'index.html'),'<head></head>');
+    await publishStatic(dir,{},'library-test');
+    const {version}=JSON.parse(await readFile(join(dir,'bead-version.json'),'utf8'));
+    assert.match(version,/^[a-f0-9]{24}$/);
+    assert.ok((await readFile(join(dir,'index.html'),'utf8')).includes('name="ww-bead-version" content="'+version+'"'));
+    return version;
+  }
+  await writeFile(join(beads,'lab.js'),'one');
+  const old=await build();
+  await writeFile(join(dir,'unrelated.js'),'two');
+  assert.equal(await build(),old);
+  await writeFile(join(beads,'lab.css'),'styles');
+  const styled=await build();
+  assert.notEqual(styled,old);
+  await writeFile(join(beads,'lab.js'),'three');
+  assert.notEqual(await build(),styled);
+});
 
 test('公开站只把动态请求和分片原址路由到 Worker',()=>{
   const {include}=workerRoutes({'/assets/models/test.glb':{}},'library-wiki-test');

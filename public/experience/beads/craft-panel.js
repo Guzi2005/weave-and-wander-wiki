@@ -7,6 +7,22 @@ function blocks(field,label,choices,current){
   return `<div class="cz-sub">${label}</div><div class="cz-options">${Object.entries(choices).map(([k,v])=>
     `<button type="button" data-cz="${field}" value="${k}" aria-pressed="${current===k}">${v}</button>`).join('')}</div>`;
 }
+// A common pressed shape keeps the finish legible even when the working bead
+// is a smooth sphere or the current coating strength is zero.
+export function craftExample(field,key,ink=defaults.ink){
+  const coat=field==='coat';
+  return {
+    shape:coat?'plumpFlower':'pressedLeaf',size:12,material:'glass',color:coat?'#32639e':'#193e56',
+    czech:{...defaults,body:'opaque',amount:.94,wear:.04,ink,[field]:key},
+    finish:{layers:[],surface:{roughness:coat?.39:.27,metal:0,transmit:.15,nacre:0,glow:0}}
+  };
+}
+const exampleStamp=(field,key,ink)=>stamp(craftExample(field,key,key==='ink'||key==='tint'?ink:defaults.ink),'cz-guide-'+field+'-'+key,1.43);
+function examples(field,label,choices,current,ink){
+  return `<div class="cz-sub">${label}</div><div class="cz-options cz-examples" role="group" aria-label="${label}">${Object.entries(choices).map(([key,name])=>
+    `<button type="button" data-cz="${field}" value="${key}" data-ink="${ink}" aria-pressed="${current===key}" aria-label="${name}">
+      ${exampleStamp(field,key,ink)}<span>${name}</span></button>`).join('')}</div>`;
+}
 function measure(key,label,value,low=0,high=100,unit='%'){
   return `<label><span>${label}</span><input type="number" data-cz-field="${key}" aria-label="${label}" min="${low}" max="${high}" step="1" value="${Math.round(value)}"><small>${unit}</small></label>`;
 }
@@ -31,6 +47,13 @@ function palettePanel(bead){
       `<button type="button" data-cz="palette" value="${id}" title="${name}" aria-label="${name}" aria-pressed="${current?.id===id}">${stamp(sample,'colour-'+sample.shape+'-'+id,1.34)}</button>`).join('')}</div>`;
 }
 export function syncPalette(panel,bead){
+  for(const btn of panel.querySelectorAll('[data-cz=coat][value=tint],[data-cz=accent][value=ink]')){
+    const ink=bead.czech?.ink??defaults.ink;
+    if(btn.dataset.ink===ink)continue;
+    const field=btn.dataset.cz,key=btn.value;
+    btn.querySelector('svg').outerHTML=exampleStamp(field,key,ink);
+    btn.dataset.ink=ink;
+  }
   const label=panel.querySelector('[data-cz-current]');
   if(!label)return;
   const current=currentColourway(bead);
@@ -46,9 +69,9 @@ export function craftPanel(bead){
     ${blocks('method','成形',methods,bead.czech?.method)}
     ${blocks('body','玻璃底料',bodies,bead.czech?.body)}
     <div class="cz-fields">${color('color','主色',bead.color)}${color('second','混合色',f.second)}</div>
-    ${blocks('coat','表面涂层',coats,bead.czech?.coat)}
+    ${examples('coat','表面涂层',coats,bead.czech?.coat,f.ink)}
     <div class="cz-fields">${measure('amount','涂层强度',f.amount*100)}${measure('wear','做旧',f.wear*100)}</div>
-    ${blocks('accent','纹样描饰',accents,bead.czech?.accent)}
+    ${examples('accent','纹样描绘',accents,bead.czech?.accent,f.ink)}
     ${f.accent==='ink'||f.coat==='tint'?`<div class="cz-fields">${color('ink','彩饰颜色',f.ink)}</div>`:''}
   </div>`;
 }

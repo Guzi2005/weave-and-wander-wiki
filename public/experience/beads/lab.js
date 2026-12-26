@@ -20,6 +20,30 @@ const lights={studio:'柔光',strong:'强光',flat:'图纸'};
 const options=(kind,choices,current)=>Object.entries(choices).map(([key,label])=>
   `<button data-${kind}="${key}" aria-pressed="${key===current}">${esc(label)}</button>`).join('');
 const button=(cmd,label,title=label)=>`<button data-cmd="${cmd}" title="${title}" aria-label="${title}">${label}</button>`;
+function watchVersion(header,signal){
+  const version=document.querySelector('meta[name="ww-bead-version"]')?.content;
+  if(!version)return;
+  let nextCheck=0;
+  async function check(){
+    if(document.hidden||Date.now()<nextCheck)return;
+    nextCheck=Date.now()+60000;
+    try{
+      const response=await fetch('/bead-version.json',{cache:'no-store',signal});
+      const latest=response.ok&&(await response.json()).version;
+      if(signal.aborted||!latest||latest===version||!/^[a-f0-9]{24}$/.test(latest))return;
+      nextCheck=Infinity;
+      const link=document.createElement('a');
+      link.className='ml-upgrade';link.href=location.href;link.target='_blank';link.rel='noopener';
+      link.textContent='打开新版';link.title='在新标签页打开，保留当前编辑';
+      header.append(link);
+    }catch{/* The editor also works without a network connection. */}
+  }
+  window.addEventListener('focus',check,{signal});
+  document.addEventListener('visibilitychange',check,{signal});
+  const timer=setInterval(check,120000);
+  signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+  check();
+}
 function number(path,label,value,min=0,max=100,step=1,unit='%'){
   return `<label class="ml-value"><span>${label}</span><input type="number" data-value="${path}" aria-label="${label}" value="${Number(value.toFixed(2))}" min="${min}" max="${max}" step="${step}"><small>${unit}</small></label>`;
 }
@@ -48,6 +72,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   frame(template());
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
+  watchVersion(get('.ml-table>header'),signal);
   let savedId,touched=false,library,items=catalogue(),group='studio',tab='samples';
   let source=STUDIO_PRESETS[0],bead=structuredClone(source.bead),name=source.name;
   let light='studio',raf,timer,busy=false;
@@ -86,7 +111,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     get('[data-drawer]').setAttribute('aria-expanded',String(open));
     get('.ml-editor').hidden=!open;
   }
-  drawer(!narrow.matches);
+  drawer(!narrow.matches||!!directStyle);
   narrow.addEventListener('change',()=>drawer(!narrow.matches),{signal});
   let viewingRocaille=false;
   function syncShape(){
@@ -198,26 +223,31 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   }
   function drawPanel(){
     const top=panel.scrollTop,admin=library?.canPublish;
-    get('[data-tabs]').innerHTML=options('tab',{samples:'预设',shape:'珠型',nodes:'材质',frost:'磨砂',czech:'捷克珠',...(admin?{site:'全站珠型'}:{})},tab);
+    get('[data-tabs]').innerHTML=options('tab',{samples:'预设',shape:'珠型',nodes:'材质',frost:'磨砂',czech:'捷克珠'},tab);
     get('.ml-browser').hidden=tab!=='samples';
     get('.ml-editor').classList.toggle('ml-forms',tab!=='samples');
-    const site=tab==='site',own=items.mine.some(r=>r.id===source?.id);
-    panel.innerHTML=`<input class="ml-title" data-title aria-label="${site?'珠型名称':'预设名称'}" maxlength="32" value="${esc(site?shapeName:name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?rack.panel(bead):tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
+    const shape=tab==='shape',own=items.mine.some(r=>r.id===source?.id);
+    panel.innerHTML=`<input class="ml-title" data-title aria-label="预设名称" maxlength="32" value="${esc(name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?rack.panel(bead):tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
     if(tab==='frost')syncFrost(panel,bead);
     panel.scrollTop=top;
-    const selected=site?items.shapes.find(r=>r.id===shapeId):source;
-    const canEdit=selected&&(site||!own);
-    get('.ml-save').innerHTML=(site?'':button('drawer','存入抽屉'))+(site?'':library?.mine?
+    const selected=shape?items.shapes.find(r=>r.id===shapeId):source;
+    const canEdit=selected&&(shape||!own);
+    get('.ml-save').innerHTML=button('drawer','存入抽屉')+(library?.mine?
       (own?button('update','更新我的预设')+button('remove','删除'):'')+button('save',own?'另存':'＋ 加入我的预设'):
       `<a href="/account.html" target="_blank" rel="noopener" title="登录后可保存到个人珠库" aria-label="登录后可保存到个人珠库">${beadIcon('account')}</a>`)+
-      (admin?`<div class="ml-admin">${button('publish',site?'新增全站珠型':'新增全站预设')}${canEdit?button('replace','更新')+button('delete','下架'):''}</div>`:'');
+      (admin?`<div class="ml-admin">
+        ${shape?`<label class="ml-shape-name">珠型名称<input data-shape-title maxlength="32" value="${esc(shapeName)}"></label>`:''}
+        ${button('publish',shape?'发布珠型':'新增全站预设')}
+        ${canEdit?button('replace','更新',shape?'更新珠型':'更新全站预设')+button('delete','下架',shape?'下架珠型':'下架全站预设'):''}
+      </div>`:'');
     if(bead.locked&&get('[data-cmd=reroll]'))get('[data-cmd=reroll]').disabled=true;
   }
   function draw(){render();drawPanel();browser();}
   async function save(cmd){
     if(busy||!library)return;
     const site=['publish','replace','delete'].includes(cmd),scope=site?'site':'mine';
-    const shape=tab==='site',remove=['delete','remove'].includes(cmd);
+    if(site&&!library.canPublish)return;
+    const shape=site&&tab==='shape',remove=['delete','remove'].includes(cmd);
     const create=['publish','save'].includes(cmd);
     const old=shape?items.shapes.find(r=>r.id===shapeId):source;
     const id=create?crypto.randomUUID():old?.id;
@@ -321,7 +351,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       Object.assign(bead,updated);
       if(d.czField==='color')graph.syncColor();
       syncPalette(panel,bead);
-    }else if(d.title!==undefined){if(tab==='site')shapeName=t.value;else name=t.value;}
+    }else if(d.title!==undefined){name=t.value;return;}
     else if(d.value){
       if(!t.validity.valid||!Number.isFinite(t.valueAsNumber))return;
       const [node,key]=d.value.split('.'),v=t.valueAsNumber;
@@ -330,6 +360,9 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       else bead[node]=node==='variation'?v/100:v;
     }
     render(true);
+  },{signal});
+  get('.ml-save').addEventListener('input',({target})=>{
+    if(target.hasAttribute('data-shape-title')){shapeName=target.value;touched=true;}
   },{signal});
   panel.addEventListener('change',({target:t})=>{
     if(t.dataset.materialField)graph.endEdit();
@@ -360,7 +393,8 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       if(first){source=first;bead=structuredClone(asRecipe(first.bead));name=first.name;graph.load(bead);}
     }
     if(!touched&&source)rack.reset(bead,source);
-    syncShape();draw();
+    if(!touched)syncShape();
+    draw();
   }).catch(e=>{if(!signal.aborted)notice(e.message,true);});}
   refresh();
   window.addEventListener('focus',()=>{if(!busy&&!library?.mine)refresh();},{signal});
