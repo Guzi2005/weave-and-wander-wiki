@@ -4,6 +4,11 @@ import {tile,propAt,stage} from './paint.js';
 import {backdrop} from './scenery.js';
 import {lineIcon} from '../line-icons.js';
 
+const tabs=[
+  ['people','人物','users-group'],['clothes','衣橱','hanger'],
+  ['props','道具','basket'],['scenes','布景','images']
+];
+
 export function gameMarkup(page,btn){
   const index=plates.findIndex(p=>p.id===page.id);
   const turn=(offset,icon)=>{
@@ -15,12 +20,11 @@ export function gameMarkup(page,btn){
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
     '<canvas class="sb-board" aria-label="纸偶舞台，可拖动布景道具"></canvas></div>'+
     '<div class="sb-closet">'+
-      '<div class="sb-tabs" role="group" aria-label="打开或收起衣橱、布景道具和背景">'+
-        btn('clothes','衣橱','hanger')+btn('props','道具','basket')+btn('scenes','布景','images')+
+      '<div class="sb-tabs" role="group" aria-label="打开或收起人物、衣橱、道具和布景">'+
+        tabs.map(([key,label,icon])=>btn(key,label,icon)).join('')+
       '</div>'+
       '<div class="sb-leaf">'+
         '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',page.title+'篇')+turn(1,'chevron-right')+'</div>'+
-        '<div class="sb-people" role="group" aria-label="更换纸偶"></div>'+
         '<div class="sb-rack"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
         '<div class="sb-prop" hidden>'+tool('smaller','缩小','minus')+tool('larger','放大','plus')+tool('turn','转动','rotate')+tool('remove','收起道具','x')+'</div>'+
@@ -33,7 +37,7 @@ export function gameMarkup(page,btn){
 
 export function dressingRoom({root,action,use,focus,get,restore,render}){
   const q=s=>root.querySelector(s);
-  const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack'),peopleBox=q('.sb-people');
+  const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack');
   const past=[];
   let category='clothes',lastPage,lastActor,lastCategory,drag,active,anim;
   const remember=()=>{
@@ -59,7 +63,6 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       anim=requestAnimationFrame(step);
     }else board.animate([{transform:'translateY(-4px)'},{transform:'translateY(0)'}],{duration:190});
   }
-  const tabs=['clothes','props','scenes'];
   const leaf=q('.sb-leaf'),expand=q('[data-cmd=expand]');
   q('[data-cmd=mix]').title='随机换装';
   q('[data-cmd=index]').title='翻阅各篇';
@@ -78,23 +81,6 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }catch{expand.hidden=true}
   });
 
-  function drawPeople(actors,img){
-    peopleBox.replaceChildren();
-    for(const actor of actors){
-      const b=document.createElement('button'),face=document.createElement('canvas'),label=document.createElement('span');
-      b.type='button';b.dataset.person=actor.id;b.title=actor.name;
-      // Crop only the preview to the head. The sticker retains its complete outline.
-      tile(face,img,actor,0);
-      face.style.setProperty('--head',actor.box[2]/(actor.neck-actor.box[1]));
-      label.textContent=actor.name;
-      b.append(face,label);
-      b.onclick=()=>{
-        if(get().state.actor===actor.id)return;
-        active=null;category='clothes';focus(actor);
-      };
-      peopleBox.append(b);
-    }
-  }
   function drawRack({page,state,img,room}){
     rack.replaceChildren();
     function option(name){
@@ -102,14 +88,26 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       b.type='button';b.title=name;
       b.setAttribute('aria-label',name);
       b.append(document.createElement('canvas'));rack.append(b);
+      if(category==='people'||category==='scenes'){
+        const label=document.createElement('span');
+        label.textContent=name;b.append(label);
+      }
       return b;
     }
-    if(category==='scenes'){
+    if(category==='people'){
+      for(const actor of people(page)){
+        const b=option(actor.name);
+        b.dataset.person=actor.id;
+        tile(b.firstChild,img,actor,0);
+        b.onclick=e=>{
+          category='clothes';focus(actor);
+          if(e.detail===0)q('[data-cmd=clothes]').focus({preventScroll:true});
+        };
+      }
+    }else if(category==='scenes'){
       for(const [id,title] of [['room','缝纫室'],['travel',page.title+'风景'],['paper','素纸']]){
         if(!room&&id==='room')continue;
         const b=option(title);
-        const label=document.createElement('span');
-        label.textContent=title;b.append(label);
         b.dataset.background=id;
         backdrop(b.firstChild,page.id,id,room);
         b.onclick=()=>{
@@ -139,11 +137,8 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       game.dataset.background=state.background;
       lastBackground=state.background;
     }
-    if(lastPage!==page)drawPeople(people(page),img);
-    for(const b of peopleBox.children)b.setAttribute('aria-pressed',b.dataset.person===state.actor);
-    peopleBox.hidden=peopleBox.childElementCount<2||category!=='clothes';
     game.dataset.category=category;
-    for(const name of tabs){
+    for(const [name] of tabs){
       const tab=q('[data-cmd='+name+']');
       tab.setAttribute('aria-pressed',name===category&&!leaf.hidden);
       tab.setAttribute('aria-expanded',name===category&&!leaf.hidden);
@@ -154,7 +149,8 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       lastPage=page;lastActor=state.actor;lastCategory=category;
     }
     for(const b of rack.children){
-      const on=b.dataset.background?state.background===b.dataset.background:placed(state,b.dataset.item);
+      const {person,background,item}=b.dataset;
+      const on=person?state.actor===person:background?state.background===background:placed(state,item);
       b.setAttribute('aria-pressed',on);b.classList.toggle('sb-used',on);
     }
     if(!state.props.some(a=>a.id===active))active=null;
@@ -164,7 +160,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
     paint();
   }
-  for(const tab of tabs)action(tab,()=>{
+  for(const [tab] of tabs)action(tab,()=>{
     leaf.hidden=category===tab&&!leaf.hidden;
     category=tab;active=null;draw();
   });

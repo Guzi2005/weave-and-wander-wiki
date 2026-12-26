@@ -84,12 +84,17 @@ test('visitor game has a dressing room and a shutter, without editing controls',
   assert.match(html,/前往意大利篇/);assert.match(html,/前往印度篇/);
   assert.doesNotMatch(html,/整理台|input|折耳动画/);
 });
-test('clothes, loose props and backdrops share one collapsible sheet beside the stage',()=>{
+test('人物、衣橱、道具和布景是同级标签，人物不再常驻衣橱',()=>{
   const html=gameMarkup(plates[0],(key,label)=>'<button data-cmd="'+key+'">'+label+'</button>');
-  for(const btn of ['clothes','props','scenes','mix','undo','clear','expand','save']){
+  const tabs=html.match(/class="sb-tabs"[^>]*>(.*?)<\/div>/)[1];
+  assert.deepEqual([...tabs.matchAll(/data-cmd="(\w+)">([^<]+)/g)].map(m=>m.slice(1)),[
+    ['people','人物'],['clothes','衣橱'],['props','道具'],['scenes','布景']
+  ]);
+  for(const btn of ['people','clothes','props','scenes','mix','undo','clear','expand','save']){
     assert.equal(html.split('data-cmd="'+btn+'"').length,2,btn);
   }
-  assert.match(html,/class="sb-leaf"[\s\S]*class="sb-people"[\s\S]*class="sb-rack"/);
+  assert.doesNotMatch(html,/class="sb-people"/);
+  assert.match(html,/class="sb-leaf"[\s\S]*class="sb-rack"/);
   assert.match(html,/class="sb-board"[^>]*><\/canvas><\/div>/);
 });
 
