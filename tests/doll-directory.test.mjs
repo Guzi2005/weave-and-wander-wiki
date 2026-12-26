@@ -136,10 +136,10 @@ test('按篇区分旅伴、人形玩偶和具名宠物，普通玩具留在道�
       assert.ok(parent.edges.some(edge=>edge.href===node.href&&edge.label===pieceKind(p)));
     }
   }
-  assert.equal(groups.lead.length,7);
-  assert.deepEqual(groups.friends,['india/dalim','egypt/amul','italy/beppo','spain/juan','scotland/mary']);
-  assert.deepEqual(groups.toys,['japan/cherry','china/figurine','egypt/toy','scotland/annie']);
-  assert.deepEqual(groups.pets,['japan/dog','china/dog','scotland/duck','scotland/dog']);
+  assert.equal(groups.lead.length,12);
+  assert.deepEqual(groups.friends,['india/dalim','egypt/amul','italy/beppo','tyrol/hans','spain/juan','france/zouave','holland/hansie','scotland/mary','ireland/peggy','christmas/santa']);
+  assert.deepEqual(groups.toys,['japan/cherry','china/figurine','egypt/toy','france/suzette','holland/katrinka','holland/wagon-doll','scotland/annie','christmas/alice','christmas/baby']);
+  assert.deepEqual(groups.pets,['japan/dog','china/dog','scotland/duck','scotland/dog','ireland/kitty']);
 });
 
 test('旧图版校订保留新分类，移动玩偶和宠物不改变人物或增加虚构的衣橱',()=>{
@@ -163,14 +163,31 @@ test('旧图版校订保留新分类，移动玩偶和宠物不改变人物或�
   }
 });
 
+test('玩偶的衣裙和帽子可分开换，带进合影时保持角度和主角衣装',()=>{
+  for(const [id,toy,dress,hat] of [['france','suzette','suzette-dress','suzette-hat'],['christmas','alice','street','alice-hat']]){
+    const page=bookPlates.find(p=>p.id===id),s=scene(page);
+    const put=key=>playPiece(page,s,byId(page,key));
+    put('party');put(hat);put(dress);
+    assert.equal(s.actor,'dolly');
+    assert.equal(s.looks.dolly.outfit,'party');
+    assert.deepEqual(s.props.map(p=>p.id),[toy]);
+    s.props[0].angle=23;
+    assert.deepEqual(s.looks[toy],{outfit:dress,hat});
+    assert.deepEqual(photoScene(page,s),s);
+    put(hat);assert.deepEqual(s.looks[toy],{outfit:dress});
+    put(toy);assert.deepEqual(s.props,[]);assert.deepEqual(s.looks[toy],{});
+  }
+});
+
 test('每个图版的多莉和旅伴都只展示本人的衣装，不混用同名部件',()=>{
-  assert.equal(bookPlates.length,7);
-  assert.equal(bookPlates.flatMap(people).length,13);
+  assert.equal(bookPlates.length,12);
+  assert.equal(bookPlates.flatMap(people).length,26);
   for(const page of bookPlates){
     for(const doll of people(page)){
       const state=portraitScene(page,doll),look=state.looks[doll.id];
       assert.equal(state.actor,doll.id);
-      assert.ok(look.outfit,page.title+doll.name);
+      if(['zouave','hansie','santa'].includes(doll.id))assert.deepEqual(look,{});
+      else assert.ok(look.outfit,page.title+doll.name);
       for(const [key,id] of Object.entries(look)){
         const part=byId(page,id);
         assert.equal(part.owner,doll.id);

@@ -126,10 +126,8 @@ export function playPiece(page,s,p,point){
   }
   const toy=byId(page,p.owner);
   if(wearable(p)&&toy?.toy){
-    const look=s.looks[toy.id];
-    if(placed(s,toy.id)&&look.outfit===p.id)delete look.outfit;
-    else look.outfit=p.id;
     if(!placed(s,toy.id))moveProp(page,s,toy,point);
+    dress(page,s,p,!point);
     return;
   }
   applyPiece(page,s,p,point);
@@ -137,18 +135,21 @@ export function playPiece(page,s,p,point){
 export function applyPiece(page,s,p,point){
   if(p.kind==='person'){s.actor=p.id;return}
   if(p.kind==='prop')return moveProp(page,s,p,point);
+  dress(page,s,p,!point&&s.actor===p.owner);
+  s.actor=p.owner;
+}
+function dress(page,s,p,toggle){
   const key=slot(p),look=s.looks[p.owner];
-  if(p.face||key==='hat'&&(!point||look.hat!==p.id))delete look.hatAngle;
-  if(!point&&s.actor===p.owner&&look[key]===p.id)delete look[key];
+  if(p.face||key==='hat'&&(toggle||look.hat!==p.id))delete look.hatAngle;
+  if(toggle&&look[key]===p.id)delete look[key];
   else{
     if(p.face)delete look.hat;
     if(key==='hat'&&byId(page,look.outfit)?.face)delete look.outfit;
     look[key]=p.id;
   }
-  s.actor=p.owner;
 }
 export function related(page,doll){
-  return page.pieces.filter(p=>p.owner===doll.id||(!p.owner&&p.kind==='prop'));
+  return page.pieces.filter(p=>p.owner===doll.id||(!doll.toy&&!p.owner&&p.kind==='prop'));
 }
 // Pick a different wearable combination, even for a doll with a single outfit.
 // The other doll and the scenery are never part of a wardrobe change.

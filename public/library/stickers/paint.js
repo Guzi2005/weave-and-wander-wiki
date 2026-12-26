@@ -68,8 +68,9 @@ export function propAt(ctx,page,s,x,y,view){
   for(const a of [...s.props].reverse()){
     const p=byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
-    const suit=p.toy&&byId(page,s.looks[p.id]?.outfit);
-    if(suit&&hitsFit(ctx,suit,pos.x,pos.y))return p;
+    const look=p.toy&&s.looks[p.id];
+    if(look?.hat&&hitsFit(ctx,byId(page,look.hat),pos.x,pos.y,look.hatAngle))return p;
+    if(look?.outfit&&hitsFit(ctx,byId(page,look.outfit),pos.x,pos.y))return p;
   }
 }
 function offset(p){
@@ -101,31 +102,25 @@ function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   cut(ctx,img,p,fold?.id===p.id?fold.open:0);
   ctx.restore();
 }
-export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}){
-  canvas.width=view?.width||760;canvas.height=view?.height||940;
-  const ctx=canvas.getContext('2d');
-  ctx.save();
-  if(view)ctx.translate(view.x,view.y);
-  const doll=byId(page,s.actor),look=s.looks[s.actor];
+function drawDoll(ctx,img,page,doll,look,fold,ghost){
   const outfit=byId(page,look.outfit),hat=byId(page,look.hat);
-  const [x,y,w]=doll.box;
-  const {center,baseline,scale}=frame||layout(page,doll.id);
-  ctx.imageSmoothingQuality='high';
-  ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
+  const [x,y,w,h]=doll.box;
   // One continuous cutout behind the head fills the entire underside. Only the
   // crown crosses in front. Both passes share the pivot, rotation and outline.
   const split=hat&&brim(hat),opacity=hat&&ghost===hat.id?.57:1;
   if(split)fitted(ctx,img,hat,fold,false,opacity,look.hatAngle);
   ctx.save();
-  // Only pieces which print their own legs and shoes replace the lower body.
-  // All other clothing and headwear simply cover the intact paper doll.
-  if(outfit?.kind==='full'&&ghost!==outfit.id){
+  // A hood encloses the head even when the costume stops at the knees.
+  if(outfit&&ghost!==outfit.id){
     if(outfit.face){
       const silhouette=new Path2D();
       silhouette.addPath(new Path2D(outfit.path),new DOMMatrix().translate(...offset(outfit)));
+      if(outfit.kind!=='full')silhouette.rect(x,doll.legs,w,y+h-doll.legs);
       ctx.clip(silhouette);
     }
-    ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);ctx.clip();
+    if(outfit.kind==='full'){
+      ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);ctx.clip();
+    }
   }
   // Tuck the two protruding corners of the hair and bow behind the wig.
   // The cheek, jaw and neck are left to the printed opening itself.
@@ -140,6 +135,17 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
   if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
+}
+export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}){
+  canvas.width=view?.width||760;canvas.height=view?.height||940;
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  if(view)ctx.translate(view.x,view.y);
+  const doll=byId(page,s.actor),[x,,w]=doll.box;
+  const {center,baseline,scale}=frame||layout(page,doll.id);
+  ctx.imageSmoothingQuality='high';
+  ctx.save();ctx.translate(380,878);ctx.scale(scale,scale);ctx.translate(-center,-baseline);
+  drawDoll(ctx,img,page,doll,s.looks[s.actor],fold,ghost);
   if(guides){
     ctx.strokeStyle='#228473';ctx.lineWidth=2;ctx.setLineDash([4,5]);
     for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
@@ -148,9 +154,9 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
   for(const a of s.props){
     const p=byId(page,a.id);
     const m=propTransform(p,view?inView(a,view):a,scale);
-    ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);cut(ctx,img,p);
-    const suit=p.toy&&byId(page,s.looks[p.id]?.outfit);
-    if(suit)fitted(ctx,img,suit,fold);
+    ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+    if(p.toy&&s.looks[p.id])drawDoll(ctx,img,page,p,s.looks[p.id],fold,ghost);
+    else cut(ctx,img,p);
     if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();
   }

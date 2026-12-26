@@ -1,5 +1,5 @@
 import {bookHref} from './books.js';
-import {collection,series,bookPlates as plates,rootHref,byId,pageHref,people,players,wearable,movable,pieceKind} from './plates.js';
+import {collection,series,plateNumber,bookPlates as plates,rootHref,byId,pageHref,people,players,wearable,movable,pieceKind} from './plates.js';
 import {currentPage,scene,photoScene,placed,related,playPiece,enterPlay,readShelf,storeKey} from './model.js';
 import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
@@ -53,9 +53,10 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div></div>'+
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
-    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+base.number+
+    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+plateNumber(base)+
     (base.source?'　·　<a href="'+base.source+'" target="_blank" rel="noreferrer">'+base.credit+'</a>':'')+
     '</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
+  root.toggleAttribute('data-spread',!!page.end);
   root.dataset.mode='loading';view.replaceChildren(root);
   startVisit(root);
   document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
@@ -88,12 +89,12 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
   action('index',()=>{
     openDialog(collection.title,'<a href="'+bookHref+'">'+series.book+' · 全书目录</a><p lang="en">'+collection.original+'</p>'+
-      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · 图版 '+p.number+'</a>').join('')+'</div>'+
+      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · 图版 '+plateNumber(p)+'</a>').join('')+'</div>'+
       '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd>'+
       '<dt>原刊</dt><dd><cite>'+series.magazine+'</cite>　'+series.year+' 年连载</dd>'+
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+
-      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，其余四篇由读者提供。</dd>'+
+      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>'+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
       '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd></dl>');

@@ -18,9 +18,9 @@ export const contents=[
   {number:4,title:'日本 · 樱花之乡',plate:'japan'},
   {number:5,title:'中国',plate:'china'},{number:6,title:'印度',plate:'india'},
   {number:7,title:'埃及',plate:'egypt'},{number:8,title:'意大利',plate:'italy'},
-  {number:9,title:'蒂罗尔 · 采雪绒花'},{number:10,title:'西班牙',plate:'spain'},{number:11,title:'法国'},
-  {number:12,title:'荷兰 · 须德海畔的郁金香'},{number:13,title:'苏格兰 · 石南花之乡',plate:'scotland'},
-  {number:14,title:'爱尔兰 · 布拉尼石'},{number:15,end:16,title:'回到美国过圣诞节'}
+  {number:9,title:'蒂罗尔 · 采雪绒花',plate:'tyrol'},{number:10,title:'西班牙',plate:'spain'},{number:11,title:'法国',plate:'france'},
+  {number:12,title:'荷兰 · 须德海畔的郁金香',plate:'holland'},{number:13,title:'苏格兰 · 石南花之乡',plate:'scotland'},
+  {number:14,title:'爱尔兰 · 布拉尼石',plate:'ireland'},{number:15,end:16,title:'回到美国过圣诞节',plate:'christmas'}
 ];
 export const journeys=contents.filter(row=>row.plate);
 const msu='https://comics.lib.msu.edu/rri/drri/drawl.htm';

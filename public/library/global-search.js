@@ -152,12 +152,12 @@ export function loadSiteIndex() {
       items.push({group:'服饰与纹样',title:group.name,sub:'影像 · 人偶',href:dollHref(group),
         search:fold([group.name,group.alias,group.album,'人偶 娃娃'].filter(Boolean).join(' '))});
     }
-    const {editions,title}=await import('./stickers/catalog.js');
-    const {pageHref}=await import('./stickers/plates.js');
+    const {editions,title,plateTerms}=await import('./stickers/catalog.js');
+    const {pageHref,plateNumber}=await import('./stickers/plates.js');
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
     for(const p of editions(stickerEdits)){
-      items.push({group:'图书与文献',title:title(p),sub:'图版 '+p.number+' · '+p.original,href:pageHref(p),cover:p.src,
-        wanderBucket:'research',rich:true,search:fold([p.title+'篇',p.original,...p.pieces.map(piece=>piece.name)].join(' '))});
+      items.push({group:'图书与文献',title:title(p),sub:'图版 '+plateNumber(p)+' · '+p.original,href:pageHref(p),cover:p.src,
+        wanderBucket:'research',rich:true,search:fold(plateTerms(p))});
     }
     for(const t of techniques){
       const entry=authority(t.href);

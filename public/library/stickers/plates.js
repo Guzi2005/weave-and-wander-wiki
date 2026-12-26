@@ -1,5 +1,6 @@
 import {outlines} from './outlines.js';
 import {travelOutlines as travel} from './travel-outlines.js';
+import {tourPlates} from './tour-plates.js';
 // Coordinates are in the current page image, including caption boxes and hinges.
 // A hinge runs from point 1 to point 2. The other two points fold around it.
 import {rootHref,journeys,series} from './books.js';
@@ -10,9 +11,10 @@ const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
 const person=(id,name,caption,note,box,path,neck,legs,extra)=>part(id,name,caption,note,box,path,null,'person',null,{neck,legs,...extra});
 const prop=(id,name,caption,note,box,path,owner=null,extra)=>part(id,name,caption,note,box,path,owner,'prop',null,extra);
-const plate=(id,title,original,height,pieces,extra={})=>({
-  id,title,original,number:journeys.find(row=>row.plate===id).number,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra
-});
+const plate=(id,title,original,height,pieces,extra={})=>{
+  const {number,end}=journeys.find(row=>row.plate===id);
+  return {id,title,original,number,end,width:1080,height,pieces,src:'/library/stickers/'+id+'.webp',revision:0,...extra};
+};
 export const plates=[
   plate('egypt','埃及','Dolly Visits the Land of the Pharaohs',1517,[
     person('dolly','多莉','Dolly',null,[145,88,274,795],
@@ -179,11 +181,13 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     prop('annie','玩偶安妮·劳里','Highland Mary’s Doll “Annie Laurie”',[596,911,150,64],[403,801,221,208],travel.scotland_annie,'mary',{toy:true}),
     prop('duck','小鸭鲍比·伯恩斯','Bobbie Burns, Dolly’s Pet Duck',[397,452,156,90],[507,397,128,163],travel.scotland_duck,'dolly',{pet:true}),
     prop('dog','小狗桑迪','Sandy MacGregor, Dolly’s Wee Scotch Doggie',[890,870,116,130],[670,762,268,286],travel.scotland_dog,'dolly',{pet:true})
-  ],{source:series.scotland,credit:'书页照片 · 经透视校正'})
+  ],{source:series.scotland,credit:'书页照片 · 经透视校正'}),
+  ...tourPlates({plate,person,part,prop,series})
 ];
 
 // Storage and photo references are keyed by id. Navigation follows the print order.
 export const bookPlates=[...plates].sort((a,b)=>a.number-b.number);
+export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);
 export const byId=(page,id)=>page.pieces.find(p=>p.id===id);
 export const people=page=>page.pieces.filter(p=>p.kind==='person');
 // A dressable toy still owns its pattern and captions, but shares the stage with the player.

@@ -32,14 +32,19 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
 
 test('the contents follow the printed plates and page links retain their stable edit IDs',()=>{
   assert.deepEqual(contents.flatMap(p=>p.end?[p.number,p.end]:[p.number]),Array.from({length:16},(_,i)=>i+1));
-  assert.deepEqual(bookPlates.map(p=>[p.number,p.id]),[[4,'japan'],[5,'china'],[6,'india'],[7,'egypt'],[8,'italy'],[10,'spain'],[13,'scotland']]);
+  assert.deepEqual(bookPlates.map(p=>[p.number,p.id]),[[4,'japan'],[5,'china'],[6,'india'],[7,'egypt'],[8,'italy'],[9,'tyrol'],[10,'spain'],[11,'france'],[12,'holland'],[13,'scotland'],[14,'ireland'],[15,'christmas']]);
   const egypt=bookPlates.find(p=>p.id==='egypt');
   const row={id:'sticker-page:dolly-world-egypt',revision:2,changes:JSON.stringify([[0,'plate',JSON.stringify({...egypt,src:'/media/test.webp'})]])};
   assert.equal(row.id,editKey(egypt));
   assert.equal(editions([row]).find(p=>p.id==='egypt').revision,2);
   const html=volumeContents(bookId,[row]);
   assert.ok(html.includes('/media/test.webp'));
-  assert.equal(html.match(/<figure>/g).length,7);
+  assert.equal(html.match(/<figure>/g).length,12);
+  assert.match(html,/15–16　圣诞篇/);
+  assert.deepEqual(bookPlates.flatMap(p=>p.end?[p.number,p.end]:[p.number]),contents.slice(3).flatMap(p=>p.end?[p.number,p.end]:[p.number]));
+  for(const [number,viewer] of [[9,20],[11,24],[12,25],[14,29],[15,32]]){
+    assert.ok(bookPlates.find(p=>p.number===number).source.endsWith('#page='+viewer));
+  }
   for(const p of bookPlates.filter(p=>['japan','spain','scotland'].includes(p.id)))assert.ok(html.includes(p.source));
   for(const p of bookPlates)assert.ok(html.includes('href="'+pageHref(p)+'"'));
   assert.ok(html.includes('data-ai-section="'+bookId+':contents"'));

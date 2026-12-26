@@ -41,7 +41,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   const q=s=>root.querySelector(s);
   const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack');
   const past=[];
-  let category='clothes',lastPage,lastActor,lastCategory,drag,active,anim;
+  let category='clothes',lastPage,lastActor,lastCategory,lastToy,drag,active,anim;
   const remember=()=>{
     past.push(structuredClone(get().state));
     if(past.length>40)past.shift();
@@ -92,7 +92,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }catch{expand.hidden=true}
   });
 
-  function drawRack({page,state,img,room}){
+  function drawRack({page,state,img,room,toy}){
     rack.replaceChildren();
     function option(name){
       const b=document.createElement('button');
@@ -112,7 +112,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         tile(b.firstChild,img,actor,0);
         b.onclick=e=>{
           category='clothes';focus(actor);
-          if(e.detail===0)q('[data-cmd=clothes]').focus({preventScroll:true});
+          if(e.detail===0)q('[data-cmd='+category+']').focus({preventScroll:true});
         };
       }
     }else if(category==='scenes'){
@@ -128,7 +128,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
     }else{
       for(const p of page.pieces){
-        if(category==='props'?!movable(p):!wearable(p)||p.owner!==state.actor)continue;
+        if(toy){
+          if(p.id!==toy&&!(wearable(p)&&p.owner===toy))continue;
+        }else if(category==='props'?!movable(p):!wearable(p)||p.owner!==state.actor)continue;
         const b=option(p.name);
         b.dataset.item=p.id;
         tile(b.firstChild,img,p);
@@ -148,26 +150,33 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       game.dataset.background=state.background;
       lastBackground=state.background;
     }
+    const hat=active&&active===state.looks[state.actor].hat;
+    if(!hat&&!state.props.some(a=>a.id===active))active=null;
+    const clothes=q('[data-cmd=clothes]');
+    clothes.disabled=!page.pieces.some(p=>wearable(p)&&p.owner===state.actor);
+    if(clothes.disabled&&category==='clothes')category='props';
+    // Keep the one-piece hanger for Cherry. A larger wardrobe opens beside
+    // the selected toy, and touching the props tab returns to the whole tray.
+    const toy=category==='props'&&byId(page,active)?.toy&&
+      page.pieces.filter(p=>wearable(p)&&p.owner===active).length>1?active:null;
     game.dataset.category=category;
     for(const [name] of tabs){
       const tab=q('[data-cmd='+name+']');
       tab.setAttribute('aria-pressed',name===category&&!leaf.hidden);
       tab.setAttribute('aria-expanded',name===category&&!leaf.hidden);
-      tab.title=(category===name&&!leaf.hidden?'收起':'打开')+tab.textContent;
+      tab.title=toy&&name==='props'?'返回全部道具':(category===name&&!leaf.hidden?'收起':'打开')+tab.textContent;
     }
-    if(lastPage!==page||lastActor!==state.actor||lastCategory!==category){
-      drawRack({page,state,img,room});
-      lastPage=page;lastActor=state.actor;lastCategory=category;
+    if(lastPage!==page||lastActor!==state.actor||lastCategory!==category||lastToy!==toy){
+      drawRack({page,state,img,room,toy});
+      lastPage=page;lastActor=state.actor;lastCategory=category;lastToy=toy;
     }
     for(const b of rack.children){
       const {person,background,item}=b.dataset;
       const on=person?state.actor===person:background?state.background===background:placed(state,item);
       b.setAttribute('aria-pressed',on);b.classList.toggle('sb-used',on);
     }
-    const hat=active&&active===state.looks[state.actor].hat;
-    if(!hat&&!state.props.some(a=>a.id===active))active=null;
     q('.sb-prop').hidden=!active;
-    const outfit=toyOutfit(page,byId(page,active));
+    const outfit=!toy&&toyOutfit(page,byId(page,active));
     const change=q('[data-cmd=toy-dress]');
     change.hidden=!outfit;
     if(outfit){
@@ -184,7 +193,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     paint();
   }
   for(const [tab] of tabs)action(tab,()=>{
-    leaf.hidden=category===tab&&!leaf.hidden;
+    leaf.hidden=category===tab&&!leaf.hidden&&!lastToy;
     category=tab;active=null;draw();
   });
   action('undo',()=>{

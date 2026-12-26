@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {collection,series,plates,people,players,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
+import {collection,series,plates,people,players,movable,wearable,byId,rootHref,pageHref,editKey} from '../public/library/stickers/plates.js';
 import {scene,photoScene,layout,applyPiece,placed,related,currentPage,checkedPage,playPiece,enterPlay,stageView,inView,turnAngle} from '../public/library/stickers/model.js';
 import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
@@ -114,7 +114,7 @@ test('dressing room opens in the illustrated room while legacy photos retain the
   for(const page of plates){
     const current=scene(page);
     assert.equal(current.background,'room');
-    applyPiece(page,current,page.pieces.find(p=>p.kind==='prop'));
+    playPiece(page,current,page.pieces.find(movable));
     const {background,...legacy}=current;
     assert.deepEqual(photoScene(page,legacy),{...current,background:'travel'});
     for(const name of [background,'travel','paper']){
@@ -125,11 +125,11 @@ test('dressing room opens in the illustrated room while legacy photos retain the
     assert.equal(scene(page,{background:'other'}).background,'room');
   }
 });
-test('seven independent plates and their cut pieces use one coordinate system per page',async()=>{
+test('twelve independent chapters and their cut pieces use one coordinate system per page',async()=>{
   assert.equal(collection.historical,true);
-  assert.equal(plates.length,7);
+  assert.equal(plates.length,12);
   const pieces=plates.flatMap(p=>p.pieces);
-  assert.deepEqual([plates.flatMap(people).length,pieces.filter(wearable).length,pieces.filter(p=>p.kind==='prop').length],[13,38,16]);
+  assert.deepEqual([plates.flatMap(people).length,pieces.filter(wearable).length,pieces.filter(p=>p.kind==='prop').length],[26,71,25]);
   const hrefs=new Set();
   for(const page of plates){
     const {width,height}=await sharp('public'+page.src).metadata();
@@ -146,6 +146,11 @@ test('seven independent plates and their cut pieces use one coordinate system pe
       }
     }
   }
+  assert.match(keywords(plates.find(p=>p.id==='ireland')),/Kitty Mavourneen/);
+  assert.match(keywords(plates.find(p=>p.id==='france')),/Suzette/);
+  const christmas=plates.find(p=>p.id==='christmas');
+  assert.deepEqual(related(christmas,byId(christmas,'alice')).map(p=>p.id),
+    ['gown','nightgown','street','pink','alice-hat','bed']);
   assert.equal(byId(egypt,'veil').holes.length,2);
   assert.equal(byId(india,'sari').holes.length,1);
   assert.ok(byId(china,'wig').wax);
@@ -178,7 +183,7 @@ test('global graph orbits only worn pieces and retains page and scenery links',(
   const nodes=new Map([['#/research/books',{edges:[]}]]);
   connectAlbum(nodes);connectAlbum(nodes);
   assert.equal(nodes.get('#/research/books').edges.length,1);
-  assert.equal(nodes.get(rootHref).edges.length,8);
+  assert.equal(nodes.get(rootHref).edges.length,13);
   for(const p of plates)for(const item of p.pieces){
     const n=nodes.get(pageHref(p,item));assert.ok(n);
     if(wearable(item))assert.equal(n.partOf,pageHref(p,byId(p,item.owner)));

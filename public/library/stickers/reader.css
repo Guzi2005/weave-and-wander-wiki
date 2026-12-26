@@ -279,6 +279,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 .sb-bottom{margin-top:15px;font-size:13px}
 .sb-bottom output{font:14px var(--sans,system-ui);color:var(--red)}
 .sb-reader[data-mode=read] .sb-book{display:block;width:min(100%,735px)}
+.sb-reader[data-mode=read][data-spread] .sb-book{width:min(100%,1446px)}
 .sb-reader[data-mode=read] .sb-scan canvas{cursor:pointer;touch-action:pan-y pinch-zoom}
 .sb-dialog,.sb-editor{background:#fffdf6;color:var(--deep);width:min(94vw,790px);max-height:90dvh;overscroll-behavior:contain;border:1px solid var(--edge);border-radius:10px;padding:20px}
 :is(.sb-dialog,.sb-editor)::backdrop{background:#17271f88}
@@ -314,6 +315,9 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
  .sb-nav{justify-content:center}
  .sb-reader button,.sb-reader .sb-nav a{min-height:39px;padding:5px 8px}
  .sb-book{padding:5px 5px 10px;border-radius:5px}
+ .sb-reader[data-mode=read][data-spread] .sb-book{overflow-x:auto;min-width:0}
+ .sb-reader[data-mode=read][data-spread] .sb-scan{width:186%}
+ .sb-reader[data-mode=read][data-spread] .sb-scan canvas{touch-action:pan-x pan-y pinch-zoom}
  .sb-orbit{height:450px}
  .sb-reader .sb-orbit[data-many] button:not(.sb-centre){width:20%;font-size:11px;background:transparent;padding:1px}
 

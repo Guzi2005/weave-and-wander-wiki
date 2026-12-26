@@ -71,6 +71,7 @@ export function plateBubble({scan,info,mark,information,select}){
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}},{signal});
     window.addEventListener('hashchange',close,{signal});
     window.addEventListener('scroll',position,{signal});
+    scan.closest('.sb-book').addEventListener('scroll',position,{signal});
     window.addEventListener('resize',position,{signal});
     window.visualViewport?.addEventListener('resize',position,{signal});
     window.visualViewport?.addEventListener('scroll',position,{signal});
@@ -122,7 +123,9 @@ export function plateBubble({scan,info,mark,information,select}){
   scan.onpointerleave=leave;
   function reveal(p){
     const r=trigger(p).getBoundingClientRect();
-    if(r.top<0||r.bottom>innerHeight)trigger(p).scrollIntoView({block:'center',behavior:'instant'});
+    const book=scan.closest('.sb-book').getBoundingClientRect();
+    if(r.top<0||r.bottom>innerHeight||r.left<book.left||r.right>book.right)
+      trigger(p).scrollIntoView({block:'center',inline:'center',behavior:'instant'});
     show(p,null,true);
   }
   function reset(next){
