@@ -1,5 +1,5 @@
 import {tagRows} from './library/entry-tags.js';
-import {rootHref as stickerBook,bookHref,bookId as dollyId,stickerBooks,isStickerBook} from './library/stickers/books.js';
+import {rootHref as stickerBook,bookId as dollyId,stickerBooks} from './library/stickers/books.js';
 import {editions,keywords} from './library/stickers/catalog.js';
 import {ethnicOptions} from './library/ethnic-research.js';
 import {applyBookCovers} from './library/book-cover-edits.js';
@@ -270,21 +270,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(section==='books'&&books.length){
       page.classList.add('research-books');
       const index=createBookIndex(books);
-      const album=index.get(dollyId);
-      if(album){
-        const terms=' '+editions(edits).map(keywords).join(' ').toLowerCase();
+      for(const {id} of stickerBooks){
+        const album=index.get(id);
+        if(!album)continue;
+        const terms=id===dollyId?' '+editions(edits).map(keywords).join(' ').toLowerCase():' 贴纸书';
         album.text+=terms;album.subject+=terms;
       }
-      const albums=stickerBooks.map(r=>books.find(b=>b.id===r.id)).filter(Boolean);
-      page.insertAdjacentHTML('beforeend',renderBookshelf(bookShelves?books:books.filter(b=>!isStickerBook(b.id)),bookShelves,index));
-      if(albums.length){
-        const shelves=page.querySelector('.ap-bookshelf');
-        shelves.querySelector('.ap-bookshelf-row')?.prepend(link(bookHref,'贴纸书','sb-shortcut'));
-        shelves.insertAdjacentHTML('beforeend','<div class="ap-shelf-group" data-shelf-id="stickers">'+
-          '<div class="ap-bookshelf-row" role="region" aria-label="贴纸书书架" tabindex="0">'+
-          '<span class="sb-shelf-label">贴纸书</span>'+
-          albums.map(b=>renderShelfBook(b)).join('')+'</div></div>');
-      }
+      page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
       for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
       mountBookIndex(page, books,index);

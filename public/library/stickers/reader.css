@@ -65,7 +65,7 @@
 }
 .sb-game .sb-place{height:clamp(43px,6.3svh,66px);border-bottom:1px solid var(--line-dark)}
 .sb-reader .sb-place :is(a,button){height:100%;min-width:32px}
-.sb-reader .sb-place button{font:600 clamp(19px,1.6vw,25px)/1.3 var(--serif);letter-spacing:.07em}
+.sb-reader .sb-place button{font:400 clamp(19px,1.6vw,25px)/1.3 var(--sb-title-font);letter-spacing:.07em}
 .sb-place svg{width:18px;height:18px}
 .sb-game .sb-people{padding:10px 0 4px;justify-content:space-evenly;gap:8px}
 .sb-reader .sb-people button{flex:1;flex-direction:column;gap:4px;color:var(--ink-soft);font-size:13px}
@@ -223,7 +223,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 }
 
 .sb-reader,.sb-editor{--red:#9a3c2b;--deep:#204f48;--edge:#d6cbb4;color:#263d39;font-family:var(--sans,system-ui);font-size:14px;line-height:1.55}
-.sb-reader{max-width:1340px;margin:0 auto 3rem}
+.sb-reader{--sb-title-font:Ysabeau,"Wiki RunYuan 45W","Wiki Ming TC",var(--sans);max-width:1340px;margin:0 auto 3rem}
 .sb-reader *,.sb-editor *{box-sizing:border-box}
 .sb-reader [hidden],.sb-editor [hidden]{display:none!important}
 .sb-reader :is(h1,h2,h3,p),.sb-editor :is(h2,h3,p){margin:0}
@@ -237,7 +237,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 .sb-actions,.sb-heading,.sb-bottom,.sb-graph-tools,.sb-dialog header,.sb-editor header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sb-heading,.sb-nav,.sb-bottom,.sb-dialog header,.sb-editor header{justify-content:space-between}
 .sb-heading{gap:10px;margin-bottom:12px}
-.sb-heading h1{font:400 clamp(1.55rem,2.6vw,2.25rem)/1.3 Ysabeau,"Wiki RunYuan 45W","Wiki Ming TC",var(--sans);color:var(--deep)}
+.sb-heading h1{font:400 clamp(1.55rem,2.6vw,2.25rem)/1.3 var(--sb-title-font);color:var(--deep)}
 .sb-heading em{font:inherit;margin-left:.25em;letter-spacing:.08em}
 .sb-heading small,.sb-bottom{font:italic 14px/1.55 Georgia,serif;color:#6c6559}
 .sb-actions button:not([data-cmd=save]),.sb-information button,.sb-evidence button{border-color:var(--edge)}

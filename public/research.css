@@ -645,9 +645,6 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 }
 @media(max-width:760px){.wns-standard aside{height:80dvh;padding-right:2.65rem}.wns-standard .wns-filters{gap:.2rem}}
 
-.research-books a.sb-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;writing-mode:vertical-rl;background:#963b2c;box-shadow:inset 0 0 0 3px #963b2c,inset 0 0 0 4px #deb986,2px 0 3px #28161380;font:600 clamp(14px,calc(var(--shelf-height)*.08),20px) var(--serif,serif);letter-spacing:.16em;color:#fff8dd;text-decoration:none;flex:none;width:clamp(38px,calc(var(--shelf-height)*.21),60px);height:calc(var(--shelf-height)*.91)}
-.sb-shortcut:before{content:"";background:#efd593;width:.7rem;height:1.2rem;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
-.sb-shelf-label{display:grid;place-items:center;writing-mode:vertical-rl;letter-spacing:.4em;height:var(--shelf-height);background:#335850;color:#fff6d7;box-shadow:inset 0 0 0 5px #30524a,inset 0 0 0 6px #cab287;padding:1.5rem .8rem;text-decoration:none;font:600 1.08rem var(--serif,serif);flex:none}
 .sb-volume .sb-plate-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2.2vw,32px);margin:20px 0 26px}
 .sb-plate-strip figure{margin:0;min-width:0}
 .sb-plate-strip figure>a{display:grid;align-items:end;aspect-ratio:.7}
