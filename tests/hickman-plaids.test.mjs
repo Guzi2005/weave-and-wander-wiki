@@ -54,3 +54,11 @@ test('混合踏序、同梭口双投与未知绑综的示意标记保留到 WIF'
     assert.deepEqual(steps.slice(10,13),['11=2','12=2','13=1']);
   }
 });
+
+test('正式站主样式包包含织样图册和手机布局',async()=>{
+  const {build}=await import('esbuild');
+  const result=await build({entryPoints:['public/library/library.css'],write:false,bundle:true,minify:true,
+    external:['/assets/*','/library/*','*.svg','*.png','*.woff2','*.webp']});
+  assert.ok(result.outputFiles[0].text.includes('.folio-plate'));
+  assert.ok(result.outputFiles[0].text.includes('.sett-sheet'));
+});
