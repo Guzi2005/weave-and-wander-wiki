@@ -96,6 +96,22 @@ function revealShelfCovers(page){
   window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
 }
 
+function fitMuseumRows(list){
+  list.classList.add('research-museum-rows');
+  function measure(picture){
+    const box=picture.viewBox?.baseVal;
+    const ratio=box?box.width/box.height:picture.naturalWidth/picture.naturalHeight;
+    if(Number.isFinite(ratio)&&ratio>0)picture.parentElement.style.setProperty('--museum-ratio',ratio);
+  }
+  // fitScene trims the SVG after the facade and the mark have both loaded.
+  const observer=new MutationObserver(changes=>changes.forEach(change=>measure(change.target)));
+  for(const picture of list.querySelectorAll('.research-museum-card > :is(img,svg)')){
+    measure(picture);
+    if(picture.viewBox)observer.observe(picture,{attributes:true,attributeFilter:['viewBox']});
+    else picture.addEventListener('load',()=>measure(picture),{once:true});
+  }
+}
+
 export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,isStale,token,readOnly,bookShelves,canEditComposition=false}){
   setNavCurrent('research');
   if('#'+pathPart===stickerBook){
@@ -250,7 +266,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }else if(category){
       heading(category.label);
       const rows=resources.filter(row=>inCategory(row,category.label));
-      page.append(rows.length?grid(rows):el('p',{text:'暂未收录条目。'}));
+      if(!rows.length)page.append(el('p',{text:'暂未收录条目。'}));
+      else{
+        const list=grid(rows);
+        if(category.slug==='museums')fitMuseumRows(list);
+        page.append(list);
+      }
     }else heading('分类不存在');
   }else if(!section||Object.hasOwn(directories,section)){
     if(section)crumb(directories[section]);

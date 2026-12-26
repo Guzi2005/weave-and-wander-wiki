@@ -63,7 +63,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
   startVisit(root);
   document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
-  let state=scene(page,shelf.pages[page.id]),mode=params.get('view')==='read'||params.get('piece')?'read':'play',img=new Image(),hover=null;
+  const read=params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play');
+  let state=scene(page,shelf.pages[page.id]),mode=read?'read':'play',img=new Image(),hover=null;
   let selected=byId(page,params.get('piece'))||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
   if(selected?.kind==='person')state.actor=selected.id;
   else if(selected?.owner)state.actor=selected.owner;

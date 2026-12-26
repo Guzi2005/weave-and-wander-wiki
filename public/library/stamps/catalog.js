@@ -3,8 +3,9 @@ import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
 import {belarusIssues,registrations,belarusTitle,byScans,byPostalImages} from './belarus.js';
 import sources from './sources.json' with {type:'json'};
+import {stampsHref as topic} from '../image-navigation.js';
 
-export const topic='#/assets?type=images&topic=stamps';
+export {topic};
 const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',by4:'ru',by01:'ru',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[

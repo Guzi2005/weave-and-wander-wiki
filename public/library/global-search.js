@@ -9,6 +9,7 @@ import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {bookId as dollyId,isStickerBook} from './stickers/books.js';
+import {dollGroups,dollHref} from './doll-directory.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -136,6 +137,11 @@ export function loadSiteIndex() {
       }
     }
 
+    items.push({group:'服饰与纹样',title:'人偶',sub:'影像',href:dollHref(),search:fold('人偶 影像 纸偶 娃娃')});
+    for(const group of dollGroups){
+      items.push({group:'服饰与纹样',title:group.name,sub:'影像 · 人偶',href:dollHref(group),
+        search:fold([group.name,group.alias,group.album,'人偶 娃娃'].filter(Boolean).join(' '))});
+    }
     const {editions,title}=await import('./stickers/catalog.js');
     const {pageHref}=await import('./stickers/plates.js');
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);

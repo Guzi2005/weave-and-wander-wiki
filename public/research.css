@@ -202,6 +202,13 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-grid:has(.research-museum-card){grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr))}
 .research-museum-card :is(img,.institution-composite){display:block;width:100%;height:auto;object-fit:contain;object-position:center bottom}
 .research-museum-card h3{margin:.65rem auto 1rem;font:500 1rem/1.5 var(--serif);text-align:center;text-wrap:balance}
+.research-museum-rows{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;column-gap:clamp(1rem,2vw,2rem)}
+.research-museum-rows>*{
+  --museum-ratio:1.6;
+  flex:var(--museum-ratio) 1 calc(var(--museum-ratio) * min(11.25rem,21vw));
+  min-width:0;max-width:min(100%,calc(var(--museum-ratio) * 20rem))
+}
+@media(max-width:600px){.research-museum-rows>*{flex-basis:100%;max-width:100%}}
 
 /* 馆舍沿同一地平线排列，名称和操作浮在建筑前景，不挤动相邻卡片。 */
 .institution-horizon-viewport{position:relative;overflow:hidden;width:97vw;margin:.45rem 0 1.4rem calc(50% - 48.5vw);padding-top:.75rem;cursor:grab;user-select:none;touch-action:pan-y;mask-image:linear-gradient(90deg,transparent,#000 1.5%,#000 98.5%,transparent)}

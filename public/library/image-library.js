@@ -1,6 +1,8 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
-import {imageNavigation,stampView} from './stamps/pages.js';
+import {stampView} from './stamps/pages.js';
+import {imageNavigation,imageLibraryHref} from './image-navigation.js';
+import {dollDirectory} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
@@ -8,7 +10,7 @@ import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {classifyImage,imageKindBadge,loadMediaAnnotations} from './image-taxonomy.js';
 import {isBookRecord} from './book-subjects.js';
 
-export const imageLibraryHref='#/assets?type=images';
+export {imageLibraryHref};
 export const imageTag='representation-2';
 export {isBookRecord};
 const pageSize=48;
@@ -134,6 +136,7 @@ function applyAnnotations(rows,annotations){
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
   if(params.get('topic')==='stamps')return stampView(params,permissions);
+  if(params.get('topic')==='dolls')return dollDirectory(params,items);
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
@@ -164,7 +167,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library">
       ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
       <h1 class="image-heading">影像</h1>
-      <div class="image-toolbar">${imageNavigation(false)}
+      <div class="image-toolbar">${imageNavigation()}
         <div class="image-filters">
           <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>
           <label>类型<select data-gallery-filter>${options(KIND_FILTERS,kind)}</select></label>

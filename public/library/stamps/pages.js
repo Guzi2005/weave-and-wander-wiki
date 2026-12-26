@@ -4,6 +4,7 @@ import {wnsCard,wnsTrigger,mountWnsCards} from './wns-card.js';
 import {joinBookmarks} from '../bookmark-tags.js';
 import {adminCountries,divisionHref} from '../adm1.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
+import {imageNavigation} from '../image-navigation.js';
 import {namedTitle,additionalNames,webReference} from '../web-reference.js';
 import {topic,stamps,series,clothing,directoryClothing,stampById} from './catalog.js';
 import {heritageFor,formatStampTerms} from './heritage.js';
@@ -127,12 +128,6 @@ function stampPage(s){
     (relatedIssues.length?section('stamp-'+s.id,'other-issues','其他发行中的同题邮票',pictures(relatedIssues)):'')+
     references('stamp-'+s.id,[s]);
 }
-export function imageNavigation(album){
-  return `<nav class="image-tabs" aria-label="影像栏目">
-    <a href="#/assets?type=images"${album?'':' aria-current="page"'}>全部影像</a>
-    <a href="${topic}"${album?' aria-current="page"':''}>民族服饰邮票</a>
-  </nav>`;
-}
 const familyHref=f=>topic+'&family='+f.id;
 function seriesPath(group){
   const f=familyFor(group);
@@ -177,7 +172,7 @@ function album(group,issuer,cross){
 
     return breadcrumbHTML(...imagePath,'民族服饰邮票')+
       '<h1 class="image-heading">民族服饰邮票</h1>'+
-      `<div class="image-toolbar">${imageNavigation(true)}${toggle}<a href="#/research/standards/wns">WNS 编码</a><small>${rows.length} 条</small></div>`+
+      `<div class="image-toolbar">${imageNavigation(topic)}${toggle}<a href="#/research/standards/wns">WNS 编码</a><small>${rows.length} 条</small></div>`+
       section('stamp-album','series',issuer?issuer.country+'邮票':'邮票目录',
         regionPicker(issuer)+cards);
   }

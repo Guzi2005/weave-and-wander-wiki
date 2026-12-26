@@ -1,0 +1,71 @@
+import {breadcrumbHTML} from './breadcrumb.js';
+import {imageLibraryHref,dollsHref,imageNavigation} from './image-navigation.js';
+import {collection,bookHref,stickerBooks} from './stickers/books.js';
+import {mek} from './mek-berlin.js';
+import {researchEntryHref} from './research-routes.js';
+import {esc} from './region-entry-cards.js';
+
+// An IP can have several books, and a person drawn in two plates is still one character.
+export const dollGroups=[
+  {id:'dolly',name:collection.ip,books:stickerBooks.map(book=>book.id),album:collection.title},
+  {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
+];
+export const dollHref=group=>group?dollsHref+'&ip='+group.id:dollsHref;
+
+// Individual museum objects without an identified series stay outside the IP list.
+const objects=[
+  ['换装纸偶',[[549322,'Inge Maria'],[549323,'Elfchen'],[549324,'Hans-Lutz'],[549325,'Hildegard']]],
+  ['萨米服饰人偶',[[516627,'冬装'],[516628,'夏装']]]
+];
+function museumLinks(){
+  return '<section class="doll-sources"><h2>馆藏人偶</h2><a href="'+researchEntryHref(mek)+'">'+mek.title+'</a><dl>'+
+    objects.map(([label,rows])=>'<dt>'+label+'</dt><dd>'+rows.map(([id,title])=>
+      '<a href="https://search.smb.museum/object/obj-'+id+'" target="_blank" rel="noreferrer">'+title+' ↗</a>'
+    ).join('')+'</dd>').join('')+'</dl></section>';
+}
+
+function groupSection(group,items){
+  const books=group.books.map(id=>items.find(item=>item.id===id)).filter(Boolean);
+  const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
+  if(group.album){
+    const editions=books.map(book=>'<a href="#/asset/'+book.id+'" title="'+esc(book.title)+'">'+esc(book.record.source?.year||book.title)+'</a>').join('');
+    return '<section class="doll-journey"><div class="doll-heading">'+heading+
+      '<a href="'+bookHref+'">'+group.album+'</a><small>点人偶换装，点文字读图</small></div>'+
+      '<div data-doll-album><p role="status">正在翻开图版…</p></div>'+
+      (editions?'<nav class="doll-editions" aria-label="Dolly Dingle 选本">贴纸书选本'+editions+'</nav>':'')+'</section>';
+  }
+  return '<section class="doll-volumes"><div class="doll-heading">'+heading+'<span lang="ja">'+group.alias+'</span></div>'+
+    '<div class="doll-books">'+books.map(book=>'<a href="#/asset/'+book.id+'" lang="ja">'+
+      (book.cover?'<img src="'+esc(book.cover)+'" loading="lazy" alt="">':'')+
+      esc(book.title.replace(/^ジェニー\s+/,''))+'</a>').join('')+'</div></section>';
+}
+
+export function dollDirectory(params,items){
+  const current=dollGroups.find(group=>group.id===params.get('ip'));
+  const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
+  const crumb=current?breadcrumbHTML(...path,['人偶',dollsHref],current.name):breadcrumbHTML(...path,'人偶');
+  const options=dollGroups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
+  return {
+    html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
+      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+'人偶</h1>'+
+      '<div class="image-toolbar">'+imageNavigation(dollsHref)+'<div class="image-filters"><label>IP'+
+      '<select data-doll-ip><option value="'+dollsHref+'">全部</option>'+options+'</select></label></div></div>'+
+      (current?[current]:dollGroups).map(group=>groupSection(group,items)).join('')+
+      (current?'':museumLinks())+'</section>',
+    async mount(root,signal){
+      const picker=root.querySelector('[data-doll-ip]');
+      picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
+      const album=root.querySelector('[data-doll-album]');
+      if(!album)return;
+      try{
+        const [{showPortraits},edits]=await Promise.all([
+          import('./stickers/portraits.js'),
+          fetch('/api/section-edits',{cache:'no-store',signal}).then(r=>r.ok?r.json():[]).catch(()=>[])
+        ]);
+        if(!signal.aborted)showPortraits(album,edits,signal);
+      }catch{
+        if(!signal.aborted)album.innerHTML='<a href="'+bookHref+'">查看《环球旅行》图版</a>';
+      }
+    }
+  };
+}
