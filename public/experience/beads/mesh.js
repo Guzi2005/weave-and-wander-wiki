@@ -1,8 +1,9 @@
 import {dieWidths} from './czech.js';
+import {isRocaille,rocailleMesh,rocailleWidths} from './rocailles.js';
 import {COWRIE_RADII} from '../../library/cowrie.js';
 import {cutWidths,isCut,gemMesh} from './cuts.js';
 export const WIDTHS = {round:1, oval:1.36, facet:1, tube:1.18, disc:.42,
-  cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,
+  cube:1, bicone:1.22, drop:1.35, melon:1, ring:1.1, flower:1, star:1.05,...rocailleWidths,
   nugget:1.28, baroque:1.18, clover:1,pip:.78, lentil:1.08,cowrie:COWRIE_RADII[0]/COWRIE_RADII[1],czechFlower:1.06,czechBird:1.44,...dieWidths,...cutWidths};
 export const PITCH = Math.PI / 5.8;
 const turn = 2*Math.PI;
@@ -41,6 +42,9 @@ function mouldedBead(faces,outline,profile) {
 export function beadMesh(shape,material,faceted) {
   const key=shape+'-'+material+'-'+faceted;
   if(meshCache.has(key))return meshCache.get(key);
+  if(isRocaille(shape)){
+    const mesh=rocailleMesh(shape);meshCache.set(key,mesh);return mesh;
+  }
   if(isCut(shape)){
     const mesh=gemMesh(shape);meshCache.set(key,mesh);return mesh;
   }

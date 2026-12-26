@@ -52,8 +52,9 @@ export function skirtDrawer({skirt,open,selected,paletteOptions,page='layer',bac
       ${numberControl(l.syncPleats?'每组褶数':'水平重复','repeat',l.repeat,1,32)}`:`
     ${choice('条带方向','direction',[['vertical','竖向'],['horizontal','横向'],['both','混合']],l.direction,i)}
     ${numberControl('条带重复','repeat',l.repeat,1,32)}
-    <div class="xp-layer-color"><label>单色<input type="color" title="使用单色替换主体色卡" data-solid-color value="${l.palette.stripes[0].color}"></label>${paletteOptions('palette',i)}</div>
-    <a href="#/assets?type=colors&amp;paint=mouline-special" target="_blank" rel="noopener">DMC 刺绣线色卡 ↗</a>
+    <div class="xp-layer-color"><label>单色<input type="color" title="使用单色替换主体色卡" data-solid-color value="${l.palette.stripes[0].color}"></label>${paletteOptions('palette',i)}
+      <a href="#/assets?type=colors&amp;paint=mouline-special" target="_blank" rel="noopener" title="DMC 刺绣线色卡" aria-label="DMC 刺绣线色卡">${toolIcon('SwatchBook')}</a>
+    </div>
     ${stripeRows(l.palette,'palette')}
     <div data-trim-controls${l.direction==='both'?'':' hidden'}><span>饰边</span>${paletteOptions('trim',i)}${stripeRows(l.trim,'trim')}</div>`}
     <canvas class="xp-layer-strip" data-strip="${i}" width="420" height="60" aria-label="第 ${i+1} 层条带预览"></canvas></section>

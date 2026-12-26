@@ -1,4 +1,5 @@
 import {mountWeaveModel} from './weave-fit.js';
+import {rocailles} from './rocailles.js';
 import {canShiftRow} from './weave-model.js';
 import {weaveTitleHTML} from '../../library/word-gloss.js';
 import {readingPasses,rulers} from './weave-read.js';
@@ -461,7 +462,8 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       }else if(key==='cols'||key==='rows'){
         d=resizeWeave(d,key==='cols'?+el.value:d.cols,key==='rows'?+el.value:d.rows);region=null;fit();
       }else if(key){
-        d=parseWeave({...d,[key]:el.type==='number'||key==='parity'?+el.value:el.value});
+        const sample=key==='form'&&rocailles[el.value];
+        d=parseWeave({...d,...(sample?{size:sample.size}:{}),[key]:el.type==='number'||key==='parity'?+el.value:el.value});
         if(d.rows===d.fringe&&tool==='trim')tool='brush';
         if(key==='grid'||key==='kind'||key==='arc'||key==='drops'||key.startsWith('loop'))fit();
       }else if(el.type==='color')d.palette[ink]=el.value;

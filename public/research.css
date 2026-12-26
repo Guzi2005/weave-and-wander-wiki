@@ -357,7 +357,8 @@ img[src$="/minghuaji/minghuaji.png"],.research-card-site-logo .research-cover:ha
 #view .rm-site-brand img[src$="/fit/timeline.png"]{box-sizing:border-box;background:#242831;padding:.7rem}
 #view .rm-site-brand img[src*="/minghuaji/minghuaji.png"]{box-sizing:border-box;background:#752c2a;padding:.6rem .8rem}
 .site-collage-tile:has(img[src$="/minghuaji/minghuaji.png"]){background:#752c2a;padding:clamp(1rem,3vw,3rem)}
-.website-collage .site-collage-tile:has(img[src$="/sylianka/fund.svg"]){padding:clamp(1rem,4vw,5rem)}
+.website-collage .site-collage-tile:has(img:is([src$="/sylianka/fund.svg"],[src$="/preciosa-ornela.svg"])){padding:clamp(1rem,4vw,5rem)}
+#view .website-collage .site-collage-tile img[src$="/rocailles-product.jpg"]{object-fit:cover}
 .research-poster-card img{display:block;width:100%;height:auto}
 .research-page h1.research-poster-heading{margin:0 0 1rem;line-height:0}
 .research-poster-heading .research-detail-cover{display:block;width:min(100%,1080px);max-width:100%;height:auto;max-height:none;margin:0;object-fit:contain}

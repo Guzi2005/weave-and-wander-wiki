@@ -239,6 +239,28 @@ const presets=[
   ...gettyResources,
   ...fitResources,
   {
+    id:'preciosa-ornela',kind:'websites',title:'PRECIOSA ORNELA',url:'https://www.preciosa-ornela.com/',
+    country:'捷克',regionId:'world-203',place:'Zásada',coordinates:{lat:50.696284,lng:15.2643149,label:'Zásada 317'},
+    names:[{lang:'cs',text:'Preciosa Ornela, a.s.'},{lang:'zh',text:'宝仕奥莎捷克玻璃珠'}],
+    logo:'/assets/research/preciosa-ornela.svg',cover:'/assets/research/preciosa-rocailles.jpg',
+    siteImages:[
+      {src:'/assets/research/preciosa-ornela.svg',alt:'PRECIOSA',background:'#253345'},
+      {src:'/library/paint-charts/rocailles-product.jpg',alt:'Rocailles 米珠'},
+      {src:'/library/paint-charts/pressed-product.jpg',alt:'Pressed Beads 压制珠'}
+    ],siteSplit:35,siteUpper:58,
+    curated:true,summaryOrigin:'original-edited',summarySourceUrl:'https://www.preciosa-ornela.com/company',
+    summary:'PRECIOSA ORNELA 在捷克生产玻璃珠、玻璃棒和工艺玻璃。其米珠用于珠织、刺绣和服装贴饰。Rocailles 图录按珠孔、切面和表面处理列出珠样，另附尺寸与孔径表。',
+    relatedLinks:[
+      {label:'Rocailles',category:'民族色',href:'#/assets?type=colors&paint=rocailles-2',cover:'/library/paint-charts/rocailles-product.jpg'},
+      {label:'方孔米珠',category:'材质实验室',href:'#/experience/material-lab?preset=preciosa-rocailleSH',cover:'/experience/beads/icon.webp'}
+    ],
+    sources:[
+      {title:'Rocailles',url:'https://www.preciosa-ornela.com/rocailles',author:'Preciosa Ornela',accessed:'2026-12-26'},
+      {title:'About Company',url:'https://www.preciosa-ornela.com/company',author:'Preciosa Ornela',accessed:'2026-12-26'},
+      {title:'Contact',url:'https://www.preciosa-ornela.com/contact',author:'Preciosa Ornela',accessed:'2026-12-26'}
+    ]
+  },
+  {
     id:'wenzang',kind:'websites',title:'纹藏',url:'https://www.wenzang.cn/',country:'中国',regionId:'world-156',
     names:[{lang:'zh',text:'纹藏纹样数据库'}],logo:'/assets/research/wenzang.png',cover:'/assets/research/wenzang.webp',
     siteImages:[{src:'/assets/research/wenzang.png',alt:'纹藏'},{src:'/assets/research/wenzang.webp',alt:'纹藏首页纹样'}],

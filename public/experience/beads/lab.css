@@ -73,7 +73,8 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-inline button,.ml-admin button{background:#dfebe3}
 .ml .ml-save{flex-wrap:wrap;font-size:12px;gap:6px}
 .ml footer{flex-wrap:wrap;justify-content:space-between}
-.ml footer a{font-size:12px;padding:4px 0;color:var(--accent)}
+.ml footer a{display:grid;place-items:center;width:34px;height:34px;padding:0;color:var(--accent)}
+.ml footer a:is(:hover,:focus-visible){background:#44362a12}
 .ml-admin{flex-basis:100%}
 .ml .ng{position:relative;display:flex;flex-direction:column;color:var(--ink);background:#ffffff54;border-radius:20px;overflow:hidden;isolation:isolate;--wash:#dcebe2}
 .ng .ng-bar{display:flex;align-items:center;gap:3px;padding:6px 10px;background:#ffffff4a;flex:none}

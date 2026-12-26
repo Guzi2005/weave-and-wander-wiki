@@ -110,13 +110,11 @@
 .ethnic-colors .color-atlas-link{display:flex;gap:clamp(.8rem,2vw,2rem);align-items:center;color:var(--indigo-deep);text-decoration:none;min-width:0}
 .color-atlas-link img{width:clamp(8rem,17vw,13rem);height:auto}
 .color-atlas-link strong,.color-shelves h2{display:block;font:600 1.2rem/1.6 var(--serif);letter-spacing:.07em}
-.color-atlas-link small,.color-shelves small{color:var(--ink-soft);font:400 .82rem/1.4 var(--sans);letter-spacing:0}
 .color-atlas-link .ui-line-icon{width:1.4rem;height:1.4rem;flex:none}
 .color-atlas-link:hover{color:var(--rust)}
 .color-samples{flex:1;height:2.2rem;background:linear-gradient(to right,#9d2933 12.5%,#c83c23 12.5% 25%,#f0c239 25% 37.5%,#b6d7a8 37.5% 50%,#789262 50% 62.5%,#4c8dae 62.5% 75%,#1772b4 75% 87.5%,#2a3c5c 87.5%)}
 .color-shelves{min-width:0;gap:1.35rem;--shelf-height:clamp(10.5rem,23dvh,14rem)}
 .color-shelves h2{margin:0 0 .45rem;font-size:1.04rem}
-.color-shelves small{margin-left:.8rem}
 .color-shelves .ap-bookshelf-row{padding-inline:0 .6rem;gap:clamp(.6rem,1.2vw,1rem);min-height:var(--shelf-height)}
 .paint-browser{container-type:inline-size;min-width:0;color:var(--ink);font:400 .9rem/1.55 var(--sans)}
 .paint-browser h2{margin:0;color:var(--indigo-deep);font:600 1.08rem/1.6 var(--serif);letter-spacing:.06em}
@@ -129,7 +127,6 @@
 .paint-controls button[aria-pressed=true]{background:var(--indigo-deep);color:var(--paper)}
 .paint-controls button:disabled{cursor:default;opacity:.42}
 .paint-controls button:not(:disabled,[aria-pressed=true]):hover,.paint-original summary:hover{color:var(--rust)}
-.paint-brands span{margin-left:.15em;font-size:.8em;opacity:.8}
 .paint-controls select,.paint-search{border:1px solid var(--line-dark);padding:0 .6rem;height:2.3rem}
 .paint-controls select{flex:1;text-overflow:ellipsis}
 .paint-steps button{display:grid;place-items:center;padding-inline:.5rem}
@@ -145,12 +142,19 @@
 .paint-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.35fr);gap:.3rem 3%;margin:1.15rem 0 .35rem;align-items:start}
 .paint-pair>h2{align-self:end;font-size:1.27rem;overflow-wrap:anywhere}
 @container (width>40rem){
-  .paint-pair:has(details[open]){grid-template-rows:max-content 1fr}
+  .paint-pair:has(.paint-original details[open]){grid-template-rows:max-content 1fr}
 }
 .paint-product{display:grid;gap:.45rem;min-width:0}
 .paint-model,.paint-credit,.paint-product small,.paint-original span{font:400 .84rem/1.65 var(--sans);color:var(--ink-soft)}
-.paint-credit{flex-wrap:wrap;gap:.25rem 1rem}
-.paint-credit a{color:var(--indigo)}
+.paint-credit{position:relative;flex-wrap:wrap;gap:.2rem}
+.paint-credit a,.paint-sources summary{display:grid;place-items:center;width:2.15rem;height:2.15rem;color:var(--ink-soft);cursor:pointer;list-style:none}
+.paint-sources summary::-webkit-details-marker{display:none}
+.paint-credit a:hover,.paint-sources[open] summary,.paint-sources summary:hover{background:var(--paper-deep);color:var(--indigo-deep)}
+.paint-sources>div{position:absolute;z-index:4;inset:100% auto auto 0;display:flex;flex-wrap:wrap;gap:.3rem;background:var(--paper);padding:.45rem;border:1px solid var(--line);box-shadow:0 .3rem 1rem #2d312322;max-width:min(19rem,100%)}
+.paint-sources a{display:flex;align-items:center;gap:.55rem;flex-basis:100%;width:auto;height:auto;min-height:2.15rem;padding:.25rem .45rem;text-decoration:none}
+.paint-sources a::after{content:attr(aria-label)}
+.paint-sources small{flex-basis:100%;padding:.25rem}
+.paint-model{margin-right:.35rem}
 .paint-browser .paint-photo{cursor:zoom-in;display:block;width:100%;border:0;background:none;padding:0}
 .paint-photo img{display:block;width:100%;object-fit:contain;height:auto}
 .paint-product img{max-height:20rem}
@@ -165,7 +169,7 @@
 .paint-original img:is([src$="/starry.jpg"],[src$="/pearl.jpg"],[src$="/gem.jpg"]){object-view-box:inset(31% 0)}
 .paint-original img[src$="/tambi-18.jpg"]{object-view-box:inset(22% 0)}
 .paint-original img[src$="/tambi-24.jpg"]{object-view-box:inset(10% 0)}
-.paint-enlarge{display:flex;align-items:center;gap:.35rem;float:right;cursor:zoom-in;margin-top:.55rem;background:none;border:0;color:var(--indigo);font:inherit;padding:.28rem 0}
+.paint-enlarge{display:grid;place-items:center;float:right;cursor:zoom-in;margin-top:.55rem;background:none;border:0;color:var(--ink-soft);width:2.15rem;height:2.15rem}
 .paint-enlarge:hover{color:var(--rust)}
 .ethnic-colors .ap-lightbox[data-mode=image]{background:var(--paper);color:var(--ink)}
 .ethnic-colors .ap-lightbox :is(.ap-lightbox-close,.ap-image-controls button){color:var(--indigo-deep)}

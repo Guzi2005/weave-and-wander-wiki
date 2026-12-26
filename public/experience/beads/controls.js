@@ -5,6 +5,7 @@ import {isCut} from './cuts.js';
 import {toolIcon} from '../skirt-controls.js';
 import {galleryMarkup} from './gallery.js';
 import {MATERIALS,MAX_LENGTH,MAX_SIZE,MIN_SIZE,GEM_KEYS} from './model.js';
+import {isRocaille} from './rocailles.js';
 import {beadWidth} from './mesh.js';
 import {beadStamp} from './facets.js';
 import {isSpecialSlot} from './tray.js';
@@ -17,6 +18,8 @@ const escape=text=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 export const pages={tray:['珠盘','SwatchBook'],detail:['珠样','Palette'],design:['款式与穿绳','FileText'],environment:['环境与渲染','Sun']};
 export const environments={studio:'柔光',strong:'强光',flat:'扁平化图纸'};
 const paths={
+  account:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  weave:'<path d="M4 8h16M4 16h16M8 4v16M16 4v16"/><circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/>',
   Sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
   necklace:'<path d="M4 4c0 9 3 14 8 14s8-5 8-14"/><path d="m12 16 2.4 3-2.4 3-2.4-3z"/>',
   bracelet:'<ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="18" r="2"/>',
@@ -26,8 +29,9 @@ const paths={
 export const beadIcon=key=>paths[key]?`<svg viewBox="0 0 24 24" class="xp-tool-icon" aria-hidden="true">${paths[key]}</svg>`:toolIcon(key);
 export function stamp(bead,id,scale=1,environment='studio'){
   const face=isCut(bead.shape)||hasDie(bead.shape);
+  const grain=isRocaille(bead.shape);
   if(bead.form)scale=Math.min(scale,1.48/beadWidth(bead),1.38/bead.form.depth);
-  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,face?0:.48,id,face?.1:undefined,environment)}</g></svg>`;
+  return `<svg viewBox="-16 -14 32 28" aria-hidden="true"><g transform="scale(${scale})">${beadStamp(bead,grain?1.5:face?0:.48,id,grain?1.27:face?.1:undefined,environment)}</g></svg>`;
 }
 function choices(field,labels){
   return Object.entries(labels).map(([key,label])=>{
@@ -51,7 +55,7 @@ export function studioMarkup(){
     <section class="bead-board" aria-label="排珠台">
       <header class="bead-titlebar"><div class="bead-title">
         <div class="bead-reading"><span data-reading></span><span data-count></span></div>
-      </div><div class="bead-history"><a class="bw-entry" href="#/experience/beads?preset=weave" title="${escape(weaveTitle)}">珠织 ↗</a>${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到抽屉" aria-label="保存到抽屉">${toolIcon('Save')}</button></div></header>
+      </div><div class="bead-history"><a class="bw-entry" href="#/experience/beads?preset=weave" title="${escape(weaveTitle)}" aria-label="珠织">${beadIcon('weave')}</a>${historyButton(false)}${historyButton(true)}<button data-bead-action="reset-view" title="复位视角" aria-label="复位视角">${toolIcon('Orbit')}</button><button data-bead-action="save" title="保存到抽屉" aria-label="保存到抽屉">${toolIcon('Save')}</button></div></header>
       <div class="bead-mat"><div class="bead-layout-tools">
         <button data-bead-action="modes" aria-label="首饰模式" title="首饰模式" aria-expanded="false">${beadIcon('bracelet')}</button>
         <div data-mode-options hidden><button data-mode="bracelet">手串</button><button data-mode="necklace">项链</button></div>

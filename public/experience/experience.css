@@ -324,7 +324,10 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-studio :is(.xp-choice-grid,.xp-palette-picks) label:has(:focus-visible){outline:2px solid var(--sage);outline-offset:1px}
 .xp-choice-grid input[value=ellipse]+svg{transform:scaleY(.65)}
 .xp-palette-picks>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(2.5rem,100%),1fr));gap:4px}
-.xp-studio .xp-layer-color{align-items:end}
+.xp-studio .xp-layer-color{align-items:end;grid-template-columns:52px minmax(0,1fr) auto}
+.xp-layer-color a,.cz-head a{display:grid;place-items:center;color:inherit;width:32px;height:32px}
+.xp-layer-color a:hover,.cz-head a:hover{color:var(--rust)}
+.xp-layer-color a svg,.cz-head a svg{width:19px;height:19px}
 .xp-studio .xp-palette-picks{margin-block:0}
 .xp-studio .xp-palette-picks label{position:relative;display:block;height:32px;cursor:pointer}
 .xp-palette-picks label:has(:checked)::after{

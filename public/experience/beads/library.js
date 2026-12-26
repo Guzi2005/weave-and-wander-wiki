@@ -1,6 +1,7 @@
 import {SPRING_PRESETS} from './spring.js';
 import {FROST_PRESETS} from './frosted.js';
 import {CZECH_PRESETS} from './czech.js';
+import {rocaillePresets} from './rocailles.js';
 import {isCut} from './cuts.js';
 import {MATERIAL_PRESETS,SHAPES} from './model.js';
 import {defaultTray} from './tray.js';
@@ -13,7 +14,7 @@ const builtins=[
   ...Object.entries(SHAPES).filter(([key])=>key!=='facet').map(([shape,name])=>({
     id:'base-'+shape,kind:'shape',name,shape,form:baseForm('base-'+shape),
   })),
-  ...STUDIO_PRESETS.slice(0,4),...SPRING_PRESETS,...STUDIO_PRESETS.slice(4),...FROST_PRESETS,...CZECH_PRESETS,
+  ...STUDIO_PRESETS.slice(0,4),...SPRING_PRESETS,...STUDIO_PRESETS.slice(4),...FROST_PRESETS,...rocaillePresets,...CZECH_PRESETS,
   ...Object.entries(MATERIAL_PRESETS).flatMap(([mat,rows])=>rows.map(({name,bead},i)=>({
     id:'classic-'+mat+'-'+i,name,kind:'preset',bead,
   }))),

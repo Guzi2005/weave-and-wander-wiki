@@ -12,6 +12,7 @@ const bead={
 function rocailles(page,subject,rows){
   const id='rocailles-'+page;
   return {...bead,id,title:'Seed Beads - Rocailles',model:'APRIL 2025 · p. '+page,
+    workshop:['在材质实验室查看米珠','#/experience/material-lab?preset=preciosa-rocailleRH'],
     subject,aliases:bead.aliases+' 米珠 圆珠',source:site+'rocailles',
     imageSource:downloads+'catalogue/Rocailles-Sample-Cards_web.pdf#page='+page,
     product:base+'rocailles-product.jpg',chart:base+id+'.jpg',

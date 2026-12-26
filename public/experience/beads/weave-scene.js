@@ -1,4 +1,5 @@
 import {drawMaterial} from './render.js';
+import {isRocaille} from './rocailles.js';
 
 // Orthographic camera. The cord plane and hit tests share this matrix.
 // Beads keep their volume as the plane turns, and are drawn back to front.
@@ -8,7 +9,7 @@ export function camera(pitch,yaw){
 }
 export function beadAppearance(d,color,slot=-1){
   const finish=d.metallic?.includes(slot)?'metal':d.finish;
-  return {color,size:d.size,shape:{round:'round',seed:'round',square:'cube'}[d.form],
+  return {color,size:d.size,shape:isRocaille(d.form)?d.form:{round:'round',seed:'round',square:'cube'}[d.form],
     ...(d.form==='seed'?{form:{length:(d.aspect??78)/100}}:{}),
     material:finish==='satin'?'ceramic':finish,seed:41,
     ...(finish==='glass'?{clarity:.32,transmit:.22,marrow:0,sparkle:0}:{}),
@@ -38,7 +39,7 @@ export function weaveScene(canvas){
     const size=scale*30/18*.99;
     const items=g.beads.concat(g.insets).map(p=>{
       const u=p.x-g.x0-g.w/2,v=p.y-g.y0-g.h/2;
-      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy+(p.lift??0)*a*dy,angle:d.form==='seed'?Math.atan2(b*Math.cos(p.angle)+dy*Math.sin(p.angle),a*Math.cos(p.angle)):0,slot:p.slot,ratio:(p.scale??1)*(p.contact??1)};
+      return {x:x+a*u*scale,y:y+(b*u+dy*v)*scale,z:u*zx+v*zy+(p.lift??0)*a*dy,angle:d.form==='seed'||isRocaille(d.form)?Math.atan2(b*Math.cos(p.angle)+dy*Math.sin(p.angle),a*Math.cos(p.angle)):0,slot:p.slot,ratio:(p.scale??1)*(p.contact??1)};
     }).filter(p=>p.x>-size&&p.y>-size&&p.x<w+size&&p.y<h+size).sort((l,r)=>l.z-r.z);
     ctx.scale(ratio,ratio);
     ctx.fillStyle='#2d1d1030';

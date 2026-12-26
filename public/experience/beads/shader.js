@@ -1,4 +1,5 @@
 import {dieFor} from './dies.js';
+import {rocailles} from './rocailles.js';
 import {hasDie,dieWidths} from './czech.js';
 import {isCut} from './cuts.js';
 import {toGraph} from './graph.js';
@@ -233,7 +234,15 @@ export function makeShader(bead,environment,rotate=p=>p){
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
   const frost=bead.frosted,inner=frost&&rgb(frost.core),haze=frost?.haze??0;
   function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
-    const p=sample(x,y,z,nx,mask),f=finish?.(p,x,y,z,nx,nz,rim),pigment=f?.color??p.color;
+    const p=sample(x,y,z,nx,mask),f=finish?.(p,x,y,z,nx,nz,rim);
+    let pigment=f?.color??p.color;
+    // Cornelian has a white annulus around the open bore beneath coloured glass.
+    if(bead.shape==='cornelian'){
+      const taper=1+(bead.form?.taper??0)*x/(rocailles.cornelian.width*(bead.form?.length??1));
+      const radius=Math.hypot(y,z/(bead.form?.depth??1))/taper;
+      const chalk=ease(clamp((.63-radius)*18));
+      if(chalk) pigment=pigment.map(v=>v+(.96-v)*chalk);
+    }
     const rough=Math.max(.045,f?.rough??p.roughness[3]),power=2+1.9/(rough*rough+.007);
     const m=f?.metal??p.metal[3],strength=f?.transmit??p.transmit[3],transmit=clamp(strength),nacre=f?.nacre??p.nacre[3],glow=p.glow[3];
     const key=clamp(-.54*nx-.66*ny+.52*nz);

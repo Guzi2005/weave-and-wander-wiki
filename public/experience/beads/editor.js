@@ -1,5 +1,6 @@
 import {defineNode,createNodeRegistry} from '../../library/node-contract.js';
 import {parseBead} from './recipe.js';
+import {isRocaille,rocailles} from './rocailles.js';
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
 import {updatePose} from './recess.js';
@@ -456,9 +457,10 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     });
     items.mine=[...items.mine,...local];
     get('.bead-shapes').innerHTML=items.shapes.map(({id,name,shape},i)=>
+      (isRocaille(shape)&&!isRocaille(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">PRECIOSA Rocailles</small>':'')+
       (hasDie(shape)&&!hasDie(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">捷克压制珠</small>':'')+
       (isCut(shape)&&!isCut(items.shapes[i-1]?.shape)?'<small class="bead-cut-title">宝石切型</small>':'')+
-      `<button data-choice="shape" data-form="${id}" value="${shape}" title="${escapeText(name)}" aria-label="${escapeText(name)}"></button>`).join('');
+      `<button data-choice="shape" data-form="${id}" value="${shape}" title="${escapeText(name)}${isRocaille(shape)?' · '+rocailles[shape].original:''}" aria-label="${escapeText(name)}"></button>`).join('');
     renderedTray=renderedShapeKey=renderedMaterial=null;
     action('more-shapes').hidden=items.shapes.length<=12;
   }

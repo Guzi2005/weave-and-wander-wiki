@@ -1,11 +1,18 @@
 import {parseWeave} from './weave-model.js';
 import {beadLayout} from './weave-layout.js';
+import {rocailles,isRocaille} from './rocailles.js';
 
 const f=n=>Math.round(n*1000)/1000;
 const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
 const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f((p.scale??1)*(p.contact??1))+')';
 function beadSymbol(color,id,form,aspect=78){
+  if(isRocaille(form)){
+    const {width,cut}=rocailles[form];
+    return `<g id="${id}"><rect x="${-width/2}" y="-.49" width="${width}" height=".98" rx=".21" fill="${color}"/>${
+      cut?'<path fill="#fff" fill-opacity=".46" d="M-.12 -.28h.24l-.08 .2h-.16z"/>':
+      form==='cornelian'?'<path stroke="#fff" stroke-width=".04" d="M-.23 -.2v.4M.23 -.2v.4"/>':''}</g>`;
+  }
   if(form==='seed')return `<ellipse id="${id}" rx="${.49*aspect/100}" ry=".49" fill="${color}"/>`;
   if(form==='round')return `<circle id="${id}" r=".49" fill="${color}"/>`;
   const h=form==='square'?.96:.82;

@@ -1,9 +1,10 @@
+import {rocailleNames} from './rocailles.js';
 // One editable address per bead. The same coordinates drive the drawing,
 // pattern sheet and material counts. A dot is an empty site, not white glass.
 export const pieces={band:'手链',ear:'耳饰',collar:'珠领',choker:'贴颈圈',gerdan:'格尔丹',pin:'别针'};
 export const grids={net4:'四珠边菱网',loom:'齐排',brick:'错半珠',cross:'四珠环',net:'管珠网',lace:'菱形珠网'};
 export const finishes={glass:'玻璃',satin:'哑光陶瓷',metal:'金属',pearl:'珍珠',stone:'玉石',amber:'琥珀',wood:'木质'};
-export const forms={seed:'米珠',round:'圆珠',square:'方珠'};
+export const forms={seed:'米珠',round:'圆珠',square:'方珠',...rocailleNames};
 export const slots='0123456789abcdef';
 const palette=['#faf1db','#168f98','#17333e','#cd3255','#d29a48','#619257','#8e5135','#6d9aca'];
 const mod=(n,k)=>(n%k+k)%k;

@@ -1,4 +1,5 @@
 import {canShiftRow,netColumn,netRise,site,slots,neighbors,edgeLoops,triangleEdge,fourBeadDiamond} from './weave-model.js';
+import {isRocaille} from './rocailles.js';
 
 export function beadLayout(d,flat=false){
   const {cols,rows,kind,grid,cells,fringe}=d;
@@ -126,7 +127,7 @@ export function beadLayout(d,flat=false){
     for(const {a,b,via=[],tube} of links){
       if(tube)continue;
       const spacing=Math.hypot(a.x-b.x,a.y-b.y)/(1+via.length)/pitch;
-      const factor=Math.min(1.38,spacing*(d.form==='seed'?1.14:1.04));
+      const factor=Math.min(1.38,spacing*(d.form==='seed'||isRocaille(d.form)?1.14:1.04));
       for(const p of [a,...via,b])p.contact=Math.max(p.contact??1,factor);
     }
   }

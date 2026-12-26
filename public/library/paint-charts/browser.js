@@ -38,12 +38,12 @@ function colorLine(card,c){
 function searchResults({card,hits}){
   if(!hits.length)return '';
   if(hits[0].sample){
-    return `本卡匹配 ${hits.length} 条色样`+hits.map(c=>`<div class="bead-hit" lang="${card.lang}">
+    return hits.map(c=>`<div class="bead-hit" lang="${card.lang}">
       <img src="${card.chart}" alt="" width="154" height="20">
       <span>${colorLine(card,c)}</span></div>`).join('');
   }
-  if(!card.chart&&hits.length>5)return `本卡匹配 ${hits.length} 条色样`;
-  return `本卡匹配 <span lang="${card.lang}">${hits.map(c=>colorLine(card,c)).join('　')}</span>`;
+  if(!card.chart)return '';
+  return `<span lang="${card.lang}">${hits.map(c=>colorLine(card,c)).join('　')}</span>`;
 }
 
 function groupBy(colors,getKey){
@@ -56,13 +56,13 @@ function transcription(card){
   const {colors,lang,legend}=card;
   if(colors[0].finish){
     const groups=groupBy(colors,c=>c.art+' '+c.finish);
-    return `<details><summary>色号、货号与工艺 · 原卡转录</summary>
+    return `<details><summary>色号、货号与工艺</summary>
       <ul class="bead-index" lang="${lang}">${Object.values(groups).map(group=>`<li>
         ${esc(group[0].finish)}<br><span>ART. No. ${esc(group[0].art)}</span>
         <div>${group.map(c=>`<b>${esc(c.code)}</b>`).join('')}</div>
       </li>`).join('')}</ul></details>`;
   }
-  return `<details><summary>${colors[0].code?'色号与色名':'色名'} · 原卡转录</summary>
+  return `<details><summary>${colors[0].code?'色号与色名':'色名'}</summary>
     ${legend?`<p lang="${lang}">${esc(legend)}</p>`:''}
     <ul lang="${lang}">${colors.map(c=>`<li>${colorLine(card,c)}</li>`).join('')}</ul>
     </details>`;
@@ -79,8 +79,8 @@ function threadSamples(card,hits){
       :`<div class="thread-missing"><i lang="zh">暂无原图</i>${label}</div>`;
   }
   return `<label class="thread-filter">刺绣线样
-      <select aria-label="按法文色系筛选"><option value="">全部色系 · ${colors.length}</option>
-        ${Object.entries(groups).map(([name,list])=>`<option lang="fr" value="${esc(name)}">${esc(name)} · ${list.length}</option>`).join('')}
+      <select aria-label="按法文色系筛选"><option value="">全部色系</option>
+        ${Object.keys(groups).map(name=>`<option lang="fr" value="${esc(name)}">${esc(name)}</option>`).join('')}
       </select></label>
     <div class="thread-samples" tabindex="0" lang="fr" role="region" aria-label="Mouliné Spécial">
       ${Object.entries(groups).map(([name,list])=>`<div data-thread-group="${esc(name)}"><h3>${esc(name)}</h3>
@@ -92,21 +92,31 @@ function page(card,hits=[]){
   const {id,model,brand,title,lang,source,imageSource,colors,workshop}=card;
   const photo=(file,label)=>`<button type="button" class="paint-photo" aria-haspopup="dialog" aria-label="放大${label}">
     <img src="${file}" alt="${esc(brand+' '+model+' '+label)}" decoding="async"></button>`;
-  const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+  const link=(url,label,icon)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}" aria-label="${esc(label)}">${lineIcon(icon)}</a>`;
   return `<section class="paint-pair" data-ai-section="ethnic-colors:paint-${id}">
     <h2 lang="${brand==='马利'?'zh':lang}">${esc(title)}</h2>
     <div class="paint-product">
-      <div class="paint-model">${esc(model)} · ${colors.length} ${colors[0].finish?'条色样':'色'}</div>
+      <div class="paint-credit">
+        <span class="paint-model">${esc(model)}</span>
+        ${workshop?link(workshop[1],workshop[0],'tools'):''}
+        <details class="paint-sources">
+          <summary title="出处与说明" aria-label="出处与说明">${lineIcon('info-circle')}</summary>
+          <div>
+            ${card.catalog?link('#/research/websites/entries/preciosa-ornela','站点 · PRECIOSA ORNELA','book-2'):''}
+            ${link(source,brand+' 官网','world-check')}
+            ${imageSource?link(imageSource,card.catalog?'色卡 PDF':'包装与色卡出处','archive'):''}
+            ${card.catalog?link(card.catalog,'珠饰目录','packages'):''}
+            ${card.shadeCard?link(card.shadeCard,'W100B 实物色卡','color-swatch'):''}
+            ${!colors[0].code?'<small>原卡未标色号</small>':''}
+            ${card.note?`<small>${esc(card.note)}</small>`:''}
+          </div>
+        </details>
+      </div>
       ${photo(card.product,'产品图')}
-      <div class="paint-credit">${link(source,brand+' 官网')}${imageSource?link(imageSource,card.catalog?'色卡 PDF':'包装与色卡出处'):''}
-        ${card.catalog?link(card.catalog,'珠饰目录'):''}${card.shadeCard?link(card.shadeCard,'W100B 实物色卡'):''}
-        ${workshop?link(workshop[1],workshop[0]):''}</div>
-      ${!colors[0].code?'<small>原卡未标色号</small>':''}
-      ${card.note?`<small>${esc(card.note)}</small>`:''}
     </div>
     <div class="paint-original">
       ${card.chart?`${photo(card.chart,'原色卡')}
-        <button type="button" class="paint-enlarge">${lineIcon('search')} 放大原卡</button>
+        <button type="button" class="paint-enlarge" title="放大原卡" aria-label="放大原卡">${lineIcon('search')}</button>
         ${transcription(card)}`:threadSamples(card,hits)}
     </div>
   </section>`;
@@ -119,8 +129,8 @@ function options(results,active){
 function controls(results,active){
   const matches=results.filter(r=>r.card.brand===active?.brand);
   const brandsHTML=brands.map(brand=>{
-    const count=results.filter(r=>r.card.brand===brand).length;
-    return `<button type="button" data-paint-brand="${brand}" aria-pressed="${active?.brand===brand}" ${count?'':'disabled'}>${brand} <span>${count}</span></button>`;
+    const available=results.some(r=>r.card.brand===brand);
+    return `<button type="button" data-paint-brand="${brand}" aria-pressed="${active?.brand===brand}" ${available?'':'disabled'}>${brand}</button>`;
   }).join('');
   return `<div class="paint-brands" role="group" aria-label="色卡品牌">${brandsHTML}</div>
     <select aria-label="选择产品色卡" ${active?'':'disabled'}>${options(matches,active)}</select>
@@ -200,6 +210,16 @@ export function mountPaintBrowser(root,signal){
     }
     display.querySelector('.thread-samples').scrollTop=0;
   },{signal});
+
+  function hideSources(e){
+    const menu=display.querySelector('.paint-sources[open]');
+    if(!menu||menu.contains(e.target)&&e.key!=='Escape')return;
+    menu.open=false;
+    if(e.key==='Escape')menu.querySelector('summary').focus({preventScroll:true});
+  }
+  document.addEventListener('click',hideSources,{signal});
+  document.addEventListener('focusin',hideSources,{signal});
+  display.addEventListener('keydown',e=>{if(e.key==='Escape')hideSources(e);},{signal});
 
   const dialog=root.querySelector('.ap-lightbox');
   const stage=dialog.querySelector('[data-lightbox-stage]');

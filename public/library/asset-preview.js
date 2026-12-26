@@ -173,11 +173,11 @@ export function renderShelfBook(item,{direct=false}={}){
 // Explicit subject assignments only. A sentence mentioning colour is not a topic.
 function ethnicColorShelves(items){
   const selected=items.filter(item=>item.kind==='books'&&bookKeywords(item.record).includes('民族色'));
-  const groups=[['books','图书','册'],['papers','论文','篇']];
-  return `<div class="ap-bookshelf color-shelves">${groups.map(([id,label,unit])=>{
+  const groups=[['books','图书'],['papers','论文']];
+  return `<div class="ap-bookshelf color-shelves">${groups.map(([id,label])=>{
     const records=selected.filter(item=>isPaper(item.record)===(id==='papers'));
     return `<div class="ap-shelf-group" data-shelf-id="${id}">
-      <h2>${label}<small>${records.length} ${unit}</small></h2>
+      <h2>${label}</h2>
       <div class="ap-bookshelf-row" role="region" aria-label="民族色${label}书架" tabindex="0">
         ${records.map(item=>renderShelfBook(item,{direct:true})).join('')}
       </div></div>`;
@@ -367,7 +367,7 @@ export function createAssetPreview(data,options={}){
     if(filter==='colors')return `<div class="ethnic-colors">
       <a class="color-atlas-link" href="#/asset/color-spectrum">
         ${image('/library/color-spectrum/qunqing.png','IrisVista 国色光谱 · 群青','width="1837" height="988"')}
-        <span><strong>国色光谱</strong><small>901 种中国传统色</small></span>
+        <strong>国色光谱</strong>
         <span class="color-samples" aria-hidden="true"></span>
         ${lineIcon('chevron-right')}
       </a>${paintBrowser(params?.get('paint'))}${mediaDialog()}${ethnicColorShelves(items)}</div>`;

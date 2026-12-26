@@ -2,6 +2,16 @@ import {backTie,drape,grainGeometry,tieKnot} from './weave-drape.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {beadLayout} from './weave-layout.js';
 import {accessoryMotion} from '../../library/accessory-motion.js';
+import {isRocaille,rocailleMesh} from './rocailles.js';
+
+function wovenGrain(shape){
+  const {vertices,faces}=rocailleMesh(shape,16);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices.flat().map(v=>v/18),3));
+  geometry.setIndex(faces.flatMap(([a,b,c,d])=>[a,b,c,a,c,d]));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 // Local Y points up, Z towards the viewer. The scale changes the fabric
 // dimensions while the attachment and minimum contact radius stay fixed.
@@ -20,8 +30,15 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     items.push(...link.via);
   }
   const top=items.reduce((best,p)=>!best||p.y<best.y||p.y===best.y&&Math.abs(p.x)<Math.abs(best.x)?p:best,null);
-  const mesh=new T.InstancedMesh(d.form==='square'?new T.BoxGeometry(.89,.89,.89):collar?grainGeometry(d.form==='seed'):new T.SphereGeometry(.5,12,9),
+  const mesh=new T.InstancedMesh(isRocaille(d.form)?wovenGrain(d.form):
+    d.form==='square'?new T.BoxGeometry(.89,.89,.89):collar?grainGeometry(d.form==='seed'):new T.SphereGeometry(.5,12,9),
     new T.MeshPhysicalMaterial({clearcoat:d.finish==='glass'?.48:0,roughness:d.finish==='glass'?.26:.52,metalness:d.finish==='metal'?.82:.09}),items.length);
+  if(d.form==='cornelian'){
+    mesh.material.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+        '#include <color_vertex>\nvColor.rgb=mix(vec3(.96),vColor.rgb,smoothstep(.29,.34,length(position.yz)));');
+    };
+  }
   if(band&&!ar)root.position.set(-.007,-.008,.005);
   root.name='Woven-'+d.kind;mesh.frustumCulled=false;root.add(mesh);
   const palette=d.palette.map(c=>new T.Color(c)),tmp=new T.Object3D();
@@ -74,7 +91,7 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     if(!values.length)continue;
     values.sort((a,b)=>a-b);
     const middle=values[Math.floor(values.length/2)];
-    const contact=d.form==='seed'?1.12:1.035;
+    const contact=d.form==='seed'||isRocaille(d.form)?1.12:1.035;
     samples[i].diam*=Math.min(2.25,Math.max(.8,contact*middle));
   }
   for(const n of samples)n.clearance=n.diam*.4;

@@ -118,7 +118,9 @@ export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
     const lightNormal=back?normal.map(n=>-n):normal;
     const lit=faceted?lightNormal.map(v=>Math.round(v*5)/5):lightNormal;
     const key=-.51*lit[0]-.64*lit[1]+.57*lit[2];
-    const litFill=flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
+    const chalk=shape==='cornelian'&&face.every(i=>Math.hypot(mesh.vertices[i][1],mesh.vertices[i][2])<5.7);
+    const litFill=chalk?faceColor([245,244,239],lit,material,strong):
+      flat?palette[key<-.2?0:key<.19?1:key<.77?2:3]:faceColor(base,lit,material,strong);
     // Frosted glass diffuses the internal facets into an even milky body.
     const fill=frost>.005?tint(litFill,color,frost*.55):litFill;
     // Transmitted colour comes from the projected rear facets; oblique crown faces transmit less.

@@ -1,6 +1,7 @@
 import {isMould} from './czech.js';
 import {roundness,isCut} from './cuts.js';
 import {beadMesh,WIDTHS} from './mesh.js';
+import {rocailles,onRocailleFacet} from './rocailles.js';
 import {pressedMould} from './pressed-mould.js';
 import {materialNodes,pearlPoint} from './materials.js';
 import {makeShader} from './shader.js';
@@ -77,7 +78,8 @@ function geometry(bead){
       const [d,e,f]=vertices[c].map((p,i)=>p-vertices[a][i]);
       const normal=[v*f-w*e,w*d-u*f,u*e-v*d];
       for(const index of [a,b,c])for(let k=0;k<3;k++)normals[index][k]+=normal[k];
-      triangles.push([a,b,c,amount<1?norm(normal):null]);
+      const polished=rocailles[shape]?.cut&&[a,b,c].every(index=>onRocailleFacet(raw.vertices[index]));
+      triangles.push([a,b,c,polished||amount<1?norm(normal):null,polished]);
     }
   }
   return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount,edges:raw.edges},32);
@@ -144,7 +146,7 @@ function rasterize(mesh,rotate,buffer){
     return [n*(x*w/span+panX)+(width-1)/2,n*(y*w/span+panY)+(height-1)/2,z,w];
   });
   const normals=mesh.normals.map(rotate);
-  for(const [a,b,c,flat] of mesh.triangles){
+  for(const [a,b,c,flat,polished] of mesh.triangles){
     const [x,y,z]=points[a],[bx,by,bz]=points[b],[cx,cy,cz]=points[c];
     const u=bx-x,v=by-y,w=cx-x,h=cy-y,det=u*h-v*w;
     if(Math.abs(det)<1e-8)continue;
@@ -170,7 +172,7 @@ function rasterize(mesh,rotate,buffer){
       for(let l=0;l<3;l++){
         surface[6*idx+l]=(i*mesh.vertices[a][l]+j*mesh.vertices[b][l]+k*mesh.vertices[c][l])/9;
         const smooth=i*normals[a][l]+j*normals[b][l]+k*normals[c][l];
-        surface[6*idx+3+l]=normal?normal[l]+mesh.amount*(smooth-normal[l]):smooth;
+        surface[6*idx+3+l]=polished?normal[l]:normal?normal[l]+mesh.amount*(smooth-normal[l]):smooth;
       }
     }
   }
