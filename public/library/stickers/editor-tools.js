@@ -18,9 +18,9 @@ export function corrected(page,input,{corners,angle,...tone}){
   ctx.translate(w/2,h/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(tmp,-w/2,-h/2);
   return result;
 }
-export function inkPath(image,piece,neighbors,threshold,gap){
+export function inkPath(image,piece,neighbors,threshold,gap,smooth){
   const {pixels,left,top,trace}=prepareCutout(image,piece,neighbors);
-  return outline(trace({threshold,gap}),pixels.width,left,top);
+  return outline(trace({threshold,gap}),pixels.width,left,top,smooth);
 }
 
 // Keep the unsmoothed bitmap between brush strokes. Rasterizing the simplified
@@ -29,7 +29,7 @@ export function brushMask(page,piece,previous){
   const draft=sheetCanvas(page);
   const ctx=draft.getContext('2d',{willReadFrequently:true});
   if(previous)ctx.drawImage(previous,0,0);
-  else ctx.fill(new Path2D(piece.path));
+  else ctx.fill(new Path2D(piece.path),'evenodd');
   ctx.lineCap=ctx.lineJoin='round';
   let last,changed=false;
   function stroke([x,y],diameter,erase){
@@ -50,12 +50,12 @@ export function brushMask(page,piece,previous){
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       if(alpha[(x+y*w)*4+3]>=128)mask[x+1+(y+1)*(w+2)]=1;
     }
-    return outline(mask,w+2,-1,-1);
+    return outline(mask,w+2,-1,-1,1);
   }
   return {draft,stroke,finish};
 }
 
-export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active}){
+export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,seam}){
   const ctx=canvas.getContext('2d'),unit=1/scale;
   ctx.drawImage(image,0,0);
   ctx.save();
@@ -108,7 +108,8 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active}){
       if(active?.kind==='holes')line(new Path2D(p.holes[active.index]),indigo,'#3936a526');
       if(points.length){
         const path=new Path2D('M'+points.flat().join(' '));
-        line(path,indigo);for(const pt of points)dot(pt,indigo);
+        if(!seam)line(path,indigo);
+        for(const pt of points)dot(pt,indigo);
       }
     }
   }

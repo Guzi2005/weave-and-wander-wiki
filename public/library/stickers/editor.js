@@ -44,7 +44,7 @@ export function editPlate(base,source,selected,api,saved,look){
   let input=original,image=original,paper=plain(),p=byId(page,selected.id);
   let mode='fit',tool='erase',state=scene(page,look),frame,view,ghost=false,moving=false;
   let hover,active,mask,draft,points=[],busy=false,dirty=false,timer;
-  let panTool=false;
+  let panTool=false,snap=true;
   const togglePan=on=>{
     panTool=on;press('pan',on);
     left.host.toggleAttribute('data-pan',on);
@@ -95,13 +95,13 @@ export function editPlate(base,source,selected,api,saved,look){
   function historyStep(dir){
     if(left.active||right.active||busy)return;
     if(points.length){
-      if(dir==='undo'){points.pop();drawLeft();toolbar();sync()}
+      if(dir==='undo'){points.pop();updateLine()}
     }else restore(stack[dir](snapshot()));
   }
   action('undo',()=>historyStep('undo'));
   action('redo',()=>historyStep('redo'));
   function drawLeft(){
-    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active});
+    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft});
   }
   function drawRight(){
     if(mode==='notes'){
@@ -115,6 +115,13 @@ export function editPlate(base,source,selected,api,saved,look){
     }else if(mode==='paper'){
       preview.width=page.width;preview.height=page.height;
       preview.getContext('2d').drawImage(image,0,0);
+    }else if(mode==='trim'&&tool==='brim'&&p.kind==='head'){
+      const doll=byId(page,state.actor),[x,y,w]=doll.box;
+      const hat=draft||p,fit=fitting(hat,doll.id).fit;
+      const top=Math.min(y,fit[1]),bottom=doll.neck+30;
+      const scale=Math.min(698/Math.max(w,hat.box[2]),845/(bottom-top));
+      const proof={...page,pieces:page.pieces.map(part=>part===p?hat:part)};
+      stage(preview,image,proof,state,{frame:{center:x+w/2,baseline:(top+bottom)/2+408/scale,scale}});
     }else if(mode==='trim'){
       tile(preview,image,draft||p,18);
     }else if(movable(p)){
@@ -216,7 +223,7 @@ export function editPlate(base,source,selected,api,saved,look){
     control('tilt').value=target().angle||0;control('tilt').nextElementSibling.value=(target().angle||0)+'°';
     button('brim').hidden=p.kind!=='head';
     button('clear-brim').hidden=p.kind!=='head'||!brim(p)||!!points.length;
-    const title={fit:prop?'布景道具':'试穿',trim:'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
+    const title={fit:prop?'布景道具':'试穿',trim:tool==='brim'?'帽檐试戴':'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
     q('.sb-fit h3').textContent=title;
     button('right').textContent=title;
     q('.sb-fit .sb-ed-zoom').hidden=right.host.hidden=notes;
@@ -234,17 +241,18 @@ export function editPlate(base,source,selected,api,saved,look){
     q('[data-trace]').hidden=tool!=='ink';
     q('[data-drawing]').hidden=pen||tool==='ink';
     q('[data-delete]').hidden=!active;
+    button('snap').hidden=tool!=='brim';press('snap',snap);
     button('finish').hidden=tool==='tab';
     button('finish').querySelector('span').textContent=tool==='brim'?'完成分片':'闭合';
-    button('finish').disabled=points.length<(tool==='brim'?2:3);
+    button('finish').disabled=tool==='brim'?!draft:points.length<3;
     button('apply-ink').disabled=!draft;
     for(const b of all('[data-trim] button'))press(b.dataset.do,b.dataset.do===tool);
     for(const id of ['angle','exposure','warmth','contrast','saturation']){
       const el=control(id);el.value=paper[id];el.nextElementSibling.value=el.value;
     }
     const hint={erase:'在边缘涂抹，擦掉多余的纸边',add:'在轮廓外涂抹，补回缺失的部分',
-      ink:'调整墨线和断线，核对后采用轮廓',hole:'沿镂空处点选，点回起点闭合',outline:'沿外缘点选，点回起点闭合',
-      brim:'沿帽檐虚线从一侧描到另一侧，两端自动补齐，上方为前片',
+      ink:'折耳沿折线留在外侧。调低墨线保留淡色边缘，平滑可减轻锯齿',hole:'沿镂空处点选，点回起点闭合',outline:'沿外缘点选，点回起点闭合',
+      brim:'沿帽檐依次点选两端和弯折处，右侧预览试戴。可关闭吸附',
       tab:'依次点四个角，前两点定折线。拖动角点可调整'}[tool];
     q('.sb-source p').textContent={fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
     q('.sb-fit p').textContent={fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动对位，方向键微调。位置按角色保存':'点选图版或下方的衣装试穿',
@@ -298,7 +306,8 @@ export function editPlate(base,source,selected,api,saved,look){
       if(!item)continue;
       const u=(x-view.x-380)/frame.scale+frame.center;
       const v=(y-view.y-878)/frame.scale+frame.baseline;
-      if(hitsFit(ctx,wearAs(item,state.actor),u,v))return item;
+      const behind=id===hat&&ctx.isPointInPath(new Path2D(byId(page,state.actor).path),u,v,'evenodd');
+      if(hitsFit(ctx,wearAs(item,state.actor),u,v,undefined,behind))return item;
     }
   }
   function startRight(pos){
@@ -363,7 +372,7 @@ export function editPlate(base,source,selected,api,saved,look){
   // Local edits start from the current cut line. Automatic extraction is opt-in.
   function trace(){
     draft=structuredClone(p);
-    try{recut(draft,inkPath(image,p,page.pieces,value('ink'),value('gap')))}
+    try{recut(draft,inkPath(image,p,page.pieces,value('ink'),value('gap'),value('smooth')))}
     catch(error){draft=null;tell(error.message)}
     toolbar();redraw();right.reset(null);
   }
@@ -377,6 +386,27 @@ export function editPlate(base,source,selected,api,saved,look){
     if(points.length){tell('先闭合或取消描点。');return}
     setTool(b.dataset.do);
   };
+  action('snap',()=>{snap=!snap;updateLine()});
+  function updateLine(){
+    if(tool==='brim'){
+      draft=null;
+      if(points.length>=2){
+        let light;
+        if(snap){
+          const [x,y,w,h]=p.box.map(Math.round);
+          const data=image.getContext('2d').getImageData(x,y,w,h).data;
+          light=(u,v)=>{
+            const i=4*(clamp(Math.round(u)-x,0,w-1)+clamp(Math.round(v)-y,0,h-1)*w);
+            return (data[i]+2*data[i+1]+data[i+2])/4;
+          };
+        }
+        try{draft={...p,brim:brimPath(points,target().angle,light)}}
+        catch(error){tell(error.message)}
+      }
+      drawRight();
+    }
+    drawLeft();toolbar();sync();
+  }
   action('apply-ink',()=>{
     const before=snapshot();recut(p,draft.path);mask=null;setTool('erase');thumbs();record(before);
   });
@@ -389,8 +419,8 @@ export function editPlate(base,source,selected,api,saved,look){
     if(!points.length)return;
     const before=snapshot();
     if(tool==='brim'){
-      try{p.brim=brimPath(points);setTool('erase');record(before)}
-      catch(error){tell(error.message)}
+      if(!draft)return;
+      p.brim=draft.brim;setTool('erase');record(before);
       return;
     }
     const [,,w,h]=bounds(points);
@@ -465,7 +495,7 @@ export function editPlate(base,source,selected,api,saved,look){
         if(tool!=='tab'&&tool!=='brim'&&points.length>=3&&near(points[0],pos,r)){finish();return}
         if(!points.length||!near(points.at(-1),pos,1))points.push(pos);
         if(tool==='tab'&&points.length===4){finish();return}
-        toolbar();drawLeft();sync();
+        updateLine();
       }};
     }
     active=markAt(pt,r);toolbar();drawLeft();
@@ -570,7 +600,7 @@ export function editPlate(base,source,selected,api,saved,look){
       }
     };
     if(key in paper)el.ondblclick=()=>{el.value=0;el.oninput()};
-    if(['ink','gap'].includes(key))el.onchange=trace;
+    if(['ink','gap','smooth'].includes(key))el.onchange=trace;
   }
   action('level',()=>{control('tilt').value=0;control('tilt').oninput()});
 

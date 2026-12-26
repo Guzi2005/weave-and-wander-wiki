@@ -57,7 +57,7 @@ export const plates=[
       'dolly','head',[158,47,1,1],{wax:true,instruction:'Put a little bees wax on back of this Chinese wig and head-dress and stick to Dolly’s hair',translation:'在假发和头饰背面抹少许蜂蜡，粘在多莉的头发上。'}),
     part('hat','蝴蝶结帽','',null,[276,765,349,261],
       outlines.china_hat,
-      'dolly','head',[123,45,1,1],{front:'M280 969Q307 887 448 898Q585 880 620 956L632 737L253 739Z',inferred:true}),
+      'dolly','head',[123,45,1,1],{front:'M258 964L282 951C306 879 566 875 611 939L639 958V735H253Z',inferred:true}),
     part('dress','粉色百褶裙装','',null,[93,1020,272,315],
       outlines.china_dress,
       'dolly','body',[166,323,1,1],{inferred:true,tabs:[[118,1104,153,1065,115,1031,80,1066],[284,1043,314,1079,360,1050,330,1013]]}),
@@ -89,7 +89,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
       'dolly','body',[672,306,1,1],{inferred:true,tabs:[[719,1066,748,1037,714,1004,683,1038],[859,1040,888,1073,926,1041,896,1013]]}),
     part('bonnet','玫瑰花帽','Cut hat on dotted line',[741,1005,133,31],[672,793,317,225],
       outlines.india_bonnet,
-      'dolly','head',[664,39,1,1],{front:'M675 976Q810 850 993 997L993 790L665 790Z',inferred:true,translation:'沿虚线剪开帽子。'}),
+      'dolly','head',[664,39,1,1],{front:'M659 973L704 957C737 905 939 915 963 977L1006 997V772H653Z',inferred:true,translation:'沿虚线剪开帽子。'}),
     person('dalim','达利姆·库马尔','Prince Dalim Kumar',[121,837,95,77],[195,646,231,681],
       outlines.india_dalim,896,1100),
     part('prince','王子装','Prince Dalim Kumar’s Costume',[457,881,154,40],[421,909,275,446],
@@ -122,7 +122,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
       'beppo','body',[99,820,1,1],{tabs:[[670,901,714,864,683,827,641,858],[841,869,874,908,919,871,887,828]]}),
     part('hat','红帽子','Beppo’s Hat',[465,1302,137,55],[397,993,340,309],
       outlines.italy_hat,
-      'beppo','head',[95,538,1,1],{front:'M437 1239Q543 1047 716 1191L748 953L388 950L387 1244Z'})
+      'beppo','head',[95,538,1,1],{front:'M389 1227L441 1214C435 1103 665 1106 688 1196L731 1223V970H377Z'})
   ]),
   plate('japan','日本','In the Land of the Cherry Blossom',1024,[
     person('dolly','多莉','Dolly Dingle',null,[71,79,210,515],travel.japan_dolly,253,452),
@@ -133,7 +133,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     part('dress','午后裙装','Afternoon Dress',[272,765,84,39],[45,781,290,231],travel.japan_dress,
       'dolly','body',[22,238,1,1],{tabs:[[127,806,144,790,123,775,106,796],[240,801,255,821,280,807,261,781]]}),
     part('hat','蝴蝶结帽','',null,[370,574,295,196],travel.japan_hat,
-      'dolly','head',[34,40,1,1],{inferred:true,front:'M374 749Q510 614 663 723L670 566H363Z',
+      'dolly','head',[34,40,1,1],{inferred:true,front:'M358 759C422 686 529 648 633 700Q658 711 681 735V552H350Z',
         instruction:'Cut on dotted line',instructionNote:[421,766,190,18],translation:'沿虚线剪开。'}),
     part('coat','旅行外套','Travelling Coat',[362,845,86,48],[395,793,277,228],travel.japan_coat,
       'dolly','body',[42,237,1,1],{tabs:[[463,851,483,812,432,798,418,834],[577,806,598,834,627,814,602,788]]}),

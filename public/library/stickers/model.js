@@ -1,5 +1,6 @@
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
+import {priorCuts,priorFolds} from './first-outlines.js';
 import {sets} from './backdrops.js';
 
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -66,6 +67,21 @@ export function currentPage(base,rows){
   const [[,type,json]]=JSON.parse(row.changes);
   if(type!=='plate')throw Error('图版记录格式有误');
   const saved=JSON.parse(json),page=checkedPage(base,saved);
+  // Migrate only exact matches, preserving admin brush strokes, label edits
+  // and each wearer's offset relative to the printed image.
+  const prior=priorCuts[base.id];
+  if(prior)page.pieces.forEach((piece,i)=>{
+    if(piece.path!==prior[piece.id])return;
+    const updated=base.pieces[i],id=base.id+'/'+piece.id;
+    if(priorFolds[id]&&JSON.stringify(piece.tabs)===JSON.stringify(priorFolds[id])){
+      piece.tabs=structuredClone(updated.tabs);
+    }
+    if(id==='dingle/plumes'&&piece.fit[0]===469&&piece.fit[1]===248)piece.fit=updated.fit.slice();
+    for(const f of [piece,...Object.values(piece.fits||{})])if(f.fit){
+      f.fit=[f.fit[0]+updated.box[0]-piece.box[0],f.fit[1]+updated.box[1]-piece.box[1],1,1];
+    }
+    piece.path=updated.path;piece.box=updated.box.slice();
+  });
   // Older edits predate the shared wardrobe. Carry the original cutout offset
   // through any later trimming. A saved opt-out must remain an opt-out.
   if(!saved.fitVersion)page.pieces.forEach((piece,i)=>{

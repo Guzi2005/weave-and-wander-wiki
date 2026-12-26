@@ -148,7 +148,10 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
       ctx.clip(silhouette);
     }
     if(outfit.kind==='full'){
-      ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);ctx.clip();
+      ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);
+      // Jane's party dress includes stockings, but the sleeves are open.
+      if(outfit.keepArms)ctx.rect(x,doll.neck,w,outfit.keepArms);
+      ctx.clip();
     }
   }
   // Tuck the two protruding corners of the hair and bow behind the wig.

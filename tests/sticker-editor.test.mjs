@@ -22,6 +22,21 @@ test('分片线可双向描画并自动延长至帽檐两侧，校订保留材�
   hat.angle=181;assert.throws(()=>checkedPage(page,edit));
 });
 
+test('分片曲线跟随间断印线并固定端点，竖排帽檐按佩戴方向剪开',()=>{
+  const line=[[12,50],[110,50]];
+  const light=(x,y)=>Math.round(y)===54&&x%12<9?25:220;
+  const d=brimPath(line,0,light);
+  assert.match(d,/L12 50C/);
+  assert.match(d,/ 54[ CL]/);
+  assert.match(d,/ 110 50L/);
+  assert.equal(d,brimPath([...line].reverse(),0,light));
+  const cap=[[655,580],[555,753],[672,963]];
+  const slit=brimPath(cap,90);
+  assert.equal(slit,brimPath([...cap].reverse(),90));
+  assert.match(slit,/555 753C/);
+  assert.doesNotMatch(slit,/NaN|Infinity/);
+});
+
 test('a proof drag uses the fixed frame and does not accumulate movement between events',()=>{
   for(const page of plates)for(const p of page.pieces.filter(wearable)){
     const frame=layout(page,p.owner),piece=structuredClone(p);

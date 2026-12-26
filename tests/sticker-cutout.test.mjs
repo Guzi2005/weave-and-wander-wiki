@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {collectReferenced,mirrorFilter} from '../lib/versioned-mirror.mjs';
 import {inkMask,outline} from '../public/library/stickers/cutout.js';
-import {plates,people,byId,fitting,slot} from '../public/library/stickers/plates.js';
-import {surprise,scene,applyPiece,checkedPage} from '../public/library/stickers/model.js';
+import {priorCuts,priorFolds} from '../public/library/stickers/first-outlines.js';
+import {allPlates,plates,people,byId,fitting,slot} from '../public/library/stickers/plates.js';
+import {surprise,scene,applyPiece,checkedPage,currentPage} from '../public/library/stickers/model.js';
 import {gameMarkup} from '../public/library/stickers/game.js';
 
 function swatch(){
@@ -40,6 +41,54 @@ test('paper gradients, isolated caption, white clothing, broken seam and marked 
   const x=pairs.map(p=>+p[1]),y=pairs.map(p=>+p[2]);
   assert.deepEqual([Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)],[141,120,222,194]);
 });
+test('浅色断腕两侧的手和袖都保留，折耳和孤立图注仍被排除',()=>{
+  const args=swatch(),[image,guide,core,blocked]=args;
+  image.data.fill(255);guide.fill(0);blocked.fill(0);
+  const w=image.width;
+  for(const [x,y,b,h] of [[25,30,61,57],[91,52,12,17],[120,15,8,31]]){
+    for(let i=x;i<x+b;i++)for(let j=y;j<y+h;j++){
+      const k=j*w+i;
+      image.data.set([112,83,55,255],k*4);
+      if(x<110)guide[k]=core[k]=1;
+    }
+  }
+  const mask=inkMask(...args,{gap:1});
+  assert.equal(mask[w*60+95],1);
+  assert.equal(mask[w*42+121],0);
+  const d=outline(mask,w,0,0);
+  assert.equal(d.match(/M/g).length,2);
+  assert.equal(d.match(/Z/g).length,2);
+});
+
+test('曲线平滑可调，笔刷修正保留小孔和细小分离区域',()=>{
+  const mask=new Uint8Array(120*120);
+  for(let y=0;y<120;y++)for(let x=0;x<120;x++){
+    const d=Math.hypot(x-60,y-60);
+    if(d<43&&d>8)mask[y*120+x]=1;
+  }
+  const d=outline(mask,120,3,4);
+  assert.match(d,/Q/);
+  assert.doesNotMatch(outline(mask,120,3,4,0),/Q/);
+  assert.equal(d.match(/M/g).length,2);
+  assert.doesNotMatch(d,/NaN|Infinity/);
+});
+
+test('历史图版只更新未重描的裁线，保留手动修边、试穿位置和图注',()=>{
+  const base=allPlates.find(p=>p.id==='swiss'),old=structuredClone(base);
+  const summer=byId(old,'summer'),work=byId(old,'work');
+  summer.path=priorCuts.swiss.summer;summer.tabs=priorFolds['swiss/summer'];
+  summer.fit[0]+=18;summer.caption='夏装校注';
+  work.path='M630 1270L745 1270L745 1590Z';
+  const row={id:'sticker-page:lettie-lane-swiss',revision:4,changes:JSON.stringify([[0,'plate',JSON.stringify(old)]])};
+  const updated=currentPage(base,[row]),part=byId(updated,'summer');
+  assert.equal(updated.revision,4);
+  assert.equal(part.path,byId(base,'summer').path);
+  assert.deepEqual(part.tabs,byId(base,'summer').tabs);
+  assert.deepEqual(part.fit,summer.fit);
+  assert.equal(part.caption,summer.caption);
+  assert.equal(byId(updated,'work').path,work.path);
+});
+
 test('blank input reports a failed trace instead of producing an empty mask',()=>{
   const args=swatch();args[0].data.fill(255);
   assert.throws(()=>inkMask(...args),/完整贴片/);
