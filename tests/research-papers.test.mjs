@@ -13,7 +13,15 @@ import {japaneseDesignBooks} from '../public/library/japanese-design-books.js';
 
 test('日文图案书按辑、卷及同馆图录著录，样页与馆藏目录不算全文',()=>{
   const books=atlasRecords({data:{records:[]},state:{records:{}}}).filter(b=>japaneseDesignBooks.some(row=>row.id===b.id));
-  assert.equal(books.length,25);
+  assert.equal(books.length,31);
+  const swatches=books.filter(b=>b.id.startsWith('WW-BIB-SHIKISAI-TAIKAN-'));
+  assert.equal(swatches.length,6);
+  assert.equal(new Set(swatches.map(b=>b.catalogUrl)).size,6);
+  for(const b of swatches){
+    assert.match(b.notes,/全套书号：ISBN 978-4-309-90217-3/);
+    assert.doesNotMatch(b.notes,/^ISBN：/m);
+    assert.ok(b.tagIds.includes('book-subject-ethnic-color'));
+  }
   const preview=createAssetPreview({...fixture,records:[...fixture.records,...books]});
   const designs=books.filter(b=>b.id.startsWith('WW-BIB-NIHON-DESIGN-'));
   assert.equal(designs.length,16);
@@ -65,18 +73,18 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,26);
+  assert.equal(new Set(papers.map(p=>p.id)).size,27);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',27]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',28]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,27);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,24);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,28);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,25);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,24);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,25);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{

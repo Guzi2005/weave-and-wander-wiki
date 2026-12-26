@@ -1,6 +1,14 @@
 // 用原刊页码定位论证，PDF 页序只用于打开影像。
 export const japanesePatternStudies=[
   {
+    key:'DOODLE-2026',zh:'伊势型纸连续纹样设计辅助工具 Doodle Tile Tools',title:'Doodle Tile Tools：伊勢型紙の連続模様デザイン支援ツール',
+    creator:['赤石美奈','菅原真悟','石川徹也'],issued:'2026-02-20',publisher:'情報処理学会',venue:'インタラクション2026論文集',pages:'1067–1070',conference:true,
+    subject:['伊势型纸','小纹','连续纹样','对称','图案生成'],fullText:'https://www.interaction-ipsj.org/proceedings/2026/data/pdf/3B38.pdf',
+    description:'怎样在一张型纸上画出可连续接版的花纹？作者让九个画格同步显示同一笔画。笔迹越过边界时，相邻画格接续显示，再按行或列翻转基本图。文中以南部芳松的型纸《扇面に四季の花》说明如何从原件截取单元，另记载中学生的设计实验。',
+    locators:[['接边与翻转 · 第 1068 页',2],['原型与截取范围 · 第 1069 页',3],['讨论 · 第 1070 页',4]],
+    links:[['学会书目 · 3B38','https://www.interaction-ipsj.org/proceedings/2026/data/bib/3B38.html'],['铃鹿市 · 设计工具','https://adeac.jp/suzukabunkazai/top/05doodle-tile/index.html']]
+  },
+  {
     key:'CONTOUR-2017',zh:'用轮廓线与欧氏距离生成壁纸群图案',title:'輪郭線とユークリッド距離を用いた文様群画像の生成',
     creator:['平岡透','安高尚毅'],issued:'2017-09',publisher:'産業応用工学会',venue:'産業応用工学会論文誌',pages:'5(2), 75–79',
     doi:'10.12792/jjiiae.5.2.75',subject:['几何纹样','连续纹样','图案生成','轮廓线'],

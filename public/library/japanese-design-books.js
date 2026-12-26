@@ -71,4 +71,22 @@ const history=[
   place:'佐仓',publisher:'国立歴史民俗博物館',date,pages,description,series:'国立历史民俗博物馆资料图录',part:'第 '+n+' 册',
   catalogUrl:ndl(id),links,extra:['国立歴史民俗博物館資料図録 '+n]
 }));
-export const japaneseDesignBooks=[...edo,...designs,cuts,...history];
+// The six volumes share a single set ISBN. Preserve the source's leaf numbers.
+const colors=[
+  ['古代の色','古代之色','古代的染色样本。全套贴有 1395 枚织物小样，沿时代排列。第一卷馆目记 20 枚。'],
+  ['平安時代の色（一） 重色目','平安时代之色（一）','本卷与下一卷合录「重色目」。从单色转入配色时，可循原名核对不同织物的组合。馆目记第 22 至 67 枚。'],
+  ['平安時代の色（二） 重色目','平安时代之色（二）','续收「重色目」。馆目记第 68 至 87 枚，承接第二卷。引用配色时宜同时记录卷次和布样编号。'],
+  ['平安時代の色（三） 襲色目・古代から中世の色概観','平安时代之色（三）','收「襲色目」及古代至中世色彩概观。馆目记第 89 至 122 枚。核对衣装叠色时，可与第二、三卷的「重色目」分开查阅。'],
+  ['江戸の色','江户之色','收江户时期色样，馆目记第 124 至 168 枚。出版社指出，全套主要染在丝质羽二重上，江户的一枚绀染样本使用棉布。'],
+  ['解説書','解说书','解说前五卷的染色材料、配色与历史变迁。出版社标为 256 页，横滨市立图书馆的分册目录记为 239 页。两种记录并存，尚待原书核页。']
+].map(([name,cn,description],i)=>{
+  const n=i+1,part=n===6?'别卷':'第 '+n+' 卷',catalogUrl='https://ndlsearch.ndl.go.jp/books/R100000001-I'+(14211113921534+n);
+  const book=record({
+    key:'SHIKISAI-TAIKAN-'+n,title:'日本色彩大鉴 · '+cn,original:'日本色彩大鑑 '+(n===6?'別巻':'第'+n+'巻')+'　'+name,
+    author:'松本宗久',credits:[['著者','松本宗久'],['全套书号','ISBN 978-4-309-90217-3']],place:'东京',publisher:'河出書房新社',
+    date:'1993-11',series:'日本色彩大鉴',part,description,catalogUrl,
+    links:[['分册馆藏',catalogUrl],['国会图书馆 · 全套细目',ndl('000002351874')],['出版社 · 全套说明与装帧','https://www.kawade.co.jp/np/isbn/9784309902173']]
+  });
+  return {...book,tagIds:[...(n===6?[]:format),'book-subject-color','book-subject-ethnic-color']};
+});
+export const japaneseDesignBooks=[...edo,...designs,cuts,...history,...colors];
