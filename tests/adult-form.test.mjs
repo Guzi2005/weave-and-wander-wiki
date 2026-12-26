@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Vector3} from '../public/vendor/three/build/three.module.js';
+import {Raycaster,Vector3} from '../public/vendor/three/build/three.module.js';
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
 import {poseBlouseArm} from '../public/library/shoulder-motion.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
@@ -92,6 +92,7 @@ function checkCuffs(model,g,pose,limit){
 // and carry the same lower edge across the elbow when held out.
 function checkSleeveProfile(model,pose,limit,kind='doll'){
   const g=fitGraph(start('long'),kind);
+  const paper=structuredClone(g);
   const i=g.pieces.findIndex(p=>p.name==='左袖');
   pose([limit,limit]);
   model.updateMatrixWorld(true);
@@ -114,6 +115,17 @@ function checkSleeveProfile(model,pose,limit,kind='doll'){
   cloth.userData.bindCloth(model);
   for(let j=0;j<45;j++)cloth.userData.advance();
   const rig=model.userData.form;
+  assert.deepEqual(g,paper,'抬臂、落臂和垂挂不改变纸样、接缝或裁片位置');
+  const skin=model.getObjectByName(rig?'DressForm':'Neck');
+  const ray=new Raycaster(),towardBack=new Vector3(0,0,-1);
+  const front=g.pieces.findIndex(p=>p.name==='左前片');
+  const neck=tessellate(g.pieces[front].points,9).edges[0];
+  for(const id of neck.slice(0,6)){
+    const v=new Vector3().fromBufferAttribute(cloth.children[front].geometry.attributes.position,id);
+    ray.set(new Vector3(v.x,v.y,.5),towardBack);
+    const hit=ray.intersectObject(skin,false)[0];
+    assert.ok(hit&&v.z>hit.point.z&&v.z-hit.point.z<.033,'垂手后前领贴近颈根且不穿入人台');
+  }
   const hip=rig?rig.H*.50:1.10;
   const back=cloth.children[1].geometry.attributes.position;
   const rear=y=>Math.min(...Array.from({length:back.count},(_,j)=>Math.abs(back.getY(j)-y)<.06?back.getZ(j):Infinity));
