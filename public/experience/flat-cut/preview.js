@@ -6,7 +6,7 @@ import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
 import {createForm,bindDollPelvis} from './mannequin.js';
-import {assemble} from './assembly.js';
+import {assemble,hipBlend,hipPower,hipCentre} from './assembly.js';
 import {linenPanels} from './panels.js';
 
 export function drape(p){
@@ -145,9 +145,9 @@ export function preview(host,signal,select,notice,onReady){
     const pos=lining.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
       const y=1.005+pos.getY(i)*.91;
-      const hips=1-T.MathUtils.smoothstep(y,1.22,1.65);
-      const curve=x=>Math.sign(x)*Math.abs(x)**(2/(2+hips));
-      pos.setXYZ(i,curve(pos.getX(i))*(.177+.115*hips),y,curve(pos.getZ(i))*(.13+.066*hips));
+      const hips=hipBlend(y);
+      const curve=x=>Math.sign(x)*Math.abs(x)**(2/hipPower(hips));
+      pos.setXYZ(i,curve(pos.getX(i))*(.188+.074*hips),y,hipCentre(hips)+curve(pos.getZ(i))*(.138+.021*hips));
     }
     lining.geometry.computeVertexNormals();
     model.add(lining);

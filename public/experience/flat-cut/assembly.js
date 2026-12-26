@@ -2,6 +2,12 @@ import {assembleToga} from './toga.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {bounds} from './graph.js';
 
+// Keep the lining and cloth contact surface concentric around the doll's
+// two thighs. The depth centre moves forward as the hip rounds out.
+export const hipBlend=y=>1-T.MathUtils.smoothstep(y,1.10,1.48);
+export const hipPower=hip=>2+1.25*hip;
+export const hipCentre=hip=>.026*hip;
+
 // Subdivide every boundary at the same fractions, regardless of edge length.
 // Adjacent triangles share samples, paired edges are welded before relaxation.
 export function tessellate(points,n){
@@ -39,15 +45,22 @@ export function tessellate(points,n){
   });
   // A rectangular sleeve has two edges at the gathered head, one at
   // the cuff and a notch on each side for the gusset. Follow the warp
-  // down the sleeve, merging pairs of columns only at the wrist.
-  if(points.length===7){
+  // down the sleeve, refining the gathered section between gusset and wrist.
+  if(n>=2&&points.length===7){
     const [[x,y],[m,my],[r,ry],[a,t],[b,h],[c,d],[e,f]]=points;
     if(y===my&&y===ry&&x<m&&m<r&&Math.abs(2*m-x-r)<1e-6&&a===r&&b===r&&c===x&&e===x&&t===f&&d===h&&t>y&&h>t){
       let prev=[...edges[0].slice(0,-1),...edges[1]];
       for(let j=1;j<2*n;j++){
         const v=j<=n?y+(t-y)*j/n:t+(h-t)*(j-n)/n;
-        const row=prev.map(k=>id(samples[k][0],v));
-        for(let i=0;i<2*n;i++){
+        // Extra columns resolve narrow folds without changing any seam.
+        const count=j>n?4*n:2*n;
+        const row=Array.from({length:count+1},(_,i)=>id(x+(r-x)*i/count,v));
+        if(j===n+1){
+          for(let i=0;i<2*n;i++){
+            const k=2*i;
+            tri.push(prev[i],row[k+1],row[k],prev[i],prev[i+1],row[k+1],prev[i+1],row[k+2],row[k+1]);
+          }
+        }else for(let i=0;i<count;i++){
           const A=prev[i],B=prev[i+1],C=row[i+1],D=row[i];
           if((i+j)%2)tri.push(A,B,C,A,C,D);
           else tri.push(A,B,D,B,C,D);
@@ -55,8 +68,9 @@ export function tessellate(points,n){
         prev=row;
       }
       for(let i=0;i<n;i++){
-        const left=edges[4][n-i],right=edges[4][n-i-1],k=2*i;
-        tri.push(prev[k],prev[k+1],left,left,prev[k+1],right,prev[k+1],prev[k+2],right);
+        const left=edges[4][n-i],right=edges[4][n-i-1],k=4*i;
+        for(let j=0;j<4;j++)tri.push(prev[k+j],prev[k+j+1],j<2?left:right);
+        tri.push(left,prev[k+2],right);
       }
       return {samples,edges,tri,straightSleeve:true};
     }
@@ -78,7 +92,7 @@ export function tessellate(points,n){
 export function assemble(g,initialAvatar){
   if(g.toga)return assembleToga(g.toga,initialAvatar);
   const root=new T.Group(),nodes=[],links=[],panels=[],N=g.pieces.reduce((s,p)=>s+p.points.length,0)>220?4:9;
-  const diagonals=new Map(),warp=[];
+  const diagonals=new Map(),warp=[],bodyWarp=[];
   for(const [i,p] of g.pieces.entries()){
     const box=bounds(p.points),data=tessellate(p.points,N);
     const sleeve=data.straightSleeve&&['L','R'].includes(p.place)&&!(box.h<=9&&p.y>0);
@@ -103,7 +117,11 @@ export function assemble(g,initialAvatar){
       }else{
         diagonals.set(key,c);
         const du=Math.abs(a.u-b.u),dv=Math.abs(a.v-b.v);
-        if(sleeve&&du<1e-6)warp.push(a.v<b.v?[a,b]:[b,a]);
+        if(du<1e-6){
+          const strand=a.v<b.v?[a,b]:[b,a];
+          if(sleeve)warp.push(strand);
+          else if(['front','back'].includes(p.place)&&box.h>35&&dv<box.h*.025)bodyWarp.push(strand);
+        }
         links.push({sleeve,a,b,length:Math.hypot(du,dv)/100,k:(p.cross?du>dv:dv>du)?.43:.31});
       }
     }
@@ -140,24 +158,41 @@ export function assemble(g,initialAvatar){
 
   const arms=[],motion=new T.Vector3();
   let elapsed=0,pendingTurn=0,idle=0,lastAvatar,initialized=false,rigidity=g.rigidity??.5;
-  let form;
-  const ringAt=y=>form.profile[T.MathUtils.clamp(Math.round(y/form.H*100),25,85)];
+  let form,fall;
+  // The body profile already includes clearance. From the fullest seat
+  // down, carry its tangent past the thighs instead of tracing every dip.
+  function hangingProfile(profile){
+    let back=Infinity,front=-Infinity,rx=0;
+    return profile.slice(0,66).reverse().map(row=>{
+      back=Math.min(back,row.z-row.rz);
+      front=Math.max(front,row.z+row.rz);
+      rx=Math.max(rx,row.rx);
+      return {rx,rz:(front-back)/2,z:(front+back)/2};
+    }).reverse();
+  }
+  function ringAt(y){
+    const i=T.MathUtils.clamp(Math.round(y/form.H*100),25,85);
+    return fall[i]??form.profile[i];
+  }
   function fit(avatar,reset=false){
     form=avatar?.userData?.form;
+    if(form&&avatar!==lastAvatar)fall=hangingProfile(form.profile);
     arms.length=0;
     for(const side of ['L','R']){
       const joints=['UpperArm','Forearm','Hand'].map(name=>avatar?.getObjectByName(name+side)?.getWorldPosition(new T.Vector3()));
       if(joints.some(j=>!j))continue;
       for(let i=0;i<2;i++){
         const axis=joints[i+1].clone().sub(joints[i]);
-        arms.push({start:joints[i],axis,length2:axis.lengthSq(),radius:form?form.armRadius*(i?.93:1.13):i?.078:.086});
+        const radius=form?form.armRadius*(i?.93:1.13):i?.078:.086;
+        const taper=form&&i===1 ? .20*form.armRadius : 0;
+        arms.push({start:joints[i],axis,length2:axis.lengthSq(),radius,taper});
       }
     }
     const cuffEnds={};
     for(const {p,box} of panels)if(box.h<=9&&p.y>0&&['L','R'].includes(p.place)){
       cuffEnds[p.place]=(p.y+box.h)/100;
     }
-    for(const q of particles){q.target.set(0,0,0);q.sleeve=false;q.face=0;q.capture=0;q.guided=false;}
+    for(const q of particles){q.target.set(0,0,0);q.sleeve=false;q.face=0;q.capture=0;q.guided=false;q.drape=0;}
     for(const {ids,p,box} of panels){
       const sign=p.place==='L'?-1:1;
       const bone=name=>avatar?.getObjectByName(name+p.place);
@@ -182,13 +217,14 @@ export function assemble(g,initialAvatar){
           const skin=form?form.armRadius:.081;
           const distance=run*reach;
           const t=T.MathUtils.smoothstep(distance,0,length);
-          const wrist=T.MathUtils.smoothstep(distance,length-.20,length-.097);
-          const clearance=Math.max(skin*(1.12-.15*t)+.009,form?0:.114*wrist);
+          const forearm=T.MathUtils.smoothstep(distance,joint-.08,length);
+          const wrist=T.MathUtils.smoothstep(distance,length-.23,length-.14);
+          const clearance=form?skin*(1.12-.20*t-.16*forearm)+.007:Math.max(skin*(1.12-.21*t)+.009,.106*wrist);
           const slack=Math.max(0,box.w/(200*Math.PI)-clearance);
           const atWrist=T.MathUtils.smoothstep(distance,length*.62,length*.91);
           const drop=Math.max(0,-upper.y),c=Math.cos(a);
           const gather=T.MathUtils.smoothstep(distance,0,length*.54);
-          const fullness=slack*(cuff?.15:(.10+.53*gather)*(1-.55*atWrist));
+          const fullness=slack*(cuff?.12:(.10+.45*gather)*(1-.61*atWrist));
           // Carry the excess under a lifted arm. As the arm lowers, the
           // shoulder seam slides distally, with the armpit below the crest.
           const start=skin*(.74+.82*drop+(1-c)*.28*drop);
@@ -199,11 +235,18 @@ export function assemble(g,initialAvatar){
           normal.set(-tangent.y*sign,tangent.x*sign,0).normalize();
           across.crossVectors(tangent,normal).multiplyScalar(sign);
           d.copy(shoulder).addScaledVector(upper,Math.min(joint,along)).addScaledVector(lower,Math.max(0,along-joint));
-          const hang=fullness*(1-.70*drop);
-          // Gathered cloth makes lengthwise flutes. Let them spread between
-          // head and cuff; keep the load-bearing top of the sleeve smooth.
-          const relief=cuff?0:fullness*(1-c)*.31*Math.cos(5*a+1.4*t);
-          d.addScaledVector(normal,(clearance+fullness+relief)*c-hang).addScaledVector(across,-(clearance+fullness*.62+relief)*Math.sin(a));
+          // Gravity perpendicular to the sleeve moves the spare cloth
+          // below a raised arm. Along a hanging arm it feeds the gathers.
+          const vertical=T.MathUtils.smoothstep(-tangent.y,.26,.95);
+          const foldZone=T.MathUtils.smoothstep(distance,length*.16,length*.43);
+          const weight=vertical*foldZone;
+          const hang=fullness*(1-vertical);
+          const loose=fullness*(1-weight);
+          const phase=6*a+1.35+.55*Math.sin(3*a+.4*t)+.44*t;
+          const pleat=.5+.5*Math.cos(phase);
+          const depth=Math.min(skin*.48,slack*.48)*weight*(1-.32*atWrist);
+          const relief=cuff?0:depth*(.02+pleat*(.96+.19*Math.sin(2*a+.5)))+loose*(1-c)*.22*Math.cos(5*a+1.4*t);
+          d.addScaledVector(normal,(clearance+loose+relief)*c-hang).addScaledVector(across,-(clearance+loose*.62+relief)*Math.sin(a));
           if(!cuff){
             point.guided=true;
             (point.guide??=new T.Vector3()).copy(d);
@@ -212,19 +255,20 @@ export function assemble(g,initialAvatar){
         }else if(p.place==='flat')d.set(x,y,.32);
         else if(form){
           const row=ringAt(y),side=p.place==='back'?-1:1;
-          const r=Math.max(row.rx+.014,Math.min(.29,box.w/157));
+          const skirt=1-T.MathUtils.smoothstep(y/form.H,.55,.70);
+          const r=Math.max(row.rx+.014-.009*skirt,Math.min(.29,box.w/157)*(1-.09*skirt));
           const angle=T.MathUtils.clamp(x/r,-1.57,1.57);
           const shoulder=T.MathUtils.smoothstep(y/form.H,.748,.827);
           const width=Math.min(Math.abs(x)/form.S,1);
           d.set(T.MathUtils.lerp(r*Math.sin(angle),x*.79,shoulder),
             y+(.027-.062*width)*shoulder,
-            row.z+side*(row.rz+.025)*Math.cos(angle)*(1-.9*shoulder*width));
+            row.z+side*(row.rz+.025-.015*skirt)*Math.cos(angle)*(1-.9*shoulder*width));
         }
         else{
-          const hip=1-T.MathUtils.smoothstep(y,1.2,1.67);
-          const r=.224+.123*hip-.062*T.MathUtils.smoothstep(y,1.78,1.97);
+          const hip=hipBlend(y);
+          const r=.212+.074*hip-.062*T.MathUtils.smoothstep(y,1.78,1.97);
           const angle=T.MathUtils.clamp(x/Math.max(r,box.w/157),-1.57,1.57);
-          d.set(r*Math.sin(angle),y,(p.place==='back'?-1:1)*r*.79*Math.cos(angle));
+          d.set(r*Math.sin(angle),y,hipCentre(hip)+(p.place==='back'?-1:1)*(.163+.018*hip)*Math.cos(angle));
           if(y>1.72){
             const shoulder=T.MathUtils.smoothstep(y,1.72,1.955);
             d.x+=(x*.66-d.x)*shoulder;
@@ -232,7 +276,21 @@ export function assemble(g,initialAvatar){
             d.y+=(.023-.103*Math.min(1,Math.abs(x)/.32))*shoulder;
           }
         }
-        if(form&&!arm&&p.place!=='flat')point.face+=p.place==='back'?-1:1;
+        if(!arm&&p.place!=='flat'){
+          const face=p.place==='back'?-1:1;
+          if(form)point.face+=face;
+          // Spare width in each quarter panel falls along the grain.
+          // Fade the flutes near the side seam and at the supported chest.
+          const amt=form?1-T.MathUtils.smoothstep(y/form.H,.49,.72):1-T.MathUtils.smoothstep(y,1.04,1.74);
+          const width=box.w/100;
+          const spare=Math.max(0,width-(form?form.dims.hip/400:.34));
+          if(amt>0&&spare>0&&box.h>35){
+            const grain=Math.min(1,Math.abs(x)/width);
+            const wave=Math.cos(4.6*Math.PI*grain+.44*amt);
+            d.z+=face*amt*Math.min(.020,spare*.17)*(.38-wave)*(1-T.MathUtils.smoothstep(grain,.62,.95));
+            point.drape=.12*amt;
+          }
+        }
         point.target.add(d);
       }
     }
@@ -303,6 +361,7 @@ export function assemble(g,initialAvatar){
           const slip=delta.dot(q.axis);
           q.pos.addScaledVector(delta,.23).addScaledVector(q.axis,(q.capture-.23)*slip);
         }else q.pos.lerp(q.goal,q.sleeve?q.capture:.021+.14*support);
+        if(q.drape&&!q.sleeve)q.pos.z+=(q.goal.z-q.pos.z)*q.drape;
       }
       for(const {a,b,length,k,bend,sleeve} of links){
         const x=a.point.pos,y=b.point.pos;
@@ -328,6 +387,15 @@ export function assemble(g,initialAvatar){
           motion.copy(a.axis).multiplyScalar((span*.66-gap)*.47);
           a.pos.sub(motion);b.pos.add(motion);
         }
+      }
+      // Prevent narrow triangles near the centre opening from turning
+      // inside out along a vertical fold when one row meets the hip.
+      for(const [u,v] of bodyWarp){
+        if(u.point.sleeve||v.point.sleeve)continue;
+        const a=u.point.pos,b=v.point.pos;
+        const w=T.MathUtils.smoothstep(u.v,32,52)*.43;
+        const dx=(a.x-b.x)*w,dz=(a.z-b.z)*w;
+        a.x-=dx;b.x+=dx;a.z-=dz;b.z+=dz;
       }
       for(const q of particles){
         collide(q.pos,q.goal,q.sleeve,Math.sign(q.face));
@@ -367,13 +435,13 @@ export function assemble(g,initialAvatar){
       q.y=Math.max(.004,q.y);
       const {rx,rz,z}=ringAt(q.y);
       const cap=T.MathUtils.smoothstep(h,.787,.839);
-      const skirt=1-T.MathUtils.smoothstep(h,.46,.55);
-      const width=(rx+.016+.012*skirt)*(1-cap)+.066*cap;
+      const skirt=1-T.MathUtils.smoothstep(h,.55,.665);
+      const width=(rx+.016-.013*skirt)*(1-cap)+.066*cap;
       if(h<.665){
-        const ratio=(Math.abs(q.x/width)**3+Math.abs((q.z-z)/(rz+.012))**3)**(1/3);
+        const ratio=(Math.abs(q.x/width)**3+Math.abs((q.z-z)/(rz+.012-.009*skirt))**3)**(1/3);
         if(ratio>.0001&&ratio<1){q.x/=ratio;q.z=z+(q.z-z)/ratio}
       }
-      const depth=(rz+.012+.028*skirt)*(1-cap)+.064*cap;
+      const depth=(rz+.012-.009*skirt)*(1-cap)+.064*cap;
       const x=q.x/width;
       if(Math.abs(x)<1){
         const rim=depth*Math.pow(1-Math.abs(x)**2.6,1/2.6);
@@ -400,11 +468,11 @@ export function assemble(g,initialAvatar){
         }
       }
     }else{
-      const hip=1-T.MathUtils.smoothstep(q.y,1.2,1.67),neck=T.MathUtils.smoothstep(q.y,1.78,1.99);
-      const power=2+hip;
-      const r=(Math.abs(q.x/(.205+.116*hip-.104*neck))**power+
-        Math.abs(q.z/(.158+.061*hip-.064*neck))**power)**(1/power);
-      if(r>0&&r<1){q.x/=r;q.z/=r}
+      const hip=hipBlend(q.y),neck=T.MathUtils.smoothstep(q.y,1.78,1.99);
+      const power=hipPower(hip),centre=hipCentre(hip);
+      const r=(Math.abs(q.x/(.205+.069*hip-.104*neck))**power+
+        Math.abs((q.z-centre)/(.158+.014*hip-.064*neck))**power)**(1/power);
+      if(r>0&&r<1){q.x/=r;q.z=centre+(q.z-centre)/r}
       // Rounded shoulder clearance, blending from the neck into the arm root.
       if(q.y>1.68&&q.y<2.04){
         const dx=q.x-T.MathUtils.clamp(q.x,-.136,.136),dy=q.y-1.788;
@@ -426,8 +494,8 @@ export function assemble(g,initialAvatar){
       const t=T.MathUtils.clamp(delta.dot(arm.axis)/(arm.length2||1),0,1);
       delta.addScaledVector(arm.axis,-t);
       const len=delta.length();
-      if(sleeve&&t>0&&t<1&&len<arm.radius){
-        const r=arm.radius;
+      const r=arm.radius-arm.taper*T.MathUtils.smoothstep(t,.25,1);
+      if(sleeve&&t>0&&t<1&&len<r){
         motion.subVectors(goal,arm.start);
         motion.addScaledVector(arm.axis,-motion.dot(arm.axis)/arm.length2);
         const length=motion.length();
@@ -437,7 +505,7 @@ export function assemble(g,initialAvatar){
           if(projection<r*.9){q.addScaledVector(motion,r-projection);continue}
         }
       }
-      if(len<arm.radius&&len>1e-7)q.addScaledVector(delta,arm.radius/len-1);
+      if(len<r&&len>1e-7)q.addScaledVector(delta,r/len-1);
     }
     // Arm contact must not push the front or back through the ribcage.
     if(form&&!sleeve&&face&&q.y>form.H*.64&&q.y<form.shoulderY-.04){

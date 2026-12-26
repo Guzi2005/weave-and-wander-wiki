@@ -114,6 +114,37 @@ function checkShoulder(model,pose,limit,kind='doll'){
   assert.ok(run(seam)>initial+.003,'放下手后接袖缝仍应沿上臂滑落');
   assert.ok(run(seam)>.025,'接袖缝落在上臂上');
   for(let j=1;j<=9;j++)assert.ok(run(warp[j].id)>run(warp[j-1].id),'肩头布料不翻折');
+
+  // Compare successive rings on the forearm. A round inflated section
+  // or transverse wrinkles alone should fail even when the cuff stays on.
+  const elbow=joint('Forearm'),forearm=joint('Hand').sub(elbow).normalize();
+  const rows=new Map();
+  samples.forEach(([x,y],id)=>{
+    const key=y.toFixed(4);
+    if(!rows.has(key))rows.set(key,[]);
+    const d=new Vector3().fromBufferAttribute(cloth.children[i].geometry.attributes.position,id).sub(elbow);
+    rows.get(key).push([x,d.addScaledVector(forearm,-d.dot(forearm)).length()]);
+  });
+  const rings=[...rows].sort(([a],[b])=>a-b).slice(-5,-2)
+    .map(([,row])=>row.sort(([a],[b])=>a-b).slice(0,-1).map(([,r])=>r));
+  const radius=model.userData.form?.armRadius??.081;
+  for(const ring of rings){
+    assert.ok(Math.max(...ring)<radius*1.72,'袖围余量不应撑成气球');
+    const ridges=ring.filter((r,j)=>r>ring.at(j-1)&&r>ring[(j+1)%ring.length]);
+    assert.ok(ridges.length>=4,'前臂横截面应有多个褶峰');
+  }
+  const [first,,last]=rings;
+  const difference=first.reduce((s,r,j)=>s+Math.abs(r-last[j]),0);
+  const shifted=first.reduce((s,r,j)=>s+Math.abs(r-last[(j+3)%last.length]),0);
+  assert.ok(difference<shifted,'相邻截面的褶峰应沿袖长延续');
+
+  const rig=model.userData.form;
+  const hip=rig?rig.H*.50:1.10;
+  const back=cloth.children[1].geometry.attributes.position;
+  const rear=y=>Math.min(...Array.from({length:back.count},(_,j)=>Math.abs(back.getY(j)-y)<.06?back.getZ(j):Infinity));
+  const seat=rear(hip),below=rear(hip*.72);
+  assert.ok(Number.isFinite(seat)&&seat>(rig?-.14:-.19),'后片不额外撑高臀点');
+  assert.ok(Math.abs(seat-below)<.027,'臀下的后片沿重力方向垂落');
 }
 test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始终包住腕部',async()=>{
   const bytes=Uint8Array.from(readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url))).buffer;
