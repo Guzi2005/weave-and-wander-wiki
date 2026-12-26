@@ -159,7 +159,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
     if(!state.props.some(a=>a.id===active))active=null;
     q('.sb-prop').hidden=!active;
-    q('.sb-lucky').hidden=category!=='clothes';
+    q('.sb-lucky').hidden=category!=='clothes'||rack.childElementCount<2;
     q('[data-cmd=undo]').disabled=!past.length;
     q('[data-cmd=clear]').disabled=!state.props.length&&!Object.keys(state.looks[state.actor]).length;
     paint();

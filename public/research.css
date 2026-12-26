@@ -645,6 +645,7 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 }
 @media(max-width:760px){.wns-standard aside{height:80dvh;padding-right:2.65rem}.wns-standard .wns-filters{gap:.2rem}}
 
+#view .rm-toc-site.sb-game-entry>a>img{display:block;width:100%;height:auto;max-height:none;margin-block:.45rem}
 .sb-volume .sb-plate-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2.2vw,32px);margin:20px 0 26px}
 .sb-plate-strip figure{margin:0;min-width:0}
 .sb-plate-strip figure>a{display:grid;align-items:end;aspect-ratio:.7}

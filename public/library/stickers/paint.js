@@ -103,6 +103,9 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame}={}){
     ctx.clip(keep,'evenodd');
   }
   cut(ctx,img,doll);ctx.restore();
+  for(const id of [look.leftShoe,look.rightShoe]){
+    if(id)fitted(ctx,img,byId(page,id),fold,false,ghost===id?.57:1);
+  }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
   if(hat)fitted(ctx,img,hat,fold,!!hat.front,ghost===hat.id?.57:1);
   if(guides){

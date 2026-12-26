@@ -7,8 +7,10 @@ import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
 import {bookIdentity} from '../public/library/book-archive.js';
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {existsSync} from 'node:fs';
+import {mek,mekSite} from '../public/library/mek-berlin.js';
+import {researchEntryHref} from '../public/library/research-routes.js';
 
-test('Dover selections keep their own covers and ISBNs, the four plates belong only to 1978',()=>{
+test('Dover selections keep their own covers and ISBNs, the linked plates belong only to 1978',()=>{
   const db={records:[]};
   includePrintBook(db);includePrintBook(db);
   assert.equal(db.records.filter(row=>row.id===bookId).length,1);
@@ -30,16 +32,32 @@ test('Dover selections keep their own covers and ISBNs, the four plates belong o
 
 test('the contents follow the printed plates and page links retain their stable edit IDs',()=>{
   assert.deepEqual(contents.flatMap(p=>p.end?[p.number,p.end]:[p.number]),Array.from({length:16},(_,i)=>i+1));
-  assert.deepEqual(bookPlates.map(p=>[p.number,p.id]),[[5,'china'],[6,'india'],[7,'egypt'],[8,'italy']]);
-  const egypt=bookPlates[2];
+  assert.deepEqual(bookPlates.map(p=>[p.number,p.id]),[[4,'japan'],[5,'china'],[6,'india'],[7,'egypt'],[8,'italy'],[10,'spain'],[13,'scotland']]);
+  const egypt=bookPlates.find(p=>p.id==='egypt');
   const row={id:'sticker-page:dolly-world-egypt',revision:2,changes:JSON.stringify([[0,'plate',JSON.stringify({...egypt,src:'/media/test.webp'})]])};
   assert.equal(row.id,editKey(egypt));
-  assert.equal(editions([row])[2].revision,2);
+  assert.equal(editions([row]).find(p=>p.id==='egypt').revision,2);
   const html=volumeContents(bookId,[row]);
   assert.ok(html.includes('/media/test.webp'));
-  assert.equal(html.match(/<figure>/g).length,4);
+  assert.equal(html.match(/<figure>/g).length,7);
+  for(const p of bookPlates.filter(p=>['japan','spain','scotland'].includes(p.id)))assert.ok(html.includes(p.source));
   for(const p of bookPlates)assert.ok(html.includes('href="'+pageHref(p)+'"'));
   assert.ok(html.includes('data-ai-section="'+bookId+':contents"'));
+});
+
+test('the 1978 book sidebar uses the game screenshot and links back to the holding museum',()=>{
+  const links=bookLinks(bookId);
+  assert.match(links,/<template data-source-site>[^]*?sb-game-entry[^]*?dressing-room\.jpg[^]*?<\/template>/);
+  assert.ok(links.includes(researchEntryHref(mek)));
+  assert.ok(mek.relatedLinks.some(ref=>ref.href===bookHref));
+  const href='#/research/item/'+mek.id;
+  const graph=new Map([['#/research/books',{edges:[]}],[href,{href,edges:[]}]]);
+  connectAlbum(graph);connectAlbum(graph);
+  assert.deepEqual(graph.get(href).edges,[{href:bookHref,label:'馆藏图书'}]);
+  assert.deepEqual(graph.get(bookHref).edges.filter(e=>e.href===href),[{href,label:'馆藏机构'}]);
+  assert.ok(mek.relatedResources.includes(mekSite.id));
+  assert.ok(mekSite.relatedResources.includes(mek.id));
+  for(const path of [mek.logo,mek.cover,'/library/stickers/dressing-room.jpg'])assert.ok(existsSync('public'+path));
 });
 
 test('connecting the album twice preserves the book, its cover and other graph edges',()=>{

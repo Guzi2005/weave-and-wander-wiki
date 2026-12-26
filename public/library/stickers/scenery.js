@@ -3,6 +3,9 @@
 import {stage} from './paint.js';
 
 const palettes={
+  japan:['#92bbc9','#f9ebea','#d09481','#b4b8c6','#70908e','#3a6260','#86aaad'],
+  spain:['#7cb6c5','#ffe4b9','#e8ab6b','#ceaa82','#9d9c66','#426458','#61969c'],
+  scotland:['#849cb7','#f8e3d4','#d39369','#aba6b6','#748b77','#435f5a','#728d99'],
   egypt:['#73b4bc','#ffefc8','#efb878','#a9c6bb','#5c9390','#427564','#6b9081'],
   china:['#a3c6c2','#f9ead4','#f3c5ac','#a1beba','#6a9993','#365f5b','#739e94'],
   india:['#cca1a9','#ffebcb','#efa873','#d0a899','#9c797b','#56576a','#839c9d'],
@@ -91,6 +94,10 @@ export function backdrop(canvas,id,background='travel',room){
       for(let j=1;j<10;j++)rect(-j*17,-215+22*j,j*22,2,'#9f744933');
     });
     path('M0 473 Q270 560 441 521 Q833 588 1022 528 Q1241 481 1600 546 V643 H0Z',sand);
+  }else if(id==='japan'){
+    path('M0 490 Q305 359 442 204 L507 207 Q655 365 1004 489Z','#777e9b');
+    path('M442 204 L507 207 Q554 262 629 303 L560 282 L576 314 L521 276 L494 332 L476 270 L403 344 L428 291 L318 326Z','#fff9f3');
+    path('M0 450 Q193 358 360 465 Q575 411 833 508 Q1210 360 1600 442 V578 H0Z',near);
   }else if(id==='china'){
     for(const [x,y,s] of [[180,550,1.26],[319,540,1],[441,538,.73],[1310,543,.89],[1500,560,1.42]])at(x,y,s,()=>{
       path('M-151 0 Q-86 -66 -80 -188 Q-55 -315 -21 -271 Q3 -364 38 -291 Q76 -272 73 -139 Q103 -66 135 0Z',gradient(-289,296,near,light));
@@ -105,6 +112,35 @@ export function backdrop(canvas,id,background='travel',room){
       path('M0 -257 C19 -212 111 -193 76 -135 H32 Q70 -192 0 -257Z','#d59475');
       rect(-106,-137,212,15,'#a66355');rect(-3,-279,6,27,'#916859');oval(0,-281,6,6,'#f4cd7c');
     });
+  }else if(id==='scotland'){
+    path('M0 452L296 290L388 355L483 300L627 400L811 310L1296 532H0Z','#7b8096');
+    path('M0 489Q312 344 628 479Q843 576 1170 441Q1350 376 1600 479V576H0Z',near);
+    at(1195,487,1,()=>{
+      rect(-173,-76,331,130,'#a78775');
+      for(const [x,y] of [[-131,-120],[-39,-208],[24,-154],[117,-108]]){
+        rect(x-33,y,66,42-y,'#d1ac87');
+        path('M'+(x-44)+' '+y+'l44 -81 44 81Z','#4a5562');
+        for(let j=y+19;j<-9;j+=42)rect(x-6,j,12,24,'#54454c');
+      }
+    });
+    path('M0 510Q440 435 764 548Q1250 405 1600 485V585H0Z',leaf);
+  }else if(id==='spain'){
+    for(const [x,y,s] of [[350,492,1.14],[1220,470,.92]])at(x,y,s,()=>{
+      rect(-130,-119,260,161,'#c97651');
+      for(let i=-6;i<=6;i++)rect(i*20-6,-130,13,14,'#c97651');
+      for(const x of [-106,106]){
+        rect(x-29,-196,58,212,'#ebae70');
+        for(let i=-1;i<=1;i++)rect(x+i*20-8,-210,15,19,'#ebae70');
+        for(const dx of [-14,4])rect(x+dx,-172,10,23,'#925740');
+      }
+      path('M-34 30V-36Q-34 -62 0 -74Q34 -62 34 -36V30Z','#854535');
+    });
+    for(let i=0;i<32;i++)at(97+i*47,462+rand()*69,.65+rand()*.62,()=>{
+      rect(-38,-24,76,85,'#fff2d4');
+      path('M-46 -24L-26 -43H26L46 -24Z','#ad493a');
+      for(const x of [-22,10])rect(x,-7,12,19,leaf);
+    });
+    path('M0 492 Q271 465 616 550 Q1124 449 1600 503V609H0Z',near);
   }else{
     for(let i=0;i<19;i++)at(920+i*38,440+rand()*111,.72+rand()*.65,()=>{
       rect(-36,-62,72,79,rand()>.5?'#ffe1a2':'#f2b886');
@@ -117,9 +153,12 @@ export function backdrop(canvas,id,background='travel',room){
   for(let i=0;i<136;i++)rect(rand()*1600,566+rand()*145,10+rand()*95,1+rand()*3,'#fff6da63');
   at(1146,629,.74,sail);at(415,593,.43,sail);
   if(id==='china'){at(132,39,1,blossom);at(1535,-14,-1.15,blossom)}
+  if(id==='japan'){at(108,16,.83,blossom);at(1534,-46,-1.38,blossom)}
+  if(id==='spain'){at(222,626,1.13,cypress);at(1271,597,.85,cypress);at(1358,610,1.32,cypress)}
   if(id==='egypt'){at(258,721,1.34,palm);at(1430,751,-1.14,palm)}
   if(id==='italy'){at(275,695,1.65,cypress);at(351,675,1.12,cypress);at(1322,730,1.38,cypress)}
   if(id==='india'){at(310,705,1.01,palm);at(1450,723,-.88,palm)}
+  const flowers=id==='scotland'?['#ab7caa','#dbabd3']:['#e59868','#f5d087'];
   for(const x of [0,1600])at(x,0,x?-1:1,()=>{
     for(let i=0;i<24;i++){
       const xx=rand()*498;
@@ -127,7 +166,7 @@ export function backdrop(canvas,id,background='travel',room){
     }
     for(let i=0;i<48;i++){
       const xx=rand()*482;
-      oval(xx,617+xx*.24+rand()*75,6+rand()*7,7,rand()>.4?'#e59868':'#f5d087');
+      oval(xx,617+xx*.24+rand()*75,6+rand()*7,7,rand()>.4?flowers[0]:flowers[1]);
     }
   });
   // Painted floorboards and a woven oval mat anchor the feet.

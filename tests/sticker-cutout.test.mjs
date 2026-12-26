@@ -45,7 +45,7 @@ test('blank input reports a failed trace instead of producing an empty mask',()=
   assert.throws(()=>inkMask(...args),/完整贴片/);
   assert.throws(()=>outline(new Uint8Array(20*20),20,0,0),/未闭合/);
 });
-test('all four reviewed sets have detailed contours, anchored slots and explicit windows',()=>{
+test('all reviewed sets have detailed contours, anchored slots and explicit windows',()=>{
   for(const page of plates){
     assert.equal(checkedPage(page,page).pieces.length,page.pieces.length);
     for(const item of page.pieces){
@@ -64,6 +64,12 @@ test('random changes always select a different permitted outfit and preserve the
     for(let i=0;i<7;i++){
       const prev=structuredClone(s.looks[actor.id]);
       const next=surprise(page,s,()=>i/7);
+      if((actor.id==='cherry'||actor.id==='mary')&&i>0){
+        assert.equal(next,undefined);
+        assert.deepEqual(s.looks[actor.id],{outfit:actor.id==='mary'?'plaid':'cherry-kimono'});
+        assert.deepEqual(s.props,props);
+        continue;
+      }
       assert.equal(next.owner,actor.id);
       assert.notDeepEqual(s.looks[actor.id],prev);
       assert.deepEqual(s,scene(page,s));

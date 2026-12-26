@@ -56,7 +56,9 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas></div></div>'+
     '<aside class="sb-notes"><div class="sb-information" aria-live="polite"></div><div class="sb-tray"></div></aside></div>'+
-    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+base.number+'</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
+    '<div class="sb-graph" hidden></div><div class="sb-bottom"><span>Grace G. Drayton　·　图版 '+base.number+
+    (base.source?'　·　<a href="'+base.source+'" target="_blank" rel="noreferrer">'+base.credit+'</a>':'')+
+    '</span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.dataset.mode='loading';view.replaceChildren(root);
   startVisit(root);
   document.title='贴纸书 · '+page.title+'篇 · W&W Wiki';
@@ -87,7 +89,8 @@ export async function openAlbum({view,api,params,canEdit,isStale,token}){
       '<dl><dt>绘者</dt><dd>'+collection.artist+'</dd>'+
       '<dt>原刊</dt><dd><cite>'+series.magazine+'</cite>　'+series.year+' 年连载</dd>'+
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
-      '<dt>图版来源</dt><dd>读者提供的扫描件</dd>'+
+      '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+
+      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，其余四篇由读者提供。</dd>'+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
       '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd></dl>');

@@ -33,7 +33,7 @@ export function scene(page,old={}){
   const actors=people(page),looks={};
   for(const doll of actors){
     const look=looks[doll.id]={};
-    for(const key of ['outfit','hat']){
+    for(const key of ['outfit','hat','leftShoe','rightShoe']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
       if(wearable(p)&&p.owner===doll.id&&slot(p)===key)look[key]=p.id;
     }
@@ -107,12 +107,15 @@ export function surprise(page,s,random=Math.random){
   const available=page.pieces.filter(p=>wearable(p)&&p.owner===s.actor);
   const hats=available.filter(p=>p.kind==='head');
   const choices=[];
-  for(const outfit of available.filter(p=>p.kind!=='head')){
-    choices.push({outfit:outfit.id});
-    if(!outfit.face)for(const hat of hats)choices.push({outfit:outfit.id,hat:hat.id});
+  const shoes=Object.fromEntries(available.filter(p=>p.kind==='shoe').map(p=>[slot(p),p.id]));
+  for(const outfit of available.filter(p=>slot(p)==='outfit')){
+    const looks=[{outfit:outfit.id}];
+    if(!outfit.face)for(const hat of hats)looks.push({outfit:outfit.id,hat:hat.id});
+    choices.push(...looks);
+    if(shoes.leftShoe&&shoes.rightShoe&&outfit.kind!=='full')choices.push(...looks.map(c=>({...c,...shoes})));
   }
   const look=s.looks[s.actor];
-  const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat);
+  const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat||c.leftShoe!==look.leftShoe||c.rightShoe!==look.rightShoe);
   if(!next.length)return;
   s.looks[s.actor]=next[Math.floor(random()*next.length)];
   return byId(page,s.looks[s.actor].outfit);

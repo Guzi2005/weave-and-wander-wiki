@@ -247,8 +247,8 @@ export function editPlate(base,source,selected,api,saved,look){
   action('light',()=>right.host.classList.toggle('sb-dark'));
   function hitOutfit([x,y]){
     if(mode!=='fit'||p.kind==='prop')return;
-    const {hat,outfit}=state.looks[state.actor];
-    for(const id of [hat,outfit]){
+    const {hat,outfit,leftShoe,rightShoe}=state.looks[state.actor];
+    for(const id of [hat,outfit,rightShoe,leftShoe]){
       const item=byId(page,id);
       if(!item)continue;
       const u=(x-380)/frame.scale+frame.center-item.fit[0]+item.box[0];

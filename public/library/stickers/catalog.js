@@ -1,6 +1,10 @@
 import {rootHref,pageHref,collection,series,bookPlates as plates,wearable,byId} from './plates.js';
 import {bookHref,bookId,contents,stickerBooks,isStickerBook} from './books.js';
 import {currentPage} from './model.js';
+import {mek} from '../mek-berlin.js';
+import {institutionReference} from '../institution-reference.js';
+
+const screenshot='/library/stickers/dressing-room.jpg';
 
 export function editions(edits){
   return plates.map(page=>{try{return currentPage(page,edits)}catch{return page}});
@@ -14,7 +18,9 @@ export const keywords=p=>['贴纸书','纸娃娃','换装','人偶','图鉴画�
 export function bookLinks(id){
   if(!isStickerBook(id))return '';
   const others=stickerBooks.filter(book=>book.id!==id);
-  const play=id===bookId?'<dt>贴纸书</dt><dd><a href="'+rootHref+'">进入《环球旅行》换装</a></dd>':'';
+  const play=id===bookId?'<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
+    '<a href="'+rootHref+'"><img src="'+screenshot+'" width="1416" height="893" alt="中国篇换装画面">'+
+    '<span>进入《环球旅行》换装</span></a></div></template>'+institutionReference(mek,'馆藏机构'):'';
   return play+'<dt>同角色选本</dt><dd>'+others.map(book=>'<a href="#/asset/'+book.id+'">'+book.title+' ('+book.source.year+')</a>').join('<br>')+'</dd>';
 }
 export function volumeContents(id,edits){
@@ -32,8 +38,11 @@ export function volumeContents(id,edits){
       '<figcaption><a href="'+href+'">'+page.number+'　'+page.title+'篇</a><a href="'+href+'&amp;view=read">读图</a></figcaption></figure>';
   }).join('');
   return '<section class="ap-detail-section sb-volume" data-ai-section="'+bookId+':contents"><h2>环球旅行</h2>'+
-    '<p>点图版换装，选「读图」查看整页和图注。四张扫描件由读者提供。</p>'+
+    '<p>点图版换装，选「读图」查看整页和图注。</p>'+
     '<div class="sb-plate-strip">'+plates+'</div>'+
+    '<p>图版序号依 1978 年选本。中国、印度、埃及和意大利四篇由读者提供，日本和西班牙两篇图像来自 '+
+    '<a target="_blank" rel="noreferrer" href="'+series.vdc+'">Virtual Doll Convention</a>。苏格兰篇据'+
+    '<a target="_blank" rel="noreferrer" href="'+series.scotland+'">书页照片</a>作透视校正。</p>'+
     '<details><summary>全书目录 · 16 张图版</summary>'+
     '<h3>1913 年　早期纸娃娃</h3><ol>'+group(0,3)+'</ol>'+
     '<h3>1917 年　环球旅行</h3><ol>'+group(3)+'</ol>'+
@@ -56,8 +65,13 @@ export function connectAlbum(nodes,edits){
   }
   if(!nodes.has(bookHref))put(bookHref,series.book,'book',books,['收录图书','所属栏目']);
   const book=nodes.get(bookHref);
+  const museum=nodes.get('#/research/item/'+mek.id);
+  if(museum&&!museum.edges.some(edge=>edge.href===bookHref)){
+    museum.edges.push({href:bookHref,label:'馆藏图书'});
+    book.edges.push({href:museum.href,label:'馆藏机构'});
+  }
   book.edges=book.edges.filter(e=>e.href!==rootHref);
-  put(rootHref,collection.ip+' · '+collection.title,'directory',bookHref,['收录图集','收录于']);
+  put(rootHref,collection.ip+' · '+collection.title,'directory',bookHref,['收录图集','收录于'],{cover:screenshot});
   for(const page of editions(edits)){
     const url=pageHref(page);
     put(url,'图版 '+page.number+' · '+page.title+'篇','image',rootHref,['收录图版','所属图集'],{cover:page.src});
@@ -65,7 +79,7 @@ export function connectAlbum(nodes,edits){
       const parent=p.owner?pageHref(page,byId(page,p.owner)):url;
       const isPerson=p.kind==='person',wear=wearable(p);
       put(pageHref(page,p),isPerson?p.name+' · '+page.title+'篇':p.name,isPerson?'paperDoll':wear?'paperClothes':'paperProp',parent,
-        isPerson?['纸偶','所在图版']:wear?[p.kind==='head'?'头饰':'衣装','适配纸偶']:['布景道具',p.owner?'图注关联':'所在图版'],
+        isPerson?['纸偶','所在图版']:wear?[p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:['布景道具',p.owner?'图注关联':'所在图版'],
         {cover:page.src,sticker:p,...wear?{partOf:parent}:{}});
     }
   }

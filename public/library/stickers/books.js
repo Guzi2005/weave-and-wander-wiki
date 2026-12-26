@@ -6,6 +6,8 @@ export const collection={ip:'Dolly Dingle',title:'环球旅行',original:'Dolly 
 export const series={magazine:'Pictorial Review',year:1917,book:'Dolly Dingle Paper Dolls',publisher:'Dover Publications',edition:1978,isbn:'0486237117',
   record:'https://openlibrary.org/books/OL15240149M/Dolly_Dingle_paper_dolls',
   museum:'https://search.smb.museum/object/obj-1701474',
+  vdc:'https://www.virtualdollconvention.com/virtualconventionblog/dollydingle',
+  scotland:'https://i.etsystatic.com/7228596/r/il/be8095/6204564608/il_fullxfull.6204564608_h6nq.jpg',
   archive:'https://archive.org/details/dollydinglepaper0000dray',
   preview:'https://www.scribd.com/document/787528359/Dolly-Dingle-paper-dolls-full-color-reproductions-of-30-Drayton-Grace-G-Grace-Gebbie-Margaret-Woodbury-Strong-1978-New-York-Dover-9'};
 
@@ -13,11 +15,11 @@ export const series={magazine:'Pictorial Review',year:1917,book:'Dolly Dingle Pa
 // The December instalment occupies two plates. Numbers are not PDF page indices.
 export const contents=[
   {number:1,title:'Dolly Dingle'},{number:2,title:'Billie Bumps'},{number:3,title:'Kitty-Cutie'},
-  {number:4,title:'日本 · 樱花之乡'},
+  {number:4,title:'日本 · 樱花之乡',plate:'japan'},
   {number:5,title:'中国',plate:'china'},{number:6,title:'印度',plate:'india'},
   {number:7,title:'埃及',plate:'egypt'},{number:8,title:'意大利',plate:'italy'},
-  {number:9,title:'蒂罗尔 · 采雪绒花'},{number:10,title:'西班牙'},{number:11,title:'法国'},
-  {number:12,title:'荷兰 · 须德海畔的郁金香'},{number:13,title:'苏格兰 · 石南花之乡'},
+  {number:9,title:'蒂罗尔 · 采雪绒花'},{number:10,title:'西班牙',plate:'spain'},{number:11,title:'法国'},
+  {number:12,title:'荷兰 · 须德海畔的郁金香'},{number:13,title:'苏格兰 · 石南花之乡',plate:'scotland'},
   {number:14,title:'爱尔兰 · 布拉尼石'},{number:15,end:16,title:'回到美国过圣诞节'}
 ];
 export const journeys=contents.filter(row=>row.plate);

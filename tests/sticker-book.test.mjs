@@ -69,11 +69,11 @@ test('dressing room opens in the illustrated room while legacy photos retain the
     assert.equal(scene(page,{background:'other'}).background,'room');
   }
 });
-test('four independent plates and their cut pieces use one coordinate system per page',async()=>{
+test('seven independent plates and their cut pieces use one coordinate system per page',async()=>{
   assert.equal(collection.historical,true);
-  assert.equal(plates.length,4);
+  assert.equal(plates.length,7);
   const pieces=plates.flatMap(p=>p.pieces);
-  assert.deepEqual([plates.flatMap(people).length,pieces.filter(wearable).length,pieces.filter(p=>p.kind==='prop').length],[7,19,10]);
+  assert.deepEqual([plates.flatMap(people).length,pieces.filter(wearable).length,pieces.filter(p=>p.kind==='prop').length],[13,38,16]);
   const hrefs=new Set();
   for(const page of plates){
     const {width,height}=await sharp('public'+page.src).metadata();
@@ -122,13 +122,23 @@ test('global graph orbits only worn pieces and retains page and scenery links',(
   const nodes=new Map([['#/research/books',{edges:[]}]]);
   connectAlbum(nodes);connectAlbum(nodes);
   assert.equal(nodes.get('#/research/books').edges.length,1);
-  assert.equal(nodes.get(rootHref).edges.length,5);
+  assert.equal(nodes.get(rootHref).edges.length,8);
   for(const p of plates)for(const item of p.pieces){
     const n=nodes.get(pageHref(p,item));assert.ok(n);
     if(wearable(item))assert.equal(n.partOf,pageHref(p,byId(p,item.owner)));
     else assert.equal(n.partOf,undefined);
     for(const edge of n.edges)assert.ok(nodes.get(edge.href).edges.some(back=>back.href===n.href));
   }
+});
+test('the two Scottish shoes stay on the correct feet when changing clothes, dolls and photos',()=>{
+  const page=plates.find(p=>p.id==='scotland');
+  const s=scene(page);
+  for(const id of ['costume','left-shoe','right-shoe','bonnet','dress','plaid'])applyPiece(page,s,byId(page,id));
+  assert.deepEqual(s.looks.dolly,{leftShoe:'left-shoe',rightShoe:'right-shoe',hat:'bonnet',outfit:'dress'});
+  assert.deepEqual(s.looks.mary,{outfit:'plaid'});
+  assert.deepEqual(photoScene(page,s),s);
+  s.looks.dolly.rightShoe='left-shoe';
+  assert.equal(scene(page,s).looks.dolly.rightShoe,undefined);
 });
 test('admin correction replaces only the current plate, version and edits round trip through section API',async()=>{
   let row;
