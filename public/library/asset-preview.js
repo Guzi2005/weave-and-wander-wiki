@@ -587,6 +587,9 @@ export function createAssetPreview(data,options={}){
       rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
     }
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
+    const locators=(item.record.readingLinks||[]).filter(([,url])=>/^https:\/\//.test(url));
+    if(locators.length)rows.push('<dt>原书定位</dt><dd>'+locators.map(([label,url])=>
+      '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>').join('<br>')+'</dd>');
     const linked=new Set(credited.values());
     for(const org of institutions){
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
@@ -602,6 +605,9 @@ export function createAssetPreview(data,options={}){
     const region=item.record.source;
     if(region?.branchHref?.startsWith('#/ethnic/') && region.branchLabel)
       rows.push(`<dt>所属支系</dt><dd><a href="${escape(region.branchHref)}">${escape(ethnicHeading(region.branchHref.split('/').pop(),region.branchLabel))}</a></dd>`);
+    if(/^https:\/\/dl\.ndl\.go\.jp\/pid\/\d+$/.test(region?.readerPath||'')){
+      rows.push(`<dt>全文</dt><dd><a href="${escape(region.readerPath)}" target="_blank" rel="noopener noreferrer">国立国会图书馆 · 阅读原书</a></dd>`);
+    }
     if(region?.readerPath==='/assets/books/liangshan-yi/book.pdf')
       rows.push(`<dt>全文</dt><dd><a href="${region.readerPath}" target="_blank" rel="noopener">在线阅读原书（PDF）</a></dd>`);
     if(!catalog&&!region?.readerPath&&/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(region?.url||'')){
@@ -670,7 +676,7 @@ export function createAssetPreview(data,options={}){
     }
     const excerpt=item.record.paper?.excerpt;
     const quotation=excerpt?`<section class="ap-detail-section ap-book-introduction ap-paper-excerpt"${reviewAttribute(item,entry,'excerpt')}><h2>原文摘录</h2>
-      <blockquote lang="${escape(item.record.dc.language)}" cite="${escape(item.record.dc.identifier)}#page=${excerpt.pdfPage}"><b>${escape(excerpt.heading)}</b>　${escape(excerpt.quote)}</blockquote>
+      <blockquote lang="${escape(item.record.dc.language)}" cite="${escape(item.record.paper.resources[0][1].split('#')[0])}#page=${excerpt.pdfPage}"><b>${escape(excerpt.heading)}</b>　${escape(excerpt.quote)}</blockquote>
       <p>译文　${escape(excerpt.translation)}</p>
       <small>${escape(item.record.dc.creator.join('、'))} · ${escape(excerpt.location)}（PDF 第 ${excerpt.pdfPage} 页）</small></section>`:'';
     return section('内容简介','intro',intro)+quotation+section('序言摘录','preface',extracts.filter(([label])=>label==='序言摘录').map(([, ,text])=>text));

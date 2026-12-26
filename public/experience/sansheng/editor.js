@@ -1,4 +1,5 @@
-import {inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
+import {bgPatterns} from './bg-patterns.js';
+import {bgCard,studyColors,inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {motifStudies,studyRecipe,deriveKaraori,removePoint} from './recipe.js';
@@ -238,6 +239,23 @@ function localPanel(n,recipe,slot){
     range(item,'scale','局部大小',10,200)+range(item,'stretch','局部宽度',30,180)+
     range(item,'x','局部横移',-100,100)+range(item,'y','局部纵移',-100,100)+range(item,'turn','局部旋转',-180,180);
 }
+const orderedPages=[...bgPatterns].sort((a,b)=>Number(a.id)-Number(b.id));
+function patternLibrary(n,pageId){
+  const page=orderedPages.find(row=>row.id===pageId);
+  const items=page?studyColors(pageId):[];
+  return '<div class="ss-bg-library">'+heading('BG-patterns','原站配色 · '+orderedPages.length+' 页')+
+    '<div class="ss-row"><select data-bg-page aria-label="选择原站配色页"><option value="">按原页编号选择</option>'+
+    orderedPages.map(({id,name})=>'<option value="'+id+'"'+(id===pageId?' selected':'')+'>'+id+' · '+esc(name)+'</option>').join('')+'</select>'+
+    (page?'<a href="https://bg-patterns.com/?p='+pageId+'" target="_blank" rel="noopener noreferrer">原站 ↗</a>':'')+'</div>'+
+    (page?grid(items.map(({source,palette},i)=>btn('bg-color',source,swatches(palette)+'<small>'+(i+1)+' · '+palette.length+' 色</small>',palette.join()===n.palette.join(),'第 '+(i+1)+' 套 · '+palette.join(' '))),'ss-bg-colors')+
+      '<p class="ss-hint">提取自原站 SVG 的色值，未合成透明度。点选试色，可存为配方预设。</p>':'')+'</div>';
+}
+function cardSource(source){
+  if(source===karaori.source)return '<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>';
+  if(!bgCard(source))return '';
+  const [id,index]=source.slice(2).split('-');
+  return '<a class="ss-card-source" href="https://bg-patterns.com/?p='+id+'" target="_blank" rel="noopener noreferrer" title="BG-patterns · '+id+' · 配色 '+(Number(index)+1)+'">原站 ↗</a>';
+}
 function cardControls(n){
   const cards=n.presets||[];
   return '<div class="ss-row ss-card-tools">'+
@@ -245,10 +263,10 @@ function cardControls(n){
     btn('card','save','存为预设')+'</div>'+
     (cards.length?heading('配方预设',cards.length+' 套')+cards.map(({name,palette,source},i)=>
       '<div class="ss-card-row">'+btn('choose-card',i,swatches(palette)+'<span>'+esc(name)+' · '+palette.length+' 色</span>',palette.join()===n.palette.join(),name)+
-      (source?.startsWith('bg260-')?'<a class="ss-card-source" href="https://bg-patterns.com/?p=260" target="_blank" rel="noopener noreferrer" title="BG-patterns · 260 · 配色 '+(Number(source.slice(6))+1)+'">原站 ↗</a>':source===karaori.source?'<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>':'')+
+      cardSource(source)+
       btn('remove-card',i,'×',false,'移除预设「'+name+'」')+'</div>').join(''):'');
 }
-function inspector(n,recipe,rows){
+function inspector(n,recipe,rows,bgPage=''){
   const {color}=scopeAt(recipe,n.id);
   const dimensions=n.op==='stitch'&&chain(recipe).plane===n?range(n,'period','总宽',48,512)+range(n,'aspect','纵横比',35,200):'';
   switch(n.op){
@@ -286,7 +304,7 @@ function inspector(n,recipe,rows){
     case 'merge':return '<div class="ss-row"><button data-cmd="swap">对调前后</button>'+btn('toggle','infill','次输入只在连续时显示',n.infill)+'</div>';
     case 'tile':return tileControls(n)+'<div class="ss-row"><button data-tab="rules">连续方式</button><button data-tab="outline">编辑轮廓</button></div>';
     case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
-      cardControls(n)+heading('通用配色')+[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))].map(s=>originalColors(n,s,recipe.nodes.find(a=>a.kind===s.kind))).join('')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
+      cardControls(n)+patternLibrary(n,bgPage)+heading('通用配色')+[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))].map(s=>originalColors(n,s,recipe.nodes.find(a=>a.kind===s.kind))).join('')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
       range(n,'cycle','循环色数',1,4)+range(n,'step','逐列移色',0,3)+btn('alternate','1','交替底色',n.alternate)+
       (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p])=>btn('palette',p.join(','),swatches(p),false,name)),'ss-palettes'):'');
     case 'fabric':return grid(Object.entries(fabrics).map(([k,v])=>btn('fabric',k,v,k===n.kind)))+
@@ -337,7 +355,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     trigger.setAttribute('aria-expanded',String(open));
     if(open)fileMenu.style.right=Math.max(6,innerWidth-trigger.getBoundingClientRect().right)+'px';
   }
-  let advanced=false;
+  let advanced=false,bgPage='',selectedCard=null;
   let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected=chain(recipe).tile.id,wire=null,curve=true,source=false,last='',pending=null,timer;
   const past=[],future=[],slots=new Map();
   let page=0,community=[],more=false,status='',requestNumber=0;
@@ -489,7 +507,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const preview=key==='color'?swatches(value.palette):fabrics[value.kind];
       const shuffle=key==='color'?act('shuffle',own?'打乱色卡顺序':'复制到此域并打乱色卡顺序'):'';
       return '<div class="ss-row"><h3>'+title+'</h3>'+control+shuffle+'</div>'+
-        (own?inspector({...value,op:key,id:root.id+':'+key},recipe,palettes()):
+        (own?inspector({...value,op:key,id:root.id+':'+key},recipe,palettes(),bgPage):
           '<div class="ss-inherited">继承上层 · '+preview+'</div>');
     }
     return dyePicker(root)+(shapeOp(root.op)?localColors(root,recipe):'')+heading('作用域')+'<div class="ss-row">'+[out,...recipe.nodes.filter(a=>a!==out&&a.scope)].map(a=>
@@ -523,7 +541,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       ${wire?`<div class="ss-hint">${wire} → 点选输入口</div>`:''}
       <div class="ss-row">${n.scope?btn('domain',n.id,n.op==='out'?'全局色卡与材质':'编辑域'):btn('cmd','scope','建立域')}${canFold?btn('cmd','fold',n.folded?'展开组合':'折叠打包',!!n.folded):''}${shapeOp(n.op)?'<button data-insert="reuse" title="共享上游，修改会同步">复用</button><button data-insert="duplicate" title="独立复制整条上游分支">复制</button><button data-cmd="remove">移除</button>':n.op==='stitch'?'<button data-cmd="remove">仅保留首块</button>':''}</div>
       ${shapeOp(n.op)&&n.op!=='motif'?'<div class="ss-row">'+btn('dye',n.id,'局部染色')+btn('quad',n.id,'四格分染',false,'共享一个原型，生成四个可分别改色的副本')+'</div>':''}
-      ${groupTools(n,current)}${inspector(n,recipe,palettes())}</div>`;
+      ${groupTools(n,current)}${inspector(n,recipe,palettes(),bgPage)}</div>`;
   }
   function shelfView(rows){
     const local=rows.filter(r=>r.payload?.schema===recipe.schema).flatMap(row=>{
@@ -1119,6 +1137,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       for(const a of recipe.nodes)if(a.op==='motif'&&a.kind===item.kind&&(n.op==='out'||n===a)&&scopeAt(recipe,a.id).color===paint)a.ink=1;
     }
     if(action.palette)paint.palette=action.palette.split(',');
+    if(action.bgColor){
+      const card=bgCard(action.bgColor);
+      if(!card)return;
+      paint.palette=[...card.palette];
+      selectedCard={card,paint,palette:paint.palette};
+    }
     if(action.card==='add'){
       if(paint.palette.length>=colorLimit)return flash('这张色卡已满');
       paint.palette.push(paint.palette.at(-1)==='#ffffff'?'#000000':'#ffffff');
@@ -1129,7 +1153,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       if(cards.length>=64)return flash('预设已满');
       if(cards.some(c=>c.palette.join()===paint.palette.join()))return flash('已保存这组颜色');
       let i=1;while(cards.some(c=>c.name==='自定 '+i))i++;
-      cards.push({name:'自定 '+i,palette:[...paint.palette]});
+      const picked=selectedCard?.paint===paint&&selectedCard.palette===paint.palette&&selectedCard.card.palette.join()===paint.palette.join();
+      cards.push(picked?selectedCard.card:{name:'自定 '+i,palette:[...paint.palette]});
     }
     if(action.chooseCard!==undefined)paint.palette=[...paint.presets[+action.chooseCard].palette];
     if(action.removeCard!==undefined)paint.presets.splice(+action.removeCard,1);
@@ -1239,6 +1264,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   host.addEventListener('pointercancel',release,{signal});
   for(const type of ['input','change'])host.addEventListener(type,async e=>{
     const input=e.target;
+    if(type==='change'&&input.matches('[data-bg-page]')){
+      bgPage=input.value;
+      render();
+      body.querySelector('[data-bg-page]')?.focus({preventScroll:true});
+      return;
+    }
     if(input.matches('[data-tune],[data-inkslot]'))return tune(input,type==='change');
     if(type!=='change'||!input.matches('[data-file]'))return;
     const file=input.files[0];input.value='';

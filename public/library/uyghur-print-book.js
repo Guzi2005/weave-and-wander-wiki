@@ -4,6 +4,7 @@ import {buryatBook} from './buryat-book.js';
 import {ashleyBook} from './ashley-book.js';
 import {includeTextileBooks} from './textile-books.js';
 import {beadAndLacquerBooks} from './bead-and-lacquer-books.js';
+import {japanesePatternBooks} from './japanese-pattern-books.js';
 import {researchPapers} from './research-papers.js';
 import {includeBookSeries} from './book-series.js';
 import {stickerBooks} from './stickers/books.js';
@@ -37,9 +38,14 @@ export const diaguitaBook={
 export function includePrintBook(db){
   includeBookSeries(db);
   includeTextileBooks(db);
-  for(const book of [symbolSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...stickerBooks]){
+  for(const book of [symbolSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...japanesePatternBooks,...stickerBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;
+    else if(book.readingLinks){
+      existing.readingLinks??=book.readingLinks;
+      existing.catalogUrl??=book.catalogUrl;
+      existing.aiSections??=book.aiSections;
+    }
   }
 }

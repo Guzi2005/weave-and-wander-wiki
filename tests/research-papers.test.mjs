@@ -6,23 +6,54 @@ import {bookIndexEntry,bookIndexMatches,bookShelfRows} from '../public/library/b
 import {researchPapers,dcJsonLd} from '../public/library/research-papers.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import fixture from './fixtures/library-data.mjs';
+import {existsSync} from 'node:fs';
+import {japanesePatternBooks} from '../public/library/japanese-pattern-books.js';
+import {japanesePatternStudies} from '../public/library/japanese-pattern-studies.js';
+
+test('日本纹样及配色书逐卷分架，保留原题异体、图例和版权页',()=>{
+  const records=atlasRecords({data:{records:[]},state:{records:{}}});
+  const books=records.filter(b=>japanesePatternBooks.some(row=>row.id===b.id));
+  assert.equal(books.length,10);
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...books]});
+  for(const [term,count] of [['波紋集',3],['配色總鑑',7],['配色総鑑',7]]){
+    assert.equal(books.filter(b=>bookIndexMatches(bookIndexEntry(b),{term,readable:true})).length,count);
+  }
+  for(const book of books){
+    assert.ok(existsSync(new URL('../public'+book.media[0].path,import.meta.url)));
+    const html=preview.render('asset:'+book.id);
+    for(const [,url] of book.readingLinks)assert.ok(html.includes(url),url);
+    for(const key of ['catalog','intro'])assert.ok(html.includes('data-ai-section="'+book.id+':'+key+'"'),book.id+key);
+  }
+  assert.match(books.find(b=>b.id.endsWith('SOKAN-3')).notes,/1933-11-01/);
+});
+
+test('日文献原文、首页与图版定位一致，引文落到 PDF 页而非 DOI 或重复的锚点',()=>{
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...researchPapers]});
+  for(const study of japanesePatternStudies){
+    const item=researchPapers.find(p=>p.id==='WW-BIB-'+study.key);
+    assert.ok(existsSync(new URL('../public'+item.paper.firstPage,import.meta.url)));
+    const html=preview.render('asset:'+item.id);
+    assert.ok(html.includes(study.fullText));
+    if(study.excerpt)assert.ok(html.includes('cite="'+study.fullText.split('#')[0]+'#page='+study.excerpt.pdfPage+'"'));
+  }
+});
 
 test('论文按标签单独排在中外图书之后，题名、主题、DOI 与可读性均可检索',()=>{
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,16);
+  assert.equal(new Set(papers.map(p=>p.id)).size,25);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',17]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',26]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,17);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,14);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,26);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,23);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,14);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,23);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{

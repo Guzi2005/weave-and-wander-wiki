@@ -1,3 +1,5 @@
+import {bgPatterns} from './bg-patterns.js';
+
 // Same capacity as an individual swatch set in the workshop drawer.
 // Index zero is always the ground. Old ink assignments may outlive a card.
 export const colorLimit=512;
@@ -24,7 +26,7 @@ export function readPresets(cards){
     const card={name:c.name.trim(),palette:readPalette(c.palette)};
     // A copied or edited palette must not inherit an unverified attribution.
     if(c.source){
-      const original=c.source===karaori.source?photoColors:studyColors('260').find(p=>p.source===c.source)?.palette;
+      const original=c.source===karaori.source?photoColors:bgCard(c.source)?.palette;
       if(original&&card.palette.join().toLowerCase()===original.join())card.source=c.source;
     }
     return card;
@@ -44,18 +46,18 @@ export function mappedSlot(p,index,ink){
   const count=p.length-1;
   return 1+((index-ink)%count+count)%count;
 }
-// BG-patterns 260, pt_0064. The five ordinary SVG variants in website order,
-// with st0 as the ground, st1 as the discs and st2 as the overlapping rim.
-export const plumColors=[
-  ['珊瑚与薄荷','#f9f2a7','#ea6e64','#92cfb8'],
-  ['青绿与白','#5b5660','#56aa90','#e8e8e7'],
-  ['嫩绿与浅黄','#fbf5c0','#d0de59','#f8f5ae'],
-  ['白与珊瑚','#5b5660','#e8e8e7','#ee7e77'],
-  ['金黄与青绿','#ee7e77','#f6cc5b','#56aa90']
-];
+const plumNames=['珊瑚与薄荷','青绿与白','嫩绿与浅黄','白与珊瑚','金黄与青绿'];
+const byPage=new Map(bgPatterns.map(row=>[row.id,row]));
+export function bgCard(source){
+  const match=typeof source==='string'&&/^bg(\d+)-([0-4])$/.exec(source);
+  const page=match&&byPage.get(match[1]);
+  if(!page)return;
+  const i=Number(match[2]);
+  return {source,name:'原站 '+(i+1)+' · '+(page.id==='260'?plumNames[i]:page.name),
+    palette:[...page.palettes[i]]};
+}
 export function studyColors(id){
-  if(id==='260')return plumColors.map(([label,...palette],i)=>({name:'原站 '+(i+1)+' · '+label,palette,source:'bg260-'+i}));
   if(id==='I-2027')return [{name:karaori.name,source:karaori.source,palette:[...photoColors]}];
-  return id==='1680'?[{name:'原站 · 三色带',palette:['#dbdcdc','#eb0000','#00381c','#c79f62']}]:
-    [{name:'原站 · 五线带',palette:['#4b4f63','#ffffff']}];
+  const page=byPage.get(String(id));
+  return page?page.palettes.map((_,i)=>bgCard('bg'+page.id+'-'+i)):[];
 }

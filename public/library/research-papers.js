@@ -1,5 +1,7 @@
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
+import {japanesePatternStudies} from './japanese-pattern-studies.js';
 const articles=[
+  ...japanesePatternStudies,
   {
     key:'TERADA-UME-2013',zh:'日本人的衣着与梅',title:'日本人の装いと梅',creator:['寺田朋代'],language:'ja',
     issued:'2013',citationYear:'2013年度',student:true,publisher:'京都学園大学人間文化学会',venue:'歴史民俗・日本語日本文化学科 卒業研究',pages:'335–328',

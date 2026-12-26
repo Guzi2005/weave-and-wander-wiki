@@ -68,7 +68,9 @@ test('民族色保留光谱入口，专题图书和论文各一排，排除泛�
   const [first,second]=html.split('data-shelf-id="papers"');
   assert.match(first,/ZGSSMZ-TAPS/);
   assert.doesNotMatch(first,/ap-paper/);
-  assert.equal(second.match(/class="ap-book ap-paper"/g).length,3);
+  assert.equal(second.match(/class="ap-book ap-paper"/g).length,4);
+  assert.match(second,/WW-BIB-IMAZU-1976/);
+  assert.doesNotMatch(html,/WW-BIB-WADA-SOKAN/);
   assert.doesNotMatch(html,/WW-BIB-(GENERAL|OTHER)/);
   for(const record of db.records.filter(r=>r.dc?.subject.includes('民族色'))){
     assert.ok(existsSync(new URL('../public'+record.paper.firstPage,import.meta.url)));

@@ -88,7 +88,7 @@ test('预设独立保存可变长度的颜色，短卡替换长卡不丢失色�
   for(const [id,count] of [[260,3],[1680,4],[1000,2]]){
     const p=studyRecipe(id),color=p.nodes.at(-1).scope.color;
     assert.equal(color.palette.length,count);
-    assert.equal(color.presets.length,id===260?5:1);
+    assert.equal(color.presets.length,5);
     for(const size of [1,2,7,16]){
       color.palette=Array.from({length:size},(_,i)=>'#'+(i+1).toString(16).padStart(6,'0'));
       color.presets.push({name:'试色 '+size,palette:[...color.palette]});
@@ -210,6 +210,25 @@ test('I-2027 单宽带取自三色带，地色和宽带色可从背面局部复�
   assert(!parsePattern(p).nodes.at(-1).scope.color.presets.some(c=>c.source));
 });
 
+test('46 个原页各有五套可用原色，三色带按分条位置映射，改色后不冒用出处',async()=>{
+  const {bgPatterns}=await import('../public/experience/sansheng/bg-patterns.js');
+  const {bgCard,readPresets,studyColors}=await import('../public/experience/sansheng/palettes.js');
+  assert.equal(new Set(bgPatterns.map(p=>p.id)).size,46);
+  for(const page of bgPatterns){
+    const cards=studyColors(page.id);
+    assert.equal(cards.length,5);
+    assert.deepEqual(readPresets(cards),cards);
+    assert.equal(new Set(cards.map(c=>c.palette.join())).size,5);
+    assert.deepEqual(cards.map(c=>c.palette),page.palettes);
+    cards[0].palette[0]='#012345';
+    assert.equal(readPresets(cards)[0].source,undefined);
+    assert.notEqual(bgCard(cards[0].source).palette[0],'#012345');
+  }
+  assert.deepEqual(studyColors('1680')[1].palette,['#dbdcdc','#00e3c1','#00381c','#c79f62']);
+  assert.deepEqual(studyColors('2087')[4].palette,['#231815','#ffffff']);
+  assert.equal(studyColors('I-2027').length,1);
+  for(const key of ['bg260-7','bg260-1@','bg00-0','bg1000-0/'])assert.equal(bgCard(key),undefined);
+});
 test('捻梅五套原站色卡按底、圆片、边线保存，改动后不沿用来源',()=>{
   const p=studyRecipe(260),color=p.nodes.at(-1).scope.color;
   assert.deepEqual(color.presets.map(c=>c.palette.join('')),[
