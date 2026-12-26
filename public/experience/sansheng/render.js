@@ -44,7 +44,7 @@ export function shapes(n){
   if(stamps[n.kind]){
     const {paths,chart}=stamps[n.kind];
     // Four editable ink slots. Keep additional indexed colors exact.
-    layers=paths.map((path,i)=>({path,slot:!chart?1:i<4?i+1:chart.palette[i+1],even:!chart}));
+    layers=paths.map((path,i)=>({path,slot:!chart?1:i<4?i+1:chart.palette[i+1],even:!chart&&!stamps[n.kind].nonzero}));
   }
   else if(n.kind==='custom'){
     const layer=customLayer(n);

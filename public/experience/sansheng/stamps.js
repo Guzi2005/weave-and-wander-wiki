@@ -23,7 +23,11 @@ export const stamps={
 for(const {stamp,title,native} of belarusPlates)stamps[stamp].name=title+' · '+native;
 
 // Keep the original alphabet catalogue separate from the woven plates.
+import {symbols} from './by-symbols.js';
 export const motifStamps={...stamps};
+for(const {stamp,title,path} of symbols){
+  motifStamps[stamp]={name:title,paths:[path],ink:'#111111',nonzero:true};
+}
 export const chartStamps=new Map();
 for(const chart of [...wovenCharts,plate14]){
   const key=chart.stamp??chart.id.replace('-','_');

@@ -1,3 +1,4 @@
+import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
 import {folkAlbum,folkPlates} from './by-weaving.js';
 import {chinaDivisions} from './china-prefectures.js';
 import {localityEntries} from './liangshan-regions.js';
@@ -72,6 +73,11 @@ export function loadSiteIndex() {
       items.push({group:'服饰与纹样',sub:'节点样式',title:style.title,cover:style.image||node.image,
         href:'#/asset/node-'+node.id+'?preset='+style.id,rich:true,wanderBucket:'costume',
         search:fold([style.title,...style.aliases].join(' '))});
+    }
+    for(const p of [belarusRoot,symbolAlbum,...symbols]){
+      items.push({group:'服饰与纹样',sub:p.group||'纹样',title:p.title,href:recordHref(p.id),
+        cover:p.cover,wanderBucket:'motifs',rich:true,
+        search:fold([belarusRoot.title,symbolAlbum.title,p.group,p.native,p.title].join(' '))});
     }
     for(const plate of [folkAlbum,...folkPlates]){
       items.push({group:'服饰与纹样',sub:plate.native,title:plate.title,href:recordHref(plate.id),

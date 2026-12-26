@@ -1,5 +1,4 @@
-import {folkAlbum} from './by-weaving.js';
-import {belarusAlbum} from './belarus-plates.js';
+import {belarusRoot} from './by-symbols.js';
 import {wordGloss} from './word-gloss.js';
 import {regionCover} from './region-cover.js';
 import atlasNames from './atlas-names.json' with {type:'json'};
@@ -275,7 +274,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
   }
   const pictures=new Map(),local=[];
   const isKamon=record=>id==='world-392' && (record.blackSilk || record.collection_id==='jp_sakura');
-  if(id==='world-112')local.push({...folkAlbum,href:'#/asset/'+folkAlbum.id,category:'纹样'},{...belarusAlbum,href:'#/asset/'+belarusAlbum.id,category:'纹样'});
+  if(id==='world-112')local.push({...belarusRoot,href:'#/asset/'+belarusRoot.id,category:'纹样'});
   if(entries.some(isKamon)){
     local.push({title:'家纹',href:'#/asset/jp-kamon',category:'纹样',cover:'/assets/patterns/sakura/14.png'});
   }

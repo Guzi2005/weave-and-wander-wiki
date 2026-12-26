@@ -6,8 +6,8 @@ import {blueCheck,redDiamond,multiCheck,diamondBorder,upperOctagons,octagonRepea
 import {weaveSvg} from '../experience/ribbon/weave.js';
 
 const chartCover=(chart,across=1)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(weaveSvg(chart,across,1));
-export const folkAlbum={id:'by-ornament-1953',title:'白俄罗斯民间纹样（1953）',
-  native:'Беларускі народны арнамент',cover:chartCover(blueCheck)};
+export const folkAlbum={id:'by-ornament-1953',title:'Беларускі народны арнамент',
+  native:'白俄罗斯民间纹样（1953）',cover:chartCover(blueCheck)};
 export const checkPlate={id:folkAlbum.id+'-08',title:'蓝灰格纹',native:'民间织造 · 图版 8',
   cover:folkAlbum.cover,chart:blueCheck,page:16};
 export const diamondPlate={id:folkAlbum.id+'-04',title:'红蓝菱格',native:'民间织造 · 图版 4',
