@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {blackId,bookSetts,tartanSites,douglasId,douglasPatterns,settSources} from '../public/library/tartan-sources.js';
 import {includeTextileBooks} from '../public/library/textile-books.js';
-import {CLANS,fromClan} from '../public/experience/plaid/catalogue.js';
-import {threadCount} from '../public/experience/plaid/weave.js';
+import {CLANS,fromClan,originInfo} from '../public/experience/plaid/catalogue.js';
+import sharp from 'sharp';
+import {threadCount,threadSequence} from '../public/experience/plaid/weave.js';
 
 test('Douglas 书影、页码、数字档案及配方互链',()=>{
   const db={records:[]};
@@ -61,4 +62,22 @@ test('亚利桑那织造档案英文题名、书影与 Black 织样回链',()=>{
     assert.deepEqual(draft.warp,draft.weft);
     assert.equal(threadCount(draft.warp,draft.mirror),t.ends);
   }
+});
+
+test('Shepherds Check 整幅织样分三段，旧配方保留中心循环',async()=>{
+  const id='shepherds-check-black-1959';
+  const center=fromClan(id),sample=fromClan(id+'-sample');
+  assert.equal(threadCount(center.warp,center.mirror),8);
+  assert.equal(sample.linked,false);
+  assert.equal(sample.weave,'twill');
+  assert.equal(originInfo(sample).unchanged,true);
+  const ends=threadSequence(sample.warp,false,4);
+  const picks=threadSequence(sample.weft,false,4);
+  assert.equal(ends.length,120);
+  assert.deepEqual(picks,[...Array(30).fill(ends[0]),...ends.slice(0,60),...Array(30).fill(ends[4])]);
+  const {data,info}=await sharp('public/assets/patterns/tartan/'+id+'.webp').raw().toBuffer({resolveWithObject:true});
+  const row=y=>Array.from({length:info.width},(_,x)=>data[(info.width*y+x)*info.channels]);
+  const mean=a=>a.reduce((sum,v)=>sum+v,0)/a.length;
+  assert.ok(mean(row(70))>mean(row(530))+60);
+  assert.ok(row(300).filter((v,x,a)=>v>150&&a[(x+a.length-1)%a.length]<=150).length===15);
 });

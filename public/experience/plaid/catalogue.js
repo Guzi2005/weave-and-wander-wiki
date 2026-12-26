@@ -64,6 +64,10 @@ const blackSetts = [
 ].map(([key,clan,page,ends,a,b,sample,epi])=>({
   id:key+'-black-1959',bookId:'WW-BIB-BLACK-TARTANS-1959',clan,name:clan+' · Black 1959',publication:'1959',verified:'2026-12-26',
   page,ends,sett:a+' '+b,mirror:false,colors:{...tartanDisplay,C:'#84203c'},
+  ...(key==='shepherds-check'&&{
+    sampleId:'shepherds-check-black-1959-sample',
+    colors:{W:'#f2eee7',B:'#396ba2'}
+  }),
   countUrl:'https://www2.cs.arizona.edu/patterns/weaving/monographs/bme_tart.pdf#page='+page,
   countSource:'Mary E. Black · The Sett and Weaving of Tartans · PDF 第 '+page+' 页',
   countNote:(page===11?sample:'A 组 '+a+'，B 组 '+b+'。原样整经：'+sample)+' 经密每英寸 '+epi+' 根。',
@@ -168,13 +172,26 @@ export const SOURCE_LINKS = [
   { name: 'SRT · 版权与历史档案说明', url: 'https://www.tartanregister.gov.uk/copyright.aspx' },
   { name: 'SRT · 使用限制说明', url: 'https://www.tartanregister.gov.uk/restrictions.aspx' },
 ];
+function clanEntry(id){
+  return CLANS.find(c=>c.id===id||(c.sampleId&&c.sampleId===id));
+}
+
 export function fromClan(id) {
-  const entry = CLANS.find(clan => clan.id === id);
+  const entry = clanEntry(id);
   if (!entry?.sett || entry.restricted) throw new Error('此条目只提供登记资料，没有可载入的公开配方');
   const bands = entry.sett.split(' ').map(token => {
     const [, color, width] = /^([A-Z]+)(\d+)$/.exec(token);
     return { color: entry.colors[color], width: Number(width) };
   });
+  if(entry.sampleId===id){
+    // Black pp. 10–11 (PDF 11–12): 20 ends/in, 1½ + 3 + 1½ inches.
+    // Model a square swatch at equal pick density, top to bottom.
+    const [white,blue]=bands;
+    const warp=Array.from({length:30},(_,i)=>bands[i%2]);
+    const weft=[{...white,width:30},...warp.slice(0,15),{...blue,width:30}];
+    return validateProject({version:1,name:entry.name+' · 三段织样',warp,weft,
+      linked:false,mirror:false,weave:'twill',texture:.55,scale:1,palette:0,origin:'clan:'+id});
+  }
   return validateProject({ version: 1, name: `${entry.name} · 公开配方示意`, warp: bands, weft: bands.map(b => ({ ...b })), linked: true, mirror: entry.mirror !== false, weave: 'twill', texture: 0.3, scale: 1, palette: 0, origin: `clan:${id}` });
 }
 export function originInfo(project) {
@@ -185,7 +202,7 @@ export function originInfo(project) {
     const description='Plaids № '+row.key+' · PDF 第 '+row.page+' 页。'+(row.note||'');
     return {type,entry:{...row,description,countSource:description},unchanged:structureKey(project)===structureKey(fromPlaid(id))};
   }
-  const entry = (type === 'template' ? PATTERNS : CLANS).find(item => item.id === id);
+  const entry = type === 'template' ? PATTERNS.find(item => item.id === id) : clanEntry(id);
   if (!entry) return null;
   const original = type === 'template' ? fromPattern(id) : entry.sett ? fromClan(id) : null;
   return { type, entry, unchanged: original && structureKey(project) === structureKey(original) };
@@ -201,7 +218,7 @@ export function createAtlas(onLoad) {
   const workshop = PRESETS.map((p, i) => ({ id: String(i), name: p.name, english: p.subtitle, family: '工坊原创', description: '原创数字配色练习，没有真实面料扫描或 clan 登记身份。' }));
   const tabs = { patterns: PATTERNS, clans: CLANS, workshop };
   let tab = 'patterns', selected = PATTERNS[0].id;
-  const projectFor = entry => tab === 'patterns' ? fromPattern(entry.id) : tab === 'workshop' ? fromPreset(Number(entry.id)) : entry.sett && !entry.restricted ? fromClan(entry.id) : null;
+  const projectFor = entry => tab === 'patterns' ? fromPattern(entry.id) : tab === 'workshop' ? fromPreset(Number(entry.id)) : entry.sett && !entry.restricted ? fromClan(entry.sampleId||entry.id) : null;
   function swatch(project, large = false) {
     const canvas = node('canvas', large ? 'atlas-large-swatch' : 'atlas-swatch'); canvas.width = large ? 420 : 180; canvas.height = large ? 190 : 124; canvas.setAttribute('aria-hidden', 'true');
     const source = makeTile(project), c = canvas.getContext('2d');

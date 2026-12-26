@@ -1,3 +1,8 @@
+## 2026-12-26 · 还原 Shepherds Check 三段斜纹织样
+
+- 根据 Mary E. Black 1959 年原书 PDF 第 11、12 页补录两端纯色纬和中心交替纬。整幅按经纬密度相同模拟，保留中心八根循环的旧入口。封面按交织点多次采样，短循环展开重复，色序图采用 SVG。
+- npm run check、npm test 通过。Edge 实测 390、820、1440 像素宽度，核对工坊独立经纬及 120 × 120 预览。
+
 ## 2026-12-26 · 民族色收录 PRECIOSA 捷克珠与 DMC 刺绣线
 
 - 依 PRECIOSA ORNELA《Seed Beads - Rocailles》APRIL 2025 第 2–5 页录入 547 条米珠色样，按货号保留同号异工艺，检索时展示原卡局部。另录 Pressed Beads 第 2444 号卡的 36 个英文色名。

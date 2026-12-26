@@ -45,19 +45,28 @@ export function tartanPlate(current,scotland,esc,reference){
   const sources=settSources(t);
   const sidebar=reference?sources.map(reference).join(''):'';
   const countLink=sidebar&&sources.some(s=>s.url===t.countUrl)?'':`<p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">${esc(t.countSource)}</a></p>`;
+  const sample=!!t.sampleId;
   const bands=expandedBands(warp,mirror);
-  const strip=bands.map(b=>`<i style="flex:${b.width};background:${b.color}"></i>`).join('');
-  const tokens=t.sett.split(' ').map((s,i)=>`<span><i style="background:${warp[i].color}"></i>${s}</span>`).join('');
+  let offset=0;
+  const strip=bands.map(b=>{
+    const x=offset;
+    offset+=b.width;
+    return `<rect x="${x}" width="${b.width}" height="1" fill="${b.color}"/>`;
+  }).join('');
+  const tokens=t.sett.split(' ').map((s,i)=>`<span><i><svg width="100%" height="100%"><rect width="100%" height="100%" fill="${warp[i].color}"/></svg></i>${s}</span>`).join('');
   return `<article class="tartan-plate"><h1>${esc(title(t))}</h1>${scotland}
     <div class="sett-sheet">
       <img width="600" height="600" src="${current.cover}" alt="${esc(t.name)}">
       <section data-ai-section="${current.id}:sett"><h2>经纬配方</h2>
         <p>${esc(edition(t))}${place(t)?' · 名称中的地名 '+place(t):''}</p>
-        <div class="sett-strip" aria-hidden="true">${strip}</div>
-        <p>一个循环 ${count(t)} 根 · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
+        <div class="sett-strip" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 ${offset} 1" preserveAspectRatio="none">${strip}</svg></div>
+        <p>${sample?'经线每':'一个循环 '}${count(t)} 根${sample?'一组':''} · ${new Set(warp.map(b=>b.color)).size} 色 · 2/2 斜纹${mirror?' · 折返':''}</p>
         <div class="sett-tokens" aria-label="色序与根数">${tokens}</div>
-        <p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>
+        ${sample?`<p>白、蓝各 4 根交替穿经。由下往上织，先用蓝纬织 1½ 英寸，中间用白、蓝各 4 梭交替织 3 英寸，最后用白纬织 1½ 英寸。</p>
+        <p>Lily 5 号丝光珍珠棉，白 984、蓝 476。原书经密每英寸 20 根，模拟按相同纬密取 120 根经线、120 梭，颜色近似。</p>
+        <p><a href="${esc(t.countUrl)}" target="_blank" rel="noopener noreferrer">第 11 页织法 ↗</a>　<a href="${esc(t.countUrl.split('#')[0])}#page=12" target="_blank" rel="noopener noreferrer">第 12 页实物 ↗</a></p>`:`<p>${esc(t.countNote||'')} ${esc(t.colorSource||'')}</p>`}
         ${countLink}${sidebar}
-        <a class="btn" href="#/experience/plaid?preset=${t.id}">在格纹生成器中打开</a>
+        <a class="btn" href="#/experience/plaid?preset=${t.sampleId||t.id}">${sample?'打开三段织样':'在格纹生成器中打开'}</a>
+        ${sample?`<a class="btn" href="#/experience/plaid?preset=${t.id}">打开中心格纹</a>`:''}
       </section></div></article>`;
 }

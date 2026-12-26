@@ -1,19 +1,33 @@
 import {CLANS,fromClan} from '../public/experience/plaid/catalogue.js';
-import {threadSequence,warpFaceUp,WEAVE_PERIOD} from '../public/experience/plaid/weave.js';
+import {threadSequence,warpFaceUp,pickPeriod,WEAVE_PERIOD} from '../public/experience/plaid/weave.js';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import {mkdir} from 'node:fs/promises';
 
 const dir=new URL('../public/assets/patterns/tartan/',import.meta.url);
 await mkdir(dir,{recursive:true});
+const ids=new Set(process.argv.slice(2));
+const rgb=hex=>Buffer.from(hex.slice(1),'hex');
 for(const entry of CLANS){
-  if(!entry.sett||entry.restricted)continue;
-  const {warp,mirror,weave}=fromClan(entry.id);
-  const colors=threadSequence(warp,mirror,WEAVE_PERIOD[weave]).map(hex=>Buffer.from(hex.slice(1),'hex'));
-  const n=colors.length,pixels=Buffer.alloc(n*n*3);
+  if(!entry.sett||entry.restricted||(ids.size&&!ids.has(entry.id)))continue;
+  const {warp,weft,linked,mirror,weave}=fromClan(entry.sampleId||entry.id);
+  const ends=threadSequence(warp,mirror,WEAVE_PERIOD[weave]).map(rgb);
+  const picks=threadSequence(linked?warp:weft,mirror,pickPeriod(weave)).map(rgb);
+  // Show several repeats of small setts. Sample yarns before downsampling
+  // so a short float keeps its diagonal instead of becoming a blurred blob.
+  const period=Math.max(ends.length,picks.length);
+  const threads=period*Math.ceil(96/period);
+  const pitch=threads<=150?Math.floor(1200/threads):1;
+  const n=threads*pitch,pixels=Buffer.alloc(n*n*3);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    colors[warpFaceUp(weave,x,y)?x:y].copy(pixels,(y*n+x)*3);
+    const i=Math.floor(x/pitch),j=Math.floor(y/pitch);
+    const up=warpFaceUp(weave,i,j);
+    const color=up?ends[i%ends.length]:picks[j%picks.length];
+    const u=2*(((up?x:y)%pitch+.5)/pitch)-1;
+    const grain=Math.sin(x*13+y*7+i+j)*.025;
+    const light=pitch===1?1:1.05-.18*u*u+grain;
+    for(let k=0;k<3;k++)pixels[(y*n+x)*3+k]=Math.min(255,Math.round(color[k]*light));
   }
-  await sharp(pixels,{raw:{width:n,height:n,channels:3}}).resize(600,600).webp({quality:92})
+  await sharp(pixels,{raw:{width:n,height:n,channels:3}}).resize(600,600).webp({quality:pitch===1?92:96})
     .toFile(fileURLToPath(new URL(entry.id+'.webp',dir)));
 }
