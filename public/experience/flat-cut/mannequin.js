@@ -1,5 +1,13 @@
 import * as T from '../../vendor/three/build/three.module.js';
 
+// Turn the doll's thumb edge forward at rest. Twist about the forearm
+// in parent space so the wrist pivot and arm length stay fixed.
+export function relaxWrist(model,side,lift){
+  const hand=model.getObjectByName('Hand'+side);
+  const turn=(side==='L'?1:-1)*(1-T.MathUtils.smoothstep(lift,0,58));
+  hand.quaternion.setFromAxisAngle(hand.position.clone().normalize(),turn*1.23);
+}
+
 // CC0 MakeHuman core geometry. See tools/build-flat-cut-forms.py for source and packing.
 export const bodyFields={height:'身高',shoulder:'肩宽',bust:'胸围',waist:'腰围',hip:'臀围',arm:'臂长'};
 const {lerp,clamp}=T.MathUtils;

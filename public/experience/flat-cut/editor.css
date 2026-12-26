@@ -97,3 +97,31 @@
 .fc[data-toga] .fc-rail :is([data-fc=draw],[data-fc=sew],[data-fc=rect]),.fc[data-toga] #fc-rigidity{display:none}
 .fc[data-toga] .fc-info{flex-wrap:wrap;gap:4px;max-height:110px;scrollbar-width:thin}
 .fc[data-toga] .fc-info input[type=number]{width:55px}
+
+.fc .fc-model [hidden],.fc[data-layout=body] :is(.fc-wear,[data-fc=wear]){display:none}
+.fc .fc-joint{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;padding:0;border-radius:50%;touch-action:none;cursor:grab;color:#156367}
+.fc .fc-joint:active{cursor:grabbing}
+.fc .fc-joint:hover,.fc .fc-joint:active{background:#c8eeec77}
+.fc-joint:is(.visible,:hover,:focus-visible,:active)::after{content:"";width:11px;height:11px;background:currentColor;box-shadow:0 0 0 2px #fffe;border-radius:50%}
+.fc .fc-pose,.fc .fc-cloth,.fc .fc-wear{background:#ffffffcf;backdrop-filter:blur(14px);border:0;border-radius:10px;box-shadow:none}
+.fc .fc-pose button,.fc .fc-cloth button{border-radius:6px}
+.fc .fc-pose button[aria-expanded=true]{background:#d3e5e3;color:#135559}
+.fc-wear{position:absolute;right:12px;bottom:70px;max-width:calc(100% - 24px);max-height:calc(100% - 122px);overflow:auto;font:13px var(--sans),sans-serif}
+#fc-wear-options{display:grid;padding:10px;gap:2px}
+#fc-wear-options label{display:grid;grid-template-columns:5em minmax(74px,132px) 3em;min-height:34px;gap:10px}
+#fc-wear-options output{text-align:right;font-variant-numeric:tabular-nums}
+#fc-wear-options label:has(:disabled){opacity:.42}
+.fc .fc-wear input[type=range],.fc .fc-pose input[type=range]{--axis-grip:#256869;--axis-track:linear-gradient(to right,#256869 var(--fill,0%),#c5d9d8 var(--fill,0%));background:transparent;border:none;box-shadow:none;cursor:ew-resize}
+.fc .fc-wear input[type=range]{width:100%;height:28px;min-height:28px}
+.fc .fc-wear input:disabled{cursor:default}
+.fc .fc-wear button{color:#135559;border-radius:5px;background:#daeae9}
+@container(max-width:490px){
+ .fc .fc-pose label:has([data-arm]){display:none}
+ .fc .fc-pose button{padding:0 5px}
+ .fc:not([data-layout=body]) .fc-model:has(.fc-wear:not([hidden]) #fc-wear-options:not([hidden])) .fc-stage{bottom:min(192px,44%)}
+ .fc:not([data-layout=body]) .fc-model:has(.fc-wear:not([hidden]) #fc-wear-options:not([hidden])) .fc-form{visibility:hidden}
+ .fc:not([data-layout=body]) .fc-model:has(.fc-wear:not([hidden]) #fc-wear-options:not([hidden])) .fc-wear{left:50%;right:auto;transform:translateX(-50%);width:min(284px,94%);max-height:44%}
+ .fc-wear{right:6px;bottom:56px;max-height:calc(100% - 110px)}
+ #fc-wear-options{padding:6px}
+ #fc-wear-options label{min-height:27px}
+}

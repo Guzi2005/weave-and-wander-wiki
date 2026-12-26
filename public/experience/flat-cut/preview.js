@@ -5,7 +5,7 @@ import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
-import {createForm,bindDollPelvis} from './mannequin.js';
+import {createForm,bindDollPelvis,relaxWrist} from './mannequin.js';
 import {assemble,hipBlend,hipPower,hipCentre} from './assembly.js';
 import {linenPanels} from './panels.js';
 
@@ -23,7 +23,7 @@ export function drape(p){
   return root;
 }
 
-export function preview(host,signal,select,notice,onReady){
+export function preview(host,signal,select,notice,onReady,moveArm){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -62,7 +62,10 @@ export function preview(host,signal,select,notice,onReady){
     if(!avatar)return;
     if(avatar.userData.form){
       avatar.userData.form.pose(angles);resize();
-    }else for(const [i,side] of ['L','R'].entries())poseBlouseArm(avatar,side,angles[i]);
+    }else for(const [i,side] of ['L','R'].entries()){
+      poseBlouseArm(avatar,side,angles[i]);
+      relaxWrist(avatar,side,angles[i]);
+    }
     avatar.updateMatrixWorld(true);
     if(!inspect)garment?.userData.bindCloth(avatar,paused);
     if(measureKey==='arm')measure('arm');
@@ -106,6 +109,8 @@ export function preview(host,signal,select,notice,onReady){
         helper.bones=helper.bones.filter(b=>!b.name.startsWith('Hem')&&b.parent?.name!=='Root');
         helper.geometry.setDrawRange(0,2*helper.bones.filter(b=>b.parent?.isBone).length);
       }
+      helper.material.vertexColors=false;
+      helper.material.color.setHex(0x337e82);
       helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
     }else helper=null;
     host.dataset.body=bodyType;
@@ -158,6 +163,10 @@ export function preview(host,signal,select,notice,onReady){
   function physics(action,value){
     if(action==='wire')wire=value;
     if(action==='pause')paused=value;
+    if(action==='wear'){
+      garment.userData.wear?.(value);
+      if(paused)garment.userData.reset();
+    }
     if(action==='fasten'){
       garment.userData.fasten?.(value);
       if(paused)garment.userData.reset();
@@ -182,10 +191,76 @@ export function preview(host,signal,select,notice,onReady){
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
-  let start;
-  host.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY],{signal});
+  // Keep the targets in screen space for touch, even at wide zoom.
+  const handles=[];
+  let start,drag;
+  for(const [i,side] of ['L','R'].entries())for(const name of ['Hand','Forearm']){
+    const el=document.createElement('button');
+    el.className='fc-joint';
+    const label=(i?'右':'左')+(name==='Hand'?'腕':'肘');
+    el.title='拖动'+label+'调整抬臂';
+    el.setAttribute('role','slider');
+    el.setAttribute('aria-label',label+'抬臂');
+    el.setAttribute('aria-valuemin','0');
+    el.hidden=true;
+    host.append(el);
+    handles.push({el,i,side,name});
+    const max=()=>avatar.userData.form?90:58;
+    el.addEventListener('keydown',e=>{
+      const change={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
+      if(!change&&!['Home','End'].includes(e.key))return;
+      e.preventDefault();
+      moveArm(i,T.MathUtils.clamp(change?angles[i]+change*(e.shiftKey?5:1):e.key==='Home'?0:max(),0,max()));
+    },{signal});
+    el.addEventListener('pointerdown',e=>{
+      if(drag||e.button!==0||!avatar)return;
+      e.stopPropagation();
+      const joint=n=>avatar.getObjectByName(n+side).getWorldPosition(new T.Vector3());
+      const pivot=joint('UpperArm'),end=joint(name),axis=end.clone().sub(pivot);
+      const sign=i?1:-1;
+      const angle=v=>Math.atan2(v.x*sign,-v.y)*180/Math.PI;
+      const offset=angle(axis)-angles[i];
+      const project=v=>v.clone().project(camera);
+      const radius=Math.abs(project(pivot.clone().add(new T.Vector3(0,axis.length(),0))).y-project(pivot).y)*host.clientHeight/2;
+      const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);
+      const plane=new T.Plane(new T.Vector3(0,0,1),-end.z);
+      const point=event=>{
+        const r=host.getBoundingClientRect(),ray=new T.Raycaster();
+        ray.setFromCamera({x:2*(event.clientX-r.left)/r.width-1,y:1-2*(event.clientY-r.top)/r.height},camera);
+        return ray.ray.intersectPlane(plane,new T.Vector3());
+      };
+      const origin=point(e),initial=angles[i];
+      el.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,move:event=>{
+        const pos=point(event);
+        let value=initial+(e.clientY-event.clientY)*max()/Math.max(40,radius);
+        if(origin&&pos&&Math.abs(front.z)>.28){
+          const v=pos.sub(origin).add(axis);
+          v.x=sign*Math.max(0,v.x*sign);
+          value=angle(v)-offset;
+        }
+        moveArm(i,Math.round(T.MathUtils.clamp(value,0,max())));
+      }};
+    },{signal});
+    el.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)drag.move(e)},{signal});
+    el.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null},{signal});
+  }
+  function projectArms(){
+    for(const {el,i,side,name} of handles){
+      const joint=avatar?.getObjectByName(name+side);
+      el.hidden=!joint||(!bones&&name!=='Hand');
+      if(el.hidden)continue;
+      const p=joint.getWorldPosition(new T.Vector3()).project(camera);
+      el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
+      el.classList.toggle('visible',bones);
+      el.setAttribute('aria-valuenow',angles[i]);
+      el.setAttribute('aria-valuemax',avatar.userData.form?90:58);
+    }
+  }
+  host.addEventListener('pointerdown',e=>start=e.target===renderer.domElement?[e.clientX,e.clientY]:null,{signal});
   host.addEventListener('pointerup',e=>{
-    if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)return;
+    if(e.target!==renderer.domElement||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)return;
+    start=null;
     const rect=host.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
     const hit=ray.intersectObjects(garment.children,false)[0];
@@ -196,6 +271,7 @@ export function preview(host,signal,select,notice,onReady){
     const yaw=controls.getAzimuthalAngle(),delta=yaw-oldYaw;
     const moving=!paused&&!inspect&&host.clientWidth>0&&garment?.userData.advance((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)));
     if(dirty||moving)renderer.render(scene,camera);
+    if(dirty)projectArms();
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);

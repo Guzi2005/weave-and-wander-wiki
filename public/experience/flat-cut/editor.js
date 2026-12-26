@@ -1,6 +1,6 @@
 import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
-import {clothRigidity,linenRigidity,frontSlit,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
+import {clothRigidity,linenRigidity,frontSlit,referenceSleeves,wearDefaults,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
 import {bodyFields} from './mannequin.js';
@@ -22,7 +22,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
-      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option></select>${button('custom','定尺寸')}
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="reference">乌克兰 · 60 × 50 直袖</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option></select>${button('custom','定尺寸')}
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>
       ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
@@ -52,7 +52,13 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         <button data-fc="pause" aria-pressed="false">暂停解算</button>
         ${button('reset','重新垂挂')}<label><input type="checkbox" id="fc-wire">网格</label>
       </div>
-      <div class="fc-pose"><button data-fc="rest" hidden>原姿</button>${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
+      <div class="fc-wear" hidden>
+        <div id="fc-wear-options" hidden>
+          ${Object.entries({L:'撸左袖',R:'撸右袖',spread:'拉开前襟',drop:'下拉领口'}).map(([key,label])=>`<label>${label}<input type="range" min="0" max="100" step="1" data-wear="${key}"><output></output></label>`).join('')}
+          <button data-fc="wear-reset">还原穿法</button>
+        </div>
+      </div>
+      <div class="fc-pose"><button data-fc="wear" aria-controls="fc-wear-options" aria-expanded="false">穿法</button><button data-fc="rest" hidden>原姿</button>${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
       <label class="fc-relief"><input type="checkbox" id="fc-relief">白模</label>
       <label><input type="checkbox" id="fc-bones">骨架</label>${button('camera','复位','zoom-reset')}</div></section>
       <aside class="fc-info"></aside>
@@ -180,6 +186,19 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     fasten.hidden=!frontSlit(g);
     fasten.setAttribute('aria-pressed',String(!!g.fastened));
     fasten.textContent=g.fastened?'解开领扣':'扣上领扣';
+    const fronts=g.pieces.flatMap((p,i)=>p.place==='front'&&p.points.length>=8?[i]:[]);
+    const open=fronts.length===2&&fronts.every(i=>findSeam(g,[i,g.pieces[i].points.length-1])<0);
+    let any=false;
+    for(const input of app.querySelectorAll('[data-wear]')){
+      const key=input.dataset.wear;
+      const visible=!g.toga&&(key==='L'||key==='R'?g.pieces.some(p=>p.place===key&&bounds(p.points).h>9):open);
+      input.parentElement.hidden=!visible;
+      any||=visible;
+      input.disabled=key==='spread'&&frontSlit(g)&&g.fastened;
+      input.value=input.disabled?0:g.wear?.[key]??0;
+      showValue(input);
+    }
+    q('.fc-wear').hidden=q('[data-fc=wear]').hidden=!any;
     if(rebuild)refreshGarment();
     view?.highlight(s.index);
   }
@@ -217,7 +236,10 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   }
   function pose(v){
     if(v!==undefined)angles.fill(v);
-    app.querySelectorAll('[data-arm]').forEach(el=>el.value=angles[el.dataset.arm]);
+    app.querySelectorAll('[data-arm]').forEach(el=>{
+      el.value=angles[el.dataset.arm];
+      el.style.setProperty('--fill',100*el.valueAsNumber/Number(el.max)+'%');
+    });
     view?.pose([...angles]);
     if(g.toga)paint();
   }
@@ -244,6 +266,18 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(k==='less'||k==='more')zoom(k==='less'?.8:1.25);
     if(k==='fit')fit();
     if(k==='camera')view?.fit();
+    if(k==='wear'){
+      const panel=q('#fc-wear-options');
+      panel.hidden=!panel.hidden;
+      q('[data-fc=wear]').setAttribute('aria-expanded',String(!panel.hidden));
+      return;
+    }
+    if(k==='wear-reset'){
+      change(()=>{delete g.wear;delete g.fastened},false);
+      view?.physics('wear',wearDefaults);
+      view?.physics('fasten',false);
+      return;
+    }
     if(k==='fasten'){
       change(()=>g.fastened=!g.fastened,false);
       view?.physics('fasten',g.fastened);
@@ -295,7 +329,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-json'),'change',async e=>{
     try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
     catch{notice('无法读取这份平裁配方',true)}
@@ -321,7 +355,23 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(q('#fc-relief'),'change',e=>view?.shade(e.target.checked));
   listen(q('#fc-bones'),'change',e=>view?.check(layout==='body',e.target.checked));
-  listen(app,'input',e=>{if(e.target.hasAttribute('data-arm')){angles[e.target.dataset.arm]=Number(e.target.value);pose()}});
+  function showValue(input){
+    input.nextElementSibling.value=input.value+'%';
+    input.style.setProperty('--fill',input.value+'%');
+  }
+  function setArm(i,value){
+    if(angles[i]===value)return;
+    angles[i]=value;pose();
+  }
+  const wear=q('#fc-wear-options');
+  listen(wear,'input',({target})=>{
+    showValue(target);
+    view?.physics('wear',{...g.wear,[target.dataset.wear]:target.valueAsNumber});
+  });
+  listen(wear,'change',({target})=>{
+    change(()=>g.wear={...wearDefaults,...g.wear,[target.dataset.wear]:target.valueAsNumber},false);
+  });
+  listen(app,'input',e=>{if(e.target.hasAttribute('data-arm'))setArm(e.target.dataset.arm,Number(e.target.value))});
   listen(board,'wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...coord(e))});
   listen(board,'pointerdown',e=>{
     if(drag||e.button===2)return;
@@ -390,7 +440,9 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(window,'blur',()=>space=false);
   listen(window,'keydown',e=>{
-    if(modal.open||drag||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(modal.open||drag)return;
+    if(e.key==='Escape'&&!q('#fc-wear-options').hidden){act('wear');return}
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
     if(e.key==='Escape')act('move');
     if(e.key==='Enter'&&s.mode==='draw')close();
     if(e.code==='Space'){space=true;e.preventDefault()}
@@ -399,7 +451,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(window,'keyup',e=>{if(e.code==='Space')space=false});
   render();
-  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint);refreshGarment();pose();view.check(layout==='body',false)}
+  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint,setArm);refreshGarment();pose();view.check(layout==='body',false)}
   catch(e){console.error(e);notice('3D 预览不可用',true)}
   const css=q('link[href$="flat-cut/editor.css"]');
   listen(css,'load',fit);requestAnimationFrame(fit);

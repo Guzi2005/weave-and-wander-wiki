@@ -8,7 +8,7 @@ import {skinStaticArmMeshesToHost} from '../public/library/umbrella-hold.js';
 import {poseBlouseArm} from '../public/library/shoulder-motion.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
 import {togaRecipe} from '../public/library/toga-model.js';
-import {createForm,readForm,bindDollPelvis} from '../public/experience/flat-cut/mannequin.js';
+import {createForm,readForm,bindDollPelvis,relaxWrist} from '../public/experience/flat-cut/mannequin.js';
 import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
 import {sizedBlock} from '../public/experience/flat-cut/draft.js';
 import {readGraph,start,fitGraph} from '../public/experience/flat-cut/graph.js';
@@ -122,6 +122,22 @@ function checkSleeveProfile(model,pose,limit,kind='doll'){
       assert.ok(gap>-.004&&gap<.019,'平举时袖面与手臂之间的距离 '+t+' / '+gap);
     }
   }
+  // Measure the fabric path, not a silhouette or a straight chord.
+  const rows=new Map();
+  const {samples}=tessellate(g.pieces[i].points,9,cloth.children[i].userData.warpDivisions);
+  samples.forEach(([u,v],index)=>{
+    const y=v.toFixed(4);
+    if(!rows.has(y))rows.set(y,[]);
+    rows.get(y).push({u,p:new Vector3().fromBufferAttribute(pos,index)});
+  });
+  const levels=[...rows.keys()].sort((a,b)=>a-b);
+  for(const y of levels.slice(9,-2)){
+    const row=rows.get(y);
+    row.sort((a,b)=>a.u-b.u);
+    const width=(row.at(-1).u-row[0].u)/100;
+    const actual=row.reduce((sum,q,i)=>i?sum+q.p.distanceTo(row[i-1].p):0,0);
+    assert.ok(actual>width*.84,'等宽袖片只在缝到袖口时收束 '+actual/width);
+  }
   assert.ok(Math.min(...depths)>.27*arm.length(),'平举时保留上臂下方的袖宽');
   assert.ok(Math.max(...depths)-Math.min(...depths)<.04*arm.length(),'腋下到肘部下缘平顺');
 
@@ -171,6 +187,15 @@ test('平裁 · 本站小人只抬高骨盆与髋轴，垂手平举时袖口始�
   assert.ok(at('Hips').y>1.29&&at('Hips').y<1.34);
   assert.ok(at('ThighL').y>1.2);
   ['ShinL','FootR','UpperArmL'].forEach((name,i)=>assert.ok(at(name).distanceTo(fixed[i])<1e-6));
+  for(const [side,sign] of [['L',-1],['R',1]]){
+    const hand=model.getObjectByName('Hand'+side);
+    const wrist=at('Hand'+side);
+    relaxWrist(model,side,0);
+    assert.ok(new Vector3(-sign,0,0).applyQuaternion(hand.quaternion).z>.9);
+    assert.ok(at('Hand'+side).distanceTo(wrist)<1e-6);
+    relaxWrist(model,side,58);
+    assert.ok(hand.quaternion.w>.9999);
+  }
   const pose=angles=>['L','R'].forEach((s,i)=>poseBlouseArm(model,s,angles[i]));
   checkCuffs(model,start('long'),pose,58);
   checkCuffs(model,start('short'),pose,58);
@@ -201,4 +226,48 @@ test('平裁 · 单幅托加与节点配方互通，按人台披挂，保留原�
     cloth.userData.reset();
     assert.deepEqual(points,initial);
   }
+});
+
+test('平裁 · 上推单袖、敞襟、下拉与还原独立于纸样',()=>{
+  const model=createForm(bytes,'female');
+  model.userData.form.pose([90,90]);
+  const g=fitGraph(start('long'),'female'),paper=structuredClone(g);
+  const cloth=assemble(g,model);
+  const sample=wear=>{
+    cloth.userData.wear(wear);
+    for(let i=0;i<40;i++)cloth.userData.advance();
+    const point=name=>{
+      const i=g.pieces.findIndex(p=>p.name===name);
+      return new Vector3().fromBufferAttribute(cloth.children[i].geometry.attributes.position,0);
+    };
+    const a=point('左前片'),b=point('右前片');
+    return {l:point('左袖口'),r:point('右袖口'),gap:b.x-a.x,y:(a.y+b.y)/2};
+  };
+  const index=g.pieces.findIndex(p=>p.name==='左袖');
+  const sleeve=cloth.children[index];
+  const {samples}=tessellate(g.pieces[index].points,9,sleeve.userData.warpDivisions);
+  const columns=new Map();
+  samples.forEach(([x,y],id)=>{
+    const key=x.toFixed(4);
+    if(!columns.has(key))columns.set(key,[]);
+    columns.get(key).push({id,y});
+  });
+  function trace(){
+    // Follow the warp between the gusset notch and cuff, measuring
+    // accumulated cloth length and the chord between its two ends.
+    const paths=[...columns.values()].map(col=>col.sort((a,b)=>a.y-b.y).slice(9)
+      .map(({id})=>new Vector3().fromBufferAttribute(sleeve.geometry.attributes.position,id)));
+    const mean=fn=>paths.reduce((sum,path)=>sum+fn(path),0)/paths.length;
+    return {length:mean(path=>path.reduce((s,p,j)=>j?s+p.distanceTo(path[j-1]):0,0)),
+      chord:mean(path=>path[0].distanceTo(path.at(-1)))};
+  }
+  const base=sample({}),loose=trace(),rolled=sample({L:86}),stack=trace();
+  assert.ok(stack.chord<loose.chord-.07&&stack.length>loose.length*.90,'袖口上移时保留布长 '+JSON.stringify({loose,stack}));
+  assert.ok(stack.length-stack.chord>.05,'袖布在前臂形成褶皱');
+  const open=sample({spread:82}),low=sample({drop:92});
+  assert.ok(rolled.l.x-base.l.x>.1&&rolled.r.distanceTo(base.r)<.01);
+  assert.ok(open.gap>base.gap+.075&&low.y<base.y-.025);
+  const reset=sample({});
+  assert.ok(Math.abs(reset.y-base.y)<.01&&reset.l.distanceTo(base.l)<.01);
+  assert.deepEqual(g,paper);
 });

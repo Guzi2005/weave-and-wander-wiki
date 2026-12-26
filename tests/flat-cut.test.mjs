@@ -48,7 +48,7 @@ test('平裁配方拒绝异常尺寸和不合法布色',()=>{
     assert.throws(()=>parseDraft({...draft(),...bad}));
 });
 
-import {start,readGraph,clothRigidity,frontSlit,piece,sew,split,removePiece,simple} from '../public/experience/flat-cut/graph.js';
+import {start,readGraph,referenceSleeves,bounds,clothRigidity,frontSlit,piece,sew,split,removePiece,simple} from '../public/experience/flat-cut/graph.js';
 import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
 
@@ -134,4 +134,22 @@ test('平裁 · 亚麻默认值、领扣与开襟纸样',()=>{
   assert.equal(frontSlit(start('toga')),false);
   assert.equal(readGraph({...g,fastened:true}).fastened,true);
   assert.throws(()=>readGraph({...g,fastened:'false'}));
+});
+test('平裁 · 参考直袖等宽，腋下配对三角片，穿法只随配方保存',()=>{
+  const g=referenceSleeves();
+  for(const p of g.pieces.filter(p=>p.name.endsWith('袖'))){
+    const {w,h}=bounds(p.points);
+    assert.deepEqual([w,h],[60,50]);
+    assert.equal(p.points[2][0]-p.points[0][0],p.points[4][0]-p.points[5][0]);
+  }
+  const inserts=g.pieces.filter(p=>p.name.endsWith('腋片'));
+  assert.equal(inserts.length,4);
+  for(const p of inserts){
+    const {w,h}=bounds(p.points);
+    assert.deepEqual([w,h,p.points.length],[15,15,3]);
+  }
+  const wear={L:80,R:0,spread:32,drop:62};
+  assert.deepEqual(readGraph(JSON.parse(JSON.stringify({...g,wear}))),{...g,wear});
+  for(const wear of [{R:-1},{L:101},{spread:NaN},{drop:'80'},null,{size:1}])
+    assert.throws(()=>readGraph({...g,wear}));
 });

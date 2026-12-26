@@ -129,6 +129,17 @@ export function frontSlit(g){
   return g.seams.some(s=>(same(s.a,a)&&same(s.b,b)||same(s.b,a)&&same(s.a,b))&&!s.flip)&&
     ![a,b].some(([i,k])=>findSeam(g,[i,k+1])>=0);
 }
+// Only the sleeve and gusset dimensions are documented in the reference.
+// Start the remaining panels from the adult block, not the doll's grid.
+export function referenceSleeves(){
+  const g=fromBlock({...draft('long'),width:60,length:50,insert:15,join:44,
+    cuff:24,height:116,chest:50,hem:62});
+  g.form='female';
+  g.rigidity=linenRigidity;
+  g.name='乌克兰长衬衫 · 60 × 50 直袖';
+  return g;
+}
+export const wearDefaults={L:0,R:0,spread:0,drop:0};
 export function readGraph(raw){
   if(raw?.schema==='ww-node-recipe-v1'&&raw.id==='toga'&&raw.parameters)return togaBlock(raw.parameters);
   if(raw?.schema==='ww-flat-cut-1')return readGraph(fromBlock(parseDraft(raw)));
@@ -140,6 +151,14 @@ export function readGraph(raw){
   if(raw.form!==undefined){
     if(!['female','male'].includes(raw.form))fail();
     g.form=raw.form;
+  }
+  if(raw.wear!==undefined){
+    if(!raw.wear||typeof raw.wear!=='object'||Array.isArray(raw.wear))fail();
+    g.wear={...wearDefaults};
+    for(const [key,value] of Object.entries(raw.wear)){
+      if(!Object.hasOwn(wearDefaults,key)||!Number.isFinite(value)||value<0||value>100)fail();
+      g.wear[key]=value;
+    }
   }
   if(raw.fastened!==undefined){
     if(typeof raw.fastened!=='boolean')fail();

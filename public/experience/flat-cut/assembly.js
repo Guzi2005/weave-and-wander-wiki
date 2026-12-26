@@ -1,6 +1,6 @@
 import {assembleToga} from './toga.js';
 import * as T from '../../vendor/three/build/three.module.js';
-import {bounds,clothRigidity,frontSlit} from './graph.js';
+import {bounds,clothRigidity,frontSlit,wearDefaults} from './graph.js';
 
 // Keep the lining and cloth contact surface concentric around the doll's
 // two thighs. The depth centre moves forward as the hip rounds out.
@@ -10,7 +10,7 @@ export const hipCentre=hip=>.026*hip;
 
 // Subdivide every boundary at the same fractions, regardless of edge length.
 // Adjacent triangles share samples, paired edges are welded before relaxation.
-export function tessellate(points,n){
+export function tessellate(points,n,sub=1){
   // A notch on a straight edge can differ by a few ULPs after resizing.
   // Triangulate the corners first so an almost-flat face cannot unfold into a flap.
   const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
@@ -93,8 +93,13 @@ export function tessellate(points,n){
     const [[x,y],[m,my],[r,ry],[a,t],[b,h],[c,d],[e,f]]=points;
     if(y===my&&y===ry&&x<m&&m<r&&Math.abs(2*m-x-r)<1e-6&&a===r&&b===r&&c===x&&e===x&&t===f&&d===h&&t>y&&h>t){
       let prev=[...edges[0].slice(0,-1),...edges[1]];
-      for(let j=1;j<2*n;j++){
-        const v=j<=n?y+(t-y)*j/n:t+(h-t)*(j-n)/n;
+      const rows=n*sub;
+      if(sub>1){
+        edges[3]=Array.from({length:rows+1},(_,i)=>id(r,t+(h-t)*i/rows));
+        edges[5]=Array.from({length:rows+1},(_,i)=>id(x,h-(h-t)*i/rows));
+      }
+      for(let j=1;j<n+rows;j++){
+        const v=j<=n?y+(t-y)*j/n:t+(h-t)*(j-n)/rows;
         const row=prev.map(k=>id(samples[k][0],v));
         for(let i=0;i<2*n;i++){
           const A=prev[i],B=prev[i+1],C=row[i+1],D=row[i];
@@ -249,9 +254,10 @@ function armContact(avatar,form,side,joints){
 export function assemble(g,initialAvatar){
   if(g.toga)return assembleToga(g.toga,initialAvatar);
   const root=new T.Group(),nodes=[],links=[],panels=[],N=g.pieces.reduce((s,p)=>s+p.points.length,0)>220?4:9;
-  const diagonals=new Map(),bodyWarp=[],warp=[],weft=[];
+  const diagonals=new Map(),bodyWarp=[],warp=[],weft=[],circuits=[];
   for(const [i,p] of g.pieces.entries()){
-    const box=bounds(p.points),data=tessellate(p.points,N);
+    const selfSeam=g.seams.some(({a,b})=>a[0]===i&&b[0]===i&&Math.min(a[1],b[1])===3&&Math.max(a[1],b[1])===5);
+    const box=bounds(p.points),data=tessellate(p.points,N,selfSeam?3:1);
     const sleeve=data.straightSleeve&&['L','R'].includes(p.place);
     const ids=data.samples.map(([x,y])=>{
       const q={pos:new T.Vector3(),id:nodes.length,body:data.body,u:x-box.x-box.w/2,v:y-box.y};
@@ -266,6 +272,7 @@ export function assemble(g,initialAvatar){
       }
       for(const row of rows.values()){
         row.sort((a,b)=>a.u-b.u);
+        if(row[0].v>box.h*.4&&row[0].v<box.h-1e-6)circuits.push({row,width:box.w/100});
         for(let i=1;i<row.length-1;i++)weft.push([row[i-1],row[i],row[i+1]]);
       }
     }
@@ -273,7 +280,9 @@ export function assemble(g,initialAvatar){
     geometry.setIndex(data.tri);
     geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(ids.length*3),3));
     const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,roughness:.95}));
-    mesh.userData.index=i;mesh.frustumCulled=false;root.add(mesh);
+    mesh.userData.index=i;
+    if(sleeve)mesh.userData.warpDivisions=selfSeam?3:1;
+    mesh.frustumCulled=false;root.add(mesh);
     panels.push({ids,box,p,geometry,sleeve,body:data.body,edges:data.edges.map(row=>row.map(j=>ids[j]))});
     for(let j=0;j<data.tri.length;j+=3)for(let k=0;k<3;k++){
       const a=ids[data.tri[j+k]],b=ids[data.tri[j+(k+1)%3]];
@@ -292,6 +301,7 @@ export function assemble(g,initialAvatar){
       }
     }
   }
+  warp.sort((a,b)=>b[1].v-a[1].v);
   const runs=[],previous=new Map(warp.map(([a,b])=>[b,a]));
   for(const [b,c] of warp)if(previous.has(b)){
     const a=previous.get(b);
@@ -300,7 +310,7 @@ export function assemble(g,initialAvatar){
   function first(q){return q.parent?q.parent=first(q.parent):q}
   const edge=([i,k])=>panels[i].edges[k];
   for(const {a,b,flip} of g.seams)edge(a).forEach((q,i)=>{
-    const x=first(q),y=first(edge(b)[flip?N-i:i]);
+    const x=first(q),y=first(edge(b)[flip?edge(b).length-1-i:i]);
     if(x!==y)y.parent=x;
   });
   const particles=nodes.filter(q=>first(q)===q);
@@ -309,6 +319,17 @@ export function assemble(g,initialAvatar){
     q.normal=new T.Vector3();q.count=0;
   }
   for(const q of nodes){q.point=first(q);q.point.count++}
+  // Local self-contact along the grain. The cuff can double the fabric
+  // back on itself. Exclude welded points and immediate mesh neighbours.
+  const contacts=[];
+  for(const [b,c] of warp){
+    let u=previous.get(b);
+    for(let i=0;u&&i<7;i++,u=previous.get(u)){
+      if(c.point===u.point)continue;
+      const gap=Math.min(.016,(c.v-u.v)*.006);
+      contacts.push([u.point,c.point,gap]);
+    }
+  }
   // Suspended inserts have no independent chest placement. Resolve
   // their internal points from the actual sewn perimeter, including
   // a shared diagonal when the square is cut in two.
@@ -329,6 +350,10 @@ export function assemble(g,initialAvatar){
   }
   const rims=[],slits=panels.filter(p=>p.body&&p.p.place==='front').map(p=>p.edges.at(-1).map(q=>q.point));
   const opening=frontSlit(g)&&slits.length===2&&slits[0][0]===slits[1][0]&&slits[0][N]!==slits[1][N];
+  const wear={...wearDefaults,...g.wear},push={L:0,R:0};
+  const fronts=panels.filter(p=>p.body&&p.p.place==='front');
+  const throat=fronts.length===2?fronts.map(p=>p.edges[0].map(q=>q.point)):[];
+  const splitFront=throat.length&&throat[0][0]!==throat[1][0];
   const laps=opening?slits[0].map((q,i)=>[q,slits[1][i]]):[];
   // A button joins just the two free end points of a front slit.
   // Keep it outside the panel array so selection and paper IDs stay stable.
@@ -360,7 +385,7 @@ export function assemble(g,initialAvatar){
     const x=strip(a),y=strip(b);
     if(flip)y.reverse();
     const seam=edge(a);
-    for(let j=0;j<N;j++){
+    for(let j=0;j<x.length;j++){
       if(x[j]&&y[j])hinges.push([seam[j].point,seam[j+1].point,x[j],y[j]]);
     }
   }
@@ -447,7 +472,12 @@ export function assemble(g,initialAvatar){
             (point.guide??=new T.Vector3()).copy(d);
             (point.axis??=new T.Vector3()).copy(tangent);
           }
-          if(cuff)point.cuff=true;
+          const full=Math.max(.001,end??(p.y+box.h)/100);
+          point.run=run/full;
+          if(cuff||(!end&&run>=full-1e-6)){
+            point.cuff=true;
+            point.travel=Math.min(full*.34,length*.36);
+          }
         }else if(p.place==='flat')d.set(x,y,.32);
         else if(form){
           const row=ringAt(y),side=p.place==='back'?-1:1;
@@ -532,6 +562,7 @@ export function assemble(g,initialAvatar){
     }
     if(restart){
       pendingTurn=elapsed=0;
+      push.L=push.R=0;
       for(let i=0;i<18;i++)step(0);
       for(const q of particles)q.prev.copy(q.pos);
       paint();
@@ -544,6 +575,11 @@ export function assemble(g,initialAvatar){
   }
   function integrate(turn){
     let speed=0;
+    for(const side of ['L','R']){
+      const move=T.MathUtils.clamp(wear[side]-push[side],-3,3);
+      push[side]+=move;
+      if(move)speed=1;
+    }
     for(const q of particles){
       const p=q.pos;
       motion.subVectors(q.target,q.goal).clampLength(0,.055);
@@ -560,9 +596,18 @@ export function assemble(g,initialAvatar){
         if(q.guided){
           // Limit axial drift at the wrist seam. Its cross-section can slide
           // freely down onto the skin, including when the arm is horizontal.
+          const roll=(q.side<0?push.L:push.R)/100;
           const slip=delta.subVectors(q.goal,q.pos).dot(q.axis);
-          if(q.cuff)q.pos.addScaledVector(q.axis,slip*.66);
-          else if(Math.abs(slip)>.02)q.pos.addScaledVector(q.axis,(slip-Math.sign(slip)*.02)*.36);
+          if(q.cuff){
+            // Pull first on the outside of the cuff. Tension in the sewn band
+            // carries the opposite side along, rather than moving a rigid ring.
+            const grip=.66-roll*(.30-.26*q.nx);
+            q.pos.addScaledVector(q.axis,(slip-q.travel*roll*(.90+.10*q.nz+.09*q.nx))*grip);
+          }
+          else if(Math.abs(slip)>.02){
+            const friction=1-T.MathUtils.smoothstep(roll,0,.13)*T.MathUtils.smoothstep(q.run,0,.42);
+            q.pos.addScaledVector(q.axis,(slip-Math.sign(slip)*.02)*.36*friction);
+          }
         }else if(!q.sleeve){
           if(!q.body)q.pos.lerp(q.goal,.024);
           else q.pos.addScaledVector(delta.subVectors(q.goal,q.pos),.003);
@@ -592,16 +637,18 @@ export function assemble(g,initialAvatar){
         delta.clampLength(0,.002);
         a.pos.add(delta);b.pos.add(delta);c.pos.sub(delta);e.pos.sub(delta);
       }
-      // Resist a row folding back over its neighbour while allowing
-      // transverse fullness. Distribute excess over the whole sleeve.
+      // Keep the untucked sleeve threaded. Relax the longitudinal guide
+      // under compression so that excess fabric can fold back.
       for(const [u,v] of warp){
         const a=u.point,b=v.point;
         if(!a.guided)continue;
         delta.subVectors(b.pos,a.pos);
         const span=(v.v-u.v)/100;
         const gap=delta.dot(a.axis);
-        if(gap<span*.6){
-          motion.copy(a.axis).multiplyScalar((span*.6-gap)*.47);
+        const compression=T.MathUtils.smoothstep(a.side<0?push.L:push.R,0,32);
+        const minSpan=span*(.6-.78*compression);
+        if(gap<minSpan){
+          motion.copy(a.axis).multiplyScalar((minSpan-gap)*.47);
           a.pos.sub(motion);b.pos.add(motion);
         }
       }
@@ -609,13 +656,70 @@ export function assemble(g,initialAvatar){
       // measured on the paper, including the much shorter gusset intervals.
       for(const [u,v,w,f] of runs){
         const a=u.point.pos,b=v.point.pos,c=w.point.pos;
-        delta.copy(a).lerp(c,f).sub(b).multiplyScalar(.26+.16*rigidity);
+        delta.copy(a).lerp(c,f).sub(b).multiplyScalar((.26+.16*rigidity)*(1-.69*T.MathUtils.smoothstep(v.point.side<0?push.L:push.R,0,14)));
         b.add(delta);a.addScaledVector(delta,f-1);c.addScaledVector(delta,-f);
       }
       for(const [u,v,w] of weft){
         const a=u.point.pos,b=v.point.pos,c=w.point.pos;
-        delta.copy(a).lerp(c,.5).sub(b).multiplyScalar(.032+.065*rigidity);
+        delta.copy(a).lerp(c,.5).sub(b).multiplyScalar(.032+.065*rigidity+.02*T.MathUtils.smoothstep(v.point.side<0?push.L:push.R,0,35));
         b.add(delta);a.addScaledVector(delta,-.5);c.addScaledVector(delta,-.5);
+      }
+      // Keep the actual cloth length around a cross-grain row; its projected
+      // width can still collapse as freely as the folds allow.
+      for(const {row,width} of circuits){
+        let length=0;
+        for(let i=1;i<row.length;i++)length+=row[i-1].point.pos.distanceTo(row[i].point.pos);
+        if(length>=width)continue;
+        const roll=row[0].point.side<0?push.L:push.R;
+        const gain=.35/(1+.003*roll)*(width-length)/(row.length-1);
+        for(let i=1;i<row.length;i++){
+          const a=row[i-1].point.pos,b=row[i].point.pos;
+          delta.subVectors(b,a).setLength(gain);
+          a.sub(delta);b.add(delta);
+        }
+      }
+      for(const [u,v] of warp){
+        const a=u.point,b=v.point;
+        const compression=T.MathUtils.smoothstep(a.side<0?push.L:push.R,0,14);
+        if(!compression||a.run<.16)continue;
+        delta.subVectors(b.pos,a.pos);
+        const rest=(v.v-u.v)*.01,len=delta.length();
+        if(len<1e-7)continue;
+        delta.multiplyScalar((1-rest/len)*.48*compression);
+        a.pos.add(delta);b.pos.sub(delta);
+      }
+      for(const [a,b,gap] of contacts){
+        if(!(b.side<0?push.L:push.R))continue;
+        delta.subVectors(b.pos,a.pos);
+        const d2=delta.lengthSq();
+        if(d2>=gap*gap||d2<1e-14)continue;
+        const len=Math.sqrt(d2),depth=gap-len;
+        delta.multiplyScalar(1/len);
+        motion.subVectors(b.prev,a.prev);
+        motion.addScaledVector(delta,-motion.dot(delta)).clampLength(0,.32*depth);
+        delta.multiplyScalar(depth).add(motion).multiplyScalar(.45);
+        a.pos.sub(delta);b.pos.add(delta);
+      }
+      // A sharp hairpin would collapse two edges into the same crease.
+      // Limit local curvature using their chord in material coordinates.
+      for(const [u,,w] of runs){
+        const a=u.point,b=w.point;
+        if(!b.guided||!(a.side<0?push.L:push.R))continue;
+        delta.subVectors(b.pos,a.pos);
+        const min=(w.v-u.v)*.007;
+        const len=delta.length();
+        if(len>=min||len<1e-7)continue;
+        delta.multiplyScalar(.42*(min/len-1));
+        a.pos.sub(delta);b.pos.add(delta);
+      }
+      // Keep the upper sleeve threaded over two edges. Close to the
+      // gathered seam, allow the fabric to drape back over the cuff.
+      for(const [u,,w] of runs){
+        const a=u.point,b=w.point;
+        if(!b.guided||!(a.side<0?push.L:push.R))continue;
+        const gap=delta.subVectors(b.pos,a.pos).dot(b.axis);
+        const min=(w.v-u.v)*.003*(1-1.18*T.MathUtils.smoothstep(b.run,.68,.96));
+        if(gap<min)a.pos.addScaledVector(b.axis,gap-min);
       }
       // Prevent narrow triangles near the centre opening from turning
       // inside out along a vertical fold when one row meets the hip.
@@ -643,6 +747,26 @@ export function assemble(g,initialAvatar){
           const a=hem[i-1].pos,b=hem[i].pos,c=hem[i+1].pos;
           delta.copy(a).lerp(c,.5).sub(b).multiplyScalar(.56);
           b.add(delta);a.addScaledVector(delta,-.25);c.addScaledVector(delta,-.25);
+        }
+      }
+      if(splitFront&&(wear.spread||wear.drop)){
+        // Pull at the two free lip corners. The sewn end stays shared,
+        // and the neckline transmits the force to the front panels.
+        const scale=form?.S??.19;
+        for(const [i,row] of throat.entries()){
+          const sign=(i?1:-1)*order;
+          const slack=scale*.0052*wear.spread;
+          for(let j=0;j<N;j++){
+            const q=row[j],falloff=(1-j/N)**2;
+            if(wear.spread&&!button?.visible){
+              const pull=slack*(1-j/N)+Math.abs(q.goal.x)*.65-sign*q.pos.x;
+              if(pull>0)q.pos.x+=sign*pull*.42;
+            }
+            if(wear.drop){
+              const below=q.goal.y-scale*.005*wear.drop*falloff;
+              q.pos.y-=Math.max(0,q.pos.y-below)*.35;
+            }
+          }
         }
       }
       if(button?.visible){
@@ -760,14 +884,25 @@ export function assemble(g,initialAvatar){
       const r=T.MathUtils.lerp(a.r,b.r,f),w=T.MathUtils.lerp(a.w,b.w,f);
       if(particle.guided&&particle.side===sign){
         const nx=particle.nx,nz=particle.nz;
-        const gap=nx*h+nz*z-Math.hypot(r*nx,w*nz);
-        if(gap<0)q.addScaledVector(up,-nx*gap).addScaledVector(across,-nz*gap);
+        let gap=nx*h+nz*z-Math.hypot(r*nx,w*nz);
+        if(gap<0&&(sign<0?push.L:push.R)&&nx*h+nz*z>0){
+          const radial=1/Math.sqrt(h*h/(r*r)+z*z/(w*w));
+          gap*=.20;
+          if(radial>1)q.addScaledVector(up,h*(radial-1)*.80).addScaledVector(across,z*(radial-1)*.80);
+        }
+        if(gap<0){
+          q.addScaledVector(up,-nx*gap).addScaledVector(across,-nz*gap);
+          if(!particle.cuff&&(sign<0?push.L:push.R)){
+            const slide=motion.subVectors(q,particle.prev).dot(particle.axis);
+            q.addScaledVector(particle.axis,T.MathUtils.clamp(-slide,.35*gap,-.35*gap));
+          }
+        }
         continue;
       }
       const len=h*h/(r*r)+z*z/(w*w);
       if(len>=1||len<1e-10)continue;
-      const push=1/Math.sqrt(len)-1;
-      q.addScaledVector(up,h*push).addScaledVector(across,z*push);
+      const correction=1/Math.sqrt(len)-1;
+      q.addScaledVector(up,h*correction).addScaledVector(across,z*correction);
     }
     // Arm contact must not push the front or back through the ribcage.
     if(form&&!sleeve&&face&&q.y>form.H*.60&&q.y<form.shoulderY-(contact?.217:.04)){
@@ -780,15 +915,31 @@ export function assemble(g,initialAvatar){
     }
   }
   const normal=new T.Vector3();
+  // Filter only the rendered surface of the stacked cloth, preserving the
+  // solver lengths and the welded cuff and armhole positions.
+  for(const q of particles)q.surface=new T.Vector3();
   function paint(){
     if(button?.visible){
       button.position.copy(laps[N][0].pos).lerp(laps[N][1].pos,.5);
       button.position.z+=.004;
     }
     for(const q of particles)if(q.count>1)q.normal.set(0,0,0);
+    for(const q of particles)q.surface.copy(q.pos);
+    for(const [a,b,c,f] of runs){
+      const amount=b.point.side<0?push.L:push.R;
+      if(!amount||b.point.cuff||b.point.run<.22)continue;
+      delta.copy(a.point.pos).lerp(c.point.pos,f);
+      b.point.surface.lerp(delta,.24*T.MathUtils.smoothstep(amount,0,26));
+    }
+    for(const [a,b,c] of weft){
+      const amount=b.point.side<0?push.L:push.R;
+      if(!amount||b.point.cuff||b.point.run<.22)continue;
+      delta.copy(a.point.pos).lerp(c.point.pos,.5).sub(b.point.pos);
+      b.point.surface.addScaledVector(delta,.14*T.MathUtils.smoothstep(amount,0,26));
+    }
     for(const {geometry,ids} of panels){
       const a=geometry.attributes.position;
-      ids.forEach(({point:{pos}},i)=>a.setXYZ(i,pos.x,pos.y,pos.z));
+      ids.forEach(({point:{surface:pos}},i)=>a.setXYZ(i,pos.x,pos.y,pos.z));
       a.needsUpdate=true;geometry.computeVertexNormals();geometry.boundingSphere=null;
       ids.forEach(({point},i)=>{
         if(point.count<2)return;
@@ -810,6 +961,10 @@ export function assemble(g,initialAvatar){
   }
   root.userData.bindCloth=fit;
   root.userData.reset=()=>fit(lastAvatar,true);
+  root.userData.wear=values=>{
+    Object.assign(wear,wearDefaults,values);
+    idle=0;
+  };
   root.userData.fasten=value=>{
     if(!button)return;
     button.visible=value;
