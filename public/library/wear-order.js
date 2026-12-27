@@ -2,7 +2,7 @@
 // use slot:style so a donor mesh is never shared by two copies of one piece.
 export const whole=['toga','sarafan','rubakha','aoqun','chaobu','qipao'];
 const defaults=['headband','hat','glasses','earrings','top','simunaBeads','jewelry','pendant','flower','staffBadge','armband','bracelet','bottom','simunaApron','estonianBelt','barkBelt','waistKnot','heroBand','umbrella','sockLength','legWarmers','shoes'];
-const extra=/^(top:(alussark|estonian|atayal-coat)|bottom:(estonian|kiutkuub|pleated|bark-skirt)|(top|bottom):(default|mosuo|ukrainian|basic|lhasa))$/;
+const extra=/^(top:(alussark|estonian|seediq-shirt|atayal-coat)|bottom:(estonian|kiutkuub|pleated|bark-skirt)|(top|bottom):(default|mosuo|ukrainian|basic|lhasa))$/;
 export function parseWear(raw){
   if(typeof raw!=='string'||raw.length>1800)return null;
   try{

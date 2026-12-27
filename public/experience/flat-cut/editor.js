@@ -13,7 +13,7 @@ const modes={move:'选择',draw:'画片',sew:'缝合',pan:'平移'};
 const round=n=>Math.round(n*10)/10;
 const pair=(v,k)=>[v[k],v[(k+1)%v.length]];
 export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice}){
-  const incoming=!drawing&&['sarafan','rubakha','atayal'].includes(preset);
+  const incoming=!drawing&&['sarafan','rubakha','seediq','atayal'].includes(preset);
   let g=start('long'),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
   const past=[],future=[],angles=layout==='body'?[58,58]:[0,0];
   const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
@@ -22,9 +22,9 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     let saved=entry?.payload;
     if(incoming){
       const key='ww-cut-'+preset,source=sessionStorage.getItem(key);
-      if(!source)saved=JSON.parse(localStorage.getItem(storage+'.'+preset));
-      if(!saved)saved=preset==='atayal'?start('atayal'):russianBlock(preset,source?JSON.parse(source):{museum:true});
-      localStorage.setItem(storage+'.'+preset,JSON.stringify(saved));
+      if(!source&&!['atayal','seediq'].includes(preset))saved=JSON.parse(localStorage.getItem(storage+'.'+preset));
+      if(!saved)saved=preset==='seediq'?start('seediq'):preset==='atayal'?start('atayal'):russianBlock(preset,source?JSON.parse(source):{museum:true});
+      if(!['atayal','seediq'].includes(preset))localStorage.setItem(storage+'.'+preset,JSON.stringify(saved));
       sessionStorage.removeItem(key);
     }else if(!saved)saved=preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage));
     if(saved)g=readGraph(saved);
@@ -32,7 +32,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
-      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="reference">乌克兰 · 60 × 50 直袖</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="atayal">${atayalInfo.label}</option></select>${button('custom','定尺寸')}
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="reference">乌克兰 · 60 × 50 直袖</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="atayal">${atayalInfo.label}</option></select>${button('custom','定尺寸')}
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>
       ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
@@ -343,7 +343,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='atayal'?start('atayal'):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-json'),'change',async e=>{
     try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
     catch{notice('无法读取这份平裁配方',true)}

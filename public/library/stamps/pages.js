@@ -143,9 +143,9 @@ function seriesPath(group){
   return f?[...albumPath,[f.title,familyHref(f)]]:albumPath;
 }
 function seriesCard(g){
-  if(g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
+  if(g.group?.single||g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
     <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-    <strong>${g.title}</strong><small>${g.group.country} · ${g.date}${g.number?' · '+g.number:''}</small></a>`;
+    <strong>${g.title}</strong><small>${g.group.country} · ${g.date||'发行日期未详'}${g.number?' · '+g.number:''}</small></a>`;
   const rows=stamps.filter(s=>s.group===g);
   const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
   const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);

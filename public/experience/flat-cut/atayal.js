@@ -1,6 +1,5 @@
 // Atayal Beishi women's long garment, laid out as a proportional study.
-// The brief fixes the 100-length diagram ratios (upper width 60, hem 72,
-// each sleeve 46 × 23). Neck opening, shoulder drop, cuff-band width and
+// The sleeve width includes front and back. Neck opening, shoulder drop and
 // binding widths below are estimates from the museum image, not measurements.
 export const atayalInfo={
   key:'atayal',
@@ -12,12 +11,12 @@ export const atayalInfo={
   fabric:'红底白菱形织物',
   trim:'黑色领口包边 · 袖口挑花带',
   note:'按馆藏图相对比例估算，非实测尺寸',
-  ratios:{length:100,chest:60,hem:72,sleeveLength:46,sleeveWidth:23}
+  ratios:{length:100,chest:60,hem:72,sleeveLength:46,sleeveWidth:54}
 };
 export const atayalColors={cloth:'#a33a32',binding:'#181818'};
 const L=100,HALF_TOP=30,HALF_HEM=36;
 const NECK=10,DROP=3,ARC=.9;
-const SLEEVE_LENGTH=46,SLEEVE_WIDTH=23;
+const SLEEVE_LENGTH=46,SLEEVE_WIDTH=54;
 const CUFF_WIDTH=5,BINDING_WIDTH=2.5;
 
 export function atayalRecipe(){
@@ -75,7 +74,7 @@ export function atayalRecipe(){
     join(front,2,back,2,false);
     join(front,4,back,4,false);
   }
-  // Each sleeve head is half the 23-wide sleeve and stitches to front/back armholes.
+  // Each sleeve head is half the 54-wide sleeve and stitches to front/back armholes.
   for(const [front,back,sleeve,band] of [[fLeft,bLeft,sleeveL,bandL],[fRight,bRight,sleeveR,bandR]]){
     join(front,3,sleeve,0,true);
     join(back,3,sleeve,1,false);
@@ -87,6 +86,15 @@ export function atayalRecipe(){
   join(fRight,0,cFR,0,false);
   join(bLeft,0,cBL,0,true);
   join(bRight,0,cBR,0,false);
+  // Cut a pale inner facing from the same body blocks. Join to hem and centre fronts.
+  for(const i of [0,1,2,3]){
+    const p=pieces[i];
+    add(p.name+'里布',p.points,p.place,p.x,p.y,'#ede0cf');
+    join(i,5,12+i,5);
+    if(i<2)join(i,6,12+i,6);
+  }
+  for(const i of [0,1])for(const e of [1,2,4])join(12+i,e,14+i,e);
+  join(14,6,15,6);
   return {
     name:atayalInfo.name,
     source:{

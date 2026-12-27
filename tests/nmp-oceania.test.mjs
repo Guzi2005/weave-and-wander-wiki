@@ -7,16 +7,16 @@ import {makeButton} from '../public/experience/beads/button.js';
 import {buildNmp} from '../public/library/nmp-model.js';
 test('史前馆登录号唯一，馆图与邮票剪影齐全',()=>{
  const db={records:[]};addOceania(db);addOceania(db);
- assert.equal(db.records.length,17);
+ assert.equal(db.records.length,42);
  const media=db.records.flatMap(r=>r.media);
- assert.equal(media.length,120);
+ assert.equal(media.length,222);
  const rule=readFileSync('build-public.mjs','utf8').match(/const publicMediaPath=\/(.+)\/;/);
  const allowed=new RegExp(rule[1]);
  for(const m of media)assert.ok(allowed.test(m.path)&&m.originalUrl.includes('FileName=')&&existsSync('public'+m.path));
- assert.equal(db.records.filter(r=>existsSync('public/assets/research/nmp-oceania/'+r.museumObject.accession+'.svg')).length,7);
+ assert.equal(db.records.filter(r=>existsSync('public/assets/research/nmp-oceania/'+r.museumObject.accession+'.svg')).length,16);
 });
-test('七件布幅保存尺寸，拼接不引入非法纹样',()=>{
- assert.equal(cloths.length,7);
+test('二十件布幅保存尺寸，拼接不引入非法纹样',()=>{
+ assert.equal(cloths.length,20);
  assert.ok(Object.keys(vocabulary).length>=18);
  for(const c of cloths){
   const r=clothRecipe(c.id);assert.deepEqual([r.w,r.h],[c.w,c.h]);
@@ -29,5 +29,14 @@ test('实体穿孔和试穿网格',()=>{
  for(const name of ['atayal-coat','atayal-fringe','bark-skirt','bark-belt','nmp-seeds']){
   const root=buildNmp(name);assert.ok(root.children.length);
   root.traverse(o=>{if(o.geometry)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))});
+ }
+});
+
+test('平展与试穿均保留四片里布和独立接袖',()=>{
+ for(const flat of [true,false])for(const inside of [true,false]){
+  const model=buildNmp('atayal-coat',{flat,inside});
+  assert.equal(model.children.filter(o=>o.name.endsWith('里布')).length,4);
+  assert.equal(model.children.filter(o=>o.name.startsWith('AtayalSleeve')&&o.geometry.type==='BufferGeometry').length,4);
+  assert.equal(buildNmp('seediq-shirt',{flat}).userData.source.collection,'20060300008');
  }
 });

@@ -42,7 +42,13 @@ export function sheet(g,state,fit){
         ${state?`<path data-edge="${k}" d="${str}" stroke="transparent" stroke-width="${unit*12}" fill="none"/>`:''}`;
     }).join('');
     const r=Math.min(9,(cross?b.w:b.h)*.2);
-    return `<g data-id="${i}"><polygon points="${path(v)}" fill="${fills[pattern]||color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>
+    const museum=['20051700036','20060300008'].includes(g.source?.collection);
+    const lining=name.endsWith('里布'),short=g.source?.collection==='20060300008';
+    const crop=lining?[158,6,655,359]:name.includes('袖')?(short?[696,237,265,108]:[663,99,237,94]):
+      short?[347,230,110,235]:[366,84,141,486];
+    const plate=short?'20060300008-1':lining?'20051700036-18':'20051700036-4';
+    const image=museum&&(pattern||lining)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="${crop.join(' ')}" preserveAspectRatio="none"><image width="1024" height="685" href="/assets/research/nmp-oceania/${plate}.jpg" preserveAspectRatio="none"/></svg></g>`:'';
+    return `<g data-id="${i}"><polygon points="${path(v)}" fill="${fills[pattern]||color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>${image}
       <path pointer-events="none" transform="translate(${cx} ${cy}) rotate(${cross?90:0})" d="M0 ${r}V${-r}l-1.5 2m1.5-2 1.5 2" stroke="#48535b" stroke-width="${unit}" fill="none"/>
       ${text(cx,b.y-5*unit,name,'#252e31',Math.min(11,b.w*scale/name.length))}${edges}
       ${sel&&state.mode==='move'?v.map(([x,y],k)=>`<rect data-point="${k}" x="${x-4*unit}" y="${y-4*unit}" width="${unit*8}" height="${unit*8}" fill="white" stroke="#272f2c" stroke-width="${1.5*unit}"/>`).join(''):''}

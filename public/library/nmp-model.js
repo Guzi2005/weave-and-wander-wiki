@@ -1,3 +1,4 @@
+import {cutCoat} from './nmp-cut.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {makeButton} from '../experience/beads/button.js';
 import {seedPoint,seedBands} from '../experience/beads/seeds.js';
@@ -75,15 +76,15 @@ function strand(root,scale){
  });
 }
 function fringe(root,p,standalone=false){
- const button=makeButton(p.button,.00148),white=mat('#fff7e1'),chains=[],dots=[];
+ const button=makeButton(p.button,standalone?.00148:.00168),white=mat('#fff7e1'),chains=[],dots=[];
  const count=standalone?12:96,span=standalone?.24:tau;
  for(let i=0;i<count;i++){
   const a=(i+.5)*span/count,side=i%2===0;
   const chain=new T.Group();
   if(standalone)chain.position.set(a-.12,0,0);
-  else {chain.position.set(p.rx*sin(a),p.y,p.rz*cos(a));chain.rotation.y=a}
+  else {chain.position.set(...p.hanger[i]);chain.rotation.y=i%48>=24?PI:0}
   root.add(chain);chains.push(chain);
-  const length=(side?.053:.031)*p.drop;
+  const length=(standalone?(side?.053:.031):(.031+.011*(i%3)+.005*sin(i*2.2)))*p.drop;
   const knot=button.clone();knot.position.y=-length;knot.rotation.z=PI/2;
   chain.add(knot);
   cord(chain,[[0,0,0],[0,-length*.48,.001],[0,-length,.002]],.00085,white);
@@ -111,41 +112,6 @@ function fringe(root,p,standalone=false){
  }
  step(0,0,true);root.userData.advance=step;
 }
-function coat(root,p){
- const dark=mat('#141017'),white=mat('#fff9ec'),red=mat('#b10d2d'),green=mat('#20735a');
- const hem=1.944-.93*p.length,rx=.355*p.width,rz=.293*p.width;
- const at=(u,v)=>{
-  const a=(u-.5)*(tau-.026)+PI,t=Math.min(1,v*4),spread=1-(1-t)**1.7;
-  const x=(.258+(rx-.258)*v)*sin(a),z=(.204+(rz-.204)*v)*cos(a);
-  return [x*spread+.111*sin(a)*(1-spread),1.944-(1.944-hem)*v-(1-spread)*(.014+.086*Math.max(0,cos(a))**4),z*spread+.115*cos(a)*(1-spread)];
- };
- panel(root,'Atayal front and back',textile('body'),120,50,at);
- const collar=Array.from({length:101},(_,i)=>at(i/100,0));
- cord(root,collar,.012,dark);cord(root,collar.map(([x,y,z])=>[x*1.09,y+.004,z*1.09]),.0027,green);
- beadLine(root,collar.map(([x,y,z])=>[x*1.105,y-.003,z*1.105]),.0033,white);
- const metal=mat('#b28c58');metal.metalness=.57;metal.roughness=.4;
- for(const side of [-1,1]){
-  const edge=Array.from({length:140},(_,i)=>at(side>0?0:1,i/139));
-  cord(root,edge,.006,dark);
-  beadLine(root,edge.map(([x,y,z])=>[x+side*.004,y,z+.007]),.0032,white);
-  for(let j=0;j<8;j++){
-   const a=side*(.09+j*.15),[x,y,z]=at(a/tau,0);
-   const tip=[x*1.57,y-.055,z*1.53];
-   cord(root,[[x,y,z],[x*1.33,y-.024,z*1.34],tip],.0019,dark);
-   for(let k=1;k<=6;k++)mesh(root,new T.SphereGeometry(.0048,8,6),k%2?white:dark,x*(1+.09*k),y-.007*k,z*(1+.09*k));
-   mesh(root,new T.SphereGeometry(.011,12,10),metal,...tip);
-   mesh(root,new T.TorusGeometry(.005,.0015,5,10),metal,tip[0],tip[1]+.012,tip[2]);
-   mesh(root,new T.BoxGeometry(.013,.002,.006),dark,tip[0],tip[1]-.002,tip[2]+.008);
-  }
-  panel(root,'AtayalSleeve'+side,textile('sleeve'),56,48,(u,v)=>{
-   const a=tau*u,r=(.113-.012*v)*p.sleeve,sink=Math.exp(-16*v);
-   return [side*(.15+.165*(1-(1-v)**3)+r*cos(a)*(1-sink)-.042*sink),1.854-.62*v+.055*cos(a)*(1-v)-.012*sink,.023*v+r*sin(a)*(1-.51*sink)];
-  });
-  cord(root,[[0,1.86,.136],[side*.135,1.726,.188],[side*.25,1.59,.126]],.0047,red);
-  for(let i=0;i<18;i++)cord(root,[[side*.25,1.59,.126],[side*(.25+.004*sin(i)),1.56,.142],[side*(.258+.017*sin(i)),1.51+.008*cos(i),.15+.009*cos(i)]],.0027,i%3?red:dark);
- }
- fringe(root,{...p,y:hem,rx,rz});
-}
 function skirt(root,p){
  const top=1.519,d=.99*p.length;
  panel(root,'Bark pleats',textile('skirt'),p.folds*12,40,(u,v)=>{
@@ -162,7 +128,7 @@ function skirt(root,p){
 }
 function belt(root,p){
  const paper=mat('#f4e2bc');
- const h=.19*p.width;
+ const h=.19*p.width*(p.longBelt?23/22.5:1);
  const at=(u,v)=>{
   const a=(u-.5)*tau*1.28+PI;
   const r=.295+.065*v+.018*u+.004*sin(a*7+v);
@@ -175,7 +141,7 @@ function belt(root,p){
  }
  for(const side of [1,-1]){
   const [x,y,z]=at(side>0?0:1,.5);
-  const tail=(u,v)=>[x*(1+.19*v)+side*.05*sin(v*3)+.09*(u-.5),y-v*.36*p.length,z+.203*v+side*.04*(u-.5)];
+  const tail=(u,v)=>[x*(1+.19*v)+side*.05*sin(v*3)+.09*(u-.5),y-v*(p.longBelt?.63:.36)*p.length,z+.203*v+side*.04*(u-.5)];
   panel(root,'Bark ends',paper,8,14,tail);
   for(let i=0;i<16;i++){
    const [a,b,c]=tail(i/15,1);
@@ -187,7 +153,7 @@ export function buildNmp(id,options={}){
  const p={width:1,length:1,folds:18,drop:1,swing:1,sleeve:1,...options};
  const root=new T.Group();root.name=id;
  if(id==='nmp-seeds')strand(root,p.width);
- if(id==='atayal-coat')coat(root,p);
+ if(['atayal-coat','seediq-shirt'].includes(id))cutCoat(root,p,id==='seediq-shirt',{panel,cord,mesh,mat,fringe,beadLine});
  if(id==='atayal-fringe')fringe(root,p,true);
  if(id==='bark-skirt')skirt(root,p);
  if(id==='bark-belt')belt(root,p);

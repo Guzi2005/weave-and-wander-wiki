@@ -85,7 +85,7 @@ export const OUTFIT_CHOICES = {
     ['default', '默认上衣'],
     ['mosuo', '摩梭上衣'],
     ['ukrainian', '乌克兰长衬衫'],
-    ['atayal-coat','泰雅族女子长衣'],
+    ['seediq-shirt','赛德克族女子短上衣'],['atayal-coat','泰雅族女子长衣'],
     ['estonian', '刺绣短上衣 · Käised'],
     ['alussark','无袖内衫 · Alussärk'],
     ['basic', '基础衬衣'],
@@ -954,10 +954,10 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot === 'bottom' && state.bottom === 'pleated' ? choicesHTML('pleatedPreset', '百褶裙预设', PLEATED_SKIRT_PRESETS, 'blue') : '')
       + (slot==='bottom'&&state.bottom==='estonian'?choicesHTML('estonianFabric','织纹配方',estonianChoices,'marine'):'')
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
-      + (slot==='top'&&state.top==='atayal-coat'?rangeHTML('atayalLength','衣长比例',.75,1.25,.01,1)+rangeHTML('atayalWidth','衣宽比例',.88,1.25,.01,1)+rangeHTML('atayalSleeve','袖宽比例',.8,1.3,.01,1)+rangeHTML('atayalDrop','珠穗垂长',.6,1.6,.01,1)+rangeHTML('atayalSwing','珠穗摆动',0,2,.01,1):'')
+      + (slot==='top'&&['seediq-shirt','atayal-coat'].includes(state.top)?rangeHTML('atayalLength','衣长比例',.75,1.25,.01,1)+rangeHTML('atayalWidth','衣宽比例',.88,1.25,.01,1)+rangeHTML('atayalSleeve','袖宽比例',.8,1.3,.01,1)+(state.top==='atayal-coat'?rangeHTML('atayalDrop','珠穗垂长',.6,1.6,.01,1)+rangeHTML('atayalSwing','珠穗摆动',0,2,.01,1):''):'')
       + (slot==='bottom'&&state.bottom==='bark-skirt'?rangeHTML('barkLength','裙长比例',.75,1.25,.01,1)+rangeHTML('barkWidth','裙宽比例',.88,1.25,.01,1)+rangeHTML('barkFolds','折裥数',10,28,1,18):'')
       + (slot==='bottom'?choicesHTML('barkBelt','树皮腰带',[['off','无'],['bark-belt','佩戴']],'off'):'')
-      + (slot==='bottom'&&state.barkBelt==='bark-belt'?rangeHTML('barkTail','带尾长',.75,1.25,.01,1)+rangeHTML('barkWrap','带宽比例',.88,1.25,.01,1)+rangeHTML('barkDrop','剪穗垂长',.6,1.6,.01,1):'')
+      + (slot==='bottom'&&state.barkBelt==='bark-belt'?choicesHTML('barkSource','馆藏配方',[['151','212.7 × 22.5 cm'],['153','276 × 23 cm']],'151')+rangeHTML('barkTail','带尾长',.75,1.25,.01,1)+rangeHTML('barkWrap','带宽比例',.88,1.25,.01,1)+rangeHTML('barkDrop','剪穗垂长',.6,1.6,.01,1):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
       + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
       + (state[slot]==='pastlad'?choicesHTML('pastladTie','系法',pastladTies,'high')+choicesHTML('shoesColor','皮革',leathers,leathers[0][0])+pastladSpecs.map(([k,label,min,max,step=.05])=>rangeHTML("pastlad_"+k,label,min,max,step,pastladDefaults[k])).join(""):swatchesHTML(slot + 'Color', slot==='top'&&state.top==='sarafan'?'地色':slot==='bottom'&&state.bottom==='sarafan'?'饰带色':slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))

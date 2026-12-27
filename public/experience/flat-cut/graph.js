@@ -1,5 +1,6 @@
 import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
+import {seediqRecipe} from './seediq.js';
 import {atayalRecipe} from './atayal.js';
 
 export const schema='ww-flat-cut-2';
@@ -54,8 +55,8 @@ export function split(g,[i,k]){
   g.pieces[i].points=next;
   for(const {a,b} of g.seams)for(const e of [a,b])if(e[0]===i&&e[1]>k)e[1]++;
 }
-export function atayalBlock(){
-  const recipe=atayalRecipe(),g=empty();
+export function atayalBlock(recipe=atayalRecipe()){
+  const g=empty();
   g.name=recipe.name;
   for(const p of recipe.pieces){
     const cut=piece(p.points.map(a=>a.slice()),p.name,p.place,p.x,p.y,p.color);
@@ -131,7 +132,7 @@ export function togaBlock(parameters={},x=0,y=0){
   ]);
   return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
 }
-export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='atayal'?atayalBlock():fromBlock(draft(k));
+export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?atayalBlock(seediqRecipe()):k==='atayal'?atayalBlock():fromBlock(draft(k));
 // The long shirt defaults to light linen. Persist material overrides even
 // after the garment is renamed or fitted to another mannequin.
 export const linenRigidity=.18;

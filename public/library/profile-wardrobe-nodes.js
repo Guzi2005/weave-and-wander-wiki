@@ -121,6 +121,7 @@ export const PROFILE_NODE_CATALOG = [
   {id:'nmp-seeds',tab:'jewelry',field:'necklacePreset',label:'种子项饰'},
   {id:'bark-skirt',tab:'bottom',field:'bottom',label:'树皮裙'},
   {id:'bark-belt',tab:'bottom',field:'barkBelt',label:'树皮腰带'},
+  {id:'seediq-shirt',tab:'top',field:'top',label:'赛德克族女子短上衣'},
   {id:'atayal-coat',tab:'top',field:'top',label:'泰雅族女子长衣'},
   {id:'atayal-fringe',tab:'top',field:'top',label:'双孔纽扣珠穗',parent:'atayal-coat'},
   { id:'kaised',tab:'top',field:'top',label:'刺绣短上衣 · Käised' },
@@ -1202,16 +1203,17 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   const museumWear=new Map();
   function updateNmp(d){
-    for(const [slot,id] of [['top','atayal-coat'],['bottom','bark-skirt'],['barkBelt','bark-belt']]){
+    for(const [slot,id] of [['top',d.top==='seediq-shirt'?'seediq-shirt':'atayal-coat'],['bottom','bark-skirt'],['barkBelt','bark-belt']]){
       const existing=museumWear.get(slot);
       const val=(k,min,max,base=1)=>Number.isFinite(+d[k])?Math.max(min,Math.min(max,+d[k])):base;
       const params=slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
         :slot==='bottom'?{length:val('barkLength',.75,1.25),width:val('barkWidth',.88,1.25),folds:Math.round(val('barkFolds',10,28,18))}
-        :{length:val('barkTail',.75,1.25),width:val('barkWrap',.88,1.25),drop:val('barkDrop',.6,1.6)};
-      const key=JSON.stringify(params);
+        :{longBelt:d.barkSource==='153',length:val('barkTail',.75,1.25),width:val('barkWrap',.88,1.25),drop:val('barkDrop',.6,1.6)};
+      const key=id+JSON.stringify(params)+(id==='seediq-shirt'?d.skinColor||'':'');
       if(d[slot]===id&&existing?.userData.nmpKey!==key){
         if(existing)disposeSubtree(existing);
         const piece=buildNmp(id,params);piece.userData.nmpKey=key;
+        if(id==='seediq-shirt')addWaistCore(piece,model,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}),true);
         if(slot==='top')skinStaticArmMeshesToHost(piece,model);
         wardrobeGroup.add(piece);museumWear.set(slot,piece);
       }else if(d[slot]!==id&&existing){
@@ -1370,7 +1372,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(flower?.userData.advance?.(dt,turn,reset))moved=true;
     if(simunaHead?.userData.advance?.(dt,turn,reset,hairEnvironment))moved=true;
     if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
-    if(museumWear.get("top")?.userData.advance(dt,turn,reset))moved=true;
+    if(museumWear.get("top")?.userData.advance?.(dt,turn,reset))moved=true;
     if(advanceFold(dt,turn,reset))moved=true;
     return moved;
   }
@@ -1378,7 +1380,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   function overridesNative() {
     const onePiece=[lastDesired.top,lastDesired.bottom].some(value=>whole.includes(value));
     return {
-      hideTop: lastDesired.top==='atayal-coat'||onePiece || ['estonian','alussark'].includes(lastDesired.top),
+      hideTop: ['seediq-shirt','atayal-coat'].includes(lastDesired.top)||onePiece || ['estonian','alussark'].includes(lastDesired.top),
       hideBottom: ['bark-skirt','pleated','estonian','kiutkuub'].includes(lastDesired.bottom) || onePiece,
     };
   }
@@ -1460,7 +1462,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 // second head, posing the arms again, or overriding the base outfit.
 export function extraPiece(model,slot,style,color,drape,settings){
   const skirt=style==='pleated'?buildPleatedSkirtOutfit({color,drape,preset:settings.pleatedPreset}):null;
-  const group=skirt?.group||(['atayal-coat','bark-skirt'].includes(style)?buildNmp(style):null)||estonianOutfit({...settings,[slot]:style,[slot+'Color']:color,estonianBelt:'off'},{shift:{underBlouse:settings.underBlouse,outerSkirt:settings.shiftSkirt?skirtDefaults:null}});
+  const group=skirt?.group||(['seediq-shirt','atayal-coat','bark-skirt'].includes(style)?buildNmp(style):null)||estonianOutfit({...settings,[slot]:style,[slot+'Color']:color,estonianBelt:'off'},{shift:{underBlouse:settings.underBlouse,outerSkirt:settings.shiftSkirt?skirtDefaults:null}});
   if(!skirt){
     skinStaticArmMeshesToHost(group,model);
     group.userData.bindCloth?.(model);

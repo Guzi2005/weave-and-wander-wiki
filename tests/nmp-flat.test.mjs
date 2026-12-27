@@ -22,14 +22,14 @@ test('nmp 平裁 · atayal 预设资料与深链入口',()=>{
   assert.equal(atayalInfo.maker,'2005年野桐工坊重制婚礼服');
   assert.match(atayalInfo.note,/按馆藏图.*估算/);
   assert.match(atayalInfo.note,/非实测/);
-  assert.deepEqual(atayalInfo.ratios,{length:100,chest:60,hem:72,sleeveLength:46,sleeveWidth:23});
+  assert.deepEqual(atayalInfo.ratios,{length:100,chest:60,hem:72,sleeveLength:46,sleeveWidth:54});
   const g=start('atayal');
   assert.equal(g.schema,'ww-flat-cut-2');
   assert.equal(g.name,'北势群女子长衣');
   assert.equal(g.source.collection,'20051700036');
   assert.equal(g.source.maker,'2005年野桐工坊重制婚礼服');
-  assert.equal(g.pieces.length,12);
-  assert.equal(g.seams.length,21);
+  assert.equal(g.pieces.length,16);
+  assert.equal(g.seams.length,34);
   const editor=readFileSync(new URL('../public/experience/flat-cut/editor.js',import.meta.url),'utf8');
   assert.match(editor,/preset==='atayal'/);
   assert.match(editor,/value="atayal"/);
@@ -70,7 +70,7 @@ test('nmp 平裁 · atayal 比例、前后两幅与领口袖口另制',()=>{
     assert.equal(p.place,side);
     assert.equal(p.pattern,'diamond');
     const b=bounds(p.points);
-    assert.deepEqual([b.w,b.h],[23,46]);
+    assert.deepEqual([b.w,b.h],[54,46]);
   }
   const bindings=g.pieces.filter(p=>p.name.includes('包边'));
   assert.equal(bindings.length,4);
@@ -84,7 +84,7 @@ test('nmp 平裁 · atayal 比例、前后两幅与领口袖口另制',()=>{
     assert.equal(p.place,side);
     assert.equal(p.pattern,'cross');
     assert.equal(p.points.length,4);
-    assert.equal(bounds(p.points).w,23);
+    assert.equal(bounds(p.points).w,54);
     assert.ok(bounds(p.points).h>0&&bounds(p.points).h<10);
   }
 });
@@ -93,8 +93,8 @@ test('nmp 平裁 · atayal 前对襟、后中缝及全部缝边等长配对',()=
   const g=start('atayal');
   const fl=indexOf(g,'左前幅'),fr=indexOf(g,'右前幅');
   const bl=indexOf(g,'左后幅'),br=indexOf(g,'右后幅');
-  assert.equal(findSeam(g,[fl,6]),-1,'左前幅门襟自由边');
-  assert.equal(findSeam(g,[fr,6]),-1,'右前幅门襟自由边');
+  assert.ok(findSeam(g,[fl,6])>=0);
+  assert.ok(findSeam(g,[fr,6])>=0);
   const backSeam=findSeam(g,[bl,6]);
   assert.ok(backSeam>=0,'后中缝应缝合');
   const back=g.seams[backSeam];
@@ -135,8 +135,8 @@ test('nmp 平裁 · atayal 前对襟、后中缝及全部缝边等长配对',()=
     if(!used.has(key))free.add(p.name+' '+k);
   }
   for(const name of ['左前幅','右前幅']){
-    assert.ok(free.has(name+' 6'));
-    assert.ok(free.has(name+' 5'));
+    pair(name,6,name+'里布',6);
+    pair(name,5,name+'里布',5);
   }
   assert.throws(()=>readGraph({...g,source:{collection:20051700036}}));
   assert.throws(()=>readGraph({...g,pieces:g.pieces.map((p,i)=>i?p:{...p,pattern:'unknown'})}));
@@ -181,4 +181,14 @@ test('nmp 平裁 · 既有配方仍保持旧结构与校验兼容',()=>{
     assert.deepEqual(Object.keys(g),['schema','name','pieces','seams']);
     assert.deepEqual(g,readGraph(p));
   }
+});
+
+test('赛德克通幅保留肩折、背缝和两袖',()=>{
+ const g=readGraph(start('seediq'));
+ assert.equal(g.pieces.length,4);
+ assert.equal(g.seams.length,7);
+ for(const {a,b} of g.seams)assert.ok(Math.abs(edgeLength(g,a)-edgeLength(g,b))<1e-7);
+ const root=assemble(g);
+ for(let j=0;j<12;j++)root.userData.advance(1/60,0);
+ for(const mesh of root.children)assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
 });

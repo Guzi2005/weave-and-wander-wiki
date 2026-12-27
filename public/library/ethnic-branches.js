@@ -1,6 +1,7 @@
 import {liangshanId} from './liangshan-regions.js';
 
 export const ethnicBranches=[
+  {id:'ethnic-seediq',name:'赛德克族',parent:'ethnic-23',parentName:'高山族',collection:'seediq'},
   {id:'ethnic-atayal',name:'泰雅族',parent:'ethnic-23',parentName:'高山族',collection:'atayal'},
   {id:'ethnic-huayao',name:'花瑶',parent:'ethnic-13',parentName:'瑶族',cities:['430500','431200'],projects:[['13995','隆回县'],['13997','溆浦县']]},
   {id:liangshanId,name:'凉山彝族',parent:'ethnic-07',parentName:'彝族'},

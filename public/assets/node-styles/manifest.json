@@ -550,6 +550,14 @@
       "href": "#/experience/beads?preset=nmp-seeds"
     },
     {
+      "id": "seediq-shirt",
+      "group": "tops",
+      "label": "赛德克族女子长袖短上衣",
+      "image": "/assets/node-styles/seediq-shirt.webp",
+      "record_id": "WW-NMP-20060300008",
+      "parameters": {"比例": 1}
+    },
+    {
       "id": "atayal-coat",
       "group": "tops",
       "label": "北势群女子长袖长衣",
