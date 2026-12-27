@@ -1066,7 +1066,8 @@ export function createAssetPreview(data,options={}){
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
-      coordinates:item.record?.source?.coordinates,
+      coordinates:item.record?.source?.coordinates??(item.record?.collection_id==='sarafan-fit'
+        ?websites.get(item.record.source?.site_id)?.coordinates:undefined),
       place:item.record?.collection_id==='eyewear'?item.record.source?.coordinates?.label:item.record?.place,
     });
     if(kamon){

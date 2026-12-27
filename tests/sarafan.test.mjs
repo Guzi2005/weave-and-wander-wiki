@@ -1,3 +1,5 @@
+import data from './fixtures/library-data.mjs';
+import {createAssetPreview} from '../public/library/asset-preview.js';
 import {russianBlock} from '../public/experience/flat-cut/russian-block.js';
 import {costumeRecipe} from '../public/library/sarafan-model.js';
 import {sarafanPage} from '../public/library/sarafan.js';
@@ -84,6 +86,10 @@ test('俄式服饰 · 分件图纸、服饰类别、馆藏依据与换装配方�
     const item=entries.find(r=>r.id===id),record=db.records.find(r=>r.id===item.record_id);
     assert.ok((await readFile('public'+record.media[0].path)).length>1000);
     assert.equal(record.source.website_id,'virtual-russian-museum');
+    delete record.source.coordinates;
+    const page=createAssetPreview({...data,records:[record]}).render('asset:'+record.id);
+    assert.match(page,/class="entry-location-map"/);
+    assert.match(page,/59\.93872/);
     assert.ok(sourceStyles(entries,record.id).some(s=>s.href==='#/asset/node-'+id));
     const recipe=JSON.parse(await readFile('public'+item.recipe,'utf8'));
     assert.deepEqual(costumeRecipe(id,recipe.parameters),recipe);
