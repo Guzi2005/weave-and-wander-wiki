@@ -1,7 +1,8 @@
 // Relation direction is always from the Wiki entry to the external concept.
 export const relations={exact:'等同',close:'近似',broader:'外部为上位',narrower:'外部为下位',related:'相关',sample:'调查样本'};
 const peoples=['民族','支系','族群'],crafts=['技艺','材料','织物','服装','部件','饰物','纹样','工具'];
-const topics=[...crafts,'节点样式','服饰','服饰图版','非遗项目'];
+export const subjectRoles=['技艺','成品','部件','纹样','材料','工具','文化实践','保护实践'];
+const topics=[...crafts,'成品','文化实践','保护实践','节点样式','服饰','服饰图版','非遗项目'];
 export const systems={
   Glottolog:{slug:'glottolog',label:'Glottolog',badge:'GLOT',pattern:/^[a-z0-9]{4}\d{4}$/,kinds:['语言'],
     source:'https://glottolog.org/',record:'https://glottolog.org/resource/languoid/id/',edition:'5.4',
@@ -29,6 +30,8 @@ export const externalURL=(key,value)=>systems[key].record+value+(systems[key].su
 export const refPrefix='authority-refs:';
 export function makeMapping(kind,input){
   const {system,value,relation,original,edition,date,status}=input;
+  const role=input.role??'';
+  if(role!==''&&(kind!=='非遗项目'||!subjectRoles.includes(role)))throw Error('无效的非遗主题分类');
   const scheme=Object.hasOwn(systems,system)&&systems[system];
   if(!scheme||!scheme.kinds.includes(kind))throw Error('规范与条目类别不符');
   if(typeof value!=='string'||!scheme.pattern.test(value))throw Error('编码格式错误 '+system);
@@ -38,7 +41,7 @@ export function makeMapping(kind,input){
   if(!validText(original)||!validText(edition))throw Error('请填写原名与版本');
   if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
      new Date(date).toISOString().slice(0,10)!==date)throw Error('请填写有效的记录日期');
-  return {system,value,relation,original,edition,date,status,label:scheme.label,url:systemHref(system,value),source:externalURL(system,value)};
+  return {...(role?{role}:{}),system,value,relation,original,edition,date,status,label:scheme.label,url:systemHref(system,value),source:externalURL(system,value)};
 }
 export function parseMappings(kind,rows){
   if(!Array.isArray(rows)||rows.length>80)throw Error('标识数量无效');

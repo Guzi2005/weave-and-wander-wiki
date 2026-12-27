@@ -1,3 +1,4 @@
+import world from '../public/library/ich/catalog.json' with {type:'json'};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {linkedEntries,routeMapping,authority,applyRevisions,authorityTerms,archiveRoute} from '../public/library/authority.js';
@@ -113,5 +114,47 @@ test('节点样式修订可保存，待核关联不进入公开索引，实例�
     assert.deepEqual(load(change),[]);
     assert.equal(row.code,undefined);
     assert.ok(!register(pending.system).some(item=>item.uses.some(u=>u.row===row)));
+  }finally{applyRevisions([]);}
+});
+
+const element=id=>routeMapping('#/research/techniques/element/'+id);
+test('世界非遗目录逐条核对名称、来源、双向主题与分类修订',()=>{
+  const entries=linkedEntries.filter(r=>r.href.startsWith('#/research/techniques/element/'));
+  assert.equal(entries.length,world.entries.length);
+  const registry=new Map(['AAT','Wikidata'].flatMap(k=>register(k).map(item=>[item.value,item])));
+  for(const {id,titleZh,list,conceptIds} of world.entries){
+    const row=element(id);
+    assert.equal(row.name,titleZh);
+    assert.deepEqual(new Set(row.refs.map(r=>r.system)),new Set(['AAT','Wikidata']));
+    for(const ref of row.refs){
+      assert.equal(ref.relation,'related');
+      assert.ok(ref.role);
+      const basis=row.subjectEvidence[ref.url];
+      assert.ok(basis==='text'||conceptIds.includes(basis)||basis===list+'/'+id||
+        row.refs.some(other=>other.value===basis&&other.role===ref.role),id+' '+basis);
+      assert.ok(registry.get(ref.value).uses.some(u=>u.row===row&&u.ref.role===ref.role));
+    }
+    const edit=revision(row.refs,refPrefix+row.id);
+    assert.ok(validSection(edit),id);
+  }
+});
+test('世界非遗的制作、成品和纹样分别检索，项目编号不作为等同依据',()=>{
+  const role=(id,value)=>element(id).refs.find(r=>r.value===value)?.role;
+  assert.equal(role('01973','Q123705776'),'技艺');
+  assert.equal(role('01973','Q1229071'),'纹样');
+  assert.equal(role('01973','Q18281'),undefined);
+  assert.equal(role('01601','Q50747824'),'纹样');
+  assert.equal(role('00619','Q14550632'),'成品');
+  assert.equal(role('00619','300053635'),'技艺');
+  assert.equal(role('00139','Q4860921'),'成品');
+  assert.equal(role('00139','Q3202271'),'工具');
+  assert.equal(role('00139','Q192296'),undefined);
+  const row=element('00619'),id=refPrefix+row.id;
+  assert.ok(!validSection(revision([{...row.refs[0],role:'任意分类'}],id)));
+  assert.ok(register('Wikidata').find(t=>t.value==='Q14550632').text.includes('USL/00619'));
+  const first=row.refs[0];
+  try{
+    assert.deepEqual(load(revision([first],id)),[]);
+    assert.equal(row.refs[0].role,first.role);
   }finally{applyRevisions([]);}
 });

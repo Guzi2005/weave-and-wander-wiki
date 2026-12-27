@@ -1,6 +1,6 @@
 import {lineIcon} from './line-icons.js';
 import {wikiNames} from './authority-data.js';
-import {systems,relations,systemHref} from './authority-systems.js';
+import {systems,relations,systemHref,subjectRoles} from './authority-systems.js';
 import {register} from './authority-register.js';
 import wnsRecords from './stamps/wns-records.json' with {type:'json'};
 import {stamps} from './stamps/catalog.js';
@@ -9,7 +9,16 @@ import {codeColor} from './archive-badge.js';
 import {GB_ETHNIC} from '../tag-presets.js';
 import {catalogTerms,authority,relatedAuthorities,gbSource} from './authority.js';
 
-const subjectLabels=new Map(catalogTerms.flatMap(t=>t.refs.map(r=>[r.url,t.name])));
+const subjectLabels=new Map([authority('knotting'),...catalogTerms].flatMap(t=>
+  t.refs.filter(r=>r.system==='AAT'||r.system==='Wikidata').map(r=>[r.url,t.name])));
+function subjectSource(row,ref){
+  const basis=row.subjectEvidence?.[ref.url];
+  if(!basis)return '';
+  if(basis.includes('/'))return 'Wikidata P10221　'+basis;
+  if(basis==='text')return 'UNESCO 项目介绍';
+  if(basis.startsWith('Q'))return '关联概念　'+basis;
+  return 'UNESCO 主题词　'+basis;
+}
 export function mountSubjects(root,row){
   if(!row?.subject||root.querySelector('[data-authority]'))return;
   const facts=root.querySelector('dl.ich-facts');
@@ -18,28 +27,34 @@ export function mountSubjects(root,row){
   const groups=new Map();
   for(const r of row.refs){
     if(r.status!=='verified')continue;
-    const name=subjectLabels.get(r.url)||r.original;
-    const key=relations[r.relation]+'　'+name;
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(r);
+    const role=r.role||'规范词';
+    if(!groups.has(role))groups.set(role,new Map());
+    const concepts=groups.get(role);
+    const direct=row.subjectEvidence?.[r.url]?.includes('/');
+    const name=subjectLabels.get(r.url)||(direct?'':r.original);
+    const label=(r.relation==='related'?'':relations[r.relation]+'　')+name;
+    if(!concepts.has(label))concepts.set(label,[]);
+    concepts.get(label).push(r);
   }
-  if(!groups.size)return;
-  const dt=document.createElement('dt'),dd=document.createElement('dd');
-  dt.textContent='规范词';dd.className='ref-topics';
-  for(const [label,refs] of groups){
-    const group=document.createElement('span');
-    group.textContent=label.replace(/^相关　/,'');
-    for(const r of refs){
-      const a=document.createElement('a');
-      a.href=r.url;
-      a.className='archive-badge '+codeColor(r.value,systems[r.system].badge);
-      a.textContent=systems[r.system].badge+' '+r.value;
-      a.title=r.label+' · '+r.original+'（'+relations[r.relation]+'）';
-      group.append(a);
+  for(const role of [...subjectRoles,'规范词']){
+    if(!groups.has(role))continue;
+    const dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=role;dd.className='ref-topics';
+    for(const [label,refs] of groups.get(role)){
+      const group=document.createElement('span');
+      group.textContent=label;
+      for(const r of refs){
+        const a=document.createElement('a');
+        a.href=r.url;
+        a.className='archive-badge '+codeColor(r.value,systems[r.system].badge);
+        a.textContent=systems[r.system].badge+' '+r.value;
+        a.title=[r.label+'　'+r.original+'（'+relations[r.relation]+'）',subjectSource(row,r)].filter(Boolean).join('\n');
+        group.append(a);
+      }
+      dd.append(group);
     }
-    dd.append(group);
+    facts.append(dt,dd);
   }
-  facts.append(dt,dd);
 }
 
 export function mountAuthority(root,row){
@@ -257,9 +272,9 @@ function conceptPanel(el,key,item){
   const links=new Map();
   for(const {row,ref:r} of uses){
     if(!row.id)continue;
-    const type=row.kind+(row.subject&&r.relation==='related'?'':'　'+relations[r.relation])+(r.status==='pending'?'（待核）':'');
+    const type=row.kind+(r.role?'　'+r.role:'')+(row.subject&&r.relation==='related'?'':'　'+relations[r.relation])+(r.status==='pending'?'（待核）':'');
     if(!links.has(type))links.set(type,[]);
-    links.get(type).push(el('a',{href:row.href,text:row.name,class:'ref-entry'}));
+    links.get(type).push(el('a',{href:row.href,text:row.name,title:subjectSource(row,r),class:'ref-entry'}));
   }
   for(const [type,items] of links){
     const content=el('div',{class:'ref-entries'},items.slice(0,12));
@@ -292,7 +307,7 @@ function indexSearch(el,key,items,selected){
     const native=title===item.original?'':item.original;
     const node=el('a',{class:'ref-item',href:item.href,...(item===selected?{'aria-current':'page'}:{})},[
       refBadge(el,item.uses[0].ref),el('span',{class:'ref-term'},[title,native?el('small',{text:native}):null]),
-      el('span',{class:'ref-kind',text:row.kind})
+      el('span',{class:'ref-kind',text:item.uses[0].ref.role||row.kind})
     ]);
     list.append(node);
     return {node,code:fold(item.value),haystack:fold(item.text+' '+item.uses.map(u=>u.row.kind).join(' '))};

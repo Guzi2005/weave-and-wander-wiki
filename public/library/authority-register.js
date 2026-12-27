@@ -1,4 +1,4 @@
-import {mappedRows,applyRevisions,authorityTerms} from './authority.js';
+import {mappedRows,applyRevisions,authorityTerms,alternateNames} from './authority.js';
 import {systems,systemHref} from './authority-systems.js';
 import {readPageJSON} from './read-page-json.js';
 
@@ -19,7 +19,10 @@ export function register(key,includePending=false){
     const item=byCode.get(value);
     if(!row.id){item.original=original;item.uses.unshift({row,ref});}
     else item.uses.push({row,ref});
-    item.names.push(original,row.subject?row.name:authorityTerms(row));
+    if(item.uses.length===1)item.names.push(...alternateNames(ref));
+    item.names.push(original,row.subject?row.name:authorityTerms(row),ref.role);
+    const evidence=row.subjectEvidence?.[ref.url];
+    if(evidence?.includes('/'))item.names.push(evidence);
   }
   return [...byCode.values()].sort((a,b)=>a.value.localeCompare(b.value,'en',{numeric:true})).map(item=>({
     ...item,text:[systems[key].label,item.value,...item.names].filter(Boolean).join(' ')

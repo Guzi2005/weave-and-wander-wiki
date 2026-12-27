@@ -1,3 +1,4 @@
+import {ichSubjects} from './authority-ich.js';
 import {subjectGroups} from './authority-links.js';
 import {wikiNames,wikiLinks,institutionLinks,terms} from './authority-data.js';
 import {systemHref} from './authority-systems.js';
@@ -102,18 +103,35 @@ const institutions=Object.entries(institutionLinks).map(([key,[name,q]])=>({
 // Local examples retain their own archive identifiers. Link the subject, never infer identity.
 const subjects=new Map(catalogTerms.map(term=>[term.refs.find(r=>r.system==='Wikidata').value,term]));
 subjects.set('knotting',authorities.find(r=>r.id==='knotting'));
+function subjectRefs(key,role){
+  const q=typeof key==='number'?'Q'+key:key;
+  const term=subjects.get(q);
+  if(!term){
+    if(role&&wikiNames[q])return [{...wikiRef(q,'related'),role}];
+    throw Error('缺少规范主题 '+key);
+  }
+  return term.refs.filter(r=>r.system==='AAT'||r.system==='Wikidata')
+    .map(r=>({...r,relation:'related',role}));
+}
+const worldEntries=ichSubjects.map(([code,name,groups,evidence])=>{
+  const id='research/techniques/element/'+code,subjectEvidence={};
+  const refs=Object.entries(groups).flatMap(([role,keys])=>keys.flatMap(key=>{
+    const links=subjectRefs(key,role);
+    for(const r of links){
+      const source=evidence[key];
+      subjectEvidence[systemHref(r.system,r.value)]=source?.includes('/')&&r.system==='AAT'?'Q'+key:source||'text';
+    }
+    return links;
+  }));
+  return {id,href:'#/'+id,name,kind:'非遗项目',subject:true,subjectEvidence,refs:parseMappings('非遗项目',refs)};
+});
 export const linkedEntries=subjectGroups.flatMap(([kind,prefix,entries])=>
   entries.map(([suffix,name,...keys])=>{
     const href=prefix+suffix;
-    const refs=keys.flatMap(key=>{
-      const term=subjects.get(typeof key==='number'?'Q'+key:key);
-      if(!term)throw Error('缺少规范主题 '+key);
-      return term.refs.filter(r=>r.system==='AAT'||r.system==='Wikidata')
-        .map(r=>({...r,relation:'related'}));
-    });
+    const refs=keys.flatMap(key=>subjectRefs(key));
     const id=prefix.endsWith('&dress=')?'dress/'+suffix:href.slice(2);
     return {id,href,name,kind,subject:true,refs:parseMappings(kind,refs)};
-  }));
+  })).concat(worldEntries);
 const editable=[...authorities,...institutions,...linkedEntries];
 export const mappedRows=[...editable,...catalogTerms];
 const linkedIndex=new Map([...institutions,...linkedEntries].flatMap(r=>[[r.href,r],[r.id,r]]));
