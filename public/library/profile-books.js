@@ -29,7 +29,7 @@ export function renderBookshelf(host,list,onSave){
   const rack=shelf.querySelector('.ap-bookshelf-row');
   enableWheelPan(rack);
   host.append(shelf);
-  async function save(next,focusIndex){
+  async function save(next,focusIndex,focusSelector='.profile-book-drag'){
     if(shelf.inert || next===list)return;
     const scroll=rack.scrollLeft;
     shelf.inert=true;
@@ -38,7 +38,7 @@ export function renderBookshelf(host,list,onSave){
       const current=host.querySelector('.ap-bookshelf-row');
       if(current)current.scrollLeft=scroll;
       if(typeof focusIndex==='number'){
-        const handle=host.querySelectorAll('.profile-book-drag')[focusIndex];
+        const handle=host.querySelectorAll(focusSelector)[focusIndex];
         handle?.focus({preventScroll:true});
         handle?.closest('article').scrollIntoView({block:'nearest',inline:'nearest'});
       }
@@ -50,13 +50,12 @@ export function renderBookshelf(host,list,onSave){
   function settings(item,index){
     const dialog=document.createElement('dialog');
     dialog.className='profile-place-dialog book-options';
-    dialog.innerHTML='<form><h2></h2><label>阅读书签 <select name="reading" class="profile-book-reading"><option value="">无书签</option><option>已读</option><option>在读</option><option>想读</option></select></label><label><input type="checkbox" name="recommended"> 严肃推荐</label><label>书架位置 <select name="position"></select></label><footer><button type="button" class="remove">取消收藏</button><button type="button" class="cancel">取消</button><button type="submit">保存</button></footer></form>';
+    dialog.innerHTML='<form><h2></h2><label>阅读书签 <select name="reading" class="profile-book-reading"><option value="">无书签</option><option>已读</option><option>在读</option><option>想读</option></select></label><label>书架位置 <select name="position"></select></label><footer><button type="button" class="remove">取消收藏</button><button type="button" class="cancel">取消</button><button type="submit">保存</button></footer></form>';
     const form=dialog.querySelector('form');
-    const {reading,recommended,position}=form.elements;
+    const {reading,position}=form.elements;
     dialog.querySelector('h2').textContent=item.title;
     dialog.setAttribute('aria-label','管理藏书 '+item.title);
     reading.value=item.reading||'';
-    recommended.checked=!!item.recommended;
     books.forEach((_,i)=>position.add(new Option('第 '+(i+1)+' 本',i)));
     position.value=index;
     dialog.querySelector('.cancel').onclick=()=>dialog.close();
@@ -69,8 +68,6 @@ export function renderBookshelf(host,list,onSave){
       const updated={...item};
       if(reading.value)updated.reading=reading.value;
       else delete updated.reading;
-      if(recommended.checked)updated.recommended=true;
-      else delete updated.recommended;
       const next=list.map(row=>row===item?updated:row);
       dialog.close();
       save(reorderBooks(next,index,Number(position.value)),Number(position.value)===index?null:Number(position.value));
@@ -111,12 +108,20 @@ export function renderBookshelf(host,list,onSave){
       img.src=item.cover;
       face.prepend(img);
     }
-    if(item.recommended){
-      const sleeve=document.createElement('span');
-      sleeve.className='pb-sleeve';
-      sleeve.textContent='严肃推荐';
-      cover.append(sleeve);
-    }
+    const heart=document.createElement('button');
+    heart.type='button';
+    heart.className='pb-heart';
+    heart.setAttribute('aria-pressed',String(!!item.recommended));
+    heart.setAttribute('aria-label','推荐《'+item.title+'》');
+    heart.title=item.recommended?'取消推荐':'推荐';
+    heart.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.6C-2 6.8 6.2-.5 12 5.7 17.8-.5 26 6.8 20.4 12.6Z"/></svg>';
+    heart.onclick=event=>{
+      const updated={...item};
+      if(item.recommended)delete updated.recommended;
+      else updated.recommended=true;
+      save(list.map(row=>row===item?updated:row),event.detail===0?index:null,'.pb-heart');
+    };
+    article.append(heart);
     if(item.reading){
       const mark=document.createElement('span');
       mark.dataset.reading=item.reading;
