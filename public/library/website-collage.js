@@ -2,7 +2,7 @@ import {openImageReader} from './image-reader.js';
 import {lineIcon} from './line-icons.js';
 import {collageLimit,flowCollage} from './collage-layout.js';
 import {enableCollageZoom} from './collage-zoom.js';
-import {backgroundEditor,validBackground} from './website-card.js';
+import {backgroundEditor,cardPosition,validBackground} from './website-card.js';
 
 export const websiteCollageKey=id=>'site-collage:'+id;
 const legacyLayouts=['left','right','columns','rows'];
@@ -56,6 +56,11 @@ function initial(entry,row){
 }
 const validVariant=n=>Number.isSafeInteger(n)&&n>=0&&n<6?n:0;
 
+export async function savedSitePictures(entry,api){
+  const rows=await api('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)),{cache:'no-store'});
+  return rows?.length?initial(entry,rows[0]).images:[];
+}
+
 function tileInfo(image,entry){
   const attrs={class:'site-collage-tile'};
   if(image.src===entry.logo||image.logo===true)attrs['data-logo']='';
@@ -75,7 +80,11 @@ export function websiteThumbnail(el,entry,row,card){
     board.style.setProperty('--split',split+'%');
     board.style.setProperty('--upper',upper+'%');
   }
-  if(card?.fit==='cover')board.firstElementChild.firstElementChild.style.objectFit='cover';
+  if(card?.fit==='cover'){
+    const style=board.firstElementChild.firstElementChild.style;
+    style.objectFit='cover';
+    style.objectPosition=cardPosition(card);
+  }
   return board;
 }
 

@@ -49,6 +49,7 @@ export function researchWall(el,{books,resources,institutionImage}){
       if(key==='websites'&&item.coverBackground){
         tile.classList.add('site-custom-cover');
         tile.style.backgroundColor=item.coverBackground;
+        if(item.coverPosition)img.style.objectPosition=item.coverPosition;
       }
       if(key==='exhibitions'){
         tile.append(el('span',{class:'exhibition-curtain',text:caption}));

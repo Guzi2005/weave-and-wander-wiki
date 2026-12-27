@@ -90,7 +90,7 @@ const presets=[
     id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',
     url:'https://collections.culture.tw/nmp_collectionsweb/Index',
     logo:'/assets/research/samplers/nmp.png',cover:'/assets/research/nmp-oceania/home.webp',siteSplit:30,
-    siteImages:[{src:'/assets/research/samplers/nmp.png',alt:'史前馆标志'},{src:'/assets/research/nmp-oceania/home.webp',alt:'藏品查询系统首页'}],
+    siteImages:[{src:'/assets/research/samplers/nmp.png',alt:'史前馆标志'},{src:'/assets/research/nmp-oceania/home.webp',alt:'藏品查询系统首页',homepage:true}],
     relatedResources:['nmp-taiwan'],curated:true,summaryOrigin:'original-edited',
     summary:'史前馆的线上典藏目录可按分类浏览或检索藏品。藏品页列出登录号、标本说明和图像，并分别标示图档与描述文字的授权。',
     sources:[{url:'https://collections.culture.tw/nmp_collectionsweb/Index',author:'國立臺灣史前文化博物館',title:'藏品查詢系統',accessed:'2026-12-27'}]
@@ -145,7 +145,7 @@ const presets=[
     id:'lnm-lt',kind:'websites',title:'立陶宛国家博物馆官网',url:lnmHome+'en/',
     names:[{lang:'lt',text:lnmName},{lang:'en',text:'National Museum of Lithuania'}],
     logo:lnmLogo,cover:lnmLogo,coverFit:'contain',siteSplit:30,
-    siteImages:[{src:lnmLogo,alt:'立陶宛国家博物馆标志'},{src:'/assets/research/lnm/home.png',alt:'立陶宛国家博物馆英文首页'}],
+    siteImages:[{src:lnmLogo,alt:'立陶宛国家博物馆标志'},{src:'/assets/research/lnm/home.png',alt:'立陶宛国家博物馆英文首页',homepage:true}],
     relatedResources:['national-museum-of-lithuania','lnm-textile-workshop'],curated:true,summaryOrigin:'original-edited',
     summary:'立陶宛国家博物馆官网提供立陶宛语和英语页面。首页按展馆列出展览和活动，也可从虚拟博物馆（Virtual museum）进入线上展览。',
     sections:[{key:'textile-workshop',sourceUrl:lnmWorkshop().url,title:'纺织品复原工作坊',origin:'original-edited',text:'英文首页底部的研究（Research）栏目中，馆藏（Collections）介绍各类收藏。纺织品复原工作坊（Textile reconstruction workshop）链接通往立陶宛语页面 Tekstilės atkūrimo dirbtuvės，介绍如何根据历史样本复原 18 世纪至 20 世纪初的农民节庆服装。'}],
@@ -168,7 +168,7 @@ const presets=[
   {
     id:'zhongbo',kind:'websites',title:'中博网',url:zhongboHome,
     logo:zhongboLogo,cover:zhongboLogo,coverFit:'contain',siteSplit:30,
-    siteImages:[{src:zhongboLogo,alt:'中博网标志'},{src:'/assets/research/zhongbo-home.webp',alt:'中博网首页'}],
+    siteImages:[{src:zhongboLogo,alt:'中博网标志'},{src:'/assets/research/zhongbo-home.webp',alt:'中博网首页',homepage:true}],
     curated:true,summaryOrigin:'original-edited',
     summary:'中博网汇集博物馆、展览、藏品与公共教育资源。博物馆栏目可按地区查找场馆，也可直接检索馆名。',
     sections:[{key:'venues',title:'场馆档案',origin:'original-edited',text:'场馆概况列出博物馆的类别、性质、建馆时间和举办部门。场馆简介介绍馆史和收藏特色，展览与藏品栏目可继续查阅相关资料。'}],
@@ -209,7 +209,7 @@ const presets=[
     id:'etno-lt',kind:'websites',title:'维尔纽斯民族文化中心官网',
     names:[{lang:'lt',text:etnoName}],url:etnoHome,relatedResources:['vilnius-ethnic-culture-centre'],
     logo:etnoLogo,cover:etnoLogo,coverFit:'contain',siteSplit:30,
-    siteImages:[{src:etnoLogo,alt:'维尔纽斯民族文化中心标志'},{src:'/assets/research/etno/home.webp',alt:'维尔纽斯民族文化中心官网首页'}],
+    siteImages:[{src:etnoLogo,alt:'维尔纽斯民族文化中心标志'},{src:'/assets/research/etno/home.webp',alt:'维尔纽斯民族文化中心官网首页',homepage:true}],
     curated:true,summaryOrigin:'original-edited',
     summary:'网站发布维尔纽斯的传统节庆、工艺工作坊和民俗讲座信息。出版物（Leidiniai）栏目收录图书、音像资料和手工材料包。',
     sections:[{key:'weaving',title:'织带与编绳',origin:'original-edited',text:'在教育活动（Edukacija）栏目中，可以查找卡片织带（Juostų vijimas kaladėlėmis）、用织带筘织素带（Beraščių juostų audimas skieteliu）和圆绳编结（Apvalių juostelių pynimas）三种课程。'}],
@@ -235,7 +235,7 @@ const presets=[
     id:'lietuvos-tautodaile', kind:'websites', title:'立陶宛民间艺术',
     names:[{lang:'lt',text:'Lietuvos Tautodailė'}],url:ltsHome,
     cover:ltsMasthead, logo:ltsMasthead, coverFit:'contain', siteSplit:30,
-    siteImages:[{src:ltsMasthead,alt:'LTS 与 LTKA 网站联合标识'},{src:'/assets/research/lts/home.webp',alt:'立陶宛民间艺术网站首页'}],
+    siteImages:[{src:ltsMasthead,alt:'LTS 与 LTKA 网站联合标识'},{src:'/assets/research/lts/home.webp',alt:'立陶宛民间艺术网站首页',homepage:true}],
     relatedResources:['lt-lts'], curated:true, summaryOrigin:'original-edited',
     summary:'立陶宛民间艺术家协会（LTS）与立陶宛民间艺术创作者协会（LTKA）在此共同发布展览、出版物和艺术家资料。网站按地区分会刊载活动消息，也可按创作门类浏览作品。',
     sections:[{key:'collections',title:'织造与首饰',origin:'original-edited',text:'创作门类（Kūrybos žanrai）下的织造（Audimas）与首饰（Juvelyrika）各有专栏。协会藏品（LTS Fondai）另设首饰类目。历年出版的《民间艺术年鉴》收在出版（Leidyba）栏目下。'}],
@@ -261,7 +261,7 @@ const presets=[
     siteImages:[
       {src:rahvaroivadLogo,alt:'Eesti Rahvarõivad 标志',view:{scale:.88}},
       {src:'/assets/research/rahvaroivas/dancers.jpg',alt:'爱沙尼亚民俗服饰舞蹈演出'},
-      {src:'/assets/research/rahvaroivas/home.png',alt:'Eesti Rahvarõivad 首页与教区地图'}
+      {src:'/assets/research/rahvaroivas/home.png',alt:'Eesti Rahvarõivad 首页与教区地图',homepage:true}
     ],
     brandHeading:true,country:'爱沙尼亚',regionId:'world-233',place:'爱沙尼亚 · 塔林',
     coordinates:{lat:59.438691,lng:24.746261,label:'MTÜ Rahvarõivas · Pikk 22'},address:'Pikk 22, Tallinn',
@@ -324,7 +324,7 @@ const presets=[
     country:'日本',place:'日本千叶县佐仓市',regionId:'world-392',nodeRefs:['#/region/world-392'],host:'日本国立历史民俗博物馆',
     names:[{lang:'en',text:'Knowledgebase of Historical Resources in Institutes'},{lang:'ja',text:'国立歴史民俗博物館 歴史情報基盤システム'}],
     logo:'/assets/research/khirin.png',cover:'/assets/research/khirin.png',coverFit:'contain',curated:true,
-    siteImages:[{src:'/assets/research/khirin.png',alt:'khirin 标志'},{src:'/assets/research/khirin-home.webp',alt:'khirin 首页与馆藏检索框'}],summaryOrigin:'original-edited',
+    siteImages:[{src:'/assets/research/khirin.png',alt:'khirin 标志'},{src:'/assets/research/khirin-home.webp',alt:'khirin 首页与馆藏检索框',homepage:true}],summaryOrigin:'original-edited',
     summarySourceUrl:'https://khirin.rekihaku.ac.jp/about',
     summary:'日本国立历史民俗博物馆建设的历史资料平台，汇集馆藏记录和合作机构的资料。可按日文题名、资料编号搜索，再从单件记录追查年代、材料、著录说明和权利标示。部分记录另有图像或文本。平台整合关联数据、IIIF 影像和 TEI 文本，各条记录可用的资源不同。',
     sections:[
@@ -477,7 +477,7 @@ const presets=[
     coverFit:'contain',
     siteSplit:30.28,
     siteUpper:81.3,
-    siteImages:[{src:'/assets/research/4dculture-brand.png',alt:'4DCulture 标志'},{src:'/assets/research/4dculture-erasmus.png',alt:'欧盟 Erasmus+ 计划共同资助'},{src:'/assets/research/4dculture-platform.webp',alt:'4DCulture 平台首页'}],
+    siteImages:[{src:'/assets/research/4dculture-brand.png',alt:'4DCulture 标志'},{src:'/assets/research/4dculture-erasmus.png',alt:'欧盟 Erasmus+ 计划共同资助'},{src:'/assets/research/4dculture-platform.webp',alt:'4DCulture 平台首页',homepage:true}],
     cover:'/assets/research/4dculture-brand.png',
     url:'https://platform.4dculture.eu/',
     relatedResources:['kaunas-university-of-technology'],

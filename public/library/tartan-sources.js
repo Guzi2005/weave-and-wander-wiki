@@ -25,7 +25,7 @@ export function patternCard(t){
 function site(key,id,title,english,url,host,details,links){
   const logo=dir+(details.mark||key+'.webp'),cover=dir+(details.home||key+'-home.webp');
   return {id,title,names:[{lang:'en',text:english}],kind:'websites',url,host,logo,cover,logoOnly:true,siteSplit:32,
-    siteImages:[{src:logo,alt:title+'标志',view:{scale:.9}},{src:cover,alt:title+'首页'}],
+    siteImages:[{src:logo,alt:title+'标志',view:{scale:.9}},{src:cover,alt:title+'首页',homepage:true}],
     curated:true,summarySourceUrl:url,summaryOrigin:'original-edited',...details,
     sections:(details.sections||[]).map(part=>({...part,origin:'original-edited'})),
     sources:[[english,url],...links].map(([title,url])=>({title,url,author:host,accessed:details.checked||'2026-12-21'}))};

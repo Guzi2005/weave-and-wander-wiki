@@ -32,7 +32,7 @@ export const beskidResources=[
   {
     ...common,id:'beskid-art-deco-pl',kind:'websites',studioCategory:'复原工作室',title:name,
     relatedResources:['beskid-art-deco'],cover:assets+'home.webp',siteSplit:64,siteUpper:60,
-    siteImages:[{src:common.logo,alt:name+' 标志'},{src:assets+'home.webp',alt:'首页页眉与尺码表入口'},{src:assets+'menu.webp',alt:'首页分类导航'}],
+    siteImages:[{src:common.logo,alt:name+' 标志'},{src:assets+'home.webp',alt:'首页页眉与尺码表入口',homepage:true},{src:assets+'menu.webp',alt:'首页分类导航'}],
     summary:'Beskid Art Deco 的波兰语官网展示工作室的地方服饰、配件和手工艺品。目录将地方服饰（Stroje ludowe）和民俗风格时装（Styl Folk）分列，另设男装与童装栏目。',
     sections:[{key:'catalogue',title:'服饰目录',origin:'original-edited',sourceUrl:clothing.url,
       text:'在 Stroje ludowe 中可以按单件查看衣装及配饰。Dodatki 栏收录串珠项链、花冠、衬裙和围裙。部分款式页列出样衣实测尺寸、用料和可订制的绣样。'}],

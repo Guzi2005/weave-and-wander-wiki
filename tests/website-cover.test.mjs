@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {additionalNames} from '../public/library/web-reference.js';
-import {websiteCardConfig,websiteCardKey} from '../public/library/website-card.js';
+import {cardCaption,cardPosition,websiteCardConfig,websiteCardKey,websiteCardSources} from '../public/library/website-card.js';
+import {panPosition} from '../public/library/website-card-editor.js';
 import {websiteThumbnail,websiteCollageKey} from '../public/library/website-collage.js';
 
 const site=withResearchPresets().find(row=>row.id==='rahvaroivad');
@@ -40,4 +41,63 @@ test('侧栏拼图沿用各格独立背景，忽略无法识别的颜色值',()=
   const images=site.siteImages.map((image,i)=>({...image,background:colors[i]}));
   const thumbnail=websiteThumbnail(el,site,row('layout',{images,layout:'left',split:30,upper:45}));
   assert.deepEqual(thumbnail.children.map(tile=>tile.style.backgroundColor),['transparent','#aa33dd',undefined]);
+});
+
+test('首页截图由站点显式标注，不随拼图顺序变化，不把馆藏页、建筑或首页选图当成截图',()=>{
+  const sites=withResearchPresets().filter(item=>item.kind==='websites');
+  const sources=id=>{
+    const entry=sites.find(item=>item.id===id);
+    return websiteCardSources(entry,websiteCardConfig(entry));
+  };
+  for(const id of ['nmp-collections','rahvaroivad','fourdculture','wikipedia','lnm-lt','bunka']){
+    const [home,logo]=sources(id);
+    assert.equal(home.kind,'home');
+    assert.ok(home.src,id);
+    assert.equal(logo.kind,'logo');
+    assert.notEqual(home.src,logo.src);
+  }
+  for(const id of ['colbase','fashion-history-timeline','australian-museum-site','shadow-digital-museum']){
+    assert.equal(sources(id)[0].src,undefined,id);
+  }
+  for(const entry of sites){
+    const items=websiteCardSources(entry,websiteCardConfig(entry));
+    assert.equal(new Set(items.map(item=>item.src)).size,items.length,entry.id);
+    for(const {src} of items.filter(item=>item.src)){
+      const config={src,fit:'cover',background:'#ffffff',position:[50,0],caption:false};
+      assert.deepEqual(websiteCardConfig(entry,row('cover',config)),config,entry.id);
+    }
+  }
+});
+
+test('切换标志后仍保留上传的首页截图，可继续选用预设截图或详情图片',()=>{
+  const config={src:site.logo,fit:'contain',caption:false,position:[15,25],background:'transparent',homepage:'/media/screen.jpg'};
+  const saved=websiteCardConfig(site,row('cover',config));
+  const items=websiteCardSources(site,saved,[{src:'/media/screen.jpg'},{src:'/media/extra.webp'},{src:'https://else.test/x.png'}]);
+  assert.deepEqual(saved,config);
+  assert.equal(items[0].src,config.homepage);
+  assert.equal(items.filter(item=>item.src===config.homepage).length,1);
+  assert.ok(items.some(item=>item.src===site.siteImages[2].src));
+  assert.ok(items.some(item=>item.src==='/media/extra.webp'));
+  assert.ok(!items.some(item=>item.src.startsWith('https:')));
+  assert.equal(cardPosition(saved),'');
+  assert.equal(cardPosition({...saved,fit:'cover'}),'15% 25%');
+  assert.equal(cardCaption({...saved,caption:true}),true);
+  assert.equal(cardCaption({fit:'cover'}),true);
+  assert.equal(cardCaption({fit:'cover',background:'transparent'}),false);
+});
+
+test('站点卡片拒绝越界取景、外部截图、行内图片与跨站预设路径',()=>{
+  const config={src:site.logo,fit:'contain',background:'#ffffff'};
+  const invalid={...config,position:[-2,101],caption:'false',homepage:'//other.invalid/a.png'};
+  assert.deepEqual(websiteCardConfig(site,row('cover',invalid)),config);
+  for(const src of ['data:image/png;base64,abc','/assets/research/lnm/home.png','/media/../a.jpg']){
+    assert.equal(websiteCardConfig(site,row('cover',{...config,src})).src,site.cover);
+  }
+});
+
+test('拖动只移动铺满后被裁掉的方向，取景限制在画面两端',()=>{
+  assert.deepEqual(panPosition([50,0],90,-25,200,100,1),[50,25]);
+  assert.deepEqual(panPosition([50,75],150,-50,200,100,3),[0,75]);
+  assert.deepEqual(panPosition([50,75],-150,50,200,100,3),[100,75]);
+  assert.deepEqual(panPosition([50,0],200,200,200,100,2),[50,0]);
 });

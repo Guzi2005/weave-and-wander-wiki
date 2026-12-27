@@ -10,7 +10,7 @@ export const syliankaResources=[
     names:[{lang:'uk',text:registry},{lang:'uk',text:'Музейний реєстр України'},{lang:'zh',text:'乌克兰博物馆基金'}],
     logo:root+'fund.svg',cover:root+'home.webp',url:site,summarySourceUrl:site+'about',
     siteSplit:40,siteImages:[{src:root+'fund.svg',alt:'乌克兰文化部标志',background:'#ffffff'},
-      {src:root+'home.webp',alt:'乌克兰博物馆基金登记系统首页'}],
+      {src:root+'home.webp',alt:'乌克兰博物馆基金登记系统首页',homepage:true}],
     summary:'乌克兰博物馆基金登记系统汇集国家所有的博物馆藏品和收藏系列的登记资料。博物馆通过系统开展清点，跟踪藏品的保存状况和流转记录。公众可按博物馆、作者和藏品检索，也可查阅失窃藏品及归还乌克兰的文化财产信息。',
     relatedResources:['prykarpattia-art'],sources:[source(registry,'关于项目',site+'about'),source(registry,'登记系统首页',site)]},
   {...common,id:'prykarpattia-art',kind:'institutions',institutionType:'博物馆',title:'普里卡尔帕季亚艺术博物馆',
