@@ -49,7 +49,7 @@ export function params($,s,selected,mode,panel='form'){
     }else if(!s.paths){
       if(pan||grid){add('w',grid?'横格':'横向回数',grid?2:1,grid?10:4);add('h',grid?'纵格':'纵向回数',grid?2:1,grid?10:4);}
       if(['snake','square'].includes(p.type))add('w','重复次数',1,8);
-      if(!grid)add('ear',['square','snake','button'].includes(p.type)?'结宽':'耳翼',16,40);
+      if(!grid)add('ear',p.id==='sampin'||['square','snake','button'].includes(p.type)?'结宽':'耳翼',16,40);
     }
     if(mode==='space'){
       add('tension','抽紧',0,100);

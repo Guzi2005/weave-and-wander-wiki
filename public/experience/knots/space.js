@@ -215,7 +215,17 @@ export function viewer(canvas){
                 });
               }
               const f=dress*dress*(3-2*dress);
-              const path=new T.CatmullRomCurve3(pts.map((p,k)=>open[k].clone().lerp(offset(p,k),f)),closed);
+              // The diagram and the dressed study are distinct views.
+              // Replay sampled solver positions instead of morphing a flat
+              // projection through itself as if that were physical tightening.
+              let start=open,end=pts,mix=f;
+              if(result.dressing&&dress>0){
+                const t=f*result.dressing.length,j=Math.floor(t);
+                start=result.dressing[j]||pts;
+                end=result.dressing[j+1]||pts;
+                mix=t-j;
+              }
+              const path=new T.CatmullRomCurve3(end.map((p,k)=>start[k].clone().lerp(offset(p,k),mix)),closed);
               activeCurve=path;
               cord.update(path);previousDress=dress;
             }
@@ -272,7 +282,7 @@ export function viewer(canvas){
       key.shadow.normalBias=.035*s.diameter/s.count;
       key.shadow.bias=-.00015;
       if(!size||reset||extent>size*1.3||extent<size*.65){
-        size=extent*1.1;camera.position.set(0,-.45*size,2.23*size);ctl.target.set(0,0,0);ctl.update();
+        size=extent*1.1;camera.position.set(0,(result.dressing ? .65 : -.45)*size,2.23*size);ctl.target.set(0,0,0);ctl.update();
       }
       render();
     },

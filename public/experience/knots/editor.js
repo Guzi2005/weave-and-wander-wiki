@@ -111,7 +111,7 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
   function log(){
     if(!$('.kn-crossings').open)return;
     const guide=!s.graph&&!s.paths&&{
-      sampin:'E. Bolor 图 8 对应交点 8，红端在下。图 11–13 红端先、蓝端后，均从中央穿出。背面为推演。',
+      sampin:'E. Bolor 图 8 对应交点 8，红端在下。图 11–13 红端先、蓝端后，均从中央穿出。末步切换为立体收结推演，背面走线未核实。',
       gukhwa:'《매듭장》图 120–128 从右股下方穿回，图 129 隔股挑第一、第三股。翻面前后以当前视角标示上下，遮挡处为推演。',
       'double-button':'两端依次从同一孔回穿。此法用于清宫帽顶的对照演示，未核实原件内部走线。',
       snake:'图 3 · 从上往下读。每节八处交点，两绳各自回绕一次。连编时省去顶部对折环。',

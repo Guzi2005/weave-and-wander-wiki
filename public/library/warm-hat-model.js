@@ -95,7 +95,11 @@ export function buildWarmHat(id,opts={}){
         bundles.push(b);nodes.drops.add(b.group);
       }
     }
-  }else knot(spec.knot,H+.033,0,.00099);
+  }else{
+    // The paired feet pass into the cap while the crown sits above it.
+    const seat=mn?.023*(opts.knotScale||1):.033;
+    knot(spec.knot,H+seat,0,.00099);
+  }
   if(nodes.fringe.visible)for(let j=0;j<64;j++){
     const a=j*pi/32;
     tube('fringe',Array.from({length:12},(_,i)=>{

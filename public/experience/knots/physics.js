@@ -1,6 +1,7 @@
 import {Vector3} from '../../vendor/three/build/three.module.js';
 import {contact} from '../../library/knot-contact.js';
 import {beadRadius,bore} from './assembly.js';
+import {sampin} from './sampin.js';
 import {point} from './weave.js';
 
 // Inextensible cord solved with distance, bending and capsule constraints.
@@ -9,7 +10,15 @@ export function simulate(g,s){
   const d=s.diameter,k=s.tension/100,segments=[],bends=[],pull=[],motion=[];
   const v=new Vector3(),normal=new Vector3(),pairs=[];
   const buttons=g.modules?.filter(m=>['button','double-button','sampin'].includes(m.state?.id)&&!m.state.paths)||[];
+  const guides=[];
+  const dressed=s.id==='sampin'&&!s.paths&&!g.modules&&!Object.values(s.flip||{}).some(Boolean);
+  const dressing=dressed?[]:null;
   const strands=g.lines.map(l=>{
+    if(dressed){
+      const pts=sampin(s),n=pts.length-1;
+      for(let i=0;i<n;i++)segments.push({a:pts[i],b:pts[i+1],i,l,n});
+      return pts;
+    }
     const n=Math.max(8,Math.ceil(l.len/(d*.68))),pts=[];
     for(let i=0;i<(l.closed?n:n+1);i++){
       const u=i*l.len/n,[x,y]=point(l,u);
@@ -94,9 +103,11 @@ export function simulate(g,s){
       const a=pairs[j],b=pairs[j+1];
       contact(a.a,a.b,b.a,b.b,d*1.035);
     }
+    for(const [p,q] of guides)p.lerp(q,.003);
     attachments();
   }
   for(let i=0;i<8;i++){contacts();projectContacts();}
+
   let rest=0;
   for(const e of segments){
     e.len=e.a.distanceTo(e.b);rest+=e.len;
@@ -106,8 +117,18 @@ export function simulate(g,s){
       bends.push({a,b:e.b,len:a.distanceTo(e.a)+e.len});
     }
   }
+
   for(const [i,pts] of strands.entries()){
     for(const p of pts)motion.push([p,p.clone()]);
+    if(dressed){
+      // Dress from the crown toward the feet. Pull along the same axis,
+      // keeping the measured material length and the two tails independent.
+      for(const p of pts.slice(3,-3))guides.push([p,p.clone()]);
+      for(const a of [pts[0],pts.at(-1)]){
+        pull.push({a,start:a.clone(),dir:new Vector3(0,-.24,0)});
+      }
+      continue;
+    }
     if(g.lines[i].closed){
       const a=pts[0],b=pts[Math.floor(pts.length/2)];
       const dir=a.clone().sub(b).normalize();
@@ -129,6 +150,7 @@ export function simulate(g,s){
     a.add(v);b.sub(v);
   }
   for(let step=0;step<32;step++){
+    if(dressed&&step%2===0)dressing.push(strands[0].map(p=>p.clone()));
     for(const [p,old] of motion){
       v.subVectors(p,old).multiplyScalar(.72);
       old.copy(p);p.add(v.clampLength(0,d*.12));
@@ -163,6 +185,7 @@ export function simulate(g,s){
     for(let j=0;j<ordered.length;j++)constrain(ordered[i%2?ordered.length-1-j:j],1);
     projectContacts();
   }
+  guides.length=0;
   // Continue from the settled particles. Keep the opposite ends on the
   // table, leaving the other working ends of a multi-cord knot free.
   const anchors=strands.map(q=>[q[0].clone(),q.at(-1).clone()]);
@@ -205,7 +228,7 @@ export function simulate(g,s){
       const a=pairs[j],b=pairs[j+1];
       clearance=Math.min(clearance,contact(a.a,a.b,b.a,b.b));
     }
-    return {strands,rest,length,clearance,grip};
+    return {strands,rest,length,clearance,grip,dressing};
   }
   return metrics();
 }

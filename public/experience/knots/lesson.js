@@ -23,7 +23,7 @@ const cloth=[
   [.08,.93,'9–10 · 红端穿上环，留中央方孔'],
   [0,.93,'11–12 · 红端由下穿出方孔'],
   [0,1,'13 · 蓝端由同孔穿出'],
-  [0,1,'14–22 · 对齐两脚，逐股收紧，最后理顶']
+  [0,1,'14–22 · 收结推演，双脚向下抽紧']
 ];
 const button=[
   [.57,.63,'1 · 对折留环'],[.5,.73,'2 · 绕圈压线'],[.46,.86,'3 · 翻圈再压'],
@@ -86,6 +86,6 @@ export function player(host,signal){
     if(bar.hidden)return;
     viewer=view;graph=g;rows=lesson(g,s);range.max=rows.length;
     range.value=rows.length;
-    bar.querySelector('output').textContent=rows.length+' 步'+(rows===cloth?' · E. Bolor 图 2–22 · 背面推演':rows===flower?' · 《매듭장》照片 116–136 · 遮挡处推演':' · 走线回放');
+    bar.querySelector('output').textContent=rows.length+' 步'+(rows===cloth?' · E. Bolor 图 2–22 · 收结推演':rows===flower?' · 《매듭장》照片 116–136 · 遮挡处推演':' · 走线回放');
   };
 }

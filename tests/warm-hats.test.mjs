@@ -53,3 +53,28 @@ test('帽结回放只扩展绳段，改线后不沿用原图号',()=>{
     }
   }
 });
+
+import {simulate} from '../public/experience/knots/physics.js';
+test('сампин 收结保持双脚在底部并排，抽紧不增长绳料，拖动后仍有独立接触',()=>{
+  for(const ear of [16,22,40]){
+    const s={...recipe('sampin'),ear,tension:0},g=weave(s);
+    const loose=simulate(g,s),tight=simulate(g,{...s,tension:100});
+    assert.equal(loose.rest,tight.rest);
+    assert.ok(tight.dressing.length>1);
+    const line=tight.strands[0],d=s.diameter;
+    for(const i of [0,-1]){
+      const foot=line.at(i);
+      assert.ok(foot.y<loose.strands[0].at(i).y-d*.4);
+      assert.ok(line.slice(3,-3).every(p=>p.y>foot.y+d));
+    }
+    assert.ok(line[0].distanceTo(line.at(-1))<d*1.2);
+    const grip=tight.grip(0,0),target=line[0].clone();
+    target.y-=d*2;
+    for(let i=0;i<10;i++)grip(target);
+    const end=grip(target,true);
+    assert.ok(Math.abs(end.length/end.rest-1)<.005);
+    assert.ok(end.clearance>d*.99);
+    assert.ok(line[0].y<line.at(-1).y-d);
+    assert.equal(simulate(g,{...s,flip:{0:true}}).dressing,null);
+  }
+});

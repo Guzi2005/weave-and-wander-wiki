@@ -43,7 +43,7 @@ export function buildCord(path,radius,state,color,distinguish=false,budget=32000
   const perTurn=count===3?20:48;
   const turns=Math.max(1,Math.min(Math.floor(budget/(perTurn/2)),Math.round(length/pitch)));
   const sides=count===1?20:count===3?12:8;
-  const n=Math.min(budget,Math.max(16,path.points.length*3,count===1?0:turns*perTurn));
+  const n=Math.min(budget,Math.max(16,path.points.length*(state.style==='wrapped'?6:3),count===1?0:turns*perTurn));
   const ring=Array.from({length:sides+1},(_,i)=>[Math.cos(tau*i/sides),Math.sin(tau*i/sides)]);
   const colors=['#b53632','#dca44b','#28796f','#613539','#225381','#8473a4','#edce97','#517546'];
   const plies=Array.from({length:count},(_,index)=>{
