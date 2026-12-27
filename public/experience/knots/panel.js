@@ -1,6 +1,6 @@
 import {fibers,styles} from './cord.js';
-import {catalog,recipe} from './routes.js';
-import {ornaments,project} from './assembly.js';
+import {catalog,recipe,knotFamily} from './routes.js';
+import {ornaments,project,hangingEnds,moduleFor} from './assembly.js';
 
 export function params($,s,selected,mode,panel='form'){
   const p=catalog.find(r=>r.id===s.id),grid=p.type==='grid',pan=p.type==='pan',defaults=recipe(p.id);
@@ -20,7 +20,7 @@ export function params($,s,selected,mode,panel='form'){
       sliders.push(`<fieldset><legend>${title}</legend><div class="kn-steps">${Object.entries(values).map(([key,label])=>`<button data-cord="${field}" data-value="${key}" aria-pressed="${s[field]===key}">${label}</button>`).join('')}</div></fieldset>`);
     }
     add('diameter','绳束宽度',3,pan?8:12,.1);
-    if(!graph)add('count','并线股数',1,5);
+    add('count','并线股数',1,5);
     add('density','纹理密度',0,100);
     add('relief','纹理深浅',0,100);
     add('lustre','光泽',0,100);
@@ -48,7 +48,39 @@ export function params($,s,selected,mode,panel='form'){
   $('.kn-params').innerHTML=sliders.join('');
   $('.kn-params').querySelectorAll('i').forEach((el,i)=>el.style.left=markers[i]+'%');
 }
+export function familyPanel(host,id,assembly){
+  const family=knotFamily(id);
+  host.replaceChildren();
+  if(!family)return;
+  const labels=family.names.map((name,i)=>`<span lang="${['zh','ja','ko'][i]}"><small>${'中日韩'[i]}</small>${name}</span>`);
+  const compare=['gukhwa','luck'].includes(id)&&!assembly?
+    `<button class="kn-compare" data-related="${id==='luck'?'gukhwa':'luck'}">近名异结 · ${id==='luck'?'국화매듭（盘长）':'菊結び（吉祥结）'} ↗</button>`:'';
+  const links=assembly?'':family.ids.filter(k=>k!==id).map(k=>{
+    const p=catalog.find(r=>r.id===k);
+    return `<button type="button" data-related="${k}">${p.title.split(' · ')[0]}</button>`;
+  }).join('');
+  host.innerHTML=`<div class="kn-names">${labels.join('')}</div>
+    ${links?`<div class="kn-list"><small>${family.ids.includes('coin')?'同线不同股':'同系结式'}</small>${links}</div>`:''}
+    ${compare}<a href="${family.source}" target="_blank" rel="noopener noreferrer">结名对照 ↗</a>`;
+}
+function hangingPanel(host,s,selected){
+  const graph=s.graph||{nodes:[moduleFor(s.id,s)],edges:[]};
+  const ends=hangingEnds(graph,selected);
+  const room=16-graph.nodes.length;
+  if(!ends.length||!room){
+    host.textContent=!room?'节点已满':graph.nodes[selected].kind==='tassel'?'长穗为末端。选择上方结体可接另一侧。':!project(graph.nodes[selected]).ports.length?'闭环需先打包并剪开，才能向下接饰。':'当前节点没有空闲下端。';
+    return;
+  }
+  const last=host.querySelector('[data-end]')?.value;
+  const options=ends.map(({key},i)=>`<option value="${key}">${ends.length===2?(i?'右端':'左端'):ends.length===1?'下端':'下端 '+(i+1)}</option>`).join('');
+  const shapes={bead:'M12 1v4m0 14v4 M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M8 11q1-3 4-3',facet:'M12 1v4m0 14v4M12 4l7 4v8l-7 4-7-4V8zM5 8l7 4 7-4m-7 4v8',tassel:'M12 1v4m-3 4a3 3 0 1 1 6 0zM9 11h6l3 11H6zM11 12l-1 10m3-10 1 10'};
+  host.innerHTML=`<div class="kn-inline"><strong>向下接饰</strong><select aria-label="连接绳端" data-end>${options}${ends.length===2&&room>=2?'<option value="both">左右两端</option>':''}</select></div>
+    <div class="kn-steps">${Object.entries(ornaments).map(([id,name])=>`<button data-hang="${id}"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="${shapes[id]}"/></svg>${name}</button>`).join('')}</div>`;
+  const select=host.querySelector('[data-end]');
+  if(last&&Array.from(select.options).some(o=>o.value===last))select.value=last;
+}
 export function graphPanel($,s,selected,options){
+  hangingPanel($('.kn-hang'),s,selected);
   const graph=s.graph;
   const host=$('.kn-parts');
   if(!graph){
@@ -61,8 +93,7 @@ export function graphPanel($,s,selected,options){
   const inputs=graph.nodes.flatMap((node,i)=>project(node).ports.map(o=>i+':'+o.key)).filter(k=>!graph.edges.flat().includes(k));
   const ports=inputs.map(k=>`<option value="${k}">${label(k)}</option>`).join('');
   const prev=$('[data-pick]')?.value;
-  host.innerHTML=`<div class="kn-inline"><select data-pick aria-label="要添加的节点"><optgroup label="配件">${Object.entries(ornaments).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</optgroup>${options}</select><button data-insert>添加</button></div>
-    <div class="kn-list">${ids}</div>
+  host.innerHTML=`<div class="kn-list">${ids}</div><div class="kn-inline"><select data-pick aria-label="要添加的节点">${options}<optgroup label="独立配件">${Object.entries(ornaments).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</optgroup></select><button data-insert>添加</button></div>
     <div class="kn-inline"><button data-copy>复制</button><button data-remove ${graph.nodes.length===1?'disabled':''}>移除</button><button data-flatten>展开绳路</button>${graph.nodes[selected].state&&project(graph.nodes[selected]).ports.length===0?'<button data-split>剪开闭环</button>':''}</div>
     ${inputs.length>=2?`<div class="kn-inline"><select aria-label="接口一" data-port-a>${ports}</select><select aria-label="接口二" data-port-b>${ports}</select><button data-join>接线</button></div>`:''}
     <div class="kn-list">${wires}</div>`;

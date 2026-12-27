@@ -79,6 +79,9 @@
 .kamon-family-links:has(.kamon-family){grid-template-columns:repeat(auto-fill,minmax(5.5rem,1fr));gap:1rem .5rem}
 .kamon-family {display:grid;justify-items:center;align-content:start;gap:.3rem;text-align:center}
 .kamon-family img {width:4rem;aspect-ratio:1;object-fit:contain}
+.kn-comparisons{display:grid;justify-items:start;gap:.25rem;margin:.5rem 0}
+.kn-comparisons button{border:0;background:none;color:var(--indigo);cursor:pointer;font:14px/1.7 var(--sans);text-align:left;padding:2px 0}
+.kn-comparisons button:hover{color:var(--sage)}
 .kamon-metadata {margin:.6rem 0;font-size:.8rem}
 .kamon-metadata dt {color:var(--ink-soft)}
 .kamon-metadata dd {margin:0;overflow-wrap:anywhere}

@@ -22,6 +22,24 @@ export const catalog=[
   [jp,'あわじ結び','awaji','淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki'],
   [jp,'あわじ結び','awaji5','五股淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki']
 ].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
+// Names identify a family. Only variants backed by the same route generator
+// share a centre line. Similar flower names alone are not an equivalence.
+export const knotIndex='https://chineseknotting.org/';
+export const families=[
+  {ids:['pan2','pan3','pan4','long','gukhwa'],names:['盘长结','玉房結び','국화매듭'],terms:'盤長結 菊花结 菊花結',source:knotIndex+'mystic/'},
+  {ids:['coin','awaji','awaji5'],names:['双钱结','淡路結び','날개매듭'],terms:'雙錢結 あわじ結び あわび結び 鮑結び',source:knotIndex+'coin/'},
+  {ids:['luck'],names:['吉祥结','菊結び','동심결매듭'],terms:'吉祥結 きくむすび',source:knotIndex+'luck/'},
+  {ids:['ginger'],names:['酢浆草结','几帳結び','생쪽매듭'],terms:'酢漿草結 生姜形结',source:knotIndex},
+  {ids:['button','double-button'],names:['纽扣结','玉結び','연봉매듭'],terms:'紐扣結 鈕扣結',source:knotIndex},
+  {ids:['square'],names:['平结','平結び','평매듭'],terms:'平結',source:knotIndex}
+];
+export const knotFamily=id=>families.find(f=>f.ids.includes(id));
+export function knotMatches(p,query){
+  const family=knotFamily(p.id);
+  const text=[p.title,p.alias,p.category,groups[p.group],...(family?.names||[]),family?.terms].join(' ');
+  const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  return norm(text).includes(norm(query));
+}
 export function recipe(id){
   const p=catalog.find(k=>k.id===id)||catalog[0];
   return {id:p.id,w:p.w,h:p.h,ear:22,material:id==="sampin"?"satin":"silk",style:id==="sampin"?"wrapped":"braid",diameter:p.type==='double'?(id==='sampin'?12:11):p.type==='flower'?7:p.type==='button'?8:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,

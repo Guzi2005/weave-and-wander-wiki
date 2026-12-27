@@ -52,6 +52,34 @@ export function addModule(graph,node){
   }
   graph.nodes.push(node);
 }
+// An ornament continues a free, downward-facing end. Never displace a wire
+// or use the top of a pendant as an output.
+export function hangingEnds(graph,index){
+  const node=graph.nodes[index];
+  if(!node||node.kind==='tassel')return [];
+  const used=new Set(graph.edges.flat());
+  return project(node).ports.filter(({key,p})=>p[1]>=node.y-1e-6&&!used.has(index+':'+key))
+    .sort((a,b)=>a.p[0]-b.p[0]);
+}
+export function hang(graph,index,kind,port){
+  if(!Object.hasOwn(ornaments,kind))return [];
+  const available=hangingEnds(graph,index);
+  const ends=available.filter(o=>port==='both'?available.length===2:o.key===Number(port));
+  if(!ends.length||graph.nodes.length+ends.length>16)return [];
+  const added=[],part=project(graph.nodes[index]);
+  const bottom=Math.max(...part.lines.map(l=>l.points.reduce((y,p)=>Math.max(p[1],y),-Infinity)));
+  for(const {key,p} of ends){
+    const node=moduleFor(kind),id=graph.nodes.length;
+    const spread=ends.length===2?Math.max(0,20-(ends[1].p[0]-ends[0].p[0])/2):0;
+    node.x=p[0]+(added.length?spread:-spread);
+    node.y=Math.max(bottom,p[1])+(graph.nodes[index].kind==='knot'?38:29);
+    if(kind==='tassel')node.color=graph.nodes[0].color;
+    graph.nodes.push(node);
+    plug(graph,index+':'+key,id+':0');
+    added.push(id);
+  }
+  return added;
+}
 export function removeModule(graph,i){
   graph.nodes.splice(i,1);
   graph.edges=graph.edges.filter(e=>!e.some(k=>k.startsWith(i+':'))).map(e=>e.map(k=>{
@@ -87,7 +115,8 @@ export function compose(s){
     const first=nodes[start.n];
     for(const {n} of spans)pieces[n]??=paths.length;
     colors.push(first.color);
-    paths.push({points,closed,radius:spans.length===1?parts[start.n].lines[start.index].radius:14});
+    const knots=spans.filter(({n})=>nodes[n].kind==='knot');
+    paths.push({points,closed,radius:knots.length>1?14:parts[start.n].lines[start.index].radius});
   }
   ports.filter(p=>!links.has(p.key)).forEach(p=>trace(p.key));
   parts.forEach((part,i)=>part.lines.forEach((l,j)=>trace(i+':'+(j*2))));

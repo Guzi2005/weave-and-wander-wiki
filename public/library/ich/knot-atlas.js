@@ -1,6 +1,6 @@
 import {workReference,citedWork} from '../cited-works.js';
 import {buttonLesson} from './hat-lessons.js';
-import {catalog} from '../../experience/knots/routes.js';
+import {catalog,knotMatches,knotFamily,knotIndex} from '../../experience/knots/routes.js';
 
 const sources={
   'hat-knots':[
@@ -73,18 +73,27 @@ export function knotAtlas(el,row,section){
   const norm=v=>v.normalize('NFKC').trim().toLowerCase();
   function render(){
     const sections=[];
-    for(const tag of tags){
+    const query=input.value.trim();
+    const related=query&&!select.selectedIndex?catalog.filter(p=>!rows.includes(p)&&knotMatches(p,query)):[];
+    const visible=rows.concat(related);
+    for(const tag of [...new Set(visible.map(p=>p.category))]){
       if(select.selectedIndex>0&&select.value!==tag)continue;
-      const matches=rows.filter(r=>r.category===tag&&norm([row.title,r.category,r.title,r.alias].join(' ')).includes(norm(input.value)));
+      const matches=visible.filter(r=>r.category===tag&&(knotMatches(r,query)||rows.includes(r)&&norm(row.title).includes(norm(query))));
       if(!matches.length)continue;
       sections.push(el('div',{},[el('h3',{text:tag}),el('div',{class:'kamon-family-links'},matches.map(p=>
-        el('a',{class:'kamon-family',href:'#/experience/knots?preset='+p.id},[
+        el('a',{class:'kamon-family',href:'#/experience/knots?preset='+p.id,title:knotFamily(p.id)?.names.join(' · ')||p.title},[
           el('img',{src:'/experience/knots/'+p.id+'.webp',alt:'',width:64,height:64}),el('span',{text:p.title})
         ])))]));
     }
     list.replaceChildren(...(sections.length?sections:[el('p',{text:'没有匹配的结式'})]));
   }
   input.oninput=select.onchange=render;render();
+  const comparisons=el('div',{class:'kn-comparisons'});
+  for(const family of new Set(rows.map(p=>knotFamily(p.id)).filter(Boolean))){
+    const button=el('button',{type:'button',text:family.names.join(' · ')});
+    button.onclick=()=>{select.selectedIndex=0;input.value=family.names[0];render();input.focus();};
+    comparisons.append(button);
+  }
   const form=el('form',{role:'search'},[el('label',{},['分类 ',select]),el('label',{},['检索 ',input])]);
   form.onsubmit=e=>e.preventDefault();
   function cited(text,...ids){
@@ -100,7 +109,7 @@ export function knotAtlas(el,row,section){
   ]:row.id==='mizuhiki'?[cited(note,0,2),cited('在走线图中点击交叉处，可互换上下两股。',1)]:[cited(note,0,1)];
   return [
     ...(!hats?[el('a',{href:'#/region/'+row.regions[0],text:place})]:[]),
-    el('div',{class:'kamon-directory'},[form,list]),
+    el('div',{class:'kamon-directory'},[form,...(comparisons.childElementCount?[el('details',{},[el('summary',{text:'中日韩结名对照'}),comparisons])]:[]),list]),
     section('construction','读图',...reading,el('p',{text:hats?'播放按图号标注动作。被手指和绳股遮住的背面走线由模型补足，交点号仅供对照本站走线图。':'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
     ...(hats||handRows.length?[section('steps',hats?'сампин · 包芯与收结':'双线纽扣结 · 两端回穿',
       hats?cited('教材图 2.5、2.6 画出包芯和成扣。下图按 E. Bolor 的蒙古袍扣示范绘制。图 8 红端从蓝线下穿过，图 9–10 穿上环，图 11–13 红、蓝两端先后从中央方孔穿出。不同帽顶的固定方式需另考。',0,7):el('p',{text:'红蓝代表同一根绳的两端，绿点标出线头。最后两次回穿共用中央孔，点图可转动结体、拖动绳头。'}),
@@ -113,6 +122,7 @@ export function knotAtlas(el,row,section){
       '　'+desc,
       knotCitation(el,{id:'chinese-knotting-hand-'+(i+1),title:name,url:href,locator:''},desc)
     ]))))]:[]),
+    ...(rows.some(p=>knotFamily(p.id))?[knotReferenceCard(el,'中日韩结名对照',[['Carol Wang · Chinese Knotting',knotIndex]])]:[]),
     ...sources[row.id].filter(([,url])=>citedWork(url)).map(([,url])=>{
       const holder=el('div',{});
       holder.innerHTML=workReference(url);

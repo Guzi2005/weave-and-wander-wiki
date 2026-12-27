@@ -49,3 +49,23 @@
 .kn-studio .kn-tabs button{flex:1;background:transparent;font-weight:500}
 .kn-studio .kn-tabs button[aria-pressed=true]{background:#242421;color:white}
 .kn-studio .kn-steps [data-cord]{font-size:13px;padding:8px 0}
+
+.kn-ref{position:relative}
+.kn-ref a,.kn-family,.kn-find,.kn-hang{font:13px/1.55 var(--sans);color:var(--ink-soft)}
+.kn-ref .kn-family>a{position:absolute;right:0;top:12px;color:#22665f}
+.kn-names{display:flex;gap:3px 10px;flex-wrap:wrap}
+.kn-names small{color:var(--sage);margin-right:3px}
+.kn-studio .kn-list [data-related]{font-size:12px;padding:4px 6px}
+.kn-find input[type=search]{width:100%;min-height:30px;padding:4px 0;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit}
+.kn-find .kn-list{max-height:125px;overflow:auto}
+.kn-hang{padding:4px 0 8px;color:var(--ink)}
+.kn-hang strong{font-weight:500;margin-right:auto}
+.kn-studio .kn-hang select{flex:none;width:auto;font-size:13px;padding:3px 6px}
+.kn-studio .kn-hang button{display:flex;align-items:center;justify-content:center;gap:3px;font-size:13px;padding:7px 0}
+.kn-studio .kn-hang svg{width:19px;height:22px}
+.kn-parts{border-top:1px solid var(--line);padding-top:8px}
+.kn-studio [data-pack]{padding:3px 0;background:transparent;color:var(--ink-soft)}
+.kn-studio .kn-parts .kn-inline{flex-wrap:wrap}
+.kn-studio .kn-parts .kn-inline select{min-width:65px}
+
+.kn-studio .kn-compare{font-size:12px;padding:2px 0;margin-bottom:6px;background:transparent;color:#22665f}

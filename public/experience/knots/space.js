@@ -46,6 +46,7 @@ export function viewer(canvas){
     live?.strands.forEach((pts,i)=>{
       if(live.closed[i])return;
       for(const end of [0,1]){
+        if(!live.marks.some(m=>m.tip===pts.at(end?-1:0)))continue;
         const world=pts.at(end?-1:0).clone().add(group.position),ndc=world.clone().project(camera);
         const delta=Math.hypot((ndc.x-mouse.x)*r.width/2,(ndc.y-mouse.y)*r.height/2);
         if(delta<dist){nearest={i,end,world};dist=delta;}
@@ -113,6 +114,9 @@ export function viewer(canvas){
       ropes.forEach((pts,i)=>{
         if(g.lines[i].closed)return;
         for(const tip of [pts[0],pts.at(-1)]){
+          // A tassel terminates its strand. The short hidden core is not a draggable tail.
+          if(g.modules?.some(m=>m.kind==='tassel'&&m.line===i&&
+            (tip===pts[0]?m.fraction:1-m.fraction)*g.lines[i].len<=m.size*.47))continue;
           const mark=document.createElement('span');mark.className='kn-tip';
           mark.setAttribute('aria-hidden','true');canvas.parentNode.append(mark);
           marks.push({tip,mark});
@@ -132,13 +136,13 @@ export function viewer(canvas){
           };
           const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
           const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
-          const mat=cordMaterial(g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
+          const mat=cordMaterial(s.count===1&&g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
           const mesh=new T.Mesh(geo,mat);
           mesh.castShadow=mesh.receiveShadow=true;
           group.add(mesh);
           let pattern=s.style,fiber=s.material;
           finishes.push(state=>{
-            const color=g.lines[i].color||state.colors[state.count===1?i%2:j%3];
+            const color=state.count===1&&g.lines[i].color||state.colors[state.count===1?i%2:j%3];
             if(pattern!==state.style||fiber!==state.material){
               mesh.material.dispose();
               mesh.material=cordMaterial(color,state,curve.getLength(),geo.parameters.radius);
@@ -243,7 +247,7 @@ export function viewer(canvas){
             bead.position.copy(line[a]).lerp(line[a+1],u-a);
             bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),line[a+1].clone().sub(line[a]).normalize());
           });
-          group.add(bead);
+          bead.castShadow=bead.receiveShadow=true;group.add(bead);
         }
       }
       if(pendants.length){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {accessSync} from 'node:fs';
-import {recipe,catalog,groups} from '../public/experience/knots/routes.js';
+import {recipe,catalog,groups,knotFamily,knotMatches} from '../public/experience/knots/routes.js';
 import {weave} from '../public/experience/knots/weave.js';
 import {relax} from '../public/experience/knots/space.js';
 import {authority} from '../public/library/authority.js';
@@ -62,7 +62,7 @@ test('project format preserves settings and rejects malformed paths',()=>{
   assert.throws(()=>readKnot(save()));
 });
 import {simulate} from '../public/experience/knots/physics.js';
-import {moduleFor,project,addModule,compose,plug,removeModule} from '../public/experience/knots/assembly.js';
+import {moduleFor,project,addModule,compose,plug,removeModule,hang,hangingEnds} from '../public/experience/knots/assembly.js';
 
 test('three new routes have paired crossings and repeatable snake units',()=>{
   const s=recipe('snake'),g=weave(s);
@@ -182,5 +182,46 @@ test('绳面参数随配方保存，旧配方补齐默认值',()=>{
   for(const key of ['density','lustre','relief']){
     assert.throws(()=>roundTrip({...s,[key]:101}));
     assert.deepEqual(roundTrip({...s,[key]:undefined}),s);
+  }
+});
+
+test('跨语种结名可检索，日语菊結び与韩语국화매듭分属两系',()=>{
+  const matches=q=>catalog.filter(p=>knotMatches(p,q)).map(p=>p.id);
+  assert.deepEqual(matches('菊結び'),['luck']);
+  assert.ok(matches('국화 매듭').includes('pan2'));
+  assert.ok(matches('玉房結び').includes('gukhwa'));
+  assert.notEqual(knotFamily('gukhwa'),knotFamily('luck'));
+  assert.deepEqual(matches('双钱结'),['coin','awaji','awaji5']);
+  assert.deepEqual(weave(recipe('coin')).paths,weave(recipe('awaji5')).paths);
+  assert.deepEqual(matches('酢浆草结'),['ginger']);
+});
+
+test('左右接珠后串穗，接满或闭环不覆盖现有接线，存档可重开',()=>{
+  const graph={nodes:[moduleFor('pan2')],edges:[]};
+  const s={...recipe('coin'),graph};
+  assert.deepEqual(hang(graph,0,'bead','both'),[1,2]);
+  assert.ok(graph.nodes[1].x<graph.nodes[2].x);
+  assert.deepEqual(hang(graph,0,'facet','both'),[]);
+  assert.deepEqual(hang(graph,1,'tassel',1),[3]);
+  assert.deepEqual(hangingEnds(graph,3),[]);
+  assert.deepEqual(hang(graph,3,'bead',0),[]);
+  assert.equal(graph.edges.length,3);
+  const restored=readKnot(JSON.stringify({schema:'ww-knot-1',recipe:s}));
+  assert.deepEqual(restored.graph,graph);
+  assert.equal(compose(restored).cuts.length,weave(recipe('pan2')).cuts.length);
+  assert.deepEqual(hangingEnds({nodes:[moduleFor('cross')],edges:[]},0),[]);
+  const full={nodes:[moduleFor('pan2'),...Array.from({length:14},()=>moduleFor('bead'))],edges:[]};
+  assert.deepEqual(hang(full,0,'bead','both'),[]);
+  assert.equal(full.nodes.length,15);
+});
+
+test('四种绳样的绳面明暗贴图有纤维细节，换绳材单独缓存',()=>{
+  for(const style of Object.keys(styles)){
+    const s={...recipe('coin'),style};
+    const a=cordMaterial('#997744',s,240,4),b=cordMaterial('#997744',{...s,material:'cotton'},240,4);
+    assert.notEqual(a.map.image.data,b.map.image.data);
+    assert.equal(a.map.repeat.x,a.normalMap.repeat.x);
+    assert.ok(new Set(a.map.image.data).size>30);
+    a.dispose();b.dispose();
   }
 });

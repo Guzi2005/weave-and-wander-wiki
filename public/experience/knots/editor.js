@@ -1,8 +1,8 @@
 import {player} from './lesson.js';
-import {params,graphPanel} from './panel.js';
-import {compose,moduleFor,plug,addModule,removeModule} from './assembly.js';
+import {params,graphPanel,familyPanel} from './panel.js';
+import {compose,moduleFor,plug,addModule,removeModule,hang} from './assembly.js';
 import {readKnot} from './file.js';
-import {catalog,groups,recipe} from './routes.js';
+import {catalog,groups,recipe,knotMatches} from './routes.js';
 import {distance,paint,weave} from './weave.js';
 
 const options=Object.entries(groups).map(([id,name])=>`<optgroup label="${name}">${catalog.filter(p=>p.group===id).map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</optgroup>`).join('');
@@ -18,7 +18,9 @@ export function mountKnots({root,frame,preset,signal,notice}){
         <input aria-label="打结进度" type="range" min="0" step=".001"></div><div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div></div>
     </div>
     <aside><div class="kn-tabs" role="group" aria-label="参数面板"><button data-panel="form" aria-pressed="true">结式</button><button data-panel="cord" aria-pressed="false">绳材与样式</button></div>
-    <div class="kn-form"><select aria-label="结式">${options}</select><a class="kn-source"></a>
+    <div class="kn-form"><select aria-label="结式">${options}</select><div class="kn-ref"><a class="kn-source"></a><div class="kn-family"></div></div>
+    <div class="kn-find"><input type="search" aria-label="跨语言检索结名" placeholder="检索中、日、韩结名"><div class="kn-list"></div></div>
+    <div class="kn-hang"></div>
     <div class="kn-parts"></div></div><div class="kn-params"></div><p class="kn-guide"></p>
     <div class="kn-free"><label><input type="checkbox" checked> 吸附网格</label><button data-add>另起一绳</button><button data-loop>首尾相接</button></div>
     <div class="kn-colors"></div>
@@ -44,11 +46,14 @@ export function mountKnots({root,frame,preset,signal,notice}){
     el.parentNode.style.color=parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.6+parseInt(c.slice(5),16)*.1>154?'#171717':'white';
   }
   function controls(){
+    selected=Math.max(0,Math.min(selected,(s.graph?.nodes.length||1)-1));
     const p=catalog.find(r=>r.id===(s.graph?.nodes[selected]?.state?.id||s.id));
+    $('.kn-ref').hidden=!!s.graph&&!s.graph.nodes[selected].state||!!s.paths;
+    $('.kn-find').hidden=!!s.graph;
+    familyPanel($('.kn-family'),p.id,!!s.graph);
     $('select').value=s.id;
     $('.kn-source').href='#/research/techniques/entries/'+p.group;
     $('.kn-source').textContent=groups[p.group]+'图集 ↗';
-    selected=Math.max(0,Math.min(selected,(s.graph?.nodes.length||1)-1));
     graphPanel($,s,selected,options);
     $('.kn-form').hidden=panel!=='form';
     $('.kn-guide').hidden=panel!=='form';
@@ -56,8 +61,9 @@ export function mountKnots({root,frame,preset,signal,notice}){
     params($,s,selected,mode,panel);
     $('select').hidden=!!s.graph;
     $('[data-mode=edit]').hidden=!!s.graph;
-    const n=s.graph?1:Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
-    $('.kn-colors').innerHTML=(s.graph?[s.graph.nodes[selected].color]:s.colors).slice(0,n).map((c,i)=>`<label>${s.graph?'节点色':n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
+    const partColor=s.graph&&(s.count===1||s.graph.nodes[selected].kind!=='knot');
+    const n=partColor?1:Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
+    $('.kn-colors').innerHTML=(partColor?[s.graph.nodes[selected].color]:s.colors).slice(0,n).map((c,i)=>`<label>${partColor?'节点色':n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
     $('.kn-colors').querySelectorAll('input').forEach(tint);
     $('[data-load]').disabled=!localStorage.getItem(key);
   }
@@ -126,7 +132,20 @@ export function mountKnots({root,frame,preset,signal,notice}){
   }
   const resize=new ResizeObserver(()=>{matrix=null;draw();});resize.observe($('.kn-stage'));
   signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(raf);view?.dispose();},{once:true});
-  $('select').onchange=e=>{remember();s=recipe(e.target.value);mode='space';refresh(true);};
+  const search=$('.kn-find input');
+  search.oninput=()=>{
+    const v=search.value.trim(),matches=catalog.filter(p=>knotMatches(p,v));
+    $('.kn-find .kn-list').innerHTML=v?matches.map(p=>`<button data-related="${p.id}">${p.title}</button>`).join('')||'暂无匹配结式':'';
+  };
+  function choose(id){
+    remember();search.value='';search.oninput();
+    const next=recipe(id);
+    if(!s.paths&&!s.graph&&[s.id,id].every(k=>['coin','awaji','awaji5'].includes(k))){
+      s={...s,id,count:next.count};
+    }else s=next;
+    mode='space';refresh(true);
+  }
+  $('select').onchange=e=>choose(e.target.value);
   $('details').ontoggle=log;
   const studio=root.querySelector('.kn-studio');
   studio.addEventListener('click',e=>{
@@ -147,11 +166,16 @@ export function mountKnots({root,frame,preset,signal,notice}){
       if(!view?.rethread(s))refresh();
       return;
     }
-    if('pack'in d){
+    if(d.related)return choose(d.related);
+    if('pack'in d||d.hang){
       if(!g.lines.length)return notice('请先画出绳路');
+      const graph=s.graph?structuredClone(s.graph):{nodes:[moduleFor(s.id,s)],edges:[]};
+      const added=d.hang?hang(graph,selected,d.hang,$('[data-end]').value):[0];
+      if(!added.length)return notice('请选择空闲的下端');
       remember();
-      const node=moduleFor(s.id,s);
-      selected=0;s={...recipe('coin'),style:s.style,material:s.material,density:s.density,relief:s.relief,lustre:s.lustre,diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
+      selected=added[0];
+      if(s.graph)s.graph=graph;
+      else s={...s,id:'coin',w:1,h:1,paths:null,tiles:{},flip:{},graph};
       mode=mode==='edit'?'plan':mode;return refresh(true);
     }
     if(s.graph){
@@ -226,12 +250,13 @@ export function mountKnots({root,frame,preset,signal,notice}){
       el.closest('label').querySelector('output').value=el.value;
       if(['density','relief','lustre'].includes(k)&&view?.rethread(s))return;
       if(k==='w'||k==='h'){s.flip={};s.tiles={};focus=-1;}
-    }else{if(s.graph)s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);if(!s.graph&&view?.rethread(s))return;}
+    }else{if(s.graph&&(s.count===1||s.graph.nodes[selected].kind!=='knot'))s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);if(!s.graph&&view?.rethread(s))return;}
     refresh();
   });
   studio.addEventListener('change',e=>{
     editing=null;
     const name=e.target.dataset.key;
+    if(name==='angle'||name==='size')graphPanel($,s,selected,options);
     if(name==='count'||name==='h'||name==='w'){
       controls();$('[data-key="'+name+'"]').focus({preventScroll:true});
     }
