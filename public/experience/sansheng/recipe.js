@@ -199,6 +199,7 @@ export function patternFromUnit(input){
   Object.assign(pose,{size:100,x:0,y:0,angle:0,flip:false});
   Object.assign(tile,{rule:'p1',period:240,aspect:aspect*100,line:0});
   out.scope.color.palette=[...unit.colors,'#111111','#eeeeee'];
+  if(unit.transparent)out.scope.color.palette[0]='#ffffff';
   Object.assign(out.scope.fabric,{kind:'paper',amount:0});
   return parsePattern(p);
 }

@@ -47,7 +47,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     }
     if(b.art){
       if(b.frameClip){g.save();g.clip(new Path2D(b.frameClip))}
-      for(const {slot,path} of b.art){g.fillStyle=slot;g.fill(new Path2D(path))}
+      for(const {slot,path,even} of b.art){g.fillStyle=slot;g.fill(new Path2D(path),even?'evenodd':'nonzero')}
       if(b.frameClip)g.restore();
     }else paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
     accents.forEach((color,j)=>paint(new Path2D(b.accentPaths[j]),color));

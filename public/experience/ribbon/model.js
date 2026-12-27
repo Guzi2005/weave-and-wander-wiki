@@ -1,3 +1,4 @@
+import {framePath} from '../pattern/frames.js';
 import {plateUnit} from '../pattern/templates.js';
 import {parseUnit,unitLayers} from '../pattern/unit.js';
 import {measuredGrid,readMeasurements} from '../pattern/measurements.js';
@@ -65,7 +66,7 @@ export function replaceUnit(p,i,input){
   return next;
 }
 export const defaultColors=id=>byId.get(id)?.colors??[thread,cloth];
-const unitColors=u=>[u.grid?u.colors[1]:u.marks[0]?.color??u.colors[2],u.colors[0]];
+const unitColors=u=>[u.grid?u.colors[1]:u.marks[0]?.color??u.colors[2],u.transparent?cloth:u.colors[0]];
 export const originalsAt=(p,i)=>p.layers?.[i]?.unit?unitColors(p.layers[i].unit):defaultColors(p.rows?.[i]);
 export const colorsAt=(p,i)=>{
   return p.colors?.[i]??originalsAt(p,i);
@@ -88,7 +89,7 @@ export function recipeBand(p,id,i=p.rows.indexOf(id)){
     const primary=unitColors(unit)[0];
     const marks=unit.marks.map(m=>m.color===primary?{...m,color:ink}:m);
     const art=unitLayers({...unit,marks,colors:[bg,ink,unit.colors[2]]},width,band.height);
-    return {...band,width,art,frameClip:unit.frame?art[0].path:null,path:JSON.stringify(unit)};
+    return {...band,width,art,frameClip:unit.frame?framePath(unit.frame,width,band.height):null,path:JSON.stringify(unit)};
   }
   const edit=p.layers?.[i]?.grid;
   if(edit)return wovenBand({...measuredGrid(band.chart,edit),gap:gap??band.gap});
@@ -293,7 +294,7 @@ export function ribbonSvg(input,crop=false){
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
       const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
-      let content=b.art?b.art.map(({slot,path})=>`<path fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      let content=b.art?b.art.map(({slot,path,even})=>`<path${even?' fill-rule="evenodd"':''} fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       if(b.frameClip){
         defs.set(key+'mask',`<clipPath id="${key}mask"><path d="${b.frameClip}"/></clipPath>`);
         content=`<g clip-path="url(#${key}mask)">${content}</g>`;

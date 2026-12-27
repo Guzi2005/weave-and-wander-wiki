@@ -1,15 +1,18 @@
+import {entry,stampLayers,stampSvg} from './catalog.js';
 import {validFrame,framePath} from './frames.js';
 import {lineTemplates} from './lines.js';
 import {readTracks,positions} from './lattice.js';
-export const freshUnit=()=>({
+export const freshUnit=(transparent=true)=>({
+  ...(transparent?{transparent:true}:{}),
   schema:'ww-motif',version:1,w:540,h:540,nx:18,ny:18,grid:true,
-  x:[1/3,2/3],y:[1/3,2/3],inset:0,colors:['#fff0dc','#b33a31','#193d46'],marks:[],axis:null
+  x:[1/3,2/3],y:[1/3,2/3],inset:0,colors:[transparent?'#ffffff':'#fff0dc','#b33a31','#193d46'],marks:[],axis:null
 });
 const check=ok=>{if(!ok)throw Error('纹样单元数据无效')};
 const number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 const color=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
 export function parseUnit(data){
   check(data?.schema==='ww-motif'&&data.version===1);
+  check(data.transparent===undefined||typeof data.transparent==='boolean');
   check(data.frame===undefined||validFrame(data.frame));
   const {w,h,nx,ny,inset,colors,marks,grid}=data;
   check([w,h].every(v=>number(v,180,960))&&[nx,ny].every(v=>Number.isInteger(v)&&number(v,3,60)));
@@ -23,10 +26,15 @@ export function parseUnit(data){
     return [...a];
   };
   check(Array.isArray(marks)&&marks.length<=1000);
-  let vertices=0,grids=grid?1:0;
+  let vertices=0,stamps=0,grids=grid?1:0;
   const strokes=Array.from(marks,m=>{
     check(m&&color(m.color)&&Number.isSafeInteger(m.group)&&m.group>=0);
     const flags=m.hidden===true?{hidden:true}:{};
+    if(m.type==='stamp'){
+      const points=segment(m.points);
+      check(entry(m.key)&&++stamps<=64&&Math.hypot(points[0]-points[2],points[1]-points[3])>0);
+      return {...flags,type:'stamp',key:m.key,color:m.color,group:m.group,points,...(m.paper===true?{paper:true}:{})};
+    }
     if(m.type==='checker'){
       const {nx,ny,x,y,inset,color}=m;
       check(++grids<=16&&[nx,ny].every(v=>Number.isInteger(v)&&number(v,3,60))&&number(inset,0,80));
@@ -49,6 +57,7 @@ export function parseUnit(data){
     return {...flags,...(repeat?{repeat}:{}),type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
+    ...(data.transparent?{transparent:true}:{}),
     ...(data.frame?{frame:data.frame}:{}),
     ...(Object.hasOwn(lineTemplates,data.reference)?{reference:data.reference}:{}),
     ...(data.tracks?{tracks:readTracks(data.tracks,nx,ny)}:{}),
@@ -143,12 +152,17 @@ export function gridView(u,m){
 }
 export function layerArt(u,m){
   if(m.type==='checker')return checker(gridView(u,m));
+  if(m.type==='stamp'){
+    const art=stampSvg(m);
+    return art+(u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${art}</g>`:'');
+  }
   const draw=mirror=>instances(m,mirror).map(stroke).join('');
   return draw()+(u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${draw(reflector(u.axis))}</g>`:'');
 }
 export function artwork(u,selected=[]){
   const marks=u.marks.map((m,i)=>m.hidden?'':`<g data-mark="${i}"${selected.includes(i)&&m.type!=='checker'?' class="mu-picked"':''}>${layerArt(u,m)}</g>`).join('');
-  return `<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>${checker(u)}${marks}`;
+  const ground=u.transparent?'':`<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>`;
+  return ground+checker(u)+marks;
 }
 export function unitSvg(input){
   const u=parseUnit(input);
@@ -191,7 +205,7 @@ function outline(m){
 export function unitLayers(u,w,h,left=0,top=0){
   const point=(x,y)=>round(left+x*w/u.w)+' '+round(top+y*h/u.h);
   const rect=(a,b,c,d)=>'M'+point(a,b)+'L'+point(c,b)+'L'+point(c,d)+'L'+point(a,d)+'Z';
-  const clip=framePath(u.frame,w,h,left,top),mask=u.frame?{clip}:{},layers=[{slot:u.colors[0],path:clip}];
+  const clip=framePath(u.frame,w,h,left,top),mask=u.frame?{clip}:{},layers=u.transparent?[]:[{slot:u.colors[0],path:clip}];
   if(u.grid){
     const path=gridCells(u,rect);
     layers.push({slot:u.colors[1],path,...mask});
@@ -199,6 +213,11 @@ export function unitLayers(u,w,h,left=0,top=0){
   const mirror=u.axis&&reflector(u.axis);
   for(const mark of u.marks){
     if(mark.hidden)continue;
+    if(mark.type==='stamp'){
+      layers.push(...stampLayers(mark,point,clip));
+      if(mirror)layers.push(...stampLayers(mark,(x,y)=>point(...mirror(x,y)),clip));
+      continue;
+    }
     if(mark.type==='checker'){
       layers.push({...mask,slot:mark.color,path:gridCells(gridView(u,mark),rect)});
       continue;

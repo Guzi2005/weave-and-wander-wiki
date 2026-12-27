@@ -1,5 +1,7 @@
 import {frames,framePath,frameName,frameButtons,validFrame} from './frames.js';
 import {bindNumbers} from './numbers.js';
+import {setupPicker} from './picker.js';
+import {entry,placed,stampScale} from './catalog.js';
 import {toolButton as button,relabel,layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
 import {packRecipe} from '../recipe-node.js';
 import {checkerLayer,openLayers,saveLayers,gridView} from './unit.js';
@@ -68,6 +70,10 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
       ${reviewTools}
       <h2 class="mu-label"></h2>
+      <div class="mu-stamp" hidden>
+        <div class="mu-field">大小 %<input type="range" min="1" max="400" step=".1" data-scale aria-label="纹样大小"><input type="number" min="1" max="400" step=".1" data-scale aria-label="纹样大小数值"></div>
+        <button type="button" data-mu="paper">保留图版底色</button>
+      </div>
       ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="${k==='size' ? .01 : 1}">`).join('')}</div>`).join('')}
       <div class="mu-row" data-tools="grid"><span class="mu-caption">变格</span>${button('even','均分')}${button('variant','中心放大')}${button('visible','隐藏棋盘')}</div>
       ${trackTools}
@@ -89,7 +95,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         <div class="mu-row"><span class="mu-caption">选择</span>${button('multi','多选')}${button('group','组合')}${button('split','拆分')}</div>
         <div class="mu-row"><span class="mu-caption">编辑</span>${button('copy','复制')}${button('rotate','旋转 45°')}${button('remove','删除')}</div>
       </div>
-      <h2>配色</h2><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
+      <div class="mu-row mu-title mu-palette"><h2>配色</h2><button type="button" data-mu="clear" title="切换透明底">透明底</button></div><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
       <div class="mu-row mu-start"><span class="mu-caption">新建</span>${button('blank','新建空白')}${button('flower','花枝示例')}</div>
     </aside></main>`);
   const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],btn=k=>q('[data-mu="'+k+'"]');
@@ -180,7 +186,9 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       guides.push(`<path d="M${x-dx} ${y-dy}L${x+dx} ${y+dy}" class="mu-guide" clip-path="url(#mu-clip)" pointer-events="none"/>`);
     }
     if(mode==='grid')guides.push(`<rect class="mu-dot" data-size="both" style="cursor:nwse-resize" x="${u.w-r}" y="${u.h-r}" width="${r*2.4}" height="${r*2.4}"/>`);
-    canvas.innerHTML=`<defs><clipPath id="mu-clip"><path d="${framePath(u.frame,u.w,u.h)}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,reviewing?[]:selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
+    const tile=16/zoom;
+    const preview=u.transparent?`<rect width="${u.w}" height="${u.h}" fill="url(#mu-alpha)"/>`:'';
+    canvas.innerHTML=`<defs><pattern id="mu-alpha" patternUnits="userSpaceOnUse" width="${tile}" height="${tile}"><rect width="${tile}" height="${tile}" fill="#fff"/><path fill="#eee" d="M0 0h${tile/2}v${tile/2}H0ZM${tile/2} ${tile/2}h${tile/2}v${tile/2}H${tile/2}Z"/></pattern><clipPath id="mu-clip"><path d="${framePath(u.frame,u.w,u.h)}"/></clipPath></defs><g clip-path="url(#mu-clip)">${preview}${artwork(u,reviewing?[]:selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
     const key=frameName(u);
     q('.mu-title span').textContent=frames.find(([id])=>id===key)[1];
     for(const b of all('[data-frame]'))b.ariaPressed=String(b.dataset.frame===key);
@@ -192,6 +200,15 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     syncReview(q,u,review,active);
     tracks.hidden=mode!=='grid'||!grid();
     if(!tracks.hidden)syncTracks(tracks,view(),cell,active);
+    const stamp=selection.length===1&&chosen()[0]?.type==='stamp'?chosen()[0]:null;
+    q('.mu-stamp').hidden=!stamp;
+    if(stamp){
+      for(const el of all('[data-scale]'))if(active!==el)el.value=stampScale(u,stamp);
+      btn('paper').hidden=!entry(stamp.key).paper;
+      btn('paper').ariaPressed=String(!!stamp.paper);
+    }
+    btn('clear').ariaPressed=String(!!u.transparent);
+    q('[data-color="0"]').closest('label').classList.toggle('mu-clear',!!u.transparent);
     const line=selection.length===1&&chosen()[0]?.type==='line'?chosen()[0]:null;
     q('.mu-angle').hidden=!line;
     const repeat=line?.repeat;
@@ -222,8 +239,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       input.closest('label').hidden=i===1&&!grid()||i===2&&!!grid();
       input.value=i===1&&grid()?grid().color:i===2&&!grid()&&selection.length?chosen()[0].color:u.colors[i];
     }
-    btn('swap').hidden=!grid();
-    q('.mu-label').textContent=tools.find(([k])=>k===mode)[1]+(!grid()&&selection.length?' · 已选 '+selection.length+' 笔':'');
+    btn('swap').hidden=!grid()||!!u.transparent;
+    q('.mu-label').textContent=stamp?entry(stamp.key).name:tools.find(([k])=>k===mode)[1]+(!grid()&&selection.length?' · 已选 '+selection.length+' 层':'');
     for(const el of all('[data-field]')){
       const k=el.dataset.field;
       el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type==='leaf'||m.type==='line'):
@@ -252,7 +269,18 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(pane)pane.scrollTop=0;
     });
   }
+  const pick=setupPicker(q('.mu'),key=>{
+    if(u.marks.length>=1000||u.marks.filter(m=>m.type==='stamp').length>=64)return notice('单元最多放置 64 枚库纹样或 1000 层',true);
+    const old=copy(u);
+    review.mix=0;review.outline=false;
+    u.marks.push(placed(u,key));
+    selectLayer(u.marks.length-1);multi=false;
+    remember(old);render();q('.mu-stack').scrollTop=0;
+    const pane=q('.mu aside');
+    pane.scrollTop=matchMedia('(max-width:760px)').matches?q('.mu-stamp').getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-36:0;
+  });
   function action(k){
+    if(k==='library')return pick();
     const old=copy(u);
     q('.mu-read').textContent='';
     try{
@@ -274,6 +302,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(!stack.length)return;
       (undo?future:past).push(old);u=stack.pop();selection=[];
     }else{
+      if(k==='clear'){if(u.transparent)delete u.transparent;else u.transparent=true}
+      if(k==='paper'){const m=chosen()[0];if(m.paper)delete m.paper;else m.paper=true}
       if(k==='segment'||k==='petal'){
         if(u.marks.length>=1000)return notice('图层数量已达上限',true);
         const {w,h}=u;
@@ -298,7 +328,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(k==='blank'||k==='flower'){
         delete u.plateStep;delete u.reference;delete u.tracks;review.zoom=1;
       }
-      if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('line')}
+      if(k==='blank'){u.transparent=true;u.grid=false;u.marks=[];u.axis=null;switchTool('line')}
       if(k==='flower'){sample(u);willow='symmetric';switchTool('leaf')}
       if(k==='swap')[u.colors[0],grid().color]=[grid().color,u.colors[0]];
       if(k.startsWith('frame-')){
@@ -402,7 +432,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(b?.dataset.tool){switchTool(b.dataset.tool);render()}
     if(b?.dataset.mu)action(b.dataset.mu);
   },{signal});
-  for(const input of all('.mu input')){
+  for(const input of all('.mu aside input')){
     input.oninput=()=>{
       if(!input.validity.valid||!input.value)return;
       if(input.closest('.mu-review')){
@@ -410,7 +440,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       }
       editing??=copy(u);
       const k=input.closest('[data-field]')?.dataset.field,n=input.valueAsNumber;
-      if(input.dataset.repeat==='pitch'){
+      if(input.hasAttribute('data-scale'))stampScale(u,chosen()[0],n);
+      else if(input.dataset.repeat==='pitch'){
         const r=chosen()[0].repeat,len=Math.hypot(r.dx,r.dy);
         [r.dx,r.dy]=len?[r.dx*n/len,r.dy*n/len]:[n,0];
       }else if(input.dataset.repeat)chosen()[0].repeat[input.dataset.repeat]=n;
@@ -422,12 +453,13 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         tuneTrack(view(),cell,+input.dataset.track,n,link.ariaPressed==='true');
       }else if(input.dataset.dim)resize(input.dataset.dim==='w'?n:u.w,input.dataset.dim==='h'?n:u.h);
       else if(input.dataset.color){
+        if(input.dataset.color==='0')delete u.transparent;
         u.colors[input.dataset.color]=input.value;
         if(input.dataset.color==='1'&&grid())grid().color=input.value;
         if(input.dataset.color==='2'&&!grid())for(const m of chosen())m.color=input.value;
       }else if(k==='size'||k==='bend'){
         if(k==='size')size=n;else bend=n;
-        for(const m of chosen())if(m.type!=='willow')m[k]=n;
+        for(const m of chosen())if(m.type==='line'||m.type==='leaf')m[k]=n;
       }else{
         if((k==='nx'||k==='ny')&&grid()[k]!==n)delete grid().tracks;
         grid()[k]=n;

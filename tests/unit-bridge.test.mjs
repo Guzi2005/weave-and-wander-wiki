@@ -8,7 +8,7 @@ import {patternFromUnit,parsePattern} from '../public/experience/sansheng/recipe
 import {patternSvg} from '../public/experience/sansheng/render.js';
 
 const points=[30,140,80,80,160,100,220,70,310,140];
-const unit={...freshUnit(),w:720,h:450,marks:[{type:'willow',mode:'symmetric',points,color:'#132247',group:0}]};
+const unit={...freshUnit(false),w:720,h:450,marks:[{type:'willow',mode:'symmetric',points,color:'#132247',group:0}]};
 test('单弧保留手绘边，双弧沿首尾弦反射，两个编辑器共用同一轮廓',()=>{
   const one=willowPath(points,'chord'),two=willowPath(points,'symmetric');
   assert.ok(one.includes('Q80 80')&&!one.includes('Q80 200'));
@@ -86,4 +86,42 @@ test('非矩形单元在图层、抽屉、三生万物与织带中保留裁切�
     assert.notEqual(patternSvg(pattern),patternSvg(patternFromUnit(unit)));
   }
   assert.throws(()=>parseUnit({...unit,frame:'constructor'}));
+});
+
+import {catalog,placed,stampScale} from '../public/experience/pattern/catalog.js';
+
+test('新单元不绘制底色，旧配方和显式底色保持原样',()=>{
+  const u={...freshUnit(),grid:false,frame:'oval'};
+  assert.equal(saveLayers(openLayers(u)).transparent,true);
+  assert.doesNotMatch(unitSvg(u),/<rect|mu-alpha/);
+  assert.deepEqual(unitLayers(u,100,100),[]);
+  assert.doesNotThrow(()=>ribbonSvg(unitRibbon(u)));
+  assert.doesNotThrow(()=>patternSvg(patternFromUnit(u)));
+  delete u.transparent;
+  assert.match(unitSvg(u),/<rect/);
+  assert.deepEqual(parseUnit(u),u);
+  assert.throws(()=>parseUnit({...u,transparent:'true'}));
+});
+
+test('库纹样按键引用，能改大小、旋转、镜像和保留图版底色，接收编辑器不丢失图层',()=>{
+  const u={...freshUnit(),grid:false,frame:'diamond'};
+  for(const {key} of catalog){
+    const mark=placed(u,key);
+    stampScale(u,mark,48);
+    assert.equal(stampScale(u,mark),48);
+    u.marks=[mark];
+    const layers=unitLayers(u,540,540);
+    assert.ok(layers.length>0&&layers.every(l=>l.clip&&l.path&&!/NaN|undefined|Infinity/.test(l.path)),key);
+    assert.deepEqual(parseUnit(u),u);
+  }
+  const m=placed(u,'by1953_16');
+  m.points=[270,100,270,440];u.marks=[m];
+  const n=unitLayers(u,540,540).length;
+  m.paper=true;u.axis=[270,0,270,540];
+  assert.equal(unitLayers(u,540,540).length,2*(n+1));
+  for(const v of [parseRibbon(unitRibbon(u)).layers[0].unit,parsePattern(patternFromUnit(u)).nodes[0].unit]){
+    assert.deepEqual(v,u);
+    assert.equal(unitSvg(v),unitSvg(u));
+  }
+  m.key='__proto__';assert.throws(()=>parseUnit(u));
 });

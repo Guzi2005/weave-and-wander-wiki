@@ -17,7 +17,7 @@ function boundaries(weights,stops){
   return stops.map(i=>sum(weights.slice(0,i))/sum(weights));
 }
 export function plateUnit(step=5,legacy,gap=0){
-  const u={...freshUnit(),plateStep:step,nx:22,ny:22,w:345,h:345,colors:[...plate16.palette,'#111111']};
+  const u={...freshUnit(false),plateStep:step,nx:22,ny:22,w:345,h:345,colors:[...plate16.palette,'#111111']};
   if(step===1)return u;
   u.h=380;u.ny=23;
   if(step===2)return u;
@@ -48,7 +48,7 @@ import {lineTemplates} from './lines.js';
 export {lineTemplates};
 export function lineUnit(key){
   const {crop,lines,axis}=lineTemplates[key],k=324/crop[2];
-  const u={...freshUnit(),w:720,h:720,reference:key,grid:false,colors:['#ffffff','#111111','#111111']};
+  const u={...freshUnit(false),w:720,h:720,reference:key,grid:false,colors:['#ffffff','#111111','#111111']};
   if(axis)u.axis=axis==='x'?[360,0,360,720]:[0,360,720,360];
   u.marks=lines.map(([x,y,a,b,pen,count,dx,dy])=>({
     type:'line',points:[x,y,a,b].map(v=>360+k*v),size:k*pen,bend:0,color:'#111111',group:0,

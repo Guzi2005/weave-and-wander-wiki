@@ -330,7 +330,7 @@ export function patternDefs(spec,id='tile',transparent=false,standalone=false){
           const ink=layerInk(a.color.palette,slot,a.ink,k,base);
           const art=`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
           const key=name+'c'+i+'_'+j;
-          if(clip)return `<clipPath id="${key}"><path d="${clip}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${key})">${art}</g>`;
+          if(clip)return `<clipPath id="${key}"><path d="${clip}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${key})"${even?' fill-rule="evenodd"':''}>${art}</g>`;
           return even?`<g fill-rule="evenodd">${art}</g>`:art;
         }).join('');
         return `<g transform="${matrix(a.m)}">${paths}</g>`;

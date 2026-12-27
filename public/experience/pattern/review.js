@@ -23,7 +23,7 @@ export function reviewLayer(u,state){
     const [cx,cy,r,half=r*1.1,wide=r*1.1]=lineTemplates[u.reference].crop;
     const top=Math.max(0,360-324*half/r);
     const k=324/r,left=Math.max(0,360-wide*k);
-    const edge=outline?unitLayers(u,u.w,u.h).slice(1).map(layer=>
+    const edge=outline?unitLayers(u,u.w,u.h).slice(u.transparent?0:1).map(layer=>
       `<path d="${layer.path}" fill="none" stroke="#008fa4" stroke-width="2"/>`).join(''):'';
     return `<svg width="720" height="720" overflow="hidden" pointer-events="none">
       <svg x="${left}" y="${top}" width="${720-2*left}" height="${720-2*top}" overflow="hidden"><image href="/assets/patterns/belarus/symbols.webp" x="${360-cx*k-left}" y="${360-cy*k-(top)}" width="${1812*k}" height="${2560*k}" opacity="${outline?1:mix/100}"/></svg>${edge}</svg>`;
@@ -32,7 +32,7 @@ export function reviewLayer(u,state){
   // The reference remains at the scan scale even if the draft changes aspect.
   const scan=`<svg width="345" height="380" viewBox="864 406 345 380" overflow="hidden" opacity="${outline?1:mix/100}">
     <image width="1498" height="2160" href="/assets/research/by1953/24.jpg"/></svg>`;
-  const edge=outline?unitLayers(u,u.w,u.h).slice(1).map(layer=>
+  const edge=outline?unitLayers(u,u.w,u.h).slice(u.transparent?0:1).map(layer=>
     `<path d="${layer.path}" fill="none" stroke="#005c7a" stroke-width=".56"/>`).join(''):'';
   return `<g pointer-events="none">${scan}${edge}</g>`;
 }

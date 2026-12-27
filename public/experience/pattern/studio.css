@@ -234,3 +234,44 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
   .xp[data-app=pattern] .mu-actions [data-mu=save]{padding-inline:8px}
   .mu-actions [data-mu=save] svg{display:none}
 }
+
+.mu .mu-floor span,.mu .mu-clear input,.mu [data-mu=clear]::before{
+  background:repeating-conic-gradient(#e1e2e2 0 25%,white 0 50%) 0/12px 12px
+}
+.mu-clear input::-webkit-color-swatch{opacity:0}
+.mu-clear input::-moz-color-swatch{opacity:0}
+.mu .mu-floor small{font:13px var(--sans)}
+.xp[data-app=pattern] .mu .mu-palette button[data-mu=clear]{
+  max-width:none;flex:none;height:28px;gap:6px;padding-inline:8px
+}
+.mu [data-mu=clear]::before{content:'';width:16px;height:16px}
+.mu :is(.mu-layer [data-pick],.mu-layer [data-pick] span){min-width:0}
+.mu-layer [data-pick] svg{flex:none}
+.mu-layer [data-pick] span{overflow:hidden;text-overflow:ellipsis}
+.mu .mu-picker{
+  width:min(680px,94vw);height:min(670px,84dvh);color:var(--ink);background:var(--paper);
+  border:1px solid var(--line);border-radius:0;padding:16px;margin:auto;box-sizing:border-box;
+  font:14px var(--sans);overflow:hidden
+}
+.mu .mu-picker[open]{display:grid;grid-template-rows:auto auto auto 1fr;gap:12px}
+.mu-picker::backdrop{background:#13213566}
+.mu-picker header,.mu-picker nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mu-picker header{justify-content:space-between}
+.mu-picker header strong{font:600 16px var(--mu-heading)}
+.xp[data-app=pattern] .mu .mu-picker header button{font-size:22px;padding:0 6px}
+.mu-picker input[type=search]{padding:7px 10px;background:transparent;border:1px solid var(--line-dark);border-radius:0;width:100%;font:inherit}
+.mu-results{display:grid;grid-auto-rows:164px;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;overflow-y:auto;gap:8px;overscroll-behavior:contain}
+.xp[data-app=pattern] .mu .mu-results button{min-width:0;height:auto;display:flex;flex-direction:column;padding:4px;gap:6px;text-align:left;justify-content:flex-start;align-items:stretch}
+.mu-results button>div{width:100%;height:calc(100% - 42px);flex:none;position:relative;pointer-events:none}
+.mu-results button svg{width:100%;height:100%;position:absolute;inset:0}
+.mu .mu-colors .mu-clear input[type=color]{background:repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0/12px 12px!important}
+.mu-results span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.4;font-size:12px}
+.xp[data-app=pattern] .mu .mu-picker nav button{padding:5px 8px}
+.xp[data-app=pattern] .mu-layers header [data-mu=library]{border:none;gap:5px;font-size:13px}
+.mu .mu-layers header [data-mu=library] svg{width:16px;height:16px}
+@media(max-width:760px){
+  .mu .mu-picker{padding:10px}
+  .mu .mu-results{grid-auto-rows:136px;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+  .xp[data-app=pattern] .mu .mu-picker nav button{font-size:12px;padding:4px}
+  .mu .mu-layers header [data-mu=library] svg{display:none}
+}

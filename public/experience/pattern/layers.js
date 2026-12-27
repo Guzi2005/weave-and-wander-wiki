@@ -1,8 +1,10 @@
+import {entry} from './catalog.js';
 import {icon} from '../app-icons.js';
 import {lineIcon} from '../../library/line-icons.js';
 import {layerArt} from './unit.js';
 
 const paths={
+  library:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   save:'M4 3h12l5 5v13H3V3ZM8 3v6h8V3M8 21v-8h8v8',
   vertical:'M12 2v4m0 3v6m0 3v4M8 6 2 18h6ZM16 6l6 12h-6Z',
   horizontal:'M2 12h4m3 0h6m3 0h4M6 8l12-6v6ZM6 16l12 6v-6Z',
@@ -52,23 +54,23 @@ export function toolbar(returning){
   </div>`;
 }
 export const layerPanel=`<section class="mu-layers" aria-label="图层">
-  <header><h2>图层</h2><output></output><details class="mu-add"><summary aria-label="添加图层" title="添加图层">${glyph('plus')}</summary>
+  <header><h2>图层</h2><output></output>${action('library','从纹样库贴入',glyph('library')+'纹样库')}<details class="mu-add"><summary aria-label="添加图层" title="添加图层">${glyph('plus')}</summary>
     <div>${action('segment','添加直线',glyph('segment')+'直线')}${action('petal','添加柳叶',glyph('petal')+'柳叶')}${action('checker','添加棋盘格',glyph('checker')+'棋盘格')}</div></details></header>
   <div class="mu-stack"></div>
-  <div class="mu-floor"><span></span>底色</div>
+  <div class="mu-floor"><span></span><small></small></div>
   <footer>${action('up','上移一层')}${action('down','下移一层')}${action('duplicate','复制图层',glyph('copy'))}${action('delete','删除图层',glyph('trash'))}</footer>
 </section>`;
 
 export function syncLayers(panel,u,selection){
   const stack=panel.querySelector('.mu-stack');
   const rows=u.marks.map((m,i)=>{
-    const name=m.type==='checker'?'棋盘格':m.type==='line'?'直线':'柳叶';
+    const name=m.type==='stamp'?entry(m.key).name:m.type==='checker'?'棋盘格':m.type==='line'?'直线':'柳叶';
     const note=m.type==='checker'?m.nx+' × '+m.ny:m.repeat?'平行 × '+m.repeat.count:m.group?'组合 '+m.group:'';
     const selected=selection.includes(i);
     return `<div class="mu-layer" data-index="${i}" aria-current="${selected}" data-hidden="${!!m.hidden}">
       <button data-pick="${i}" aria-pressed="${selected}" title="${name} ${i+1}">
       <svg viewBox="0 0 ${u.w} ${u.h}" aria-hidden="true"><g clip-path="url(#mu-clip)">${layerArt(u,m)}</g></svg>
-      <span>${name} ${i+1}<small>${note}</small></span></button>
+      <span>${name}${m.type==='stamp'?'':' '+(i+1)}<small>${note}</small></span></button>
       <button data-eye="${i}" title="${m.hidden?'显示':'隐藏'}图层" aria-label="${m.hidden?'显示':'隐藏'}${name} ${i+1}">${glyph(m.hidden?'hide':'eye')}</button>
     </div>`;
   }).reverse().join('')||`<div class="mu-empty">
@@ -91,7 +93,8 @@ export function syncLayers(panel,u,selection){
     }
   }
   panel.querySelector('output').value=u.marks.length;
-  panel.querySelector('.mu-floor span').style.background=u.colors[0];
+  panel.querySelector('.mu-floor span').style.background=u.transparent?'':u.colors[0];
+  panel.querySelector('.mu-floor small').textContent=u.transparent?'透明底':'底色';
   for(const b of panel.querySelectorAll('footer button')){
     const k=b.dataset.mu;
     b.disabled=!selection.length||k==='up'&&Math.max(...selection)===u.marks.length-1||k==='down'&&Math.min(...selection)===0;

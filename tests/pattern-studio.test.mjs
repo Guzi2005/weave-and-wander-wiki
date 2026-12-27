@@ -4,7 +4,7 @@ import {freshUnit,parseUnit,divisions,snapLine,reflection,unitSvg} from '../publ
 import {packRecipe,unpackRecipe,recipeEditor} from '../public/experience/recipe-node.js';
 
 test('棋盘格从等距变为九区，保留格数、配色与外框',()=>{
-  const u=freshUnit();
+  const u=freshUnit(false);
   assert.deepEqual(divisions(5,u.x,100),[0,20,40,60,80,100]);
   u.w=720;u.h=450;u.x=[.2,.8];u.y=[.3,.7];
   const x=divisions(u.nx,u.x,u.w);
