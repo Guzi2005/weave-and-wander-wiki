@@ -6,6 +6,7 @@ import {createAssetPreview,createAssetItems} from '../public/library/asset-previ
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {paperDollBooks,paperDollStudies,isPaperAlbum} from '../public/library/paper-doll-books.js';
 import {researchPapers} from '../public/library/research-papers.js';
+import isbnSources from '../public/library/book-isbn-sources.json' with {type:'json'};
 import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
 import {paperSheets} from '../lib/paper-sheets.mjs';
 import {addDollRecords} from '../lib/mek-dolls.mjs';
@@ -82,10 +83,23 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   }
 });
 
+test('Dover Paper Dolls 仅保留英伦乡间与镀金时代，其他丛书按服饰主题收录',()=>{
+  const series=db.records.filter(b=>bookIndexMatches(bookIndexEntry(b),{term:'Dover Paper Dolls'}));
+  assert.deepEqual(series.map(b=>b.id).sort(),['WW-BIB-ECPD-2015','WW-BIB-GFGAPD-2020']);
+  for(const id of ['WW-BIB-TCFPD-2000','WW-BIB-TJFPD-2003','WW-BIB-FFCPD-1991','WW-BIB-GGPD-1985']){
+    assert.ok(isPaperAlbum(id),id);
+  }
+  for(const key of ['FFFPD-2014','GFDS-PD-1991','CFCD-1995','AMF-2011','FFPD-2012','AGFPD-2015','DDFPD-2016','TFB-KR-2016']){
+    const id='WW-BIB-'+key;
+    assert.ok(!db.records.some(r=>r.id===id)&&!items.some(item=>item.id===id),id);
+    assert.equal(isbnSources[id],undefined,id);
+  }
+});
+
 test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不作全书',()=>{
   const preview=createAssetPreview(db);
   const match=r=>bookIndexMatches(bookIndexEntry(r),{subject:'纸偶'});
-  assert.equal(db.records.filter(match).length,96);
+  assert.equal(db.records.filter(match).length,88);
   assert.equal(match({id:'WW-BIB-JENNY-03-1997',title:'ジェニー',tagIds:['book-subject-dolls']}),false);
   for(const p of magazinePlates){
     const plate=sheets.find(s=>s.source.record_id===p.id);
@@ -101,8 +115,8 @@ test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不�
   const papers=researchPapers.filter(r=>paperDollStudies.some(s=>r.id==='WW-BIB-'+s.key));
   assert.equal(papers.length,8);
   assert.equal(papers.filter(p=>p.paper.readable).length,5);
-  assert.equal(paperDollBooks.filter(b=>isPaperAlbum(b.id)).length,21);
-  assert.equal(paperDollBooks.length,25);
+  assert.equal(paperDollBooks.filter(b=>isPaperAlbum(b.id)).length,13);
+  assert.equal(paperDollBooks.length,17);
   for(const b of [...paperDollBooks,...papers]){
     assert.ok(match(b),b.id);
     const detail=preview.render('asset:'+b.id);

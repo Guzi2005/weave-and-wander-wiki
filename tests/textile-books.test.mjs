@@ -93,7 +93,7 @@ test('人偶主题收录原刊、纸娃娃选本和珍妮两卷，排除普通�
   const db={records:[]};
   includePrintBook(db);
   const dolls=db.records.filter(r=>bookIndexMatches(bookIndexEntry(r),{subject:'人偶'}));
-  assert.equal(dolls.length,103);
+  assert.equal(dolls.length,95);
   for(const id of ['LHJ-19101215','LHJ-19110315','PR-191303','PR-192807','LLPD-1981','MLLPD-1981'])
     assert.ok(dolls.some(b=>b.id==='WW-BIB-'+id),id);
   assert.deepEqual(dolls.filter(b=>b.title.includes('Dolly Dingle')).map(b=>b.id).sort(),
