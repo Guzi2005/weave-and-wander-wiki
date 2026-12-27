@@ -1,7 +1,12 @@
-.xp.xp-app-shell[data-app=pattern]{background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}
+.xp.xp-app-shell[data-app=pattern]{
+  --sans:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --mu-heading:"Wiki RunYuan 45W",var(--sans);
+  --indigo:#283e68;--indigo-deep:#182b4e;--ink:#202a35;--ink-soft:#606975;
+  --paper:#fcfbf8;--paper-deep:#efeee9;--line:#deded9;--line-dark:#a8adb2;
+  background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}
 .xp[data-app=pattern] .xp-workarea{padding:0;overflow:hidden}
 .xp[data-app=pattern] .xp-hud{background:var(--paper);border-bottom:1px solid var(--line)}
-.xp.xp-app-shell[data-app=pattern] .xp-hud h1{position:static;clip-path:none;width:auto;height:auto;font:600 18px var(--serif)}
+.xp.xp-app-shell[data-app=pattern] .xp-hud h1{position:static;clip-path:none;width:auto;height:auto;font:600 16px var(--mu-heading)}
 .xp[data-app=pattern] .xp-hud-icon{display:block}
 .xp[data-app=pattern] .xp-hud-shelf span{display:none}
 .mu-actions,.mu-row,.mu-colors,.mu-dims,.mu-row label{display:flex;align-items:center;gap:6px}
@@ -10,13 +15,12 @@
 .xp[data-app=pattern] :is(.mu,.mu-actions) button:hover{background:var(--paper-deep)}
 .xp[data-app=pattern] :is(.mu,.mu-actions) button:disabled{opacity:.32;cursor:default}
 .xp[data-app=pattern] .mu button[aria-pressed=true]{background:var(--indigo);color:white}
-.xp[data-app=pattern] .mu-actions :is([data-mu=apply],[data-mu=save]){background:var(--indigo);color:white;border-radius:0;padding-inline:15px}
+.xp[data-app=pattern] .mu-actions :is([data-mu=apply],[data-mu=save]){background:var(--indigo);color:white;border-radius:0;padding-inline:12px;gap:6px;height:34px}
 .mu{display:grid;grid-template-columns:clamp(196px,18vw,252px) minmax(0,1fr) 300px;height:100%;min-height:0}
 .mu-desk{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) 30px;position:relative;background:var(--paper-deep)}
 .mu-surface{min-height:0;min-width:0}
 .mu-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none}
 .mu-canvas [data-mark]{cursor:pointer}
-.mu-picked path{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 3px var(--indigo))}
 body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu-ruler :is(path,circle){fill:none;stroke:var(--indigo);stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1px white)}
 .mu-ruler circle{fill:white}
@@ -25,11 +29,11 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu-help{text-align:center;color:var(--ink-soft);font-size:13px}
 .mu-read:not(:empty){position:absolute;pointer-events:none;top:12px;left:12px;font:14px var(--mono);background:var(--indigo);color:white;border-radius:0;padding:6px 12px}
 .mu aside{border-left:1px solid var(--line);overflow:auto;padding:8px 12px;min-height:0}
-.mu aside h2,.mu-title{font:600 15px var(--serif);margin:10px 0 6px;border-top:1px solid var(--line);padding-top:8px}
+.mu aside h2,.mu-title{font:600 14px var(--mu-heading);margin:16px 0 9px;border-top:1px solid var(--line);padding-top:14px}
 .mu aside .mu-title h2{margin:0;padding:0;border:0}
-.mu-title span{font:12px var(--mono);color:var(--ink-soft);margin-left:auto}
+.mu-title span{font:12px var(--sans);color:var(--ink-soft);margin-left:auto}
 .mu-row{margin:5px 0;justify-content:space-between}
-.xp[data-app=pattern] .mu aside button{border-color:var(--line);padding:3px 5px;flex:auto}
+.xp[data-app=pattern] .mu aside button{border:0;padding:3px 5px;flex:auto}
 .mu-colors label{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--ink-soft)}
 .mu-colors input[type=color]{width:46px;height:34px;border:0;background:transparent;padding:0;cursor:pointer}
 .mu-dims label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}
@@ -58,11 +62,10 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .xp[data-app=pattern] .mu-actions button,.xp[data-app=pattern] .xp-hud a,.xp[data-app=pattern] .xp-hud button{border-radius:0}
 .xp[data-app=pattern] .mu-actions button{line-height:1.1}
 .xp[data-app=pattern] .mu-row{gap:0}
-.xp[data-app=pattern] .mu-row button+button{margin-left:-1px}
-.xp[data-app=pattern] .mu-row button[aria-pressed=true]{border-color:var(--indigo)}
-.xp[data-app=pattern] .mu .mu-start button{border-color:var(--indigo)}
-.mu aside .mu-label{font-size:16px}
-.mu .mu-help{display:flex;justify-content:center;align-items:center;border-top:1px solid #ddd;background:white}
+
+
+.mu aside .mu-label{font-size:14px}
+.mu .mu-help{display:flex;justify-content:center;align-items:center;border-top:1px solid var(--line);background:var(--paper)}
 .mu .mu-colors{gap:12px}
 .mu-colors input::-webkit-color-swatch{border:1px solid var(--line-dark);border-radius:0}
 .mu-canvas:focus{outline:none}
@@ -82,20 +85,19 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu-review .mu-field{margin:5px 0}
 .mu-tracks{margin-top:12px;font-size:13px}
 .mu-tracks summary{cursor:pointer;padding:8px 0}
-.mu .mu-angle > label input{width:130px}
 .mu-row .mu-direction{font:13px var(--mono);padding-right:8px}
-.mu .mu-angle button{border:1px solid var(--line)}
+
 .mu-review button{font-variant-numeric:tabular-nums}
 .mu-canvas:has(image){cursor:default}
 
-.xp[data-app=pattern] .mu select.mu-samples{width:100%;height:32px;font:600 16px var(--serif);text-align:left}
+.xp[data-app=pattern] .mu select.mu-samples{width:100%;height:32px;font:600 16px var(--mu-heading);text-align:left}
 .mu .mu-repeat{padding:2px 7px;background:var(--paper-deep);border-left:2px solid var(--sage)}
 .mu .mu-repeat .mu-dims{gap:10px}
 .mu .mu-repeat label{white-space:nowrap}
 .mu .mu-review{margin-bottom:6px;padding-bottom:2px}
 .mu .mu-label,.mu .mu-title,.mu aside h2{color:var(--indigo)}
 .mu .mu-guide{stroke:var(--rust)}
-.mu .mu-picked path{filter:drop-shadow(0 0 1px white) drop-shadow(0 0 3px var(--rust))}
+.mu .mu-picked path{filter:drop-shadow(0 0 1px white) drop-shadow(0 0 2px #263d6699)}
 .mu .mu-desk{background-image:radial-gradient(circle, var(--line) .8px, transparent 1px);background-size:16px 16px}
 .mu [hidden]{display:none!important}
 .xp[data-app=pattern] .mu input[type=number]{height:26px;padding:2px 4px;font:13px var(--mono);border-radius:0}
@@ -115,12 +117,11 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .xp[data-app=pattern] .mu-left nav button{flex-direction:column;gap:4px;padding:6px 0;font-size:12px}
 .mu-layers{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
 .mu-layers header,.mu-floor{display:flex;align-items:center;gap:7px;padding:10px 12px}
-.xp[data-app=pattern] .mu-layers h2{margin:0;font:600 17px var(--serif);color:var(--indigo)}
+.xp[data-app=pattern] .mu-layers h2{margin:0;font:600 14px var(--mu-heading);color:var(--ink)}
 .mu-layers output{font:12px var(--mono);color:var(--ink-soft);margin-right:auto}
 .mu-layers :is(footer,header,[data-eye]) svg,.mu-actions :is(button,summary) svg{width:19px;height:19px}
 .xp[data-app=pattern] .mu-layers header button{padding:3px 6px;border-color:var(--line-dark);gap:3px}
 .mu-stack{min-height:0;overflow:auto;overscroll-behavior:contain}
-.mu-stack p{font:13px/1.8 var(--sans);color:var(--ink-soft);margin:12px}
 .mu-layer{display:flex;align-items:center;padding:3px 6px;border-left:3px solid transparent}
 .mu-layer[aria-current=true]{background:var(--paper-deep);border-color:var(--indigo)}
 .xp[data-app=pattern] .mu .mu-layer [data-pick]{background:transparent;color:var(--ink);flex:1;justify-content:flex-start;padding:3px 4px;gap:9px;text-align:left}
@@ -146,7 +147,6 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
  .mu-layers{display:flex;flex-wrap:wrap;align-items:center}
  .mu-layers header,.mu-layers footer{flex:1;padding:2px 6px;border:0}
  .mu-layers .mu-stack{width:100%;order:3;display:flex;overflow-x:auto}
- .mu-stack p{font-size:12px;margin:4px 9px}
  .mu-layer{padding:0 3px}
  .mu-layer [data-pick] svg{width:25px;height:25px}
  .mu-layer small,.mu-floor{display:none}
@@ -154,7 +154,7 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 }
 
 .mu-layers header{margin:0;min-height:0;height:auto;position:relative;z-index:4;background:none;border:0;padding:9px 12px}
-.mu-layers header .mu-add summary{display:flex;align-items:center;gap:4px;font-size:13px;width:auto;height:28px;padding:0 7px;border:1px solid var(--line-dark)}
+.mu-layers header .mu-add summary{width:28px;height:28px}
 .mu-add summary:is(:hover,:focus-visible),.mu-add[open] summary{background:var(--paper-deep)}
 .xp[data-app=pattern] .mu-layers .mu-add button{justify-content:flex-start;border:0;padding:7px 14px;gap:9px}
 .xp[data-app=pattern] .mu label.mu-row{white-space:nowrap;font:13px var(--sans);margin:5px 0}
@@ -183,3 +183,54 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .xp[data-app=pattern] .mu aside .mu-number input:focus{cursor:text;outline:1px dotted var(--indigo)}
 .xp[data-app=pattern] .mu label.mu-row select{border:0!important;background-color:transparent!important;box-shadow:none!important}
 .mu-angle>.mu-row .mu-number{max-width:150px}
+
+/* Keep the primary actions distinct from the compact drawing tools. */
+.xp[data-app=pattern] .mu-download summary{
+  border-radius:50%;background:var(--ink);color:white;width:34px;height:34px
+}
+.xp[data-app=pattern] .mu-download summary:hover,
+.xp[data-app=pattern] .mu-download[open] summary{background:var(--indigo)}
+.mu-actions .mu-download>div{top:calc(100% + 6px)}
+.mu-actions .mu-send{gap:7px;margin-inline:4px;padding-inline:12px}
+.xp[data-app=pattern] .mu :is(.mu-row,.mu-colors) button[data-mu]{
+  height:32px;min-width:34px;max-width:52px;padding:5px;flex:1
+}
+.mu :is(.mu-row,.mu-colors) button svg{width:20px;height:20px;pointer-events:none}
+.mu .mu-caption{font:13px var(--sans);color:var(--ink-soft);margin-right:auto}
+.xp[data-app=pattern] .mu-row:has(>.mu-caption){gap:6px}
+.mu .mu-row:has(.mu-direction:empty){display:none}
+.xp[data-app=pattern] .mu .mu-start{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+.mu .mu-colors label{display:flex;align-items:center;gap:6px;font:13px var(--sans)}
+.mu .mu-colors input[type=color]{width:36px;height:32px;cursor:pointer}
+.mu .mu-colors button{margin-left:auto}
+.mu .mu-layers header{padding-block:10px}
+.mu-left nav svg{width:21px;height:21px}
+.xp[data-app=pattern] .mu .mu-left nav button{height:36px}
+.xp[data-app=pattern] .mu .mu-empty button{width:100%;gap:10px;padding:9px 14px;color:var(--ink-soft);justify-content:flex-start}
+.mu-empty svg{width:19px;height:19px}
+.mu-empty svg:last-child{width:14px;height:14px;margin-left:auto}
+.xp[data-app=pattern] .mu .mu-snap{gap:2px}
+.xp[data-app=pattern] .mu .mu-snap button{max-width:36px;padding-inline:2px;font:12px var(--sans)}
+@media(max-width:760px){
+  .mu-empty{display:flex;width:100%}
+  .xp[data-app=pattern] .mu .mu-empty button{padding:4px;justify-content:center;gap:5px}
+  .mu-empty svg:last-child{display:none}
+}
+.mu .mu-frames{gap:4px;margin-block:10px}
+.mu .mu-frames svg{width:23px;height:23px}
+.mu .mu-frames svg,.mu aside button svg{pointer-events:none}
+.mu .mu-field,.mu .mu-dims label{color:var(--ink-soft)}
+.mu .mu-desk{background-color:#eeede8;background-image:radial-gradient(#d5d5ce .8px,transparent 1px)}
+.mu .mu-left,.mu aside{background:var(--paper)}
+.xp[data-app=pattern] .mu .mu-frames button{height:34px;color:var(--ink)}
+.xp[data-app=pattern] .mu .mu-frames button[aria-pressed=true]{color:var(--paper)}
+.xp[data-app=pattern] .mu aside{padding:14px 16px}
+.xp[data-app=pattern] .mu .mu-title:first-child{margin-top:0;padding-top:0;border:0}
+@media(max-width:760px){
+  .xp[data-app=pattern] .mu aside{padding:8px 12px}
+  .xp[data-app=pattern] .mu .mu-left nav button{height:30px}
+  .mu .mu-layers header{padding-block:2px}
+  .mu-actions .mu-send{gap:2px;padding-inline:5px;margin:0}
+  .xp[data-app=pattern] .mu-actions [data-mu=save]{padding-inline:8px}
+  .mu-actions [data-mu=save] svg{display:none}
+}

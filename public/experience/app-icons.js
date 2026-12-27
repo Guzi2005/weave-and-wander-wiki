@@ -5,7 +5,7 @@ const icons={knots:'folk-knots',
   beads:'folk-strand','beads?preset=weave':'folk-sylianka-girl','beads?preset=sylianka':'folk-sylianka-girl',aigala:'folk-aigala',woodblock:'folk-stamp',palm:'folk-palm',
   shelf:'folk-drawer',cut:'cut-print',skirt:'folk-dance-poster'
 };
-export const icon=name=>name==='pattern'?'<img class="mu-icon" src="/experience/pattern/unit.svg" alt="" draggable="false">':name==='ribbon'
+export const icon=name=>name==='pattern'?'<img class="mu-icon" src="/experience/icons/folk-pattern.webp" alt="" draggable="false">':name==='ribbon'
   ?'<img class="ribbon-icon" src="/experience/ribbon/ribbons.webp" alt="" draggable="false">'
   :name==='sansheng'
   ?`<img class="ss-icon" alt="" draggable="false" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(catIcon())}">`
