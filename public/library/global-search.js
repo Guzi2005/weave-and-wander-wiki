@@ -310,6 +310,11 @@ export function loadSiteIndex() {
         search: fold(`${tool.label} 工坊 编辑器`),
       });
     }
+    for(const item of items){
+      const linked=mappedEntry(item.href);
+      if(linked?.subject)item.search+=' '+fold(linked.refs.filter(r=>r.status==='verified')
+        .map(r=>[r.system,r.value,r.original].join(' ')).join(' '));
+    }
     return codeIndex(items);
   })().catch(error => {
     poolPromise = null;

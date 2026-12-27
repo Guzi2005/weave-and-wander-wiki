@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {authority,applyRevisions,authorityTerms,archiveRoute} from '../public/library/authority.js';
+import {linkedEntries,routeMapping,authority,applyRevisions,authorityTerms,archiveRoute} from '../public/library/authority.js';
 import {register} from '../public/library/authority-register.js';
 import {systems,refPrefix,routeSystem,systemPath} from '../public/library/authority-systems.js';
 import {validSection} from '../cloud/accounts.mjs';
@@ -81,4 +81,37 @@ test('著录按类别、代码和多语检索，两个概念的图谱和反查�
   const edges=catalogEdges('WW-BIB-A:catalog',{links,rows:links.map(l=>[l.field,l.text])});
   assert.deepEqual(edges.map(e=>e.to),[a.href,b.href]);
   assert.notEqual(catalogRoute(a.href),catalogRoute(b.href));
+});
+
+test('规范主题可双向检索，不把实例当作规范本身，也不串入并列主题的编号',()=>{
+  const bySystem=new Map(['Wikidata','AAT'].map(k=>[k,new Map(register(k).map(item=>[item.value,item]))]));
+  assert.equal(new Set(linkedEntries.map(r=>r.href)).size,linkedEntries.length);
+  assert.equal(new Set(linkedEntries.map(r=>r.id)).size,linkedEntries.length);
+  for(const row of linkedEntries){
+    assert.equal(routeMapping(row.href),row);
+    assert.ok(row.refs.length);
+    for(const r of row.refs){
+      assert.equal(r.relation,'related');
+      const item=bySystem.get(r.system).get(r.value);
+      assert.ok(item.uses.some(u=>u.row===row));
+    }
+  }
+  const fez=routeMapping('#/asset/node-fez?preset=first');
+  assert.ok(fez.refs.some(r=>r.value==='300210744'));
+  assert.ok(fez.refs.some(r=>r.value==='Q189862'));
+  assert.ok(!bySystem.get('Wikidata').get('Q80151').text.includes('Q189862'));
+  assert.ok(!routeMapping('#/asset/node-knot-10sep03a').refs.some(r=>r.value==='Q1623463'));
+  assert.ok(routeMapping('#/assets?dress=kebaya&topic=stamps&type=images').refs.some(r=>r.value==='Q1641029'));
+  assert.equal(routeMapping('#/asset/WW-GEN-001').refs.find(r=>r.system==='Wikidata').value,'Q22676');
+});
+
+test('节点样式修订可保存，待核关联不进入公开索引，实例保留本身的档案号',()=>{
+  const row=routeMapping('#/asset/node-fez'),pending={...row.refs[0],status:'pending'};
+  const change=revision([pending],refPrefix+row.id);
+  assert.ok(validSection(change));
+  try{
+    assert.deepEqual(load(change),[]);
+    assert.equal(row.code,undefined);
+    assert.ok(!register(pending.system).some(item=>item.uses.some(u=>u.row===row)));
+  }finally{applyRevisions([]);}
 });

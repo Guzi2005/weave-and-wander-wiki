@@ -1,6 +1,8 @@
+import {extraNames,extraInstitutions,extraTerms} from './authority-supplement.js';
 // Reviewed 2026-12-27. Wikidata Special:EntityData (CC0), Getty Vocabularies Online.
 // Chinese headings are local. Only individually checked crosswalks are included.
 export const wikiNames={
+  ...extraNames,
   "Q11457":{"version":"2582266041","names":{"en":"cotton","zh":"棉花","ja":"木綿","ko":"목화","fr":"coton","de":"Baumwollfaser","ru":"хлопок","mn":"Хөвөн","lt":"medvilnė","pl":"bawełna"},"aliases":["cotton fiber","cotton fibre"],"ids":{"P227":["4136931-2"]}},
   "Q37681":{"version":"2583415453","names":{"en":"silk","zh-hans":"丝绸","zh":"丝绸","ja":"絹","ko":"명주","fr":"soie","de":"Seide","ru":"шёлк","mn":"Торго","lt":"šilkas","pl":"jedwab"},"aliases":["蚕丝","絲","蠶絲","绸缎","絲線","絲質","silk fiber"],"ids":{"P227":["4054289-0"],"P244":["sh85122543"]}},
   "Q42329":{"version":"2578525261","names":{"en":"wool","zh":"羊毛","ja":"ウール","ko":"모섬유","fr":"laine","de":"Wolle","ru":"шерсть","mn":"Ноос","lt":"vilna","pl":"wełna"},"aliases":["绵","綿"],"ids":{"P227":["4066895-2"],"P244":["sh85148044"]}},
@@ -239,6 +241,7 @@ export const wikiLinks={
   "ethnic-09":"Q673161"
 };
 export const institutionLinks={
+  ...extraInstitutions,
   "national-museum-of-lithuania":["立陶宛国家博物馆","Q1790447"],
   "tnm":["东京国立博物馆","Q653433"],
   "mak":["维也纳应用艺术博物馆","Q478455"],
@@ -262,6 +265,7 @@ export const institutionLinks={
   "shanghai-history-museum":["上海市历史博物馆（上海革命历史博物馆）","Q779273"]
 };
 export const terms=[
+  ...extraTerms,
   {"kind":"材料","name":"棉纤维","q":"Q11457","aat":"300183670","original":"cotton (fiber)","relation":"close"},
   {"kind":"材料","name":"蚕丝","q":"Q37681","aat":"300014072","original":"silk (silkworm material)"},
   {"kind":"材料","name":"羊毛","q":"Q42329","aat":"300014074","original":"wool (hair material)"},

@@ -1,3 +1,4 @@
+import {subjectGroups} from './authority-links.js';
 import {wikiNames,wikiLinks,institutionLinks,terms} from './authority-data.js';
 import {systemHref} from './authority-systems.js';
 import {systems,refPrefix,parseMappings} from './authority-systems.js';
@@ -33,7 +34,7 @@ const gbRef=(system,value)=>({system,value,label:system==='GB'?'GB/T 3304-1991':
 const snapshot='2026-12-27';
 function wikiRef(value,relation='exact'){
   const data=wikiNames[value];
-  return {system:'Wikidata',value,relation,original:data.names.en,edition:data.version,date:snapshot,status:'verified'};
+  return {system:'Wikidata',value,relation,original:data.names.en||Object.values(data.names)[0],edition:data.version,date:snapshot,status:'verified'};
 }
 function fixedRef(system,value,relation,original){
   return {system,value,relation,original,edition:systems[system].edition,date:snapshot,status:'verified'};
@@ -42,9 +43,10 @@ const references={
   'ethnic-buryat':[fixedRef('DPLACE','Eb6','sample','Buryat')],
   'lang-buriat-cn':[fixedRef('Glottolog','chin1476','exact','China Buriat'),fixedRef('ISO','bxu','exact','China Buriat')],
   knotting:[fixedRef('AAT','300053635','exact','knotting'),fixedRef('OCM','283','related','cordage')],
-  ribbons:[fixedRef('AAT','300014668','related','ribbon (material)')],
-  'belarus-ribbons':[fixedRef('AAT','300053642','related','weaving')],
-  'yanchuan-buduihua':[fixedRef('AAT','300053658','related','sewing (needleworking technique)')]
+  'hat-knots':[wikiRef('Q17586681','related'),fixedRef('AAT','300053635','related','knotting')],
+  ribbons:[wikiRef('Q6918773','related'),fixedRef('AAT','300014668','related','ribbon (material)')],
+  'belarus-ribbons':[wikiRef('Q192296','related'),fixedRef('AAT','300053642','related','weaving')],
+  'yanchuan-buduihua':[wikiRef('Q540684','related'),fixedRef('AAT','300249330','related','patchwork'),fixedRef('AAT','300053658','related','sewing (needleworking technique)')]
 };
 for(const [id,q] of Object.entries(wikiLinks)){
   // National administrative categories may be narrower than cross-border communities.
@@ -97,10 +99,33 @@ export const catalogTerms=terms.map(({kind,name,q,aat,original,relation='exact'}
 const institutions=Object.entries(institutionLinks).map(([key,[name,q]])=>({
   id:'institutions/'+key,href:'#/research/institutions/entries/'+key,name,kind:'机构',refs:parseMappings('机构',[wikiRef(q)])
 }));
-const editable=[...authorities,...institutions];
+// Local examples retain their own archive identifiers. Link the subject, never infer identity.
+const subjects=new Map(catalogTerms.map(term=>[term.refs.find(r=>r.system==='Wikidata').value,term]));
+subjects.set('knotting',authorities.find(r=>r.id==='knotting'));
+export const linkedEntries=subjectGroups.flatMap(([kind,prefix,entries])=>
+  entries.map(([suffix,name,...keys])=>{
+    const href=prefix+suffix;
+    const refs=keys.flatMap(key=>{
+      const term=subjects.get(typeof key==='number'?'Q'+key:key);
+      if(!term)throw Error('缺少规范主题 '+key);
+      return term.refs.filter(r=>r.system==='AAT'||r.system==='Wikidata')
+        .map(r=>({...r,relation:'related'}));
+    });
+    const id=prefix.endsWith('&dress=')?'dress/'+suffix:href.slice(2);
+    return {id,href,name,kind,subject:true,refs:parseMappings(kind,refs)};
+  }));
+const editable=[...authorities,...institutions,...linkedEntries];
 export const mappedRows=[...editable,...catalogTerms];
-const institutionIndex=new Map(institutions.flatMap(r=>[[r.href,r],[r.id,r]]));
-export const mappedEntry=key=>index.get(key)||institutionIndex.get(key);
+const linkedIndex=new Map([...institutions,...linkedEntries].flatMap(r=>[[r.href,r],[r.id,r]]));
+export const mappedEntry=key=>index.get(key)||linkedIndex.get(key);
+export function routeMapping(hash){
+  const [path,query]=hash.split('?');
+  if(path==='#/assets'){
+    const params=new URLSearchParams(query);
+    if(params.get('topic')==='stamps'&&params.has('dress')&&!params.has('stamp'))return mappedEntry('dress/'+params.get('dress'));
+  }
+  return mappedEntry(path);
+}
 export function alternateNames(ref){
   const data=ref.system==='Wikidata'&&ref.status==='verified'&&wikiNames[ref.value];
   return data&&data.version===ref.edition?[...Object.values(data.names),...data.aliases,...Object.values(data.ids).flat()]:[];
@@ -132,7 +157,7 @@ export function applyRevisions(rows){
       const refs=parseRevision(id,JSON.parse(changes)),row=mappedEntry(id.slice(refPrefix.length));
       row.refs=[...row.refs.filter(r=>r.system==='GB'||r.system==='GBalpha'),...refs];
       row.revision=revision;
-      if(row.kind!=='机构')row.code=semanticCode(row);
+      if(row.legacy)row.code=semanticCode(row);
     }catch(err){warnings.push(id+' '+err.message);}
   }
   reindex();

@@ -1,6 +1,7 @@
 // Relation direction is always from the Wiki entry to the external concept.
 export const relations={exact:'等同',close:'近似',broader:'外部为上位',narrower:'外部为下位',related:'相关',sample:'调查样本'};
 const peoples=['民族','支系','族群'],crafts=['技艺','材料','织物','服装','部件','饰物','纹样','工具'];
+const topics=[...crafts,'节点样式','服饰','服饰图版','非遗项目'];
 export const systems={
   Glottolog:{slug:'glottolog',label:'Glottolog',badge:'GLOT',pattern:/^[a-z0-9]{4}\d{4}$/,kinds:['语言'],
     source:'https://glottolog.org/',record:'https://glottolog.org/resource/languoid/id/',edition:'5.4',
@@ -14,10 +15,10 @@ export const systems={
   OCM:{slug:'ocm',label:'eHRAF · OCM',badge:'OCM',pattern:/^\d{3}$/,kinds:crafts,
     source:'https://ehrafworldcultures.yale.edu/subjects',record:'https://ehrafworldcultures.yale.edu/subjects/',suffix:'/description',edition:'eHRAF 在线主题表',
     scope:'OCM 用主题代码索引民族志文献中的文化事项。这里只列本站使用的主题及其公开说明入口。'},
-  AAT:{slug:'getty-aat',label:'Getty AAT',badge:'AAT',pattern:/^3\d{8}$/,kinds:crafts,
+  AAT:{slug:'getty-aat',label:'Getty AAT',badge:'AAT',pattern:/^3\d{8}$/,kinds:topics,
     source:'https://www.getty.edu/research/tools/vocabularies/aat/',record:'https://www.getty.edu/research/vocabularies/aat/',edition:'Getty Vocabularies Online',
     scope:'艺术与建筑叙词表以概念号区分材料、器物、工艺和纹样等。地方名称可保留原有范围，另注明与外部概念的上下位关系。'},
-  Wikidata:{slug:'wikidata',label:'Wikidata',badge:'WD',pattern:/^Q[1-9]\d{0,14}$/,kinds:[...peoples,...crafts,'语言','机构','人物'],
+  Wikidata:{slug:'wikidata',label:'Wikidata',badge:'WD',pattern:/^Q[1-9]\d{0,14}$/,kinds:[...peoples,...topics,'语言','机构','人物'],
     source:'https://www.wikidata.org/wiki/Wikidata:Main_Page',record:'https://www.wikidata.org/wiki/',edition:'在线数据项',
     scope:'Q 号用于查找同一对象的多语名称及其他标识。关联不推导族属、国籍或地域归属，原始名称与本站题名分别保存。'}
 };

@@ -1,8 +1,8 @@
 import {applyStampPictures} from './stamps/pictures.js';
 import {withResearchPresets} from './research-presets.js';
 import {decorateArchive} from './archive-badge.js';
-import {authority} from './authority.js';
-import {mountAuthority} from './authority-view.js';
+import {authority,routeMapping} from './authority.js';
+import {mountAuthority,mountSubjects} from './authority-view.js';
 import {joinBookmarks} from './bookmark-tags.js';
 import {tagRows} from './entry-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
@@ -98,6 +98,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
          mountRelationEntry(root,location.hash.split('?')[0]);
        }
        decorateArchive(root,location.hash);
+       if(id.startsWith('asset:')||id==='assets')mountSubjects(root,routeMapping(location.hash));
        instance.toc.mount(id,root);
      };
      // World and ethnographic pages bypass renderExtraArticle, so release the previous editor.

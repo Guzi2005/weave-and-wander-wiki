@@ -17,9 +17,9 @@ export function register(key,includePending=false){
     const {value,original}=ref;
     if(!byCode.has(value))byCode.set(value,{value,original,href:systemHref(key,value),uses:[],names:[]});
     const item=byCode.get(value);
-    if(!row.id)item.uses.unshift({row,ref});
+    if(!row.id){item.original=original;item.uses.unshift({row,ref});}
     else item.uses.push({row,ref});
-    item.names.push(original,authorityTerms(row));
+    item.names.push(original,row.subject?row.name:authorityTerms(row));
   }
   return [...byCode.values()].sort((a,b)=>a.value.localeCompare(b.value,'en',{numeric:true})).map(item=>({
     ...item,text:[systems[key].label,item.value,...item.names].filter(Boolean).join(' ')

@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {wikiNames} from './authority-data.js';
 import {systems,relations,systemHref} from './authority-systems.js';
 import {register} from './authority-register.js';
@@ -6,7 +7,40 @@ import {stamps} from './stamps/catalog.js';
 import {breadcrumb} from './breadcrumb.js';
 import {codeColor} from './archive-badge.js';
 import {GB_ETHNIC} from '../tag-presets.js';
-import {authority,relatedAuthorities,gbSource} from './authority.js';
+import {catalogTerms,authority,relatedAuthorities,gbSource} from './authority.js';
+
+const subjectLabels=new Map(catalogTerms.flatMap(t=>t.refs.map(r=>[r.url,t.name])));
+export function mountSubjects(root,row){
+  if(!row?.subject||root.querySelector('[data-authority]'))return;
+  const facts=root.querySelector('dl.ich-facts');
+  if(!facts)return;
+  facts.dataset.authority=row.id;
+  const groups=new Map();
+  for(const r of row.refs){
+    if(r.status!=='verified')continue;
+    const name=subjectLabels.get(r.url)||r.original;
+    const key=relations[r.relation]+'　'+name;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(r);
+  }
+  if(!groups.size)return;
+  const dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent='规范词';dd.className='ref-topics';
+  for(const [label,refs] of groups){
+    const group=document.createElement('span');
+    group.textContent=label.replace(/^相关　/,'');
+    for(const r of refs){
+      const a=document.createElement('a');
+      a.href=r.url;
+      a.className='archive-badge '+codeColor(r.value,systems[r.system].badge);
+      a.textContent=systems[r.system].badge+' '+r.value;
+      a.title=r.label+' · '+r.original+'（'+relations[r.relation]+'）';
+      group.append(a);
+    }
+    dd.append(group);
+  }
+  facts.append(dt,dd);
+}
 
 export function mountAuthority(root,row){
   if(!row||root.querySelector('[data-authority]'))return;
@@ -184,59 +218,131 @@ export function renderWnsStandard(view,el,code){
   document.title=title+' · W&W Wiki';
 }
 
+const languages={en:'英语','zh-hans':'简中',zh:'中文',ja:'日语',ko:'韩语',fr:'法语',de:'德语',ru:'俄语',mn:'蒙古语',lt:'立陶宛语',pl:'波兰语',uk:'乌克兰语',et:'爱沙尼亚语',el:'希腊语'};
+const summary={
+  Wikidata:'维基数据',AAT:'艺术与建筑叙词表',Glottolog:'语言、方言与语系 · 5.4',
+  ISO:'三字母语言代码',DPLACE:'民族志调查样本',OCM:'文化资料分类表'
+};
+function iconLink(el,href,title){
+  return el('a',{class:'ref-out',href,title,'aria-label':title,target:'_blank',rel:'noopener noreferrer',text:'↗'});
+}
+function refBadge(el,ref){
+  return el('code',{class:'archive-badge '+codeColor(ref.value,systems[ref.system].badge),text:ref.value});
+}
+
+function conceptPanel(el,key,item){
+  const {value,original,uses}=item;
+  const ref=uses[0].ref;
+  const term=uses.find(u=>!u.row.id)?.row;
+  const names=new Set([original,term?.name]);
+  const rows=[];
+  function add(label,content){
+    if(content?.length===0)return;
+    rows.push(el('dt',{text:label}),el('dd',{},content));
+  }
+  const peers=(term?.refs||[]).filter(r=>r.system!==key&&r.status==='verified');
+  for(const r of peers)add(r.label,el('a',{class:'ref-jump',href:r.url},[refBadge(el,r),r.original]));
+  const data=key==='Wikidata'?wikiNames[value]:null;
+  if(data&&data.version===ref.edition){
+    const labels=[];
+    for(const [lang,text] of Object.entries(data.names)){
+      if(names.has(text))continue;
+      names.add(text);
+      labels.push(el('span',{lang},[el('small',{text:languages[lang]||lang}),text]));
+    }
+    if(labels.length)add('多语名称',el('div',{class:'ref-names'},labels));
+    add('别称',data.aliases.filter(x=>!names.has(x)).join('、'));
+    add('其他标识',Object.entries(data.ids).map(([k,v])=>({P214:'VIAF',P227:'GND',P244:'LCCN',P213:'ISNI'}[k]||k)+' '+v.join('、')).join('　'));
+  }
+  const links=new Map();
+  for(const {row,ref:r} of uses){
+    if(!row.id)continue;
+    const type=row.kind+(row.subject&&r.relation==='related'?'':'　'+relations[r.relation])+(r.status==='pending'?'（待核）':'');
+    if(!links.has(type))links.set(type,[]);
+    links.get(type).push(el('a',{href:row.href,text:row.name,class:'ref-entry'}));
+  }
+  for(const [type,items] of links){
+    const content=el('div',{class:'ref-entries'},items.slice(0,12));
+    if(items.length>12){
+      const more=el('button',{type:'button',text:'展开其余 '+(items.length-12)+' 项'});
+      more.onclick=()=>more.replaceWith(...items.slice(12));
+      content.append(more);
+    }
+    add(type,content);
+  }
+  const edition=key==='Wikidata'&&/^\d+$/.test(ref.edition)
+    ?el('a',{href:'https://www.wikidata.org/wiki/Special:PermanentLink/'+ref.edition,target:'_blank',rel:'noopener',text:'修订 '+ref.edition}):ref.edition;
+  return el('section',{class:'ref-panel'},[
+    el('div',{class:'ref-name'},[refBadge(el,ref),el('h2',{text:term?.name||original}),iconLink(el,ref.source,'查看原始记录')]),
+    term?el('div',{class:'ref-native',text:[term.name!==original?original:'',term.kind,ref.relation==='exact'?'':relations[ref.relation]].filter(Boolean).join('　')}):null,
+    el('dl',{class:'ref-facts'},rows),
+    el('div',{class:'ref-version'},[edition,el('span',{text:(ref.status==='pending'?'待核　':'核对　')+ref.date})])
+  ]);
+}
+const fold=text=>text.normalize('NFKC').toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'');
+const filters=new Map();
+function indexSearch(el,key,items,selected){
+  const input=el('input',{type:'search',autocomplete:'off',placeholder:'编码、名称或别称','aria-label':'检索'+systems[key].label,id:'external-search'});
+  const glyph=el('span',{'aria-hidden':'true'});glyph.innerHTML=lineIcon('search');
+  const count=el('span',{class:'ref-count','aria-live':'polite'});
+  const list=el('div',{class:'ref-list'});
+  const rows=items.map(item=>{
+    const row=item.uses[0].row;
+    const title=row.id&&!['exact','close'].includes(item.uses[0].ref.relation)?item.original:row.name;
+    const native=title===item.original?'':item.original;
+    const node=el('a',{class:'ref-item',href:item.href,...(item===selected?{'aria-current':'page'}:{})},[
+      refBadge(el,item.uses[0].ref),el('span',{class:'ref-term'},[title,native?el('small',{text:native}):null]),
+      el('span',{class:'ref-kind',text:row.kind})
+    ]);
+    list.append(node);
+    return {node,code:fold(item.value),haystack:fold(item.text+' '+item.uses.map(u=>u.row.kind).join(' '))};
+  });
+  function update(){
+    const q=fold(input.value.trim()).split(/\s+/);
+    const exact=q.length===1&&rows.find(r=>r.code===q[0]);
+    let n=0;
+    for(const r of rows){
+      r.node.hidden=exact?r!==exact:!q.every(t=>r.haystack.includes(t));
+      if(!r.node.hidden)n++;
+    }
+    count.textContent=n===items.length?n+' 项':n+' / '+items.length;
+    empty.hidden=n>0;
+    filters.set(key,input.value);
+    list.scrollTop=0;
+  }
+  const empty=el('p',{class:'ref-none',text:'无匹配项'});
+  input.oninput=update;
+  input.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();input.value='';update();}
+    if(e.key==='Enter')list.querySelector('a:not([hidden])')?.click();
+  };
+  input.value=filters.get(key)||'';
+  update();
+  if(selected&&list.querySelector('[aria-current]')?.hidden){input.value='';update();}
+  return el('aside',{class:'ref-directory','aria-label':'本站编码'},[
+    el('label',{class:'ref-search'},[glyph,input,count]),empty,list
+  ]);
+}
+
 export function renderExternalStandard(view,el,key,code,admin,loaded){
   const scheme=systems[key],items=register(key,admin);
-  const selected=items.find(i=>i.value.toLowerCase()===code?.toLowerCase());
-  const badge=text=>el('code',{class:'archive-badge '+codeColor(text,scheme.badge),text});
-  const sidebar=codeList(el,'external-search','本站编码','编码、中文名、原名或别称',
-    items.map(item=>({href:item.href,current:item===selected,text:item.text,
-      children:[badge(item.value),item.uses[0]?.row.name||item.original]})));
-  const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener'});
-  const list=selected?[selected]:code?[]:items;
-  const uses=items.flatMap(i=>i.uses);
-  const facts=el('dl',{class:'ich-facts'},[
-    ['来源',external(scheme.source,scheme.label+' ↗')],['版本',scheme.edition],['适用范围',scheme.kinds.join('、')],
-    ['本站使用',items.length+' 个编码，'+new Set(uses.map(u=>u.row.href)).size+' 个条目或著录词'+(admin?'（含待核）':'')]
-  ].flatMap(([text,value])=>[el('dt',{text}),el('dd',{},value)]));
-  function details(item){
-    if(!selected)return null;
-    const head=item.uses.find(u=>!u.row.id)?.row;
-    const peers=(head?.refs||[]).filter(r=>r.system!==key);
-    const wd=key==='Wikidata'?item.value:peers.find(r=>r.system==='Wikidata')?.value;
-    const data=wikiNames[wd];
-    const info=[];
-    for(const r of peers)info.push([r.label,el('a',{href:r.url,text:r.value+'　'+r.original+'（'+relations[r.relation]+'）'})]);
-    if(data){
-      const langs={en:'英语','zh-hans':'简中',zh:'中文',ja:'日语',ko:'韩语',fr:'法语',de:'德语',ru:'俄语',mn:'蒙古语',lt:'立陶宛语',pl:'波兰语'};
-      const labels=Object.entries(data.names).map(([lang,text])=>el('span',{lang},[el('small',{text:langs[lang]||lang}),' '+text]));
-      info.push(['多语名称',el('div',{class:'standard-labels'},labels)]);
-      if(data.aliases.length)info.push(['数据项别称',data.aliases.join('、')]);
-      const ids=Object.entries(data.ids).map(([k,v])=>({P214:'VIAF',P227:'GND',P244:'LCCN',P213:'ISNI'}[k]||k)+' '+v.join('、'));
-      if(ids.length)info.push(['数据项所列标识',ids.join('　')]);
-      info.push(['名称来源',external('https://www.wikidata.org/wiki/Special:PermanentLink/'+data.version,'Wikidata '+wd+'　修订 '+data.version+' ↗')]);
-    }
-    return info.length?el('dl',{class:'ich-facts'},info.flatMap(([text,v])=>[el('dt',{text}),el('dd',{},v)])):null;
-  }
-  const entries=list.map(item=>el('div',{class:'standard-concept'},[
-    el('h3',{},[el('a',{href:item.href},badge(item.value)),' ',item.original]),
-    ...item.uses.map(({row,ref})=>el('div',{class:'standard-use'},[
-      row.id?el('a',{href:row.href,text:row.name}):el('span',{text:row.name+'　'+row.kind}),el('span',{text:relations[ref.relation]}),
-      external(ref.source,'原始记录 ↗'),el('small',{text:[ref.original!==item.original?ref.original:'',ref.status==='verified'?'已核对':'待核',ref.date,
-        key==='Wikidata'?'修订 '+ref.edition:ref.edition].filter(Boolean).join('　')})
-    ])),details(item)
+  const selected=items.find(i=>i.value.toLowerCase()===code?.toLowerCase())||(!code&&items.length===1?items[0]:null);
+  const directory=items.length>1?indexSearch(el,key,items,selected):null;
+  const overview=items.length>1&&selected?el('a',{href:systemHref(key),text:'全部编码',class:'ref-back'}):null;
+  const content=el('div',{class:'ref-content'},[
+    !loaded?el('p',{role:'alert',text:'修订加载失败，仅显示内置记录。'}):null,
+    selected?conceptPanel(el,key,selected):(!items.length||code)?el('p',{text:'本站暂未收录该编码。'}):null,
+    directory
+  ]);
+  view.replaceChildren(el('article',{class:'ref-standard'+(directory&&selected?' ref-split':'')},[
+    breadcrumb(el,['研究资料','#/research'],['元数据著录规范','#/research/metadata?section=authority'],scheme.label),
+    el('div',{class:'ap-detail-heading'},[el('div',{class:'ap-title-row'},[
+      el('h1',{text:scheme.label}),iconLink(el,scheme.source,'打开'+scheme.label+'官网'),
+      el('span',{class:'ref-intro',text:summary[key]}),overview
+    ])]),content
   ]));
-  view.replaceChildren(el('div',{class:'gb-standard external-standard'},[
-    el('article',{class:'rm-article'},[
-      breadcrumb(el,['研究资料','#/research'],['元数据著录规范','#/research/metadata?section=authority'],scheme.label),
-      el('div',{class:'ap-detail-heading'},[el('div',{class:'ap-title-row'},[el('h1',{text:scheme.label})])]),facts,
-      el('section',{'data-ai-section':'standard-'+scheme.slug+':scope'},[el('h2',{text:'编码方案'}),el('p',{text:scheme.scope})]),
-      el('h2',{text:'关联条目与著录词'}),
-      loaded?null:el('p',{role:'alert',text:'修订加载失败，仅显示内置记录。'}),
-      code?el('a',{href:systemHref(key),text:'查看全部编码'}):null,
-      ...entries,!entries.length?el('p',{text:'本站暂未收录该编码。'}):null
-    ]),sidebar
-  ]));
-  const current=sidebar.querySelector('[aria-current]');
-  if(current)sidebar.querySelector('.gb-list').scrollTop=Math.max(0,current.offsetTop-80);
-  document.title=scheme.label+' · W&W Wiki';
+  const current=directory?.querySelector('[aria-current]');
+  if(current&&!current.hidden&&current.parentElement.scrollHeight>current.parentElement.clientHeight)
+    current.parentElement.scrollTop=current.offsetTop;
+  document.title=scheme.label+(selected?' '+selected.value:'')+' · W&W Wiki';
 }

@@ -6,6 +6,11 @@ export function mappingEditor(el,row){
   const form=el('form',{class:'mapping-form'}),fields=el('div'),message=el('output',{'aria-live':'polite'});
   const button=text=>el('button',{type:'button',text});
   const add=button('＋ 添加标识'),save=el('button',{type:'submit',text:'保存修订'});
+  const cache=new Map();
+  const entries=key=>{
+    if(!cache.has(key))cache.set(key,register(key));
+    return cache.get(key);
+  };
   const options=Object.keys(systems).filter(k=>systems[k].kinds.includes(row.kind));
   const select=(name,entries,value)=>{
     const node=el('select',{name},entries.map(([k,text])=>el('option',{value:k,text})));
@@ -35,7 +40,7 @@ export function mappingEditor(el,row){
       if(sample)relation.value='sample';
       else if(relation.value==='sample')relation.value='related';
       for(const o of relation.options)o.disabled=(o.value==='sample')!==sample;
-      list.replaceChildren(...register(key).map(item=>el('option',{value:item.value,text:item.original})));
+      list.replaceChildren(...entries(key).map(item=>el('option',{value:item.value,text:item.original})));
       if(!edition.value)edition.value=systems[key].edition;
       preview();
     }
@@ -43,7 +48,7 @@ export function mappingEditor(el,row){
     system.onchange=()=>{value.value=original.value=edition.value='';status.value='pending';refresh();};
     value.oninput=()=>{
       status.value='pending';
-      const entry=register(system.value).find(e=>e.value===value.value.trim());
+      const entry=entries(system.value).find(e=>e.value===value.value.trim());
       original.value=entry?.original||'';
       edition.value=entry?.uses[0]?.ref.edition||systems[system.value].edition;
       preview();

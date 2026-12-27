@@ -1,9 +1,9 @@
 import {startShelfSync} from './experience/shelf-sync.js';
 import {decorateArchive} from './library/archive-badge.js';
-import {authority,mappedEntry,archiveRoute,gbPath,wnsPath} from './library/authority.js';
+import {authority,routeMapping,archiveRoute,gbPath,wnsPath} from './library/authority.js';
 import {routeSystem} from './library/authority-systems.js';
 import {loadMappings} from './library/authority-register.js';
-import {renderExternalStandard,mountAuthority,renderLanguage,renderGbStandard,renderWnsStandard} from './library/authority-view.js';
+import {renderExternalStandard,mountAuthority,mountSubjects,renderLanguage,renderGbStandard,renderWnsStandard} from './library/authority-view.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
 import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import './library/control-hint.js';
@@ -604,7 +604,7 @@ async function route() {
   const token=++routeToken;
   window.dispatchEvent(new Event('wiki-route-loading'));
   const routePath=location.hash.slice(1).split('?')[0];
-  const registered=mappedEntry('#'+routePath)||routeSystem(routePath)||/^\/id\/WW-/.test(routePath);
+  const registered=routeMapping(location.hash)||routeSystem(routePath)||/^\/id\/WW-/.test(routePath);
   const loaded=registered?await loadMappings():false;
   if(isStale(token))return;
   let canonical=archiveRoute(canonicalBookRoute(location.hash));
@@ -790,14 +790,17 @@ async function route() {
     }
   }
   if(pendingNav)setNavCurrent(pendingNav);
-  if(loaded&&mappedEntry('#'+pathPart)){
+  if(!libraryPath){
+    decorateArchive(view,location.hash);
+    mountSubjects(view,routeMapping(location.hash));
+  }
+  if(loaded&&routeMapping(location.hash)){
     void authReady.then(async user=>{
       if(!hasPermission(user,'content'))return;
       const {mappingEditor}=await import('./library/authority-editor.js');
-      if(!isStale(token))view.querySelector('[data-authority],dl.research-info')?.after(mappingEditor(el,mappedEntry('#'+pathPart)));
+      if(!isStale(token))view.querySelector('[data-authority],dl.research-info')?.after(mappingEditor(el,routeMapping(location.hash)));
     }).catch(console.error);
   }
-  if(!libraryPath)decorateArchive(view,location.hash);
   mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
   window.dispatchEvent(new Event('wiki-route-ready'));
   restoreReadingPosition();
