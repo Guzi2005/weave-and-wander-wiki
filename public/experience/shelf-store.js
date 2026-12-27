@@ -41,7 +41,16 @@ function utf8Length(text) {
 
 function defaultStorage() {
   try {
-    return globalThis.localStorage;
+    if(typeof window==='undefined')return globalThis.localStorage;
+    // Same-origin embedded editors and the bundled app share the active scope.
+    const host=window.parent.location.origin===location.origin?window.parent:window;
+    return {
+      getItem:key=>localStorage.getItem(host.wwShelfKey||key),
+      setItem(key,value){
+        localStorage.setItem(host.wwShelfKey||key,value);
+        host.dispatchEvent(new Event('ww-shelf-write'));
+      }
+    };
   } catch {
     throw new Error(STORAGE_UNAVAILABLE);
   }
@@ -62,7 +71,7 @@ function isTimestamp(value) {
   return typeof value === 'string' && value.length > 0 && Number.isFinite(Date.parse(value));
 }
 
-function isStoredEntry(entry) {
+export function isStoredEntry(entry) {
   return Boolean(entry)
     && typeof entry === 'object'
     && !Array.isArray(entry)

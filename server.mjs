@@ -463,6 +463,12 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
         if(pathname==='/api/origins' && req.method==='GET')return sendJson(res,200,{origins:getAccounts().contentOrigins()});
         const writing = !['GET','HEAD'].includes(req.method);
         if (writing && !guardLocalWrite(req,res)) return;
+        if(pathname==='/api/auth/shelf'){
+          const {shelfBodyLimit}=await import('./cloud/shelf.mjs');
+          const input=writing?await readJson(req,shelfBodyLimit):null;
+          res.setHeader('Cache-Control','private, no-store');
+          return sendJson(res,...await getAccounts().shelf(req,input,url.searchParams.get('revision')));
+        }
         if(pathname==='/api/auth/patterns'){
           const input=writing?await readJson(req,32768):null;
           res.setHeader('Cache-Control','private, no-store');

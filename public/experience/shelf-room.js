@@ -40,7 +40,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     <div class="sr-view" aria-label="旋转人物"></div>
     <div class="sr-top">
       <nav aria-label="作品分类"></nav>
-      <div class="sr-files"><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
+      <div class="sr-files"><button type="button" data-shelf-sync hidden>同步</button><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
       <button data-action="backup" title="导出全部本机作品">备份</button></div>
     </div>
     <div class="sr-space">
@@ -334,6 +334,15 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     wideLayout=wide;
     page=Math.floor((page*(perPage||0))/size);perPage=size;paint();
   }
+  const syncButton=q('[data-shelf-sync]');
+  function status(){
+    syncButton.hidden=!window.wwShelfKey;
+    syncButton.textContent=window.wwShelfStatus||'同步';
+    syncButton.title=window.wwShelfDetail||'同步抽屉，检查未合并的本机作品';
+  }
+  syncButton.onclick=()=>window.dispatchEvent(new Event('ww-shelf-options'));
+  window.addEventListener('ww-shelf-status',status,{signal});
+  status();
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js'),import('./shelf-sticker.js')]).then(([{mountViewer},{createProfileModelRig},{renderSticker}])=>{
     if(signal.aborted)return;

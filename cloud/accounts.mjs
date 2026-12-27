@@ -1,3 +1,4 @@
+import {shelfRequest,shelfBodyLimit} from './shelf.mjs';
 import {parseWear} from '../public/library/wear-order.js';
 import {heroFields,heroChoices,heroColors} from '../public/library/hero-settings.js';
 import {mediaIdentity} from '../public/library/media-identity.js';
@@ -555,6 +556,16 @@ export async function beadLibrary(query,token,method,input){
 
 async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
+  if(pathname==='/api/auth/shelf'){
+    const user=await currentAccount(request,db);
+    const input=user&&request.method==='POST'?await readBody(request,shelfBodyLimit):null;
+    return reply(...await shelfRequest(user?.id,request.method,input,new URL(request.url).searchParams.get('revision'),
+      async(sql,args)=>(await db.prepare(sql).bind(...args).all()).results,
+      async statements=>{
+        const result=await db.batch(statements.map(([sql,args])=>db.prepare(sql).bind(...args)));
+        return result[0].meta.changes;
+      }));
+  }
   if(pathname==='/api/auth/patterns'){
     const input=request.method==='GET'?null:await readBody(request,32768);
     const query=async(sql,args,mode='get')=>{

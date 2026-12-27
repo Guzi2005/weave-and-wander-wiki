@@ -1,3 +1,4 @@
+import {startShelfSync} from './experience/shelf-sync.js';
 import { hasPermission } from './library/account-permissions.js';
 import { lineIcon } from './library/line-icons.js';
 import './library/control-hint.js';
@@ -627,7 +628,9 @@ for (const row of document.querySelectorAll('[data-field]')) {
   };
 }
 
+window.addEventListener('ww-shelf-refresh',()=>showcaseWidget.refresh());
 function display(user) {
+  startShelfSync(user);
   form.hidden = Boolean(user);
   form.closest('.account-leaf').hidden = Boolean(user);
   if (profileUser?.id !== user?.id) closeActiveEditor();

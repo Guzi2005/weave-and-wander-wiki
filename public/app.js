@@ -1,3 +1,4 @@
+import {startShelfSync} from './experience/shelf-sync.js';
 import {decorateArchive} from './library/archive-badge.js';
 import {authority,archiveRoute,gbPath,wnsPath} from './library/authority.js';
 import {mountAuthority,renderLanguage,renderGbStandard,renderWnsStandard} from './library/authority-view.js';
@@ -75,9 +76,10 @@ void import('/library/global-search.js').then(({mountGlobalSearch}) => mountGlob
 
 const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
   .then(result => result.user)
-  .catch(() => null)
+  .catch(() => undefined)
   .then(user => {
-    currentUser = user;
+    currentUser = user ?? null;
+    if (user !== undefined) startShelfSync(user);
     PUBLIC_SITE = staticExport || !hasPermission(user, 'content');
     canReview = hasPermission(user, 'reviews');
     document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
@@ -647,7 +649,7 @@ async function route() {
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
-  const needsAuth = pathPart === '/experience/shelf' || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/practice' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  const needsAuth = pathPart.startsWith('/experience') || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/practice' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
   if (needsAuth) {
     await authReady;
     if (isStale(token)) return;

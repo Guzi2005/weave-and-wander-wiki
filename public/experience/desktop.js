@@ -116,6 +116,10 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     mountWorkshopPages(root.querySelector('.ws-pages'),abort.signal);
   }
   let room;
+  window.addEventListener('ww-shelf-refresh',()=>{
+    if(room)room.refresh(entries());
+    else if(app==='home')home();
+  },{signal:abort.signal});
   function shelfView(){
     if(room){room.refresh(entries());return;}
     room=mountShelf({root,frame,rows:entries(),editable,notice,signal:abort.signal,user,onUserChange});
