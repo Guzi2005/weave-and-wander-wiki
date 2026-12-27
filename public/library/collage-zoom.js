@@ -9,10 +9,14 @@ export function enableCollageZoom(tile,imageData,editing){
   let scale=limit(number(initial.scale,1),minScale,8);
   let x=number(initial.x,0),y=number(initial.y,0);
   let drag=null,pinch=null,lastTap=null,swallowClick=false;
-  const title=editing?'拖动换位；滚轮缩放，Shift 拖动平移，双击还原':'点击查看大图';
-  tile.title=title;
   tile.style.userSelect='none';
-  if(!editing){tile.setAttribute('aria-label',(image.alt?image.alt+' · ':'')+title);}
+  if(editing){
+    tile.setAttribute('aria-label',image.alt||'拼图图片');
+    tile.setAttribute('aria-description','拖动换位，滚轮缩放，Shift 拖动平移，双击还原');
+  }else{
+    tile.title='点击查看大图';
+    tile.setAttribute('aria-label',(image.alt?image.alt+' · ':'')+tile.title);
+  }
 
   function draw(store){
     const width=tile.clientWidth,height=tile.clientHeight;
@@ -29,9 +33,14 @@ export function enableCollageZoom(tile,imageData,editing){
       else imageData.view={scale,x,y};
     }
   }
-  image.addEventListener('load',()=>draw(false),{once:true});
-  draw(false);
-  if(!editing)return;
+  function refresh(){
+    const view=imageData.view;
+    if(view){x=number(view.x,0);y=number(view.y,0)}
+    draw(false);
+  }
+  image.addEventListener('load',refresh,{once:true});
+  refresh();
+  if(!editing)return refresh;
 
   tile.style.touchAction='pan-x pan-y';
   function point(clientX,clientY){
@@ -109,4 +118,5 @@ export function enableCollageZoom(tile,imageData,editing){
     }else lastTap={time:now,x:tap.clientX,y:tap.clientY};
   },{passive:false});
   tile.addEventListener('touchcancel',()=>{pinch=null;lastTap=null;});
+  return refresh;
 }

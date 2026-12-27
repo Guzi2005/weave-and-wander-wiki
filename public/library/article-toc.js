@@ -1,5 +1,6 @@
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {institutionReference} from './institution-reference.js';
+import {flowCollage} from './collage-layout.js';
 import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -199,6 +200,11 @@ export function createArticleToc(resources,compositions){
         groupsByLabel.set(label,group);
       }
       rail.append(fragment);
+    }
+    for(const board of rail.querySelectorAll('.toc-collage[data-mode="auto"]')){
+      const arrange=()=>flowCollage(board,Number(board.dataset.variant),true);
+      board.addEventListener('load',arrange,true);
+      arrange();
     }
     for(const map of rail.querySelectorAll('[data-distribution-map]')){
       import('./source-map.js').then(m=>m.mountSourceMaps(map.parentElement));
