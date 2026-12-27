@@ -32,6 +32,7 @@ export function fieldOptions(profile,query,used=[]){
 }
 
 let data,values,targets;
+const catalogEvents=new EventTarget();
 const kinds=new Map([
   ['机构','机构 收藏机构 责任机构 关联机构 所属机构 主办机构 运营机构 上级机构 合作机构 收藏单位 馆藏机构 博物馆 所藏机构 出版社 出版机构'],
   ['地区','地区 区域 所属地区 所属地域 地点 地名 国家 国家与地区 产地 出土地 使用地 拍摄地 采集地 所在地 出版地 发行地 举办地点 上级行政区 驻地 馆址 来源地'],
@@ -67,6 +68,7 @@ export function catalogData(records,resources,groups){
     item.search=fold([item.detail,item.aliases].join(' '));
   }
   data={records,resources};values=null;
+  catalogEvents.dispatchEvent(new Event('ready'));
 }
 function options(){
   if(values)return values;
@@ -150,6 +152,9 @@ export function catalogMenu(){
       document.body.append(menu);position();
     }
     input.addEventListener('focus',show,opts);
+    catalogEvents.addEventListener('ready',()=>{
+      if(document.activeElement===input&&input.isConnected)show();
+    },opts);
     input.addEventListener('click',()=>{if(current!==input)show()},opts);
     input.addEventListener('input',show,opts);
     input.addEventListener('blur',()=>{if(current===input)close()},opts);
