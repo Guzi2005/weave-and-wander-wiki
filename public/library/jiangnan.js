@@ -40,6 +40,14 @@ export function addJiangnan(add){
   add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
   add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
+// Invert the photographed axes in field coordinates, keeping the original JPEG intact.
+function photoStyle(frame){
+  if(!frame)return '';
+  const [iw,ih,x,y,a,b,w,h]=frame,det=1-a*b;
+  const shift=[100*(a*y-x)/det/w,100*(b*x-y)/det/h];
+  const matrix=[iw/w/det,-b*iw/w/det,-a*ih/h/det,ih/h/det,0,0];
+  return ` style="object-fit:fill;transform-origin:0 0;transform:translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
+}
 export function ballPage({ball},reference){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
@@ -49,14 +57,14 @@ export function ballPage({ball},reference){
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
-    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.key}-ref.jpg" alt="原图 ${ball.figure}"></summary></details>
+    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.key}-ref.jpg" alt="原图 ${ball.figure}"${photoStyle(ball.frame)}></summary></details>
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
       <table class="cloth-table"><thead><tr><th scope="col">${ball.tiles?'据图试配':'据图复原'}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
       <tbody><tr><th scope="row">${ball.tiles?'色序（根）':'纱色'}</th><td>${ball.tiles?sequence(ball.warp):ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.tiles?sequence(ball.weft):ball.key==='pointed'?'红':'白'}</td></tr>
       <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
       ${ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
       </section></div>
-    ${ball.tiles?`<template data-source-site><div class="rm-toc-site"><small>中国工艺美术学会</small><a class="rm-site-original" href="https://www.cnacs.net.cn/19/202509/7463.html" target="_blank" rel="noopener">查看原文</a><span class="ref-location">图 ${ball.figure}</span></div></template>`:settReference(source,reference)}
+    ${ball.tiles?`<template data-source-site><div class="rm-toc-site" data-weave-locator="330400"></div><div class="rm-toc-site"><small>中国工艺美术学会</small><a class="rm-site-original" href="https://www.cnacs.net.cn/19/202509/7463.html" target="_blank" rel="noopener">查看原文</a><span class="ref-location">图 ${ball.figure}</span></div></template>`:settReference(source,reference)}
     </article>`;
 }
 export function chongmingPage(row){

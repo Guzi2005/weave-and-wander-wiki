@@ -9,17 +9,30 @@ const repeats=(counts,a,b)=>counts.flatMap((n,i)=>Array(n).fill(i%2?b:a).flat())
 const band=(color,width)=>({color,width});
 const common={version:1,linked:false,mirror:false,weave:'twill',texture:.24,scale:1,palette:0};
 // Photo-based trial counts, not measurements. Repeat enough units to compare the field.
-const yarns={B:'#334271',W:'#eeeae1',R:'#a54056',C:'#779bbb',N:'#283055'};
+const yarns={B:'#334271',W:'#eeeae1',R:'#a54056',C:'#779bbb',N:'#283055',
+  G:'#329684',K:'#322c43',P:'#e8dfc8',L:'#83bed4',D:'#1d203d',V:'#50557b',S:'#b6c4d4',A:'#ac1e31',M:'#416bb1'};
 const bands=seq=>seq.split(' ').map(s=>band(yarns[s[0]],Number(s.slice(1))));
+// frame: original width/height, origin, x/y shear, projected repeat field width/height (px).
 const jiaxing=[
+  ['ant','蚂蚁布','2a','W1 D9','D10',9,[868,806,244,250,0,0,184,184]],
+  ['interstripe','蓝白红相间条纹布','2c','R1 N2 W2 M2 N1 L4 R2 M5 W3 R1 M1 L4 W2','M30',2,[868,810,96,175,-0.012,0,182,182]],
+  ['fineblue','蓝白窄条纹土布','3a','W1 V1 W1 V3 W1 V1 W1 D7','V16',6,[942,852,144,277,0.025,0,231,231]],
+  ['broadgreen','蓝绿宽条纹土布','3d','W1 G3 W1 B43','C48',2,[804,845,99,64,-0.008,0,434,434]],
+  ['contrast','对比色窄竖条纹土布','3e','W1 M4 A2 M4 W1 K8 G1 K1 G1 K1 G1 K1 G1 K7','K34',2,[796,790,397,42,0.006,0,246,246]],
+  ['dice','骰儿格','4a','W1 N3 W1 B5 L1 B5','W1 N2 W1 B5 L2 B5',4,[615,536,343,304,-0.021,0.04,186,178]],
+  ['smallblue','小格纹','4c','S2 B8','S2 B6',9,[615,541,310,332,-0.024,0.05,188,167],10],
+  ['whiteblue','白蓝小格纹土布','5b','B3 S4 B1 S1 B1 S1 B1 S4','B2 S4',4,[868,786,269,487,0.06,-0.063,211,201],11],
+  ['nested','蓝白红大格纹土布','8a','W4 A4 K2 A4 K2 A4 K2 A4 K2 A4 K2 D36 K2 A4 K2 A4 K2 A4 K2 A4 K2 A4','W4 A4 K2 A4 K2 A4 K2 A4 K2 A4 K2 V4 K28 V4 K2 A4 K2 A4 K2 A4 K2 A4 K2 A4',1,[813,866,50,350,-0.024,-0.15,354,416]],
+  ['op','蓝白大格纹土布','8b','A2 W6 M10 N2 M2 N2 M2 N2 M2 K14','W6 A2 K14 M2 N2 M2 N2 M2 N2 M10',1,[813,866,510,231,0.003,-0.17,179,174]],
+  ['reed','芦扉花纹','9c','N4 P6 N1 P1 N1 P1 N1 P1 G2 P1 N1 P1 N1 P1 N1 P6','N4 P6 N1 P1 N1 P1 N1 P1 G2 P1 N1 P1 N1 P1 N1 P6',2,[813,866,536,159,0.025,-0.19,244,237]],
   ['willow','柳条纹布','2b','B30 W2','C32',10],
   ['bamboo','竹条纹布','2d','B14 R2 B14 C2 B2 W2 B2 C2','B40',5],
   ['silver','银线格','4b','B10 W2','B10 W2',30],
   ['rice','米通纹','4d','N10 C2 W2 C2','N10 C2 W2 C2',13],
   ['tricolor','蓝白红大格','7b','B12 C4 B6 R2 W2 C4 B2 C6','B12 C4 B6 R2 W2 C4 B2 C6',5],
   ['redcheck','红白大格','7c','R40 W64','R56 W48',1]
-].map(([key,title,figure,x,y,tiles])=>({
-  key,title:'嘉兴土布 · '+title,figure,tiles,warp:bands(x),weft:bands(y),
+].map(([key,title,figure,x,y,tiles,frame,rows=tiles])=>({
+  key,title:'嘉兴土布 · '+title,figure,tiles,frame,rows,warp:bands(x),weft:bands(y),
   draft:{shafts:2,threading:[0,1],tieup:[1,2],treadling:[1,2],ends:20,picks:20,unit:'cm'}
 }));
 export const ballFlowers=[
