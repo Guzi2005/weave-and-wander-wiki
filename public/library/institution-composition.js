@@ -53,7 +53,7 @@ export function maskStyle(points){
 }
 // Editor order runs from foreground to background. In SVG the foreground is painted last.
 export const layerOrder=state=>state.front?[0,1]:[1,0];
-export function applyComposition(svg,state){
+export function applyComposition(svg,state,autoFit=true){
   const layers=[...svg.querySelectorAll('image')].sort((a,b)=>Number(a.dataset.layer)-Number(b.dataset.layer));
   layers.forEach((image,i)=>{
     const [x,y,scale]=state.layers[i],left=image.x.baseVal.value,top=image.y.baseVal.value;
@@ -63,7 +63,7 @@ export function applyComposition(svg,state){
   });
   const [top]=layerOrder(state);
   svg.append(layers[top]);
-  fitScene(svg,layers);
+  if(autoFit)fitScene(svg,layers);
 }
 
 // Match the SVG image box to its intrinsic aspect before applying percentage masks.
@@ -91,7 +91,7 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
   }
   layer(0,entry.backdropLogo||entry.logo,entry.logoBox??[16,15,1270,207]);
   layer(1,entry.cover,entry.coverBox??(entry.backdropLogo?[140,79,width-140,1021]:[0,258,width,842]));
-  applyComposition(scene,state);
+  applyComposition(scene,state,attrs.autoFit);
   return scene;
 }
 

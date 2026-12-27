@@ -1,59 +1,86 @@
-import {compositionValues,institutionScene,limits,maskStyle,svgNode} from './institution-composition.js';
+import {compositionValues,institutionScene,layerOrder,limits,maskStyle,svgNode} from './institution-composition.js';
 import {compositionLayers} from './institution-layers.js';
+import {measure} from './institution-bounds.js';
+import {layerGeometry,framedView,pickLayer,scaledLayer,corners,cornerFactor,outlineSelection} from './institution-stage.js';
+import {lineIcon} from './line-icons.js';
 
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const round=x=>Math.round(x*1000)/1000;
 
 export function editComposition(el,entry,row,save){
   let state=compositionValues(row,entry),layer=1,cut=false,selected=-1,svg,busy=false;
-  const dialog=el('dialog',{class:'institution-dialog','aria-label':'机构封面抠图与排版'});
-  const bar=el('div',{class:'composition-tools'}),actions=bar.cloneNode();
-  const canvas=el('div',{class:'composition-canvas'});
-  const hint=el('small',{'aria-live':'polite'});
   const names=['标志',entry.nonArchitectural?'主图':'建筑'];
-  const files=new Map();
+  const sources=[entry.backdropLogo||entry.logo,entry.cover];
+  const files=new Map(),past=[],future=[],pointers=new Map();
+  const originalRatios=[...state.ratios],metrics=[null,null];
+  let zoom=1,cx=50,cy=50,drag,geometry,viewBox,wheelEnd=0,pinching=false;
+
+  const dialog=el('dialog',{class:'institution-dialog','aria-label':'机构封面抠图与排版'});
+  const group=(name,label)=>el('div',{class:'composition-'+name,role:'group','aria-label':label});
+  const history=group('history','编辑历史'),confirm=group('confirm','封面操作');
+  const heading=el('div',{class:'composition-title'},[
+    el('strong',{text:entry.nonArchitectural?'机构封面':'馆舍封面'}),el('span',{text:entry.title})
+  ]);
+  const header=el('div',{class:'composition-header'},[heading,history,confirm]);
+  const canvas=el('div',{class:'composition-canvas',tabindex:0,'aria-label':'封面画布'});
+  const hint=el('div',{class:'composition-status',role:'status'});
+  const tabs=group('modes','编辑模式'),tools=group('tools','当前图层'),size=group('size','缩放');
+  const footer=el('div',{class:'composition-footer'},[tabs,tools,size]);
+  const layers=compositionLayers(el,names,sources,i=>chooseLayer(i,false),i=>chooseLayer(i,true));
+  const workspace=el('div',{class:'composition-workspace'},[layers.panel,canvas,hint]);
+  dialog.append(header,workspace,footer);
+  document.body.append(dialog);
   dialog.onclose=()=>{
+    resize.disconnect();
     for(const url of files.keys())URL.revokeObjectURL(url);
     dialog.remove();
   };
   dialog.oncancel=e=>{if(busy)e.preventDefault()};
-  const sources=[entry.backdropLogo||entry.logo,entry.cover];
-  const originalRatios=[...state.ratios],past=[],future=[],pointers=new Map();
-  let zoom=1,cx=50,cy=50,drag;
-  function resetView(){zoom=1;cx=cy=50;selected=-1}
+
+  function resetView(){zoom=1;cx=cy=50;selected=-1;wheelEnd=0}
   function remember(){
     past.push(structuredClone(state));
     if(past.length>60)past.shift();
     future.length=0;
+    wheelEnd=0;
   }
   function restore(from,to){
     if(!from.length)return;
-    to.push(state);state=from.pop();selected=-1;
+    to.push(state);state=from.pop();selected=-1;wheelEnd=0;
   }
-  function button(parent,text,action){
-    const b=el('button',{type:'button',text});
-    b.onclick=()=>{if(!busy){action();draw()}};
+  function chooseLayer(i,reorder){
+    if(busy||pointers.size||i===layer&&!reorder)return;
+    if(i!==layer){layer=i;resetView()}
+    if(reorder){remember();state.front=!state.front}
+    draw();
+  }
+  function button(parent,text,action,icon){
+    const b=el('button',{type:'button','aria-label':text});
+    if(icon){b.title=text;b.innerHTML=lineIcon(icon)}
+    else b.textContent=text;
+    b.onclick=()=>{if(!busy&&!pointers.size){hint.textContent='';action();draw()}};
     parent.append(b);
     return b;
   }
-  const modes=['排版','描轮廓'].map((text,i)=>button(bar,text,()=>{cut=!!i;resetView()}));
-  const layers=compositionLayers(el,names,sources,i=>chooseLayer(i,false),i=>chooseLayer(i,true));
-  function chooseLayer(i,reorder){
-    if(busy||pointers.size)return;
-    if(i===layer&&!reorder)return;
-    if(i!==layer){layer=i;resetView()}
-    if(reorder){
-      remember();
-      state.front=!state.front;
-    }
-    draw();
-  }
-  const workspace=el('div',{class:'composition-workspace'},[canvas,layers.panel]);
-  dialog.append(bar,workspace,hint,actions);
-  document.body.append(dialog);
-  const tools=button(bar,'编辑图片',async()=>{
-    const {editImage}=await import('./image-tools.js');
+  const undo=button(history,'撤销',()=>restore(past,future),'arrow-back-up');
+  const redo=button(history,'重做',()=>restore(future,past),'arrow-back-up');
+  undo.title='撤销 Ctrl Z';redo.title='重做 Ctrl Shift Z';
+  dialog.onkeydown=e=>{
+    if(e.defaultPrevented||busy||pointers.size||!(e.ctrlKey||e.metaKey))return;
+    const key=e.key.toLowerCase();
+    if(key!=='z'&&key!=='y')return;
+    e.preventDefault();
+    (e.shiftKey||key==='y'?redo:undo).click();
+  };
+  button(confirm,'恢复预设',()=>{remember();state=compositionValues(null,entry);viewBox=null;resetView()},'restore');
+  button(confirm,'取消',()=>dialog.close());
+  const commit=button(confirm,'保存',()=>{});
+  const modes=['排版','描轮廓'].map((text,i)=>button(tabs,text,()=>{cut=!!i;resetView()}));
+  const up=button(tools,'上移一层',()=>{remember();state.front=layer===0},'chevron-right');
+  const down=button(tools,'下移一层',()=>{remember();state.front=layer!==0},'chevron-right');
+  const edit=button(tools,'编辑图片',async()=>{
     const i=layer;
+    const {editImage}=await import('./image-tools.js');
     editImage(state.processed[i]||sources[i],(file,ratio)=>{
       remember();
       const url=URL.createObjectURL(file);
@@ -61,20 +88,36 @@ export function editComposition(el,entry,row,save){
       state.processed[i]=url;state.ratios[i]=ratio;
       state.masks[i]=null;cut=false;resetView();draw();
     },hint);
-  });
-  const redraw=button(bar,'重画',()=>{remember();state.masks[layer]=[];selected=-1});
-  const clear=button(bar,'用原图',()=>{remember();state.masks[layer]=null;state.processed[layer]=null;state.ratios[layer]=originalRatios[layer];selected=-1});
-  const remove=button(bar,'删点',()=>{remember();state.masks[layer].splice(selected,1);selected=-1});
-  const undo=button(actions,'撤销',()=>restore(past,future));
-  const redo=button(actions,'重做',()=>restore(future,past));
-  button(actions,'恢复预设',()=>{remember();state=compositionValues(null,entry);resetView()});
-  button(actions,'−',()=>scale(.85));
-  button(actions,'＋',()=>scale(1/.85));
-  const confirm=el('div',{class:'composition-confirm'});
-  actions.append(confirm);
-  button(confirm,'取消',()=>dialog.close());
-  const commit=button(confirm,'保存',()=>{});
+  },'images');
+  edit.append(el('span',{text:'编辑图片'}));
+  const redraw=button(tools,'重画',()=>{remember();state.masks[layer]=[];selected=-1},'pencil');
+  const remove=button(tools,'删点',()=>{remember();state.masks[layer].splice(selected,1);selected=-1},'trash');
+  const clear=button(tools,'用原图',()=>{
+    remember();state.masks[layer]=null;state.processed[layer]=null;
+    state.ratios[layer]=originalRatios[layer];selected=-1;
+  },'restore');
+  const smaller=button(size,'缩小',()=>scale(.85),'minus');
+  const percent=el('output',{'aria-label':'缩放比例'});
+  size.append(percent);
+  const larger=button(size,'放大',()=>scale(1/.85),'plus');
+  button(size,'适应画布',()=>{if(cut)resetView();else viewBox=null},'maximize');
+
   function ratio(i){return state.processed[i]?state.ratios[i]:originalRatios[i];}
+  function artwork(i){
+    const src=state.processed[i]||sources[i];
+    if(metrics[i]?.src!==src){
+      const image=new Image();
+      const item=metrics[i]={src};
+      image.onload=()=>{
+        if(!dialog.open||item!==metrics[i]||!image.naturalHeight)return;
+        item.data=measure(image,true);
+        if(src===sources[i])originalRatios[i]=item.data.ratio;
+        if(!pointers.size)draw();
+      };
+      image.src=src;
+    }
+    return metrics[i].data;
+  }
   commit.onclick=async()=>{
     busy=true;dialog.inert=true;
     try{
@@ -88,24 +131,41 @@ export function editComposition(el,entry,row,save){
     finally{busy=false;dialog.inert=false}
   };
   function draw(){
+    const info=[artwork(0),artwork(1)];
     const ratios=[ratio(0),ratio(1)];
     const mask=state.masks[layer]||[];
-    tools.disabled=!sources[layer];
     modes.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===cut));
     layers.update(state,layer);
+    edit.disabled=!sources[layer];
+    up.hidden=down.hidden=edit.hidden=cut;
+    up.disabled=layerOrder(state)[0]===layer;
+    down.disabled=!up.disabled;
     redraw.hidden=remove.hidden=!cut;clear.hidden=!cut&&!state.processed[layer];
     remove.disabled=selected<0;
     undo.disabled=!past.length;redo.disabled=!future.length;
     commit.disabled=state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
+    const value=cut?zoom*100:state.layers[layer][2];
+    smaller.disabled=value<=(cut?100:limits[2][0]);
+    larger.disabled=value>=(cut?2000:limits[2][1]);
+    percent.textContent=Math.round(value)+'%';
+    size.setAttribute('aria-label',cut?'轮廓视图缩放':names[layer]+'缩放');
+    canvas.classList.toggle('is-cut',cut);
     if(!cut){
-      const frozen=pointers.size&&svg?.getAttribute('viewBox');
-      svg=institutionScene(entry,row,{}, {...state,ratios});
-      if(frozen){svg.dataset.dragging='true';svg.setAttribute('viewBox',frozen)}
+      svg=institutionScene(entry,row,{autoFit:false},{...state,ratios});
       svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-      hint.textContent='拖动'+names[layer]+'调整位置，滚轮或双指缩放。';
+      geometry=info.map((data,i)=>{
+        const image=svg.querySelector('[data-layer="'+i+'"]');
+        const rect=['x','y','width','height'].map(k=>image[k].baseVal.value);
+        return layerGeometry(rect,data||{ratio:ratios[i]||rect[2]/rect[3],box:[0,0,1,1]},state.masks[i],state.layers[i]);
+      });
+      // Keep a stable camera while moving or scaling artwork. Fit again only on request.
+      const frame=viewBox||framedView(geometry);
+      if(info.every(Boolean))viewBox=frame;
+      svg.setAttribute('viewBox',frame);
     }else{
       const h=1000/(ratio(layer)||1);
-      svg=svgNode('svg',{viewBox:[(cx-50/zoom)*10,(cy-50/zoom)*h/100,1000/zoom,h/zoom].join(' ')});
+      const span=1.08/zoom;
+      svg=svgNode('svg',{viewBox:[(cx-50*span)*10,(cy-50*span)*h/100,1000*span,h*span].join(' ')});
       const photo=svgNode('image',{href:state.processed[layer]||sources[layer],width:1000,height:h});
       if(mask.length>=3){
         const ghost=photo.cloneNode();ghost.setAttribute('opacity',.23);svg.append(ghost);
@@ -113,37 +173,40 @@ export function editComposition(el,entry,row,save){
       }
       svg.append(photo);
       const pts=mask.map(([x,y])=>[x*10,y*h/100]);
-      const unit=Math.max(1000/canvas.clientWidth,h/canvas.clientHeight)/zoom;
+      const unit=Math.max(1000/canvas.clientWidth,h/canvas.clientHeight)*span;
       if(pts.length)svg.append(svgNode('polygon',{points:pts.join(' '),fill:'none',stroke:'#008777','stroke-width':unit*2}));
       pts.forEach(([x,y],i)=>svg.append(svgNode('circle',{cx:x,cy:y,r:unit*(i===selected?6:4),fill:i===selected?'#f98c36':'#fff',stroke:'#006354','stroke-width':unit*1.5,'data-point':i})));
-      hint.textContent=names[layer]+'轮廓 · '+pts.length+' 点。沿边点选，点线段插点，拖节点修边。拖空白平移，滚轮或双指放大。';
     }
     canvas.replaceChildren(svg);
+    if(!cut&&svg.getScreenCTM()?.a)outlineSelection(svg,geometry[layer]);
   }
   function point(e){
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
     return cut?[p.x/10,p.y*(ratio(layer)||1)/10]:[p.x,p.y];
   }
-  function move(x,y){
-    const l=state.layers[layer];
-    l[0]=round(clamp(l[0]+x,...limits[0]));l[1]=round(clamp(l[1]+y,...limits[1]));
-  }
-  function scale(f,anchor){
+  function scale(f,anchor,snapshot=true){
     if(cut){
       const k=zoom;zoom=clamp(zoom*f,1,20);
       if(anchor){cx+=(anchor[0]-cx)*(1-k/zoom);cy+=(anchor[1]-cy)*(1-k/zoom)}
       if(zoom===1)resetView();
     }else{
-      remember();
-      const image=svg.querySelector('[data-layer="'+layer+'"]'),l=state.layers[layer];
-      const next=round(clamp(l[2]*f,...limits[2]));
-      const x=image.x.baseVal.value+l[0],y=image.y.baseVal.value+l[1];
-      const [a,b]=anchor||[x+image.width.baseVal.value*l[2]/200,y+image.height.baseVal.value*l[2]/200];
-      move((a-x)*(1-next/l[2]),(b-y)*(1-next/l[2]));l[2]=next;
+      if(snapshot)remember();
+      const g=geometry[layer], [l,t,r,b]=g.box||g.full;
+      state.layers[layer]=scaledLayer(state.layers[layer],g.origin,f,anchor||[(l+r)/2,(t+b)/2]);
     }
   }
   canvas.addEventListener('wheel',e=>{
-    e.preventDefault();scale(Math.exp(-clamp(e.deltaY,-150,150)*.002),point(e));draw();
+    e.preventDefault();
+    if(pointers.size||!e.deltaY)return;
+    const now=performance.now(),anchor=point(e);
+    const first=now>wheelEnd;
+    if(!cut&&first){
+      const i=pickLayer(state,geometry,anchor);
+      if(i>=0)layer=i;
+    }
+    scale(Math.exp(-clamp(e.deltaY,-150,150)*.002),anchor,first);
+    wheelEnd=now+300;
+    draw();
   },{passive:false});
   function distance(){
     const [a,b]=pointers.values();
@@ -152,20 +215,39 @@ export function editComposition(el,entry,row,save){
   canvas.onpointerdown=e=>{
     if(e.button!==0||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
-    if(pointers.size===2){drag=null;return}
+    wheelEnd=0;
+    if(pointers.size===2){drag=null;pinching=false;return}
     const start=point(e);
+    const corner=e.target.closest('[data-corner]');
+    if(!cut&&!corner&&!e.target.hasAttribute('data-border')){
+      const hit=pickLayer(state,geometry,start);
+      if(hit<0){drag=null;return}
+      layer=hit;
+    }
     selected=Number(e.target.dataset.point??-1);
-    drag={start,last:start,moved:false,x:e.clientX,y:e.clientY};
-
+    drag={start,moved:false,x:e.clientX,y:e.clientY,initial:[...state.layers[layer]]};
+    if(corner){
+      const g=geometry[layer];
+      drag.anchor=corners(g.box||g.full)[(Number(corner.dataset.corner)+2)%4];
+    }
     draw();
   };
   canvas.onpointermove=e=>{
-    if(!pointers.has(e.pointerId))return;
+    if(!pointers.has(e.pointerId)){
+      if(!cut&&!pointers.size&&e.pointerType!=='touch'){
+        canvas.classList.toggle('is-over',pickLayer(state,geometry,point(e))>=0);
+      }
+      return;
+    }
     if(pointers.size===2){
       const d=distance();pointers.set(e.pointerId,e);
       const [a,b]=pointers.values();
-      if(d&&distance())scale(distance()/d,point({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}));
-      draw();return;
+      if(d&&distance()){
+        scale(distance()/d,point({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2}),!pinching);
+        pinching=true;
+        draw();
+      }
+      return;
     }
     pointers.set(e.pointerId,e);
     if(!drag)return;
@@ -175,8 +257,12 @@ export function editComposition(el,entry,row,save){
       if(!cut||selected>=0)remember();
     }
     if(!drag.moved)return;
-    if(!cut){move(p[0]-drag.last[0],p[1]-drag.last[1]);drag.last=p}
-    else if(selected>=0)state.masks[layer][selected]=p.map(x=>round(clamp(x,0,100)));
+    if(drag.anchor){
+      const f=cornerFactor(drag.start,p,drag.anchor);
+      state.layers[layer]=scaledLayer(drag.initial,geometry[layer].origin,f,drag.anchor);
+    }else if(!cut){
+      for(const i of [0,1])state.layers[layer][i]=round(clamp(drag.initial[i]+p[i]-drag.start[i],...limits[i]));
+    }else if(selected>=0)state.masks[layer][selected]=p.map(x=>round(clamp(x,0,100)));
     else{
       cx=clamp(cx+drag.start[0]-p[0],0,100);
       cy=clamp(cy+drag.start[1]-p[1],0,100);
@@ -197,17 +283,15 @@ export function editComposition(el,entry,row,save){
           const d=Math.hypot(e.clientX-a.x-t*dx,e.clientY-a.y-t*dy);
           if(d<best){best=d;selected=i+1}
         });
-        m.splice(selected,0,p);state.masks[layer]=m;draw();
+        m.splice(selected,0,p);state.masks[layer]=m;
       }
     }
     drag=null;
-    if(!cut&&!pointers.size)draw();
+    if(!pointers.size)draw();
   };
-  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;if(!cut)draw()};
-  dialog.showModal();draw();
-  sources.forEach((src,i)=>{
-    const img=new Image();
-    img.onload=()=>{if(dialog.open&&img.naturalHeight){originalRatios[i]=img.naturalWidth/img.naturalHeight;draw()}};
-    img.src=src;
-  });
+  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;draw()};
+  const resize=new ResizeObserver(()=>{if(dialog.open&&!pointers.size)draw()});
+  dialog.showModal();
+  draw();
+  resize.observe(canvas);
 }

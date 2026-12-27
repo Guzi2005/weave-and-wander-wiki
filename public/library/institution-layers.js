@@ -1,25 +1,20 @@
 import {layerOrder,maskStyle} from './institution-composition.js';
-import {lineIcon} from './line-icons.js';
 
 // The array indices identify the artwork. Only the display order changes.
 export function compositionLayers(el,names,sources,select,reorder){
   const list=el('ol',{'aria-label':'封面图层，从上到下'});
-  const panel=el('div',{class:'composition-layers'},[
-    el('div',{class:'composition-layer-heading'},[el('strong',{text:'图层'}),el('small',{text:'拖动排序'})]),list
-  ]);
+  const panel=el('div',{class:'composition-layers'},[list]);
   const rows=names.map((name,index)=>{
     const thumb=el('img',{alt:'',draggable:'false'});
-    const rank=el('small');
-    const pick=el('button',{type:'button',class:'composition-layer-pick','aria-label':name+'图层'},[
-      el('span',{class:'composition-grip','aria-hidden':'true'}),
-      el('span',{class:'composition-thumbnail'},[thumb]),el('span',{text:name}),rank
-    ]);
-    const move=el('button',{type:'button',class:'composition-layer-move'});
-    move.innerHTML=lineIcon('chevron-right');
-    const row=el('li',{'data-composition-layer':index},[pick,move]);
+    const pick=el('button',{type:'button',class:'composition-layer-pick','aria-label':name+'图层'},[thumb]);
+    const row=el('li',{'data-composition-layer':index},[pick]);
     list.append(row);
     pick.onclick=()=>select(index);
-    move.onclick=()=>reorder(index);
+    pick.onkeydown=e=>{
+      if(!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;
+      e.preventDefault();
+      if(e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling)reorder(index);
+    };
     let drag;
     pick.onpointerdown=e=>{
       if(e.button!==0||!e.isPrimary)return;
@@ -45,7 +40,7 @@ export function compositionLayers(el,names,sources,select,reorder){
       drag=null;
       if(swap)reorder(index);
     };
-    return {row,pick,move,thumb,rank};
+    return {row,pick,thumb};
   });
 
   function update(state,selected){
@@ -56,7 +51,7 @@ export function compositionLayers(el,names,sources,select,reorder){
       list.prepend(first);
       if(first.contains(focus))focus.focus({preventScroll:true});
     }
-    rows.forEach(({row,pick,move,thumb,rank},i)=>{
+    rows.forEach(({row,pick,thumb},i)=>{
       const active=i===selected;
       row.classList.toggle('is-selected',active);
       pick.setAttribute('aria-pressed',active);
@@ -64,10 +59,10 @@ export function compositionLayers(el,names,sources,select,reorder){
       if(thumb.getAttribute('src')!==src)thumb.src=src;
       thumb.style.clipPath=maskStyle(state.masks[i]);
       const position=i===top?'上层':'下层';
-      if(rank.textContent===position)return;
-      rank.textContent=position;
-      move.title=(i===top?'下移':'上移')+names[i]+'图层';
-      move.setAttribute('aria-label',move.title);
+      if(pick.dataset.position===position)return;
+      pick.dataset.position=position;
+      pick.title=names[i]+' · '+position+'（拖动排序）';
+      pick.setAttribute('aria-description',position+'，按 Alt 和上下方向键调序');
     });
   }
   return {panel,update};

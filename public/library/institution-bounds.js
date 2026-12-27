@@ -1,17 +1,23 @@
 // Measure transparent margins once per asset. Keep only the normalized bounds.
 const metrics=new Map();
-function measure(img){
+export function measure(img,interactive=false){
   const ratio=img.naturalWidth/img.naturalHeight;
   const result={ratio,box:[0,0,1,1]};
   if(/\.jpe?g($|\?)/i.test(img.src))return result;
   try{
     const canvas=document.createElement('canvas');
-    const k=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight));
+    const k=Math.min(1,(interactive?1536:512)/Math.max(img.naturalWidth,img.naturalHeight));
     const w=canvas.width=Math.max(1,Math.round(img.naturalWidth*k));
     const h=canvas.height=Math.max(1,Math.round(img.naturalHeight*k));
     const ctx=canvas.getContext('2d');
     ctx.drawImage(img,0,0,w,h);
     const pixels=ctx.getImageData(0,0,w,h).data;
+    // Only the open editor needs pixel hit testing. Gallery metrics retain no pixel buffers.
+    if(interactive){
+      const alpha=new Uint8Array(w*h);
+      for(let i=0;i<alpha.length;i++)alpha[i]=pixels[i*4+3];
+      result.opaque=(x,y)=>alpha[Math.floor(y*h)*w+Math.floor(x*w)]>=4;
+    }
     let left=w,top=h,right=0,bottom=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       if(pixels[(y*w+x)*4+3]<4)continue;
