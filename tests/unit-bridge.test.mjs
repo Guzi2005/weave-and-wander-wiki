@@ -1,6 +1,8 @@
+import {plateUnit} from '../public/experience/pattern/templates.js';
+import {shiftLayers} from '../public/experience/pattern/layers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freshUnit,parseUnit,unitSvg,willowPath,unitLayers} from '../public/experience/pattern/unit.js';
+import {freshUnit,parseUnit,openLayers,saveLayers,unitSvg,willowPath,unitLayers} from '../public/experience/pattern/unit.js';
 import {unitRibbon,replaceUnit,parseRibbon,recipeBand,ribbonSvg,moveRow,insertRow,resizeSelection,fillSelection} from '../public/experience/ribbon/model.js';
 import {patternFromUnit,parsePattern} from '../public/experience/sansheng/recipe.js';
 import {patternSvg} from '../public/experience/sansheng/render.js';
@@ -38,4 +40,33 @@ test('三生万物原型携带可编辑单元，修改保留外部变换、连�
   assert.notEqual(patternSvg(next),patternSvg(p));
   assert.ok(patternSvg(next).includes('#132247'));
   assert.equal(p.nodes[0].unit.inset,0);
+});
+
+test('图版 16 的棋盘可转成图层，复制后各层行列和孔眼独立',()=>{
+  const plate=plateUnit(),u=openLayers(plate);
+  assert.deepEqual(saveLayers(u),plate);
+  const copy=structuredClone(u.marks[0]);
+  copy.tracks.x[0]=1.5;
+  assert.notEqual(u.marks[0].tracks.x[0],copy.tracks.x[0]);
+  u.marks.push(copy);
+  assert.deepEqual(openLayers(saveLayers(u)).marks,u.marks);
+});
+test('图层顺序和显隐在 SVG、三生万物、织带及回编中保持一致',()=>{
+  const u=openLayers(unit);
+  const grid=structuredClone(u.marks[0]);
+  grid.color='#357844';grid.nx=6;
+  u.marks.push(grid);
+  assert.deepEqual(shiftLayers(u.marks,[0,1],1),[1,2]);
+  assert.equal(u.marks[0],grid);
+  u.marks[0].hidden=true;
+  shiftLayers(u.marks,[2],-1);
+  const data=saveLayers(u);
+  assert.deepEqual(unitLayers(data,720,450).map(l=>l.slot),[unit.colors[0],'#132247',unit.colors[1]]);
+  assert.ok(!unitSvg(data).includes(grid.color));
+  for(const received of [parseRibbon(unitRibbon(data)).layers[0].unit,parsePattern(patternFromUnit(data)).nodes[0].unit]){
+    assert.deepEqual(openLayers(received).marks,u.marks);
+    assert.equal(unitSvg(received),unitSvg(data));
+  }
+  grid.nx=999;
+  assert.throws(()=>parseUnit(u));
 });

@@ -1,6 +1,6 @@
 import {lineTemplates} from './lines.js';
 import {steps,stepNotes} from './templates.js';
-import {gridAxes,checker,unitLayers} from './unit.js';
+import {gridAxes,unitLayers} from './unit.js';
 import {opening,setOpening} from './measurements.js';
 
 export const reviewTools=`<div class="mu-review" hidden>
@@ -32,7 +32,8 @@ export function reviewLayer(u,state){
   // The reference remains at the scan scale even if the draft changes aspect.
   const scan=`<svg width="345" height="380" viewBox="864 406 345 380" overflow="hidden" opacity="${outline?1:mix/100}">
     <image width="1498" height="2160" href="/assets/research/by1953/24.jpg"/></svg>`;
-  const edge=outline?checker(u).replace(/fill="[^"]+"/,'fill="none" stroke="#005c7a" stroke-width=".56"'):'';
+  const edge=outline?unitLayers(u,u.w,u.h).slice(1).map(layer=>
+    `<path d="${layer.path}" fill="none" stroke="#005c7a" stroke-width=".56"/>`).join(''):'';
   return `<g pointer-events="none">${scan}${edge}</g>`;
 }
 export function syncReview(q,u,state,active){

@@ -1,3 +1,6 @@
+import {layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
+import {packRecipe} from '../recipe-node.js';
+import {checkerLayer,openLayers,saveLayers,gridView} from './unit.js';
 import {reviewTools,trackTools,reviewLayer,syncReview,hitCell,trackSelection,syncTracks,tuneTrack} from './review.js';
 import {lineTemplates,plateUnit,templateUnit} from './templates.js';
 import {regularTracks} from './lattice.js';
@@ -44,22 +47,22 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }catch{warning='无法打开此纹样，已载入新的棋盘格。'}
   else if(preset==='by1953-16'||Object.hasOwn(lineTemplates,preset))u=templateUnit(preset);
   else if(preset==='leaf')sample(u);
-  else if(preset==='blank')u.grid=false;
+  else if(preset!=='checker')u.grid=false;
   const past=[],future=[];
   const params=new URLSearchParams(location.hash.split('?')[1]);
   const review={mix:!finish&&params.has('review')?50:0,outline:false,zoom:1,dx:0,dy:0};
   let cell=0,locked=null;
   if(!finish&&!drawing&&u.plateStep&&/^[1-5]$/.test(params.get('step')))u=plateUnit(+params.get('step'));
-  let mode=u.grid?'grid':u.marks.some(m=>m.type==='line')?'move':'leaf',selection=u.reference&&u.marks.length?[0]:[],size=u.reference?u.marks[0]?.size??26:26,bend=12,step=15,drag,editing,multi=false,willow='chord';
+  u=openLayers(u);
+  let mode=u.marks[0]?.type==='checker'?'grid':u.marks.length?'move':'line',selection=u.marks.length?[0]:[],size=u.reference?u.marks[0]?.size??26:26,bend=12,step=15,drag,editing,multi=false,willow='chord';
   frame(`<main class="mu">
-    <nav aria-label="绘制工具">${tools.map(([k,label,d])=>`<button type="button" data-tool="${k}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('')}</nav>
+    <div class="mu-left"><nav aria-label="绘制工具">${tools.slice(1).map(([k,label,d])=>`<button type="button" data-tool="${k}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('')}</nav>${layerPanel}</div>
     <div class="mu-desk">
       <div class="mu-surface"><svg class="mu-canvas" aria-label="纹样单元画布" tabindex="0"></svg></div>
       <output class="mu-read"></output><div class="mu-help"></div>
     </div>
     <aside>
       ${reviewTools}
-      <div class="mu-row mu-start">${button('checker','棋盘格')}${button('blank','空白')}${button('flower','花枝示例')}</div>
       <h2 class="mu-label"></h2>
       ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="${k==='size' ? .01 : 1}">`).join('')}</div>`).join('')}
       <div class="mu-row" data-tools="grid">${button('even','均分')}${button('variant','中心放大')}${button('visible','隐藏棋盘')}</div>
@@ -74,7 +77,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
           <div class="mu-field">总条数<input data-repeat="count" aria-label="总条数" type="range" min="2" max="32"><input data-repeat="count" aria-label="总条数数值" type="number" min="2" max="32"></div>
           <div class="mu-field">间距 px<input data-repeat="pitch" aria-label="复制间距" type="range" min="1" max="720" step=".1"><input data-repeat="pitch" aria-label="复制间距数值" type="number" min=".01" max="10000" step="any"></div>
           <div class="mu-dims">${['dx','dy'].map((k,i)=>`<label>${i?'纵移':'横移'}<input data-repeat="${k}" aria-label="${i?'纵移':'横移'}" type="number" min="-10000" max="10000" step="any"></label>`).join('')}</div>
-          <div class="mu-row">${button('across','水平')}${button('down','竖直')}${button('normal','垂直于线')}${button('reverse','反向')}</div>
+          <div class="mu-row">${button('across','水平')}${button('verticalPitch','竖直')}${button('normal','垂直于线')}${button('reverse','反向')}</div>
         </div>
       </div>
       <div class="mu-row" data-tools="line"><span class="mu-direction"></span>${button('unlock','解除定向')}</div>
@@ -86,13 +89,18 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       <div class="mu-row mu-title"><h2>单元</h2><span></span></div>
       <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
       <div class="mu-row">${button('square','正方形')}${button('wide','横长方形')}${button('tall','竖长方形')}</div>
+      <div class="mu-row mu-start">${button('blank','新建空白')}${button('flower','花枝示例')}</div>
     </aside></main>`);
   const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],btn=k=>q('[data-mu="'+k+'"]');
   if(!finish){
     const shelfLink=q('.xp-hud-shelf');
     shelfLink.innerHTML=lineIcon('archive');shelfLink.setAttribute('aria-label','抽屉');shelfLink.title='抽屉';
   }
-  q('.xp-hud-caption').outerHTML=`<div class="mu-actions">${button('undo','撤销')}${button('redo','重做')}${finish?button('cancel','取消')+button('apply','应用并返回'):button('export','SVG')+button('save','存入抽屉')+button('sansheng','送到三生万物')+button('ribbon','送到织带')}</div>`;
+  q('.xp-hud-caption').outerHTML=toolbar(finish);
+  const menus=all('.mu-download,.mu-add');
+  document.addEventListener('click',e=>{
+    for(const menu of menus)if(!menu.querySelector('summary').contains(e.target))menu.open=false;
+  },{signal});
   const canvas=q('.mu-canvas'),desk=q('.mu-surface');
   const tracks=q('.mu-tracks');
   const link=q('[data-link-holes]');
@@ -104,7 +112,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   samples.onchange=()=>{
     drafts.set(u.reference,{u,saved,past:past.splice(0),future:future.splice(0)});
     const draft=drafts.get(samples.value);
-    u=draft?.u??templateUnit(samples.value);
+    u=draft?.u??openLayers(templateUnit(samples.value));
     saved=draft?.saved;
     const query=new URLSearchParams({preset:samples.value});
     if(params.has('review'))query.set('review','1');
@@ -115,6 +123,20 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   };
   tracks.ontoggle=()=>paint();
   const chosen=()=>selection.map(i=>u.marks[i]).filter(Boolean);
+  const grid=()=>selection.length===1&&chosen()[0]?.type==='checker'?chosen()[0]:null;
+  const view=()=>gridView(u,grid());
+  function selectLayer(i,extend=false){
+    const m=u.marks[i];
+    if(!m)return;
+    if(m.type==='checker'){
+      selection=[i];mode='grid';cell=0;multi=false;
+    }else{
+      if(extend&&!grid())selection=selection.includes(i)?selection.filter(j=>j!==i):[...selection,i];
+      else selection=[i];
+      mode='move';size=m.size??size;bend=m.bend??bend;
+      if(m.type==='willow')willow=m.mode;
+    }
+  }
   function remember(old){
     if(JSON.stringify(old)===JSON.stringify(u))return;
     past.push(old);if(past.length>60)past.shift();future.length=0;
@@ -122,6 +144,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   function resize(w,h){
     const scale=p=>p.map((v,i)=>v*(i%2?h/u.h:w/u.w));
     for(const m of u.marks){
+      if(m.type==='checker')continue;
       m.points=scale(m.points);
       if(m.repeat)[m.repeat.dx,m.repeat.dy]=scale([m.repeat.dx,m.repeat.dy]);
     }
@@ -145,8 +168,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         <path d="M${x+l*1.5} ${y}H${x}L${a} ${b}M${x+l} ${y}A${l} ${l} 0 0 ${t>0?1:0} ${ax} ${ay}"/>
         <circle cx="${x}" cy="${y}" r="${r*.6}"/><circle cx="${a}" cy="${b}" r="${r*.6}"/></g>`);
     }
-    if(mode==='grid'&&u.grid&&tracks.open)guides.push(trackSelection(u,cell,link.ariaPressed==='true'));
-    if(mode==='grid'&&u.grid&&!tracks.open)for(const k of ['x','y'])u[k].forEach((v,i)=>{
+    if(mode==='grid'&&grid()&&!grid().hidden&&tracks.open)guides.push(trackSelection(view(),cell,link.ariaPressed==='true'));
+    if(mode==='grid'&&grid()&&!grid().hidden&&!tracks.open)for(const k of ['x','y'])grid()[k].forEach((v,i)=>{
       const x=k==='x'?u.w*v:u.w/2,y=k==='x'?u.h/2:u.h*v;
       const d=k==='x'?'M'+x+' 0V'+u.h:'M0 '+y+'H'+u.w;
       guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" class="mu-dot"/></g>`);
@@ -160,10 +183,12 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     q('.mu-title span').textContent=u.w+' × '+u.h;
   }
   function render(active){
-    if(cell>=u.nx*u.ny)cell=0;
+    if(mode==='grid'&&!grid())mode='move';
+    if(grid()&&cell>=grid().nx*grid().ny)cell=0;
+    if(!drag)syncLayers(q('.mu-layers'),u,selection);
     syncReview(q,u,review,active);
-    tracks.hidden=mode!=='grid'||!u.grid;
-    if(!tracks.hidden)syncTracks(tracks,u,cell,active);
+    tracks.hidden=mode!=='grid'||!grid();
+    if(!tracks.hidden)syncTracks(tracks,view(),cell,active);
     const line=selection.length===1&&chosen()[0]?.type==='line'?chosen()[0]:null;
     q('.mu-angle').hidden=!line;
     const repeat=line?.repeat;
@@ -184,29 +209,34 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     btn('unlock').hidden=locked==null;
     paint();
     for(const k of ['chord','symmetric'])btn(k).ariaPressed=String(willow===k);
-    btn('checker').ariaPressed=String(u.grid);
-    btn('blank').ariaPressed=String(!u.grid&&!u.marks.length);
+    btn('checker').disabled=u.marks.length>=1000||u.marks.filter(m=>m.type==='checker').length>=16;
+    btn('blank').ariaPressed=String(!u.marks.length);
     for(const b of all('[data-tool]'))b.ariaPressed=String(mode===b.dataset.tool);
     for(const row of all('[data-tools]'))row.hidden=!row.dataset.tools.split(' ').includes(mode);
     q('.mu-willow').hidden=mode!=='leaf'&&!chosen().some(m=>m.type==='willow');
     for(const input of all('[data-dim]'))if(input!==active)input.value=u[input.dataset.dim];
-    for(const input of all('[data-color]'))input.value=input.dataset.color==='2'&&selection.length?chosen()[0].color:u.colors[input.dataset.color];
-    q('.mu-label').textContent=tools.find(([k])=>k===mode)[1]+(selection.length?' · 已选 '+selection.length+' 笔':'');
+    for(const input of all('[data-color]')){
+      const i=+input.dataset.color;
+      input.closest('label').hidden=i===1&&!grid()||i===2&&!!grid();
+      input.value=i===1&&grid()?grid().color:i===2&&!grid()&&selection.length?chosen()[0].color:u.colors[i];
+    }
+    btn('swap').hidden=!grid();
+    q('.mu-label').textContent=tools.find(([k])=>k===mode)[1]+(!grid()&&selection.length?' · 已选 '+selection.length+' 笔':'');
     for(const el of all('[data-field]')){
       const k=el.dataset.field;
-      el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type!=='willow'):
-        k==='bend'?!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!u.grid;
-      for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?+(line?.size??size).toFixed(2):k==='bend'?bend:u[k];
+      el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type==='leaf'||m.type==='line'):
+        k==='bend'?!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!grid();
+      for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?+(line?.size??size).toFixed(2):k==='bend'?bend:grid()?.[k]??u[k];
     }
     q('select[aria-label=角度吸附]').value=step;
-    btn('visible').textContent=u.grid?'隐藏棋盘':'显示棋盘';
+    btn('visible').textContent=grid()?.hidden?'显示棋盘':'隐藏棋盘';
     btn('undo').disabled=!past.length;btn('redo').disabled=!future.length;
     btn('off').disabled=!u.axis;btn('multi').ariaPressed=String(multi);
     for(const k of ['remove','copy','rotate'])btn(k).disabled=!selection.length;
     btn('group').disabled=selection.length<2;btn('split').disabled=!chosen().some(m=>m.group);
     q('.mu-help').textContent=(u.plateStep||u.reference)&&review.zoom>1?'拖动画布查看局部 · 全图恢复原位':
       u.plateStep&&(review.mix||review.outline)?'图版 16 · 扫描第 24 页 · 切回数字稿可拖动格线':({
-      grid:u.grid?'拖动四条分界线变格 · 拖右下角改变宽高':'拖动右下角改变宽高',
+      grid:!grid()?.hidden?'拖动四条分界线变格 · 拖右下角改变宽高':'拖动右下角改变宽高',
       move:'拖动移位 · Shift 点选多笔 · Delete 删除',
       line:'拖出直线 · 按住 Alt 自由取角',
       leaf:'画一条弧线，松手闭合 · 双弧沿首尾连线对称',
@@ -225,8 +255,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     q('.mu-read').textContent='';
     try{
       if(k==='cancel')return finish();
-      if(k==='apply')return finish(parseUnit(u));
-      if(k==='sansheng'||k==='ribbon')return sendUnit(k,u);
+      if(k==='apply')return finish(saveLayers(u));
+      if(k==='sansheng'||k==='ribbon')return sendUnit(k,saveLayers(u));
     }catch(error){return notice(error.message,true)}
     if(k==='parallel'){
       const [a,b,c,d]=chosen()[0].points;
@@ -242,20 +272,40 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(!stack.length)return;
       (undo?future:past).push(old);u=stack.pop();selection=[];
     }else{
-      if(k==='checker'){u.grid=true;switchTool('grid')}
+      if(k==='segment'||k==='petal'){
+        if(u.marks.length>=1000)return notice('图层数量已达上限',true);
+        const {w,h}=u;
+        u.marks.push(k==='segment'?shape('line',u.colors[2],size,0,[.25*w,.75*h,.75*w,.25*h]):
+          {type:'willow',mode:'symmetric',group:0,color:u.colors[2],points:[.25*w,.75*h,.3*w,.3*h,.75*w,.25*h]});
+        selectLayer(u.marks.length-1);
+      }
+      if(k==='checker'){
+        const m=checkerLayer(freshUnit());
+        m.color=u.colors[1];u.marks.push(m);selectLayer(u.marks.length-1);
+        tracks.open=false;
+      }
+      if(k==='up'||k==='down')selection=shiftLayers(u.marks,selection,k==='up'?1:-1);
+      if(k==='delete')k='remove';
+      if(k==='duplicate'){
+        if(grid()){
+          if(btn('checker').disabled||u.marks.length>=1000)return notice('图层数量已达上限',true);
+          const i=selection[0]+1;
+          u.marks.splice(i,0,copy(grid()));selectLayer(i);
+        }else k='copy';
+      }
       if(k==='blank'||k==='flower'){
         delete u.plateStep;delete u.reference;delete u.tracks;review.zoom=1;
       }
-      if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('leaf')}
+      if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('line')}
       if(k==='flower'){sample(u);willow='symmetric';switchTool('leaf')}
-      if(k==='swap')[u.colors[0],u.colors[1]]=[u.colors[1],u.colors[0]];
+      if(k==='swap')[u.colors[0],grid().color]=[grid().color,u.colors[0]];
       if(k==='square')resize(540,540);
       if(k==='wide')resize(720,450);
       if(k==='tall')resize(450,720);
-      if(k==='visible')u.grid=!u.grid;
+      if(k==='visible')grid().hidden=!grid().hidden;
       if(k==='even'||k==='variant'){
         const ratio=k==='even'?1/3:.21;
-        u.x=[ratio,1-ratio];u.y=[ratio,1-ratio];u.grid=true;
+        grid().x=[ratio,1-ratio];grid().y=[ratio,1-ratio];
       }
       if(k==='vertical')u.axis=[u.w/2,0,u.w/2,u.h];
       if(k==='horizontal')u.axis=[0,u.h/2,u.w,u.h/2];
@@ -268,10 +318,10 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
           m.repeat={count:3,dx:Math.abs(b-y)>=Math.abs(a-x)?48:0,dy:Math.abs(b-y)<Math.abs(a-x)?48:0};
         }
       }
-      if(['across','down','normal','reverse'].includes(k)){
+      if(['across','verticalPitch','normal','reverse'].includes(k)){
         const {points:[x,y,a,b],repeat:r}=chosen()[0];
         const pitch=Math.hypot(r.dx,r.dy)||48,length=Math.hypot(a-x,b-y)||1;
-        [r.dx,r.dy]=k==='across'?[pitch,0]:k==='down'?[0,pitch]:k==='reverse'?[-r.dx,-r.dy]:
+        [r.dx,r.dy]=k==='across'?[pitch,0]:k==='verticalPitch'?[0,pitch]:k==='reverse'?[-r.dx,-r.dy]:
           [(y-b)*pitch/length,(a-x)*pitch/length];
       }
       if(k==='multi')multi=!multi;
@@ -281,8 +331,9 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         for(const m of chosen())m.group=group;
       }
       if(k==='remove'){u.marks=u.marks.filter((_,i)=>!selection.includes(i));selection=[]}
-      if(k==='copy'&&u.marks.length+selection.length<=1000){
-        const group=nextGroup();
+      if(k==='copy'&&u.marks.length+selection.length>1000)return notice('图层数量已达上限',true);
+      if(k==='copy'){
+        const group=selection.length>1?nextGroup():0;
         selection=chosen().map(m=>u.marks.push({...copy(m),points:m.points.map(v=>v+14),group})-1);
       }
       if(k==='rotate'){
@@ -295,9 +346,16 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
           m.points[i]=x+(a-b)*Math.SQRT1_2;m.points[i+1]=y+(a+b)*Math.SQRT1_2;
         }
       }
+      if(k==='copy'||k==='checker'||k==='segment'||k==='petal'||k==='duplicate'){
+        try{saveLayers(u)}catch{u=old;selection=[];render();return notice('图层或采样点过多，无法继续添加',true)}
+      }
+      if(k==='json'){
+        const name=saved?.name||'纹样单元';
+        download(name+'.node.json',JSON.stringify(packRecipe({name,payload:saveLayers(u)})),'application/json');
+      }
       if(k==='export')download((saved?.name||'纹样单元')+'.svg',unitSvg(u),'image/svg+xml');
       if(k==='save')nameDrawing(root,signal,saved?.name||'纹样单元',name=>{
-        saved=shelf.put({kind:'drawing',name,id:name===saved?.name?saved.id:undefined,payload:parseUnit(u)});
+        saved=shelf.put({kind:'drawing',name,id:name===saved?.name?saved.id:undefined,payload:saveLayers(u)});
         history.replaceState(null,'','#/experience/pattern?drawing='+encodeURIComponent(saved.id));
         notice('已存入本机抽屉');
       });
@@ -307,10 +365,18 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   root.addEventListener('click',e=>{
     if(drag)return;
+    const item=e.target.closest('[data-pick],[data-eye]');
+    if(item){
+      const old=copy(u);
+      if(item.dataset.eye!=null){
+        const m=u.marks[+item.dataset.eye];m.hidden=!m.hidden;remember(old);
+      }else selectLayer(+item.dataset.pick,e.shiftKey||multi);
+      render();return;
+    }
     const data=e.target.dataset;
     if(data.phase){
       const old=u;
-      u=plateUnit(+data.phase);cell=0;selection=[];mode='grid';tracks.open=false;
+      u=openLayers(plateUnit(+data.phase));cell=0;selection=[0];mode='grid';tracks.open=false;
       remember(old);render();return;
     }
     if(data.mix!=null){
@@ -341,18 +407,19 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         const m=chosen()[0],[x,y,a,b]=m.points,r=Math.hypot(a-x,b-y),t=n*Math.PI/180;
         m.points=[x,y,x+r*Math.cos(t),y-r*Math.sin(t)];
       }else if(input.dataset.track!=null){
-        u.tracks??=regularTracks(u.nx,u.ny);
-        tuneTrack(u,cell,+input.dataset.track,n,link.ariaPressed==='true');
+        grid().tracks??=regularTracks(grid().nx,grid().ny);
+        tuneTrack(view(),cell,+input.dataset.track,n,link.ariaPressed==='true');
       }else if(input.dataset.dim)resize(input.dataset.dim==='w'?n:u.w,input.dataset.dim==='h'?n:u.h);
       else if(input.dataset.color){
         u.colors[input.dataset.color]=input.value;
-        if(input.dataset.color==='2')for(const m of chosen())m.color=input.value;
+        if(input.dataset.color==='1'&&grid())grid().color=input.value;
+        if(input.dataset.color==='2'&&!grid())for(const m of chosen())m.color=input.value;
       }else if(k==='size'||k==='bend'){
         if(k==='size')size=n;else bend=n;
         for(const m of chosen())if(m.type!=='willow')m[k]=n;
       }else{
-        if((k==='nx'||k==='ny')&&u[k]!==n)delete u.tracks;
-        u[k]=n;
+        if((k==='nx'||k==='ny')&&grid()[k]!==n)delete grid().tracks;
+        grid()[k]=n;
       }
       render(input);
     };
@@ -366,8 +433,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       drag={pan:true,id:e.pointerId,px:e.clientX,py:e.clientY,dx:review.dx,dy:review.dy,scale:canvas.getScreenCTM().a};
       canvas.setPointerCapture(e.pointerId);return;
     }
-    if(mode==='grid'&&u.grid&&tracks.open&&x>=0&&y>=0&&x<u.w&&y<u.h){
-      cell=hitCell(u,x,y);render();return;
+    if(mode==='grid'&&grid()&&!grid().hidden&&tracks.open&&x>=0&&y>=0&&x<u.w&&y<u.h){
+      cell=hitCell(view(),x,y);render();return;
     }
     const seam=e.target.closest('[data-seam]')?.dataset.seam,resize=!!e.target.closest('[data-size]');
     if(!resize&&(x<0||y<0||x>u.w||y>u.h))return;
@@ -375,6 +442,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(mode==='move'){
       const i=Number(e.target.closest('[data-mark]')?.dataset.mark),m=u.marks[i];
       if(!m){selection=[];render();return}
+      if(m.type==='checker'){selectLayer(i);render();return}
       const ids=u.marks.flatMap((s,j)=>j===i||m.group&&m.group===s.group?[j]:[]);
       if(e.shiftKey||multi)selection=selection.includes(i)?selection.filter(j=>!ids.includes(j)):[...selection,...ids];
       else if(!selection.includes(i))selection=ids;
@@ -396,7 +464,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     u=copy(d.old);
     if(d.resize)resize(clamp(Math.round(x),180,960),clamp(Math.round(y),180,960));
     else if(d.seam){
-      const [key,j]=d.seam,axis=u[key];
+      const [key,j]=d.seam,axis=grid()[key];
       const v=key==='x'?x/u.w:y/u.h;
       axis[j]=j==='0'?clamp(v,.04,Math.min(.91,axis[1]-.04)):clamp(v,axis[0]+.04,.96);
     }else if(mode==='move'){
@@ -436,15 +504,16 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(e.type==='pointerup'){
       if(mode==='leaf'){
         canvas.onpointermove(e);
-        try{parseUnit(u)}catch{u=drag.old;notice('笔画采样点过多，请分开绘制',true)}
+        try{saveLayers(u)}catch{u=drag.old;notice('笔画采样点过多，请分开绘制',true)}
       }
+      if(u.marks.length>drag.old.marks.length)q('.mu-stack').scrollTop=0;
       remember(drag.old);
     }else u=drag.old;
     drag=null;render();
   };
   window.addEventListener('keydown',e=>{
     if(root.querySelector('dialog[open]')||e.target.matches('input,select'))return;
-    if(e.key==='Escape'){if(drag?.old)u=drag.old;drag=null;selection=[];render();return}
+    if(e.key==='Escape'){if(menus.some(m=>m.open)){for(const m of menus)m.open=false;e.preventDefault();return}if(drag?.old)u=drag.old;drag=null;selection=[];render();return}
     if(drag)return;
     if(e.key==='Delete')action('remove');
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();action(e.shiftKey?'redo':'undo')}

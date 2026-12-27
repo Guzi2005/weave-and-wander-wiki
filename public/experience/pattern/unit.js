@@ -21,14 +21,21 @@ export function parseUnit(data){
     return [...a];
   };
   check(Array.isArray(marks)&&marks.length<=1000);
-  let vertices=0;
+  let vertices=0,grids=grid?1:0;
   const strokes=Array.from(marks,m=>{
     check(m&&color(m.color)&&Number.isSafeInteger(m.group)&&m.group>=0);
+    const flags=m.hidden===true?{hidden:true}:{};
+    if(m.type==='checker'){
+      const {nx,ny,x,y,inset,color}=m;
+      check(++grids<=16&&[nx,ny].every(v=>Number.isInteger(v)&&number(v,3,60))&&number(inset,0,80));
+      return {...flags,type:'checker',group:0,color,nx,ny,x:bounds(x),y:bounds(y),inset,
+        ...(m.tracks?{tracks:readTracks(m.tracks,nx,ny)}:{})};
+    }
     if(m.type==='willow'){
       check(['chord','symmetric'].includes(m.mode));
       check(Array.isArray(m.points)&&m.points.length>=6&&m.points.length%2===0&&
         (vertices+=m.points.length/2)<=50000&&Array.from(m.points).every(v=>number(v,-10000,10000)));
-      return {type:m.type,mode:m.mode,color:m.color,group:m.group,points:[...m.points]};
+      return {...flags,type:m.type,mode:m.mode,color:m.color,group:m.group,points:[...m.points]};
     }
     check(['line','leaf'].includes(m.type)&&number(m.size,1,150)&&number(m.bend,-100,100));
     let repeat;
@@ -37,7 +44,7 @@ export function parseUnit(data){
       check(m.type==='line'&&Number.isInteger(count)&&number(count,2,32)&&number(dx,-10000,10000)&&number(dy,-10000,10000));
       repeat={count,dx,dy};
     }
-    return {...(repeat?{repeat}:{}),type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
+    return {...flags,...(repeat?{repeat}:{}),type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
     ...(Object.hasOwn(lineTemplates,data.reference)?{reference:data.reference}:{}),
@@ -108,10 +115,37 @@ function instances(m,mirror){
   }
   return strokes;
 }
+// Older recipes keep their first checkerboard on the unit. Expose it as
+// an ordinary layer while editing, and keep the compact form on round trips.
+export function checkerLayer({nx,ny,x,y,inset,colors,tracks}){
+  return {type:'checker',group:0,color:colors[1],nx,ny,x,y,inset,...(tracks?{tracks}:{})};
+}
+export function openLayers(unit){
+  const u=parseUnit(unit);
+  if(u.grid){
+    u.marks.unshift(checkerLayer(u));
+    delete u.tracks;u.grid=false;
+  }
+  return u;
+}
+export function saveLayers(u){
+  const first=u.marks[0];
+  if(first?.type!=='checker'||first.hidden)return parseUnit(u);
+  const {nx,ny,x,y,inset,tracks,color}=first;
+  return parseUnit({...u,nx,ny,x,y,inset,tracks,grid:true,marks:u.marks.slice(1),
+    colors:[u.colors[0],color,u.colors[2]]});
+}
+export function gridView(u,m){
+  return {...m,w:u.w,h:u.h,grid:true,colors:[u.colors[0],m.color,u.colors[2]]};
+}
+export function layerArt(u,m){
+  if(m.type==='checker')return checker(gridView(u,m));
+  const draw=mirror=>instances(m,mirror).map(stroke).join('');
+  return draw()+(u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${draw(reflector(u.axis))}</g>`:'');
+}
 export function artwork(u,selected=[]){
-  const marks=mirror=>u.marks.map((m,i)=>`<g data-mark="${i}"${selected.includes(i)?' class="mu-picked"':''}>${instances(m,mirror).map(stroke).join('')}</g>`).join('');
-  return `<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>${checker(u)}${marks()}`+
-    (u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${marks(reflector(u.axis))}</g>`:'');
+  const marks=u.marks.map((m,i)=>m.hidden?'':`<g data-mark="${i}"${selected.includes(i)&&m.type!=='checker'?' class="mu-picked"':''}>${layerArt(u,m)}</g>`).join('');
+  return `<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>${checker(u)}${marks}`;
 }
 export function unitSvg(input){
   const u=parseUnit(input);
@@ -159,10 +193,17 @@ export function unitLayers(u,w,h,left=0,top=0){
     layers.push({slot:u.colors[1],path});
   }
   const mirror=u.axis&&reflector(u.axis);
-  for(const transform of mirror?[null,mirror]:[null])for(const mark of u.marks)for(const m of instances(mark,transform)){
-    const path=outline(m).replace(/([-+.\deE]+)[, ]+([-+.\deE]+)/g,(_,x,y)=>
-      transform?point(...transform(+x,+y)):point(+x,+y));
-    layers.push({path,slot:m.color,clip});
+  for(const mark of u.marks){
+    if(mark.hidden)continue;
+    if(mark.type==='checker'){
+      layers.push({slot:mark.color,path:gridCells(gridView(u,mark),rect)});
+      continue;
+    }
+    for(const transform of mirror?[null,mirror]:[null])for(const m of instances(mark,transform)){
+      const path=outline(m).replace(/([-+.\deE]+)[, ]+([-+.\deE]+)/g,(_,x,y)=>
+        transform?point(...transform(+x,+y)):point(+x,+y));
+      layers.push({path,slot:m.color,clip});
+    }
   }
   return layers;
 }
