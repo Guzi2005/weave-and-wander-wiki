@@ -35,10 +35,20 @@
 .doll-photos:where(:has(>:last-child:nth-child(4))){grid-template-columns:repeat(4,minmax(0,1fr))}
 .doll-photos a{text-align:center;font:400 1.1rem/1.5 var(--doll-type);text-wrap:balance}
 .doll-photos img{display:block;width:100%;height:min(21cqi,16rem);object-fit:contain;margin-bottom:.4rem}
-.doll-play{margin:0;text-align:center}
-.doll-play a{display:block}
+.doll-covers{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:clamp(1.6rem,3cqi,3rem) 1cqi;margin:1.6rem 0}
+#view .doll-covers .doll-cover{min-width:0;font:500 clamp(1.12rem,2.2cqi,1.55rem)/1.35 var(--doll-type);text-align:center}
+#view .doll-cover a,#view .doll-single a{display:block;text-decoration:none;color:var(--ink)}
+#view :is(.doll-cover,.doll-single) a:is(:hover,:focus-visible){color:var(--sage)}
+.doll-cast{display:flex;align-items:flex-end;justify-content:center;height:clamp(9.25rem,18cqi,15rem);margin-bottom:.95rem;gap:.65cqi}
+.doll-cast canvas{display:block;min-width:0;max-width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.doll-cover[data-ip=dolly]{grid-column:1/-1}
+.doll-cover[data-ip=dolly] .doll-cast{height:clamp(7rem,19cqi,15.5rem)}
+.doll-cover[data-ip=dolly] canvas{flex:1 1 0;width:0;height:76%}
+.doll-cover[data-ip=dolly] [data-actor=dolly]{flex-grow:1.34;height:100%}
+.doll-single{display:flex;align-items:end;justify-content:center;gap:5cqi;margin-top:2rem;text-align:center;font:400 1.2rem/1.4 var(--doll-type)}
+.doll-play{margin:0}
+.doll-single :is(img,canvas):not([hidden]){display:block;width:min(43cqi,24rem);height:min(49cqi,27rem);object-fit:contain;margin:0 auto .8rem}
 .doll-play :is(img,canvas)[hidden]{display:none}
-.doll-play canvas{width:100%;height:auto;display:block}
 @container(max-width:54rem){
   [data-doll-album]{grid-template-columns:1fr}
   :is(.doll-toys,.doll-pets) canvas{height:min(21cqi,9rem)}
@@ -46,12 +56,18 @@
   .doll-photos img{height:min(32cqi,16rem)}
 }
 @container(max-width:36rem){
+  .doll-covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.45rem .75rem}
+  .doll-cover[data-ip=lettie]{grid-column:1/-1}
+  .doll-cover[data-ip=dolly] .doll-cast{height:22cqi}
+  .doll-cast{height:clamp(9rem,40cqi,12rem)}
   .doll-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
   .doll-photos img{height:min(53cqi,16rem)}
   .doll-photos a{font-size:1rem}
   .doll-sources .doll-heading small{flex-basis:auto}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .doll-cast canvas,.doll-single :is(canvas,img){transition:transform .18s}
+  .doll-cast canvas:hover,.doll-single a:is(:hover,:focus-visible) :is(canvas,img){transform:translateY(-4px)}
   .doll-line canvas,.doll-books img,.doll-photos :is(img,canvas){transition:transform .18s}
   .doll-line a:is(:hover,:focus-visible) canvas,:is(.doll-books,.doll-photos) a:is(:hover,:focus-visible) :is(img,canvas){transform:translateY(-4px)}
 }

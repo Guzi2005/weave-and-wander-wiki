@@ -1,5 +1,5 @@
 import {albumBook,albumPage,albumKey,world,lane,early,stickerBooks,plateLabel} from './books.js';
-import {paperDollsHref,imageLibraryHref} from '../image-navigation.js';
+import {paperDollsHref,imageLibraryHref,paperIpHref} from '../image-navigation.js';
 import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind,fitting,wearers} from './plates.js';
 import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
@@ -57,7 +57,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   const q=selector=>root.querySelector(selector);
   const btn=(key,label,icon='')=>'<button type="button" data-cmd="'+key+'">'+(icon?lineIcon(icon):'')+label+'</button>';
   const trail=album.museum?
-    breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['纸偶',paperDollsHref],[album.title,bookHref],album.ip):
+    breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['纸偶',paperDollsHref],[page.title,paperIpHref(page.id)],'换装'):
     breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[album.book,bookHref,true],album.title);
   root.innerHTML=trail+
     '<div class="sb-warning" role="status" hidden><span>历史图版　画面和原文保留了当时的表达，部分称谓或描绘今天可能令人不适。</span><button aria-label="关闭提示">×</button></div>'+
@@ -353,6 +353,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     root.dataset.page=page.id;
     root.toggleAttribute('data-spread',!!page.end);
     document.title=album.ip+' · '+album.title+' · '+plateLabel(page)+' · W&W Wiki';
+    if(album.museum){
+      const ip=q('.rm-breadcrumb a:last-of-type');
+      ip.href=paperIpHref(page.id);
+      ip.textContent=page.title;
+    }
     q('.sb-heading small').textContent=page.recordId?page.title+' · '+page.date:page.original;
     q('.sb-bottom > span').innerHTML=albumCitation(album,page);
     q('.sb-nav').querySelectorAll('a').forEach((a,i)=>{

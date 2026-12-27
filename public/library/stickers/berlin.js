@@ -12,7 +12,7 @@ const entries=[
 }));
 export const berlin={
   key:'berlin',ipId:'mek',ip:'柏林馆藏',title:'换装纸偶',museum:true,historical:true,entries,
-  collectionHref:paperDollsHref+'&kind=paper',href:'#/research/books/stickers/berlin/dolls'
+  collectionHref:paperDollsHref,href:'#/research/books/stickers/berlin/dolls'
 };
 export const museumDoll=id=>entries.find(row=>row.recordId===id);
 export const dressHref=row=>berlin.href+'?plate='+row.plate;

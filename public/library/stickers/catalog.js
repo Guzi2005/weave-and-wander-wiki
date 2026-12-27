@@ -1,6 +1,7 @@
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
 import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,dollyBooks,isStickerBook} from './books.js';
 import {currentPage} from './model.js';
+import {paperIpHref} from '../image-navigation.js';
 import {mek} from '../mek-berlin.js';
 import {institutionReference} from '../institution-reference.js';
 
@@ -90,17 +91,20 @@ export function connectAlbum(nodes,edits){
     book.edges.push({href:museum.href,label:'馆藏机构'});
   }
   for(const album of albums){
-    const parent=albumBook(album),first=albumPlates(album)[0];
-    if(album.museum&&!nodes.has(parent))continue;
-    if(!nodes.has(parent))put(parent,album.book,'book',books,['收录图书','所属栏目']);
-    const container=nodes.get(parent);
-    container.edges=container.edges.filter(e=>e.href!==album.href);
-    put(album.href,album.ip+' · '+album.title,'directory',parent,
-      album.museum?['换装游戏','所属分类']:['收录图集','收录于'],{cover:album===world?screenshot:first.src});
+    if(!album.museum){
+      const parent=albumBook(album),first=albumPlates(album)[0];
+      if(!nodes.has(parent))put(parent,album.book,'book',books,['收录图书','所属栏目']);
+      const container=nodes.get(parent);
+      container.edges=container.edges.filter(e=>e.href!==album.href);
+      put(album.href,album.ip+' · '+album.title,'directory',parent,
+        ['收录图集','收录于'],{cover:album===world?screenshot:first.src});
+    }
     for(const page of editions(edits,album)){
-      const url=pageHref(page);
-      put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',album.href,
-        page.recordId?['换装纸偶','所属图集']:['收录图版','所属图集'],{cover:page.src});
+      const url=pageHref(page),owner=page.recordId?paperIpHref(page.id):album.href;
+      if(!nodes.has(owner))continue;
+      if(page.recordId)nodes.get(owner).edges=nodes.get(owner).edges.filter(e=>e.href!==url);
+      put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',owner,
+        page.recordId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
       if(page.recordId){
         const asset='#/asset/'+page.recordId,record=nodes.get(asset);
         if(record){

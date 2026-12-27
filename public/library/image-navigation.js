@@ -1,6 +1,7 @@
 export const imageLibraryHref='#/assets?type=images';
 export const dollsHref=imageLibraryHref+'&topic=dolls';
 export const paperDollsHref=imageLibraryHref+'&topic=paper-dolls';
+export const paperIpHref=id=>paperDollsHref+'&ip='+id;
 export const dollTopics=[
   {id:'paper-dolls',name:'纸偶',href:paperDollsHref},
   {id:'dolls',name:'人偶',href:dollsHref}

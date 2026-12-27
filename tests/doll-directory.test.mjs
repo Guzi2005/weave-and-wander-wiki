@@ -12,7 +12,7 @@ import {imageLibraryHref,stampsHref,dollsHref,paperDollsHref} from '../public/li
 import {dollGroups,dollHref,dollKinds,dollKind} from '../public/library/doll-directory.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
 import {bookPlates,byId,people,players,slot,pageHref,pieceKind} from '../public/library/stickers/plates.js';
-import {portraitScene,portraitGroup} from '../public/library/stickers/portraits.js';
+import {portraitScene,portraitGroup,coverCast} from '../public/library/stickers/portraits.js';
 import {checkedPage,scene,playPiece,photoScene} from '../public/library/stickers/model.js';
 import {connectAlbum} from '../public/library/stickers/catalog.js';
 import {includeTextileBooks} from '../public/library/textile-books.js';
@@ -55,41 +55,59 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
     const record=db.records.find(r=>r.id===id);
     assert.equal(record.category,'图像');
     assert.ok(record.media[0].path.startsWith('/assets/research/mek-berlin/dolls/'));
-    for(const page of [paper,dolls]){
-      assert.equal(page.includes('href="#/asset/'+id+'"'),(i<4)===(page===paper));
-      assert.equal(page.includes('src="'+record.media[0].path+'"'),(i<4)===(page===paper));
-    }
+    const detail=i<4?render(dollHref(dollKind(record))):dolls;
+    assert.ok(detail.includes('href="#/asset/'+id+'"'));
+    assert.ok(detail.includes('src="'+record.media[0].path+'"'));
+    assert.equal(dolls.includes('href="#/asset/'+id+'"'),i>=4);
   }
   assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
-  assert.doesNotMatch(paper,/旅行纪念品|Jenny|WW-DOLL-|WW-AM-/);
+  assert.doesNotMatch(paper,/旅行纪念品|Jenny|换装纸偶|data-doll-album|#\/asset\/|&kind=paper/);
+  assert.deepEqual([...paper.matchAll(/<h2 class="doll-cover" data-ip="([^"]+)"/g)].map(m=>m[1]),
+    ['dolly','lettie','inge-maria','elfchen','hans-lutz','hildegard']);
   assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
   assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
   assert.equal(render(dollsHref+'&kind=unknown'),dolls);
   assert.equal(render(dollsHref+'&ip=%3Cscript%3E'),dolls);
   assert.equal(render(paperDollsHref+'&kind=souvenir'),paper);
-  assert.equal(render(dollsHref+'&kind=paper'),render(paperDollsHref+'&kind=paper'));
+  assert.equal(render(dollsHref+'&kind=paper'),paper);
+  assert.equal(render(paperDollsHref+'&kind=paper'),paper);
   for(const group of dollGroups){
     const page=render(dollHref(group));
     const index=group.id==='jenny'?dolls:paper;
-    assert.ok(index.includes(dollHref(group)));
+    assert.ok(index.includes('href="'+dollHref(group)+'"'));
     assert.equal(render(dollsHref+'&ip='+group.id),page);
     assert.equal(page.includes('data-doll-album'),!!group.albums);
-    assert.doesNotMatch(page,/search\.smb\.museum|#\/asset\/WW-MEK-/);
-    for(const id of group.books)assert.ok(index.includes('#/asset/'+id));
+    assert.doesNotMatch(page,/search\.smb\.museum|换装纸偶/);
+    assert.ok(page.includes('value="'+dollHref(group)+'" selected'));
+    for(const id of dollIds.slice(0,4))assert.equal(page.includes('#/asset/'+id),id===group.sheet?.recordId);
+    if(!group.paper)for(const id of group.books)assert.ok(index.includes('#/asset/'+id));
     for(const id of dollGroups.flatMap(row=>row.books))
       assert.equal(page.includes('#/asset/'+id),group.books.includes(id));
   }
 });
 
-test('旅行纪念品跨来源，四个分类互斥，礼品、换装纸偶和 IP 分开浏览',()=>{
+test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在图集',()=>{
+  const cast=coverCast('dolly',bookPlates);
+  assert.equal(cast.length,11);
+  const {page,doll}=cast[5];
+  assert.equal(page.id,'holland');
+  assert.equal(doll.id,'dolly');
+  assert.deepEqual(portraitScene(page,doll).looks.dolly,{outfit:'costume',hat:'cap'});
+  assert.equal(cast.filter(p=>p.doll.id==='dolly').length,1);
+  assert.deepEqual(cast.filter(p=>p.doll!==doll).map(p=>p.doll.id),
+    ['dalim','amul','beppo','hans','juan','zouave','hansie','mary','peggy','santa']);
+});
+
+test('旅行纪念品跨来源，三个人偶分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9,costume:5,gifts:2,paper:4};
-  for(const kind of dollKinds){
+  const counts={souvenir:9,costume:5,gifts:2};
+  for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
     assert.doesNotMatch(page,/data-doll-album|class="doll-books"/);
     const ids=[...page.matchAll(/href="#\/asset\/([^"]+)"/g)].map(m=>m[1]);
-    assert.equal(ids.length,counts[kind.id]);
+    if(kind.sheet)assert.deepEqual(ids,[kind.sheet.recordId]);
+    else assert.equal(ids.length,counts[kind.id]);
     if(kind.id==='souvenir'){
       for(const id of ['WW-MEK-516627','WW-MEK-516628','WW-MEK-2004161',...others])assert.ok(ids.includes(id));
     }
@@ -203,6 +221,15 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
     linked('#/asset/'+id,'#/research/item/'+(dollIds.includes(id)?mek.id:'wikimedia-commons'));
   }
   const memberships=dollGroups.flatMap(group=>group.books.map(id=>({id,group})));
+  connectAlbum(graph);connectAlbum(graph);
+  assert.ok(!graph.has(paperDollsHref+'&kind=paper'));
+  for(const group of dollGroups.filter(g=>g.sheet)){
+    const ip=dollHref(group);
+    linked(ip,paperDollsHref);
+    const url='#/research/books/stickers/berlin/dolls?plate='+group.id;
+    linked(ip,url);
+    assert.equal(graph.get(ip).edges.filter(edge=>edge.href===url).length,1);
+  }
   assert.equal(memberships.length,6);
   for(const {id,group} of memberships){
     const page=plain(preview.render('asset:'+id));

@@ -1,4 +1,5 @@
-import {albums,world} from './books.js';
+import {albums,world,lane} from './books.js';
+import {berlin} from './berlin.js';
 import {editions} from './catalog.js';
 import {byId,slot,fitting,pageHref,wearable} from './plates.js';
 import {scene} from './model.js';
@@ -41,6 +42,74 @@ export function portraitGroup(p,page){
   if(p.toy)return 'toys';
   if(p.pet)return 'pets';
   if(p.kind==='person')return p.id==='dolly'||page&&page.album!==world.key?'lead':'friends';
+}
+
+// Keep the Dutch Dolly in the middle, with the travelling companions in
+// print order. A named toy with its own wardrobe still belongs with the toys.
+export function coverCast(ip,pages){
+  const cast=[];
+  for(const page of pages){
+    for(const doll of page.pieces){
+      const group=portraitGroup(doll,page);
+      if(group==='friends'||(group==='lead'&&(ip!=='dolly'||page.id==='holland')))cast.push({page,doll});
+    }
+  }
+  if(ip==='dolly'){
+    const lead=cast.findIndex(({doll})=>doll.id==='dolly');
+    if(lead>=0){
+      const [dolly]=cast.splice(lead,1);
+      cast.splice(Math.floor(cast.length/2),0,dolly);
+    }
+  }
+  return cast;
+}
+
+// The game leaves space for the entire wardrobe. Trim only the transparent
+// margin of the chosen look, so the shoes line up across different sheets.
+function fitCover(target,stageCanvas){
+  const {width,height}=stageCanvas;
+  const pixels=stageCanvas.getContext('2d').getImageData(0,0,width,height);
+  let left=width,right=0,top=height,bottom=0;
+  for(let y=0;y<height;y++){
+    for(let x=0;x<width;x++){
+      if(!pixels.data[(y*width+x)*4+3])continue;
+      if(x<left)left=x;
+      if(x>right)right=x;
+      if(y<top)top=y;
+      bottom=y;
+    }
+  }
+  if(right<left)return;
+  target.width=right-left+5;target.height=bottom-top+5;
+  target.getContext('2d').putImageData(pixels,2-left,2-top);
+}
+
+export function showCovers(covers,edits,signal){
+  const groups=new Map(),scans=new Map();
+  const frame=document.createElement('canvas');
+  frame.getContext('2d',{willReadFrequently:true});
+  for(const cover of covers){
+    const ip=cover.dataset.ip;
+    const album=ip===world.ipId?world:ip===lane.ipId?lane:berlin;
+    if(!groups.has(album))groups.set(album,editions(edits,album));
+    const pages=groups.get(album).filter(p=>!album.museum||p.id===ip);
+    const row=cover.querySelector('.doll-cast');
+    for(const {page,doll} of coverCast(ip,pages)){
+      const canvas=document.createElement('canvas');
+      canvas.dataset.actor=doll.id;canvas.dataset.plate=page.id;canvas.title=doll.name;
+      canvas.width=760;canvas.height=940;
+      row.append(canvas);
+      if(!scans.has(page.src)){
+        const image=new Image();image.src=page.src;
+        scans.set(page.src,image.decode().then(()=>image));
+      }
+      scans.get(page.src).then(image=>{
+        if(signal.aborted)return;
+        stage(frame,image,page,portraitScene(page,doll));
+        fitCover(canvas,frame);
+      }).catch(()=>canvas.remove());
+    }
+  }
 }
 
 function portraitLabel(page,p){
