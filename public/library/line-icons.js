@@ -61,6 +61,7 @@ const paths={
   upload:'<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/>',
   'crosshair':'<circle cx="12" cy="12" r="8"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>',
   rotate:'<path d="M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74l-2.74 2.74"/><path d="M3 3v5h5"/>',
+  layers:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
   pencil:'<path stroke-width="1.85" d="M2 22l1.25-5.25L18 2l4 4L7.25 20.75z M15 5l4 4 M11.5 22H22"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   minus:'<path d="M5 12h14"/>',

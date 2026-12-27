@@ -1,3 +1,4 @@
+import {positions} from './layers.js';
 import {lineIcon,categoryIcon} from '../line-icons.js';
 
 const button=(id,label,icon,only=false)=>'<button type="button" data-do="'+id+'" title="'+label+'" aria-label="'+label+'">'+
@@ -25,15 +26,27 @@ const paper='<div class="sb-ed-tools" data-for="paper">'+
   slider('exposure','曝光',-1,1,0,.01)+slider('warmth','色温',-30,30)+
   slider('contrast','对比度',-100,100)+slider('saturation','饱和度',-100,100)+slider('angle','旋转',-12,12,0,.1)+button('reset','还原图版','restore')+'</div>';
 
+const layerTools='<div class="sb-ed-tools" data-for="layers" hidden>'+
+  '<label data-layer-actor>纸偶<select aria-label="试穿纸偶"></select></label>'+
+  '<div class="sb-line" role="group" aria-label="本件衣装的遮挡关系">'+
+    Object.entries(positions).map(([value,label])=>button('layer-'+value,label)).join('')+'</div>'+
+  '<div class="sb-line">'+button('layer-paint','涂选','pencil')+button('layer-erase','擦除')+
+    slider('diameter','笔刷',4,80,24)+'</div></div>';
+const layerList='<aside class="sb-layers" aria-label="底偶图层" hidden>'+
+  '<div class="sb-line"><strong>底偶图层</strong>'+icon('layer-add','新建图层','plus')+
+  icon('layer-up','上移图层','chevron-left')+icon('layer-down','下移图层','chevron-right')+
+  icon('layer-remove','删除图层','trash')+'</div>'+
+  '<div data-regions></div><input data-layer-name aria-label="图层名称" maxlength="32" placeholder="图层名称"></aside>';
+
 export function editorHTML(){
   return '<header><h2 id="sb-ed-title">'+categoryIcon('recipes')+'贴纸书整理台<small></small></h2>'+
-    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('trim','修边','scissors')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
+    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('layers','图层','layers')+button('trim','修边','scissors')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
     '<div class="sb-line" data-commit><output data-dirty></output>'+icon('undo','撤销 (Ctrl+Z)','arrow-back-up')+icon('redo','重做 (Ctrl+Shift+Z)','arrow-back-up')+
     '<button class="sb-primary" type="button" title="保存本页 (Ctrl+S)">'+lineIcon('check')+'保存本页</button>'+icon('close','关闭','x')+'</div></header>'+
-    trimming+paper+'<div class="sb-ed-tools" data-fitting hidden>'+
+    trimming+paper+layerTools+'<div class="sb-ed-tools" data-fitting hidden>'+
       '<div class="sb-line" data-wearers role="group" aria-label="试穿角色"></div>'+
       button('unfit','取消适配','minus')+'<div class="sb-line" data-tilt>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div></div>'+
-    '<div class="sb-panes">'+
+    '<div class="sb-panes">'+layerList+
     '<section class="sb-source"><div class="sb-panel-title"><h3>图版</h3>'+
     button('pan','平移')+button('focus','定位贴片','crosshair')+zoom('left')+'</div>'+viewport('图版，滚轮缩放，拖动空白处平移')+'<p></p></section>'+
     '<section class="sb-fit"><div class="sb-panel-title"><h3></h3>'+

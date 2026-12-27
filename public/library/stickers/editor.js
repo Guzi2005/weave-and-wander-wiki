@@ -4,6 +4,8 @@ import {stage,tile,pick,cut,brim,hitsFit} from './paint.js';
 import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath,setWearer,initialPosition} from './editor-model.js';
 import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
 import {canvasView} from './editor-view.js';
+import {isOutfit} from './layers.js';
+import {layerEditor} from './editor-layers.js';
 import {editorHTML} from './editor-ui.js';
 
 export async function writePlate(api,page,image){
@@ -48,22 +50,33 @@ export function editPlate(base,source,selected,api,saved,look){
   const togglePan=on=>{
     panTool=on;press('pan',on);
     left.host.toggleAttribute('data-pan',on);
+    right.host.toggleAttribute('data-pan',on&&mode==='layers');
   };
   const film=q('.sb-film');
+  const modes=['fit','layers','trim','notes','paper'];
+  const hasOutfits=page.pieces.some(isOutfit);
+  button('layers').disabled=!hasOutfits;
   const left=canvasView(q('.sb-source .sb-window'),{
     start:startLeft,hover:hoverLeft,leave:clearHover,change:drawLeft,
     double:()=>{if(points.length>=3)finish();else if(mode==='fit')focusPiece()}
   });
   const right=canvasView(q('.sb-fit .sb-window'),{
-    start:startRight,hover:pos=>right.host.style.cursor=hitOutfit(pos)?'grab':'default',
-    double:()=>right.reset(null),resize:drawRight,margin:()=>mode==='fit'&&!movable(p)?0:12
+    start:startRight,hover:pos=>{
+      if(mode==='layers'){
+        right.host.style.cursor='crosshair';
+        layers.hover(preview.getContext('2d'),pos,right.scale,frame.scale);
+      }else right.host.style.cursor=hitOutfit(pos)?'grab':'default';
+    },leave:()=>{if(mode==='layers')drawRight()},
+    double:()=>{if(mode!=='layers')right.reset(null)},resize:drawRight,margin:()=>mode==='fit'&&!movable(p)?0:12
   });
   const scan=left.canvas,preview=right.canvas;
   scan.width=page.width;scan.height=page.height;
   const ctx=scan.getContext('2d');
   const viewport=matchMedia('(max-width: 730px)');
   const target=()=>fitting(p,state.actor)||p;
-  const snapshot=()=>({actor:state.actor,pieces:structuredClone(page.pieces),id:p.id,paper:structuredClone(paper),input});
+  const layers=layerEditor({page,q,button,action,press,snapshot:()=>snapshot(),record,select,tell,redraw,
+    current:()=>({item:p,actor:state.actor,image})});
+  const snapshot=()=>({actor:state.actor,region:layers.index(),pieces:structuredClone(page.pieces),id:p.id,paper:structuredClone(paper),input});
   const changed=s=>s.input!==input||JSON.stringify(s.paper)!==JSON.stringify(paper)||
     JSON.stringify(s.pieces)!==JSON.stringify(page.pieces);
   const startPage=snapshot();
@@ -91,6 +104,7 @@ export function editPlate(base,source,selected,api,saved,look){
     page.pieces=next.pieces;input=next.input;paper=next.paper;
     if(different)correct();
     select(byId(page,next.id),false,next.actor);
+    if(mode==='layers'){layers.restore(next.region);layers.refresh();redraw()}
   }
   function historyStep(dir){
     if(left.active||right.active||busy)return;
@@ -101,6 +115,7 @@ export function editPlate(base,source,selected,api,saved,look){
   action('undo',()=>historyStep('undo'));
   action('redo',()=>historyStep('redo'));
   function drawLeft(){
+    if(mode==='layers')return layers.draw(ctx);
     markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft});
   }
   function drawRight(){
@@ -131,7 +146,7 @@ export function editPlate(base,source,selected,api,saved,look){
       c.translate(preview.width/2,preview.height/2);
       c.rotate((p.angle||0)*Math.PI/180);c.translate(-x-w/2,-y-h/2);cut(c,image,p);
     }else{
-      const show=wearable(p)&&(ghost||moving);
+      const show=wearable(p)&&mode==='fit'&&(ghost||moving);
       view=stageView(Math.max(1,right.host.clientWidth),Math.max(1,right.host.clientHeight));
       view.y=(view.height-940)/2;
       stage(preview,image,page,state,{frame,view,ghost:show?p.id:null,guides:show});
@@ -143,6 +158,7 @@ export function editPlate(base,source,selected,api,saved,look){
     q('[data-do=rename] span').textContent=p.name||'未命名';
     for(const b of film.children){
       const item=byId(page,b.dataset.piece);
+      b.hidden=mode==='layers'&&!isOutfit(item);
       b.title=item.name;b.setAttribute('aria-label',item.name);
       b.setAttribute('aria-pressed',String(item===p));
     }
@@ -150,7 +166,7 @@ export function editPlate(base,source,selected,api,saved,look){
   function choose(item){
     if(points.length){tell('先闭合或取消描点。');return}
     if(left.active||right.active)return;
-    select(item);
+    select(item,mode!=='layers');
   }
   for(const item of page.pieces){
     const b=document.createElement('button');
@@ -161,13 +177,23 @@ export function editPlate(base,source,selected,api,saved,look){
   function thumbs(){
     for(const b of film.children)tile(b.firstChild,image,byId(page,b.dataset.piece),4);
   }
-  function focusPiece(){left.reset(enlarge(p.box,55))}
+  function focusPiece(){
+    if(mode==='layers'){
+      const body=byId(page,state.actor);
+      left.reset(enlarge(body.box,body.box[3]*.045));
+    }else left.reset(enlarge(p.box,55));
+  }
   function showPane(side){
     dialog.dataset.side=side;
     press('left',side==='left');press('right',side==='right');
   }
   function select(item,refocus=true,actor=state.actor){
-    const switchPiece=p.id!==item.id,fromProp=movable(p);
+    if(mode==='layers'&&!isOutfit(item)){
+      if(item.kind==='person')actor=item.id;
+      const worn=byId(page,state.looks[actor]?.outfit);
+      item=worn&&fitting(worn,actor)?worn:page.pieces.find(part=>isOutfit(part)&&fitting(part,actor))||page.pieces.find(isOutfit);
+    }
+    const switchPiece=p.id!==item.id,fromProp=movable(p),oldActor=state.actor;
     p=item;points=[];hover=active=mask=draft=null;
     state=scene(page,state);state.props=[];
     if(p.kind!=='prop')applyPiece(page,state,wearAs(p,actor)||p,[0,0]);
@@ -178,8 +204,9 @@ export function editPlate(base,source,selected,api,saved,look){
     if(tool==='ink'||tool==='brim'&&p.kind!=='head')tool='erase';
     if(switchPiece&&mode==='fit'&&viewport.matches)showPane('right');
     fillNotes();updateLabel();thumbs();toolbar();redraw();sync();
-    if(refocus||switchPiece){
-      if(mode==='trim')focusPiece();
+    // Keep the magnified hand in view when comparing clothes.
+    if(refocus||oldActor!==state.actor||switchPiece&&mode!=='layers'){
+      if(mode==='trim'||mode==='layers')focusPiece();
       else left.reset(null);
       right.reset(null);
     }else if(mode==='trim'||movable(p)||fromProp)right.reset(null);
@@ -189,10 +216,10 @@ export function editPlate(base,source,selected,api,saved,look){
     if(points.length){tell('先闭合或取消描点。');return}
     if(left.active||right.active)return;
     togglePan(false);mode=key;dialog.dataset.mode=mode;
-    showPane(mode==='trim'?'left':'right');
+    showPane(mode==='trim'||mode==='layers'?'left':'right');
     select(p);
   }
-  for(const name of ['fit','trim','notes','paper'])action(name,()=>setMode(name));
+  for(const name of modes)action(name,()=>setMode(name));
   for(const [id,view] of [['left',left],['right',right]]){
     action(id,()=>showPane(id));
     action(id+'-in',()=>view.zoom(1.4));
@@ -202,7 +229,8 @@ export function editPlate(base,source,selected,api,saved,look){
   action('focus',focusPiece);
   action('pan',()=>togglePan(!panTool));
   for(const [key,step] of [['prev',-1],['next',1]])action(key,()=>{
-    const n=page.pieces.length;choose(page.pieces[(page.pieces.indexOf(p)+step+n)%n]);
+    const options=mode==='layers'?page.pieces.filter(isOutfit):page.pieces;
+    const n=options.length;choose(options[(options.indexOf(p)+step+n)%n]);
   });
   action('rename',()=>{setMode('notes');if(mode==='notes')q('[data-name]').focus()});
   action('revert',()=>{
@@ -212,8 +240,11 @@ export function editPlate(base,source,selected,api,saved,look){
   });
 
   function toolbar(){
-    for(const id of ['fit','trim','notes','paper'])press(id,id===mode);
+    for(const id of modes)press(id,id===mode);
     for(const el of all('[data-for]'))el.hidden=el.dataset.for!==mode;
+    const layering=mode==='layers';
+    q('.sb-layers').hidden=!layering;
+    if(layering)layers.refresh();
     const fit=mode==='fit',trim=mode==='trim',notes=mode==='notes',prop=movable(p);
     const multiple=wearable(p)&&people(page).length>1;
     q('[data-fitting]').hidden=!fit||!(multiple||prop||p.kind==='head');
@@ -223,7 +254,7 @@ export function editPlate(base,source,selected,api,saved,look){
     control('tilt').value=target().angle||0;control('tilt').nextElementSibling.value=(target().angle||0)+'°';
     button('brim').hidden=p.kind!=='head';
     button('clear-brim').hidden=p.kind!=='head'||!brim(p)||!!points.length;
-    const title={fit:prop?'布景道具':'试穿',trim:tool==='brim'?'帽檐试戴':'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
+    const title={layers:'试穿效果',fit:prop?'布景道具':'试穿',trim:tool==='brim'?'帽檐试戴':'剪下效果',notes:'图注与归属',paper:'矫正预览'}[mode];
     q('.sb-fit h3').textContent=title;
     button('right').textContent=title;
     q('.sb-fit .sb-ed-zoom').hidden=right.host.hidden=notes;
@@ -231,11 +262,13 @@ export function editPlate(base,source,selected,api,saved,look){
     q('footer').hidden=mode==='paper';
     button('ghost').hidden=button('home').hidden=!fit||!wearable(p);
     button('light').hidden=!(trim||fit&&prop);
-    button('focus').hidden=mode==='paper';
     button('pan').hidden=fit;
+    button('revert').hidden=layering;
+    button('focus').hidden=mode==='paper'||layering;
+    button('left').textContent=layering?'底偶':'图版';
     right.host.classList.toggle('sb-isolated',trim||fit&&prop);
     press('ghost',ghost);
-    q('.sb-source h3').textContent=mode==='paper'?'扫描件':'图版';
+    q('.sb-source h3').textContent=layering?'底偶 · '+byId(page,state.actor).name:mode==='paper'?'扫描件':'图版';
     const pen=tool==='add'||tool==='erase';
     q('[data-pens]').hidden=!pen;
     q('[data-trace]').hidden=tool!=='ink';
@@ -254,11 +287,11 @@ export function editPlate(base,source,selected,api,saved,look){
       ink:'折耳沿折线留在外侧。调低墨线保留淡色边缘，平滑可减轻锯齿',hole:'沿镂空处点选，点回起点闭合',outline:'沿外缘点选，点回起点闭合',
       brim:'沿帽檐依次点选两端和弯折处，右侧预览试戴。可关闭吸附',
       tab:'依次点四个角，前两点定折线。拖动角点可调整'}[tool];
-    q('.sb-source p').textContent={fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
-    q('.sb-fit p').textContent={fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动对位，方向键微调。位置按角色保存':'点选图版或下方的衣装试穿',
+    q('.sb-source p').textContent={layers:'涂选手臂等局部。修改选区会同步到这位纸偶的所有衣装',fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
+    q('.sb-fit p').textContent={layers:'在下方换衣，单独设置每件衣装的遮挡关系',fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动对位，方向键微调。位置按角色保存':'点选图版或下方的衣装试穿',
       trim:'滚轮或双指缩放，按住空格拖动画面',notes:'点下方贴片可继续校对',paper:'调色作用于整页，双击滑杆还原单项'}[mode];
     left.host.style.cursor=fit?'default':mode==='paper'?'grab':'crosshair';
-    right.host.style.cursor=fit&&wearable(p)?'grab':'default';
+    right.host.style.cursor=layering?'crosshair':fit&&wearable(p)?'grab':'default';
   }
 
   function fitOptions(){
@@ -311,6 +344,9 @@ export function editPlate(base,source,selected,api,saved,look){
     }
   }
   function startRight(pos){
+    if(mode==='layers')return layers.start(pos,([x,y])=>[
+      (x-view.x-380)/frame.scale+frame.center,(y-view.y-878)/frame.scale+frame.baseline
+    ]);
     const item=hitOutfit(pos);
     if(!item)return;
     if(p!==item)select(item,false);
@@ -503,7 +539,9 @@ export function editPlate(base,source,selected,api,saved,look){
   }
   function hoverLeft(at,e,scale){
     const pt=toPage(page,at),r=10/scale;
-    if(mode==='fit'){
+    if(mode==='layers'){
+      if(!panTool)layers.hover(ctx,at,scale);
+    }else if(mode==='fit'){
       const hit=inside([0,0,page.width,page.height],at)&&pick(ctx,page,...pt);
       if(hover!==hit){hover=hit;drawLeft()}
       left.host.style.cursor=hit?'pointer':'grab';
@@ -525,6 +563,7 @@ export function editPlate(base,source,selected,api,saved,look){
     const r=(e.pointerType==='touch'?18:10)/scale;
     const pt=toPage(page,at);
     if(mode==='paper')return adjustCorner(at,r);
+    if(mode==='layers')return layers.start(at,pt=>pt);
     if(!inside([0,0,page.width,page.height],at))return;
     if(mode==='notes')return adjustNote(pt,r);
     if(mode==='trim')return startTrim(pt,r);
@@ -626,7 +665,7 @@ export function editPlate(base,source,selected,api,saved,look){
   };
   const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
   const pan=on=>{
-    left.host.toggleAttribute('data-pan',panTool||on);right.host.toggleAttribute('data-pan',on);
+    left.host.toggleAttribute('data-pan',panTool||on);right.host.toggleAttribute('data-pan',on||panTool&&mode==='layers');
   };
   dialog.onkeydown=e=>{
     if(busy||e.isComposing)return;

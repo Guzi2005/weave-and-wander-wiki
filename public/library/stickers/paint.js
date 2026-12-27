@@ -1,3 +1,4 @@
+import {activeLayers} from './layers.js';
 import {byId,wearAs} from './plates.js';
 import {placed,castFrames,inView} from './model.js';
 
@@ -98,15 +99,17 @@ function underShoes(doll,look,ghost){
 function hitsLook(ctx,page,doll,look,x,y){
   const keep=underShoes(doll,look);
   const dress=byId(page,look.outfit);
-  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'))&&
-    (!dress?.keep||ctx.isPointInPath(new Path2D(dress.keep),x,y)||
+  const rule=activeLayers(doll,dress).find(r=>ctx.isPointInPath(new Path2D(r.path),x,y,'evenodd'));
+  const covered=rule?.position!=='hide'&&ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'))&&
+    (rule||!dress?.keep||ctx.isPointInPath(new Path2D(dress.keep),x,y)||
       (dress.over&&ctx.isPointInPath(new Path2D(dress.over),x,y)));
   const hat=wearAs(byId(page,look.hat),doll.id);
   if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
   if(covered)return doll;
   for(const [sx,sy,w,h,dx,dy] of dress?.wrists||[]){
     const u=x-dx,v=y-dy;
-    if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v))return doll;
+    if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v)&&
+      !activeLayers(doll,dress).some(r=>ctx.isPointInPath(new Path2D(r.path),u,v,'evenodd')))return doll;
   }
   for(const key of ['outfit','expression','leftShoe','rightShoe']){
     const p=wearAs(byId(page,look[key]),doll.id);
@@ -135,6 +138,27 @@ function fitted(ctx,img,p,fold,front=false,opacity=1,angle){
   cut(ctx,img,p,fold?.id===p.id?fold.open:0);
   ctx.restore();
 }
+// Clip only this doll, never erase pixels from the background or other actors.
+// Separate inverse clips also handle holes and overlapping hand masks.
+function exclude(ctx,layers){
+  for(const {path} of layers){
+    const outside=new Path2D(path);
+    outside.rect(-20000,-20000,40000,40000);
+    ctx.clip(outside,'evenodd');
+  }
+}
+function bodyParts(ctx,img,doll,layers,position,shoes){
+  for(let i=0;i<layers.length;i++){
+    const r=layers[i];
+    if(r.position!==position)continue;
+    ctx.save();
+    if(shoes)ctx.clip(shoes,'evenodd');
+    ctx.clip(new Path2D(r.path),'evenodd');
+    exclude(ctx,layers.slice(0,i));
+    cut(ctx,img,doll);
+    ctx.restore();
+  }
+}
 function drawDoll(ctx,img,page,doll,look,fold,ghost){
   const layer=id=>wearAs(byId(page,id),doll.id);
   const outfit=layer(look.outfit),hat=layer(look.hat),expression=layer(look.expression);
@@ -145,6 +169,8 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   if(split)fitted(ctx,img,hat,fold,false,opacity,look.hatAngle);
   ctx.save();
   const keep=underShoes(doll,look,ghost);
+  const layers=activeLayers(doll,outfit&&ghost!==outfit.id?outfit:null);
+  exclude(ctx,layers);
   if(keep)ctx.clip(keep,'evenodd');
   // A hood encloses the head even when the costume stops at the knees.
   if(outfit&&ghost!==outfit.id){
@@ -178,20 +204,22 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     fitted(ctx,img,expression,fold,false,ghost===expression.id?.57:1);
   }else cut(ctx,img,doll);
   ctx.restore();
+  bodyParts(ctx,img,doll,layers,'back',keep);
   for(const id of [look.leftShoe,look.rightShoe]){
     if(id)fitted(ctx,img,layer(id),fold,false,ghost===id?.57:1);
   }
   // Daisy's ball-jointed forearms meet the cuffs of the long sleeves.
   if(outfit?.wrists&&ghost!==outfit.id){
     for(const [sx,sy,w,h,dx,dy] of outfit.wrists){
-      ctx.save();ctx.translate(dx,dy);
+      ctx.save();ctx.translate(dx,dy);exclude(ctx,layers);
       ctx.beginPath();ctx.rect(sx,sy,w,h);ctx.clip();cut(ctx,img,doll);ctx.restore();
     }
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
   if(outfit?.over&&ghost!==outfit.id){
-    ctx.save();ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
+    ctx.save();exclude(ctx,layers);ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
   }
+  bodyParts(ctx,img,doll,layers,'front',keep);
   if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
 }
 export function avatar(canvas,img,page,doll,look){

@@ -181,7 +181,7 @@ function curve(points,smooth,tolerance){
   return d+'Z';
 }
 
-export function outline(mask,w,dx,dy,smooth=2){
+export function outline(mask,w,dx,dy,smooth=2,allowEmpty=false){
   const a=mask.slice(),edges=new Map(),loops=[];
   for(let i=w;i<a.length-w;i++){
     if(!a[i]&&a[i+1]&&a[i+w]&&!a[i+w+1])a[i]=1;
@@ -202,10 +202,11 @@ export function outline(mask,w,dx,dy,smooth=2){
       xy.push([dx+k%w,dy+Math.floor(k/w)]);
       k=to;if(k===first)break;
     }
-    if(k===first&&Math.abs(area)>=12)loops.push({area,xy});
+    if(k===first&&Math.abs(area)>=(allowEmpty?1:12))loops.push({area,xy});
   }
-  if(!loops.some(c=>c.area>=40))throw Error('轮廓未闭合，请调整墨线阈值。');
-  for(const error of [.52,.82,1.2,1.6,2.4]){
+  if(allowEmpty&&!loops.length)return '';
+  if(!allowEmpty&&!loops.some(c=>c.area>=40))throw Error('轮廓未闭合，请调整墨线阈值。');
+  for(const error of allowEmpty?[.85,1.2,1.6,2.4]:[.52,.82,1.2,1.6,2.4]){
     const d=loops.map(c=>curve(c.xy,smooth,error+smooth*.08)).join('');
     if(d&&d.length<16000)return d;
   }

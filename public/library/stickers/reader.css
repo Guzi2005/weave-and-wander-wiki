@@ -483,6 +483,50 @@ dialog.sb-editor{
 .sb-editor footer [data-do=revert]{margin-left:10px}
 .sb-editor .sb-feedback{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;color:white;background:var(--ink);z-index:3;pointer-events:none}
 .sb-editor .sb-mobile{display:none}
+/* Region masks stay on the paper doll. The two canvases share the brush. */
+.sb-editor[data-mode=layers] .sb-panes{grid-template-columns:clamp(158px,15vw,222px) minmax(0,1fr) minmax(0,1fr)}
+.sb-editor[data-mode=layers] .sb-fit .sb-window{background:radial-gradient(#becfc98a .8px,transparent .95px) center/20px 20px}
+.sb-editor[data-mode=layers] .sb-source canvas{box-shadow:none}
+.sb-editor[data-mode=layers] .sb-panel-title h3{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sb-editor[data-mode=layers] .sb-panes .sb-window{cursor:crosshair}
+.sb-editor[data-mode=layers] .sb-panes .sb-window[data-dragging]:not([data-pan]){cursor:crosshair!important}
+.sb-editor .sb-layers{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:8px;min-height:0;gap:6px}
+.sb-layers>.sb-line{gap:0;justify-content:space-between;flex-wrap:wrap}
+.sb-editor .sb-layers>.sb-line button{padding:3px;min-width:28px}
+.sb-layers strong{font:600 16px var(--serif,serif);width:100%;padding:4px}
+.sb-layers :is([data-do=layer-up],[data-do=layer-down]) svg{transform:rotate(90deg)}
+.sb-layers [data-do=layer-remove]{color:var(--rust)}
+.sb-layers [data-regions]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;font-size:13px;color:var(--ink-soft)}
+.sb-editor .sb-layers [data-regions] button{display:grid;width:100%;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;padding:6px 4px;gap:4px;text-align:left}
+.sb-layers [data-regions] button span{overflow:hidden;text-overflow:ellipsis}
+.sb-layers canvas{width:34px;height:34px;display:block}
+.sb-layers [data-layer-name],.sb-ed-tools [data-layer-actor] select{background:transparent;color:var(--ink);font:inherit;border:0;border-bottom:1px solid var(--line-dark);border-radius:0;min-width:0;padding:5px}
+.sb-editor [data-for=layers] button[aria-pressed=true]{background:var(--sage);color:var(--paper)}
+.sb-editor [data-for=layers] [data-do=layer-hide][aria-pressed=true]{background:var(--rust)}
+@media(max-width:1020px){
+  .sb-editor[data-mode=layers] .sb-panes{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr)}
+  .sb-editor .sb-layers{flex-direction:row;grid-column:1/-1;border:0;border-bottom:1px solid var(--line);align-items:center;padding:3px 8px}
+  .sb-layers [data-regions]{display:flex;gap:4px;align-items:center;min-width:0;min-height:40px}
+  .sb-editor .sb-layers [data-regions] button{display:flex;width:auto;padding:3px 6px;flex:none}
+  .sb-layers canvas{width:26px;height:26px}
+  .sb-layers strong{display:none}
+  .sb-layers [data-layer-name]{width:100px}
+  .sb-layers :is([data-do=layer-up],[data-do=layer-down]) svg{transform:none}
+}
+@media(max-width:730px){
+  .sb-editor[data-mode=layers] .sb-panes{grid-template-columns:100%}
+  .sb-editor .sb-ed-modes button{font-size:13px;padding-inline:4px}
+  .sb-editor .sb-layers{padding-inline:4px;gap:3px}
+  .sb-editor[data-mode=layers] footer .sb-piece-name{grid-column:1/-1}
+  .sb-editor[data-mode=layers] .sb-panes section>p{font-size:11px}
+  .sb-layers [data-layer-name]{width:72px}
+  .sb-layers [data-regions]{font-size:12px}
+  .sb-editor [data-for=layers]{padding:3px;gap:2px}
+  .sb-editor [data-for=layers] .sb-line{margin:0;padding:0;border:0}
+  .sb-editor [data-for=layers] .sb-line svg{display:none}
+  .sb-editor [data-for=layers] [data-layer-actor] select{max-width:104px}
+}
+
 @media(max-width:1120px){
   .sb-editor header small,.sb-editor [data-dirty]{display:none}
   .sb-editor .sb-ed-modes button{padding-inline:7px;font-size:14px}

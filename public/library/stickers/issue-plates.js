@@ -9,6 +9,7 @@ function sheet({plate,part,person},key,title,width,height,referenceWidth,backgro
   const path=d=>scale===1?d:d.replace(/[0-9.]+/g,n=>String(Number(n)*scale));
   const pieces=[];
   function doll(id,name,caption,box,d,neck,legs,extra={}){
+    if(extra.layers)extra.layers=extra.layers.map(([name,d])=>({name,path:path(d),wear:{}}));
     pieces.push(person(id,name,caption,null,xy(box),path(d),neck*scale,legs*scale,extra));
   }
   function wear(id,name,box,d,kind,at,options={}){
@@ -35,7 +36,9 @@ export function issuePlates(api){
 function betty(doll,wear){
   doll('betty','贝蒂·邦内特','Betty Bonnet',[385,367,114,388],
     'M422 435Q416 435 411 441Q397 452 398 444L404 442Q394 441 401 436Q395 431 404 430Q397 425 403 419Q401 412 406 407Q403 404 408 400Q405 392 412 385Q411 376 425 374C437 364 461 368 464 380Q472 382 470 396Q477 401 473 408Q478 414 473 416Q479 421 474 424Q475 435 467 431L466 425Q465 439 449 433Q449 439 467 447Q478 450 484 494L481 496Q490 529 481 564L498 620Q483 632 461 631Q449 657 448 680L450 701Q455 711 471 720Q477 729 467 729Q459 729 451 724L454 748Q450 756 437 753Q429 751 430 731L429 714Q421 712 429 698L427 660Q424 648 427 632Q404 631 386 620L395 582L407 542Q391 522 394 496L391 498Q394 463 405 452L420 441Z',
-    463,610);
+    463,610,{layers:[
+      ['交叠的双臂','M393 497Q396 491 414 499Q412 521 424 534Q447 561 461 567L471 558Q475 555 470 534Q477 525 475 497L482 494Q490 530 483 565L474 579L470 586L457 592Q450 590 437 570L408 541Q393 524 393 497Z']
+    ]});
   const keep='M380 358L490 358L490 440L462 441L459 475L414 474L418 438L380 444Z M406 573L468 573L484 760L399 760Z';
   const dress=(id,name,box,d,at,tabs,extras={})=>wear(id,name,box,d,'body',at,{keep,tabs,...extras});
   dress('cradle','怀抱玩偶的连衣裙',[87,137,139,205],
@@ -110,7 +113,10 @@ function betty(doll,wear){
 function billy(doll,wear){
   doll('billy','比利·邦内特','Billy Bonnet',[277,402,135,363],
     'M317 431C309 405 355 392 373 414Q394 442 368 464L367 481Q388 487 397 508L410 542L407 544Q417 563 405 584L394 587L386 581L385 573L393 561L387 553L384 548L385 645Q371 654 365 650L367 694L370 721Q377 732 395 738Q407 753 386 751L350 744L346 728L340 700Q335 664 340 653L334 654Q326 689 331 705L337 750Q337 765 320 763Q310 765 311 734L308 710Q304 690 310 650L301 645L305 606L302 611L299 604Q278 595 280 552L278 543Q292 500 308 492L333 479L330 474L319 463L320 455L317 453L319 444Z',
-    506,641);
+    506,641,{layers:[
+      ['右手','M277 546L296 552L299 576L309 584L303 613L281 602Z'],
+      ['左手','M388 546L408 543L416 578L408 591L383 587L385 569L393 562Z']
+    ]});
   const top='M271 397L411 397L410 472L370 478L364 517L332 517L329 477L271 476Z';
   const keep=top+' M306 626L378 626L413 767L290 767Z';
   const outfit=(id,name,box,d,at,tabs,extra={})=>wear(id,name,box,d,'body',at,{keep,tabs,...extra});

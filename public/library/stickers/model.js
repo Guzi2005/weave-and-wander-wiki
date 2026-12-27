@@ -1,3 +1,4 @@
+import {checkedLayers} from './layers.js';
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
 import {upgradeWorldCuts} from './world-cuts.js';
@@ -34,6 +35,7 @@ export function checkedPage(base,edited){
     // Keep the storage tuple compatible but discard old per-piece stretching and shear.
     const fit=wearable(p)?[p.fit[0],p.fit[1],1,1]:null;
     const piece={...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
+    if(p.layers!==undefined)piece.layers=checkedLayers(base,p,path);
     if(p.kind==='head'||movable(original)){
       if(p.angle!==undefined&&!angle(p.angle))throw Error('贴片角度无效');
       if(p.angle)piece.angle=p.angle;else delete piece.angle;
