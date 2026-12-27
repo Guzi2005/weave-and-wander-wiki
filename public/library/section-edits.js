@@ -4,7 +4,7 @@ import {renderMarkedText,refreshFootnotes} from './section-sources.js';
 import {validMarks} from './section-marks.js';
 import {mountCoverActions} from './book-cover-actions.js';
 import {bookFieldChanges,isBookFields,mountBookFields,readBookFields} from './book-fields.js';
-import {lineIcon} from './line-icons.js';
+import {managed} from './catalog-options.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
 const leadSelector='.rm-lead,.mp-topic-lead,.modern-acc-lead,.research-summary[data-toc-title="简介"],.lr-record-note,.rm-article>h1+p:not(.rm-note),[data-entry-lead]';
@@ -12,7 +12,16 @@ const edits=new Map();
 const owner='section,details,[data-ai-section],article,.ap-book-catalog';
 const headings='.ap-book-catalog > h2, :is(section,article,[data-ai-section]) :is(h2,h3,h4), details > summary';
 const toolsSelector='button,input,textarea,select,svg,script,style,[hidden],[data-section-tools]';
-const metadataSelector='dl[aria-label="元数据"]';
+const metadataSelector='dl[aria-label="元数据"],dl.research-info[data-toc-title="著录项"]';
+const plainSelector='p[data-entry-text],.research-exhibition-text > p.research-summary';
+const protectedText='a,button,select,label,svg,code,pre,[role=button],[data-section-tools],.origin-marks-host,.archive-badge,.ap-recipe-section,.mp-asset-links,.ap-downloads,.rm-reference-footer';
+function writable(node){
+  const parent=node.parentElement;
+  if(!node.isConnected||!parent)return false;
+  const dd=parent.closest('dd');
+  return !parent.closest(protectedText)&&!managed(dd?.previousElementSibling?.textContent||'')&&
+    !(dd&&dd.querySelector('a,button')&&!/[\p{L}\p{N}]/u.test(node.textContent));
+}
 
 function fields(section,heading){
   const walker=document.createTreeWalker(section,NodeFilter.SHOW_TEXT);
@@ -30,7 +39,7 @@ function fields(section,heading){
          dd.previousElementSibling?.textContent.trim()==='档案编号')continue;
     }
     if(!heading&&!metadata){result.push(node);continue;}
-    if(!metadata&&parent.closest(leadSelector)&&!parent.closest('[data-ai-section]'))continue;
+    if(!metadata&&parent.closest(leadSelector+','+plainSelector)&&!parent.closest('[data-ai-section]'))continue;
     if(metadata){
       if(parent.closest('dd')?.closest('dl')===section)result.push(node);
       continue;
@@ -101,7 +110,7 @@ export function applySection(section,heading,id){
   setScanWidth(columns,scanPercent);
   const catalog=section.matches('.ap-book-catalog')&&section.closest('.ap-book-overview');
   let extra;
-  if(catalog){
+  if(catalog||section.matches(metadataSelector)){
     try{extra=readBookFields(stored?.changes||[])}catch{/* Keep malformed rows in the reconciliation list. */}
   }
   const state={levels:layout,blocks:[],nodes,source,values,marks,columns,scanPercent,extra,revision:stored?.revision||0,
@@ -120,30 +129,52 @@ const symbols={
 function action(icon,label){
   const button=document.createElement('button');
   button.type='button';button.title=label;button.setAttribute('aria-label',label);
-  button.innerHTML=icon==='edit'?lineIcon('pencil'):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[icon]+'"/></svg>';
+  if(icon)button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[icon]+'"/></svg>';
+  else button.textContent=label;
   return button;
 }
 
 function editor(view,section,heading,id,state,editable){
+  const catalog=section.matches(metadataSelector)||!!state.editBook;
+  // 在原文中保留受保护字段的位置，以便旧版标注继续按原有序号还原。
+  const canWrite=node=>writable(node)&&(catalog||!node.parentElement.closest(metadataSelector+',.ap-book-catalog'));
   const bar=document.createElement('span');
   bar.dataset.sectionTools='';
   const metadata=section.matches(metadataSelector),lead=!metadata&&!heading;
   if(metadata)section.after(bar);
   else (lead||section.matches('.ap-book-catalog')&&heading.matches('h2')?section:heading).append(bar);
-  bar.onclick=e=>{e.preventDefault();e.stopPropagation();};
-  const pen=action('edit',metadata?'编辑元数据':lead?'编辑标题下的描述':'编辑本节');
-  if(state.editBook){
-    bar.classList.add('book-edit-bar');
-    pen.append('编辑书目');pen.title='编辑书目与简介';pen.setAttribute('aria-label',pen.title);
-  }
+  bar.onclick=e=>{if(!e.target.closest('a'))e.preventDefault();e.stopPropagation();};
+  const trigger=catalog?action(null,'编辑著录'):null;
+  if(catalog)bar.classList.add('book-edit-bar');
+  let editing=false;
   function ready(){
-    bar.replaceChildren(pen);
+    editing=false;
+    bar.replaceChildren();
+    if(trigger)bar.append(trigger);
     if(state.unmatched.length){
-      const warning=document.createElement('span');warning.textContent='原文有更新，旧标注需核对';bar.append(warning);
+      const warning=action(null,'核对旧标注');warning.className='review-unmatched';
+      warning.onclick=()=>start();bar.append(warning);
     }
-    for(const node of state.nodes)if(!node.parentElement.closest('h2,h3,h4,summary'))editable.set(node,{state,start});
-    for(const {host,index} of state.blocks){
-      editable.set(host,{state:{nodes:[host]},start:(ranges,command)=>start(ranges.map(r=>({...r,i:index})),command)});
+    const nodes=state.nodes.slice();
+    for(const {host,index} of state.blocks)nodes[index]=host;
+    const item={nodes,start,catalog,allowed:new Set()};
+    for(const node of nodes){
+      if(!canWrite(node))continue;
+      item.allowed.add(node);
+      editable.set(node,item);
+    }
+    if(trigger){
+      const list=metadata?section:section.querySelector(':scope > dl');
+      if(!list)return;
+      list.ondblclick=e=>{
+        if(!e.target.closest('dt,.book-added-field')||e.target.closest('input,textarea,a,button'))return;
+        const dt=e.target.closest('dt')||e.target.closest('dd').previousElementSibling;
+        if(!dt||managed(dt.textContent)||!dt.classList.contains('book-added-field')&&
+          !nodes.some(n=>item.allowed.has(n)&&dt.nextElementSibling?.contains(n)))return;
+        const index=[...list.querySelectorAll(':scope > dt')].indexOf(dt);
+        start();
+        list.querySelectorAll(':scope > dt')[index]?.nextElementSibling?.querySelector('textarea,[contenteditable=true],[contenteditable=plaintext-only]')?.focus();
+      };
     }
   }
   async function persist(values,marks,extra,scanPercent,layout){
@@ -158,13 +189,15 @@ function editor(view,section,heading,id,state,editable){
     edits.set(id,{revision,changes,scanPercent,marks});Object.assign(state,{levels:layout,revision,scanPercent,values,marks,unmatched:[]});
   }
   function start(initial,command){
-    if(!pen.isConnected)return;
+    if(editing||!bar.isConnected)return;
+    editing=true;
     if(section.matches('details'))section.open=true;
     const divider=editScanWidth(state.columns,state.scanPercent);
     for(const {host,p} of state.blocks)host.replaceWith(p);
     state.blocks=[];
     const originalInputs=state.nodes.map((node,i)=>{
       const span=document.createElement('span');
+      if(!canWrite(node))return node;
       span.contentEditable='plaintext-only';span.className='section-edit-field';
       const term=node.parentElement.closest('dd')?.previousElementSibling;
       if(term?.matches('dt')){
@@ -178,10 +211,17 @@ function editor(view,section,heading,id,state,editable){
     const inputs=originalInputs.slice();
     const blocks=blockEditor(state,inputs);
     const save=action('save','保存本节'),cancel=action('cancel','取消编辑');
-    const draft=state.editBook?.(save,cancel);
-    if(draft){save.textContent='保存';cancel.textContent='取消';save.className='book-edit-save';}
+    const draft=state.editBook?.(save,cancel,inputs.filter(el=>el.nodeType===1));
+    if(draft){
+      save.textContent='保存';cancel.textContent='取消';save.className='book-edit-save';
+      for(const b of [save,cancel])b.setAttribute('aria-label',b.title=b.textContent+'著录');
+    }
     const status=document.createElement('span');status.setAttribute('role','status');
     bar.replaceChildren(save,cancel,status);
+    if(section.dataset.recordEditor){
+      const link=document.createElement('a');link.href=section.dataset.recordEditor;
+      link.textContent='管理原始资料';bar.append(link);
+    }
     let reconciled=false;
     if(state.unmatched.length){
       const review=document.createElement('button');
@@ -210,17 +250,22 @@ function editor(view,section,heading,id,state,editable){
       draft?.finish();
       tools.dispose();divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
       blocks.restore();
-      originalInputs.forEach((span,i)=>{span.replaceWith(state.nodes[i]);showField(state,i);});
+      originalInputs.forEach((span,i)=>{
+        if(span===state.nodes[i])return;
+        span.replaceWith(state.nodes[i]);showField(state,i);
+      });
       displayBlocks(state);
-      ready();refreshFootnotes(view);pen.focus({preventScroll:true});
+      ready();refreshFootnotes(view);trigger?.focus({preventScroll:true});
     };
     cancel.onclick=finish;
-    for(const span of inputs){
+    const active=inputs.filter(input=>input.classList?.contains('section-edit-field'));
+    for(const span of active){
       span.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing&&!cancel.disabled){e.preventDefault();cancel.click();}};
       span.onclick=e=>{e.stopPropagation();if(e.target.closest('a'))e.preventDefault();};
     }
-    const tools=inputs.length?toolbar(inputs,{...state,marks:blocks.marks},save,cancel,initial?.map(blocks.translate),command):
-      {values:[],marks:()=>[],dispose(){},menu:bar};
+    const tools=active.length?toolbar(inputs,{...state,marks:blocks.marks,catalog},save,cancel,initial?.map(blocks.translate),command):
+      {values:state.values,marks:()=>state.marks,dispose(){},menu:bar};
+    if(!active.length)draft?.focus();
     save.onclick=async()=>{
       const {values,marks,layout}=blocks.read(tools.values,tools.marks()),scanPercent=divider?.percent;
       let extra;
@@ -230,7 +275,7 @@ function editor(view,section,heading,id,state,editable){
       save.disabled=cancel.disabled=true;tools.menu.inert=true;
       draft?.lock(true);
       if(divider)divider.handle.disabled=true;
-      inputs.forEach(s=>s.contentEditable='false');
+      active.forEach(s=>s.contentEditable='false');
       try{
         await persist(values,marks,extra,scanPercent,layout);
         finish();
@@ -239,11 +284,11 @@ function editor(view,section,heading,id,state,editable){
         draft?.lock(false);
         if(divider)divider.handle.disabled=false;
         status.textContent=e.message;save.disabled=cancel.disabled=false;tools.menu.inert=false;
-        inputs.forEach(s=>s.contentEditable=s.matches('.section-blocks')?'true':'plaintext-only');
+        active.forEach(s=>s.contentEditable=s.matches('.section-blocks')?'true':'plaintext-only');
       }
     };
   }
-  pen.onclick=()=>start();
+  if(trigger)trigger.onclick=()=>start();
   ready();
 }
 
@@ -280,12 +325,23 @@ export async function mountSectionEdits(view,canEdit){
       const state=applySection(lead,null,id);changed=true;
       if(canEdit&&state.nodes.length)editor(view,lead,null,id,state,editable);
     }
+    let paragraphIndex=0;
+    for(const paragraph of view.querySelectorAll(plainSelector)){
+      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|paragraph|'+paragraphIndex++;
+      if(mounted.has(paragraph)||paragraph.matches(leadSelector))continue;
+      mounted.add(paragraph);
+      const state=applySection(paragraph,null,id);changed=true;
+      if(canEdit&&state.nodes.length)editor(view,paragraph,null,id,state,editable);
+    }
+    let metadataIndex=0;
     for(const metadata of view.querySelectorAll(metadataSelector)){
+      const suffix=metadataIndex?'|'+metadataIndex:'';
+      metadataIndex++;
       if(mounted.has(metadata))continue;
       mounted.add(metadata);
-      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata';
+      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata'+suffix;
       const state=applySection(metadata,null,id);
-      if(canEdit && state.nodes.length)editor(view,metadata,null,id,state,editable);
+      if(canEdit && (state.nodes.length||state.editBook))editor(view,metadata,null,id,state,editable);
       changed=true;
     }
     const counts=new Map();
@@ -313,7 +369,7 @@ export async function mountSectionEdits(view,canEdit){
     if(changed)refreshFootnotes(view);
   }
   new MutationObserver(records=>{
-    const targets=headings+', '+metadataSelector+', '+leadSelector;
+    const targets=headings+', '+metadataSelector+', '+leadSelector+', '+plainSelector;
     if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 && (n.matches(targets)||n.querySelector(targets)))))scan();
   }).observe(view,{subtree:true,childList:true});
   scan();

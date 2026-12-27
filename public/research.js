@@ -126,6 +126,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   if(isStale(token))return;
   const ethnic=new Map(knowledge?ethnicOptions(knowledge):[]);
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap,tagRows(edits));
+  if(!readOnly&&canEditComposition)import('./library/catalog-options.js').then(({catalogData})=>catalogData(records,resources));
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=browse?[]:atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');
@@ -169,16 +170,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     a.innerHTML=lineIcon(symbol);
     return a;
   }
-  function editLink(r){
-    return iconLink(home+'/edit/'+encodeURIComponent(r.id),'编辑'+r.title,'pencil');
-  }
   function horizonItem(r){
     const caption=el('span',{class:'horizon-caption',text:r.title});
     const picture=institutionImage(r,{alt:'',draggable:'false'});
     const item=el('div',{class:'horizon-item'},[
       el('a',{class:'horizon-entry',href:researchEntryHref(r),'aria-label':r.title},[picture,caption])
     ]);
-    if(!readOnly&&canEditComposition)item.append(editLink(r));
     return item;
   }
   function card(r){
@@ -240,7 +237,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     editor(entry||{institutionType:institutionCategories.find(row=>row.slug===params.get('category'))?.label,ensembleIds:suite?[suite.id]:[],nodeRefs:nodes.some(n=>n.href===focus)?[focus]:[],kind:editableKinds.includes(params.get('kind'))?params.get('kind'):'institutions'});
   }else if(detail){
     await renderDetail(entry,page,crumb,heading,setTitle,canEditComposition);
-    if(canEditComposition&&!readOnly&&!websiteDetail)page.querySelector('h1')?.after(editLink(entry));
+    if(canEditComposition&&!readOnly&&!websiteDetail){
+      const info=page.querySelector('.research-info');
+      const url=home+'/edit/'+encodeURIComponent(entry.id);
+      if(info)info.dataset.recordEditor=url;
+      else page.querySelector('h1')?.after(link(url,'管理资料','record-editor'));
+    }
   }else if(entryRoute){
     crumb('条目不存在');heading('条目不存在');
   }else if(section==='institutions'){
@@ -263,7 +265,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         el('a',{href:categoryHref(row)},[el('h2',{text:row.label}),el('span',{text:resources.filter(r=>inCategory(r,row.label)).length+' 条'})]))));
       const unpictured=institutions.filter(r=>!hasFacade(r));
       if(unpictured.length)page.append(el('div',{class:'institution-text-index'},unpictured.map(r=>
-        el('div',{},[link(researchEntryHref(r),r.title),!readOnly&&canEditComposition?editLink(r):null]))));
+        el('div',{},[link(researchEntryHref(r),r.title)]))));
     }else if(category){
       heading(category.label);
       const rows=resources.filter(row=>inCategory(row,category.label));

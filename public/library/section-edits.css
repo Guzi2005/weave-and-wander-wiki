@@ -96,3 +96,36 @@ dd.book-added-field:has(textarea){display:flex;align-items:start;gap:.3rem}
 .section-toolbar,.section-toolbar button,.book-field-actions button,.ap-book-catalog .book-edit-bar button{border-radius:0}
 .book-added-field:focus-within,.section-edit-field[data-fact]:focus{color:var(--ink)}
 dl dd:has(.section-edit-field:focus){box-shadow:0 1px var(--sage)}
+[data-section-tools=""]:empty,.section-toolbar button[hidden]{display:none!important}
+#view .section-highlight{background:color-mix(in srgb,#efc34c 43%,transparent);color:inherit}
+.section-toolbar [data-mark=highlight]{background:linear-gradient(transparent 65%,#efc34c73 65% 84%,transparent 84%)}
+#view .book-edit-bar[data-section-tools]{
+  display:flex;align-items:center;justify-content:end;flex-wrap:wrap;gap:.35rem;
+  margin:.25rem 0 .35rem;font:400 .85rem/1.5 var(--sans);color:var(--sage)
+}
+#view .book-edit-bar :is(button,a),#view .book-field-actions button,#view .record-editor{
+  font:inherit;border:0;border-radius:0;background:transparent;color:var(--sage);
+  padding:.25rem .4rem;width:auto;height:auto;text-decoration:none;cursor:pointer
+}
+#view :is(.book-edit-bar,.book-field-actions) :is(button,a):is(:hover,:focus-visible){background:var(--mint)}
+#view .book-edit-bar .book-edit-save{background:var(--sage);color:var(--paper)}
+#view .book-edit-bar .book-edit-save:is(:hover,:focus-visible){color:var(--ink)}
+#view .book-edit-bar [role=status]:not(:empty){color:#97422f;flex-basis:100%;overflow-wrap:anywhere}
+#view .book-field-actions{font:400 .88rem/1.6 var(--sans);margin:.35rem 0}
+#view .book-added-field:has(input){width:min(8em,30vw);min-width:0}
+#view .book-added-field :is(input,textarea){box-shadow:0 1px var(--line);border-radius:0}
+#view .book-added-field :is(input,textarea):focus{box-shadow:0 1px var(--sage)}
+#view .kamon-metadata .book-added-field:has(input){width:100%;margin:.5em 0 .25em}
+.catalog-options{
+  position:fixed;z-index:3120;display:grid;gap:0;padding:.25rem;overscroll-behavior:contain;
+  overflow:auto;box-sizing:border-box;background:var(--paper,#fff);color:var(--ink);
+  box-shadow:0 4px 20px #17282d28;font:400 .94rem/1.45 var(--sans)
+}
+.catalog-options[aria-label="候选著录项"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.catalog-options button{
+  appearance:none;border:0;border-radius:0;font:inherit;color:inherit;text-align:left;min-height:2.3em;
+  background:transparent;overflow-wrap:anywhere;padding:.35em .6em;cursor:pointer
+}
+.catalog-options button:is(:hover,[aria-selected=true]){background:var(--mint);color:var(--sage)}
+body .section-toolbar select{width:auto;max-width:6.2em;min-width:0;flex:0 0 auto}
+body .section-toolbar{width:max-content}

@@ -1,4 +1,5 @@
 import {applyStampPictures} from './stamps/pictures.js';
+import {catalogData} from './catalog-options.js';
 import {decorateArchive} from './archive-badge.js';
 import {authority} from './authority.js';
 import {mountAuthority} from './authority-view.js';
@@ -49,6 +50,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
  async function initialize(){
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
   applyStampPictures(covers);
+  if(canEditTags)catalogData(persistence.data.records,persistence.data.researchResources);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
   const assets=createAssetPreview(store.data,{canEditTags,canEditPictures,sections:covers}),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);

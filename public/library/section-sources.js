@@ -99,7 +99,7 @@ export function renderMarkedText(host,value,marks,editing=false){
     const a=cuts[j-1],b=cuts[j];
     const active=marks.filter(m=>m.start<=a&&m.end>=b);
     let part=document.createTextNode(value.slice(a,b));
-    for(const kind of ['bold','italic','citation','quote']){
+    for(const kind of ['bold','italic','citation','quote','highlight']){
       if(!active.some(m=>m.kind===kind))continue;
       const wrap=element(kind==='bold'?'strong':kind==='italic'?'em':'span');
       wrap.className='section-'+kind;wrap.append(part);part=wrap;

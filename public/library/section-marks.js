@@ -14,7 +14,7 @@ export function validMarks(marks,changes){
     if(!mark||typeof mark!=='object')return false;
     const {i,start,end,kind,source}=mark;
     if(!fields.has(i)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>fields.get(i).length)return false;
-    if(kind!=='citation')return ['bold','italic','quote'].includes(kind)&&source===undefined;
+    if(kind!=='citation')return ['bold','italic','quote','highlight'].includes(kind)&&source===undefined;
     if(!source||typeof source.id!=='string'||!/^[a-z0-9-]{1,80}$/i.test(source.id)
       ||typeof source.title!=='string'||!source.title.trim()||source.title.length>500
       ||typeof source.locator!=='string'||source.locator.length>500)return false;

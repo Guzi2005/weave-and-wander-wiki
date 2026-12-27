@@ -846,7 +846,9 @@ export function createAssetPreview(data,options={}){
         n.startsWith('201108')?[['布幅配方','#/experience/sansheng?preset='+n]]:[['邮票抠图','#/assets?type=images&topic=stamps&stamp=nmp-'+n]];
       return '<section class="ap-detail-section" data-ai-section="'+record.id+':description"><h2>'+heading+'</h2><div class="mp-asset-links">'+urls.map(([label,url])=>'<a class="ap-bookmark-tag" href="'+url+'">'+label+'</a>').join('')+'</div>'+description+'<small>國立臺灣史前文化博物館 · <a href="'+source.url+'">核对馆方原文</a></small></section>';
     }
-    return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
+    if(!description)return '';
+    return heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>`
+      : description.replaceAll('<p>','<p data-entry-text>');
   }
   function bookPlates(book) {
     if(book.id===plaidsBook){

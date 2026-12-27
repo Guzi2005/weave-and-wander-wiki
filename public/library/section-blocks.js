@@ -5,18 +5,24 @@ export function headingLine(text){
   return m?{level:m[1].length,text:m[2]}:{level:0,text};
 }
 export function blockText(host){
-  return Array.from(host.childNodes,n=>n.textContent).join('\n');
+  return Array.from(host.childNodes,n=>plainText(n)).join('\n');
+}
+function plainText(node){
+  if(!node.querySelector?.('sup[data-section-cite],[data-section-tools]'))return node.textContent;
+  const copy=node.cloneNode(true);
+  copy.querySelectorAll('sup[data-section-cite],[data-section-tools]').forEach(n=>n.remove());
+  return copy.textContent;
 }
 export function levels(host){
   return Array.from(host.childNodes,n=>/^H[1-6]$/.test(n.nodeName)?Number(n.nodeName[1]):0);
 }
 export function blockOffset(host,node,at){
-  if(node===host)return [...host.childNodes].slice(0,at).reduce((s,n)=>s+n.textContent.length+1,0)-(at&&at===host.childNodes.length?1:0);
+  if(node===host)return [...host.childNodes].slice(0,at).reduce((s,n)=>s+plainText(n).length+1,0)-(at&&at===host.childNodes.length?1:0);
   let block=node;
   while(block.parentNode!==host)block=block.parentNode;
   const range=new Range();range.selectNodeContents(block);range.setEnd(node,at);
-  let offset=range.toString().length;
-  while((block=block.previousSibling))offset+=block.textContent.length+1;
+  let offset=plainText(range.cloneContents()).length;
+  while((block=block.previousSibling))offset+=plainText(block).length+1;
   return offset;
 }
 export function blockPoint(host,offset){
@@ -89,6 +95,7 @@ export function blockEditor(state,inputs){
   const runs=[],map=new Map(),marks=[];
   const groups=[];
   for(const [i,input] of inputs.entries()){
+    if(!input.classList?.contains('section-edit-field'))continue;
     const parent=input.parentElement;
     if(!parent?.matches('p')||parent.childNodes.length!==1||parent.closest('dd,dt,li,table,summary,button,a'))continue;
     const prev=groups.at(-1);

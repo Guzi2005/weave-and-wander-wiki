@@ -64,57 +64,94 @@ function position(menu,rect){
   menu.style.top=Math.max(5,Math.min(innerHeight-menu.offsetHeight-5,top>55?top:rect.bottom+7))+'px';
 }
 
+const formats=[['highlight','标记','标记'],['bold','加粗','B'],['italic','斜体','I'],['quote','引用','❝']];
+const ignore='.section-edit-field,[data-section-tools],nav,form,dialog,button,a,input,textarea,select,[contenteditable],.origin-marks-host';
 export function selectionMenu(view,editable){
   const menu=document.createElement('div');
   menu.className='section-toolbar';
   const abort=new AbortController();
   let target,ranges;
+  const opts={signal:abort.signal};
   function run(command){
     menu.remove();
     target(ranges,command);
   }
-  menu.append(action('编辑所选文字','编辑',()=>run()),action('为所选文字标注来源','＋ 来源',()=>run('source')));
+  menu.setAttribute('role','toolbar');menu.setAttribute('aria-label','选中文字');
+  menu.append(action('编辑所选文字','编辑',()=>run()));
+  for(const [kind,name,text] of formats){
+    const b=action(name,text,()=>run(kind));b.dataset.mark=kind;menu.append(b);
+  }
+  menu.append(action('为所选文字标注来源','＋ 来源',()=>run('source')));
+  function resolve(range){
+    if(!range||!view.contains(range.commonAncestorContainer))return;
+    const el=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+    if(el?.closest(ignore))return;
+    const item=editable.get(range.startContainer)||editable.get(el?.closest('.section-value,.section-blocks'))||
+      editable.get(range.startContainer.childNodes[range.startOffset]);
+    if(!item)return;
+    const parts=rangesFor(item.nodes,range);
+    if(!parts.length||!item.allowed.has(item.nodes[parts[0].i])||!item.allowed.has(item.nodes[parts.at(-1).i]))return;
+    const last=item.nodes[parts.at(-1).i];
+    if(!last.contains(range.endContainer)&&!(range.endContainer===last.parentNode&&last===range.endContainer.childNodes[range.endOffset-1]))return;
+    return {item,parts:parts.filter(({i})=>item.allowed.has(item.nodes[i])),el};
+  }
+  view.addEventListener('dblclick',e=>{
+    if(e.defaultPrevented||e.target.closest(ignore))return;
+    const hit=resolve(selected());
+    if(!hit||!e.target.contains(hit.el)&&!hit.el.contains(e.target))return;
+    e.preventDefault();menu.remove();
+    hit.item.start(hit.parts);
+  },opts);
   function scan(){
     const range=selected();
     menu.remove();
     if(!range||range.collapsed||!range.toString().trim()||!view.contains(range.commonAncestorContainer))return;
-    const el=range.startContainer.parentElement;
-    if(el?.closest('.section-edit-field,[data-section-tools],nav,aside,form,dialog'))return;
-    const item=editable.get(range.startContainer)||editable.get(el?.closest('.section-value,.section-blocks'));
-    if(!item)return;
-    ranges=rangesFor(item.state.nodes,range);
-    if(!ranges.length||!item.state.nodes.some(n=>n.contains(range.endContainer)))return;
-    target=item.start;
-    document.body.append(menu);position(menu,range.getBoundingClientRect());
+    const hit=resolve(range);
+    if(!hit||hit.item.catalog)return;
+    ranges=hit.parts;target=hit.item.start;
+    const heading=ranges.some(({i})=>hit.item.nodes[i].parentElement.closest('h2,h3,h4,summary'));
+    for(const b of [...menu.children].slice(1))b.hidden=heading;
+    const rect=range.getBoundingClientRect();
+    if(rect.bottom<0||rect.top>innerHeight)return;
+    document.body.append(menu);position(menu,rect);
   }
   document.addEventListener('selectionchange',scan,{signal:abort.signal});
-  window.addEventListener('scroll',()=>menu.remove(),{capture:true,signal:abort.signal});
+  function reposition(){
+    if(!menu.isConnected)return;
+    const rect=selected()?.getBoundingClientRect();
+    if(!rect||rect.bottom<0||rect.top>innerHeight)return menu.remove();
+    position(menu,rect);
+  }
+  window.addEventListener('scroll',reposition,{capture:true,...opts});
+  window.addEventListener('resize',reposition,opts);
   return ()=>{abort.abort();menu.remove();};
 }
 
 export function toolbar(inputs,state,save,cancel,initial,command){
-  const read=el=>el.matches('.section-blocks')?blockText(el):el.textContent;
+  const enabled=el=>el.classList?.contains('section-edit-field');
+  const read=(el,i)=>!enabled(el)?state.values[i]:el.matches('.section-blocks')?blockText(el):el.textContent;
   const values=inputs.map(read);
   let marks=state.marks.slice(),ranges=initial||[],dialog;
   const abort=new AbortController(),opts={signal:abort.signal};
   const menu=document.createElement('div');
   menu.className='section-toolbar';
   menu.setAttribute('role','toolbar');menu.setAttribute('aria-label','正文排版');
-  const isBody=i=>!inputs[i].closest('h2,h3,h4,summary');
+  const isBody=i=>enabled(inputs[i])&&!inputs[i].closest('h2,h3,h4,summary');
   const paint=i=>{
     const el=inputs[i],local=marks.filter(m=>m.i===i);
+    if(!enabled(el))return;
     if(el.matches('.section-blocks'))paintBlocks(el,values[i],levels(el),local,true);
     else renderMarkedText(el,values[i],local,true);
   };
   const sourceAt=()=>marks.find(m=>m.kind==='citation'&&ranges.some(r=>m.i===r.i&&r.start<m.end&&r.end>m.start));
   function selection(){
-    if(dialog||!menu.isConnected||!inputs[0]?.isConnected)return;
+    if(dialog||!menu.isConnected||!save.isConnected)return;
     const range=selected(),next=rangesFor(inputs,range);
-    if(!next.length){if(!menu.contains(document.activeElement))menu.hidden=true;return;}
-    ranges=next;
-    const hasText=next.some(r=>r.end>r.start),body=next.every(r=>isBody(r.i));
-    menu.hidden=!hasText;
-    if(!hasText)return;
+    if(!next.length||!enabled(inputs[next[0].i])||!enabled(inputs[next.at(-1).i])){if(!menu.contains(document.activeElement))menu.hidden=true;return;}
+    ranges=next.filter(r=>enabled(inputs[r.i]));
+    const hasText=ranges.some(r=>r.end>r.start),body=ranges.every(r=>isBody(r.i));
+    menu.hidden=!hasText||state.catalog;
+    if(menu.hidden)return;
     heading.hidden=next.length!==1||!inputs[next[0].i].matches('.section-blocks');
     if(!heading.hidden)heading.value=range.startContainer.parentElement?.closest('h1,h2,h3,h4,h5,h6')?.localName||'p';
     for(const b of menu.querySelectorAll('[data-mark]')){
@@ -154,7 +191,7 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     });
     dialog.addEventListener('close',()=>{
       dialog=null;
-      if(inputs[0].isConnected){restore(inputs,ranges);selection();}
+      if(save.isConnected){restore(inputs,ranges);selection();}
     },{once:true,signal:abort.signal});
   }
   function update(i,text){
@@ -183,7 +220,7 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     }
     draw();
   }
-  for(const [kind,name,text] of [['bold','加粗','B'],['italic','斜体','I'],['quote','引用','❝']]){
+  for(const [kind,name,text] of formats){
     const b=action(name,text,()=>format(kind));b.dataset.mark=kind;menu.append(b);
   }
   const source=action('标注或修改信息源','＋ 来源',cite);
@@ -200,6 +237,7 @@ export function toolbar(inputs,state,save,cancel,initial,command){
     action('换行','↵',()=>replace('\n')),source,action('保存本节','✓',()=>save.click()),action('取消编辑','×',()=>cancel.click()));
   document.body.append(menu);
   for(const [i,span] of inputs.entries()){
+    if(!enabled(span))continue;
     paint(i);
     span.addEventListener('input',()=>update(i,read(span)),opts);
     span.addEventListener('beforeinput',e=>{
@@ -213,7 +251,7 @@ export function toolbar(inputs,state,save,cancel,initial,command){
       if(e.key==='Tab'&&!span.hasAttribute('data-fact')){e.preventDefault();selection();indent(e.shiftKey);}
       if((e.metaKey||e.ctrlKey)&&['b','i','Enter','s'].includes(e.key)){
         e.preventDefault();selection();
-        if(e.key==='Enter'||e.key==='s')save.click();else format(e.key==='b'?'bold':'italic');
+        if(e.key==='Enter'||e.key==='s')save.click();else if(!state.catalog)format(e.key==='b'?'bold':'italic');
       }
     },opts);
     span.addEventListener('paste',e=>{
@@ -224,12 +262,13 @@ export function toolbar(inputs,state,save,cancel,initial,command){
   document.addEventListener('selectionchange',selection,opts);
   window.addEventListener('scroll',selection,{...opts,capture:true});
   window.addEventListener('resize',selection,opts);
-  const observer=new MutationObserver(()=>{if(!inputs[0].isConnected)dispose();});
+  const observer=new MutationObserver(()=>{if(!save.isConnected)dispose();});
   observer.observe(document.body,{childList:true,subtree:true});
   function dispose(){observer.disconnect();abort.abort();dialog?.close();menu.remove();}
   if(initial?.length)restore(inputs,initial);
-  else (inputs.find((_,i)=>isBody(i))||inputs[0]).focus({preventScroll:true});
+  else (inputs.find((_,i)=>isBody(i))||inputs.find(enabled)).focus({preventScroll:true});
   selection();
   if(command==='source')cite();
+  else if(formats.some(([kind])=>kind===command))format(command);
   return {values,marks:()=>marks,dispose,menu};
 }

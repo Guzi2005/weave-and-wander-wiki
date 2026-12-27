@@ -1,5 +1,6 @@
 import {paintBlocks,enableBlocks,blockText,levels} from './section-blocks.js';
 import {parseSheet,checkNumber} from './section-sheet.js';
+import {catalogMenu,fieldOptions,hasField,managed,valueOptions} from './catalog-options.js';
 // Keep additions outside the numbered source text nodes so annotations retain their offsets.
 const slot=1000000, key='book-fields-v1';
 export const isBookFields=([index,label])=>index===slot&&label===key;
@@ -24,14 +25,17 @@ function button(text,action){
   return b;
 }
 export function mountBookFields(section,state){
-  const book=section.closest('.ap-book-overview');
-  const list=section.querySelector(':scope > dl');
-  if(!book||!list)return;
+  const book=section.matches('.ap-book-catalog')&&section.closest('.ap-book-overview');
+  const list=book?section.querySelector(':scope > dl'):section;
+  if(!list)return;
+  const profile=book?(list.querySelector('.ap-copy-citation')?'paper':'book'):
+    list.matches('.research-info')?'research':/^#\/asset\/node-/.test(location.hash)?'node':
+    /^#\/(region|atlas)/.test(location.hash)?'region':'object';
   const anchor=[...list.children].find(el=>el.matches('dt')&&el.textContent.trim()==='档案编号');
   const intro=node('div');
   intro.className='ap-detail-section book-added-intro';
-  const existing=[...book.parentElement.querySelectorAll('.ap-book-introduction')].find(el=>el.querySelector('h2')?.textContent.trim().startsWith('内容简介'));
-  book.after(intro);
+  const existing=book&&[...book.parentElement.querySelectorAll('.ap-book-introduction')].find(el=>el.querySelector('h2')?.textContent.trim().startsWith('内容简介'));
+  if(book)book.after(intro);
   const pairs=new Set();
   function pair(){
     const term=node('dt'),value=node('dd');
@@ -64,22 +68,41 @@ export function mountBookFields(section,state){
   }
 
   render();
-  return function edit(save,cancel){
+  return function edit(save,cancel,inputs){
     clear();
+    const menu=catalogMenu();
+    for(const input of inputs){
+      const name=input.getAttribute('aria-label');
+      if(!name||!input.isContentEditable||!input.matches(':only-child'))continue;
+      menu.bind(input,()=>valueOptions(name,input.textContent),v=>{
+        input.textContent=v;input.dispatchEvent(new Event('input'));
+        const selection=getSelection();selection.selectAllChildren(input);selection.collapseToEnd();
+      },name+'候选');
+    }
     function shortcut(e){
       if(e.isComposing)return;
       if(e.key==='Escape'){e.preventDefault();cancel.click();}
       if((e.ctrlKey||e.metaKey)&&['s','Enter'].includes(e.key)){e.preventDefault();save.click();}
     }
     const actions=node('div');actions.className='book-field-actions';
-    section.append(actions);
-    function add(label='',text=''){
+    if(book)section.append(actions);
+    else section.after(actions);
+    const labels=except=>[...list.querySelectorAll(':scope > dt')].map(dt=>dt.querySelector('input')||dt)
+      .filter(field=>field!==except).map(field=>(field.value??field.textContent).trim());
+    function add(label='',text='',saved=false){
       const row=pair();
+      if(saved)row.originalLabel=label;
       const name=node('input'),value=node('textarea');
-      name.placeholder='栏名';name.setAttribute('aria-label','栏名');name.value=label;
+      name.placeholder='著录项';name.setAttribute('aria-label','著录项');name.value=label;
       value.placeholder='填写内容';value.setAttribute('aria-label','栏位内容');value.rows=1;value.value=text;
       const del=button('×',()=>remove(row));del.setAttribute('aria-label','删除栏位');
       row.term.append(name);row.value.append(value,del);
+      menu.bind(name,()=>fieldOptions(profile,name.value,labels(name)),v=>{
+        name.value=v;hint();value.focus();
+      },'候选著录项');
+      menu.bind(value,()=>valueOptions(name.value.trim(),value.value),v=>{
+        value.value=v;hint();
+      },'候选内容');
       name.onkeydown=e=>{
         if(e.key==='Enter'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){e.preventDefault();value.focus();}
         else shortcut(e);
@@ -100,7 +123,7 @@ export function mountBookFields(section,state){
       };
       return name;
     }
-    for(const row of state.extra.rows)add(...row);
+    for(const row of state.extra.rows)add(...row,true);
     const area=node('div');
     area.className='section-blocks section-edit-field';
     paintBlocks(area,state.extra.intro,state.extra.outline);
@@ -112,17 +135,28 @@ export function mountBookFields(section,state){
       intro.append(node('h2',existing?'补充简介':'内容简介'),area);
     };
     const addIntro=button(existing?'＋ 补充简介':'＋ 添加简介',()=>{show();area.focus()});
-    actions.append(button('＋ 新增栏位',()=>add().focus()),addIntro);
-    if(state.extra.intro)show();
+    actions.append(button('＋ 添加著录项',()=>add().focus()));
+    if(book)actions.append(addIntro);
+    if(book&&state.extra.intro)show();
+    const observer=new MutationObserver(()=>{if(!actions.isConnected)cleanup()});
+    function cleanup(){observer.disconnect();menu.dispose();}
+    observer.observe(document.body,{childList:true,subtree:true});
     return {
+      focus(){actions.firstChild.focus({preventScroll:true});},
       read(){
         const rows=[];
-        for(const {term,value} of pairs){
+        for(const {term,value,originalLabel} of pairs){
           const fields=[term.firstChild,value.firstChild];
           const values=fields.map(f=>f.value.trim());
           if(!values.some(Boolean))continue;
           const missing=values.indexOf('');
           if(missing!==-1){fields[missing].focus();throw Error('请补全栏名和内容');}
+          if(originalLabel!==values[0]&&managed(values[0])){
+            fields[0].focus();throw Error('该标识由系统管理');
+          }
+          if(originalLabel!==values[0]&&hasField(labels(fields[0]),values[0])){
+            fields[0].focus();throw Error('该著录项已存在');
+          }
           rows.push(values);
         }
         const outline=levels(area);
@@ -132,7 +166,7 @@ export function mountBookFields(section,state){
         actions.inert=intro.inert=flag;
         for(const {term,value} of pairs)term.inert=value.inert=flag;
       },
-      finish(){actions.remove();intro.inert=false;render();}
+      finish(){cleanup();actions.remove();intro.inert=false;render();}
     };
   };
 }
