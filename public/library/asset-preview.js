@@ -626,7 +626,7 @@ export function createAssetPreview(data,options={}){
     if(!isBook(item.record))return '';
     const entry=bibliography[canonicalBookId(item.id)];
     const sourced=entry?.introduction;
-    if(sourced)return `<section class="ap-detail-section ap-book-introduction"><h2>内容简介</h2><p>${escape(sourced.text)}</p><small>来源：<a href="${escape(sourced.url)}" target="_blank" rel="noreferrer">${escape(sourced.source)}</a></small></section>`;
+    if(sourced)return `<section class="ap-detail-section ap-book-introduction"${reviewAttribute(item,entry,'intro')}><h2>内容简介</h2><p${sourced.language?' lang="'+escape(sourced.language)+'"':''}>${escape(sourced.text)}</p><small>来源　<a href="${escape(sourced.url)}" target="_blank" rel="noreferrer">${escape(sourced.source)}</a></small></section>`;
     const extracts=entry?.extracts||[];
     const note=/^[ \t]*简介[ \t]*[：:](.+)$/mu.exec(item.record.notes||'')?.[1].trim();
     const intro=extracts.filter(([label])=>label.startsWith('内容简介')).map(([, ,text])=>text);

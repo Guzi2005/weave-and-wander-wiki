@@ -3,7 +3,7 @@ import {bookLanguages} from './book-languages.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
-import {isStickerBook} from './stickers/books.js';
+import {albums,isStickerBook} from './stickers/books.js';
 import {bookIdentity} from './book-archive.js';
 import {bookReadings} from './book-readings.js';
 import {isbnKeys} from './isbn-normalize.js';
@@ -56,6 +56,7 @@ export function bookIndexEntry(book, sources=bibliography) {
   const keywords=bookKeywords(record);
   const ips=recordIps(record).map(t=>t.label.toLocaleLowerCase());
   const sticker=isStickerBook(book.id);
+  const albumTitles=sticker?albums.filter(a=>a.bookId===book.id).map(a=>a.title):[];
   if(sticker||paperDollBookIds.has(book.id)||record.dc?.subject?.includes('纸偶'))keywords.push('纸偶');
   const codes=values=>[...values.filter(Boolean).map(v=>v.replace(/[\s-]/g,'').toUpperCase()),...isbnKeys(values)].join(' ');
   const versions=entry?.editions?.map(ed=>({
@@ -69,7 +70,7 @@ export function bookIndexEntry(book, sources=bibliography) {
     versions,
     ips,
     text: [...ips,book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
-    subject: [...ips,book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+    subject: [...ips,...albumTitles,book.title,...(record.dc?.subject||[]), entry?.introduction?.text||fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
     readable: Boolean(bookReadings(book.id)?.length||source.readerPath||record.paper?.readable||/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(source.url||''))
   };

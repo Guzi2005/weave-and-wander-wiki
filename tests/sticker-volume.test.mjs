@@ -1,3 +1,6 @@
+import fixture from './fixtures/library-data.mjs';
+import {createAssetPreview} from '../public/library/asset-preview.js';
+import bibliography from '../public/library/research/book-bibliography.json' with {type:'json'};
 import {ipPublications} from '../public/library/doll-directory.js';
 import test from 'node:test';
 import sharp from 'sharp';
@@ -19,6 +22,33 @@ import {researchEntryHref} from '../public/library/research-routes.js';
 
 const volumes=stickerBooks.map(record=>({kind:'books',id:record.id,record,title:record.title}));
 const related=record=>ipPublications({record,id:record.id},volumes);
+
+test('纸偶选本直接引用本版出版社原文，无原文时保留著录和同角色书架',()=>{
+  const db={...fixture,records:[]};
+  includePrintBook(db);
+  const preview=createAssetPreview(db);
+  const editions=[...dollyBooks,...lettieBooks.filter(b=>b.source.year==='1981')];
+  assert.equal(editions.length,9);
+  for(const book of editions){
+    const html=preview.render('asset:'+book.id);
+    assert.doesNotMatch(book.notes,/简介：/);
+    assert.ok(html.includes('同角色出版物'),book.id);
+    if(book.id==='WW-BIB-DDCS-1984'){
+      assert.ok(!html.includes('<h2>内容简介</h2>'));
+      continue;
+    }
+    const {text,source,url}=bibliography[book.id].introduction;
+    assert.ok(html.includes('data-ai-section="'+book.id+':intro"'),book.id);
+    assert.ok(html.includes('<p lang="en">'+text+'</p>')&&html.includes(source)&&html.includes(url),book.id);
+    assert.ok(html.indexOf('<h2>内容简介</h2>')<html.indexOf('同角色出版物'),book.id);
+  }
+  const little=dollyBooks.find(book=>book.id==='WW-BIB-LDDPD-1985');
+  const html=preview.render('asset:'+little.id);
+  assert.match(html,/Publisher’s Note/);
+  assert.match(html,/Billy Bumps, are equipped with eleven costumes each/);
+  assert.ok(html.includes('048624931X')&&bookIndexMatches(bookIndexEntry(little),{subject:'Billy Bumps'}));
+  assert.doesNotMatch(html,/小包被|棕色连身衣|粉色圆点裙/);
+});
 
 test('Dover selections keep their own covers and ISBNs, the linked plates belong only to 1978',()=>{
   const db={records:[]};

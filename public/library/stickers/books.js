@@ -72,7 +72,7 @@ export const albumPage=(a,p)=>p.accession||(a.unit==='页'?'第 '+p.number+' 页
 export const plateLabel=p=>p.recordId?p.title:p.title+'篇';
 const msu='https://comics.lib.msu.edu/rri/drri/drawl.htm';
 function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
-  const {catalogUrl,coverSource,notes,intro,chapters,artist=collection.artist}=extra;
+  const {catalogUrl,coverSource,notes,chapters,artist=collection.artist}=extra;
   return {
     id,title,category:'其他',collection_id:'costume_books',record_type:'object',revision:1,status:'已整理',
     tagIds:['book-format-illustrated','book-subject-dolls'],
@@ -80,45 +80,39 @@ function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
     bookTitles:{foreign:title,chinese,subtitle,language:'en'},
     catalogUrl,coverSource:coverSource||'https://covers.openlibrary.org/b/isbn/'+isbn+'-L.jpg?default=false',
     media:[{role:'source',label:'封面',path:'/library/book-covers/'+cover+'.jpg'}],
-    aiSections:['catalog','intro',...(chapters?['early','contents']:[])],
+    aiSections:['catalog',...(chapters?['early','contents']:[])],
     ...(chapters?{contents:chapters.map(row=>row.title)}:{}),
     notes:['绘者：'+artist,'出版社：'+series.publisher,'出版年：'+year,'ISBN：'+isbn,'语言：英语',
-      ...notes,'简介：'+intro].join('\n')
+      ...notes].join('\n')
   };
 }
 export const dollyBooks=[
   volume(bookId,series.book,'多莉·丁格尔纸娃娃','Full Color Reproductions of 30 Antique Paper Dolls',series.edition,series.isbn,'ddpd-1978',{
     catalogUrl:series.record,chapters:contents,
-    notes:['合作机构：The Margaret Woodbury Strong Museum','序言：Barbara Whitton Jendrick','图版：16 张，单面彩印','开本：31 × 23.5 cm','装帧：钉装'],
-    intro:'这册换装贴纸书收录了《Pictorial Review》1913 年 3 月至 5 月最早的三张纸娃娃图版，以及 1917 年全年连载的《环球旅行》。全书共 30 个纸娃娃，另有衣装、玩具和宠物。'
+    notes:['合作机构：The Margaret Woodbury Strong Museum','序言：Barbara Whitton Jendrick','图版：16 张，单面彩印','开本：31 × 23.5 cm','装帧：钉装']
   }),
   volume('WW-BIB-MDDPD-1979','More Dolly Dingle Paper Dolls','多莉·丁格尔纸娃娃续集','Full-Color Reproductions of 30 Antique Paper Dolls',1979,'0486238482','mddpd-1979',{
     catalogUrl:msu,coverSource:'https://www.thriftbooks.com/w/more-dolly-dingle-paper-dolls_grace-drayton/1974002/',
-    notes:['馆藏索书号：Michigan State University · GV1219.D7M6 1979'],
-    intro:'这册贴纸书从《Pictorial Review》1916 至 1922 年刊登的作品中选印了 30 个纸娃娃。'
+    notes:['馆藏索书号：Michigan State University · GV1219.D7M6 1979']
   }),
   volume('WW-BIB-AODDPD-1985','Adventures of Dolly Dingle Paper Dolls','多莉·丁格尔纸娃娃历险记','16 Antique Plates in Full Color',1985,'0486248097','aoddpd-1985',{
-    catalogUrl:msu,notes:['编者：Grayce Piemontesi','馆藏索书号：Michigan State University · GV1219.D7A3 1985'],
-    intro:'这册贴纸书收录 16 张彩色图版，选自《Pictorial Review》1916 至 1923 年刊登的纸娃娃作品。'
+    catalogUrl:msu,notes:['编者：Grayce Piemontesi','馆藏索书号：Michigan State University · GV1219.D7A3 1985']
   }),
   volume('WW-BIB-DDCS-1984','Dolly Dingle Christmas Stickers & Seals','多莉·丁格尔圣诞贴纸','55 Pressure-Sensitive Full-Color Designs',1984,'0486246965','ddcs-1984',{
     catalogUrl:'https://archive.org/details/dollydinglechris0000dray',
-    notes:['选编：Carol Belanger Grafton'],
-    intro:'全册有 55 枚圣诞贴纸。封面上的多莉从长袜里探出头，猫和小狗也出现在礼物签上。'
+    notes:['选编：Carol Belanger Grafton']
   }),
   volume('WW-BIB-DDPC-1985','Dolly Dingle Paper Doll Postcards in Full Color','多莉·丁格尔纸偶明信片','24 Ready-to-Mail Postcards',1985,'0486249212','ddpc-1985',{
     catalogUrl:'https://openlibrary.org/books/OL10343060M',coverSource:'https://pictures.abebooks.com/isbn/9780486249216-us.jpg',
-    notes:['书目异题：Dolly Dingle Paper Doll Post-Cards in Color'],
-    intro:'这册明信片共 24 张。封面上，多莉与护士服印在同一张卡片上，小狗菲多也有一张自己的换装卡。'
+    notes:['书目异题：Dolly Dingle Paper Doll Post-Cards in Color']
   }),
   volume('WW-BIB-FDDS-1985','Favorite Dolly Dingle Stickers & Seals','多莉·丁格尔精选贴纸','46 Full-Color Pressure-Sensitive Designs',1985,'0486249220','fdds-1985',{
     catalogUrl:'https://openlibrary.org/books/OL10343061M',coverSource:'https://pictures.abebooks.com/isbn/9780486249223-us.jpg',
-    notes:['选编：Carol Belanger Grafton'],
-    intro:'全册有 46 枚彩色贴纸，封面选印了玩具熊、木马、节日贺卡和多莉的头像。'
+    notes:['选编：Carol Belanger Grafton']
   }),
   volume('WW-BIB-LDDPD-1985','Little Dolly Dingle Paper Dolls in Full Color','小多莉·丁格尔彩色纸偶','',1985,'048624931X','lddpd-1985',{
     artist:'Susan Whited LaBelle',catalogUrl:'https://openlibrary.org/books/OL10343063M',coverSource:'https://pictures.abebooks.com/isbn/9780486249315-us.jpg',
-    notes:[],intro:'封面上的两个孩子都抱着小包被，一个穿棕色连身衣，另一个穿粉色圆点裙。'
+    notes:[]
   })
 ];
 // The issue is the bibliographic object. Only verified illustrated pages get a game.
@@ -168,12 +162,11 @@ const lettieIssues=[...magazineIssues('lettie'),swissIssue,
 ].sort((a,b)=>a.bookTitles.subtitle.localeCompare(b.bookTitles.subtitle));
 export const lettieBooks=[...lettieIssues,
   volume('WW-BIB-LLPD-1981','Lettie Lane Paper Dolls','莱蒂·莱恩纸娃娃','Full-Color Reproductions of 24 Antique Paper Dolls',1981,'0486240894','llpd-1981',{
-    artist:lane.artist,catalogUrl:'https://openlibrary.org/books/OL7635605M',notes:['OCLC：8791761'],
-    intro:'希拉·扬为《妇女家庭杂志》绘制的纸偶选集，彩印 24 个纸偶。封面下排是新娘、新郎和随行的花童。'
+    artist:lane.artist,catalogUrl:'https://openlibrary.org/books/OL7635605M',notes:['OCLC：8791761']
   }),
   volume('WW-BIB-MLLPD-1981','More Lettie Lane Paper Dolls','莱蒂·莱恩纸娃娃续集','Full-Color Reproductions of 27 Antique Paper Dolls',1981,'0486242005','mllpd-1981',{
     artist:lane.artist,catalogUrl:'https://openlibrary.org/books/OL7635654M',coverSource:'https://pictures.abebooks.com/isbn/9780486242002-us.jpg',
-    notes:['OCLC：8791789'],intro:'续集彩印 27 个纸偶。封面下排并列着穿水手服的女孩、提桶的孩子和穿格裙的男孩。'
+    notes:['OCLC：8791789']
   })
 ];
 export const bettyBooks=magazineIssues('betty'),perkinsBooks=magazineIssues('perkins');
