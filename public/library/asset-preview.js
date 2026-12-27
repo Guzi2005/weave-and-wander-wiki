@@ -18,6 +18,7 @@ import {textileEditors,textileFamily} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition} from './book-index.js';
 import {bookLanguages} from './book-languages.js';
 import {bookMetadata} from './book-metadata.js';
+import {bookReadings} from './book-readings.js';
 import {seriesMembers} from './book-series.js';
 import {mountEditionCard} from './book-edition-card.js';
 import {dcJsonLd} from './research-papers.js';
@@ -601,9 +602,12 @@ export function createAssetPreview(data,options={}){
       rows.push(row([keyword==='论文'?'文献类型':keyword==='教科书'?'图书形式':'主题词',keyword]));
     }
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
-    const locators=(item.record.readingLinks||[]).filter(([,url])=>/^https:\/\//.test(url));
-    if(locators.length)rows.push('<dt>原书定位</dt><dd>'+locators.map(([label,url])=>
-      '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>').join('<br>')+'</dd>');
+    function readingRow(title,links=[]){
+      const anchors=links.filter(([,url])=>/^https:\/\//.test(url)).map(([label,url])=>
+        '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>');
+      if(anchors.length)rows.push('<dt>'+title+'</dt><dd>'+anchors.join('<br>')+'</dd>');
+    }
+    readingRow('原书定位',item.record.readingLinks||[]);
     const linked=new Set(credited.values());
     for(const org of institutions){
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
@@ -627,6 +631,7 @@ export function createAssetPreview(data,options={}){
     if(!catalog&&!region?.readerPath&&/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(region?.url||'')){
       rows.push(`<dt>全文</dt><dd><a href="${escape(region.url)}" target="_blank" rel="noopener noreferrer">在线阅读原书（PDF）</a></dd>`);
     }
+    readingRow('在线阅读',bookReadings(item.id));
     rows.push(archiveNumber(item.record));
     const evidence=(entry?.imprints||[]).map(({image})=>
       `<details><summary>版权页</summary><a href="${escape(image)}" target="_blank" rel="noopener"><img class="ap-imprint" src="${escape(image)}" alt="版权页" loading="lazy"></a></details>`).join('');
@@ -655,7 +660,7 @@ export function createAssetPreview(data,options={}){
     return `<div class="ap-book-catalog"${reviewAttribute(item,entry,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">${rows.join('')}</dl>${detailBlock}${supplement}</div>`;
   }
   function reviewAttribute(item,entry,section){
-    return (item.record?.mapCatalog||item.record?.dc||item.record?.aiSections?.includes(section)||entry?.aiSections?.includes(section))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
+    return (item.record?.mapCatalog||item.record?.dc||item.record?.aiSections?.includes(section)||entry?.aiSections?.includes(section)||section==='catalog'&&bookReadings(item.id))?` data-ai-section="${escape(canonicalBookId(item.id))}:${section}"`:'';
   }
   function bookContents(item){
     if(!isBook(item.record))return '';
