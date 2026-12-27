@@ -1,3 +1,4 @@
+import {recordIps} from './ip-tags.js';
 import {systems,systemHref} from './authority-systems.js';
 import {loadMappings,register} from './authority-register.js';
 import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
@@ -133,7 +134,7 @@ export function loadSiteIndex() {
         cover,
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
-        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?bookKeywords(r):[]),
+        search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?[...bookKeywords(r),...recordIps(r).map(t=>t.label)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isSampler(r)?[r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,

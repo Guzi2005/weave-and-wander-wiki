@@ -305,8 +305,16 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const terms=' 贴纸书 '+stickerAlbums.filter(a=>a.bookId===id).flatMap(a=>editions(edits,a).map(keywords)).join(' ').toLowerCase();
         album.text+=terms;album.subject+=terms;
       }
-      const paperCatalog=params.get('subject')==='纸偶';
-      if(paperCatalog){
+      const subject=params.get('subject')||'';
+      if(/^IP(?: > .+)?$/.test(subject)){
+        setTitle(subject+' · 图书与文献');
+        page.append(el('nav',{class:'paper-book-nav','aria-label':'IP 书目'},[
+          subject==='IP'?el('span',{text:'IP'}):link('#/research/books?subject=IP','IP'),
+          ...(subject==='IP'?[]:[el('span',{text:'› '+subject.slice(5)})]),
+          link('#/research/books','全部图书与文献')
+        ]));
+      }
+      if(subject==='纸偶'){
         setTitle('纸偶 · 图书与文献');
         page.append(el('nav',{class:'paper-book-nav','aria-label':'纸偶书目'},[
           link(paperDollsHref,'纸偶图版'),
@@ -322,7 +330,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
       for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
-      mountBookIndex(page,books,index,paperCatalog?'纸偶':'');
+      mountBookIndex(page,books,index,subject);
       if(params.get('type')==='paper')requestAnimationFrame(()=>{
         page.querySelector('[data-shelf-id="papers"]')?.scrollIntoView({block:'end'});
       });

@@ -1,3 +1,4 @@
+import {seedIpTags} from './ip-tags.js';
 import {imageTag,hasSourceImages} from './image-library.js';
 import {bookSubjectIds,isBookRecord} from './book-subjects.js';
 const recordTags={'WW-MOS-001-C01':['头饰','珠串'],'WW-MOS-001-C02':['上衣','花纹'],'WW-MOS-001-C03':['裙装','褶裥'],'WW-MOS-001-P01':['鞋垫']};
@@ -6,6 +7,7 @@ export function seedUploadTrees(tags,data){
   for(const tag of tags.filter(t=>t.dimension==='book-subject'||t.id==='tree-book-subject')){
     nodes.push({...tag,recordIds:data.records.filter(r=>bookSubjectIds(r).includes(tag.id)).map(r=>r.id)});
   }
+  nodes.push(...seedIpTags(tags,data.records));
   nodes.push({id:imageTag,label:'图像',dimension:'representation',parentId:'tree-structure',
     recordIds:data.records.filter(r=>r.category==='图像' || r.tagIds?.includes(imageTag) || hasSourceImages(r)).map(r=>r.id)});
   nodes.push({id:'structure-ensemble',label:'套装',dimension:'structure',parentId:'tree-structure',recordIds:data.records.filter(r=>r.record_type==='ensemble').map(r=>r.id)});
@@ -27,7 +29,7 @@ export function mergeUploadTrees(seeds,stored){
   const present=new Set(nodes.map(n=>n.id));
   for(const seed of seeds){
     if(present.has(seed.id))continue;
-    if(seed.recordIds.length||['tree-book-subject','book-subject-color','book-subject-ethnic-color','tree-structure','structure-ensemble'].includes(seed.id)){
+    if(seed.recordIds.length||seed.id==='tree-ip'||seed.dimension==='ip'||['tree-book-subject','book-subject-color','book-subject-ethnic-color','tree-structure','structure-ensemble'].includes(seed.id)){
       nodes.push({...seed});
     }
   }

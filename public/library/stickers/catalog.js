@@ -1,5 +1,5 @@
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
-import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue,relatedEditions} from './books.js';
+import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue} from './books.js';
 import {currentPage} from './model.js';
 import {paperIpHref} from '../image-navigation.js';
 import {mek} from '../mek-berlin.js';
@@ -23,9 +23,6 @@ export function keywords(p){
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
-  const editions=relatedEditions(id);
-  if(editions.length<2)return '';
-  const others=editions.filter(book=>book.id!==id);
   const play=albums.filter(a=>a.bookId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
@@ -35,9 +32,7 @@ export function bookLinks(id){
   const reprint=id===firstIssue?'<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
     '<a href="'+pageHref(albumPlates(early)[0])+'"><img src="/library/stickers/early-room.jpg" alt="丁格尔谷换装画面">'+
     '<span>多莉 · 1978 年选本图版 1</span></a></div></template>':'';
-  return play+reprint+(id===bookId?institutionReference(mek,'馆藏机构'):'')+
-    '<dt>同角色出版物</dt><dd>'+others.map(book=>'<a href="#/asset/'+book.id+'">'+book.title+
-      (book.title.includes(book.source.year)?'':' ('+book.source.year+')')+'</a>').join('<br>')+'</dd>';
+  return play+reprint+(id===bookId?institutionReference(mek,'馆藏机构'):'');
 }
 function strip(pages){
   const plates=pages.map(page=>{

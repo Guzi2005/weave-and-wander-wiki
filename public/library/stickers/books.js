@@ -160,5 +160,4 @@ export const lettieBooks=[swissIssue,
 ];
 export const bettyBooks=magazineIssues('betty'),perkinsBooks=magazineIssues('perkins');
 export const stickerBooks=[...dollyEditions,...lettieBooks,...bettyBooks,...perkinsBooks];
-export const relatedEditions=id=>[dollyEditions,lettieBooks,bettyBooks,perkinsBooks].find(group=>group.some(book=>book.id===id))||[];
 export const isStickerBook=id=>isPaperAlbum(id)||stickerBooks.some(book=>book.id===id);

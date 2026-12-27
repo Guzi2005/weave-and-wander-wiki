@@ -5,7 +5,8 @@ import {mountEntryTags} from './entry-tag-picker.js';
 import {sameMedia} from './media-identity.js';
 import {ethnicResearchHTML} from './ethnic-research.js';
 import {withResearchPresets} from './research-presets.js';
-import {bookSubjects} from './book-subjects.js';
+import {ipBookmarkHref} from './ip-tags.js';
+import {bookSubjects,isBookRecord} from './book-subjects.js';
 import {bookReadingNote} from './book-metadata.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
@@ -25,7 +26,7 @@ export function createLibraryReading(store,knowledge){
       ? ` width="${entry.width}" height="${entry.height}"` : '';
     return `<img loading="lazy" src="${esc(path)}" alt="${esc(record.title)}"${size}>`;
   };
-  const recordTags=record=>store.snapshot.nodes.filter(n=>record._tagIds?.includes(n.id)&&n.dimension!=='group');
+  const recordTags=record=>store.snapshot.nodes.filter(n=>record._tagIds?.includes(n.id)&&(n.dimension!=='group'||n.id==='tree-ip'));
   function topicCard(record) {
     const tags = recordTags(record).map(n=>`<span class="ap-bookmark-tag" data-tag-id="${esc(n.id)}">${esc(n.label)}</span>`).join('');
     return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(record.title):record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
@@ -76,7 +77,10 @@ export function createLibraryReading(store,knowledge){
       for(const name of primary)badges.delete(name);
       for(const node of recordTags(record)){
         const name=node.label.trim();
-        if(name&&!primary.has(name)&&!badges.has(name))badges.set(name,`<span class="ap-bookmark-tag" data-tag-id="${esc(node.id)}">${esc(name)}</span>`);
+        if(!name||primary.has(name)||badges.has(name))continue;
+        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):'';
+        const tag=href?'a':'span';
+        badges.set(name,`<${tag} class="ap-bookmark-tag" data-tag-id="${esc(node.id)}"${href?' href="'+esc(href)+'"':''}>${esc(name)}</${tag}>`);
       }
       if(record.category==='图像'||record.collection_id==='buryat'||id.startsWith('asset:images-')){
         const ids=new Set(record.ethnicities);

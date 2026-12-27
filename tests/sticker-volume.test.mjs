@@ -1,3 +1,4 @@
+import {ipPublications} from '../public/library/doll-directory.js';
 import test from 'node:test';
 import sharp from 'sharp';
 import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
@@ -16,6 +17,9 @@ import {existsSync} from 'node:fs';
 import {mek,mekSite} from '../public/library/mek-berlin.js';
 import {researchEntryHref} from '../public/library/research-routes.js';
 
+const volumes=stickerBooks.map(record=>({kind:'books',id:record.id,record,title:record.title}));
+const related=record=>ipPublications({record,id:record.id},volumes);
+
 test('Dover selections keep their own covers and ISBNs, the linked plates belong only to 1978',()=>{
   const db={records:[]};
   includePrintBook(db);includePrintBook(db);
@@ -28,7 +32,7 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
     assert.equal(catalog.filter(item=>bookIndexMatches(item,{isbn,subject:'人偶'})).length,1);
     assert.equal(!!volumeContents(b.id),b.id===bookId);
     assert.equal(bookLinks(b.id).includes(rootHref),i===0);
-    assert.ok(bookLinks(b.id).includes(i===0?dollyBooks[1].id:bookHref));
+    assert.ok(related(b).includes(i===0?dollyBooks[1].id:bookHref));
   }
   assert.ok(bookIndexMatches(catalog[0],{isbn:'9780486237114',publisher:'Dover',decade:'1970',subject:'环球旅行'}));
   const admin={id:bookId,title:'管理员校订',revision:3};
@@ -43,7 +47,10 @@ test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换�
     assert.deepEqual(books.map(b=>b.source.year),books.map(b=>b.source.year).sort());
     for(const b of books){
       assert.ok(existsSync('public'+b.media[0].path));
-      const links=bookLinks(b.id);
+      const links=related(b);
+      assert.doesNotMatch(bookLinks(b.id),/同角色出版物/);
+      assert.ok(!links.includes('#/asset/'+b.id+'"'));
+      assert.equal((links.match(/<img /g)||[]).length,books.length-1);
       for(const other of stickerBooks)if(b!==other)
         assert.equal(links.includes('#/asset/'+other.id+'"'),books.includes(other),b.id+' → '+other.id);
     }

@@ -41,7 +41,7 @@ import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {isSampler,samplersHref,isDoll,samplerPeople,samplerPlace} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
-import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
+import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
 import {samplerCredit} from './sampler-directory.js';
@@ -1172,7 +1172,7 @@ export function createAssetPreview(data,options={}){
         <div class="ap-stage"><div class="ap-main-image">${image(entry.path,entry.label)}</div>${expandIcon('image')}</div>
         <figcaption class="ap-caption">${i?'扉页':'封面'}</figcaption>
       </figure>`).join('')}</div>`:mediaFigure;
-    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:paperFace(item)}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
+    const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:paperFace(item)}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${ipPublications(item,items)}${scanButton(item.id)}`:mediaFigure;
     return `${assetMetadataTemplate(item)}${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div>${samplerMeta}</div>
@@ -1401,6 +1401,8 @@ export function createAssetPreview(data,options={}){
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     mountTextilePalette(root,events.signal);
+    const publications=root.querySelector('.ip-publications .doll-editions');
+    if(publications)enableWheelPan(publications,events.signal);
     root.querySelector('[data-citation-url]')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
       const citation=button.previousElementSibling.textContent;

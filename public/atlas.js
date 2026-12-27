@@ -1,3 +1,4 @@
+import {seedIpTags,resolveIpTags} from './library/ip-tags.js';
 import {tagRows} from './library/entry-tags.js';
 import {expandSelection} from './library/contribution-trees.js';
 import {gregRegion} from './library/greg.js';
@@ -26,7 +27,8 @@ const hrefFor = (dimension,value) => '#/atlas/' + dimension + '/' + encodeURICom
 export function atlasRecords(bootstrap,extraTags=new Map()) {
   includePrintBook(bootstrap.data);
   includeMapBooks(bootstrap.data);
-  const byId = new Map([...LIBRARY_TAGS,...(bootstrap.state?.trees||[])].map(tag=>[tag.id,tag]));
+  const ips=seedIpTags(LIBRARY_TAGS,bootstrap.data.records);
+  const byId = new Map([...LIBRARY_TAGS,...ips,...(bootstrap.state?.trees||[])].map(tag=>[tag.id,tag]));
   const tree=[...byId.values()];
   function isGarmentCategory(tag) {
     let parent=byId.get(tag.parentId);
@@ -36,7 +38,7 @@ export function atlasRecords(bootstrap,extraTags=new Map()) {
     }
     return false;
   }
-  return bootstrap.data.records.map(record=>{
+  const records=bootstrap.data.records.map(record=>{
     const edit=bootstrap.state?.records?.[record.id];
     const extra=expandSelection(tree,extraTags.get(record.id)?.ids||[]);
     const tagIds=[...new Set([...(edit?.tagIds || record._tagIds || record.tagIds || []),...extra])];
@@ -44,6 +46,8 @@ export function atlasRecords(bootstrap,extraTags=new Map()) {
     const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
     return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,author:edit?.source?.author||record.source?.author,year:record.source?.year||record.date_text||null}};
   });
+  resolveIpTags(records,tree);
+  return records;
 }
 
 export function atlasNodes(records, topics = INITIAL_TOPICS, knowledge, resources = []) {

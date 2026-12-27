@@ -358,3 +358,25 @@ test('每个图版的多莉和旅伴都只展示本人的衣装，不混用同�
     }
   }
 });
+
+test('同角色出版物在简介后单独成排，采用最新书影，单册不显示空栏',()=>{
+  const records=structuredClone(db.records);
+  const other=records.find(r=>r.id==='WW-BIB-LLPD-1981');
+  other.media[0].path='/media/admin-cover.webp';
+  other.editedCover=true;
+  const preview=createAssetPreview({...data,records});
+  for(const group of dollGroups){
+    for(const id of group.books){
+      const html=preview.render('asset:'+id);
+      assert.ok(!html.includes('<dt>同角色出版物'));
+      const row=html.match(/<section class="ap-detail-section ip-publications">([\s\S]*?)<\/section>/)?.[1];
+      if(group.books.length===1){assert.equal(row,undefined);continue;}
+      assert.ok(row?.includes('<h2>同角色出版物</h2>'),id);
+      assert.deepEqual([...row.matchAll(/href="#\/asset\/([^"]+)"/g)].map(m=>m[1]),group.books.filter(key=>key!==id));
+      if(id==='WW-BIB-MLLPD-1981'){
+        assert.ok(html.indexOf('内容简介')>=0&&html.indexOf('内容简介')<html.indexOf(row));
+        assert.match(row,/1910-12-15.*1911-03-15.*admin-cover.webp.*1981/);
+      }
+    }
+  }
+});

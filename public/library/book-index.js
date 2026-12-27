@@ -1,3 +1,4 @@
+import {recordIps} from './ip-tags.js';
 import {bookLanguages} from './book-languages.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
@@ -53,6 +54,7 @@ export function bookIndexEntry(book, sources=bibliography) {
   const year = String(source.year || fields.get('出版年') || fields.get('出版日期') || '').match(/\d{4}/)?.[0];
   const entry=sources[canonicalBookId(book.id)];
   const keywords=bookKeywords(record);
+  const ips=recordIps(record).map(t=>t.label.toLocaleLowerCase());
   const sticker=isStickerBook(book.id);
   if(sticker||paperDollBookIds.has(book.id)||record.dc?.subject?.includes('纸偶'))keywords.push('纸偶');
   const codes=values=>[...values.filter(Boolean).map(v=>v.replace(/[\s-]/g,'').toUpperCase()),...isbnKeys(values)].join(' ');
@@ -65,8 +67,9 @@ export function bookIndexEntry(book, sources=bibliography) {
   return {
     chinese:isChineseEdition(book),paper:isPaper(record),sticker,
     versions,
-    text: [book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
-    subject: [book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
+    ips,
+    text: [...ips,book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    subject: [...ips,book.title,...(record.dc?.subject||[]), fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
     readable: Boolean(bookReadings(book.id)?.length||source.readerPath||record.paper?.readable||/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(source.url||''))
   };
@@ -75,6 +78,11 @@ export function bookIndexEntry(book, sources=bibliography) {
 // 卡片各条件须同时满足；留空的条件恒成立，所以全部留空时检得册数就是书目总数。
 export function bookIndexMatches(entry, {chinese, paper, sticker, term='', subject='', publisher='', isbn='', decade='', readable=false}={}) {
   if(sticker!==undefined&&entry.sticker!==sticker)return false;
+  const ip=subject.trim().match(/^ip(?:\s*[>＞]\s*(.+))?$/i);
+  if(ip){
+    if(!entry.ips?.length||ip[1]&&!entry.ips.includes(ip[1].toLocaleLowerCase()))return false;
+    subject='';
+  }
   const number=isbnKeys(isbn)[0]||isbn.normalize('NFKC').replace(/[\s-]/g,'').toUpperCase();
   const termMatch=entry.text.includes(term.trim().toLocaleLowerCase())||Boolean(fold(term)&&fold(entry.text).includes(fold(term)));
   return (paper===undefined || entry.paper===paper) && (chinese===undefined || entry.chinese===chinese) && termMatch && subject.trim().toLocaleLowerCase().split(/\s+/u).every(word =>
@@ -131,6 +139,10 @@ export function mountBookIndex(page, books, index=createBookIndex(books), initia
   });
   const form = drawer.querySelector('form');
   const {term, subject, publisher, isbn, decade, readable} = form.elements;
+  const suggestions=drawer.querySelector('#book-keywords');
+  const names=new Set(books.flatMap(book=>recordIps(book.record||book).map(t=>t.label)));
+  if(names.size)suggestions.append(new Option('IP','IP'));
+  for(const name of [...names].sort())suggestions.append(new Option('IP › '+name,'IP > '+name));
   subject.value = initialSubject;
   const links = [...page.querySelectorAll('.ap-book')];
   const entries = links.map(link => {
