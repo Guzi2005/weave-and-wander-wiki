@@ -52,7 +52,7 @@ export function bindBand({canvas,camera},panel,getCloth,invalidate,signal,histor
  function finish(e){
   if(drag?.id!==e.pointerId)return;
   stop(e);
-  drag.cloth.release(e.type==='pointerup'&&(hold.checked||e.shiftKey));
+  drag.cloth.release(e.type==='pointerup'&&(hold.checked||e.shiftKey),e.type==='pointerup');
   drag=null;canvas.style.cursor='';
   if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
   refresh();

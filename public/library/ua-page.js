@@ -21,7 +21,14 @@ function editor(id){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],belt?['腰带','#/asset/node-waist-band']:['半身裙','#/asset/node-skirts'],title)}
    <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads('data-ua-download')}</header>
    <div class="mp-asset-links"><a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>
-   ${belt?'<a href="#/asset/node-ua-tucked-skirt">横折抽褶裙</a>':'<a href="#/asset/node-kraika">织腰带</a><a data-cut href="#/experience/flat-cut?preset=ua-tucked-skirt">平裁版型</a>'}</div>
+   </div>
+   <template data-source-site><div class="rm-toc-site node-object"><small>关联节点样式</small>
+    <a href="#/asset/node-${belt?skirtId:beltId}"><img src="/assets/node-styles/${belt?skirtId:beltId}.webp" alt=""><span>${belt?'横折抽褶裙 · Спідниця':'织腰带 · Крайка'}</span></a>
+   </div></template>
+   ${belt?`<template data-source-site><div class="rm-toc-site"><small>系法与实物</small>
+    <a href="https://disted.edu.vn.ua/media/doc/9_form/Trudove/9_kl_trudove_tereschuk2_2017.pdf#page=187" target="_blank" rel="noopener">穿带图解 · 第 187 页</a>
+    <a href="https://www.instagram.com/p/DSZVjgNDGX6/" target="_blank" rel="noopener">毛球款 · 原帖线索</a></div></template>`:
+    '<template data-source-site><div class="rm-toc-site node-object"><small>工坊体验</small><a data-cut href="#/experience/flat-cut?preset=ua-tucked-skirt-green"><img src="/assets/node-styles/ua-tucked-skirt.webp" alt=""><span>平裁版型</span></a></div></template>'}
    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-ua-stage></div><div class="outfit-fields">
     <div class="modern-acc-actions"><button type="button" data-restore class="node-reset-icon" aria-label="还原">${lineIcon('arrow-back-up')}</button></div>
     ${belt?select('uaTie','穿法',styles.map((s,i)=>[i,s]))+select('stage','步骤',steps.map((s,i)=>[i+1,(i+1)+' · '+s])):select('uaBlack','裙款',[['green','绿裙 · 单带'],['black','黑裙 · 双带']])}
@@ -30,27 +37,40 @@ function editor(id){
     <button type="button" class="ap-bookmark-tag" data-undo disabled>撤回上一步</button>
     <button type="button" class="ap-bookmark-tag" data-open-knot>导入结形</button>
     <input type="file" data-knot-file hidden accept=".json"><output data-knot-status role="status"></output>
-    <p>拖带身穿结，拖动中滚轮调前后。按住 Shift 松手固定，拖空白处转身。改穿法或尺寸会重新起结。</p></div>`:''}
-    <label>搭配${belt?'裙身':'织腰带'}<input type="checkbox" name="pair"></label>
+    <p>把带尾拖到腰前松手，演示穿带。拖动中滚轮调前后。按住 Shift 松手固定，拖空白处转身。改穿法或尺寸会重新起结。</p></div>`:''}
+    <label>${belt?'显示模特':'搭配织腰带'}<input type="checkbox" name="pair"></label>
     ${keys.map(k=>{const [label,min,max,step,v]=fields[k];return '<label>'+label+'<input type="range" name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output>'+v+'</output></label>'}).join('')}
    </div></div>
    <section data-ai-section="node-${id}:construction"><h2>${belt?'腰圈与留垂':'腰褶与横折'}</h2>
    ${belt?`<p data-guide>${guide[0]}</p><p>前三款依穿着照片估算，折耳后方的走带路径为推演。第四款据乌克兰九年级劳动技术教材第二种系法，示范两端分列的情形。</p>
-    <a class="ap-bookmark-tag" href="https://disted.edu.vn.ua/media/doc/9_form/Trudove/9_kl_trudove_tereschuk2_2017.pdf#page=187">穿带图解 · 第 187 页</a>
-    <a class="ap-bookmark-tag" href="https://www.instagram.com/p/DSZVjgNDGX6/">毛球款 · 原帖线索</a>`:
+`:
     '<p>两幅裙片在腰头收拢，细密的纵褶向下逐渐展开。横折由裙布折回后缝住，彩带另行缝上。绿裙和黑裙按穿着照片估算。</p><p>迪坎卡地方史博物馆的褐色棉裙可对照腰褶与平行横折。馆方登记为 68 × 82 厘米，未说明腰围，平裁示例另设尺寸。</p>'}
    </section></article>`;
  }
  async function mount(root,signal){
   const {mountViewer}=await import('../viewer.js');if(signal.aborted)return;
   const stage=root.querySelector('[data-ua-stage]'),holder=new T.Group(),panel=root.querySelector('.outfit-fields');
-  let p=settings(),step=4,pair=false,viewer;
+  const wardrobe=belt?await import('./profile-wardrobe.js'):null;
+  if(signal.aborted)return;
+  let p=settings(),step=4,pair=belt,viewer,rig,model,skirtColor;
+  const target=()=>new T.Vector3(0,pair&&belt?1.42:1,0);
+  function frame(){
+   if(model)model.visible=pair;
+   viewer?.setPortraitFrame(pair?3.04:1.52,target(),undefined,{minWidth:1.4,center:true,fit:true});
+  }
+  function dress(){
+   if(!rig||skirtColor===p.uaBlack)return;
+   skirtColor=p.uaBlack;
+   rig.apply({top:'ukrainian',bottom:skirtId,uaBlack:p.uaBlack,shoes:'ukrainian'});
+  }
   const history=[];
   const release=()=>{holder.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});holder.clear()};
   function update(){
+   if(belt)panel.querySelector("[data-knot-status]").textContent="";
    history.length=0;
    release();holder.add(uaDress(id,p,step));
-   if(pair)holder.add(uaDress(belt?skirtId:beltId,p));
+   if(pair&&!belt)holder.add(uaDress(beltId,p));
+   dress();
    for(const el of panel.querySelectorAll('[name]')){
     if(el.name==='hold')continue;
     if(el.name==='pair')el.checked=pair;
@@ -65,7 +85,7 @@ function editor(id){
     panel.querySelector('[data-undo]').disabled=true;
     panel.querySelector('[name=stage]').closest('label').hidden=p.uaTie==='4';
    }
-   else root.querySelector('[data-cut]').href='#/experience/flat-cut?preset=ua-tucked-skirt-'+p.uaBlack;
+   else for(const a of document.querySelectorAll('[data-cut][href*=ua-tucked-skirt]'))a.href='#/experience/flat-cut?preset=ua-tucked-skirt-'+p.uaBlack;
    viewer?.invalidate();
   }
   update();
@@ -78,11 +98,25 @@ function editor(id){
   };
   viewer=mountViewer(stage,{root:stage,onViewport:viewport=>{
    if(belt)bindBand(viewport,panel,current,()=>viewer?.invalidate(),signal,history);
-  },createModel:()=>new T.Group(),prepareModel:m=>{
+  },createModel:belt?undefined:()=>new T.Group(),prepareModel:m=>{
+   if(belt){
+    model=new T.Group();model.add(...m.children.slice());m.add(model);model.visible=pair;
+    rig=wardrobe.createProfileModelRig(model,{invalidate:()=>viewer?.invalidate()});
+    dress();
+   }
    const light=new T.DirectionalLight(0xfff7ed,2.25);light.position.set(-3,3,3);
-   m.add(holder,light,new T.HemisphereLight(0xffffff,0xe7dfde,1.7));
-  },allowStatic:true,staticPose:true,portraitHeight:1.52,portraitMinWidth:1.65,target:new T.Vector3(0,1,0),
-  onFrame:(dt,yaw,turn,motion)=>holder.children.some(o=>o.userData.advance?.(dt,turn,motion.reset))});
+   if(belt)light.intensity=1.25;
+   m.add(holder,light,new T.HemisphereLight(0xffffff,0xe7dfde,belt?.82:1.7));
+  },allowStatic:true,staticPose:true,portraitHeight:belt?3.04:1.52,portraitMinWidth:1.65,target:target(),
+  onFrame:(dt,yaw,turn,motion)=>{
+   const moved=rig?.tickIdle(dt,true,turn,motion.reset);
+   const active=holder.children.some(o=>o.userData.advance?.(dt,turn,motion.reset));
+   const hint=belt&&current()?current().hint():undefined;
+   if(hint!==undefined&&hint!==stage.dataset.hint){
+    stage.dataset.hint=hint;panel.querySelector('[data-knot-status]').textContent=hint;
+   }
+   return active||moved;
+  }});
   if(belt){
    const file=panel.querySelector('[data-knot-file]'),status=panel.querySelector('[data-knot-status]');
    panel.querySelector('[data-open-knot]').onclick=()=>file.click();
@@ -112,29 +146,25 @@ function editor(id){
     pair=t.checked;
     if(belt){
      holder.children[0].userData.cloth.setSkirt(pair);
-     if(pair)holder.add(uaDress(skirtId,p));
-     else if(holder.children[1]){
-      const skirt=holder.children[1];holder.remove(skirt);
-      skirt.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
-     }
+     frame();
      viewer.invalidate();return;
     }
    }
    else if(t.name==='stage')step=+t.value;
    else {
     p[t.name]=t.type==='range'?+t.value:t.value;
-    if(t.name==='uaTie'){step=4;p.uaBias=t.value==='2'?-.09:.14;p.uaBlack=t.value==='1'?'black':'green'}
+    if(t.name==='uaTie'){step=4;p.uaBias=t.value==='2'?-.09:t.value==='1'?.19:.14;p.uaBlack=t.value==='1'?'black':'green'}
     if(t.name==='uaBlack')p.uaTie=t.value==='black'?'1':'0';
    }
    update();
   };
-  panel.querySelector('[data-restore]').onclick=()=>{p=settings();step=4;pair=false;update()};
+  panel.querySelector('[data-restore]').onclick=()=>{p=settings();step=4;pair=belt;if(belt)frame();update()};
   for(const b of root.querySelectorAll('[data-ua-download]'))b.onclick=e=>{
    e.preventDefault();const ext=b.dataset.uaDownload,a=document.createElement('a');
    const data=ext==='glb'?wearableGLB(holder.children[0],id,p):JSON.stringify({schema:'ww-node-recipe-v1',id,parameters:p,...(belt&&current()?{cloth:current().checkpoint()}: {})},null,2);
    a.href=URL.createObjectURL(new Blob([data]));a.download=id+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
-  signal.addEventListener('abort',()=>viewer.cleanup(),{once:true});
+  signal.addEventListener('abort',()=>{rig?.dispose();viewer.cleanup()},{once:true});
  }
  return [id,{page,mount}];
 }

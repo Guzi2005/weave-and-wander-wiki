@@ -110,15 +110,16 @@ function belt(root,p,stage){
   const t=clamp((waist-v.y)/(1.09*p.uaLength),0,1)*64,k=Math.min(63,Math.floor(t)),f=t-k;
   const i=k*256+(idx&255),j=k*256+((idx+1)&255);
   const b=table[i]*(1-f)+table[i+256]*f,c=table[j]*(1-f)+table[j+256]*f;
-  const limit=skirtOn?Math.max(.269,b+(c-b)*(a-idx))+.006:Math.max(.12,.273-.19*t/64);
+  const limit=skirtOn?Math.max(.278,b+(c-b)*(a-idx))+.014:Math.max(.12,.273-.19*t/64);
   if(r>=limit||r<1e-7)return;
   v.x*=limit/r;v.z*=limit/r;
-  old.lerp(v,.26);
+  old?.lerp(v,.26);
  }
  const cloth=simulate(rows,p,body),{x,stride}=cloth;
  const vertex=(i,u,out)=>{
   const q=Math.min(stride-2,Math.floor(u*(stride-1))),j=i*stride+q;
-  return out.lerpVectors(x[j],x[j+1],u*(stride-1)-q);
+  out.lerpVectors(x[j],x[j+1],u*(stride-1)-q);
+  body(out);return out;
  };
  const tmp=new T.Vector3();
  const band=surface(root,'Continuous kraika',color,cols,rows.length-1,(u,v,i)=>vertex(i,u,tmp).toArray());
@@ -128,8 +129,8 @@ function belt(root,p,stage){
   const colors=[];
   for(let i=0;i<rows.length;i++)for(let j=0;j<=cols;j++){
    const k=Math.min(j,cols-j);
-   const c=thin?['#461d23','#b04240','#e7b879','#77152a','#57242d','#d26c47'][k%6]:
-    (k===2||k===4)&&(i%3!==0)?(flat?'#282029':'#c09947'):color;
+   const c=thin?['#451524','#982831','#bb8762','#69152a','#46212a','#ac6046'][k%6]:
+    (k===2||k===4)&&(i%3!==0||flat)?(flat?'#282029':'#c09947'):color;
    colors.push(...new T.Color(c).toArray());
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));band.material.vertexColors=true;band.material.color.set(0xffffff);
@@ -158,7 +159,11 @@ function belt(root,p,stage){
     d.addScaledVector(v,t).clampLength(0,.06);prev.copy(tmp);
     o.position.copy(tmp).sub(g.position);
     o.rotation.z=.052*Math.sin(13*k)+d.x*10;
-    o.rotation.x=-d.z*10;
+    const length=thin?.095:flat?.113:.16;
+    tmp.y-=length;tmp.z+=d.z*length*10;
+    const depth=tmp.z;
+    body(tmp);
+    o.rotation.x=-Math.atan2(d.z*length*10+Math.max(0,tmp.z-depth)+(thin?.006:.017),length);
    });
   });
   return true;

@@ -48,3 +48,22 @@ test('同一终止角度下，急转、刹停和反转产生与静置不同的�
  assert.ok(prev.distanceTo(point)>.0001);
  assert.ok(a.userData.cloth.snapshot().every(Number.isFinite));
 });
+
+test('腰前松手沿外侧上提、内穿、从下缘引出，撤回能中断引导',()=>{
+ const band=uaDress('kraika',{uaTie:'4'}),c=band.userData.cloth;
+ const run=n=>{while(n--)band.userData.advance(1/90,0,false)};
+ const initial=c.checkpoint();
+ function pull(){
+  assert.ok(c.start(2));c.move(new Vector3(.08,1.52,.4));run(85);
+  assert.match(c.hint(),/松手/);c.release(false);
+ }
+ pull();run(15);assert.ok(c.restore(initial));assert.equal(c.hint(),'');
+ pull();
+ const samples=[];
+ for(let i=0;i<210;i++){run(1);samples.push(c.x[2].clone())}
+ const over=samples.findIndex(v=>v.y>1.64);
+ const inside=samples.findIndex((v,i)=>i>over&&v.z<.27&&Math.abs(v.y-1.52)<.025);
+ assert.ok(over>0&&inside>over);
+ assert.ok(samples.at(-1).y<1.32&&samples.at(-1).z>.31);
+ assert.equal(c.pins.size,0);assert.equal(c.hint(),'');
+});

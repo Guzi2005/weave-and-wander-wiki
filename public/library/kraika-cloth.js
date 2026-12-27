@@ -3,64 +3,57 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)), TAU=Math.PI*2;
 const step=1/90, gap=.011, cell=.05;
 const vec=()=>new V();
 
-// Sample by cloth length. The two ends of a half knot turn around each
-// other; the direction across the strip follows the local tangent plane.
+// One strip: each hanging end doubles over behind the front pass.
+// The second lap rides higher and farther out at the back.
 export function layBand(p,width){
- const free=p.uaTie==='4',flat=p.uaTie==='2',book=p.uaTie==='3';
- const halfKnot=!free&&!flat&&!book;
- const entry=halfKnot?.84:flat?1.15:.60;
- const across=halfKnot?1:-1;
- const endAngle=across*entry;
- const wrap=halfKnot?TAU-2*entry:flat?TAU+2*entry:2*entry-TAU;
- const belt=(a,layer=0)=>new V((.298+layer)*Math.sin(a),1.511+.008*Math.sin(2*a),(.252+layer)*Math.cos(a));
- const span=.613*p.uaTail,asymmetry=flat&&p.uaBias===.14?-.05:p.uaBias;
+ const free=p.uaTie==='4',flat=p.uaTie==='2',book=p.uaTie==='3',wine=p.uaTie==='1';
+ const entry=1.32,wrap=2*entry-TAU*2;
+ const lap=a=>{
+  const u=a+TAU,front=Math.max(0,Math.cos(u));
+  const layer=clamp(.5-u/4,0,1);
+  const r=.308+.026*layer+.055*front**3;
+  const rise=wine?.013:flat||free?0:.027;
+  return new V(r*Math.sin(a),1.518+.006*(layer-.5)+rise*Math.sin(4*u)*front**4,.82*r*Math.cos(a));
+ };
+ const span=(wine?.526:flat?.58:free?.51:.552)*p.uaTail;
  function side(s){
-  const x=s*(flat?.123:book?.228:.166)*p.uaSpread;
-  const l=span-s*asymmetry*.5,top=1.428;
-  const path=[new V(x*1.12,top-l,.432),new V(x*1.1,top-l*.5,.376),new V(x,top-.064,.299)];
-  if(halfKnot){
-   path.push(new V(x,1.463,.304));
-   for(let i=0;i<=18;i++){
-    const u=i/18,angle=u*Math.PI*1.5;
-    const offset=p.uaTie==='0'?.026:0;
-    path.push(new V(offset+s*(.129-.27*u),1.517+s*.046*Math.sin(angle),
-     .311+s*.043*Math.cos(angle)-.032*(2*u-1)**2));
-   }
-  }else if(flat){
-   path.push(new V(x,1.475,.253),new V(x,1.591,.246),new V(x,1.628,.26),
-    new V(x,1.597,.282),new V(x*1.35,1.527,.269),new V(s*.218,1.506,.191));
-  }else if(book&&s>0){
-   path.push(new V(x,1.49,.235),new V(x*.92,1.614,.218),new V(x*.87,1.604,.184));
-  }else path.push(new V(x,1.443,.265),new V(x*1.11,1.49,.239));
-  path.push(belt(-s*endAngle));
+  const x=s*(flat?.118:book?.19:wine?.159:.135)*p.uaSpread;
+  const l=span-s*p.uaBias*.5;
+  const ear=1.52+width*.5+(flat?.063:wine?.043:s<0?.044:.009);
+  const z=.82*Math.sqrt(.314**2-x*x);
+  const path=[new V(x*1.31,1.426-l,.44),new V(x*1.24,1.426-l*.51,.385),new V(x*1.06,1.37,.295)];
+  if(!free&&(!book||s>0)){
+   path.push(new V(x,1.476,z+.018),new V(x,ear-.023,z+.012),
+    new V(x*(flat?1.04:1.19),ear,z),new V(x*1.1,ear-.012,z-.022),
+    new V(x*1.21,1.534,z-.032));
+  }else path.push(new V(x,1.455,.319),new V(x*1.18,1.51,.31));
+  path.push(new V(s*.252,1.51,free?.235:.156),lap(s<0?-entry:-entry+wrap));
   return new CatmullRomCurve3(path);
  }
  const left=side(-1),right=side(1);
- const tailRows=Math.ceil(Math.max(left.getLength(),right.getLength())/.024);
- const arcRows=2*Math.ceil(Math.abs(wrap)*.269/.048),mid=tailRows+arcRows/2;
- const centers=[],widths=[],weights=[];
+ const tailRows=Math.ceil(Math.max(left.getLength(),right.getLength())/.021);
+ const arcRows=2*Math.ceil(Math.abs(wrap)*.313/.043),mid=tailRows+arcRows/2;
+ const rows=[];
  for(let i=0;i<=mid*2;i++){
-  const k=Math.min(i,mid*2-i),u=k/tailRows;
-  const a=endAngle+(i-tailRows)/arcRows*wrap;
-  const v=k<tailRows?(i<mid?left:right).getPointAt(u):belt(a,flat?.061*Math.sin(Math.PI*(i-tailRows)/arcRows):0);
-  centers.push(v);
-  widths.push(width*(halfKnot?1-.56*clamp((v.y-1.37)/.108,0,1)*clamp((.219-Math.abs(v.x))/.077,0,1)*(k<tailRows?1:0):1));
-  // Belt compressed against the waist grips at the hips and back.
-  const seat=k>=tailRows&&(Math.cos(a)<.5||k===tailRows);
-  weights.push(seat||Math.abs(i-mid)<=1?0:1);
+  const k=Math.min(i,mid*2-i),u=k/tailRows,a=-entry+(i-tailRows)/arcRows*wrap;
+  const arc=k>=tailRows;
+  const point=arc?lap(a):(i<mid?left:right).getPointAt(u);
+  const angle=Math.atan2(point.x,point.z/.82),n=new V(Math.sin(angle),0,Math.cos(angle));
+  const axis=new V(Math.cos(angle),0,-Math.sin(angle));
+  const blend=arc?1:clamp((Math.abs(angle)-.68)/.61,0,1)*clamp((point.y-1.42)/.08,0,1);
+  const twist=arc&&!flat&&!free&&!book?Math.exp(-(((a+TAU+(wine?0:.17))/.245)**2)):0;
+  const bend=blend*Math.PI/2*(i<mid?1:-1);
+  axis.multiplyScalar(Math.cos(bend));
+  axis.y=Math.sin(bend);
+  if(arc){
+   axis.set(0,1,0).addScaledVector(n,-.29).normalize();
+   axis.applyAxisAngle(new V(Math.cos(a),0,-Math.sin(a)),twist*(wine?.78:.94));
+   point.addScaledVector(n,.018*twist);
+  }else if(i>=mid)axis.negate();
+  const grip=!arc&&point.y>(free?1.462:1.441);
+  const weight=arc&&(Math.cos(a)<.45||Math.abs(i-mid)<=1)?0:1;
+  rows.push({point,axis,width:width*(1-.29*twist-.26*Math.sin(blend*Math.PI)),weight,grip,arc,twist});
  }
- const rows=centers.map((point,i)=>{
-  const t=centers[Math.min(mid*2,i+1)].clone().sub(centers[Math.max(i-1,0)]).normalize();
-  const n=new V(point.x,0,point.z*1.42).normalize();
-  const axis=t.cross(n).normalize();
-  if(i&&axis.dot(centers[i-1].axis)<0)axis.negate();
-  point.axis=axis;
-  const k=Math.min(i,mid*2-i);
-  // Compression holds short sections of a dressed knot. A direct pull
-  // overcomes this static grip permanently. Loose ends have no tacks.
-  const grip=!free&&k<tailRows&&point.y>1.445&&k%3===0;
-  return {point,axis,width:widths[i],weight:weights[i],grip};
- });
  return {rows,tailRows,arcRows};
 }
 
@@ -122,9 +115,13 @@ export function contacts(x,old,stride,faces){
 export function simulate(rows,p,body){
  const stride=5,x=[],mass=[],edges=[],faces=[],pins=new Map();
  for(const row of rows)for(let j=0;j<stride;j++){
-  x.push(row.point.clone().addScaledVector(row.axis,(j/4-.5)*row.width));
+  const v=row.point.clone().addScaledVector(row.axis,(j/4-.5)*row.width);
+  // A compressed flat sash buckles across its width at the turn.
+  v.z+=row.twist*.018*Math.cos(Math.PI*(j-1)+row.point.x*35);
+  x.push(v);
   mass.push(row.weight);
  }
+ const frontLap=x.map((v,i)=>rows[i/stride|0].arc&&mass[i]?i:-1).filter(i=>i>=0);
  const grip=new Set();
  const old=x.map(v=>v.clone()),base=x.map(v=>v.clone()),collision=contacts(x,old,stride,faces);
  function link(i,j,k,rest=x[i].distanceTo(x[j])){edges.push(i,j,rest,k)}
@@ -135,14 +132,15 @@ export function simulate(rows,p,body){
   if(j===stride-1)link(i,i-stride+1,.34,row.width);
   if(i<stride)continue;
   const l=clamp(row.point.distanceTo(rows[(i/stride|0)-1].point),.009,.036);
-  link(i,i-stride,.98,l);
+  const folded=row.grip||row.arc;
+  if(folded)link(i,i-stride,.98);else link(i,i-stride,.98,l);
   if(j){
    faces.push([i-stride-1,i-1,i],[i-stride-1,i,i-stride]);
    const diagonal=Math.hypot(l,row.width/4);
-   link(i,i-stride-1,.48,diagonal);link(i-1,i-stride,.48,diagonal);
+   link(i,i-stride-1,.48,folded?undefined:diagonal);link(i-1,i-stride,.48,folded?undefined:diagonal);
   }
-  if(i>=stride*2)link(i,i-2*stride,.15,2*l);
-  if(i>=stride*4)link(i,i-4*stride,.22,4*l);
+  if(!folded&&i>=stride*2)link(i,i-2*stride,.15,2*l);
+  if(!folded&&i>=stride*4)link(i,i-4*stride,.22,4*l);
  }
  // Long tensile constraints prevent accumulated stretch while allowing
  // the cloth to double back without resisting compression.
@@ -158,7 +156,39 @@ export function simulate(rows,p,body){
  }
  const diff=vec(),velocity=vec(),anchor=vec();
  let time=0,omega=0,active=0,grab=-1;
+ let feed=null;
+ const front=v=>Math.abs(v.x)<.305&&v.z>.11&&Math.abs(v.y-1.52)<.2;
+ const ready=()=>grab>=0&&(grab===(grab<x.length/2?2:x.length-3)||!pins.has(grab<x.length/2?2:x.length-3))&&Math.min(grab,x.length-1-grab)<stride*18&&front(anchor);
+ const hint=()=>feed?['提起带尾','翻过腰圈上缘','从内侧穿下','从下缘引出'][Math.min(3,Math.floor(feed.tick*4/feed.duration))]:ready()?'松手穿带，Shift 固定':'';
+ function thread(){
+  const i=grab<x.length/2?2:x.length-3;
+  const h=rows[rows.length>>1].point.y;
+  const a=clamp(anchor.x,-.155,.155);
+  if(pins.has(i))return;
+  const z=.82*Math.sqrt(.302**2-a*a);
+  const drop=clamp(.43*p.uaTail-.45*Math.abs(a-(i===2?-.135:.135)),.21,.46);
+  const path=new CatmullRomCurve3([x[i].clone(),new V(a,h+.135,.396),new V(a,h+.145,z+.013),
+   new V(a,h+.04,z),new V(a,h-.082,z+.03),new V(a,h-.18,z+.113),new V(a,h-drop,z+.159)]);
+  feed={i,path,tick:0,duration:Math.max(128,Math.ceil(path.getLength()/.008))};
+  pins.set(i,vec().copy(x[i]));
+ }
  function solve(target){
+  if(feed){
+   const {path,i}=feed;
+   if(++feed.tick>feed.duration){unpin(i);feed=null}
+   else {
+    const u=feed.tick/feed.duration;
+    path.getPointAt(u,pins.get(i));
+    // Feed the width of the hem, then let go progressively across it.
+    const pressure=Math.sin(Math.PI*u)**.5;
+    const edge=rows[i/stride|0].width/4;
+    for(let j=-2;j<=2;j++){
+     if(!j||!mass[i+j])continue;
+     diff.copy(x[i]);diff.x+=edge*j;
+     x[i+j].lerp(diff,pressure*.44);
+    }
+   }
+  }
   const prev=omega;
   omega+=(target-omega)*.27;
   const alpha=clamp((omega-prev)/step,-135,135);
@@ -206,6 +236,16 @@ export function simulate(rows,p,body){
     if(grab>=0&&x[i].distanceToSquared(base[i])>.0015){grip.delete(i);continue}
     x[i].lerp(base[i],.55);
    }
+   // Waist pressure supplies static friction until tangential load
+   // exceeds the slip threshold. Lift the lap locally for threading.
+   for(const i of frontLap){
+    if(pins.has(i))continue;
+    const v=x[i],b=base[i];
+    const lift=feed?.075*Math.sin(Math.PI*feed.tick/feed.duration)*Math.exp(-(((b.x-pins.get(feed.i).x)/.15)**2)):0;
+    diff.copy(b);diff.z+=lift;diff.sub(v);
+    const slip=diff.length();
+    v.addScaledVector(diff,slip<.01?.32:Math.min(.26,.005/slip));
+   }
    if(iter===1)collision.detect();
    if(iter>=1)collision.project(mass);
    if(iter===1||iter===4||iter===6)for(let i=0;i<x.length;i++)if(mass[i])body(x[i],old[i]);
@@ -214,9 +254,9 @@ export function simulate(rows,p,body){
  function advance(dt,turn,reset){
   if(reset){
    x.forEach((v,i)=>{v.copy(base[i]);old[i].copy(v)});
-   time=omega=0;grip.clear();rows.forEach((r,k)=>{if(r.grip)for(const q of [1,2,3])grip.add(k*stride+q)});for(const i of pins.keys())unpin(i);grab=-1;active=1.45;return true;
+   feed=null;time=omega=0;grip.clear();rows.forEach((r,k)=>{if(r.grip)for(const q of [0,1,2,3,4])grip.add(k*stride+q)});for(const i of pins.keys())unpin(i);grab=-1;active=1.45;return true;
   }
-  if(Math.abs(turn)>1e-6||grab>=0)active=1.55;
+  if(Math.abs(turn)>1e-6||grab>=0||feed)active=1.55;
   if(active<=0||dt<=0)return false;
   active-=dt;time=Math.min(time+dt,step*4);
   const target=clamp(turn/dt,-6,6);
@@ -225,13 +265,14 @@ export function simulate(rows,p,body){
  }
  function start(i){
   if(!Number.isInteger(i)||i<0||i>=x.length||(!mass[i]&&!pins.has(i)))return false;
+  if(feed){unpin(feed.i);feed=null}
   for(const j of grip)if(Math.abs(i-j)<stride*7)grip.delete(j);
   grab=i;anchor.copy(x[i]);pins.set(i,anchor);return true;
  }
  function unpin(i){mass[i]=1;old[i].copy(x[i]);pins.delete(i)}
- function release(hold){
+ function release(hold,assist=true){
   if(grab<0)return;
-  if(hold)pins.set(grab,x[grab].clone());else unpin(grab);
+  if(hold)pins.set(grab,x[grab].clone());else {unpin(grab);if(assist&&ready())thread()}
   grab=-1;active=1.55;
  }
  active=1.5;
@@ -248,13 +289,13 @@ export function simulate(rows,p,body){
   if(restored.some((v,i)=>(i>=stride&&v.distanceTo(restored[i-stride])>.15)
     ||(i%stride&&v.distanceTo(restored[i-1])>.15)||(!mass[i]&&!pins.has(i)&&v.distanceTo(base[i])>.001)))return false;
   x.forEach((v,i)=>{if(mass[i]||pins.has(i))v.copy(restored[i]);old[i].copy(v)});
-  for(const i of pins.keys())unpin(i);grip.clear();grab=-1;
+  for(const i of pins.keys())unpin(i);grip.clear();feed=null;grab=-1;
   if(state){
    for(const i of state.grip)grip.add(i);
    for(const i of state.pins){pins.set(i,x[i].clone());mass[i]=0}
   }
   time=omega=0;active=1.5;return true;
  }
- return {x,stride,pins,advance,restore,checkpoint:()=>({points:x.flatMap(v=>v.toArray()),grip:[...grip],pins:[...pins.keys()]}),wake:()=>{active=1.5},start,release,move:v=>anchor.copy(v),clear:()=>{for(const i of pins.keys())unpin(i);grab=-1;active=1.55},
+ return {x,stride,pins,hint,advance,restore,checkpoint:()=>({points:x.flatMap(v=>v.toArray()),grip:[...grip],pins:[...pins.keys()]}),wake:()=>{active=1.5},start,release,move:v=>anchor.copy(v),clear:()=>{feed=null;for(const i of pins.keys())unpin(i);grab=-1;active=1.55},
   snapshot:()=>x.flatMap(v=>v.toArray().map(c=>+c.toFixed(5)))};
 }
