@@ -5,6 +5,7 @@ const home='https://artmuseum.org.ua/';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-18'});
 const common={country:'乌克兰',regionId:'world-804',curated:true,summaryOrigin:'original-edited',nodeRefs:['#/region/world-804']};
 const registry='Реєстр Музейного фонду України';
+const dykankaHome='https://dikankamuseum.wixsite.com/museum';
 const dykankaUrl=site+'museums/komunalnyy-zaklad-dykanskyy-istoryko-krayeznavchyy-muzey-im-d-m-harmasha';
 export const syliankaResources=[
   {...common,id:'ukraine-museum-fund',kind:'websites',title:'乌克兰博物馆基金登记系统',brandHeading:true,
@@ -27,12 +28,20 @@ export const syliankaResources=[
     names:[{lang:'uk',text:'Диканський історико-краєзнавчий музей ім. Д. М. Гармаша'}],
     place:'波尔塔瓦州迪坎卡',address:'38500, селище Диканька, вул. Незалежності, 68',
     coordinates:{lat:49.8253737,lng:34.5231653,label:'迪坎卡地方史博物馆'},
-    url:'https://dikankamuseum.wixsite.com/museum',cover:root+'dykanka.jpg',
+    url:dykankaHome,cover:root+'dykanka.jpg',
     logo:root+'dykanka-logo.png',logoLabel:'迪坎卡地方史博物馆馆徽',logoBox:[720,0,240,240],buildingName:'馆舍实景',
     facadeSource:'https://static.wixstatic.com/media/723c1d_a63be4836afb46e4bce09c4a5965aa27~mv2.jpg',
-    summary:'博物馆以迪坎卡及周边地区为主题。九个展厅中，前两厅介绍当地地理、行政沿革、矿产、气候和动植物。馆藏还包括日常衣物与美术作品。',
-    relatedResources:['ukraine-museum-fund'],sources:[{author:registry,title:'馆址与馆藏目录',url:dykankaUrl,accessed:'2026-12-27'},
-      {author:'迪坎卡地方史博物馆',title:'馆徽（馆方 YouTube 频道头像）',url:'https://www.youtube.com/channel/UCp5NuYE6OZ9mCE0leB91HHA',accessed:'2026-12-27'},
-      {author:'迪坎卡地方史博物馆',title:'常设展览',url:'https://dikankamuseum.wixsite.com/museum/muzej-1',accessed:'2026-12-27'}]},
+    summaryOrigin:'original',summaryTranslation:'original',summarySourceUrl:dykankaHome,
+    summary:'从哥萨克时代和王公庄园，到今天争取乌克兰自由的斗争，历史在我们的展厅里重现。',
+    sections:[
+      {key:'original',title:'原文',lang:'uk',origin:'original',sourceUrl:dykankaHome,
+        text:'У наших залах оживає історія: від козацьких часів та князівських маєтків до сучасної боротьби за волю України.'},
+      {key:'history',title:'馆史',origin:'original',translation:true,sourceUrl:dykankaHome,
+        text:'迪坎卡闻名于世。D. M. 哈尔马什地方史博物馆的展览详细介绍了这里的自然风貌和历史。1959 年，镇中学历史教师 T. A. 佩尔秋克创办了一座民办博物馆，这就是本馆的前身。1967 年，博物馆获授“人民博物馆”称号，1978 年底转为国立。1999 年 6 月，迪坎卡区议会决定以 D. M. 哈尔马什的名字命名这座博物馆。他是该馆转为国立后的首任馆长。如今，馆藏约有一万件。'}
+    ],
+    relatedResources:['ukraine-museum-fund'],sources:[
+      {author:'迪坎卡地方史博物馆',title:'官网首页 · 简介与馆史（乌克兰语节译）',url:dykankaHome,accessed:'2026-12-27'},
+      {author:registry,title:'馆址与馆藏目录',url:dykankaUrl,accessed:'2026-12-27'},
+      {author:'迪坎卡地方史博物馆',title:'馆徽（馆方 YouTube 频道头像）',url:'https://www.youtube.com/channel/UCp5NuYE6OZ9mCE0leB91HHA',accessed:'2026-12-27'}]},
 
 ];
