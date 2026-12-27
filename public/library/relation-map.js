@@ -6,7 +6,7 @@ import {breadcrumb} from './breadcrumb.js';
 import {overviewGraph,catalogSearchNodes} from './relation-overview.js';
 import {illustrateEntries as illustrate} from './relation-art.js';
 import {graphFinder} from './relation-search.js';
-import {loadHeritageCatalog} from './ich/catalog-loader.js';
+import {loadGraphHeritage} from './ich/catalog-loader.js';
 import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
 import {connectForest} from './curved-forest.js';
@@ -26,7 +26,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在读取条目关联…'}));
   const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions,preview,plateEdits,extra,annotations]=await Promise.all([
-    api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
+    api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadGraphHeritage(),loadChinaCatalog(),
     loadEthnoRegions().catch(()=>null),focus?null:import('./asset-preview.js'),
     api('/api/section-edits').catch(()=>[]),
     focus?[]:loadHeritageImages().catch(()=>[]),focus?{}:loadMediaAnnotations({fresh:true})

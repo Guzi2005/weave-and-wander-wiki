@@ -1,3 +1,4 @@
+import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
 import {recordIps} from './ip-tags.js';
 import {systems,systemHref} from './authority-systems.js';
 import {loadMappings,register} from './authority-register.js';
@@ -66,7 +67,14 @@ export function loadSiteIndex() {
     }
     items.push({group:'地域与民族',title:'高山族',sub:'馆藏分类 · 台湾南岛民族',href:'#/ethnic/ethnic-23',search:fold('台湾南岛民族 臺灣南島民族')});
     for(const row of localityEntries)items.push({group:'地域与民族',title:row.name,sub:'凉山彝族地域',href:'#/ethnic/'+row.id,search:fold('凉山彝族 '+row.name)});
-    const [china,unesco]=await Promise.all(['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(()=>null)));
+    const [china,unesco,national]=await Promise.all([...['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(()=>null)),nationalCatalogs()]);
+    for(const [key,rows] of national){
+      items.push({group:'研究资料',title:nations[key].title,sub:'国家名录',href:nationalHref(key),search:fold(nations[key].title)});
+      for(const r of rows)items.push({group:'研究资料',title:r.name,sub:[nations[key].country+(r.other?'其他登记':'非遗'),r.zh,areaName(r)].filter(Boolean).join('　'),
+        href:nationalHref(key,r.id),search:fold(nationalText(key,r))});
+    }
+    items.push({group:'研究资料',title:'UNESCO 叙词表分组色卡',sub:'本站配色',href:'#/assets?type=colors&paint=unesco-groups',search:fold('联合国 UNESCO 色卡 叙词表')});
+    items.push({group:'研究资料',title:'可持续发展目标色卡',sub:'色卡',href:'#/assets?type=colors&paint=unesco',search:fold('联合国 UNESCO SDG 色卡 可持续发展目标')});
     for(const [kind,list,label] of [['china',china?.entries,'国家级非遗'],['element',unesco?.entries,'UNESCO 非遗'],
       ['country',unesco?.countries,'UNESCO 国家'],['concept',unesco?.concepts,'UNESCO 概念']]){
       for(const r of list||[]){

@@ -29,6 +29,8 @@ const clean=s=>s.toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
 export function routeCode(href){
   const [path,q]=href.split('?'),params=new URLSearchParams(q);
   const id=path.split('/').at(-1);
+  const national=/^#\/research\/techniques\/(japan|belarus)\/([0-9A-Z-]+)$/.exec(path);
+  if(national)return 'WW-ICH-'+(national[1]==='japan'?'JP':'BY')+'-'+national[2];
   const ich=/^#\/research\/techniques\/(country|concept|element|china)\/([\w-]+)$/.exec(path);
   if(ich)return 'WW-ICH-'+(ich[1]==='china'?'CN':('UNESCO-'+clean(ich[1])))+'-'+clean(id).replace(/^(COUNTRY|VOCABULARY-THESAURUS)-/,'');
   if(path.startsWith('#/region/')){

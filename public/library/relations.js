@@ -2,6 +2,7 @@ import {tagRows} from './entry-tags.js';
 import {applyMediaOrder} from './record-media.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {normalizeBookTitle} from './book-titles.js';
+import {nationalHref,nations} from './ich/national.js';
 import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
@@ -403,6 +404,18 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       }
       for(const id of entry.countryIds)reference(href,page('country',id),'列入国家','非遗名录项目');
       for(const id of entry.conceptIds)(sdgs.has(id)?connect:reference)(href,page('concept',id),'UNESCO 关联概念','非遗名录项目');
+    }
+  }
+  for(const [key,rows] of heritage?.national||[]){
+    const country=nations[key],directory=nationalHref(key);
+    add(directory,country.title,'nationalIch');
+    for(const r of rows)add(nationalHref(key,r.id),r.name,'nationalIch');
+    for(const r of rows){
+      const href=nationalHref(key,r.id);
+      reference(href,r.parent?nationalHref(key,r.parent):directory,r.parent?'所属项目':'名录',r.parent?'地方分项':'项目');
+      reference(href,'#/region/'+country.region,'国家或地区','国家名录记录');
+      if(r.related)reference(href,nationalHref(key,r.related),'记录保存对象','重要无形民俗文化财');
+      if(r.world)reference(href,'#/research/techniques/element/'+r.world,'世界非遗','国家名录记录');
     }
   }
   if(china){

@@ -1,10 +1,12 @@
-import {paintCharts} from './catalog.js';
+import {digitalCards,digitalPage,digitalAction} from './digital.js';
+import {paintCharts as materials} from './catalog.js';
 import {esc} from '../region-entry-cards.js';
 import {lineIcon} from '../line-icons.js';
 import {imageInfo} from '../image-attribution.js';
 import {mountImageView} from '../image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from '../lightbox-motion.js';
 
+const paintCharts=[...materials,...digitalCards];
 const brands=[...new Set(paintCharts.map(c=>c.brand))];
 const normalize=value=>value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'');
 function number(card,color){
@@ -17,9 +19,9 @@ export function findPaintCharts(query){
   const term=normalize(query);
   const match=values=>values.some(v=>v && normalize(v).includes(term));
   return paintCharts.flatMap(card=>{
-    const hits=term?card.colors.filter(c=>match([c.code,c.name,c.reading,c.english,c.mark,c.group,
+    const hits=term?card.colors.filter(c=>match([c.code,c.name,c.hex,c.reading,c.english,c.mark,c.group,
       c.finish,c.art,number(card,c),card.packaging?.[c.code]])):[];
-    const exact=hits.filter(c=>normalize(c.code)===term||normalize(number(card,c))===term);
+    const exact=hits.filter(c=>c.hex?.slice(1).toLowerCase()===term.replace(/^#/,'')||normalize(c.code)===term||normalize(number(card,c))===term);
     return !term||hits.length||match([card.brand,card.model,card.title,card.aliases,card.subject,card.legend])
       ?[{card,hits:exact.length?exact:hits,exact:!!exact.length}]:[];
   }).sort((a,b)=>Number(b.exact)-Number(a.exact));
@@ -90,6 +92,7 @@ function threadSamples(card,hits){
 }
 
 function page(card,hits=[]){
+  if(card.digital)return digitalPage(card,hits);
   const {id,model,brand,title,lang,source,imageSource,colors,workshop}=card;
   const photo=(file,label)=>`<button type="button" class="paint-photo" aria-haspopup="dialog" aria-label="放大${label}">
     <img src="${file}" alt="${esc(brand+' '+model+' '+label)}" decoding="async"></button>`;
@@ -145,9 +148,9 @@ export function paintBrowser(id){
   const results=findPaintCharts('');
   const initial=results.find(r=>r.card.id===id)||results[0];
   return `<div class="paint-browser">
-    <div class="paint-head"><h2>材料色卡</h2>
+    <div class="paint-head"><h2>色卡</h2>
       <div class="paint-controls">${controls(results,initial.card)}</div>
-      <label class="paint-search">${lineIcon('search')}<input type="search" aria-label="搜索全部材料色卡" placeholder="搜色号、色名或工艺"></label>
+      <label class="paint-search">${lineIcon('search')}<input type="search" aria-label="搜索全部色卡" placeholder="色号、色名、工艺或 HEX"></label>
     </div>
     <div class="paint-result" role="status"></div>
     <div class="paint-display">${page(initial.card)}</div>
@@ -167,7 +170,7 @@ export function mountPaintBrowser(root,signal){
     active=next;
     bar.innerHTML=controls(results,active?.card);
     if(focus)bar.querySelector(focus)?.focus({preventScroll:true});
-    if(changed)display.innerHTML=active?page(active.card,active.hits):'';
+    if(changed||active?.card.digital)display.innerHTML=active?page(active.card,active.hits):'';
     else if(active&&!active.card.chart)display.querySelector('.paint-original').innerHTML=threadSamples(active.card,active.hits);
     if(!active){status.textContent='没有匹配的色卡，试试其他色名或色号。';return;}
     const {card}=active;
@@ -203,6 +206,10 @@ export function mountPaintBrowser(root,signal){
     }
   },{signal});
 
+  display.addEventListener('click',e=>{
+    const button=e.target.closest('[data-copy-hex],[data-store-chart]');
+    if(button&&active?.card.digital)digitalAction(button,active.card);
+  },{signal});
   display.addEventListener('change',e=>{
     if(!e.target.matches('.thread-filter select'))return;
     const group=e.target.value;

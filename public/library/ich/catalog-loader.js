@@ -1,3 +1,4 @@
+import {nationalCatalogs} from './national.js';
 let pending;
 export function loadHeritageCatalog(){
   if (!pending) {
@@ -10,4 +11,9 @@ export function loadHeritageCatalog(){
     });
   }
   return pending;
+}
+
+export async function loadGraphHeritage(){
+  const [world,national]=await Promise.all([loadHeritageCatalog(),nationalCatalogs()]);
+  return {...world,national};
 }

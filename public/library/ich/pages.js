@@ -1,3 +1,4 @@
+import {nations,nationalHref,loadNational} from './national.js';
 import {languageRun} from '../catalog-type.js';
 import {continents,countryContinent} from './continents.js';
 import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
@@ -62,6 +63,12 @@ function pageNumber(value, total) {
 
 export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token}) {
   setNavCurrent('research');
+  const match=/^\/research\/techniques\/(?:catalog\/(japan|belarus)|(japan|belarus)\/([^/]+))$/.exec(pathPart);
+  if(match){
+    const {renderNational}=await import('./national-pages.js');
+    if(!isStale(token))return renderNational({key:match[1]||match[2],id:match[3],view,el,params,isStale,token});
+    return;
+  }
   if(pathPart.startsWith('/research/techniques/china/')||pathPart==='/research/techniques/catalog/china'){
     return renderChinaHeritage({view,el,params,pathPart,isStale,token});
   }
@@ -168,6 +175,8 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         el('h2',{text:'服饰类别'}),windows(directoryClothing)
       ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
       card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
+      card(nationalHref('japan'),nations.japan.title,'文化厅指定与登录、记录保存对象及选定保存技术。'),
+      card(nationalHref('belarus'),nations.belarus.title,'国家历史文化遗产库中的非物质类总项、地方分项及其原始编号。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
     ]));
   }
@@ -252,6 +261,14 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     const listTitle = englishLists[entry.list] || entry.list;
     if(entry.list)field(facts,'名录',[el('span',{text:listName(entry.list)}), listTitle!==listName(entry.list) ? el('span',{class:'ich-fact-original',lang:'en',text:listTitle}) : null]);
     field(facts,'国家',entityLinks(entry.countryIds,countryById,'country'));
+    for(const key of Object.keys(nations)){
+      if(!entry.countryIds?.includes(nations[key].unesco))continue;
+      loadNational(key).then(rows=>{
+        if(isStale(token))return;
+        const related=rows.filter(row=>row.world===entry.id);
+        if(related.length)field(facts,nations[key].country+'名录',related.map(row=>link(nationalHref(key,row.id),row.name+'（'+(row.slug?row.code:row.id)+'）')));
+      }).catch(()=>{});
+    }
     page.append(facts);
     gallery=el('figure',{class:'ap-detail-media has-thumbnails ich-photo-gallery','aria-label':'项目照片'});
     page.prepend(gallery);
@@ -371,6 +388,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   }
   function thesaurus(){
     heading('叙词表');
+    page.append(paletteLink('unesco-groups','分组色卡'),paletteLink('unesco','目标色卡'));
     const termLink=term=>{
       const anchor=el('a',{href:itemHref('concept',term.id),class:'ich-thesaurus-term','data-swatch':swatches.get(term.id)});
       anchor.append(el('span',{class:'ich-thesaurus-en',lang:'en',text:term.label}));
@@ -413,8 +431,12 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       el('p',{text:'本页内容未经联合国批准，不代表联合国、其官员或会员国的观点。'})
     ]);
   }
+  function paletteLink(id,text){
+    return el('a',{href:'#/assets?type=colors&paint='+id,class:'ich-color-link'},[el('i',{'aria-hidden':'true'}),text]);
+  }
   function sdgIndex(){
     heading('可持续发展目标');
+    page.append(paletteLink('unesco','17 色色卡'));
     page.append(el('p',{class:'ich-intro',text:'从17个目标查看本站收录的服饰相关非遗项目。关联依据来自 UNESCO 项目档案。'}));
     page.append(el('nav',{class:'sdg-index-grid','aria-label':'17个可持续发展目标'},SDGS.map(goal=>
       sdgTile(el,goal.number,{count:sdgEntries(entries,concepts,goal.number).length})
