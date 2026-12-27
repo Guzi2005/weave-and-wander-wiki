@@ -14,6 +14,7 @@ const subjectLabels=new Map([authority('knotting'),...catalogTerms].flatMap(t=>
 function subjectSource(row,ref){
   const basis=row.subjectEvidence?.[ref.url];
   if(!basis)return '';
+  if(basis.startsWith('national:'))return basis.slice(9);
   if(basis.includes('/'))return 'Wikidata P10221　'+basis;
   if(basis==='text')return 'UNESCO 项目介绍';
   if(basis.startsWith('Q'))return '关联概念　'+basis;

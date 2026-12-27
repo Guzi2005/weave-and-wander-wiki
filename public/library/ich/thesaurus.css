@@ -24,23 +24,24 @@
 
 /* Sampled from the solid backgrounds of /assets/sdg/C-WEB-Goal-*.png.
    Colour is a display aid only, not a link to a goal. */
-.ich-page [data-swatch="1"]{--term-color:#e5243b;--term-ink:#fff}
-.ich-page [data-swatch="2"]{--term-color:#dda83a;--term-ink:#090b0d}
-.ich-page [data-swatch="3"]{--term-color:#4c9f38;--term-ink:#090b0d}
-.ich-page [data-swatch="4"]{--term-color:#c5192d;--term-ink:#fff}
-.ich-page [data-swatch="5"]{--term-color:#ff3a21;--term-ink:#090b0d}
-.ich-page [data-swatch="6"]{--term-color:#26bde2;--term-ink:#090b0d}
-.ich-page [data-swatch="7"]{--term-color:#fcc30b;--term-ink:#090b0d}
-.ich-page [data-swatch="8"]{--term-color:#a21942;--term-ink:#fff}
-.ich-page [data-swatch="9"]{--term-color:#fd6925;--term-ink:#090b0d}
-.ich-page [data-swatch="10"]{--term-color:#dd1367;--term-ink:#fff}
-.ich-page [data-swatch="11"]{--term-color:#fd9d24;--term-ink:#090b0d}
-.ich-page [data-swatch="12"]{--term-color:#bf8b2e;--term-ink:#090b0d}
-.ich-page [data-swatch="13"]{--term-color:#3f7e44;--term-ink:#fff}
-.ich-page [data-swatch="14"]{--term-color:#0a97d9;--term-ink:#090b0d}
-.ich-page [data-swatch="15"]{--term-color:#56c02b;--term-ink:#090b0d}
-.ich-page [data-swatch="16"]{--term-color:#00689d;--term-ink:#fff}
-.ich-page [data-swatch="17"]{--term-color:#19486a;--term-ink:#fff}
+.digital-swatches button[data-swatch]{background:var(--term-color);color:var(--term-ink)}
+:is(.ich-page,.digital-swatches) [data-swatch="1"]{--term-color:#e5243b;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="2"]{--term-color:#dda83a;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="3"]{--term-color:#4c9f38;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="4"]{--term-color:#c5192d;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="5"]{--term-color:#ff3a21;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="6"]{--term-color:#26bde2;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="7"]{--term-color:#fcc30b;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="8"]{--term-color:#a21942;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="9"]{--term-color:#fd6925;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="10"]{--term-color:#dd1367;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="11"]{--term-color:#fd9d24;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="12"]{--term-color:#bf8b2e;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="13"]{--term-color:#3f7e44;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="14"]{--term-color:#0a97d9;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="15"]{--term-color:#56c02b;--term-ink:#090b0d}
+:is(.ich-page,.digital-swatches) [data-swatch="16"]{--term-color:#00689d;--term-ink:#fff}
+:is(.ich-page,.digital-swatches) [data-swatch="17"]{--term-color:#19486a;--term-ink:#fff}
 .ich-thesaurus-tags{gap:.45rem .55rem;margin:.65rem 0 1rem}
 .ich-thesaurus-tags li{display:flex;min-width:0;max-width:100%}
 .ich-thesaurus-tags a{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:0 .28rem;max-width:100%;padding:.35rem .65rem;font:.875rem/1.4 var(--sans)}

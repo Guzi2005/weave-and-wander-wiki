@@ -14,6 +14,7 @@ export const japanLists={
 };
 const regions={Minsk:'明斯克市',MinskRegion:'明斯克州',GomelRegion:'戈梅利州',VitebskRegion:'维捷布斯克州',MogilevRegion:'莫吉廖夫州',BrestRegion:'布列斯特州',GrodnoRegion:'格罗德诺州'};
 export const areaName=row=>regions[row.area]||row.area||'';
+export const isSelectedTechnique=row=>row.group==='304'&&!row.supplement;
 export const groupName=row=>japanLists[row.group]?.[0]||row.group;
 export const nationalEntryPrefix=key=>root+key+'/';
 export const nationalHref=(key,id)=>id?nationalEntryPrefix(key)+id:root+'catalog/'+key;
@@ -22,7 +23,7 @@ const variants='県县 広广 島岛 児儿 宮宫 縄绳 東东 長长 愛爱 �
 const simplified=Object.fromEntries(variants.map(x=>[...x]));
 export const normalizeNational=s=>[...s.normalize('NFKC').toLowerCase()].map(c=>simplified[c]||c).join('').replace(/[\s・、·“”「」]/g,'');
 export function nationalText(key,row){
-  const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,
+  const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,
     areaName(row),row.place,row.date,row.world,row.textile?'服饰 纺织 染织':'',...(row.decisions||[]).map(r=>r.date),
     ...(row.inventory||[]).flatMap(r=>[r.code,r.name,r.page])].filter(Boolean).join(' ');
   return terms+' '+normalizeNational(terms);

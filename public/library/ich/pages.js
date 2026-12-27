@@ -388,7 +388,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
   }
   function thesaurus(){
     heading('叙词表');
-    page.append(paletteLink('unesco-groups','分组色卡'),paletteLink('unesco','目标色卡'));
+    page.append(paletteLink('unesco','目标色卡'));
     const termLink=term=>{
       const anchor=el('a',{href:itemHref('concept',term.id),class:'ich-thesaurus-term','data-swatch':swatches.get(term.id)});
       anchor.append(el('span',{class:'ich-thesaurus-en',lang:'en',text:term.label}));

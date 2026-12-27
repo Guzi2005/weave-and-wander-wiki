@@ -145,6 +145,7 @@ function controls(results,active){
 }
 
 export function paintBrowser(id){
+  if(id==='unesco-groups')id='unesco';
   const results=findPaintCharts('');
   const initial=results.find(r=>r.card.id===id)||results[0];
   return `<div class="paint-browser">

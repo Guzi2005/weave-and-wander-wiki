@@ -1,3 +1,4 @@
+import {nationalSubjects} from './authority-national.js';
 import {ichSubjects} from './authority-ich.js';
 import {subjectGroups} from './authority-links.js';
 import {wikiNames,wikiLinks,institutionLinks,terms} from './authority-data.js';
@@ -113,17 +114,26 @@ function subjectRefs(key,role){
   return term.refs.filter(r=>r.system==='AAT'||r.system==='Wikidata')
     .map(r=>({...r,relation:'related',role}));
 }
-const worldEntries=ichSubjects.map(([code,name,groups,evidence])=>{
-  const id='research/techniques/element/'+code,subjectEvidence={};
+function subjectEntry(path,name,groups,evidence,sourceLabel){
+  const id='research/techniques/'+path,subjectEvidence={};
   const refs=Object.entries(groups).flatMap(([role,keys])=>keys.flatMap(key=>{
     const links=subjectRefs(key,role);
     for(const r of links){
-      const source=evidence[key];
-      subjectEvidence[systemHref(r.system,r.value)]=source?.includes('/')&&r.system==='AAT'?'Q'+key:source||'text';
+      const source=evidence?.[key];
+      subjectEvidence[systemHref(r.system,r.value)]=sourceLabel||(source?.includes('/')&&r.system==='AAT'?'Q'+key:source||'text');
     }
     return links;
   }));
   return {id,href:'#/'+id,name,kind:'非遗项目',subject:true,subjectEvidence,refs:parseMappings('非遗项目',refs)};
+}
+const worldEntries=ichSubjects.map(([code,name,groups,evidence])=>subjectEntry('element/'+code,name,groups,evidence));
+const nationalEntries=nationalSubjects.map(([country,code,name,groups,source])=>{
+  const path=country+'/'+code;
+  if(typeof groups==='string'){
+    const [, ,roles,evidence]=ichSubjects.find(([world])=>world===groups);
+    return subjectEntry(path,name,roles,evidence);
+  }
+  return subjectEntry(path,name,groups,null,'national:'+source);
 });
 export const linkedEntries=subjectGroups.flatMap(([kind,prefix,entries])=>
   entries.map(([suffix,name,...keys])=>{
@@ -131,7 +141,7 @@ export const linkedEntries=subjectGroups.flatMap(([kind,prefix,entries])=>
     const refs=keys.flatMap(key=>subjectRefs(key));
     const id=prefix.endsWith('&dress=')?'dress/'+suffix:href.slice(2);
     return {id,href,name,kind,subject:true,refs:parseMappings(kind,refs)};
-  })).concat(worldEntries);
+  })).concat(worldEntries,nationalEntries);
 const editable=[...authorities,...institutions,...linkedEntries];
 export const mappedRows=[...editable,...catalogTerms];
 const linkedIndex=new Map([...institutions,...linkedEntries].flatMap(r=>[[r.href,r],[r.id,r]]));

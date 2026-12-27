@@ -73,7 +73,6 @@ export function loadSiteIndex() {
       for(const r of rows)items.push({group:'研究资料',title:r.name,sub:[nations[key].country+(r.other?'其他登记':'非遗'),r.zh,areaName(r)].filter(Boolean).join('　'),
         href:nationalHref(key,r.id),search:fold(nationalText(key,r))});
     }
-    items.push({group:'研究资料',title:'UNESCO 叙词表分组色卡',sub:'本站配色',href:'#/assets?type=colors&paint=unesco-groups',search:fold('联合国 UNESCO 色卡 叙词表')});
     items.push({group:'研究资料',title:'可持续发展目标色卡',sub:'色卡',href:'#/assets?type=colors&paint=unesco',search:fold('联合国 UNESCO SDG 色卡 可持续发展目标')});
     for(const [kind,list,label] of [['china',china?.entries,'国家级非遗'],['element',unesco?.entries,'UNESCO 非遗'],
       ['country',unesco?.countries,'UNESCO 国家'],['concept',unesco?.concepts,'UNESCO 概念']]){
