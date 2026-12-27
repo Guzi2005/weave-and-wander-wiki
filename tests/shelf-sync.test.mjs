@@ -29,7 +29,10 @@ test('抽屉私有接口校验身份、容量与修订号，旧版本不可覆�
     const url='http://127.0.0.1:'+server.address().port+'/api/auth/';
     const post=(cookie,data,route='shelf')=>fetch(url+route,{method:'POST',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(data)});
     async function register(n){
-      const r=await post('',{username:'测试'+n,email:'test'+n+'@example.org',password:'竹',invite:accounts(file).issueInvite().code},'register');
+      const issuer=accounts(file);
+      let invite;
+      try{invite=issuer.issueInvite().code;}finally{issuer.close();}
+      const r=await post('',{username:'测试'+n,email:'test'+n+'@example.org',password:'竹',invite},'register');
       return {uid:(await r.json()).user.id,cookie:r.headers.get('set-cookie').split(';')[0]};
     }
     const a=await register(1),b=await register(2);
@@ -48,6 +51,6 @@ test('抽屉私有接口校验身份、容量与修订号，旧版本不可覆�
     assert.equal((await post(a.cookie,{...input,revision,entries:[]})).status,200);
     assert.deepEqual((await (await get(a.cookie)).json()).entries,[]);
   }finally{
-    server.close();await rm(dir,{recursive:true,force:true});
+    await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true});
   }
 });

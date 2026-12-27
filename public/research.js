@@ -1,3 +1,5 @@
+import {mappedEntry} from './library/authority.js';
+import {codeColor} from './library/archive-badge.js';
 import {tagRows} from './library/entry-tags.js';
 import {albums as stickerAlbums,stickerBooks} from './library/stickers/books.js';
 import {editions,keywords} from './library/stickers/catalog.js';
@@ -494,6 +496,10 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       [hostLabel,!host&&entry.host],[websiteDetail?'馆址':'地址',(!websiteDetail||entry.showHostLocation)&&entry.address],['展期',dates]].filter(([,v])=>v);
     const code=researchCode(entry);
     if(code)info.push(['档案编号',code]);
+    const external=mappedEntry(researchEntryHref(entry));
+    for(const ref of external?.refs||[])if(ref.status==='verified'){
+      info.push([ref.label,el('a',{href:ref.url,class:'archive-badge '+codeColor(ref.value,'WD'),text:ref.value})]);
+    }
     if(info.length)page.append(el('dl',{class:'research-info','data-toc-title':'著录项'},info.flatMap(([k,v])=>[el('dt',{text:k}),typeof v==='string'?el('dd',{text:v}):el('dd',{},[v])])));
     const curated=entry.curated;
     const sourceOf=part=>part?.sourceUrl||entry.url||entry.sources?.find(s=>s.url)?.url||'';

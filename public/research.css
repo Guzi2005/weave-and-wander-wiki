@@ -789,3 +789,20 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 }
 @media(max-width:500px){.sb-volume details ol{grid-template-columns:1fr}}
 #view img.research-institution-logo[src$="/sarafan/rmlogo.svg"],img[src$="/sarafan/rmlogo.svg"]{background-color:#293e54;padding:.6rem;box-sizing:border-box}
+
+.standard-links,.standard-use{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.2rem;margin:.65rem 0}
+.external-standard .gb-list a:not([hidden]){grid-template-columns:max-content minmax(0,1fr);gap:.7rem;overflow-wrap:anywhere}
+.external-standard .gb-list a[hidden]{display:none}
+.external-standard aside{min-width:0;align-self:start;position:sticky;top:5rem}
+.standard-concept{border-top:1px solid var(--line);padding:.85rem 0;overflow-wrap:anywhere}
+.standard-concept h3{font:inherit;font-size:1.1rem;margin:.3rem 0}
+.standard-use small{color:#586970}
+.mapping-editor{margin:1rem 0}
+.mapping-editor summary{cursor:pointer;color:#176e64}
+.mapping-form fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.65rem;align-items:end;border:0;background:#237d700a;margin:.5rem 0;min-width:0}
+.mapping-form :is(input,select){width:100%;font:inherit;box-sizing:border-box;border:0;border-bottom:1px solid #528880;background:transparent;padding:.3rem}
+.mapping-form button{font:inherit;padding:.35rem .65rem;border:0;background:#d9ebe4;color:#135e58;cursor:pointer;margin-right:.55rem}
+.mapping-form output{color:#953822}
+@media(max-width:760px){.external-standard aside{position:static;grid-row:1}.external-standard .gb-list{max-height:24vh}}
+.standard-labels{display:flex;flex-wrap:wrap;gap:.3rem 1.25rem}
+.standard-labels small{color:#667777;margin-right:.25rem}

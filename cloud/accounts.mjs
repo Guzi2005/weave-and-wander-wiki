@@ -1,3 +1,5 @@
+import {parseRevision} from '../public/library/authority.js';
+import {refPrefix} from '../public/library/authority-systems.js';
 import {shelfRequest,shelfBodyLimit} from './shelf.mjs';
 import {parseWear} from '../public/library/wear-order.js';
 import {heroFields,heroChoices,heroColors} from '../public/library/hero-settings.js';
@@ -466,6 +468,10 @@ export function sectionPayload({changes,scanPercent,marks}){
   return JSON.stringify(scanPercent===undefined&&!marks?.length?changes:{changes,scanPercent,marks});
 }
 export function validSection(input){
+  if(typeof input?.id==='string'&&input.id.startsWith(refPrefix)){
+    if(input.marks||input.scanPercent!==undefined)return false;
+    try{parseRevision(input.id,input.changes);}catch{return false;}
+  }
   return typeof input?.id==='string' && input.id.length>0 && input.id.length<=1024 &&
     (input.scanPercent===undefined || (Number.isFinite(input.scanPercent) && input.scanPercent>=8 && input.scanPercent<=75)) &&
     Number.isSafeInteger(input.revision) && input.revision>=0 && Array.isArray(input.changes) &&

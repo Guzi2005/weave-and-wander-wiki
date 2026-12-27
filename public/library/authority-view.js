@@ -1,3 +1,6 @@
+import {wikiNames} from './authority-data.js';
+import {systems,relations,systemHref} from './authority-systems.js';
+import {register} from './authority-register.js';
 import wnsRecords from './stamps/wns-records.json' with {type:'json'};
 import {stamps} from './stamps/catalog.js';
 import {breadcrumb} from './breadcrumb.js';
@@ -35,7 +38,7 @@ export function mountAuthority(root,row){
   link('档案编号',row.code,'#/id/'+row.code);
   for(const ref of row.refs){
     if(ref.system==='GB'||ref.system==='GBalpha')link('GB/T 3304-1991',ref.value,ref.url);
-    else link(ref.relation,ref.label+' '+ref.value,ref.url);
+    else if(ref.status==='verified')link(relations[ref.relation],ref.label+' '+ref.value,ref.url);
   }
   for(const other of relatedAuthorities(row))link('相关'+other.kind,other.name,other.href);
   if(!current)(heading.closest('.region-cover')||root.querySelector('.rm-lead,.mp-topic-lead')||heading).after(facts);
@@ -179,4 +182,61 @@ export function renderWnsStandard(view,el,code){
   const current=sidebar.querySelector('[aria-current]');
   if(current)current.parentElement.scrollTop=current.offsetTop;
   document.title=title+' · W&W Wiki';
+}
+
+export function renderExternalStandard(view,el,key,code,admin,loaded){
+  const scheme=systems[key],items=register(key,admin);
+  const selected=items.find(i=>i.value.toLowerCase()===code?.toLowerCase());
+  const badge=text=>el('code',{class:'archive-badge '+codeColor(text,scheme.badge),text});
+  const sidebar=codeList(el,'external-search','本站编码','编码、中文名、原名或别称',
+    items.map(item=>({href:item.href,current:item===selected,text:item.text,
+      children:[badge(item.value),item.uses[0]?.row.name||item.original]})));
+  const external=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener'});
+  const list=selected?[selected]:code?[]:items;
+  const uses=items.flatMap(i=>i.uses);
+  const facts=el('dl',{class:'ich-facts'},[
+    ['来源',external(scheme.source,scheme.label+' ↗')],['版本',scheme.edition],['适用范围',scheme.kinds.join('、')],
+    ['本站使用',items.length+' 个编码，'+new Set(uses.map(u=>u.row.href)).size+' 个条目或著录词'+(admin?'（含待核）':'')]
+  ].flatMap(([text,value])=>[el('dt',{text}),el('dd',{},value)]));
+  function details(item){
+    if(!selected)return null;
+    const head=item.uses.find(u=>!u.row.id)?.row;
+    const peers=(head?.refs||[]).filter(r=>r.system!==key);
+    const wd=key==='Wikidata'?item.value:peers.find(r=>r.system==='Wikidata')?.value;
+    const data=wikiNames[wd];
+    const info=[];
+    for(const r of peers)info.push([r.label,el('a',{href:r.url,text:r.value+'　'+r.original+'（'+relations[r.relation]+'）'})]);
+    if(data){
+      const langs={en:'英语','zh-hans':'简中',zh:'中文',ja:'日语',ko:'韩语',fr:'法语',de:'德语',ru:'俄语',mn:'蒙古语',lt:'立陶宛语',pl:'波兰语'};
+      const labels=Object.entries(data.names).map(([lang,text])=>el('span',{lang},[el('small',{text:langs[lang]||lang}),' '+text]));
+      info.push(['多语名称',el('div',{class:'standard-labels'},labels)]);
+      if(data.aliases.length)info.push(['数据项别称',data.aliases.join('、')]);
+      const ids=Object.entries(data.ids).map(([k,v])=>({P214:'VIAF',P227:'GND',P244:'LCCN',P213:'ISNI'}[k]||k)+' '+v.join('、'));
+      if(ids.length)info.push(['数据项所列标识',ids.join('　')]);
+      info.push(['名称来源',external('https://www.wikidata.org/wiki/Special:PermanentLink/'+data.version,'Wikidata '+wd+'　修订 '+data.version+' ↗')]);
+    }
+    return info.length?el('dl',{class:'ich-facts'},info.flatMap(([text,v])=>[el('dt',{text}),el('dd',{},v)])):null;
+  }
+  const entries=list.map(item=>el('div',{class:'standard-concept'},[
+    el('h3',{},[el('a',{href:item.href},badge(item.value)),' ',item.original]),
+    ...item.uses.map(({row,ref})=>el('div',{class:'standard-use'},[
+      row.id?el('a',{href:row.href,text:row.name}):el('span',{text:row.name+'　'+row.kind}),el('span',{text:relations[ref.relation]}),
+      external(ref.source,'原始记录 ↗'),el('small',{text:[ref.original!==item.original?ref.original:'',ref.status==='verified'?'已核对':'待核',ref.date,
+        key==='Wikidata'?'修订 '+ref.edition:ref.edition].filter(Boolean).join('　')})
+    ])),details(item)
+  ]));
+  view.replaceChildren(el('div',{class:'gb-standard external-standard'},[
+    el('article',{class:'rm-article'},[
+      breadcrumb(el,['研究资料','#/research'],['元数据著录规范','#/research/metadata?section=authority'],scheme.label),
+      el('div',{class:'ap-detail-heading'},[el('div',{class:'ap-title-row'},[el('h1',{text:scheme.label})])]),facts,
+      el('section',{'data-ai-section':'standard-'+scheme.slug+':scope'},[el('h2',{text:'编码方案'}),el('p',{text:scheme.scope})]),
+      el('h2',{text:'关联条目与著录词'}),
+      loaded?null:el('p',{role:'alert',text:'修订加载失败，仅显示内置记录。'}),
+      code?el('a',{href:systemHref(key),text:'查看全部编码'}):null,
+      ...entries,!entries.length?el('p',{text:'本站暂未收录该编码。'}):null
+    ]),sidebar
+  ]));
+  const current=sidebar.querySelector('[aria-current]');
+  if(current)sidebar.querySelector('.gb-list').scrollTop=Math.max(0,current.offsetTop-80);
+  document.title=scheme.label+' · W&W Wiki';
 }

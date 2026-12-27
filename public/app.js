@@ -1,7 +1,9 @@
 import {startShelfSync} from './experience/shelf-sync.js';
 import {decorateArchive} from './library/archive-badge.js';
-import {authority,archiveRoute,gbPath,wnsPath} from './library/authority.js';
-import {mountAuthority,renderLanguage,renderGbStandard,renderWnsStandard} from './library/authority-view.js';
+import {authority,mappedEntry,archiveRoute,gbPath,wnsPath} from './library/authority.js';
+import {routeSystem} from './library/authority-systems.js';
+import {loadMappings} from './library/authority-register.js';
+import {renderExternalStandard,mountAuthority,renderLanguage,renderGbStandard,renderWnsStandard} from './library/authority-view.js';
 import {canonicalBookRoute} from './library/book-identifiers.js';
 import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import './library/control-hint.js';
@@ -601,6 +603,10 @@ async function route() {
   if(turn)return turn;
   const token=++routeToken;
   window.dispatchEvent(new Event('wiki-route-loading'));
+  const routePath=location.hash.slice(1).split('?')[0];
+  const registered=mappedEntry('#'+routePath)||routeSystem(routePath)||/^\/id\/WW-/.test(routePath);
+  const loaded=registered?await loadMappings():false;
+  if(isStale(token))return;
   let canonical=archiveRoute(canonicalBookRoute(location.hash));
   if(/^#\/id\/WW-/i.test(canonical)){
     try{
@@ -645,7 +651,7 @@ async function route() {
   const [pathPart, queryPart] = hash.slice(1).split('?');
   const params = new URLSearchParams(queryPart || '');
 
-  const isReading = pathPart===wnsPath || pathPart===gbPath || (pathPart==='/assets' && params.get('type')==='images' && params.get('topic')==='stamps') || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
+  const isReading = !!routeSystem(pathPart) || pathPart===wnsPath || pathPart===gbPath || (pathPart==='/assets' && params.get('type')==='images' && params.get('topic')==='stamps') || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
@@ -659,6 +665,12 @@ async function route() {
   if(!libraryPath)projectLibrary?.leave();
   const dispatch = async () => {
     const entry=authority('#'+pathPart);
+    const system=routeSystem(pathPart);
+    if(system){
+      setNavCurrent('research');
+      renderExternalStandard(view,el,system,params.get('code'),hasPermission(currentUser,'content'),loaded);
+      return;
+    }
     if(pathPart===gbPath||pathPart===wnsPath){
       setNavCurrent('research');
       (pathPart===wnsPath?renderWnsStandard:renderGbStandard)(view,el,params.get('code'));
@@ -778,6 +790,13 @@ async function route() {
     }
   }
   if(pendingNav)setNavCurrent(pendingNav);
+  if(loaded&&mappedEntry('#'+pathPart)){
+    void authReady.then(async user=>{
+      if(!hasPermission(user,'content'))return;
+      const {mappingEditor}=await import('./library/authority-editor.js');
+      if(!isStale(token))view.querySelector('[data-authority],dl.research-info')?.after(mappingEditor(el,mappedEntry('#'+pathPart)));
+    }).catch(console.error);
+  }
   if(!libraryPath)decorateArchive(view,location.hash);
   mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
   window.dispatchEvent(new Event('wiki-route-ready'));

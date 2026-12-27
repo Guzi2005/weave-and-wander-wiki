@@ -1,5 +1,6 @@
 // 著录中的目标使用条目路由；图谱的研究资料节点另有统一的内部键。
-export const catalogRoute=hash=>hash.split('?')[0].replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')
+const standard=/^#\/research\/standards\/(?:getty-aat\?code=3\d{8}|wikidata\?code=Q[1-9]\d{0,14})$/;
+export const catalogRoute=hash=>standard.test(hash)?hash:hash.split('?')[0].replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')
   .replace(/^#\/research\/(?:institutions|websites|exhibitions|books)\/entries\//,'#/research/item/');
 export function catalogSource(id){
   const book=/^(?:book-text:)?([^:#/]+):catalog$/.exec(id);
@@ -8,8 +9,9 @@ export function catalogSource(id){
 }
 export function validLink(link){
   return !!link&&['key','field','text','kind','href'].every(k=>typeof link[k]==='string'&&link[k].trim())&&
+    (link.kind==='authority'?standard.test(link.href):
     ['institutions','websites','books','exhibitions','region','ethnic','topic','division','book'].includes(link.kind)&&
-    /^#\/(?:research\/(?:institutions|websites|exhibitions|books)\/entries|asset|region|ethnic|culture)\/[^\s?#\\]+$/.test(link.href);
+    /^#\/(?:research\/(?:institutions|websites|exhibitions|books)\/entries|asset|region|ethnic|culture)\/[^\s?#\\]+$/.test(link.href));
 }
 export function catalogEdges(id,extra){
   const from=catalogSource(id);

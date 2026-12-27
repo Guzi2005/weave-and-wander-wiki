@@ -1,4 +1,4 @@
-import {authorities,authorityTerms} from './authority.js';
+import {authorities,catalogTerms,authorityTerms,mappedEntry} from './authority.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {geography} from './geography.js';
 import {researchEntryHref} from './research-routes.js';
@@ -17,11 +17,20 @@ export function catalogTargets(records,resources,knowledge){
     if(!type||!r.id)continue;
     const href=researchEntryHref(r);
     add('来源',r.kind,r.title,href,type,[r.id,r.originalTitle]);
-    add(type,r.kind,r.title,href,type,[r.id,r.originalTitle]);
+    const subject=mappedEntry(href);
+    add(type,r.kind,r.title,href,type,[r.id,r.originalTitle,subject?authorityTerms(subject):'']);
   }
   for(const a of authorities){
     if(!['民族','支系','族群'].includes(a.kind))continue;
     add('民族',a.kind==='族群'?'topic':'ethnic',a.name,a.href,a.kind,authorityTerms(a));
+  }
+  for(const term of catalogTerms){
+    const detail=term.kind+'　'+term.refs[0].label+' '+term.refs[0].value;
+    const fields=['主题词',term.kind];
+    if(['材料','织物'].includes(term.kind))fields.push('材质');
+    if(term.kind==='技艺')fields.push('技法');
+    if(['服装','部件','饰物'].includes(term.kind))fields.push('服饰类别');
+    for(const group of new Set(fields))add(group,'authority',term.name,term.href,detail,authorityTerms(term));
   }
   const region=(id,text,detail,aliases)=>add('地区','region',text,'#/region/'+id,detail,aliases);
   for(const r of world.countries)region('world-'+r.m49Code,r.name,'国家与地区',[r.isoAlpha2,r.isoAlpha3]);

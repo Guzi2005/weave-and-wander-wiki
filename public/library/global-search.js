@@ -1,3 +1,5 @@
+import {systems,systemHref} from './authority-systems.js';
+import {loadMappings,register} from './authority-register.js';
 import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
 import {pages as motifTopics} from './motif-vocabulary.js';
 import {folkAlbum,folkPlates} from './by-weaving.js';
@@ -6,7 +8,7 @@ import {chinaDivisions} from './china-prefectures.js';
 import {localityEntries} from './liangshan-regions.js';
 import {badgeHTML} from './archive-badge.js';
 import {codeIndex} from './archive-identity.js';
-import {authorities,authority,authorityTerms} from './authority.js';
+import {authorities,authority,mappedEntry,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
@@ -173,6 +175,12 @@ export function loadSiteIndex() {
     }
     const {editions,title,plateTerms}=await import('./stickers/catalog.js');
     const {pageHref}=await import('./stickers/plates.js');
+    await loadMappings();
+    for(const [key,scheme] of Object.entries(systems)){
+      items.push({group:'编码方案',title:scheme.label,sub:'外部规范',href:systemHref(key),search:fold(scheme.label+' '+scheme.slug),cover:'',rich:true});
+      for(const item of register(key))items.push({group:'规范标识',title:item.original,sub:scheme.label+' '+item.value,
+        href:item.href,search:fold(item.text),cover:'',rich:true});
+    }
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
     for(const album of albums)for(const p of editions(stickerEdits,album)){
       items.push({group:p.recordId?'纸偶':'图书与文献',title:title(p),sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
@@ -195,7 +203,7 @@ export function loadSiteIndex() {
         cover: r.wallCover || r.cover || '',
         wanderBucket: 'research',
         rich: Boolean(r.cover || r.summary),
-        search: fold([r.title, r.id, code, (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, code, mappedEntry(researchEntryHref(r))?.refs.map(ref=>ref.status==='verified'?ref.value:'').join(' '), (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
       });
     }
 

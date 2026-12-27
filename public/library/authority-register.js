@@ -1,0 +1,27 @@
+import {mappedRows,applyRevisions,authorityTerms} from './authority.js';
+import {systems,systemHref} from './authority-systems.js';
+import {readPageJSON} from './read-page-json.js';
+
+let reading;
+export function loadMappings(){
+  return reading??=readPageJSON('/api/section-edits',{cache:'no-store'},5000).then(rows=>{
+    const errors=applyRevisions(rows);
+    if(errors.length)throw Error(errors.join('，'));
+    return true;
+  }).catch(err=>{console.warn('未载入规范修订',err);reading=null;return false;});
+}
+export function register(key,includePending=false){
+  const byCode=new Map();
+  for(const row of mappedRows)for(const ref of row.refs){
+    if(ref.system!==key||(!includePending&&ref.status!=='verified'))continue;
+    const {value,original}=ref;
+    if(!byCode.has(value))byCode.set(value,{value,original,href:systemHref(key,value),uses:[],names:[]});
+    const item=byCode.get(value);
+    if(!row.id)item.uses.unshift({row,ref});
+    else item.uses.push({row,ref});
+    item.names.push(original,authorityTerms(row));
+  }
+  return [...byCode.values()].sort((a,b)=>a.value.localeCompare(b.value,'en',{numeric:true})).map(item=>({
+    ...item,text:[systems[key].label,item.value,...item.names].filter(Boolean).join(' ')
+  }));
+}

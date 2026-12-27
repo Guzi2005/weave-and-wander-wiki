@@ -1,3 +1,6 @@
+import {wikiNames,wikiLinks,institutionLinks,terms} from './authority-data.js';
+import {systemHref} from './authority-systems.js';
+import {systems,refPrefix,parseMappings} from './authority-systems.js';
 import {GB_ETHNIC} from '../tag-presets.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {localBranches,liangshanId} from './liangshan-regions.js';
@@ -25,33 +28,29 @@ function legacyCode(prefix,n){
     throw Error('未分配规范档案号 '+prefix+' '+n);
   return 'WW-'+prefix+'-'+String(n).padStart(6,'0');
 }
-const systems={
-  GB:['GB/T 3304-1991',/^\d{2}$/,gbEntry],
-  GBalpha:['国标字母代码',/^[A-Z]{2}$/,gbEntry],
-  Wikidata:['Wikidata',/^Q[1-9]\d*$/,id=>'https://www.wikidata.org/wiki/'+id],
-  Glottolog:['Glottolog',/^[a-z0-9]{4}\d{4}$/,id=>'https://glottolog.org/resource/languoid/id/'+id],
-  ISO:['ISO 639-3',/^[a-z]{3}$/,id=>'https://iso639-3.sil.org/code/'+id],
-  AAT:['Getty AAT',/^3\d{8}$/,id=>'https://www.getty.edu/research/vocabularies/aat/'+id],
-  OCM:['OCM',/^\d{3}$/,id=>'https://ehrafworldcultures.yale.edu/subjects/'+id+'/description'],
-  DPLACE:['D-PLACE',/^[A-Za-z0-9_-]+$/,id=>'https://d-place.org/society/'+id]
-};
-function ref(system,value,relation){
-  const [label,pattern,url]=systems[system];
-  if(!pattern.test(value))throw Error('规范码格式错误 '+system+' '+value);
-  return {system,label,value,relation,url:url(value)};
+const gbRef=(system,value)=>({system,value,label:system==='GB'?'GB/T 3304-1991':'国标字母代码',
+  relation:'exact',source:gbSource,status:'verified',edition:'1991',url:gbEntry(value)});
+const snapshot='2026-12-27';
+function wikiRef(value,relation='exact'){
+  const data=wikiNames[value];
+  return {system:'Wikidata',value,relation,original:data.names.en,edition:data.version,date:snapshot,status:'verified'};
+}
+function fixedRef(system,value,relation,original){
+  return {system,value,relation,original,edition:systems[system].edition,date:snapshot,status:'verified'};
 }
 const references={
-  'ethnic-02':[ref('Wikidata','Q41975','相关族群')],
-  'culture-mosuo':[ref('Wikidata','Q1929582','族群')],
-  'culture-gejia':[ref('Wikidata','Q5530285','族群')],
-  'culture-chuanqing':[ref('Wikidata','Q5115220','族群')],
-  'ethnic-ainu':[ref('Wikidata','Q101828','民族')],
-  'chinese-knotting':[ref('Wikidata','Q1623463','技艺')],
-  'ethnic-buryat':[ref('Wikidata','Q207050','族群'),ref('DPLACE','Eb6','民族志样本（俄罗斯）')],
-  'lang-buriat-cn':[ref('Glottolog','chin1476','语言'),ref('ISO','bxu','语言')],
-  knotting:[ref('AAT','300053635','相关工艺'),ref('OCM','283','相关主题（绳线）')]
+  'ethnic-buryat':[fixedRef('DPLACE','Eb6','sample','Buryat')],
+  'lang-buriat-cn':[fixedRef('Glottolog','chin1476','exact','China Buriat'),fixedRef('ISO','bxu','exact','China Buriat')],
+  knotting:[fixedRef('AAT','300053635','exact','knotting'),fixedRef('OCM','283','related','cordage')],
+  ribbons:[fixedRef('AAT','300014668','related','ribbon (material)')],
+  'belarus-ribbons':[fixedRef('AAT','300053642','related','weaving')],
+  'yanchuan-buduihua':[fixedRef('AAT','300053658','related','sewing (needleworking technique)')]
 };
-// 分配时固定上级代码与助记名。只使用明确指定的标识，不从相关样本、主题或语言猜测。
+for(const [id,q] of Object.entries(wikiLinks)){
+  // National administrative categories may be narrower than cross-border communities.
+  const relation=/^ethnic-(02|04|05|12|16|18|20|21|23|24|28|37|39|45|46|53|54)$/.test(id)?'related':'exact';
+  (references[id]??=[]).unshift(wikiRef(q,relation));
+}
 const stems={
   'ethnic-seediq':'BR-GS-SEEDIQ','ethnic-atayal':'BR-GS-ATAYAL','ethnic-huayao':'BR-YA-HUAYAO',
   'ethnic-buryat':'BR-MG-BURYAT',
@@ -62,10 +61,10 @@ const stems={
   'hat-knots':'TEC-HAT-KNOTS','celtic-knotwork':'TEC-CELTIC-KNOTWORK',mizuhiki:'TEC-MIZUHIKI','chinese-knotting':'TEC-CHINESE-KNOTTING','yanchuan-buduihua':'TEC-YANCHUAN-BUDUIHUA'
 };
 function semanticCode({id,refs}){
-  const value=system=>refs.find(r=>r.system===system)?.value;
+  const value=system=>refs.find(r=>r.system===system&&r.relation==='exact'&&r.status==='verified')?.value;
   if(value('GB'))return 'WW-ETH-GBT3304-'+value('GB')+'-'+value('GBalpha');
-  if(id==='lang-buriat-cn')return 'WW-LNG-ISO6393-'+value('ISO').toUpperCase()+'-GLOT-'+value('Glottolog').toUpperCase();
-  if(id==='knotting')return 'WW-TEC-AAT-'+value('AAT');
+  if(id==='lang-buriat-cn')return !value('ISO')||!value('Glottolog')?'WW-LNG-BURIAT-CN': 'WW-LNG-ISO6393-'+value('ISO').toUpperCase()+'-GLOT-'+value('Glottolog').toUpperCase();
+  if(id==='knotting')return !value('AAT')?'WW-TEC-KNOTTING': 'WW-TEC-AAT-'+value('AAT');
   const branch=/^ethnic-07-liangshan-branch-([a-z]+)$/.exec(id);
   const stem=branch?'BR-YI-LIANGSHAN-'+branch[1].toUpperCase():stems[id];
   if(!stem)throw Error('缺少档案助记名 '+id);
@@ -74,7 +73,7 @@ function semanticCode({id,refs}){
 const people=(row,legacy,kind)=>({...row,legacy,kind,href:'#/ethnic/'+row.id});
 export const authorities=[
   ...GB_ETHNIC.map(([num,alpha,name])=>{
-    return people({id:'ethnic-'+num,name,refs:[ref('GB',num,'民族代码'),ref('GBalpha',alpha,'民族代码')]},legacyCode('ETH',Number(num)),'民族');
+    return people({id:'ethnic-'+num,name,refs:[gbRef('GB',num),gbRef('GBalpha',alpha)]},legacyCode('ETH',Number(num)),'民族');
   }),
   ...worldPeoples.map(r=>people(r,legacyCode('ETH',worldNumbers[r.id]),'民族')),
   ...[...ethnicBranches,...localBranches.map(r=>({...r,parent:liangshanId}))].map(r=>
@@ -84,23 +83,67 @@ export const authorities=[
   {id:'lang-buriat-cn',name:'布里亚特语（中国）',native:'China Buriat',kind:'语言',legacy:legacyCode('LNG',1),
     href:'#/language/lang-buriat-cn',related:['ethnic-buryat']}
 ].map(row=>{
-  const entry={...row,refs:[...(row.refs||[]),...(references[row.id]||[])]};
+  const base=parseMappings(row.kind,references[row.id]||[]);
+  const entry={...row,refs:[...(row.refs||[]).map(r=>({...r,original:row.name})),...base]};
   return {...entry,code:semanticCode(entry)};
 });
 
+// External terms use their public source address. Institutions retain their existing routes.
+export const catalogTerms=terms.map(({kind,name,q,aat,original,relation='exact'})=>{
+  const refs=[wikiRef(q,relation==='exact'?'exact':'close')];
+  if(aat)refs.unshift(fixedRef('AAT',aat,relation,original));
+  return {kind,name,href:aat?systemHref('AAT',aat):systemHref('Wikidata',q),refs:parseMappings(kind,refs)};
+});
+const institutions=Object.entries(institutionLinks).map(([key,[name,q]])=>({
+  id:'institutions/'+key,href:'#/research/institutions/entries/'+key,name,kind:'机构',refs:parseMappings('机构',[wikiRef(q)])
+}));
+const editable=[...authorities,...institutions];
+export const mappedRows=[...editable,...catalogTerms];
+const institutionIndex=new Map(institutions.flatMap(r=>[[r.href,r],[r.id,r]]));
+export const mappedEntry=key=>index.get(key)||institutionIndex.get(key);
+export function alternateNames(ref){
+  const data=ref.system==='Wikidata'&&ref.status==='verified'&&wikiNames[ref.value];
+  return data&&data.version===ref.edition?[...Object.values(data.names),...data.aliases,...Object.values(data.ids).flat()]:[];
+}
 const index=new Map();
-for(const row of authorities){
-  for(const key of [row.id,row.href,row.code,row.legacy]){
-    if(index.has(key))throw Error('规范档案重复 '+key);
-    index.set(key,row);
+const defaults=new Map(editable.map(row=>[row.id,{refs:row.refs,code:row.code}]));
+function reindex(){
+  index.clear();
+  for(const row of authorities){
+    for(const key of new Set([row.id,row.href,row.code,row.legacy,defaults.get(row.id).code])){
+      if(index.has(key))throw Error('规范档案重复 '+key);
+      index.set(key,row);
+    }
   }
+}
+reindex();
+export function parseRevision(id,changes){
+  const row=mappedEntry(id.slice(refPrefix.length));
+  if(!row||id!==refPrefix+row.id||!Array.isArray(changes)||changes.length!==1||
+     changes[0][0]!==0||changes[0][1]!=='references')throw Error('无效的规范记录');
+  return parseMappings(row.kind,JSON.parse(changes[0][2]));
+}
+export function applyRevisions(rows){
+  const warnings=[];
+  for(const row of editable)Object.assign(row,defaults.get(row.id),{revision:0});
+  for(const {id,changes,revision} of rows){
+    if(!id?.startsWith(refPrefix))continue;
+    try{
+      const refs=parseRevision(id,JSON.parse(changes)),row=mappedEntry(id.slice(refPrefix.length));
+      row.refs=[...row.refs.filter(r=>r.system==='GB'||r.system==='GBalpha'),...refs];
+      row.revision=revision;
+      if(row.kind!=='机构')row.code=semanticCode(row);
+    }catch(err){warnings.push(id+' '+err.message);}
+  }
+  reindex();
+  return warnings;
 }
 export const authority=key=>index.get(key);
 export const ethnicIdentifier={test:id=>id.startsWith('ethnic-')&&index.has(id)};
 export const groupIdentifier={test:id=>id.startsWith('culture-')&&index.has(id)};
 export function authorityTerms(row){
   return [row.name,row.id,row.code,row.legacy,row.native,row.country,row.kind,row.kind==='支系'?'民族':'',...(row.aliases||[]),
-    ...row.refs.flatMap(r=>[r.label+' '+r.value,r.system+':'+r.value])].filter(Boolean).join(' ');
+    ...row.refs.filter(r=>r.status==='verified').flatMap(r=>[r.label+' '+r.value,r.system+':'+r.value,r.original,...alternateNames(r)])].filter(Boolean).join(' ');
 }
 export function relatedAuthorities(row){
   return authorities.filter(r=>row.related?.includes(r.id)||r.related?.includes(row.id));
