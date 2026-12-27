@@ -68,3 +68,19 @@ test('纹样同步编辑后的目录和图鉴内置图版，全站搜索可打�
   for(const [key,tabs] of Object.entries(tabSections))
     assert.deepEqual(group('nav-'+key).members.map(n=>n.landing),tabs.map(t=>t.href));
 });
+
+test('各国名录随登记表同步，项目及地方分项均可从技艺目录中查找',async()=>{
+  const {nations,nationalHref}=await import('../public/library/ich/national.js');
+  const {readFile}=await import('node:fs/promises');
+  const national=await Promise.all(Object.keys(nations).map(async key=>[key,
+    JSON.parse(await readFile(new URL('../public/library/ich/'+key+'.json',import.meta.url),'utf8'))]));
+  const heritage={national,entries:[],countries:[],concepts:[]};
+  const graph=buildRelations({data:{records:[]}},[],undefined,[],heritage);
+  const index=overviewGraph(graph);
+  const catalogs=index.get('#/relations?group=catalogs').members;
+  for(const [key,rows] of national){
+    const group=catalogs.find(g=>g.landing===nationalHref(key));
+    assert.equal(group.label,nations[key].title);
+    assert.deepEqual(group.members.map(n=>n.href),rows.map(r=>nationalHref(key,r.id)));
+  }
+});

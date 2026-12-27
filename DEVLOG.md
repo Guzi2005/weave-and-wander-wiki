@@ -1,3 +1,7 @@
+## 2026-12-27 · 图谱总览跟随各国非遗名录
+
+- 技艺与目录按站内名录登记表生成国家入口，纳入项目及地方分项。按落地链接核对日本 1,337 条和白俄罗斯 195 条。npm run check 和 1,437 项测试通过。
+
 ## 2026-12-27 · 纸偶图书按历史服饰与民族服饰选收
 
 - Dover Paper Dolls 丛书保留《English Country Paper Dolls》和《Glamorous Fashions of the Gilded Age Paper Dolls》。另撤下同系列七册及只讲现代时装的韩文《The Fashion Book》，一并撤下相应书号索引和目录封面。保留其他丛书和单册中的历史服饰与民族服饰资料。

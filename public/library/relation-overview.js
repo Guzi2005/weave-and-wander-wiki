@@ -2,6 +2,7 @@ import {simunaParts} from './estonian-locality.js';
 import {attachPreview} from './relation-art.js';
 import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
+import {nationalHref,nationalEntryPrefix,nations} from './ich/national.js';
 import {directoryClothing} from './stamps/catalog.js';
 import {tabSections} from './navigation-sections.js';
 import {patternTree,readFolders,treeKey} from './pattern-tree.js';
@@ -148,6 +149,13 @@ export function overviewGraph(graph,items=[],previews,{images,sections=[],record
   const rain=graph.get('#/asset/node-chaobu?look=buryat');
   if(rain)modelCards.push(rain);
   const {regions,peoples}=atlasTree(graph,directory,entry);
+  const national=kinds('nationalIch');
+  const nationalDirectories=Object.keys(nations).flatMap(key=>{
+    const landing=nationalHref(key),root=graph.get(landing);
+    if(!root)return [];
+    const prefix=nationalEntryPrefix(key);
+    return [directory('ich-'+key,root.label,national.filter(n=>n.href.startsWith(prefix)),landing)];
+  });
   const collections={
     atlas:[directory('region','地域',regions),directory('ethnic','民族',peoples)],
     models:items.length?modelCards:kinds('ensemble','component'),
@@ -162,6 +170,7 @@ export function overviewGraph(graph,items=[],previews,{images,sections=[],record
       directory('clothing','服饰类别',directoryClothing.map(c=>entry(c.href,c.title,c.cover,'category'))),
       directory('catalogs','目录',[
         directory('china-ich','国家级非物质文化遗产代表性项目名录',kinds('chinaIch'),'#/research/techniques/catalog/china'),
+        ...nationalDirectories,
         directory('ich','联合国教科文组织非物质文化遗产名录',kinds('ichElement'),'#/research/techniques/catalog/unesco')
       ])
     ],
