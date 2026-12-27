@@ -78,12 +78,12 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
   assert.equal(papers.length,researchPapers.length+citedWorks.filter(r=>r.dc).length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,48);
+  assert.equal(new Set(papers.map(p=>p.id)).size,51);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',49]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',52]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,49);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,52);
   assert.equal(html.match(/class="ap-paper-scan"/g).length,35);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
@@ -97,7 +97,7 @@ test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作�
   for(const record of researchPapers){
     const html=preview.render('asset:'+record.id);
     assert.ok(html.includes('data-ai-section="'+record.id+':catalog"'));
-    assert.ok(html.includes('data-ai-section="'+record.id+':intro"'));
+    assert.equal(html.includes('data-ai-section="'+record.id+':intro"'),Boolean(record.dc.description));
     assert.ok(html.includes(encodeURIComponent(dcJsonLd(record.dc))));
     const dc=JSON.parse(dcJsonLd(record.dc));
     assert.deepEqual(dc.creator,record.dc.creator);
@@ -147,6 +147,19 @@ test('迪亚吉塔专著和马普切工作论文分架，西语原题与译题�
     const [site]=withResearchPresets().filter(r=>r.id===id);
     assert.equal(site.kind,'websites');
     assert.ok(site.logo&&site.cover&&!site.url.includes('utm_'));
+  }
+});
+
+test('余姚和崇明分别引用本地研究，题录与摘要不标全文',()=>{
+  const preview=createAssetPreview({...fixture,records:[...fixture.records,...researchPapers]});
+  for(const [area,keys] of [['YUYAO',['ZHANG-YUYAO-2024','LIN-YUYAO-2025']],['CHONGMING',['XU-CHONGMING-2024']]]){
+    const html=preview.render('asset:WW-PAT-CN-JIANGNAN-'+area);
+    for(const key of keys){
+      const paper=researchPapers.find(p=>p.id==='WW-BIB-'+key);
+      assert.ok(html.includes('#/asset/'+paper.id));
+      assert.equal(paper.paper.readable,false);
+      assert.ok(!paper.notes.includes('undefined'));
+    }
   }
 });
 

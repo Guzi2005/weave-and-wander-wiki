@@ -10,9 +10,11 @@ const band=(color,width)=>({color,width});
 const common={version:1,linked:false,mirror:false,weave:'twill',texture:.24,scale:1,palette:0};
 // Photo-based trial counts, not measurements. Repeat enough units to compare the field.
 const yarns={B:'#334271',W:'#eeeae1',R:'#a54056',C:'#779bbb',N:'#283055',
-  G:'#329684',K:'#322c43',P:'#e8dfc8',L:'#83bed4',D:'#1d203d',V:'#50557b',S:'#b6c4d4',A:'#ac1e31',M:'#416bb1'};
+  G:'#329684',K:'#322c43',P:'#e8dfc8',L:'#83bed4',D:'#1d203d',V:'#50557b',S:'#b6c4d4',A:'#ac1e31',M:'#416bb1',
+  H:'#4686b5',U:'#1545a4',F:'#77353e'};
 const bands=seq=>seq.split(' ').map(s=>band(yarns[s[0]],Number(s.slice(1))));
 // frame: original width/height, origin, x/y shear, projected repeat field width/height (px).
+const plainDraft=()=>({shafts:2,threading:[0,1],tieup:[1,2],treadling:[1,2],ends:20,picks:20,unit:'cm'});
 const jiaxing=[
   ['ant','蚂蚁布','2a','W1 D9','D10',9,[868,806,244,250,0,0,184,184]],
   ['interstripe','蓝白红相间条纹布','2c','R1 N2 W2 M2 N1 L4 R2 M5 W3 R1 M1 L4 W2','M30',2,[868,810,96,175,-0.012,0,182,182]],
@@ -33,7 +35,26 @@ const jiaxing=[
   ['redcheck','红白大格','7c','R40 W64','R56 W48',1]
 ].map(([key,title,figure,x,y,tiles,frame,rows=tiles])=>({
   key,title:'嘉兴土布 · '+title,figure,tiles,frame,rows,warp:bands(x),weft:bands(y),
-  draft:{shafts:2,threading:[0,1],tieup:[1,2],treadling:[1,2],ends:20,picks:20,unit:'cm'}
+  region:'330400',draft:plainDraft()
+}));
+// 木棉花开工作坊二页综样本。D-79 据卡面暂读，其余按屏幕图色带比例试排。
+// 图中小格按方格试织，原图的拍摄缩短量仅用于悬停对照。
+const chongming=[
+  ['D-79','小格子','D6 W6',6,3,[900,600,18,490,.36,-.32,62,18.6]],
+  ['A1','格子布','D3 H1 N1 S1 D1 U4 K1 F2 K1 F2 K1 F2 K1 U4 D1 S1 N1 H1 D1',3,3,[900,600,48,106,.035,.003,150,155]],
+  ['A2','一二三口子布','N2 M3 L3 W3 M1 L8 M1 W3 L3 M3 N2',3,3,[900,600,261,110,.014,.005,150,154]],
+  ['A3','格子布','U1 S1 U2 A1 N2 A1 U1 S1 U6 K1 A1 N1 A1 U1 S1 U2',4,4,[900,600,484,113,-.006,.005,157,159]],
+  ['A4','小桂花格子布','N1 C1 W2 U1 W2 C1',9,9,[900,600,710,119,-.03,.004,144,143]],
+  // A-84 样卡逐行抄录。白、士林、芷青的显示色按照片近似。
+  ['A-84','桂花芦扉花','W4 M2 W1 N1 W1 N1 W1 N1 W1 N1 W1 '+
+    'N1 W1 M4 W1 M4 W1 M4 W1 N1 W1 N1 '+
+    'W1 N1 W1 N1 W1 N1 W1 M2',2,1,[1080,720,402,213,-.018,.022,200,96]]
+].map(([figure,name,seq,tiles,rows,frame])=>({
+  key:figure.toLowerCase(),title:'崇明土布 · '+figure+' '+name,figure,tiles,rows,frame,region:'310151',
+  // Start the comparison half a repeat down to avoid the plastic sleeve's reflection.
+  previewPick:figure==='A-84'?22:0,
+  photo:figure==='A-84'?'chongming-a84.jpg':figure==='D-79'?'chongming.jpg':'chongming-screen.jpg',
+  warp:bands(seq),weft:bands(seq),draft:plainDraft()
 }));
 export const ballFlowers=[
   {key:'pointed',title:'皮球花 · 纬山形斜纹',figure:4,
@@ -49,8 +70,8 @@ export const ballFlowers=[
       tieup:[1,2,4,8,16,32,64,128],
       treadling:repeats([4,5,6,8,12,20,12,8,6,5,4],
         [0x4d,0x2b,0x17,0x8e],[0x74,0xb2,0xd1,0xe8]),ends:45.5,picks:43,unit:'cm'}},
-  ...jiaxing
-].map(r=>({...r,id:'WW-PAT-CN-JIANGNAN-'+(r.tiles?'JIAXING-':'BALL-')+r.key.toUpperCase(),preset:'ball-'+r.key,cover:'/assets/patterns/jiangnan/'+r.key+'.webp'}));
+  ...jiaxing,...chongming
+].map(r=>({...r,id:'WW-PAT-CN-JIANGNAN-'+(r.region==='310151'?'CHONGMING-':r.tiles?'JIAXING-':'BALL-')+r.key.toUpperCase(),preset:'ball-'+r.key,cover:'/assets/patterns/jiangnan/'+r.key+'.webp'}));
 
 export function fromBallFlower(key){
   const row=ballFlowers.find(r=>r.preset===key);

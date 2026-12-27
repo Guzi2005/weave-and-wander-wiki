@@ -10,7 +10,25 @@ export const ballPaper={
   fullText:'https://jf2.hep.com.cn/4795f53209fe47aa81c0a8b7e4d2d7ff.pdf',
   links:[['期刊原页','https://cjournal.hep.com.cn/1004-7093/CN/1159973691040915877']]
 };
+export const clothPapers=[
+  {key:'ZHANG-YUYAO-2024',title:'越文化视阈下余姚土布制作技艺研究',
+    creator:['张励清','鲁佳亮','苏淼','潘爱芬','王迪佳'],issued:'2024-09',publisher:'杭州《丝绸》杂志社有限公司',venue:'丝绸',pages:'61(9), 110–119',
+    subject:['余姚土布','越文化','手工棉纺织'],doi:'10.3969/j.issn.1001-7003.2024.09.013',
+    description:'“余姚土布以其精巧的制作技艺与独特的艺术风格在江浙纺织史中占有重要地位，是具有浓郁地域文化意蕴的财富。”（原文摘自摘要）',
+    abstract:'https://www.qikan.com.cn/article/sich20240913.html',
+    links:[['国家科技期刊平台','https://opaj.napstic.cn/periodicalArticle/0120240901974788'],['图 1　制作工序与工具','https://img.resource.qikan.cn/qkimages/sich/sich202409/sich20240913-1-l.jpg']],area:'YUYAO'},
+  {key:'LIN-YUYAO-2025',title:'基于余姚土布的服饰及文创产品设计',
+    creator:['林馨豪','林剑','金莹','李昕'],issued:'2025',venue:'染整技术',pages:'47(5), 78–82',
+    subject:['余姚土布','服饰设计','文创产品'],catalog:'https://www.cqvip.com/journal/96741A/96741A/2025',
+    links:[['引文出处 [1]','https://gxfz.cbpt.cnki.net/portal/journal/portal/client/paper/1ebcddf77be4a0badbb2e1e0f9dd7607']],area:'YUYAO'},
+  {key:'XU-CHONGMING-2024',title:'崇明土布在叙事性布书中的设计实践',
+    creator:['徐静怡'],issued:'2024',publisher:'清华大学',venue:'美术学院硕士学位论文',pages:'87 页',student:true,
+    subject:['崇明土布','活态传承','叙事性布书'],
+    description:'“崇明土布，在崇明当地被称作‘老布’，曾深度地融入崇明人的生产生活，但在现代社会却成了压箱底的老物件。”（原文摘自摘要）',
+    abstract:'https://newetds.lib.tsinghua.edu.cn/qh/paper/summary?dbCode=ETDQH&sysId=292495',area:'CHONGMING'}
+];
 const articles=[
+  ...clothPapers.map(row=>({...row,zh:row.title,language:'zh'})),
   {...ballPaper,zh:ballPaper.title},
   ...japanesePatternStudies,
   ...paperDollStudies,
@@ -128,7 +146,7 @@ const articles=[
 ];
 
 export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,catalog,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
-  const identifier=doi?'https://doi.org/'+doi:fullText||catalog;
+  const identifier=doi?'https://doi.org/'+doi:fullText||catalog||abstract;
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
   const resources=[[fullText?(version||'全文'):catalog?'题录':'摘要',fullText||abstract||catalog],...links];
   const dc={
@@ -142,7 +160,7 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
     media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],
     tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper',...(subject.includes('纸偶')?['book-subject-dolls']:[])],bookTitles:{chinese:zh,foreign:language==='zh'?'':title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
-    notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='zh'?'中文':language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
+    notes:`${publisher?'出版社：'+publisher+'\n':''}${student?'学年':'出版日期'}：${issued}\n语言：${language==='zh'?'中文':language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}${description?'简介：'+description:''}`,
     dc,paper:{isbn,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}
   };
 });

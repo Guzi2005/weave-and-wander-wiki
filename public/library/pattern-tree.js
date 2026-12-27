@@ -127,8 +127,8 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     if(subject){here=slug;return subject}
     const current=tree.nodes.get(slug);
     if(current?.ball){here=slug;return crumbs(current)+ballPage(current,settReference)}
-    if(current?.cloth){here=slug;return crumbs(current)+chongmingPage(current)}
-    if(current?.yuyao){here=slug;return crumbs(current)+yuyaoPage(current)}
+    if(current?.cloth){here=slug;return crumbs(current)+chongmingPage(current,settReference,card)}
+    if(current?.yuyao){here=slug;return crumbs(current)+yuyaoPage(current,settReference)}
     if(current?.plaid){here=slug;return crumbs(current)+plaidPlate(current.plaid,settReference)}
     if(current?.chart){here=slug;return crumbs(current)+weavingPage(current,settReference)}
     if(slug&&!current?.folder&&!current?.stamp&&!current?.tartan)return null;

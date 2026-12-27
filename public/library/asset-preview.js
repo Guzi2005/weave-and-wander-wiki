@@ -463,7 +463,7 @@ export function createAssetPreview(data,options={}){
     const resources=paper.resources.slice(!item.record.media?.length&&paper.firstPage&&paper.readable?1:0);
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
-      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?'学生毕业研究':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
+      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?(dc.isPartOf.includes('硕士')?'硕士学位论文':'学生毕业研究'):working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
       ${rows.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}

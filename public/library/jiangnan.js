@@ -1,6 +1,6 @@
 import {note,projectPhoto,projectReference} from './ich/project-citations.js';
 import projectImages from './ich/project-images.json' with {type:'json'};
-import {ballPaper} from './research-papers.js';
+import {ballPaper,clothPapers} from './research-papers.js';
 import {settReference} from './sett-references.js';
 import {ballFlowers} from '../experience/plaid/ball-flower.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
@@ -36,17 +36,32 @@ export function mountClothFilters(ui,rows){
 }
 export function addJiangnan(add){
   add({id:jiangnanId,title:'江南土布',cover:images+'yuyao.jpg'},wovenId,true);
-  for(const ball of ballFlowers)add({id:ball.id,title:ball.title,cover:ball.cover,ball},jiangnanId);
+  for(const ball of ballFlowers)add({id:ball.id,title:ball.title,cover:ball.cover,ball},ball.region==='310151'?jiangnanId+'-CHONGMING':jiangnanId);
   add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
   add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
 // Invert the photographed axes in field coordinates, keeping the original JPEG intact.
-function photoStyle(frame){
+function photoStyle(frame,aspect){
   if(!frame)return '';
   const [iw,ih,x,y,a,b,w,h]=frame,det=1-a*b;
   const shift=[100*(a*y-x)/det/w,100*(b*x-y)/det/h];
-  const matrix=[iw/w/det,-b*iw/w/det,-a*ih/h/det,ih/h/det,0,0];
+  // CSS matrix operates in display pixels. Correct for foreshortening on oblique sample cards.
+  const ratio=aspect||w/h;
+  const matrix=[iw/w/det,-b*iw/h/det/ratio,-a*ih/w/det*ratio,ih/h/det,0,0];
   return ` style="object-fit:fill;transform-origin:0 0;transform:translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
+}
+function clothReference(ball){
+  const card=ball.figure==='A-84';
+  const isCM=ball.region==='310151';
+  const title=card?'上海崇明':isCM?'上观新闻':'中国工艺美术学会';
+  const url=card?'https://sghexport.shobserver.com/html/baijiahao/2024/05/25/1332305.html':
+    isCM?photos:'https://www.cnacs.net.cn/19/202509/7463.html';
+  const location=card?'样卡':ball.figure==='D-79'?'样本册左下角':isCM?'电子纹样':'图';
+  return `<template data-source-site><div class="rm-toc-site" data-weave-locator="${ball.region}"></div>
+    <div class="rm-toc-site"><small>${title}</small>
+    ${card?`<a href="${images+ball.photo}" target="_blank" rel="noopener"><img style="width:100%" src="${images+ball.photo}" alt="A-84 手写样卡"></a>`:''}
+    <a class="rm-site-original" href="${url}" target="_blank" rel="noopener">查看原文</a>
+    <span class="ref-location">${location} ${ball.figure}</span></div></template>`;
 }
 export function ballPage({ball},reference){
   const {draft:d}=ball;
@@ -57,22 +72,30 @@ export function ballPage({ball},reference){
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
-    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.key}-ref.jpg" alt="原图 ${ball.figure}"${photoStyle(ball.frame)}></summary></details>
+    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${photoStyle(ball.frame,ball.photo&&ball.tiles/ball.rows)}></summary></details>
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
       <table class="cloth-table"><thead><tr><th scope="col">${ball.tiles?'据图试配':'据图复原'}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
       <tbody><tr><th scope="row">${ball.tiles?'色序（根）':'纱色'}</th><td>${ball.tiles?sequence(ball.warp):ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.tiles?sequence(ball.weft):ball.key==='pointed'?'红':'白'}</td></tr>
       <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
       ${ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
+      ${ball.figure==='A-84'?'<p>样卡记一组色序，合计 44 根。经纬暂按同序试织。</p>':''}
       </section></div>
-    ${ball.tiles?`<template data-source-site><div class="rm-toc-site" data-weave-locator="330400"></div><div class="rm-toc-site"><small>中国工艺美术学会</small><a class="rm-site-original" href="https://www.cnacs.net.cn/19/202509/7463.html" target="_blank" rel="noopener">查看原文</a><span class="ref-location">图 ${ball.figure}</span></div></template>`:settReference(source,reference)}
+    ${ball.tiles?clothReference(ball):settReference(source,reference)}
     </article>`;
 }
-export function chongmingPage(row){
+function studies(area,reference){
+  return clothPapers.filter(r=>r.area===area).map(r=>reference?.({record_id:'WW-BIB-'+r.key,title:r.title})||'').join('');
+}
+export function chongmingPage(row,reference,card){
   const quoted=(text,part)=>text+note(text,'崇明区人民政府《崇明土布数据库正在建立——记录“经纬间的美好”》',chongming,'2024-05-30，'+part);
   const excerpt='就拿最普遍的“芦扉花”纹样来说，其取材于岛上常见的芦苇，基础纹样是三横三纵，几何图案简洁又美观。';
   return `<article data-pattern-browser class="folio-plate"><h1>崇明土布</h1>
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/310000">上海市</a><a class="ap-bookmark-tag" href="#/region/310151">崇明区</a></div>
     <template data-source-site><div class="rm-toc-site" data-weave-locator="310151"></div></template>
+    ${studies('CHONGMING',reference)}
+    <section data-ai-section="${row.id}:recipes"><h2>据图试配</h2>
+      <div class="lr-masonry ap-filter-results">${row.children.map(n=>card(n)).join('')}</div>
+    </section>
     ${projectPhoto({src:row.cover,caption:'木棉花开工坊的二页综纹样本',site:'上观新闻',title:'织土布只能靠口传心授？上海崇明，两位“淡人”为土布打造纹样数据库',url:photos,date:'2024-06-05'})}
     <section data-ai-section="${row.id}:samples" data-content-origin="original"><h2>二页综纹样本</h2>
     <p>${quoted(excerpt,'芦扉花')}</p><p>${quoted('“桂花芦扉花”土布，融合了桂花、芦扉花两种纹样，使用了红、白、芷青三种颜色的棉线。','桂花芦扉花')}</p></section></article>`;
@@ -86,11 +109,12 @@ function source(text,key){
   const [name,path]=key===3?['潘爱芬：潜心研究织就“三脚布”','515390']:['小曹娥镇非遗传承出新成果：“四脚布”重新面世','505916'];
   return note(text,'余姚新闻网《'+name+'》',report+'t20230518_'+path+'.shtml','2022-11-30，'+(text.startsWith('不像')?'织造进度':text.startsWith('一个')?'桂花纹':'踏板'));
 }
-export function yuyaoPage(row){
+export function yuyaoPage(row,reference){
   const quote='一个个蓝色方格和黑底白色方格井然有序，蓝色方格中还有黄蓝相间的小方格，形成了精巧美丽的桂花纹样。';
   return `<article data-pattern-browser class="folio-plate"><h1>余姚土布</h1>
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/330000">浙江省</a><a class="ap-bookmark-tag" href="#/region/330200">宁波市</a><a class="ap-bookmark-tag" href="#/region/330281">余姚市</a><a class="ap-bookmark-tag" href="#/region/330281102">小曹娥镇</a><a class="ap-bookmark-tag" href="#/region/330281102203">朗海村</a></div>
     <template data-source-site><div class="rm-toc-site" data-weave-locator="330281102"></div></template>
+    ${studies('YUYAO',reference)}
     ${projectReference('14478','传统棉纺织技艺（余姚土布制作技艺）','Ⅷ-100')}
     ${projectPhoto(projectImages['14478'])}
     <section data-ai-section="${row.id}:weaves" data-content-origin="original"><h2>织法与布样</h2>
