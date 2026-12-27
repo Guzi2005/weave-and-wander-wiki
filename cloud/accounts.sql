@@ -88,3 +88,7 @@ CREATE TABLE IF NOT EXISTS workshop_flags (
  uid TEXT NOT NULL, post TEXT NOT NULL, version INTEGER NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,
  PRIMARY KEY(uid,post,version)
 );
+CREATE TABLE IF NOT EXISTS workshop_tapes (
+ post TEXT PRIMARY KEY REFERENCES workshop_posts(id), version INTEGER NOT NULL, tile TEXT NOT NULL,
+ FOREIGN KEY(post,version) REFERENCES workshop_versions(post,version)
+);

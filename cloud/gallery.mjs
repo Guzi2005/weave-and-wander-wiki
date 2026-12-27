@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS workshop_uses (
 CREATE TABLE IF NOT EXISTS workshop_stars (
  uid TEXT NOT NULL, post TEXT NOT NULL, PRIMARY KEY(uid,post)
 );
+CREATE TABLE IF NOT EXISTS workshop_tapes (
+ post TEXT PRIMARY KEY REFERENCES workshop_posts(id), version INTEGER NOT NULL, tile TEXT NOT NULL,
+ FOREIGN KEY(post,version) REFERENCES workshop_versions(post,version)
+);
 CREATE TABLE IF NOT EXISTS workshop_flags (
  uid TEXT NOT NULL, post TEXT NOT NULL, version INTEGER NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,
  PRIMARY KEY(uid,post,version)
@@ -36,7 +40,7 @@ const fail=(status,error)=>[status,{error}];
 const bad=()=>fail(422,'请检查作品、权限和来源信息');
 const ok=data=>[200,data];
 const columns=`p.id,p.latest,p.state,p.access,p.site,v.version,v.author,v.title,v.kind,v.category,v.format,v.created,
-  p.owner=? AS mine,EXISTS(SELECT 1 FROM workshop_stars WHERE uid=? AND post=p.id) AS starred`;
+  (SELECT version FROM workshop_tapes WHERE post=p.id) AS featured,p.owner=? AS mine,EXISTS(SELECT 1 FROM workshop_stars WHERE uid=? AND post=p.id) AS starred`;
 const join=' FROM workshop_posts p JOIN workshop_versions v ON v.post=p.id ';
 const latest=join+'AND v.version=p.latest ';
 const visible="p.state='public'";
@@ -54,13 +58,20 @@ export async function galleryRequest(user,review,method,params,input,all,batch){
   const id=write?input.id:params.get('id');
   const action=write?input.action:params.get('tab');
   if(!write&&!id){
-    if(action==='reports'&&!review)return denied();
+    if(action==='stamp-tape'){
+      // Never expose private recipes or padded gallery covers to practice.
+      const tape=await one('SELECT p.id,v.version,v.author,v.title,t.tile'+join+
+        "JOIN workshop_tapes t ON t.post=p.id AND t.version=v.version WHERE "+visible+
+        " AND p.site=1 AND v.format='ww-tape' ORDER BY (p.id=?) DESC,random() LIMIT 1",params.get('prefer')||'');
+      return ok({tape:tape||null});
+    }
+    if(['reports','tapes'].includes(action)&&!review)return denied();
     if(['mine','stars','draft'].includes(action)&&!uid)return denied();
     if(action==='draft'){
       const draft=params.get('draft');
       return ok({post:await one('SELECT p.id,p.state,p.latest,p.access,p.site,v.notes,v.category'+latest+'WHERE p.owner=? AND p.draft=?',uid,draft)||null});
     }
-    const filter=action==='mine'?'p.owner=?':action==='reports'?'EXISTS(SELECT 1 FROM workshop_flags WHERE post=p.id)':
+    const filter=action==='tapes'?visible+" AND p.site=1 AND v.format='ww-tape'":action==='mine'?'p.owner=?':action==='reports'?'EXISTS(SELECT 1 FROM workshop_flags WHERE post=p.id)':
       visible+(action==='stars'?' AND EXISTS(SELECT 1 FROM workshop_stars WHERE post=p.id AND uid=?)':'');
     const args=[uid,uid];
     if(['mine','stars'].includes(action))args.push(uid);
@@ -94,6 +105,7 @@ export async function galleryRequest(user,review,method,params,input,all,batch){
       "INSERT INTO workshop_posts(access,site,latest,id,owner,draft,state) VALUES(?,?,?,?,?,?,'public')",
       [access,+site,version,post,...(old?[input.base]:[uid,draft])]],
       ['INSERT INTO workshop_versions VALUES(?,?,?,?,?,?,?,?,?,?,?)',[post,version,author,title.trim(),kind,category,format,preview,JSON.stringify(notes.map(({type,label,url})=>({type,label,url}))),Date.now(),access]]];
+    if(old&&(!site||format!=='ww-tape'))ops.push(['DELETE FROM workshop_tapes WHERE post=?',[post]]);
     const unique=new Set();
     for(const source of sources){
       const {id,version:pinned,relation}=source||{};
@@ -122,21 +134,36 @@ export async function galleryRequest(user,review,method,params,input,all,batch){
   const row=await one('SELECT '+columns+',v.preview,v.notes,v.access AS original'+join+'WHERE p.id=? AND v.version=coalesce(nullif(?,0),p.latest)',uid,uid,id,version);
   if(!row)return missing();
   const run=(sql,...args)=>batch([[sql,args]]);
+  async function tapeTile(){
+    const chunks=await all('SELECT body FROM workshop_content WHERE post=? AND version=? ORDER BY part',[id,row.version]);
+    const {preview,schema}=JSON.parse(chunks.map(c=>c.body).join(''));
+    return schema==='ww-tape'&&text(preview,1500000)&&/^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+=*$/.test(preview)?preview:null;
+  }
   if(write&&action==='unstar'){await run('DELETE FROM workshop_stars WHERE uid=? AND post=?',uid,id);return ok({});}
   if(!write){
     if(row.state!=='public'&&!review&&!row.mine)return missing();
     const sources=await all('SELECT '+sourceFields+' FROM workshop_sources s JOIN workshop_posts p ON p.id=s.source JOIN workshop_versions v ON v.post=p.id AND v.version=s.pinned WHERE s.post=? AND s.version=?',[id,row.version]);
     const uses=await all('SELECT '+sourceFields+',s.pinned FROM workshop_sources s JOIN workshop_posts p ON p.id=s.post JOIN workshop_versions v ON v.post=p.id AND v.version=s.version WHERE s.source=? AND s.version=p.latest AND '+visible+' ORDER BY v.created DESC',[id]);
     const reports=review?await all('SELECT version,reason,created FROM workshop_flags WHERE post=? ORDER BY created DESC',[id]):[];
+    if(review&&row.state==='public'&&row.site&&row.format==='ww-tape')row.tile=await tapeTile();
     row.notes=JSON.parse(row.notes);
     return ok({row,sources,uses,reports,review});
   }
-  if(action==='withdraw'&&row.mine){
-    await run("UPDATE workshop_posts SET state='withdrawn',site=0 WHERE id=? AND state='public'",id);
+  const remove=['DELETE FROM workshop_tapes WHERE post=?',[id]];
+  if(action==='feature'&&review){
+    if(!row.site||row.state!=='public'||row.format!=='ww-tape'||version!==row.latest)return denied();
+    const preview=await tapeTile();
+    if(!preview)return fail(422,'没有可用的循环图，请作者重新保存并发布胶带');
+    await run("INSERT OR REPLACE INTO workshop_tapes SELECT id,latest,? FROM workshop_posts WHERE id=? AND latest=? AND state='public' AND site=1",preview,id,version);
+    if(!await one('SELECT 1 FROM workshop_tapes WHERE post=? AND version=?',id,version))return fail(409,'作品或授权已更新，请刷新');
+  }else if(action==='unfeature'&&review){
+    await run('DELETE FROM workshop_tapes WHERE post=? AND version=?',id,input.pinned);
+  }else if(action==='withdraw'&&row.mine){
+    await batch([["UPDATE workshop_posts SET state='withdrawn',site=0 WHERE id=? AND state='public'",[id]],remove]);
   }else if(action==='policy'&&row.mine&&levels.includes(input.access)&&typeof input.site==='boolean'){
-    await run("UPDATE workshop_posts SET access=?,site=? WHERE id=? AND state='public'",input.access,+input.site,id);
+    await batch([["UPDATE workshop_posts SET access=?,site=? WHERE id=? AND state='public'",[input.access,+input.site,id]],...(input.site?[]:[remove])]);
   }else if(['dismiss','block'].includes(action)&&review){
-    await batch([...(action==='block'?[["UPDATE workshop_posts SET state='blocked',site=0 WHERE id=?",[id]]]:[]),['DELETE FROM workshop_flags WHERE post=?',[id]]]);
+    await batch([...(action==='block'?[["UPDATE workshop_posts SET state='blocked',site=0 WHERE id=?",[id]],remove]:[]),['DELETE FROM workshop_flags WHERE post=?',[id]]]);
   }else if(row.state!=='public')return missing();
   else if(action==='star')await run('INSERT OR IGNORE INTO workshop_stars VALUES(?,?)',uid,id);
   else if(action==='flag'&&text(input.reason,400))await run('INSERT OR REPLACE INTO workshop_flags VALUES(?,?,?,?,?)',uid,id,row.version,input.reason,Date.now());

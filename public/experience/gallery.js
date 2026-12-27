@@ -96,7 +96,7 @@ export async function publish(row,user,signal){
 }
 function card(row){
   return `<a class="wg-card" href="${link(row.id)}"><img src="${row.preview}" alt=""><strong>${esc(row.title)}</strong>
-    <small>${esc(row.author)} · ${formats[row.format]||'工坊'} · ${row.state==='public'?labels[row.access]:states[row.state]}</small></a>`;
+    <small>${esc(row.author)} · ${formats[row.format]||'工坊'} · ${row.featured?'邮票精选 v'+row.featured+' · ':''}${row.state==='public'?labels[row.access]:states[row.state]}</small></a>`;
 }
 const action=(key,title,primary=false)=>`<button type="button" data-do="${key}" class="${primary?'wg-primary':''}">${title}</button>`;
 export async function mountGallery({root,frame,user,shelf,signal}){
@@ -109,7 +109,7 @@ export async function mountGallery({root,frame,user,shelf,signal}){
     const data=await api(params);
     if(signal.aborted)return;
     if(id)return detail(data);
-    const tabs={all:'全部',...(user?{stars:'我的收藏',mine:'我的发布'}:{}),...(data.review?{reports:'举报处理'}:{})};
+    const tabs={all:'全部',...(user?{stars:'我的收藏',mine:'我的发布'}:{}),...(data.review?{tapes:'邮票胶带',reports:'举报处理'}:{})};
     const category=params.get('category')||'',offset=Number(params.get('offset'))||0;
     main.innerHTML=`<header class="wg-row"><nav>${Object.entries(tabs).map(([key,name])=>`<a href="${esc(url({tab:key,offset:0}))}" aria-current="${tab===key}">${name}</a>`).join('')}</nav>
       <form><select aria-label="作品类别" name="category"><option value="">作品与配方</option><option value="work">作品</option><option value="recipe">配方</option></select>
@@ -137,6 +137,11 @@ export async function mountGallery({root,frame,user,shelf,signal}){
     ${uses.length?`<h3>使用这件作品的创作</h3><ul>${sources(uses)}</ul>`:''}
     ${row.mine&&active?`<h3>整件作品的公开设置</h3><div class="wg-policy">${policy(row.access,row.site)}</div><nav>${action('policy','保存权限')}${action('withdraw','撤回作品')}</nav>`:''}
     ${!row.mine&&user&&active?`<details><summary>举报作品</summary><input maxlength="400" name="reason" placeholder="说明举报原因">${action('flag','提交举报')}</details>`:''}
+    ${review&&active&&row.format==='ww-tape'?`<h3>邮票练习</h3>
+      <p>${!row.site?'作者未授权本站选用':row.featured?'正在使用 '+`<a href="${link(id,row.featured)}">v${row.featured}</a>`:'作者已授权本站选用'}</p>
+      ${row.tile?`<img alt="邮票遮挡用循环图" src="${row.tile}" style="width:100%;height:auto;max-height:96px;object-fit:contain;background:#f1e2c4">`:row.site?'缺少循环图，请作者重新保存并发布。':''}
+      <nav>${row.tile&&row.version===row.latest&&row.featured!==row.version?action('feature',row.featured?'换用 v'+row.version:'加入邮票精选',true):''}
+      ${row.featured?action('unfeature','移出精选'):''}${row.version!==row.latest?`<a href="${link(id)}">查看最新版</a>`:''}</nav>`:''}
     ${review&&active?`<h3>审核</h3>${reports.map(r=>`<p><a href="${link(id,r.version)}">v${r.version}</a> · ${date(r.created)}　${esc(r.reason)}</p>`).join('')}<nav>${reports.length?action('dismiss','驳回举报'):''}${action('block','下架作品')}</nav>`:''}
     </section></div>`;
     main.onclick=async e=>{
@@ -149,10 +154,11 @@ export async function mountGallery({root,frame,user,shelf,signal}){
           await navigator.clipboard.writeText(new URL(link(id,row.version),location.href).href);
           output.textContent='已复制此版本的原作链接';return;
         }
+        if(op==='feature'&&!confirm('确认将 v'+row.version+' 用于邮票练习？'))return;
         if(['withdraw','block'].includes(op)&&!confirm('确认'+button.textContent+'？已使用本作的作品将保留来源。'))return;
         const reason=main.querySelector('[name=reason]')?.value.trim();
         if(op==='flag'&&!reason)throw Error('请说明举报原因');
-        const out=await api({},{uid:user.id,id,version:row.version,action:op==='sample'?'use':op,reason,access:main.querySelector('[name=access]')?.value,site:main.querySelector('[name=site]')?.checked});
+        const out=await api({},{uid:user.id,id,version:row.version,pinned:row.featured,action:op==='sample'?'use':op,reason,access:main.querySelector('[name=access]')?.value,site:main.querySelector('[name=site]')?.checked});
         if(signal.aborted)return;
         if(op==='sample'){
           const {extractColors}=await import('./palettemaker/extract.js');

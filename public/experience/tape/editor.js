@@ -77,6 +77,7 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
     const w=Math.max(4,width),h=w*doc.width/doc.length;
     const src=rawSvg(unit(doc,images));
     strip.style.cssText=`width:${w}px;height:${h}px;--wt-w:${w}px`;
+    strip.classList.toggle('wt-clear',doc.transmission>0);
     strip.innerHTML=`<div class="wt-ghost"></div><div class="wt-main">${unit(doc,images,[li,mi],'active')}</div><div class="wt-ghost"></div><span>${doc.length} mm</span><small>${doc.width} mm</small>`;
     for(const el of [...strip.querySelectorAll('.wt-ghost'),preview])el.style.backgroundImage='url("'+src+'")';
     preview.style.backgroundSize=Math.min(w*.43,96*doc.length/doc.width)+'px 100%';
@@ -134,7 +135,8 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
     const m=M();
     for(const b of all('[data-tape^="tab:"]'))b.setAttribute('aria-pressed',b.dataset.tape==='tab:'+tab);
     props.innerHTML=tab==='palette'?paletteTools():tab==='material'?
-      `<label>纸色${custom('bg',doc.bg)}</label><label>底纹${pick('texture',{none:'素纸',stripe:'斜纹',dot:'波点',check:'格纹'},doc.texture)}</label><label>图层工艺${pick('finish',finishes,L().finish)}</label>
+      `<label>纸色${custom('bg',doc.bg)}</label>${axis('transmission','透光度 %',doc.transmission,0,100)}
+      <p>调节纸底透光度，保留印花和箔面。邮票练习另有遮挡衬底。</p><label>底纹${pick('texture',{none:'素纸',stripe:'斜纹',dot:'波点',check:'格纹'},doc.texture)}</label><label>图层工艺${pick('finish',finishes,L().finish)}</label>
       ${m?`<label>纹样工艺${pick('motifFinish',inherit,m.finish)}</label>${parts()}`:'<p>选中纹样可设置局部工艺</p>'}`:
       `<label>当前纹样${pick('select',{'-1':'选择纹样',...Object.fromEntries(L().items.map((v,i)=>[i,(i+1)+' · '+title(doc,v.key)]))},mi)}</label>
       ${m?`${axis('x','横向',m.x,L().mode==='wrap'?0:-m.size/2,L().mode==='wrap'?doc.length:doc.length+m.size/2)}
@@ -197,6 +199,7 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
     if(['width','length','spec'].includes(key)){
       if(value!=='')resize(doc,key==='length'?doc.width:+value,key==='length'?+value:doc.length);
     }else if(key==='local'){layerColors=value==='yes';l.palette=layerColors?[...doc.palette]:null}
+    else if(key==='transmission')doc.transmission=clamp(+value,0,100);
     else if(key==='bg'||key==='texture')doc[key]=value;
     else if(key.startsWith('swatch:'))palette()[+key.split(':')[1]]=value;
     else if(key==='mode'){

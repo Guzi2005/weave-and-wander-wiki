@@ -60,3 +60,42 @@ test('抽屉引用素材不可覆盖，另存和续编保留署名',()=>{
   shelf.begin(drawing.id);
   assert.deepEqual(shelf.put({kind:'drawing',payload:{},name:'另存'}).sources,[material]);
 });
+
+test('邮票精选只公开署名与单元图，锁定版本并在撤权、撤回或下架后退出',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE account_profiles(uid TEXT,username TEXT);INSERT INTO users VALUES('a'),('b');INSERT INTO account_profiles VALUES('a','作者甲'),('b','作者乙');"+gallerySchema);
+  const call=(uid,q={},body)=>galleryRequest(uid?{id:uid}:null,uid==='admin',body?'POST':'GET',new URLSearchParams(q),body&&{uid,...body},
+    (sql,args)=>db.prepare(sql).all(...args),ops=>ops.map(([sql,args])=>db.prepare(sql).run(...args)));
+
+  const tile='data:image/webp;base64,UklGRkE=';
+  const publish={action:'publish',draft:'t',title:'春',base:0,kind:'drawing',category:'work',access:'view',site:false,
+    preview:'data:image/webp;base64,UklGRkI=',payload:{schema:'ww-tape',preview:tile,secret:'配方'}};
+  const [, {id}]=await call('a',{},publish);
+  const act=(action,extra={},user='admin')=>call(user,{},{action,id,version:1,...extra});
+  const pick=async()=>(await call('',{tab:'stamp-tape'}))[1].tape;
+  const allow=site=>act('policy',{access:'view',site},'a');
+  assert.equal((await act('feature'))[0],403);
+  assert.equal((await call('a',{tab:'tapes'}))[0],403);
+  await allow(true);
+  assert.equal((await act('feature',{},'a'))[0],403);
+  assert.equal((await act('feature'))[0],200);
+  assert.deepEqual({...await pick()},{id,title:'春',author:'作者甲',version:1,tile});
+  await call('a',{},{...publish,title:'秋',base:1,site:true});
+  assert.equal((await pick()).title,'春');
+  assert.equal((await call('admin',{tab:'tapes'}))[1].rows[0].featured,1);
+  assert.equal((await act('feature'))[0],403);
+  const feature=()=>act('feature',{version:2});
+  await feature();
+  assert.equal((await pick()).title,'秋');
+  await act('unfeature',{pinned:2});
+  assert.equal(await pick(),null);
+  await feature();await allow(false);await allow(true);
+  assert.equal(await pick(),null);
+  await feature();await act('withdraw',{},'a');
+  assert.equal(await pick(),null);
+  await call('a',{},{...publish,base:2,site:true});
+  assert.equal(await pick(),null);
+  await act('feature',{version:3});await act('block');
+  assert.equal(await pick(),null);
+});

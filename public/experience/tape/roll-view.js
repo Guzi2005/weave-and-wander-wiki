@@ -12,7 +12,8 @@ const vertexShader=`
 const fragmentShader=`
   uniform sampler2D ink,mask;
   uniform vec3 eye,lightDir;
-  uniform float power,period,breadth;
+  uniform float power,period,breadth,turn;
+  uniform bool loose;
   varying vec3 n,point; varying vec2 st;
   float hash(vec2 p){return fract(sin(dot(p,vec2(41.277,19.386)))*8743.334);}
   void main(){
@@ -20,7 +21,8 @@ const fragmentShader=`
     bool front=dot(N,V)>0.;
     if(!front)N=-N;
     vec2 mm=st*vec2(period,breadth);
-    vec3 base=texture2D(ink,st).rgb;
+    vec4 texel=texture2D(ink,st);
+    vec3 base=texel.rgb;
     vec3 foils=texture2D(mask,st).rgb;
     float grain=hash(floor(mm*11.))-.5;
     float fibre=hash(floor(mm*vec2(2.,43.)))-.5;
@@ -41,7 +43,12 @@ const fragmentShader=`
     float weight=clamp(dot(foils,vec3(1.)),0.,1.);
     vec3 result=paper*(1.-weight)+metal*bright+weight*power*(glint*.69+.06*grain);
     if(!front)result=mix(vec3(.92,.89,.8),base,.24)*(.73+.19*lambert);
-    gl_FragColor=vec4(result*(.90+.10*edge),1.);
+    // On the winding, the next turn shows through instead of the tabletop.
+    if(!loose){
+      vec4 below=texture2D(ink,st+vec2(turn/period,0.));
+      result=mix(mix(vec3(.96,.94,.87),below.rgb,below.a)*shade,result,texel.a);
+    }
+    gl_FragColor=vec4(result*(.90+.10*edge),loose?texel.a:1.);
   }`;
 function texture(canvas){
   const t=new T.CanvasTexture(canvas);
@@ -88,7 +95,7 @@ export function mountRoll(host,doc,maps,params){
   const eye=new T.Vector3(),lightDir=new T.Vector3(),w=doc.width;
   const ink=texture(maps.ink),mask=texture(maps.mask),shadow=shadowTexture();
   const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,uniforms:{
-    ink:{value:ink},mask:{value:mask},power:{value:1},lightDir:{value:lightDir},
+    turn:{value:0},loose:{value:false},ink:{value:ink},mask:{value:mask},power:{value:1},lightDir:{value:lightDir},
     eye:{value:eye},period:{value:doc.length},breadth:{value:w}
   }});
   const end=rollEnd(),card=new T.MeshStandardMaterial({color:0xb4926a,side:T.DoubleSide,roughness:1});
@@ -99,6 +106,10 @@ export function mountRoll(host,doc,maps,params){
     const m=new T.Mesh(geo,mat);scene.add(m);return m;
   }
   const roll=mesh(new T.BufferGeometry(),material);
+  const film=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+    uniforms:{...material.uniforms,loose:{value:true}},transparent:true,depthWrite:false});
+  const tail=mesh(new T.BufferGeometry(),film);
+  tail.renderOrder=2;
   const inner=mesh(new T.CylinderGeometry(core,core,w,160,1,true),card);inner.position.y=w/2;
   const under=mesh(new T.BufferGeometry(),lining);under.position.y=w/2;
   const ends=[0,w].map(y=>{
@@ -113,8 +124,11 @@ export function mountRoll(host,doc,maps,params){
   const replace=(m,g)=>{m.geometry.dispose();m.geometry=g};
   function rebuild(){
     const model=pathFor(params.pull,doc.length),{r,join}=model;
+    material.uniforms.turn.value=2*Math.PI*(r-thickness);
     path=model.path;previous=params.pull;
-    replace(roll,surface(path,w));
+    replace(roll,surface(path.slice(join),w));
+    tail.visible=join>0;
+    if(join)replace(tail,surface(path.slice(0,join+1),w));
     for(const m of ends)replace(m,new T.RingGeometry(core,r-thickness*.48,192));
     end.uniforms.radius.value=r;
     replace(under,new T.CylinderGeometry(r-thickness*1.15,r-thickness*1.15,w-.02,192,1,true));
@@ -181,7 +195,7 @@ export function mountRoll(host,doc,maps,params){
   function hitsEnd(x,y){
     const ray=new T.Raycaster();
     ray.setFromCamera(new T.Vector2(2*x/viewWidth-1,1-2*y/viewHeight),camera);
-    const hit=ray.intersectObject(roll)[0];
+    const hit=ray.intersectObject(tail.visible?tail:roll)[0];
     return hit&&hit.uv.x*doc.length<Math.min(14,Math.max(params.pull,5));
   }
   const observer=new ResizeObserver(resize);observer.observe(host);resize();

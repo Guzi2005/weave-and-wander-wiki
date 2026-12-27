@@ -4,6 +4,7 @@ import {stamps} from './stamps/catalog.js';
 import {exercises,makeRound,grids,gridAnswer,gridVariant,sampleVariant} from './practice-deck.js';
 
 import {maskRows,stampFigure} from './practice-mask.js';
+import {practiceTape,tapePicker} from './practice-tape.js';
 import {stampMasks} from './stamp-masks.js';
 
 const modes={mix:'综合练习',grid:'九宫格',stamp:'服饰邮票',motif:'日本家纹',heritage:'国家级非遗',approved:'审定题',wrong:'错题'};
@@ -27,6 +28,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   if(isStale(token))return;
   const deck=exercises({stamps,families:families||[],plates:plates||{},entries:china?.entries,approved:bank?.questions});
   deck.push(...grids(deck));
+  const pickTape=tapePicker();
   const masks=maskRows(edits);
   const byId=new Map(deck.map(q=>[q.id,q]));
   const stored=read('localStorage',wrongKey);
@@ -148,7 +150,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     const previous=host.firstElementChild;
     if(previous)previous.inert=true;
     const {round,index}=state;
-    render(stage);
+    const ready=render(stage);
     const images=[...stage.querySelectorAll('img')];
     if(previous&&images.length){
       // Decode off-screen, including the stamp's proportional mask, before measuring or scrolling.
@@ -158,7 +160,9 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
       clearTimeout(timer);
     }
+    if(ready)await ready;
     if(request!==generation||isStale(token))return;
+    if(ready)save('sessionStorage',sessionKey,state);
     host.removeAttribute('aria-busy');
     const oldHeight=host.offsetHeight;
     host.getAnimations().forEach(animation=>animation.cancel());
@@ -224,10 +228,13 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     }
     const answered=item.picked!=null;
     const visual=el('div',{class:'pr-visual '+q.kind});
+    let ready;
     const grid=q.kind==='grid';
     if(q.kind==='stamp'){
       const id=q.id.slice(6);
-      visual.append(stampFigure(el,q.image,masks.get(id)??stampMasks[id]));
+      const frame=stampFigure(el,q.image,masks.get(id)??stampMasks[id]);
+      visual.append(frame);
+      ready=practiceTape(el,tools,frame,item,pickTape);
     }else if(grid){
       visual.className='pr-grid';
     }else if(q.image){
@@ -366,12 +373,13 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         visual.append(el('small',{text:q.title}));
       }
     }
-    if(answered){reveal();return;}
+    if(answered){reveal();return ready;}
     stage.onkeydown=e=>{
       if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||item.picked!=null)return;
       const choice=(grid?visual:options).children[Number(e.key)-1];
       if(choice){e.preventDefault();choice.click()}
     };
+    return ready;
   }
   if(state)draw();else start('mix');
 }

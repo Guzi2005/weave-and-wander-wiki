@@ -38,6 +38,8 @@ body:has([data-app=tape]) .rm-page-history,[data-app=tape] .xp-hud-icon{display:
 .wt label{white-space:nowrap}
 .wt-board{display:grid;place-items:center;overflow:hidden;position:relative;isolation:isolate;background:radial-gradient(#95aaa04d .7px,transparent .85px) center/15px 15px;touch-action:none;user-select:none}
 .wt-main,.wt-main svg,.wt-ghost{display:block;width:100%;height:100%}
+.wt-clear .wt-main{background:repeating-conic-gradient(#eeeae1 0 25%,#fff 0 50%) 0 0/20px 20px}
+.wt .wt-props .wt-axis:has([data-axis=transmission]){grid-template-columns:auto minmax(0,1fr) 58px}
 .wt-main{outline:1.5px solid var(--accent);position:relative;z-index:1}
 .wt-main [data-item]{cursor:grab;touch-action:none}
 .wt-main [data-item]:active{cursor:grabbing}

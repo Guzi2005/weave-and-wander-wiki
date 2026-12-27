@@ -23,7 +23,7 @@ export function preset(index=0){
     cast.items=[item('elder',8,7.5,14),item('nap',38,7.5,15)];
     paper.items=[item('yarn',22.5,7.5,9),item('spool',53,7.5,9,16)];
   }
-  return {schema:'ww-tape',version:1,width:15,length:60,bg:['#9fdfcf','#ffdd98','#fffaf0'][index],texture:['check','stripe','none'][index],
+  return {schema:'ww-tape',version:1,transmission:0,width:15,length:60,bg:['#9fdfcf','#ffdd98','#fffaf0'][index],texture:['check','stripe','none'][index],
     palette:['#247c73','#ed7160','#ffcd76','#fff1c8','#544b77'],layers:index===2?[cast]:[paper,cast],assets:{}};
 }
 export function original(doc,key){return Object.hasOwn(motifs,key)?motifs[key][1]:doc.assets[key]?.colors||[]}
@@ -69,6 +69,8 @@ export function parseTape(input){
     !color(input.bg)||!['check','stripe','none','dot'].includes(input.texture)||!validPalette(input.palette)||
     !validList(input.layers,20)||!input.layers.length||!input.assets||typeof input.assets!=='object'||Array.isArray(input.assets))bad();
   const d=structuredClone(input);
+  if(d.transmission===undefined)d.transmission=0;
+  if(!number(d.transmission,0,100))bad();
   for(const [key,asset] of Object.entries(d.assets)){
     if(!/^m[0-9a-f-]+$/.test(key)||typeof asset.name!=='string'||asset.name.length>120||!validList(asset.colors,32)||!asset.colors.every(color)||
       typeof asset.src!=='string'||!/^data:image\/(?:webp|png|jpeg|svg\+xml);base64,[a-zA-Z0-9+/]+=*$/.test(asset.src))bad();

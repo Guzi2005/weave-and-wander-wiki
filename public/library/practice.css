@@ -146,3 +146,19 @@ html.pr-embedded body{padding-top:0}
 .pr-options button[aria-pressed=true] span:first-child{color:inherit;font-weight:700}
 .pr-options+.pr-next{margin-top:12px}
 .pr-feedback>div{flex-wrap:wrap}
+
+/* The backing covers the entire recorded rectangle even with a transparent
+   tile, torn edges, pending downloads or disabled image loading. */
+.pr-tape{background:#f1e2c4;container-type:size}
+.pr-tape i{position:absolute;inset:0;background:repeat-x left center/auto 100%}
+@container (aspect-ratio < 1){
+  .pr-tape i{width:100cqh;height:100cqw;inset:0 auto auto 100%;transform-origin:top left;transform:rotate(90deg)}
+}
+.pr-tape-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
+.pr-tools .pr-tape-picker select{width:auto;max-width:min(43vw,180px);min-height:32px}
+@media(max-width:680px){
+  .pr-tools .pr-tape-picker{flex-basis:100%}
+  .pr-tools .pr-tape-picker [role=status]{flex:1}
+}
+.pr-tape-picker span{max-width:min(60vw,230px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-tape-picker a{color:var(--sage)}

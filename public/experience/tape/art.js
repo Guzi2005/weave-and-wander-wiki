@@ -49,8 +49,11 @@ export function unit(d,images={},selection=null,prefix='w',pass='screen'){
   const w=d.length,h=d.width;
   const tile=d.texture==='check'?'<path d="M0 0H1V4H0ZM0 0H4V1H0Z"/>':d.texture==='stripe'?'<path d="M0 0H1V4H0Z"/>':d.texture==='dot'?dot(2,2,.32):'';
   let defs=gradients+`<pattern id="${prefix}grain" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><g fill="#fff" opacity=".23">${tile}</g></pattern>`;
-  let draw=`<rect width="${w}" height="${h}" fill="${d.bg}"/><rect width="${w}" height="${h}" fill="url(#${prefix}grain)"/>`;
+  // The two foil isolation passes must stay opaque for RGB subtraction.
+  const opacity=pass==='channels'||pass==='black'?1:1-(d.transmission||0)/100;
+  let draw=`<g opacity="${opacity}"><rect width="${w}" height="${h}" fill="${d.bg}"/><rect width="${w}" height="${h}" fill="url(#${prefix}grain)"/>`;
   if(tile)draw+=`<path d="M0 .75H${w}M0 ${h-.75}H${w}" stroke="#24463b" stroke-opacity=".26" stroke-width=".17" stroke-dasharray="1 .65" fill="none"/>`;
+  draw+='</g>';
   const symbols=new Map();
   d.layers.forEach((l,i)=>{
     if(!l.visible)return;
