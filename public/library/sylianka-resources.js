@@ -28,11 +28,11 @@ export const syliankaResources=[
     place:'波尔塔瓦州迪坎卡',address:'38500, селище Диканька, вул. Незалежності, 68',
     coordinates:{lat:49.8253737,lng:34.5231653,label:'迪坎卡地方史博物馆'},
     url:'https://dikankamuseum.wixsite.com/museum',cover:root+'dykanka.jpg',
-    // The registry uses a building photograph. No separate museum mark was located.
-    backdropLogo:root+'dykanka-registry.webp',buildingName:'登记系统馆舍实景',
+    logo:root+'dykanka-logo.png',logoLabel:'迪坎卡地方史博物馆馆徽',logoBox:[720,0,240,240],buildingName:'馆舍实景',
     facadeSource:'https://static.wixstatic.com/media/723c1d_a63be4836afb46e4bce09c4a5965aa27~mv2.jpg',
     summary:'博物馆以迪坎卡及周边地区为主题。九个展厅中，前两厅介绍当地地理、行政沿革、矿产、气候和动植物。馆藏还包括日常衣物与美术作品。',
     relatedResources:['ukraine-museum-fund'],sources:[{author:registry,title:'馆址与馆藏目录',url:dykankaUrl,accessed:'2026-12-27'},
+      {author:'迪坎卡地方史博物馆',title:'馆徽（馆方 YouTube 频道头像）',url:'https://www.youtube.com/channel/UCp5NuYE6OZ9mCE0leB91HHA',accessed:'2026-12-27'},
       {author:'迪坎卡地方史博物馆',title:'常设展览',url:'https://dikankamuseum.wixsite.com/museum/muzej-1',accessed:'2026-12-27'}]},
 
 ];
