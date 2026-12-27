@@ -1,5 +1,6 @@
 // node tools/china-ich-photos.mjs [--missing report.md] [--import reviewed.json --cache folder]
 // Only import reviewed photos. Keep the original bytes in <sha256>.img inside the cache.
+// Use action "replace" for a new lead or "append" for another view of the same project.
 // A review row carries the four catalog keys plus site, title, url, image, caption,
 // sha256, and optionally credit and publication date. Never match on name alone.
 import { readFile, writeFile } from 'node:fs/promises';
@@ -41,21 +42,27 @@ async function main(){
   }
   for(const [id,p] of Object.entries(photos)){
     if(!rows.has(id))throw Error('未知子项 '+id);
-    if(p.sha256)checkIdentity(rows.get(id),{...p,id});
-    register(id,p,await readFile(join(root,p.src)));
+    for(const item of [p,...(p.gallery||[])]){
+      if(item.sha256)checkIdentity(rows.get(id),{...item,id});
+      register(id,item,await readFile(join(root,item.src)));
+    }
   }
   if(args.import){
     if(!args.cache)throw Error('需要 --cache 指定已复核的原图目录');
-    for(const {id,projectCode,projectTitle,area,site,title,url,image,caption,credit,date,sha256} of JSON.parse(await readFile(args.import))){
+    for(const {action,id,projectCode,projectTitle,area,site,title,url,image,caption,credit,date,sha256} of JSON.parse(await readFile(args.import))){
       checkIdentity(rows.get(id),{id,projectCode,projectTitle,area});
-      if(photos[id] || !/^\d+$/.test(id))throw Error('无效或已收录 '+id);
+      if(!/^\d+$/.test(id) || (action===undefined ? !!photos[id] : !photos[id] || !['replace','append'].includes(action)))throw Error('无效或已收录 '+id);
       if(!/^[a-f0-9]{64}$/.test(sha256)||![site,title,caption].every(s=>typeof s==='string' && s.trim())||
         ![url,image].every(s=>/^https?:$/.test(new URL(s).protocol)))throw Error('著录不完整 '+id);
       const bytes=await readFile(join(args.cache,sha256+'.img'));
-      const src='/assets/research/china-ich/'+id+'.'+extension(bytes);
+      const src='/assets/research/china-ich/'+id+(action?'-'+sha256.slice(0,12):'')+'.'+extension(bytes);
       const meta={area,caption,credit,date,image,projectCode,projectTitle,sha256,site,src,title,url};
       register(id,meta,bytes);
-      photos[id]=meta;
+      if(action==='append')(photos[id].gallery??=[]).push(meta);
+      else{
+        if(photos[id]?.gallery)meta.gallery=photos[id].gallery;
+        photos[id]=meta;
+      }
       pending.push([join(root,src),bytes]);
     }
     for(const [path,bytes] of pending)await writeFile(path,bytes,{flag:'wx'});
@@ -70,6 +77,6 @@ async function main(){
     }
     await writeFile(args.missing,lines.join('\n')+'\n');
   }
-  console.log('新增',pending.length,'已配图',hashes.size,'缺图',missing.length);
+  console.log('新增',pending.length,'已配图',Object.keys(photos).length,'总图数',Object.values(photos).reduce((n,p)=>n+1+(p.gallery?.length||0),0),'缺图',missing.length);
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();

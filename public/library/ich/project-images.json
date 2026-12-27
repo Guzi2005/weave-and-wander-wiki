@@ -9,7 +9,21 @@
     "site": "澎湃新闻",
     "src": "/assets/research/china-ich/13977.jpg",
     "title": "守护文化根脉，传承民间瑰宝，松江多措并举保护非物质文化遗产",
-    "url": "https://m.thepaper.cn/newsDetail_forward_23544190"
+    "url": "https://m.thepaper.cn/newsDetail_forward_23544190",
+    "gallery": [
+      {
+        "area": "上海市松江区",
+        "caption": "顾绣针法特写",
+        "image": "https://imagepphcloud.thepaper.cn/pph/image/257/556/247.jpg",
+        "projectCode": "Ⅶ-17",
+        "projectTitle": "顾绣",
+        "sha256": "12739e70ed2fc76548f1e15e6365002aadb2c9234fcd31735b6b9acf440dd4d6",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/13977-12739e70ed2f.jpg",
+        "title": "守护文化根脉，传承民间瑰宝，松江多措并举保护非物质文化遗产",
+        "url": "https://m.thepaper.cn/newsDetail_forward_23544190"
+      }
+    ]
   },
   "13978": {
     "area": "江苏省苏州市",
@@ -25,27 +39,55 @@
   },
   "13979": {
     "area": "江苏省无锡市",
-    "caption": "无锡精微绣传承基地的刺绣教学",
-    "image": "https://www.jsit.edu.cn/__local/F/1C/C3/7486EBCB9BCD1C10D7F4838ADEF_4CE3B294_1AE0F.png",
+    "caption": "精微绣团扇",
+    "image": "https://imgpai.thepaper.cn/newpai/image/20260606/88e68967-53af-48ea-9b1e-972a1f2e74df.jpeg",
     "projectCode": "Ⅶ-18",
     "projectTitle": "苏绣（无锡精微绣）",
-    "sha256": "e0714625f30347fb6f5910375c2fdddc6013d9e61178a64cdebace7ea215abf6",
-    "site": "江苏信息职业技术学院",
-    "src": "/assets/research/china-ich/13979.jpg",
-    "title": "江苏省中华优秀传统文化（无锡精微绣）传承基地",
-    "url": "https://www.jsit.edu.cn/art/info/1058/4178.htm"
+    "sha256": "27fbe5136f21bf28572e225cae265011344a77be917445d72cf1ed25a25c8f91",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/13979-27fbe5136f21.jpg",
+    "title": "让老手艺“逆龄生长”，无锡为江南文化“破茧”持续铺路",
+    "url": "https://www.thepaper.cn/newsDetail_forward_33323823",
+    "gallery": [
+      {
+        "area": "江苏省无锡市",
+        "caption": "赵红育绣制作品",
+        "image": "https://imgpai.thepaper.cn/newpai/image/20260606/7d97a77f-056a-41ae-9135-f1551cf79489.jpeg",
+        "projectCode": "Ⅶ-18",
+        "projectTitle": "苏绣（无锡精微绣）",
+        "sha256": "838d53eff599cf6dde5431ca6989310e03400513605ca9b187675d8c5d75a6a9",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/13979-838d53eff599.jpg",
+        "title": "让老手艺“逆龄生长”，无锡为江南文化“破茧”持续铺路",
+        "url": "https://www.thepaper.cn/newsDetail_forward_33323823"
+      }
+    ]
   },
   "13980": {
     "area": "江苏省南通市",
-    "caption": "南通仿真绣展示",
-    "image": "https://mmbiz.qpic.cn/sz_mmbiz_jpg/ytw8ryGJlGUq5KFibJlA7kDYTic0Wic2nVF3jHlcspbMt2JLGJmj0n3kwAt9EmDiby9w5bt2peusFScqXhGKRicDQwA/640?wx_fmt=jpeg",
+    "caption": "沈绣人物作品",
+    "image": "http://image.thepaper.cn/www/image/5/790/976.jpg",
     "projectCode": "Ⅶ-18",
     "projectTitle": "苏绣（南通仿真绣）",
-    "sha256": "01c468a4d97935d9f3130488fcf99b38fd8c04f20a48b652ba42b31c2ea40bfd",
-    "site": "南通大学艺术学院",
-    "src": "/assets/research/china-ich/13980.jpg",
-    "title": "中国非物质文化遗产“仿真绣技艺传承与创新人才培养”在南通大学隆重开班",
-    "url": "https://ysxy.ntu.edu.cn/2023/0918/c4709a219912/page.htm"
+    "sha256": "be071107979b4d3c9a91c35e253ad966821202b9f8e87d6ee3f7ef6443cc3b69",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/13980-be071107979b.jpg",
+    "title": "“江海雅器”呈现南通沈绣、蓝印花布等非遗传承与精品",
+    "url": "https://www.thepaper.cn/newsDetail_forward_1697999",
+    "gallery": [
+      {
+        "area": "江苏省南通市",
+        "caption": "“江海雅器”展上的沈绣演示",
+        "image": "http://image.thepaper.cn/www/image/5/790/977.jpg",
+        "projectCode": "Ⅶ-18",
+        "projectTitle": "苏绣（南通仿真绣）",
+        "sha256": "a04d8b4c843c7ba941c6bfbbcefa37b987c7314ed0f4846ca353be392d732ee6",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/13980-a04d8b4c843c.jpg",
+        "title": "“江海雅器”呈现南通沈绣、蓝印花布等非遗传承与精品",
+        "url": "https://www.thepaper.cn/newsDetail_forward_1697999"
+      }
+    ]
   },
   "13981": {
     "area": "江苏省扬州市",
@@ -97,15 +139,29 @@
   },
   "13985": {
     "area": "四川省成都市",
-    "caption": "成都蜀绣体验活动",
-    "image": "http://www.cdich.cn/uploads/20231221/de75d1e3104d80b158b37137538b43c5.jpg",
+    "caption": "安靖蜀绣双面绣屏《国宝大熊猫》",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/329/386/402.jpg",
     "projectCode": "Ⅶ-21",
     "projectTitle": "蜀绣",
-    "sha256": "86d72ed65877e84900b34c178bae1e7f7320f3beadde329ff4062de2c2b04522",
-    "site": "成都市非物质文化遗产保护中心",
-    "src": "/assets/research/china-ich/13985.jpg",
-    "title": "魅力非遗蜀风绣韵|蜀绣体验活动圆满落幕",
-    "url": "https://www.cdich.cn/index.php/cms/zixundongtai/2288.html"
+    "sha256": "13d23e12b898d9fd7f15a43f4158b82f1ccae19d0e385a5ae22417b6207c0fec",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/13985-13d23e12b898.jpg",
+    "title": "越来越“国际化”！安靖蜀绣再次作为礼物走出国门",
+    "url": "https://m.thepaper.cn/newsDetail_forward_29309800",
+    "gallery": [
+      {
+        "area": "四川省成都市",
+        "caption": "安靖蜀绣绣制现场",
+        "image": "https://imagepphcloud.thepaper.cn/pph/image/329/386/404.jpg",
+        "projectCode": "Ⅶ-21",
+        "projectTitle": "蜀绣",
+        "sha256": "47004aa84f471655d30bcc87bdf2f864b44269de5eeacfd0df9437b556044de7",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/13985-47004aa84f47.jpg",
+        "title": "越来越“国际化”！安靖蜀绣再次作为礼物走出国门",
+        "url": "https://m.thepaper.cn/newsDetail_forward_29309800"
+      }
+    ]
   },
   "13986": {
     "area": "重庆市渝中区",
@@ -145,13 +201,13 @@
   },
   "13989": {
     "area": "贵州省雷山县",
-    "caption": "雷山苗绣培训现场",
-    "image": "https://www.agritech.org.cn/cms_files/filemanager/1172895127/picture/20253/S4fed46cbe8f34096aac2c1569fd0aff5-600.jpeg",
+    "caption": "雷山县猫猫河村苗绣绣品展示",
+    "image": "https://www.agritech.org.cn/cms_files/filemanager/1172895127/picture/20253/S0c226e98c6304725860875a1f3dbc6c2-600.jpeg",
     "projectCode": "Ⅶ-22",
     "projectTitle": "苗绣（雷山苗绣）",
-    "sha256": "507a58684b3ae093d673dd143e92b24aa423567bbcd1e213f44e21419e865a4d",
+    "sha256": "0e19630cb40ea324a9487cf562a9e83aaa2655fef395106e6302f533d4a99abd",
     "site": "中国农村专业技术协会",
-    "src": "/assets/research/china-ich/13989.jpg",
+    "src": "/assets/research/china-ich/13989-0e19630cb40e.jpg",
     "title": "贵州省雷山县科协积极推动猫猫河村苗绣产业建设初显成效",
     "url": "https://www.agritech.org.cn/xczx/dxsf72/art/2025/art_75419d373b344930a8ff4811697eb982.html"
   },
@@ -226,7 +282,33 @@
     "site": "隆回新闻网",
     "src": "/assets/research/china-ich/13995.png",
     "title": "镜观·非遗丨飞针走线挑花开",
-    "url": "https://www.longhuinews.cn/content/646041/83/16048833.html"
+    "url": "https://www.longhuinews.cn/content/646041/83/16048833.html",
+    "gallery": [
+      {
+        "area": "湖南省隆回县",
+        "caption": "花瑶挑花老绣品",
+        "image": "https://imgs.rednet.cn/data/89/IMAGE_TENANT_LIB/IMAGE/7024887/2026/7/1/d816e4e579f44a6eb0b3102978039405.jpg",
+        "projectCode": "Ⅶ-25",
+        "projectTitle": "挑花（花瑶挑花）",
+        "sha256": "901ebafb5dcb3bc87d47b23f0152387ba5e16f88348bcb86eb44ca8bd21788d2",
+        "site": "隆回新闻网",
+        "src": "/assets/research/china-ich/13995-901ebafb5dcb.png",
+        "title": "镜观·非遗丨飞针走线挑花开",
+        "url": "https://www.longhuinews.cn/content/646041/83/16048833.html"
+      },
+      {
+        "area": "湖南省隆回县",
+        "caption": "沈燕希在培训班讲授花瑶挑花",
+        "image": "https://imgs.rednet.cn/data/89/IMAGE_TENANT_LIB/IMAGE/7024887/2026/7/1/7de73da4062a455a854d6579ab9fcdd8.jpg",
+        "projectCode": "Ⅶ-25",
+        "projectTitle": "挑花（花瑶挑花）",
+        "sha256": "e793cfef7c3120a4615f8681ee8fd5c6bbdbce25438dab6f0ebf6a15c302e1e9",
+        "site": "隆回新闻网",
+        "src": "/assets/research/china-ich/13995-e793cfef7c31.png",
+        "title": "镜观·非遗丨飞针走线挑花开",
+        "url": "https://www.longhuinews.cn/content/646041/83/16048833.html"
+      }
+    ]
   },
   "13996": {
     "area": "安徽省望江县",
@@ -312,15 +394,29 @@
   },
   "14179": {
     "area": "河南省开封市",
-    "caption": "开封汴绣展示",
-    "image": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00301/1876564077509951488/YtxH9mG0.png",
+    "caption": "1959年《汴绣清明上河图》局部，桥上行人",
+    "image": "https://imgpai.thepaper.cn/newpai/image/1790666817000_JrimZN_1790666924824.png?x-oss-process=image/resize,w_1024",
     "projectCode": "Ⅶ-74",
     "projectTitle": "汴绣",
-    "sha256": "48b7c8df18538f51311f73fd5162d22064f20fa4b8e8c7b0b9243734961c0f97",
-    "site": "开封市顺河回族区人民政府",
-    "src": "/assets/research/china-ich/14179.png",
-    "title": "顺河回族区领导调研指导非遗项目",
-    "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00301/pc/content/content_1876564077509951488.html"
+    "sha256": "887145084a846552710ed182f08c14ec91dd4aaeb5b26a42c228c26d039ba418",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14179-887145084a84.png",
+    "title": "开封汴绣水平有多高？看看清华大学博物馆展出的这幅《清明上河图》",
+    "url": "https://www.thepaper.cn/newsDetail_forward_34171586",
+    "gallery": [
+      {
+        "area": "河南省开封市",
+        "caption": "1959年《汴绣清明上河图》局部，沿街楼阁",
+        "image": "https://imgpai.thepaper.cn/newpai/image/1790666793000_7Y6MC5_1790666835456.jpg?x-oss-process=image/resize,w_1024",
+        "projectCode": "Ⅶ-74",
+        "projectTitle": "汴绣",
+        "sha256": "3f4dd5a79a3afa241827f01d4794d9e9a2049d6f4a245b593a1689864f088fc3",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14179-3f4dd5a79a3a.jpg",
+        "title": "开封汴绣水平有多高？看看清华大学博物馆展出的这幅《清明上河图》",
+        "url": "https://www.thepaper.cn/newsDetail_forward_34171586"
+      }
+    ]
   },
   "14180": {
     "area": "湖北省武汉市江汉区",
@@ -396,13 +492,13 @@
   },
   "14186": {
     "area": "陕西省宝鸡市",
-    "caption": "西秦刺绣展示",
-    "image": "https://mmbiz.qpic.cn/mmbiz_jpg/SrPnB1iakE6h7tuObmXIbqmux0l6818S9xvA8LvCJ7eu9iaFNWoxfYK0T3TPQhyySZEfhzBdZkLhSGszNdX6IERQ/640?wx_fmt=jpeg",
+    "caption": "西秦刺绣进校园，学生练习刺绣",
+    "image": "https://mmbiz.qpic.cn/mmbiz_jpg/SrPnB1iakE6h7tuObmXIbqmux0l6818S9bcrvUlUp8jpol5ZibwCuVx9p3ia2hufpk4VnFicdpKAXl0cBNHG8pjYbw/640?wx_fmt=jpeg",
     "projectCode": "Ⅶ-77",
     "projectTitle": "民间绣活（西秦刺绣）",
-    "sha256": "9ed7b9b33912e3ecdfd97f54acfa75f8c37c07e060ba9f7c7cb144ab2141d4ec",
+    "sha256": "d69230b437b9c28070b2e9f8ce18e7e06d1e74ae9d29f70dca5a1678fab285fc",
     "site": "陕西公共文化云",
-    "src": "/assets/research/china-ich/14186.jpg",
+    "src": "/assets/research/china-ich/14186-d69230b437b9.jpg",
     "title": "文化馆服务宣传周｜宝鸡市群众艺术馆开展“非遗进校园文化共传承”西秦刺绣传承实践活动",
     "url": "https://sxggwhy.com/act/detail?id=6530eaf1bc754c2aa9b97b97"
   },
@@ -674,7 +770,61 @@
     "site": "北京日报客户端",
     "src": "/assets/research/china-ich/14276.jpg",
     "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
-    "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
+    "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html",
+    "gallery": [
+      {
+        "area": "江苏省南京市",
+        "caption": "织造云锦使用的多彩丝线",
+        "credit": "新华社记者 李博 摄",
+        "image": "https://img-xhpfm.xinhuaxmt.com/News/202608/XxjpbeC000181_20260804_CBMFN0A013.jpg?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
+        "projectCode": "Ⅷ-13",
+        "projectTitle": "南京云锦木机妆花手工织造技艺",
+        "sha256": "429cbace120cc9e5c4bc5562f10238e921639783e9ba3c68e4a1d1c8701e7004",
+        "site": "北京日报客户端",
+        "src": "/assets/research/china-ich/14276-429cbace120c.jpg",
+        "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
+        "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
+      },
+      {
+        "area": "江苏省南京市",
+        "caption": "周双喜进行云锦意匠设计",
+        "credit": "新华社记者 李博 摄",
+        "image": "https://img-xhpfm.xinhuaxmt.com/News/202608/XxjpbeC000181_20260804_CBMFN0A010.jpg?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
+        "projectCode": "Ⅷ-13",
+        "projectTitle": "南京云锦木机妆花手工织造技艺",
+        "sha256": "ffb824113bcd142d93356bb279df4994df8d1c3d7f275c68116ce1901a346938",
+        "site": "北京日报客户端",
+        "src": "/assets/research/china-ich/14276-ffb824113bcd.jpg",
+        "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
+        "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
+      },
+      {
+        "area": "江苏省南京市",
+        "caption": "周双喜演示木机妆花织造",
+        "credit": "新华社记者 李博 摄",
+        "image": "https://img-xhpfm.xinhuaxmt.com/News/202608/XxjpbeC000181_20260804_CBMFN0A034.JPG?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
+        "projectCode": "Ⅷ-13",
+        "projectTitle": "南京云锦木机妆花手工织造技艺",
+        "sha256": "69ccb7de4d9a2fe8ff12b8aa08980fbae1934062c6467191aa59fecb52e5013b",
+        "site": "北京日报客户端",
+        "src": "/assets/research/china-ich/14276-69ccb7de4d9a.jpg",
+        "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
+        "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
+      },
+      {
+        "area": "江苏省南京市",
+        "caption": "官服上的云锦图案",
+        "credit": "新华社记者 李博 摄",
+        "image": "https://img-xhpfm.xinhuaxmt.com/News/202608/XxjpbeC000181_20260804_CBMFN0A035.jpg?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
+        "projectCode": "Ⅷ-13",
+        "projectTitle": "南京云锦木机妆花手工织造技艺",
+        "sha256": "9b9f6a8feb6289ee592870b8ecd9c95f723f47fe07b2ea811c14526e03590a91",
+        "site": "北京日报客户端",
+        "src": "/assets/research/china-ich/14276-9b9f6a8feb62.jpg",
+        "title": "文化中国行·匠心记|南京云锦：云蒸霞蔚孔翠妆",
+        "url": "https://xinwen.bjd.com.cn/content/s6a71ad28e4b0e45f3fd59ca1.html"
+      }
+    ]
   },
   "14277": {
     "area": "江苏汉唐织锦科技有限公司",
@@ -727,25 +877,51 @@
   },
   "14281": {
     "area": "上海市徐汇区",
-    "caption": "华东师范大学代表乌泥泾手工棉纺织技艺参展",
-    "image": "https://www.ecnu.edu.cn/__local/E/9C/25/D2F370BA97FF2ADAE6EF6D6CA8E_1A5135D8_5CADC.jpg",
+    "caption": "三锭纺车结构示意",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/68/92/550.jpg",
     "projectCode": "Ⅷ-17",
     "projectTitle": "乌泥泾手工棉纺织技艺",
-    "sha256": "7b086b5dfa0ed9a5f110dd2087d7015bcfd0f388e646f86c0b2c2fcad8e4e863",
-    "site": "华东师范大学",
-    "src": "/assets/research/china-ich/14281.jpg",
-    "title": "黄道婆“重返”海南，700年前的纺织故事仍在被讲述",
-    "url": "https://www.ecnu.edu.cn/info/1095/60508.htm"
+    "sha256": "bb2812273a492d8e2cc62c2ac9db63a05fc2f25db880f63373e665ef157768b4",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14281-bb2812273a49.jpg",
+    "title": "泾彩微课堂 | 黄婆婆，教我纱，和我们走近三锭纺纱",
+    "url": "https://m.thepaper.cn/newsDetail_forward_7467752",
+    "gallery": [
+      {
+        "area": "上海市徐汇区",
+        "caption": "纺织工具陈列",
+        "image": "https://imagepphcloud.thepaper.cn/pph/image/68/92/520.jpg",
+        "projectCode": "Ⅷ-17",
+        "projectTitle": "乌泥泾手工棉纺织技艺",
+        "sha256": "039766f12b1ed580cb1cb3db727266a2b18f96a34171fd6e07b2152dd79c6062",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14281-039766f12b1e.jpg",
+        "title": "泾彩微课堂 | 黄婆婆，教我纱，和我们走近三锭纺纱",
+        "url": "https://m.thepaper.cn/newsDetail_forward_7467752"
+      },
+      {
+        "area": "上海市徐汇区",
+        "caption": "织布操作",
+        "image": "https://k.sinaimg.cn/n/sinakd10110/682/w1080h1202/20240405/1e8c-baebbfc088c31a80aa3be0d4df9775c5.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+        "projectCode": "Ⅷ-17",
+        "projectTitle": "乌泥泾手工棉纺织技艺",
+        "sha256": "4442e7ab03307690d5746e6a4497a5d66deff12f8088bd2bb7bf57f6465dcd00",
+        "site": "新浪网",
+        "src": "/assets/research/china-ich/14281-4442e7ab0330.jpg",
+        "title": "春耕正当时！来徐汇这座公园感受春种→",
+        "url": "https://k.sina.com.cn/article_2175830437_81b089a5001016ols.html"
+      }
+    ]
   },
   "14282": {
     "area": "湖南省湘西土家族苗族自治州",
-    "caption": "湘西土家族织锦",
-    "image": "https://img2.voc.com.cn/9/2026/09/17/1762d41767b5279184218df6f1fa91c5384aa44e1789618070245.png?pid=45301580",
+    "caption": "土家织锦披肩《双面单八勾》",
+    "image": "https://img2.voc.com.cn/9/2026/09/17/a1792eff0924226ab631ca18b86f6ec902d684df1789618652156.png?pid=45302005",
     "projectCode": "Ⅷ-18",
     "projectTitle": "土家族织锦技艺",
-    "sha256": "a13cf89b308bcfbcd64f5a72baa1c8393817341776c61982004db1b429830719",
+    "sha256": "d87728ef9e18ea7445a48f06dc89eb1f697bd48450ff71187f7bdfa08b32908d",
     "site": "新湖南",
-    "src": "/assets/research/china-ich/14282.png",
+    "src": "/assets/research/china-ich/14282-d87728ef9e18.png",
     "title": "神秘湘西·非遗密码之传统技艺①丨土家族织锦技艺",
     "url": "https://www.hunantoday.cn/news/xhn/202609/33784340.html"
   },
@@ -764,16 +940,42 @@
   },
   "14284": {
     "area": "海南省东方市",
-    "caption": "东方市东河镇玉龙村织黎锦现场",
+    "caption": "东方市黎锦织造近景",
     "credit": "海南日报全媒体记者 陈元才 摄",
-    "image": "http://www.hinews.cn/news/pic/003/235/384/00323538489_9a80f923.jpg",
+    "image": "http://www.hinews.cn/news/pic/003/235/384/00323538442_c22b36ac.jpg",
     "projectCode": "Ⅷ-19",
     "projectTitle": "黎族传统纺染织绣技艺",
-    "sha256": "6cdf92f2609369a162dc582b5987552379e88b1a4c5377cb97bd89fe29bbb052",
+    "sha256": "1275f934cc7805f1ac62e6aac4959b71beab2e6351616ea93455d4e4ca13f13d",
     "site": "海南在线",
-    "src": "/assets/research/china-ich/14284.png",
+    "src": "/assets/research/china-ich/14284-1275f934cc78.png",
     "title": "东方三代织娘的匠心与坚守：黎锦织梦",
-    "url": "https://news.hainan.net/wenti/wentiliebiao/2024/12/06/4784649.shtml"
+    "url": "https://news.hainan.net/wenti/wentiliebiao/2024/12/06/4784649.shtml",
+    "gallery": [
+      {
+        "area": "海南省东方市",
+        "caption": "黎锦人形纹",
+        "image": "http://www.hinews.cn/news/pic/003/235/384/00323538440_4711d569.jpg",
+        "projectCode": "Ⅷ-19",
+        "projectTitle": "黎族传统纺染织绣技艺",
+        "sha256": "c65825997ce5f44d8bb82727c69dfc8344f013bbc0b754a8b1afbcb93b227ef4",
+        "site": "海南在线",
+        "src": "/assets/research/china-ich/14284-c65825997ce5.png",
+        "title": "东方三代织娘的匠心与坚守：黎锦织梦",
+        "url": "https://news.hainan.net/wenti/wentiliebiao/2024/12/06/4784649.shtml"
+      },
+      {
+        "area": "海南省东方市",
+        "caption": "黎锦围巾",
+        "image": "http://www.hinews.cn/news/pic/003/235/384/00323538444_eec61e17.jpg",
+        "projectCode": "Ⅷ-19",
+        "projectTitle": "黎族传统纺染织绣技艺",
+        "sha256": "ee858e93e17bdf01f8f680e45590dd126d5e7d12b44983276967ca4c04b65c0c",
+        "site": "海南在线",
+        "src": "/assets/research/china-ich/14284-ee858e93e17b.png",
+        "title": "东方三代织娘的匠心与坚守：黎锦织梦",
+        "url": "https://news.hainan.net/wenti/wentiliebiao/2024/12/06/4784649.shtml"
+      }
+    ]
   },
   "14285": {
     "area": "海南省白沙黎族自治县",
@@ -862,26 +1064,39 @@
   },
   "14292": {
     "area": "新疆维吾尔自治区吐鲁番地区",
-    "caption": "吐鲁番大漠非遗研学体验基地的土陶与印花布展示",
-    "image": "https://www.tlf.gov.cn/tlfs/c107643/202308/534e3f561aad41e9a1d46b0013a4fb8e/images/20230808-dmfyyxjd002.jpg",
+    "caption": "吐鲁番土印花布",
+    "image": "https://open-pic.btzx.com.cn/img/2022/02/04/a4d4a07c5c7949d7be3b32717a194f197d5b764ef8781979d04b1c042f3e56d3.png",
     "projectCode": "Ⅷ-23",
     "projectTitle": "维吾尔族花毡、印花布织染技艺",
-    "sha256": "b5ce4026654dfcbcc62cc6958afdb14102c83b15ec0e9f627b2c10a141c2471a",
-    "site": "吐鲁番市人民政府",
-    "src": "/assets/research/china-ich/14292.jpg",
-    "title": "【公共文化服务领域】吐鲁番大漠非遗研学体验基地揭牌",
-    "url": "https://www.tlf.gov.cn/tlfs/c107643/202308/534e3f561aad41e9a1d46b0013a4fb8e.shtml"
+    "sha256": "35f47d386d2277381a9723f08c6d1e1e0fc5930ecfd46ac5a701e3d29b216912",
+    "site": "兵团在线",
+    "src": "/assets/research/china-ich/14292-35f47d386d22.png",
+    "title": "“我们的中国梦”——文化进万家丨帕丽旦和她的“土印花布”",
+    "url": "https://www.btzx.com.cn/web/2022/2/4/ARTI1643955615345124.html",
+    "gallery": [
+      {
+        "area": "新疆维吾尔自治区吐鲁番地区",
+        "caption": "帕丽旦·买买提在葡萄沟演示模戳印花",
+        "image": "https://open-pic.btzx.com.cn/img/2022/02/04/8450e1652fdb420c9a4f2a2a91400fcde62dbb07cbc375d1703ed2501c07eec4.png",
+        "projectCode": "Ⅷ-23",
+        "projectTitle": "维吾尔族花毡、印花布织染技艺",
+        "sha256": "b25dee3be89d888f3e7163c2e54e5be7a244d0170215c91507a2483e9877616e",
+        "site": "兵团在线",
+        "src": "/assets/research/china-ich/14292-b25dee3be89d.png",
+        "title": "“我们的中国梦”——文化进万家丨帕丽旦和她的“土印花布”",
+        "url": "https://www.btzx.com.cn/web/2022/2/4/ARTI1643955615345124.html"
+      }
+    ]
   },
   "14293": {
     "area": "新疆维吾尔自治区且末县",
-    "caption": "且末县麦提肉孜·麦麦提裁剪彩毡",
-    "credit": "韩亮 摄",
-    "image": "https://tnews.xjmty.com/app/slyapp/yx/202410/W020241031453929560873_800.jpeg",
+    "caption": "麦提肉孜制作的花毡",
+    "image": "https://tnews.xjmty.com/app/slyapp/yx/202410/W020241031453950616672_800.png",
     "projectCode": "Ⅷ-23",
     "projectTitle": "花毡、印花布织染技艺",
-    "sha256": "7d2631930687dfb8033641a6c16ded732ec41c28d0ccb849f9446cd7eb17be43",
+    "sha256": "9a44414d9f1bb9d3577a3cc6aadebcd451066fa0332ac8019a7f4ed66898af4b",
     "site": "人民日报客户端",
-    "src": "/assets/research/china-ich/14293.jpg",
+    "src": "/assets/research/china-ich/14293-9a44414d9f1b.png",
     "title": "石榴图汇·影像非遗⑥丨麦提肉孜：以心传艺守护花毡制作技艺",
     "url": "https://www.peopleapp.com/rmharticle/30047190237"
   },
@@ -913,15 +1128,29 @@
   },
   "14296": {
     "area": "江苏省南通市",
-    "caption": "南通蓝印花布",
-    "image": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/W020250218533464760775.jpg",
+    "caption": "南通蓝印花布印染现场",
+    "image": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/W020250218533469545432.jpg",
     "projectCode": "Ⅷ-24",
     "projectTitle": "南通蓝印花布印染技艺",
-    "sha256": "1e2228e52276f28610e8adb0cea8c5b41b02b70c54781b1b15b449fefdc4e26e",
+    "sha256": "07cd1b05a7d663ce539c799204dbb9430781020682b11bb2906785b9baa08fc0",
     "site": "江苏文艺网",
-    "src": "/assets/research/china-ich/14296.jpg",
+    "src": "/assets/research/china-ich/14296-07cd1b05a7d6.jpg",
     "title": "南通市民协副主席、省人大代表吴灵姝走上“代表通道”：希望越来越多的非遗和传统技艺走向台前，成为顶流",
-    "url": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/t20250218_17869.shtml"
+    "url": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/t20250218_17869.shtml",
+    "gallery": [
+      {
+        "area": "江苏省南通市",
+        "caption": "蓝印花布展示",
+        "image": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/W020250218533471037140.jpg",
+        "projectCode": "Ⅷ-24",
+        "projectTitle": "南通蓝印花布印染技艺",
+        "sha256": "cd1645f73cb944a03212ef3dbdeb3af3e824616f88068f54264454d172017e55",
+        "site": "江苏文艺网",
+        "src": "/assets/research/china-ich/14296-cd1645f73cb9.jpg",
+        "title": "南通市民协副主席、省人大代表吴灵姝走上“代表通道”：希望越来越多的非遗和传统技艺走向台前，成为顶流",
+        "url": "https://www.jswyw.com/org/xiehui/mj/xhdt/202502/t20250218_17869.shtml"
+      }
+    ]
   },
   "14297": {
     "area": "湖南省邵阳县",
@@ -966,11 +1195,15 @@
     "url": "https://www.gzfwz.org.cn/gjml/gjj/dypgy/202412/t20241219_86373873.html"
   },
   "14301": {
-    "caption": "安顺妇女身着各色蜡染服饰",
+    "area": "贵州省安顺市",
+    "caption": "安顺蜡染服饰",
     "date": "2025-04-07",
-    "image": "https://www.gzfwz.org.cn/gjml/gjj/depgy/202504/W020250408562363497999_ORIGIN.webp",
+    "image": "https://mmbiz.qpic.cn/mmbiz_jpg/mFusicaiaZT7hsJgZVNQZbNyPkG2mmpdJXfPWtwpaV7WNLRibFiblochqkvXZ1TlzH9Xbf7oYUVmQ0qLljpMNDQLXA/640?wx_fmt=jpeg&from=appmsg",
+    "projectCode": "Ⅷ-25",
+    "projectTitle": "蜡染技艺",
+    "sha256": "45414baa1577b68356ffd81f688c6b54aee779e3811b117d48978cb3e0630c24",
     "site": "贵州省非物质文化遗产保护中心",
-    "src": "/assets/research/china-ich/14301.webp",
+    "src": "/assets/research/china-ich/14301-45414baa1577.jpg",
     "title": "安顺蜡染：千般寓意万种风情的“东方第一染”",
     "url": "https://www.gzfwz.org.cn/gjml/gjj/depgy/202504/t20250408_87488859.html"
   },
@@ -1001,16 +1234,31 @@
   },
   "14304": {
     "area": "云南省大理市",
-    "caption": "大理白族扎染展示",
+    "caption": "大理周城村，村民将缝扎好的布料放入染缸",
     "credit": "新华网 丁凝 摄",
-    "image": "https://m.yunnan.cn/pic/003/082/517/00308251721_4aea0041.jpg",
+    "image": "https://m.yunnan.cn/pic/003/082/517/00308251718_3e112fba.jpg",
     "projectCode": "Ⅷ-26",
     "projectTitle": "白族扎染技艺",
-    "sha256": "b6112d62fc10ab4681e8bb49e0e1f53e944474c8ac82d3f30ae373850d8f59e2",
+    "sha256": "7eb0454fa18efdb93a3544aa5ade1f745bb4cf6170c5b255fbfecda8febee55d",
     "site": "云南网",
-    "src": "/assets/research/china-ich/14304.jpg",
+    "src": "/assets/research/china-ich/14304-7eb0454fa18e.jpg",
     "title": "云南大理：非遗扎染带火“指尖游”",
-    "url": "https://m.yunnan.cn/system/2026/10/20/034177428.shtml"
+    "url": "https://m.yunnan.cn/system/2026/10/20/034177428.shtml",
+    "gallery": [
+      {
+        "area": "云南省大理市",
+        "caption": "周城村晾晒的扎染布匹",
+        "credit": "新华网 赵普凡 摄",
+        "image": "https://m.yunnan.cn/pic/003/082/517/00308251724_262ac34d.jpg",
+        "projectCode": "Ⅷ-26",
+        "projectTitle": "白族扎染技艺",
+        "sha256": "ceb42647f09fcc6da2f9fb8b0961418b5f6489209cce6657b96ccdd484acf97e",
+        "site": "云南网",
+        "src": "/assets/research/china-ich/14304-ceb42647f09f.jpg",
+        "title": "云南大理：非遗扎染带火“指尖游”",
+        "url": "https://m.yunnan.cn/system/2026/10/20/034177428.shtml"
+      }
+    ]
   },
   "14305": {
     "area": "四川省自贡市",
@@ -1050,15 +1298,29 @@
   },
   "14332": {
     "area": "四川省布拖县",
-    "caption": "布拖彝族银饰",
-    "image": "http://www.gscn.com.cn/pic/003/002/004/00300200453_ee2e8983.jpg",
+    "caption": "布拖彝族银头饰",
+    "image": "http://www.gscn.com.cn/pic/003/002/004/00300200456_7fbe6442.jpg",
     "projectCode": "Ⅷ-40",
     "projectTitle": "银饰制作技艺（彝族银饰制作技艺）",
-    "sha256": "bcfe094c418dd030c55a757fc10fb6418fe5493f73e0b2e98288482600929259",
+    "sha256": "68232943c02db5f9bdbbc75100657627510f00c9cdff96aaa782309de157c3f8",
     "site": "中国甘肃网",
-    "src": "/assets/research/china-ich/14332.jpg",
+    "src": "/assets/research/china-ich/14332-68232943c02d.jpg",
     "title": "【脱贫攻坚在凉山】互联网＋非遗布拖63岁银饰非遗传承人开起了网店",
-    "url": "https://news.gscn.com.cn/system/2018/10/28/012044300.shtml"
+    "url": "https://news.gscn.com.cn/system/2018/10/28/012044300.shtml",
+    "gallery": [
+      {
+        "area": "四川省布拖县",
+        "caption": "彝族银饰的佩戴方式",
+        "image": "http://www.gscn.com.cn/pic/003/002/004/00300200454_47bdb5fb.jpg",
+        "projectCode": "Ⅷ-40",
+        "projectTitle": "银饰制作技艺（彝族银饰制作技艺）",
+        "sha256": "171d715aab8bd23986e19d43be6b6b78b152ea317cef08a7c0837fb7e0be6abe",
+        "site": "中国甘肃网",
+        "src": "/assets/research/china-ich/14332-171d715aab8b.jpg",
+        "title": "【脱贫攻坚在凉山】互联网＋非遗布拖63岁银饰非遗传承人开起了网店",
+        "url": "https://news.gscn.com.cn/system/2018/10/28/012044300.shtml"
+      }
+    ]
   },
   "14333": {
     "area": "贵州省黄平县",
@@ -1176,15 +1438,29 @@
   },
   "14473": {
     "area": "山西省高平市",
-    "caption": "潞绸展示",
-    "image": "http://www.financeun.com/public_virtual/uploads/ueditor/image/20250624/1750771158844378.jpg",
+    "caption": "高平潞绸织物纹样",
+    "image": "https://www.sxgp.gov.cn/xwzx_358/wjsd_1324/202411/W020241108346986673796.png",
     "projectCode": "Ⅷ-99",
     "projectTitle": "蚕丝织造技艺（潞绸织造技艺）",
-    "sha256": "f60d74f36c254579ec1cba157c53fb239880bbdc06527843219692b1a1148a34",
-    "site": "中国金融网",
-    "src": "/assets/research/china-ich/14473.jpg",
-    "title": "王淑琴，引领潞绸走向世界！",
-    "url": "https://www.cfn.cn/index/tushuo/eyesCfnNewsDetail/id/61054.shtml"
+    "sha256": "3b92cc4cfa1f7b142a7c3c039336e4ed341f8a754dacb7f8717043a40844bffd",
+    "site": "高平市人民政府",
+    "src": "/assets/research/china-ich/14473-3b92cc4cfa1f.png",
+    "title": "〖文化中国行〗山西非遗·潞绸：织造锦绣华章",
+    "url": "https://www.sxgp.gov.cn/xwzx_358/wjsd_1324/202411/t20241108_2059166.shtml",
+    "gallery": [
+      {
+        "area": "山西省高平市",
+        "caption": "机上的潞绸",
+        "image": "https://www.sxgp.gov.cn/xwzx_358/wjsd_1324/202411/W020241108346986197410.png",
+        "projectCode": "Ⅷ-99",
+        "projectTitle": "蚕丝织造技艺（潞绸织造技艺）",
+        "sha256": "e9c5d040b9c3c4f4fabece710aba52fb1990d9c8c949a06a89e37aa5c26d086e",
+        "site": "高平市人民政府",
+        "src": "/assets/research/china-ich/14473-e9c5d040b9c3.png",
+        "title": "〖文化中国行〗山西非遗·潞绸：织造锦绣华章",
+        "url": "https://www.sxgp.gov.cn/xwzx_358/wjsd_1324/202411/t20241108_2059166.shtml"
+      }
+    ]
   },
   "14474": {
     "area": "河北省肥乡县",
@@ -1254,14 +1530,30 @@
     "url": "https://www.thepaper.cn/newsDetail_forward_2144166"
   },
   "14480": {
-    "caption": "陈爱国在威县土布纺织展览馆介绍土布纺织知识",
-    "credit": "新华社记者 骆学峰 摄",
-    "date": "2021-05-20",
-    "image": "https://www.xinhuanet.com/photo/2021-05/20/1127471613_16215207092291n.jpg",
-    "site": "新华网",
-    "src": "/assets/research/china-ich/14480.jpg",
-    "title": "河北威县农民夫妇自办展馆传承非遗",
-    "url": "https://www.xinhuanet.com/photo/2021-05/20/c_1127471613.htm"
+    "area": "河北省威县",
+    "caption": "威县土布织造",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/78/697/747.jpg",
+    "projectCode": "Ⅷ-100",
+    "projectTitle": "传统棉纺织技艺（威县土布纺织技艺）",
+    "sha256": "428335d25805a45e9b9afef08e819d9829511a8185c8f72017a0fbe6fc372b81",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14480-428335d25805.jpg",
+    "title": "威县土布:经纬交替,织出过往岁月;推陈出新,光大土布文化",
+    "url": "https://www.thepaper.cn/newsDetail_forward_8356901",
+    "gallery": [
+      {
+        "area": "河北省威县",
+        "caption": "土布织机与织花演示",
+        "image": "https://imagepphcloud.thepaper.cn/pph/image/78/697/751.jpg",
+        "projectCode": "Ⅷ-100",
+        "projectTitle": "传统棉纺织技艺（威县土布纺织技艺）",
+        "sha256": "57835495732830075337b3fcb503c6869d7f281da570250ac77a95b8c8040c71",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14480-578354957328.jpg",
+        "title": "威县土布:经纬交替,织出过往岁月;推陈出新,光大土布文化",
+        "url": "https://www.thepaper.cn/newsDetail_forward_8356901"
+      }
+    ]
   },
   "14481": {
     "area": "四川省德昌县",
@@ -1277,15 +1569,15 @@
   },
   "14482": {
     "area": "四川省色达县",
-    "caption": "四川色达县代表性传承人冬措（左侧照片），教学录像 01:36",
+    "caption": "色达县代表性传承人冬措纺线（教学录像 01:36 插图）",
     "credit": "成都纺织高等专科学校 阳川",
     "date": "2022-10-09",
-    "image": "http://gmzyk-viewfile.36ve.com/files/23/course/1bf856fd-9e94-3cd1-b441-dad22a8dbe3b/resource/0a55f8660f81521e8eed6c566e94595b.mp4#t=96",
+    "image": "http://gmzyk-viewfile.36ve.com/files/23/course/1bf856fd-9e94-3cd1-b441-dad22a8dbe3b/resource/0a55f8660f81521e8eed6c566e94595b.mp4#t=96&xywh=576,418,352,352",
     "projectCode": "Ⅷ-101",
     "projectTitle": "毛纺织及擀制技艺（藏族牛羊毛编织技艺）",
-    "sha256": "f4face1bbe2b2b1727b8dc283eab378b33961173fa20b0694aa6701971c2ba4b",
+    "sha256": "992f4ef8408f63b6cef13e14a51a0439fa4525fff3c4ed942e33d557eca141fd",
     "site": "民族服装与服饰传承与创新专业教学资源库",
-    "src": "/assets/research/china-ich/14482.jpg",
+    "src": "/assets/research/china-ich/14482-992f4ef8408f.jpg",
     "title": "藏族牛羊毛编织技艺国家级传承人冬措",
     "url": "https://gmzyk.36ve.com/index.php/ResourceCenter/resource/show-resource?resource_id=85b55968-23b0-3541-a309-fe659e6a49c6"
   },
@@ -1470,12 +1762,15 @@
     "url": "https://www.gzfwz.org.cn/xmccrml/gjml/gjj/depgy/202407/t20240712_85094420.html"
   },
   "14498": {
-    "caption": "文博会上的惠水县枫香染展区",
-    "credit": "微博 @枫香冉",
+    "area": "贵州省惠水县",
+    "caption": "杨光成晾晒枫香染制品",
     "date": "2024-06-27",
-    "image": "https://www.gzfwz.org.cn/xmccrml/gjml/gjj/depgy/202407/W020240712590590830040_ORIGIN.webp",
+    "image": "https://mmbiz.qpic.cn/mmbiz_png/2E2H9q6JVasShlSkKg1o4mzCyYTkRllywOQSiaiaXWcqHt5UkFmUhx1icRsorEBYsevXVW90iaagK1hp7Q0fNiagnJQ/640?wx_fmt=png&from=appmsg&tp=wxpic&wxfrom=5&wx_lazy=1&wx_co=1",
+    "projectCode": "Ⅷ-108",
+    "projectTitle": "枫香印染技艺",
+    "sha256": "6854d63aab5847d9ea8d4fd863f9ce57e398061eb3f74390d003118c01d3187c",
     "site": "贵州省非物质文化遗产保护中心",
-    "src": "/assets/research/china-ich/14498.webp",
+    "src": "/assets/research/china-ich/14498-6854d63aab58.png",
     "title": "贵州枫香染，青布枫香绘生活",
     "url": "https://www.gzfwz.org.cn/xmccrml/gjml/gjj/depgy/202407/t20240712_85094420.html"
   },
@@ -1516,17 +1811,31 @@
   },
   "14502": {
     "area": "新疆维吾尔自治区洛浦县",
-    "caption": "洛浦县布亚乡欧吐拉昆孜村时代地毯厂",
-    "credit": "买赛地·买买提明 摄",
-    "date": "2025-12-18",
-    "image": "https://htrb.xjmty.com/resfile/2025-12-18/02/p53_b.jpg",
+    "caption": "洛浦县布亚乡欧吐拉昆孜村时代地毯厂工人织毯",
+    "credit": "新华社记者 丁磊 摄",
+    "image": "https://img-xhpfm.zhongguowangshi.com/News/202011/GxjfshC007033_20201108_CBMFN0A001.jpg?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
     "projectCode": "Ⅷ-110",
     "projectTitle": "地毯织造技艺（维吾尔族地毯织造技艺）",
-    "sha256": "3538a5680f26f292b8f05dd0c7151e967c8afbbd6d2df1377bef701e77e24e32",
-    "site": "和田日报",
-    "src": "/assets/research/china-ich/14502.jpg",
-    "title": "第02版 要闻（洛浦县时代地毯厂图片报道）",
-    "url": "https://htrb.xjmty.com/html/2025-12/18/content_110_284301.htm"
+    "sha256": "4f81104c80f086123e7db100c2cdc6f9390c4336b30a21b576fd3fcedcc81f47",
+    "site": "中国江苏网",
+    "src": "/assets/research/china-ich/14502-4f81104c80f0.jpg",
+    "title": "新疆洛浦：“时代地毯厂”见证时代的变与不变_中国江苏网",
+    "url": "https://news.jschina.com.cn/scroll/szyw/202011/t20201109_2664347.shtml",
+    "gallery": [
+      {
+        "area": "新疆维吾尔自治区洛浦县",
+        "caption": "麦吐送胡普丁与工人讨论地毯图案和配色",
+        "credit": "新华社记者 丁磊 摄",
+        "image": "https://img-xhpfm.zhongguowangshi.com/News/202011/GxjfshC007033_20201108_CBMFN0A004.jpg?x-oss-process=image/resize,w_1000/auto-orient,1/quality,Q_80",
+        "projectCode": "Ⅷ-110",
+        "projectTitle": "地毯织造技艺（维吾尔族地毯织造技艺）",
+        "sha256": "69e8ba725bae8a10823edce1f7089f4c73cf5534cf8287e264a7f931a6d53620",
+        "site": "中国江苏网",
+        "src": "/assets/research/china-ich/14502-69e8ba725bae.jpg",
+        "title": "新疆洛浦：“时代地毯厂”见证时代的变与不变_中国江苏网",
+        "url": "https://news.jschina.com.cn/scroll/szyw/202011/t20201109_2664347.shtml"
+      }
+    ]
   },
   "14503": {
     "area": "四川省阆中市",
@@ -1566,15 +1875,16 @@
   },
   "14506": {
     "area": "宁夏回族自治区",
-    "caption": "二毛皮制作技艺传习现场",
-    "image": "https://www.hxsbs.com/szb/pic/202406/20/b18c916e-65a1-4866-b6d5-060dd886f98b.jpg.2",
+    "caption": "丁跃成制作二毛皮",
+    "credit": "受访者供图",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/237/86/947.jpg",
     "projectCode": "Ⅷ-111",
     "projectTitle": "滩羊皮鞣制工艺（二毛皮制作技艺）",
-    "sha256": "43c8b0168336f4afcf8ad1b9b8c58cc89fbd23f7b7256122768f5c2f05f5d208",
-    "site": "华兴时报",
-    "src": "/assets/research/china-ich/14506.jpg",
-    "title": "匠心传承百年古裘制作技艺",
-    "url": "https://www.hxsbs.com/szb/con/202406/20/content_77232.html"
+    "sha256": "977f9582f80dc46ee84f02a41f8c76c1fb03c2040aac655b212adb2dfe998ab3",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14506-977f9582f80d.jpg",
+    "title": "中国好手艺：二毛皮",
+    "url": "https://www.thepaper.cn/newsDetail_forward_21807189"
   },
   "14509": {
     "area": "北京市东城区",
@@ -1616,16 +1926,29 @@
   },
   "14512": {
     "area": "天津市和平区",
-    "caption": "老美华与天津杨柳青画社联名彩云鞋“平步青云”发布现场",
-    "credit": "新华社记者 孙凡越 摄",
-    "image": "https://lzhbwgresources.mofcom.gov.cn/uploadfile/img/202408/14/20240814100445297.jpg",
+    "caption": "老美华刺绣女鞋",
+    "image": "http://image.thepaper.cn/www/image/38/240/438.jpg",
     "projectCode": "Ⅷ-115",
     "projectTitle": "手工制鞋技艺（老美华手工制鞋技艺）",
-    "sha256": "4e341c5614522f610aa7bdb3ed477ca2978bf5026a2eaed7684cf4995496ef66",
-    "site": "老字号数字博物馆",
-    "src": "/assets/research/china-ich/14512.jpg",
-    "title": "天津：百年老字号焕发新活力",
-    "url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/articledeail/2549"
+    "sha256": "67a89514c8ed4e3f5eb5a57421fd76e52e0240d0f4722b8397237d14e2648ce5",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14512-67a89514c8ed.jpg",
+    "title": "匠心天津丨穿在脚上的文化——百年老美华",
+    "url": "https://m.thepaper.cn/baijiahao_5000455",
+    "gallery": [
+      {
+        "area": "天津市和平区",
+        "caption": "老美华布鞋",
+        "image": "http://image.thepaper.cn/www/image/38/240/365.jpg",
+        "projectCode": "Ⅷ-115",
+        "projectTitle": "手工制鞋技艺（老美华手工制鞋技艺）",
+        "sha256": "1bdcb7767b80886086ffb0b49cecd16493037659b36ead4708af44be2fb85001",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14512-1bdcb7767b80.jpg",
+        "title": "匠心天津丨穿在脚上的文化——百年老美华",
+        "url": "https://m.thepaper.cn/baijiahao_5000455"
+      }
+    ]
   },
   "14541": {
     "area": "北京市通州区",
@@ -1642,25 +1965,39 @@
   "14542": {
     "area": "河北省大厂回族自治县",
     "caption": "大厂花丝镶嵌制作现场",
-    "image": "https://www.lfnu.edu.cn/jiaoyxy/atm/4//20260719212405344.png",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/281/56/211.jpg",
     "projectCode": "Ⅷ-125",
     "projectTitle": "花丝镶嵌制作技艺",
-    "sha256": "e9d406baa9cd03475bc5ed0beb34deb03a0017111dbc0bcc29385b0dae66d362",
-    "site": "廊坊师范学院",
-    "src": "/assets/research/china-ich/14542.png",
-    "title": "青春赴大厂，丝韵续匠心———廊坊师范学院教育学院暑期“三下乡”社会实践活动纪实（一）",
-    "url": "https://www.lfnu.edu.cn/jiaoyxy/col/1387533207859/2026/07/19/1784467961028.html"
+    "sha256": "b93cd1f8a7065156575d1bbff8a16b1ca9fa0b40bbccaab3162e2ad1490a6b8a",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/14542-b93cd1f8a706.jpg",
+    "title": "千城百县看中国｜河北大厂：花丝镶嵌 古彩弥新",
+    "url": "https://m.thepaper.cn/newsDetail_forward_25532837",
+    "gallery": [
+      {
+        "area": "河北省大厂回族自治县",
+        "caption": "花丝镶嵌器物局部",
+        "image": "https://imagepphcloud.thepaper.cn/pph/image/281/56/204.jpg",
+        "projectCode": "Ⅷ-125",
+        "projectTitle": "花丝镶嵌制作技艺",
+        "sha256": "467e659dec3a7937e2ba00ce8893efe7af8039e16200f30f8100ab1c4d7c76ba",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14542-467e659dec3a.jpg",
+        "title": "千城百县看中国｜河北大厂：花丝镶嵌 古彩弥新",
+        "url": "https://m.thepaper.cn/newsDetail_forward_25532837"
+      }
+    ]
   },
   "14709": {
     "area": "上海市黄浦区",
-    "caption": "培罗蒙定制西服样衣",
-    "credit": "叶宇 摄",
-    "image": "https://sghimages.shobserver.com/img/catch/2026/02/21/a50cd0c4-2ef2-4622-8de9-5e3499fd0991.jpg",
+    "caption": "张贵明、吴文青与同事讨论西服制作",
+    "credit": "受访者供图",
+    "image": "https://sghimages.shobserver.com/img/catch/2026/02/21/b9d7b3dd-7cf7-4b7a-a8b5-59c6b3be79da.jpg",
     "projectCode": "Ⅷ-193",
     "projectTitle": "中式服装制作技艺（培罗蒙奉帮裁缝技艺）",
-    "sha256": "b2f85731bfdfb07ea547ae133b0fca1d130486510ee7ee1a72bb178294eee647",
+    "sha256": "4b4f532a1ddc872aba78bd7d7749484c9b0845f44df19fe5ef1dc269b3780bd7",
     "site": "上观新闻",
-    "src": "/assets/research/china-ich/14709.jpg",
+    "src": "/assets/research/china-ich/14709-4b4f532a1ddc.jpg",
     "title": "什么魅力？百余位全球政要名流奔赴上海，竟是为这件事？！他们的子女也被深深“种草”",
     "url": "https://www.jfdaily.com/sgh/detail?id=1711635"
   },
@@ -1678,15 +2015,29 @@
   },
   "14711": {
     "area": "上海市静安区",
-    "caption": "亨生西服门店陈列",
-    "image": "http://image.thepaper.cn/www/image/5/147/715.jpg",
+    "caption": "肖文浩演示西服缝制",
+    "image": "http://image.thepaper.cn/www/image/5/147/717.jpg",
     "projectCode": "Ⅷ-193",
     "projectTitle": "中式服装制作技艺（亨生奉帮裁缝技艺）",
-    "sha256": "af08566b11ad2d46977da8ae077cf40604e82fbf62a2eec25553cb3cd043b016",
+    "sha256": "dcdd01ea83ba0864a09f8b21f25f3f6c224987cf175360406e75eaad33cbecaa",
     "site": "澎湃新闻",
-    "src": "/assets/research/china-ich/14711.jpg",
+    "src": "/assets/research/china-ich/14711-dcdd01ea83ba.jpg",
     "title": "做一套西装两百道工序，上海非遗传承人讲述奉帮裁缝技艺",
-    "url": "https://www.thepaper.cn/newsDetail_forward_1527780"
+    "url": "https://www.thepaper.cn/newsDetail_forward_1527780",
+    "gallery": [
+      {
+        "area": "上海市静安区",
+        "caption": "亨生服装工厂内，肖文浩指导后辈",
+        "image": "http://image.thepaper.cn/www/image/5/147/718.jpg",
+        "projectCode": "Ⅷ-193",
+        "projectTitle": "中式服装制作技艺（亨生奉帮裁缝技艺）",
+        "sha256": "59b41b76e2cc0e14c962b27a3401a279f8e5834b88d5ff686e9353330d3d6246",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/14711-59b41b76e2cc.jpg",
+        "title": "做一套西装两百道工序，上海非遗传承人讲述奉帮裁缝技艺",
+        "url": "https://www.thepaper.cn/newsDetail_forward_1527780"
+      }
+    ]
   },
   "14712": {
     "caption": "中式服装制作技艺（振兴祥中式服装制作技艺）",
@@ -1735,28 +2086,42 @@
   },
   "15045": {
     "area": "湖南省湘西土家族苗族自治州",
-    "caption": "花垣苗族服饰展示",
+    "caption": "湘西花垣苗族服饰展示",
     "credit": "龙恩泽 摄",
-    "image": "https://img2.voc.com.cn/2023/03/26/15a7a34b502c022fb736a042ffe2cbba45891fd11679821040.jpg",
+    "image": "https://img2.voc.com.cn/2023/03/26/05d875da54e7b3899b772c6301123de72694bb411679821548.jpg",
     "projectCode": "Ⅹ-65",
     "projectTitle": "苗族服饰",
-    "sha256": "855c9e19a0e5fa5fe11a7a475eaa9e7e6aeac8248be5a48e26f3e91126287263",
+    "sha256": "1485665ffaea172fbf4c68ebdc9da531729e9fcb77ea7c3f36e2073e88ae3eb3",
     "site": "华声在线",
-    "src": "/assets/research/china-ich/15045.jpg",
+    "src": "/assets/research/china-ich/15045-1485665ffaea.jpg",
     "title": "花垣：苗族服饰田间走秀油菜花海里秀出“最炫民族风”",
     "url": "https://m.voc.com.cn/xhn/news/202303/17189417.html"
   },
   "15046": {
     "area": "贵州省六盘水市六枝特区",
-    "caption": "六枝特区长角苗服饰展示",
-    "image": "https://v2.cri.cn/60d1c4b8-7330-4ba1-baa5-0f8fbfd4cb82/image/465fb22bf59f440bb67eef8e98d2e69f.600x404.jpg",
+    "caption": "六枝特区梭戛长角苗发髻及服饰",
+    "image": "https://media.gzstv.cn/images/2024/08/16/68b641eb30db49099810ebb102649ce1.png?sign=93db32759b9f9d4f4a7782272ec50352faf10c3496e966a9081ee960389fcb88&t=1798347576",
     "projectCode": "Ⅹ-65",
     "projectTitle": "苗族服饰",
-    "sha256": "3be80fa9e49f675db2813b1b174639746f20b89c186d267a25eb335694169a7c",
-    "site": "国际在线",
-    "src": "/assets/research/china-ich/15046.jpg",
-    "title": "六盤水市六枝特區攜長角苗非遺瑰寶亮相貴州“村T”民族時裝周",
-    "url": "https://big5.cri.cn/gate/big5/gz.cri.cn/n/20250812/d9e4dd7e-e119-eced-56c5-c9b56b24c935.html"
+    "sha256": "1b124e333bed26fab74f41b6edafe5e961ffa18723e1dd2101a250afc5513836",
+    "site": "贵州广播电视台",
+    "src": "/assets/research/china-ich/15046-1b124e333bed.png",
+    "title": "文化中国行 | 揭秘！藏在大山深处梭戛长角苗",
+    "url": "https://www.gzstv.com/a/90e9ead101b048f0b945f838401c8099",
+    "gallery": [
+      {
+        "area": "贵州省六盘水市六枝特区",
+        "caption": "梭戛织布现场",
+        "image": "https://media.gzstv.cn/images/2024/08/16/19c36b72a9a14bf2bfbeb5953481f478.png?sign=a87b336ff3c9aa3e76d0367bcf63b2b64d5e4ba1758c0e5e68502ce102b5135f&t=1798347576",
+        "projectCode": "Ⅹ-65",
+        "projectTitle": "苗族服饰",
+        "sha256": "1a28576b214822b704ce997bda2301f3ff0fac096c1897914b6f40f359d7e90d",
+        "site": "贵州广播电视台",
+        "src": "/assets/research/china-ich/15046-1a28576b2148.png",
+        "title": "文化中国行 | 揭秘！藏在大山深处梭戛长角苗",
+        "url": "https://www.gzstv.com/a/90e9ead101b048f0b945f838401c8099"
+      }
+    ]
   },
   "15047": {
     "area": "贵州省桐梓县",
@@ -1772,15 +2137,16 @@
   },
   "15048": {
     "area": "贵州省安顺市西秀区",
-    "caption": "安顺市西秀区苗族四月八活动",
-    "image": "https://gzas.wenming.cn/xqbb/202205/W020220510567819358761.jpg",
+    "caption": "西秀汪家山式苗族服饰",
+    "credit": "《中国贵州民族服饰全集》",
+    "image": "http://www.kxtwz.com/upload/news/image/2024/08/28/1724825667181075052.png?h=565&w=749",
     "projectCode": "Ⅹ-65",
     "projectTitle": "苗族服饰",
-    "sha256": "8cf8b14d132f8cc863babff411f23a343861049c50db63ec80c15fd26f0cf983",
-    "site": "安顺文明网",
-    "src": "/assets/research/china-ich/15048.jpg",
-    "title": "西秀区举行“我们的节日·苗族四月八”活动",
-    "url": "https://gzas.wenming.cn/xqbb/202205/t20220510_7608011.html"
+    "sha256": "047a60aca23d1402009d7d6014e7bb233a3fe87fe08b39076f594fdc14ae061f",
+    "site": "贵阳孔学堂",
+    "src": "/assets/research/china-ich/15048-047a60aca23d.png",
+    "title": "穿在身上的多彩贵州 | 《中国贵州民族服饰全集》（精选一）",
+    "url": "https://www.kxtwz.com/pages/web/2024/08/28/46d01105a1f74ed8954954cd0c1f8a00.html"
   },
   "15049": {
     "area": "贵州省关岭布依族苗族自治县",
@@ -1843,15 +2209,29 @@
   },
   "15054": {
     "area": "贵州省丹寨县",
-    "caption": "丹寨苗族服饰巡游",
-    "image": "https://x0.ifengimg.com/res/2021/C583AFA1B68CFC9C854855FCDE7F7C26B54A5061_size36_w550_h366.jpeg",
+    "caption": "丹寨苗族盛装背面与银饰",
+    "image": "https://x0.ifengimg.com/res/2021/F25688BB77AB5A439F53A9AB63218C7B5117094D_size47_w550_h366.jpeg",
     "projectCode": "Ⅹ-65",
     "projectTitle": "苗族服饰",
-    "sha256": "8e079c8c8a382694a43bde57e8f9a84dd99596ac02d64e09eac7042ed90a1c96",
+    "sha256": "5d6078fdf298e1b3626b5c71579aad685a610cd9f7b53d13749ca5fa13ef5748",
     "site": "凤凰网",
-    "src": "/assets/research/china-ich/15054.jpg",
+    "src": "/assets/research/china-ich/15054-5d6078fdf298.jpg",
     "title": "贵州丹寨八大支系苗族服饰巡游展服饰魅力",
-    "url": "https://i.ifeng.com/c/86GjoiCP4Ru"
+    "url": "https://i.ifeng.com/c/86GjoiCP4Ru",
+    "gallery": [
+      {
+        "area": "贵州省丹寨县",
+        "caption": "苗族妇女盛装巡游",
+        "image": "https://x0.ifengimg.com/res/2021/F62E5680D1BD6A13C2070BDD414B4B6FBED75619_size44_w550_h366.jpeg",
+        "projectCode": "Ⅹ-65",
+        "projectTitle": "苗族服饰",
+        "sha256": "0becd2e746e4f31a06bee083c5c54358cdc3dfe4e31e6ddebb2bb4a13fb69412",
+        "site": "凤凰网",
+        "src": "/assets/research/china-ich/15054-0becd2e746e4.jpg",
+        "title": "贵州丹寨八大支系苗族服饰巡游展服饰魅力",
+        "url": "https://i.ifeng.com/c/86GjoiCP4Ru"
+      }
+    ]
   },
   "15055": {
     "area": "宁夏回族自治区",
@@ -1918,27 +2298,57 @@
   },
   "15250": {
     "area": "甘肃省肃北蒙古族自治县",
-    "caption": "肃北蒙古族服饰制作培训",
-    "image": "http://image.thepaper.cn/www/image/23/574/797.jpg",
+    "caption": "肃北蒙古族服饰制作培训展示的绣片",
+    "image": "http://image.thepaper.cn/www/image/23/574/815.jpg",
     "projectCode": "Ⅹ-108",
     "projectTitle": "蒙古族服饰",
-    "sha256": "86e148724bc2d66c4c9af5c29f146a023102e50dd6f8ba5cd7366176d365d9e4",
+    "sha256": "3d0dbdac673c3345aaa8e72869ce5486a2ba12b65e5143999d0ec404de50dd38",
     "site": "澎湃新闻",
-    "src": "/assets/research/china-ich/15250.jpg",
+    "src": "/assets/research/china-ich/15250-3d0dbdac673c.jpg",
     "title": "肃北县陇原巧手（蒙古族服饰制作）技能培训班火热报名啦……",
-    "url": "https://www.thepaper.cn/newsDetail_forward_3804215"
+    "url": "https://www.thepaper.cn/newsDetail_forward_3804215",
+    "gallery": [
+      {
+        "area": "甘肃省肃北蒙古族自治县",
+        "caption": "服饰制作培训现场",
+        "image": "http://image.thepaper.cn/www/image/23/574/807.jpg",
+        "projectCode": "Ⅹ-108",
+        "projectTitle": "蒙古族服饰",
+        "sha256": "9c694c8979e9acacca6e19a0eecc9513778e4007abf09875a2ce25beb605662a",
+        "site": "澎湃新闻",
+        "src": "/assets/research/china-ich/15250-9c694c8979e9.jpg",
+        "title": "肃北县陇原巧手（蒙古族服饰制作）技能培训班火热报名啦……",
+        "url": "https://www.thepaper.cn/newsDetail_forward_3804215"
+      }
+    ]
   },
   "15251": {
     "area": "新疆维吾尔自治区博湖县",
-    "caption": "博湖县蒙古族服饰展示",
-    "image": "http://i1.sinaimg.cn/dy/c/2014-07-30/1406712040_QExaBx.jpg",
+    "caption": "博湖县西域风情民族服装有限公司员工展示服饰",
+    "date": "2013-04-26",
+    "image": "http://images.wenming.cn/web_xj/dzpd/bz_1593/201304/W020130426533709303521.jpg",
     "projectCode": "Ⅹ-108",
     "projectTitle": "蒙古族服饰",
-    "sha256": "04be5d18fa2f4f285caf26afaf204b21ed6dd503b3c4e7b1a3e988d1ceedb6be",
-    "site": "新浪网",
-    "src": "/assets/research/china-ich/15251.jpg",
-    "title": "博湖县“蒙古族服饰”在疆外大放异彩",
-    "url": "https://news.sina.com.cn/c/2014-07-30/171530603249.shtml"
+    "sha256": "5161845973b4fe4c218f8d13c75d57a7db42378106254411f8cab5e42e39a454",
+    "site": "新疆文明网",
+    "src": "/assets/research/china-ich/15251-5161845973b4.jpg",
+    "title": "博湖首届萨吾尔登故乡文化艺术节将亮相多彩蒙古族服装服饰",
+    "url": "https://xj.wenming.cn/dzpd/bz_1593/201304/t20130426_1198262.shtml",
+    "gallery": [
+      {
+        "area": "新疆维吾尔自治区博湖县",
+        "caption": "才仁玛制作蒙古族传统服饰",
+        "credit": "年磊 摄",
+        "image": "https://p2.cri.cn/M00/79/87/CqgNOlfY4PuAUcZXAAAAAAAAAAA303.850x567.jpg",
+        "projectCode": "Ⅹ-108",
+        "projectTitle": "蒙古族服饰",
+        "sha256": "2fa06b3fc33faa2ed9e29c7270b0ef56e88b18915031aa4292fed99166227801",
+        "site": "国际在线",
+        "src": "/assets/research/china-ich/15251-2fa06b3fc33f.jpg",
+        "title": "新疆博湖蒙古族传统民族服饰即将亮相亚欧博览会(组图)",
+        "url": "https://news.cri.cn/20160914/2cc541a7-ec13-b439-4770-83b5296dbf12.html"
+      }
+    ]
   },
   "15252": {
     "area": "内蒙古自治区正蓝旗",
@@ -1954,14 +2364,14 @@
   },
   "15253": {
     "area": "吉林省延边朝鲜族自治州",
-    "caption": "延吉朝鲜族服饰旅拍现场",
+    "caption": "延吉中国朝鲜族民俗园内身着朝鲜族服饰的游客",
     "credit": "张瑶 摄",
-    "image": "https://xhsc.app.xinhuanet.com/cms/xhharticle/image/20240416/c97b4302-8621-445a-9b86-3705460af646.jpg",
+    "image": "https://xhsc.app.xinhuanet.com/cms/xhharticle/image/20240416/7be1152e-b5e2-471d-893d-967abd472cf7.jpg",
     "projectCode": "Ⅹ-109",
     "projectTitle": "朝鲜族服饰",
-    "sha256": "263062723d9dbf11c55f44819bda064e9f73bc07901e92fb82c0f841676e67a3",
+    "sha256": "2cab1828177445ecc0fd2552f355adb1959dbf25aa929c0c1c4a514480ea8ffb",
     "site": "新华网",
-    "src": "/assets/research/china-ich/15253.jpg",
+    "src": "/assets/research/china-ich/15253-2cab18281774.jpg",
     "title": "中国朝鲜族服饰旅拍爆火民族服饰焕发新光彩",
     "url": "https://app.xinhuanet.com/news/article.html?articleId=1272ab97-f1e5-439c-9796-ce479f13cd47"
   },
@@ -2007,16 +2417,31 @@
   },
   "15257": {
     "area": "西藏自治区隆子县",
-    "caption": "隆子县斗玉珞巴族服饰展示",
-    "credit": "隆子县旅发局 供图",
-    "image": "https://www.shannan.gov.cn/zjsn/snly/mfms/202305/W020230506434740541169.jpg",
+    "caption": "斗玉珞巴民族乡，身着珞巴族服饰的益西曲珍",
+    "credit": "新华网记者 马艺萌 摄",
+    "image": "https://p2.cri.cn/M00/8D/4A/CqgNOlr2RqaAEF0TAAAAAAAAAAA043.1000x1502.jpg",
     "projectCode": "Ⅹ-112",
     "projectTitle": "珞巴族服饰",
-    "sha256": "8d30c9b14267d88c4c4811be14d132886bfbebc41c847199a8db38a50aa57b3d",
-    "site": "山南市人民政府",
-    "src": "/assets/research/china-ich/15257.jpg",
-    "title": "在斗玉珞巴民族乡探寻多彩民族文化",
-    "url": "https://www.shannan.gov.cn/zjsn/snly/mfms/202305/t20230506_119647.html"
+    "sha256": "346d2e2c5a3df5c9108ae6a9ee4b695bd1251713a9f874b557d831a56991f3e1",
+    "site": "国际在线",
+    "src": "/assets/research/china-ich/15257-346d2e2c5a3d.jpg",
+    "title": "【新时代·幸福美丽新边疆】你所不知的珞巴文化",
+    "url": "https://news.cri.cn/20180512/969e9898-71ec-6da0-827c-e9b8e16f3887.html",
+    "gallery": [
+      {
+        "area": "西藏自治区隆子县",
+        "caption": "斗玉珞巴民族乡青年表演《犀鸟之魂》",
+        "credit": "新华网记者 马艺萌 摄",
+        "image": "https://p2.cri.cn/M00/8D/4A/CqgNOlr2RqWAAZKLAAAAAAAAAAA814.1000x1502.jpg",
+        "projectCode": "Ⅹ-112",
+        "projectTitle": "珞巴族服饰",
+        "sha256": "db9d63790fdce1f7926a72fa4ffe9355d29f35e47ae9149c7cbabb2965afd697",
+        "site": "国际在线",
+        "src": "/assets/research/china-ich/15257-db9d63790fdc.jpg",
+        "title": "【新时代·幸福美丽新边疆】你所不知的珞巴文化",
+        "url": "https://news.cri.cn/20180512/969e9898-71ec-6da0-827c-e9b8e16f3887.html"
+      }
+    ]
   },
   "15258": {
     "area": "西藏自治区米林县",
@@ -2146,15 +2571,30 @@
   "15268": {
     "area": "青海省互助土族自治县",
     "caption": "互助土族服饰展示",
-    "credit": "互助金盘绣土族文化传播有限公司 供图",
-    "image": "https://n.sinaimg.cn/spider20250519/265/w1600h1065/20250519/9939-15eeafab6d23656499c328d5c9edf079.jpg",
+    "credit": "互助土族故土园供图",
+    "image": "https://n.sinaimg.cn/spider20250519/266/w1600h1066/20250519/19f9-0dda7497f7dc9a5751dd9219142c8305.jpg",
     "projectCode": "Ⅹ-115",
     "projectTitle": "土族服饰",
-    "sha256": "95a7ffd0dc789ed1d871884082c06792b2b7a9dcfdaa45ede1938c4f6279f1e2",
+    "sha256": "deb986f72f59caa73801fe9ee281c18ea9014f85196a473c6b3717234ea85b35",
     "site": "新浪网",
-    "src": "/assets/research/china-ich/15268.jpg",
+    "src": "/assets/research/china-ich/15268-deb986f72f59.jpg",
     "title": "古法盘绣领风尚土族服饰“潮”出圈",
-    "url": "https://finance.sina.com.cn/jjxw/2025-05-19/doc-inewztun3274514.shtml"
+    "url": "https://finance.sina.com.cn/jjxw/2025-05-19/doc-inewztun3274514.shtml",
+    "gallery": [
+      {
+        "area": "青海省互助土族自治县",
+        "caption": "绣娘制作土族服饰",
+        "credit": "王十梅 摄",
+        "image": "https://n.sinaimg.cn/spider20250519/400/w1600h1200/20250519/19c6-663ce80fca9c89f7ea6831fa91df9967.jpg",
+        "projectCode": "Ⅹ-115",
+        "projectTitle": "土族服饰",
+        "sha256": "1c77c4c1d8e490af36bf5ec544c4b3e671259ef914044b0a75142f049559035f",
+        "site": "新浪网",
+        "src": "/assets/research/china-ich/15268-1c77c4c1d8e4.jpg",
+        "title": "古法盘绣领风尚土族服饰“潮”出圈",
+        "url": "https://finance.sina.com.cn/jjxw/2025-05-19/doc-inewztun3274514.shtml"
+      }
+    ]
   },
   "15269": {
     "area": "青海省循化撒拉族自治县",
@@ -2280,15 +2720,33 @@
   },
   "15330": {
     "area": "新疆维吾尔自治区乌恰县",
-    "caption": "乌恰县柯尔克孜族服饰传承人展示服饰",
-    "image": "https://www.xjwqx.gov.cn/xjwqx/c103098/202411/90860d11c64e4c66a98a360124882d5c/images/399a47156f891f4559d78e7a9415a26d.jpg",
+    "caption": "柯尔克孜族白毡帽",
+    "credit": "乌恰县文化馆",
+    "date": "2023-06-08",
+    "image": "https://www.xjwqx.gov.cn/xjwqx/c103098/202306/e4940bdc46ab43c492860b7d7dbf358c/images/20230608204359799014.jpg",
     "projectCode": "Ⅹ-159",
     "projectTitle": "柯尔克孜族服饰",
-    "sha256": "5e423b15f7916354c337675c9296ad7ead81a29b8a5e75519b3fe54d7837676e",
+    "sha256": "a08d20bfe973254a452d2d4641ef285e14e12ed5b7bd0960e29533537d762360",
     "site": "乌恰县人民政府",
-    "src": "/assets/research/china-ich/15330.jpg",
-    "title": "乌恰县2024年度柯尔克孜族服饰制作培训班开班",
-    "url": "https://www.xjwqx.gov.cn/xjwqx/c103098/202411/90860d11c64e4c66a98a360124882d5c.shtml"
+    "src": "/assets/research/china-ich/15330-a08d20bfe973.jpg",
+    "title": "乌恰县文创产品展示（1）",
+    "url": "https://www.xjwqx.gov.cn/xjwqx/c103098/202306/e4940bdc46ab43c492860b7d7dbf358c.shtml",
+    "gallery": [
+      {
+        "area": "新疆维吾尔自治区乌恰县",
+        "caption": "柯尔克孜族女帽",
+        "credit": "乌恰县文化馆",
+        "date": "2023-06-08",
+        "image": "https://www.xjwqx.gov.cn/xjwqx/c103098/202306/e4940bdc46ab43c492860b7d7dbf358c/images/20230608204358852013.jpg",
+        "projectCode": "Ⅹ-159",
+        "projectTitle": "柯尔克孜族服饰",
+        "sha256": "7c788ab9ac7f56ab152efa083c342e533e0a64784998db5632cadc2f8d1fdc8f",
+        "site": "乌恰县人民政府",
+        "src": "/assets/research/china-ich/15330-7c788ab9ac7f.jpg",
+        "title": "乌恰县文创产品展示（1）",
+        "url": "https://www.xjwqx.gov.cn/xjwqx/c103098/202306/e4940bdc46ab43c492860b7d7dbf358c.shtml"
+      }
+    ]
   },
   "23540": {
     "area": "内蒙古自治区乌兰察布市察哈尔右翼后旗",
@@ -2324,15 +2782,29 @@
   },
   "23543": {
     "area": "福建省厦门市",
-    "caption": "厦门珠绣技艺传承工作室",
-    "image": "https://xm.fjsen.com/wap/images/2020-07/09/556e8466-72c6-481b-8bf9-e1cc213f2a3d.jpg.2",
+    "caption": "厦门珠绣制作",
+    "image": "http://www.feiyiw.cn/data/files/mall/article/201803200940573708.jpg",
     "projectCode": "Ⅶ-128",
     "projectTitle": "厦门珠绣",
-    "sha256": "12e1be6bda231aa7fa5bef73293c2c8636e6c8a434d407b1e9ea7f6c61e039ff",
-    "site": "东南网",
-    "src": "/assets/research/china-ich/23543.jpg",
-    "title": "厦门珠绣技艺在鼓浪屿传承发扬",
-    "url": "https://xm.fjsen.com/wap/2020-07/09/content_30394852.htm"
+    "sha256": "00da6016b5dd8606c7880316f667b7bd5801a4709772a3f339505d48252d142d",
+    "site": "非遗网",
+    "src": "/assets/research/china-ich/23543-00da6016b5dd.jpg",
+    "title": "【传统技艺】厦门珠绣手工技艺（厦门市）传承人：王玉琼",
+    "url": "https://www.feiyiw.cn/index.php?act=view&app=article&article_id=19359",
+    "gallery": [
+      {
+        "area": "福建省厦门市",
+        "caption": "珠绣孔雀图案",
+        "image": "http://www.feiyiw.cn/data/files/mall/article/201803200940571121.jpg",
+        "projectCode": "Ⅶ-128",
+        "projectTitle": "厦门珠绣",
+        "sha256": "cd4153f34c494902c01cb8decad58f4c14c3547cea4034143f858c6d245515a8",
+        "site": "非遗网",
+        "src": "/assets/research/china-ich/23543-cd4153f34c49.jpg",
+        "title": "【传统技艺】厦门珠绣手工技艺（厦门市）传承人：王玉琼",
+        "url": "https://www.feiyiw.cn/index.php?act=view&app=article&article_id=19359"
+      }
+    ]
   },
   "23544": {
     "area": "山东省",
@@ -2370,16 +2842,29 @@
   },
   "23547": {
     "area": "青海省海南藏族自治州贵南县",
-    "caption": "贵南藏绣工艺品",
-    "credit": "贵南县委宣传部 供图",
-    "image": "https://k.sinaimg.cn/n/spider20231211/490/w823h467/20231211/922b-299539c49782a287a01ec52eb261d4fb.png/w700d1q75cms.jpg?by=cms_fixed_width",
+    "caption": "贵南藏绣绣制现场",
+    "image": "https://wsrv.nl/?url=https%3A%2F%2Fmmbiz.qpic.cn%2Fsz_mmbiz_jpg%2F0ym2M1ricbK2wJ4oqXUKuwia0vlD01qe4Er2XrOKGiahGQbmpibxPhsibGBrbOgqZbZr6Hbj687mEdFZp8PSFmA4kGA%2F640%3Fwx_fmt%3Djpeg%26amp%3Btp%3Dwebp%26amp%3Bwxfrom%3D5%26amp%3Bwx_lazy%3D1%23imgIndex%3D2",
     "projectCode": "Ⅶ-132",
     "projectTitle": "藏族刺绣（贵南藏族刺绣）",
-    "sha256": "bf70ac3457c98ea601596f98755d477819150b928a1103ee03ffa7315e576399",
-    "site": "新浪网",
-    "src": "/assets/research/china-ich/23547.jpg",
-    "title": "贵南藏绣亮相中国工艺美术馆",
-    "url": "https://news.sina.com.cn/zx/gj/2023-12-11/doc-imzxruew4355563.shtml"
+    "sha256": "58eba7b084f0de991e53e93accc47a24b84e69681f6a241d993769daa37c4a50",
+    "site": "贵南县人民政府",
+    "src": "/assets/research/china-ich/23547-58eba7b084f0.jpg",
+    "title": "贵南藏绣：一针一线绣芳华！从指尖技艺走向富民产业",
+    "url": "https://www.guinan.gov.cn/xwpd/tpxw/content_1013655949",
+    "gallery": [
+      {
+        "area": "青海省海南藏族自治州贵南县",
+        "caption": "藏绣作品展示",
+        "image": "https://wsrv.nl/?url=https%3A%2F%2Fmmbiz.qpic.cn%2Fsz_mmbiz_jpg%2F2W07QZhXd8wevD7Hj7P7v2I4JYXQfrNia43SY2lCDZYkfLLGZpWEoCx4SzSuHCrRqs4uVhZLMU7pQAQSmpOibF0iaRtbr4B7EQPCQibxek3icTbo%2F640%3Fwx_fmt%3Djpeg%26amp%3Btp%3Dwebp%26amp%3Bwxfrom%3D5%26amp%3Bwx_lazy%3D1%23imgIndex%3D3",
+        "projectCode": "Ⅶ-132",
+        "projectTitle": "藏族刺绣（贵南藏族刺绣）",
+        "sha256": "ea67460a8b7db1b30ae54ccf29ba368c1f0a59cbf44b6db3ea4266916630d79e",
+        "site": "贵南县人民政府",
+        "src": "/assets/research/china-ich/23547-ea67460a8b7d.jpg",
+        "title": "贵南藏绣：一针一线绣芳华！从指尖技艺走向富民产业",
+        "url": "https://www.guinan.gov.cn/xwpd/tpxw/content_1013655949"
+      }
+    ]
   },
   "23548": {
     "area": "新疆维吾尔自治区昌吉回族自治州木垒哈萨克自治县",
@@ -2686,13 +3171,17 @@
     "url": "https://news.sina.com.cn/o/2020-08-07/doc-iivhuipn7378280.shtml"
   },
   "23802": {
-    "caption": "第七届中国非物质文化遗产博览会上的红帮裁缝技艺展位",
-    "date": "2022-09-02",
-    "image": "https://web.nbwhg.com/sources/image/20220902/1662099904746466.jpg",
-    "site": "宁波市非物质文化遗产网",
-    "src": "/assets/research/china-ich/23802.jpg",
-    "title": "奉化红帮裁缝技艺亮相第七届中国非物质文化遗产博览会",
-    "url": "https://www.ihningbo.cn/news/show/2690"
+    "area": "浙江省宁波市奉化区",
+    "caption": "红帮裁缝制作的中山装",
+    "credit": "宁波市奉化区人民政府供图",
+    "image": "https://imagepphcloud.thepaper.cn/pph/image/152/485/171.png",
+    "projectCode": "Ⅷ-193",
+    "projectTitle": "中式服装制作技艺（红帮裁缝技艺）",
+    "sha256": "59898d4e22bb02481d37b696e7f387dc4d598620154306beec9a925ef8898001",
+    "site": "澎湃新闻",
+    "src": "/assets/research/china-ich/23802-59898d4e22bb.png",
+    "title": "百城百艺 非遗名录 | 红帮裁缝技艺又叫什么？",
+    "url": "https://www.thepaper.cn/newsDetail_forward_14392027"
   },
   "23803": {
     "area": "香港特别行政区",
@@ -2705,7 +3194,22 @@
     "site": "凤凰网",
     "src": "/assets/research/china-ich/23803.jpg",
     "title": "非遗专题｜守护超越时空之美——对话香港中式长衫制作技艺传承人",
-    "url": "https://news.ifeng.com/c/8UMR9wwqk7w"
+    "url": "https://news.ifeng.com/c/8UMR9wwqk7w",
+    "gallery": [
+      {
+        "area": "香港特别行政区",
+        "caption": "香港中式长衫花纽及花纽饰物",
+        "credit": "兰迪 摄",
+        "image": "https://x0.ifengimg.com/res/2023/4BC4CF613158A807A18ACA8F956F7D11D1DCADCC_size925_w1024_h491.png",
+        "projectCode": "Ⅷ-193",
+        "projectTitle": "中式服装制作技艺（香港中式长衫制作技艺）",
+        "sha256": "5a4e0c13ffed2ec5aeffe2a0cb47a750f53a05b6d567d4633e445cd04e377bf1",
+        "site": "凤凰网",
+        "src": "/assets/research/china-ich/23803-5a4e0c13ffed.png",
+        "title": "非遗专题｜守护超越时空之美——对话香港中式长衫制作技艺传承人",
+        "url": "https://news.ifeng.com/c/8UMR9wwqk7w"
+      }
+    ]
   },
   "23895": {
     "area": "青海省海西蒙古族藏族自治州格尔木市",

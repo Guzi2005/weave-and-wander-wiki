@@ -3,11 +3,17 @@ import {openDialog,closeDialog,bindDialogMotion} from '../lightbox-motion.js';
 
 const base='/assets/ich-photos/';
 
-export async function mountPhotoGallery(container,entry,el,photoId){
+export async function mountPhotoGallery(container,entry,el,photoId,album){
+  const domestic=!!album;
+  const fallback=()=>container.replaceChildren(el('a',{href:domestic?entry.url:entry.url+'#diaporama',
+    text:domestic?'查看项目原文 ↗':'在 UNESCO 查看项目照片 ↗',target:'_blank',rel:'noopener noreferrer'}));
   try {
-    const response=await fetch(base+'galleries/'+entry.id+'.json');
-    if(!response.ok)throw new Error('Gallery unavailable');
-    const {photos,columns,rows,sheet}=await response.json();
+    if(!album){
+      const response=await fetch(base+'galleries/'+entry.id+'.json');
+      if(!response.ok)throw new Error('Gallery unavailable');
+      album=await response.json();
+    }
+    const {photos,columns,rows,sheet,captions}=album;
     if(!container.isConnected || !photos.length)return;
     let main=el('img',{class:'ich-main-photo',decoding:'async'});
     const expand=el('button',{class:'ap-expand',type:'button','aria-label':'全屏查看图片',text:'⛶'});
@@ -19,7 +25,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     };
     const left=flank(-1,'查看前一张'),right=flank(1,'查看后一张');
     const stage=el('div',{class:'ap-stage ich-photo-stage'},[left.button,main,right.button,expand]);
-    const local=photo=>base+'images/'+photo.id+'.webp';
+    const local=photo=>domestic?photo.src:base+'images/'+photo.id+'.webp';
     const rail=el('div',{class:'ap-thumbnails',role:'group','aria-label':'选择照片'});
     const counter=el('span',{'aria-live':'polite'});
     const credit=el('span',{class:'ich-photo-credit'});
@@ -39,7 +45,7 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     }
     function place(index,image){
       image.className='ich-main-photo';
-      image.alt=entry.titleZh+' · 照片 '+(index+1);
+      image.alt=domestic?photos[index].caption:entry.titleZh+' · 照片 '+(index+1);
       main.replaceWith(image);
       main=image;
     }
@@ -103,25 +109,30 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       previous.disabled=index===0;
       next.disabled=index===photos.length-1;
       const images=await Promise.all([
-        photos.length>2?decoded(local(photos[adjacent(index,-1)])):null,
+        !domestic&&photos.length>2?decoded(local(photos[adjacent(index,-1)])):null,
         decoded(local(photo)),
-        photos.length>1?decoded(local(photos[adjacent(index,1)])):null
+        !domestic&&photos.length>1?decoded(local(photos[adjacent(index,1)])):null
       ]);
       if(!active())return;
-      const high=decoded('https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp',true);
+      const high=domestic?null:decoded('https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp',true);
       if(!images[1])images[1]=await high;
       if(!active())return;
       if(!images[1]){
-        if(shown<0)container.replaceChildren(el('a',{href:entry.url+'#diaporama',text:'在 UNESCO 查看项目照片 ↗'}));
+        if(shown<0)fallback();
         else{current=shown;previous.disabled=shown===0;next.disabled=shown===photos.length-1;}
         return;
       }
       const settled=transition(index,images,direction);
       shown=index;
       expand.disabled=false;
-      credit.textContent=photo.credit;
+      credit.textContent=photo.credit||'';
+      if(domestic){
+        captions.forEach((node,i)=>node.hidden=i!==index);
+        captions[index].append(album.sources.get(photo.url));
+        original.textContent=photo.site+' ↗';
+      }
       counter.textContent=(index+1)+' / '+photos.length;
-      original.href='https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(photo.id);
+      original.href=domestic?photo.url:'https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(photo.id);
       if(lightboxImage){
         lightboxImage.src=main.src;
         lightboxImage.alt=main.alt;
@@ -147,11 +158,18 @@ export async function mountPhotoGallery(container,entry,el,photoId){
     }
     for(const [index] of photos.entries()){
       const button=el('button',{type:'button','aria-label':'查看第 '+(index+1)+' 张照片'});
-      button.style.backgroundImage='url("'+base+'galleries/'+sheet+'")';
-      button.style.backgroundSize=columns*100+'% '+rows*100+'%';
-      const x=columns===1?0:100*(index%columns)/(columns-1);
-      const y=rows===1?0:100*Math.floor(index/columns)/(rows-1);
-      button.style.backgroundPosition=x+'% '+y+'%';
+      if(domestic){
+        button.title=photos[index].caption;
+        button.style.backgroundImage='url("'+photos[index].src+'")';
+        button.style.backgroundSize='cover';
+        button.style.backgroundPosition='center';
+      }else{
+        button.style.backgroundImage='url("'+base+'galleries/'+sheet+'")';
+        button.style.backgroundSize=columns*100+'% '+rows*100+'%';
+        const x=columns===1?0:100*(index%columns)/(columns-1);
+        const y=rows===1?0:100*Math.floor(index/columns)/(rows-1);
+        button.style.backgroundPosition=x+'% '+y+'%';
+      }
       button.onclick=()=>select(index,true);
       rail.append(button);
     }
@@ -183,6 +201,12 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       close.onclick=dismiss;
       bindDialogMotion(dialog);
       window.addEventListener('hashchange',dismiss,{once:true});
+      dialog.addEventListener('keydown',event=>{
+        if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+          event.preventDefault();
+          select(current+(event.key==='ArrowLeft'?-1:1),true);
+        }
+      });
       dialog.onclose=()=>{
         window.removeEventListener('hashchange',dismiss);
         if(lightboxImage===enlarged)lightboxImage=null;
@@ -191,17 +215,18 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       };
     };
     stage.addEventListener('click',event=>{if(event.target===main&&shown>=0)expand.click();});
-    const requested=photos.findIndex(photo=>photo.id===photoId);
+    const requested=domestic?-1:photos.findIndex(photo=>photo.id===photoId);
     expand.disabled=true;
     select(Math.max(0,requested));
     container.replaceChildren(
-      el('div',{class:'ap-image-gallery'},[stage,rail]),
+      el('div',{class:'ap-image-gallery'},photos.length>1?[stage,rail]:[stage]),
       el('figcaption',{class:'ap-caption ich-photo-caption'},[
-        el('span',{class:'ich-photo-paging'},[previous,counter,next]),credit,original
+        ...(photos.length>1?[el('span',{class:'ich-photo-paging'},[previous,counter,next])]:[]),
+        ...(domestic?captions:[credit,original])
       ])
     );
     if(requested>=0){rail.scrollLeft=rail.children[requested].offsetLeft-rail.children[0].offsetLeft;container.scrollIntoView({block:'center'});}
   }catch{
-    if(container.isConnected)container.replaceChildren(el('a',{href:entry.url+'#diaporama',text:'在 UNESCO 查看项目照片 ↗',target:'_blank',rel:'noopener noreferrer'}));
+    if(container.isConnected)fallback();
   }
 }

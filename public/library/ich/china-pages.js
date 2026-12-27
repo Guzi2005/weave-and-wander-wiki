@@ -7,7 +7,8 @@ import {loadChinaCatalog} from './china-catalog-loader.js';
 import {mountRelationEntry} from '../relation-entry.js';
 
 import {createArticleToc} from '../article-toc.js';
-import {note,projectPhoto} from './project-citations.js';
+import {mountPhotoGallery} from './photo-gallery.js';
+import {note} from './project-citations.js';
 import projectImages from './project-images.json' with {type:'json'};
 import {refreshFootnotes} from '../section-sources.js';
 export const CHINA_INDEX='#/research/techniques/catalog/china';
@@ -60,6 +61,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     }else group.prepend(...links);
     return group;
   }
+  let gallery;
   if(selected){
     const row=selected;
     const facts=el('dl',{class:'ich-facts'});
@@ -89,7 +91,12 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       page.append(related);
     }
     const photo=projectImages[row.id];
-    if(photo)page.insertAdjacentHTML('beforeend',projectPhoto(photo));
+    if(photo){
+      gallery=el('figure',{class:'ap-detail-media ich-photo-gallery','aria-label':'项目图录'});
+      const overview=el('div',{class:'ich-overview'});
+      facts.replaceWith(overview);
+      overview.append(facts,gallery);
+    }
     if(row.introduction?.length){
       const section=el('section',{'data-ai-section':'ich-'+row.id+':introduction','data-content-origin':'original'},[el('h2',{text:'项目介绍'})]);
       for(const text of row.introduction)section.append(el('p',{class:'ich-summary',text}));
@@ -157,6 +164,23 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   ]));
   if(selected){
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    if(gallery){
+      const cover=projectImages[selected.id];
+      const photos=[cover,...(cover.gallery||[])];
+      const sources=new Map();
+      const captions=photos.map(({caption,credit,site,title,url,date},i)=>{
+        const label=el('span',{class:'ich-image-note',text:[caption,credit].filter(Boolean).join('　')});
+        label.hidden=i!==0;
+        if(!sources.has(url)){
+          const fragments=photos.filter(p=>p.url===url).map(p=>p.caption).join('、');
+          label.insertAdjacentHTML('beforeend',note(fragments,site+'《'+title+'》',url,[date,'项目配图'].filter(Boolean).join('，')));
+          sources.set(url,label.lastElementChild);
+        }
+        return label;
+      });
+      await mountPhotoGallery(gallery,selected,el,params.get('photo'),{photos,captions,sources});
+      if(isStale(token))return;
+    }
     refreshFootnotes(page);
     const toc=createArticleToc([]);
     toc.mount('ich:'+selected.id,page);

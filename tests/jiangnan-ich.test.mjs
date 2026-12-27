@@ -23,7 +23,8 @@ test('土布类别与散列纹样分流，余姚织法共用表格和文段注�
 test('地方图录逐项关联国家级子项，禁止复用占位图',async()=>{
   const seen=new Set();
   for(const row of catalog.entries.filter(e=>e.title.includes('土布')))assert.ok(photos[row.id],row.title);
-  for(const [id,photo] of Object.entries(photos)){
+  assert.ok(photos['13980'].gallery.length>0);
+  for(const [id,cover] of Object.entries(photos))for(const photo of [cover,...(cover.gallery||[])] ){
     assert.ok(catalog.entries.some(e=>e.id===id));
     assert.ok(photo.site&&photo.title&&photo.caption&&new URL(photo.url)&&new URL(photo.image));
     const bytes=await readFile(new URL('../public'+photo.src,import.meta.url));

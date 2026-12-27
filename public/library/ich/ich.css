@@ -155,3 +155,22 @@
 
 .ich-project-thumb{float:right;width:clamp(4.5rem,14vw,9rem);aspect-ratio:3/2;object-fit:cover;margin:0 0 .4rem 1rem}
 .ich-page .cloth-figure img{max-height:60vh;width:auto;max-width:100%;object-fit:contain}
+
+/* 国家级项目将图录与项目档案并置。窄栏按文档顺序阅读。 */
+.ich-page:has(.ich-overview){width:100%;container:ich-entry / inline-size}
+.ich-overview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1rem 2rem;margin:1.25rem 0}
+.ich-overview .ich-facts{margin:0;column-gap:1em;overflow-wrap:anywhere}
+#view .ich-overview .ich-photo-gallery{margin:0;--gallery-height:clamp(13rem,63cqi,23rem)}
+#view .ich-overview .ich-photo-stage{grid-template-columns:minmax(0,1fr);gap:0;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+#view .ich-overview .ich-main-photo{grid-column:1;width:100%}
+#view .ich-overview .ich-neighbor{display:none}
+#view .ich-overview .ap-thumbnails{display:flex;justify-content:safe center;gap:.35rem;padding:0;overflow-x:auto}
+#view .ich-overview .ap-thumbnails button{flex:0 0 3.25rem;height:2.5rem;width:3.25rem}
+#view .ich-overview .ich-photo-caption{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:.7rem;line-height:1.65}
+.ich-overview .ich-photo-paging{flex:none;white-space:nowrap}
+.ich-overview .ich-image-note{color:var(--ink-soft);overflow-wrap:anywhere}
+.ich-overview .ich-image-note[hidden]{display:none}
+@container ich-entry (min-width:44rem){
+  .ich-overview{grid-template-columns:minmax(18rem, 4fr) minmax(0, 5fr)}
+  #view .ich-overview .ich-photo-gallery{--gallery-height:clamp(15rem,29cqi,24rem)}
+}
