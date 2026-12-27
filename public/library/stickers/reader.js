@@ -1,4 +1,5 @@
-import {albumBook,albumPage,albumKey,world,lane,early,stickerBooks} from './books.js';
+import {albumBook,albumPage,albumKey,world,lane,early,stickerBooks,plateLabel} from './books.js';
+import {paperDollsHref,imageLibraryHref} from '../image-navigation.js';
 import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind,fitting,wearers} from './plates.js';
 import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
@@ -13,6 +14,7 @@ import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isJournal=album=>album.bookId===lane.bookId;
 export function albumCitation(album,page){
+  if(album.museum)return '<cite>'+esc(page.title)+'</cite>，'+esc(page.date)+'，柏林欧洲文化博物馆藏，<span class="sb-locator">'+esc(page.accession)+'</span>。';
   const book=stickerBooks.find(b=>b.id===album.bookId);
   const title='<cite>'+esc(book.bookTitles.foreign)+'</cite>';
   const publication=isJournal(album)
@@ -54,13 +56,16 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   const root=document.createElement('article');root.className='sb-reader';
   const q=selector=>root.querySelector(selector);
   const btn=(key,label,icon='')=>'<button type="button" data-cmd="'+key+'">'+(icon?lineIcon(icon):'')+label+'</button>';
-  root.innerHTML=breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[album.book,bookHref,true],album.title)+
+  const trail=album.museum?
+    breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['纸偶',paperDollsHref],[album.title,bookHref],album.ip):
+    breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[album.book,bookHref,true],album.title);
+  root.innerHTML=trail+
     '<div class="sb-warning" role="status" hidden><span>历史图版　画面和原文保留了当时的表达，部分称谓或描绘今天可能令人不适。</span><button aria-label="关闭提示">×</button></div>'+
-    '<div class="sb-heading"><div><h1>'+album.ip+' <em>'+album.title+'</em></h1><small lang="en">'+page.original+'</small></div>'+
+    '<div class="sb-heading"><div><h1>'+album.ip+' <em>'+album.title+'</em></h1><small>'+page.original+'</small></div>'+
     '<div class="sb-actions">'+btn('play','继续换装','hanger')+btn('read','看图版','book-2')+btn('graph','知识图谱','nodes')+
     btn('album','我的贴纸册','images')+(canEdit&&rows?btn('edit','整理台','pencil'):'')+'</div></div>'+
     gameMarkup(page,btn)+
-    '<nav class="sb-nav" aria-label="翻阅图版">'+plates.map(p=>'<a href="'+pageHref(p)+'&view=read" '+(page.id===p.id?'aria-current="page"':'')+'>'+p.title+'篇</a>').join('')+'</nav>'+
+    '<nav class="sb-nav" aria-label="翻阅图版">'+plates.map(p=>'<a href="'+pageHref(p)+'&view=read" '+(page.id===p.id?'aria-current="page"':'')+'>'+plateLabel(p)+'</a>').join('')+'</nav>'+
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div></div>'+
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
@@ -85,8 +90,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   }
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
   action('index',()=>{
-    openDialog(album.title,'<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+
-      '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · '+albumPage(album,p)+'</a>').join('')+'</div>'+
+    const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+' · '+albumPage(album,p)+'</a>').join('')+'</div>';
+    const source=album.museum?
+      grid+'<dl><dt>馆藏图像</dt><dd><a href="#/asset/'+page.recordId+'">'+page.title+' · '+page.accession+'</a></dd>'+
+      '<dt>图像署名</dt><dd>Staatliche Museen zu Berlin, Museum Europäischer Kulturen</dd>':
+      '<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+grid+
       '<dl><dt>绘者</dt><dd>'+album.artist+'</dd>'+
       '<dt>原刊</dt><dd><cite>'+(isJournal(album)?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
       (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+lane.source+'" target="_blank" rel="noreferrer">原刊第 22 页</a>，衣帽归属按姿势与版型推定。</dd>':
@@ -96,7 +104,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       '苏格兰篇见 <a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>')+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
-      '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd>')+
+      '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd>');
+    openDialog(album.title,source+
       sceneGroups.map(group=>'<dt>'+group.title+'布景</dt><dd>'+group.credit+
         (group.source?'　<a href="'+group.source+'" target="_blank" rel="noreferrer">馆方图解</a>':'')+'<br>'+
         group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+set.title+' · '+set.label+'</a>').join('<br>')+
@@ -104,7 +113,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
   });
   const game=dressingRoom({root,action,use,focus,render,
-    get:()=>({img,page,state,room,fold:shelf.fold!==false}),
+    get:()=>({img,page,state,room,volume,readPages:()=>readShelf(storeKey).pages,fold:shelf.fold!==false}),
     restore:next=>{
       state=scene(page,next);
       focus(byId(page,state.looks[state.actor].outfit)||byId(page,state.actor));
@@ -143,7 +152,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(usable)action('use',()=>game.wear(p));
     if(q('[data-fold]'))q('[data-fold]').onchange=e=>{shelf.fold=e.target.checked;save()};
     action('zoom',()=>{
-      openDialog(page.title+'篇','<div class="sb-zoom"><img src="'+esc(page.src)+'" alt="'+page.title+'篇"></div>');
+      openDialog(plateLabel(page),'<div class="sb-zoom"><img src="'+esc(page.src)+'" alt="'+plateLabel(page)+'"></div>');
       const zoom=q('.sb-zoom'),[x,y,w,h]=box||p.box;
       zoom.firstChild.decode().then(()=>zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2)).catch(()=>{});
     });
@@ -238,7 +247,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   });
   action('save',()=>{
     const now=new Date();
-    const entry={page:page.id,state:structuredClone(state),view:game.photoView(),title:page.title+'篇 · '+state.cast.map(id=>byId(page,id).name).join('、'),
+    const entry={page:page.id,state:structuredClone(state),view:game.photoView(),title:page.recordId?page.title:plateLabel(page)+' · '+state.cast.map(id=>byId(page,id).name).join('、'),
       date:new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
     shelf.album.unshift(entry);
     const saved=save(true);
@@ -343,8 +352,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(!requested&&read)selected=byId(page,state.looks[state.actor].outfit)||page.pieces.find(p=>fitting(p,state.actor))||selected;
     root.dataset.page=page.id;
     root.toggleAttribute('data-spread',!!page.end);
-    document.title=album.ip+' · '+album.title+' · '+page.title+'篇 · W&W Wiki';
-    q('.sb-heading small').textContent=page.original;
+    document.title=album.ip+' · '+album.title+' · '+plateLabel(page)+' · W&W Wiki';
+    q('.sb-heading small').textContent=page.recordId?page.title+' · '+page.date:page.original;
     q('.sb-bottom > span').innerHTML=albumCitation(album,page);
     q('.sb-nav').querySelectorAll('a').forEach((a,i)=>{
       if(plates[i].id===page.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');

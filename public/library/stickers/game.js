@@ -1,4 +1,4 @@
-import {albumFor} from './books.js';
+import {albumFor,plateLabel} from './books.js';
 import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,fitting,wearAs,wearers} from './plates.js';
 import {placed,clamp,surprise,scene,castFrames,moveActor,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
 import {tile,propAt,actorAt,stage,avatar} from './paint.js';
@@ -17,7 +17,7 @@ export function gameMarkup(page,btn){
   const turn=(offset,icon)=>{
     if(plates.length===1)return '';
     const dest=plates[(index+offset+plates.length)%plates.length];
-    return '<a href="'+pageHref(dest)+'" aria-label="前往'+dest.title+'篇" title="'+dest.title+'篇">'+lineIcon(icon)+'</a>';
+    return '<a href="'+pageHref(dest)+'" aria-label="前往'+plateLabel(dest)+'" title="'+plateLabel(dest)+'">'+lineIcon(icon)+'</a>';
   };
   const tool=(cmd,label,icon)=>'<button type="button" data-cmd="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+lineIcon(icon)+'</button>';
   return '<section class="sb-game" aria-label="换装小游戏">'+
@@ -29,7 +29,7 @@ export function gameMarkup(page,btn){
         tabs.map(([key,label,icon])=>btn(key,label,icon)).join('')+
       '</div>'+
       '<div class="sb-leaf">'+
-        '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',page.title+'篇')+turn(1,'chevron-right')+'</div>'+
+        '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',plateLabel(page))+turn(1,'chevron-right')+'</div>'+
         '<div class="sb-rack"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
         '<div class="sb-prop" hidden>'+tool('toy-dress','玩偶换装','hanger')+
@@ -95,7 +95,6 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   }
   const leaf=q('.sb-leaf'),expand=q('[data-cmd=expand]');
   q('[data-cmd=mix]').title='随机换装';
-  q('[data-cmd=index]').title='翻阅各篇';
   q('[data-cmd=save]').title='拍照';
   expand.hidden=!document.fullscreenEnabled;
   root.onfullscreenchange=()=>{
@@ -157,7 +156,24 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
       return b;
     }
-    if(category==='people'){
+    if(category==='people'&&page.recordId){
+      const {volume,readPages}=get(),pages=readPages();
+      for(const other of volume){
+        const b=option(other.title);
+        b.dataset.sheet=other.id;
+        const picture=other===page?img:new Image();
+        if(other!==page)picture.src=other.src;
+        picture.decode().then(()=>{
+          if(!b.isConnected)return;
+          const saved=other===page?state:pages[other.id];
+          stage(b.firstChild,picture,other,scene(other,{looks:saved?.looks}));
+        }).catch(()=>b.firstChild.remove());
+        b.onclick=()=>{
+          if(page!==other)location.hash=pageHref(other);
+          category='clothes';draw();
+        };
+      }
+    }else if(category==='people'){
       for(const actor of players(page)){
         const b=option(actor.name);
         b.dataset.person=actor.id;
@@ -224,6 +240,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     if(!hat&&!state.props.some(a=>a.id===active))active=null;
     const clothes=q('[data-cmd=clothes]');
     clothes.disabled=!page.pieces.some(p=>fitting(p,state.actor));
+    const props=q('[data-cmd=props]');
+    props.disabled=!page.pieces.some(movable);
+    if(props.disabled&&category==='props')category='clothes';
     if(clothes.disabled&&category==='clothes')category='props';
     // Keep the one-piece hanger for Cherry. A larger wardrobe opens beside
     // the selected toy, and touching the props tab returns to the whole tray.
@@ -244,7 +263,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     for(const b of rack.children){
       const {person,background,item}=b.dataset;
       const p=byId(page,item);
-      const on=person?state.cast.includes(person):background?state.background===background:
+      const on=b.dataset.sheet?b.dataset.sheet===page.id:person?state.cast.includes(person):background?state.background===background:
         wearable(p)?worn(state,p,toy||state.actor):placed(state,item);
       if(person){
         const label=byId(page,person).name;
@@ -479,10 +498,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     if(drag){clearTimeout(drag.hold);drag.copy?.remove();drag=null}
     past.length=0;active=null;
     const pages=albumPlates(albumFor(page)),i=pages.findIndex(p=>p.id===page.id);
-    q('[data-cmd=index]').textContent=page.title+'篇';
+    q('[data-cmd=index]').textContent=plateLabel(page);
+    q('[data-cmd=index]').title=page.recordId?'查看馆藏纸偶':'翻阅各篇';
     for(const a of q('.sb-place').querySelectorAll('a')){
       const next=pages[(i+(a.previousElementSibling?1:-1)+pages.length)%pages.length];
-      a.href=pageHref(next);a.title='前往'+next.title+'篇';a.setAttribute('aria-label',a.title);
+      a.href=pageHref(next);a.title='前往'+plateLabel(next);a.setAttribute('aria-label',a.title);
     }
   }
   return {draw,wear,remember,dismiss,photoView,showCompanion,turnPage};

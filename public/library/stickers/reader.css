@@ -92,7 +92,7 @@
   color:white;background:rgba(42,44,46,.86);font:500 .77rem/1.45 var(--sans)
 }
 .sb-game .sb-rack canvas{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
-.sb-game .sb-rack :is([data-person],[data-item]) canvas{filter:drop-shadow(1px 2px 1px #492b2033)}
+.sb-game .sb-rack :is([data-person],[data-sheet],[data-item]) canvas{filter:drop-shadow(1px 2px 1px #492b2033)}
 .sb-game .sb-rack [data-background=paper] canvas{filter:drop-shadow(0 0 1px #756a59)}
 .sb-game .sb-rack [aria-pressed=true]{color:var(--sage);font-weight:600}
 .sb-game .sb-rack .sb-used:after{display:none}

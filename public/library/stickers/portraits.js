@@ -1,11 +1,15 @@
 import {albums,world} from './books.js';
 import {editions} from './catalog.js';
-import {byId,slot,fitting,pageHref} from './plates.js';
+import {byId,slot,fitting,pageHref,wearable} from './plates.js';
 import {scene} from './model.js';
 import {stage,tile} from './paint.js';
 
 // Curated combinations by plate. Do not read or overwrite a visitor's saved outfit.
 const looks={
+  'inge-maria':['satin','plumes'],
+  elfchen:['flowers','bow'],
+  'hans-lutz':['sailor'],
+  hildegard:['hat'],
   dingle:['afternoon','flowers','daily','jane-hat'],
   billie:['rider','hat'],
   kitty:['play','bow'],
@@ -68,6 +72,23 @@ function portrait(row,page,doll,scan,signal){
     const frame=doll.toy?{center:x+w/2,baseline:y+h,scale:Math.min(660/w,740/h)}:undefined;
     stage(canvas,image,page,portraitScene(page,doll),{frame});
   }).catch(()=>{if(!signal.aborted)play.textContent='进入游戏'});
+}
+
+// A direct link to the museum record stays available if a scan fails to decode.
+export function showMuseumPortraits(figures,album,edits,signal){
+  const pages=editions(edits,album);
+  for(const canvas of figures){
+    const page=pages.find(p=>p.id===canvas.dataset.dress);
+    if(!page)continue;
+    const img=new Image();
+    img.onload=()=>{
+      if(signal.aborted)return;
+      stage(canvas,img,page,portraitScene(page,byId(page,page.id)));
+      canvas.previousElementSibling.hidden=true;
+      canvas.hidden=false;
+    };
+    img.src=page.src;
+  }
 }
 
 export function showPortraits(album,edits,signal){

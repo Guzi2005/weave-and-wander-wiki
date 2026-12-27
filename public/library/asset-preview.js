@@ -39,6 +39,7 @@ import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {isSampler,samplersHref,isDoll,samplerPeople,samplerPlace} from './image-navigation.js';
+import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
 import {imageInfo} from './image-attribution.js';
 import {samplerCredit} from './sampler-directory.js';
@@ -942,6 +943,10 @@ export function createAssetPreview(data,options={}){
     if(institution?.kind==='institutions'&&institution!==site){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
+    const sheet=museumDoll(item.record?.id);
+    if(sheet)siteCard+='<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
+      '<a href="'+dressHref(sheet)+'"><img src="'+dressCover(sheet)+'" alt="'+sheet.title+' 换装画面">'+
+      '<span>为 '+sheet.title+' 换装</span></a></div></template>';
     const archive=item.record?.museumObject;
     if(archive?.archiveUrl?.startsWith('https://webarchives.tnm.jp/')){
       siteCard+=`<template data-source-site><div class="rm-toc-site node-object"><small>图像来源</small>

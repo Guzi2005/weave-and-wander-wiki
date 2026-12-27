@@ -9,11 +9,12 @@ const screenshot='/library/stickers/dressing-room.jpg';
 export function editions(edits,album=world){
   return albumPlates(album).map(page=>{try{return currentPage(page,edits)}catch{return page}});
 }
-export const title=p=>albumFor(p).ip+' · '+albumFor(p).title+' · '+p.title+'篇';
-export const plateTerms=p=>[p.title+'篇',p.original,...p.pieces.flatMap(piece=>
+export const title=p=>p.recordId?p.title+' · 换装纸偶':albumFor(p).ip+' · '+albumFor(p).title+' · '+p.title+'篇';
+export const plateTerms=p=>[p.recordId?p.title+' 换装纸偶 柏林 '+p.accession:p.title+'篇',p.original,...p.pieces.flatMap(piece=>
   piece.kind==='person'||piece.pet?[piece.name,piece.caption]:[piece.name])].join(' ');
 export function keywords(p){
   const a=albumFor(p);
+  if(a.museum)return plateTerms(p);
   return ['贴纸书','纸娃娃','换装','人偶','图鉴画册',a.ip,a.title,a.artist,a.original,a.year,a.book,plateTerms(p),
     ...(a===lane?['妇女家庭杂志','瑞士']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
 }
@@ -90,18 +91,28 @@ export function connectAlbum(nodes,edits){
   }
   for(const album of albums){
     const parent=albumBook(album),first=albumPlates(album)[0];
+    if(album.museum&&!nodes.has(parent))continue;
     if(!nodes.has(parent))put(parent,album.book,'book',books,['收录图书','所属栏目']);
     const container=nodes.get(parent);
     container.edges=container.edges.filter(e=>e.href!==album.href);
-    put(album.href,album.ip+' · '+album.title,'directory',parent,['收录图集','收录于'],{cover:album===world?screenshot:first.src});
+    put(album.href,album.ip+' · '+album.title,'directory',parent,
+      album.museum?['换装游戏','所属分类']:['收录图集','收录于'],{cover:album===world?screenshot:first.src});
     for(const page of editions(edits,album)){
       const url=pageHref(page);
-      put(url,albumPage(album,page)+' · '+page.title+'篇','image',album.href,['收录图版','所属图集'],{cover:page.src});
+      put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',album.href,
+        page.recordId?['换装纸偶','所属图集']:['收录图版','所属图集'],{cover:page.src});
+      if(page.recordId){
+        const asset='#/asset/'+page.recordId,record=nodes.get(asset);
+        if(record){
+          nodes.get(url).edges.push({href:asset,label:'馆藏图像'});
+          if(!record.edges.some(e=>e.href===url))record.edges.push({href:url,label:'换装游戏'});
+        }
+      }
       for(const p of [...page.pieces].sort((a,b)=>Number(b.kind==='person')-Number(a.kind==='person'))){
         const parent=p.owner?pageHref(page,byId(page,p.owner)):url;
         const isPerson=p.kind==='person',wear=wearable(p);
         const kind=p.toy?'paperToy':p.pet?'paperPet':isPerson?'paperDoll':wear?'paperClothes':'paperProp';
-        put(pageHref(page,p),isPerson||p.toy||p.pet?p.name+' · '+page.title+'篇':p.name,kind,parent,
+        put(pageHref(page,p),!page.recordId&&(isPerson||p.toy||p.pet)?p.name+' · '+page.title+'篇':p.name,kind,parent,
           wear&&p.skipOwner?['图注关联','原图归属']:wear?[p.kind==='faceplate'?'替换头像':p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:[pieceKind(p),p.owner?'图注关联':'所在图版'],
           {cover:page.src,sticker:p,...wear?{partOf:parent}:{}});
         if(wear)for(const doll of wearers(page,p)){

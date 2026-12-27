@@ -100,6 +100,7 @@ export function scene(page,old={}){
   const actors=people(page),looks={};
   for(const doll of actors){
     const look=looks[doll.id]={};
+    if(doll.initialHat&&!old?.looks?.[doll.id])look.hat=doll.initialHat;
     for(const key of ['outfit','expression','hat','leftShoe','rightShoe']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
       if(fitting(p,doll.id)&&slot(p)===key)look[key]=p.id;
@@ -114,7 +115,7 @@ export function scene(page,old={}){
     if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
     props.push({id:item.id,x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
-  const background=['travel','paper'].includes(old?.background)||sets.some(set=>set.id===old?.background)?old.background:'room';
+  const background=['travel','paper'].includes(old?.background)||sets.some(set=>set.id===old?.background)?old.background:(page.background||'room');
   const actor=actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id;
   const cast=players(page).filter(p=>Array.isArray(old?.cast)&&old.cast.includes(p.id)).map(p=>p.id);
   const state={actor,cast,looks,props,background};

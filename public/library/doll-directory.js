@@ -2,6 +2,7 @@ import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,dollTopics,imageNavigation,isDoll} from './image-navigation.js';
 import {recordHref} from './geography.js';
 import {world,early,lane,dollyBooks,albumBook} from './stickers/books.js';
+import {berlin,museumDoll,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
 
 // An IP can have several books, and a person drawn in two plates is still one character.
@@ -27,16 +28,24 @@ export function dollKind(record){
     dollKinds.find(kind=>kind.id===(type==='萨米服饰人偶'?'souvenir':'costume'));
 }
 
-function photoSection(group,dolls){
-  const cards=dolls.filter(record=>dollKind(record)===group).map(record=>{
+function photoSection(group,dolls,selected){
+  let playable=false;
+  const cards=dolls.filter(record=>dollKind(record)===group&&(!selected||selected.recordId===record.id)).map(record=>{
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
+    const sheet=museumDoll(record.id);
+    if(sheet){
+      playable=true;
+      return '<figure class="doll-play"><a href="'+dressHref(sheet)+'" aria-label="'+sheet.title+' · 换装" title="换装">'+
+        '<img src="'+esc(photo.path)+'" alt="'+sheet.title+'"><canvas hidden data-dress="'+sheet.plate+'"></canvas></a>'+
+        '<a href="'+recordHref(record.id)+'" title="查看馆藏图像">'+sheet.title+'</a></figure>';
+    }
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
       esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span></a>';
   }).filter(Boolean);
   if(!cards.length)return '';
   return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+dollHref(group)+'">'+
-    group.name+'</a></h2><small>'+cards.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
+    group.name+'</a></h2><small>'+(playable?'点纸偶换装，点名字看馆藏图像':cards.length+' 条')+'</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
 }
 
 function groupSection(group,items){
@@ -57,7 +66,9 @@ function groupSection(group,items){
 
 export function dollDirectory(params,items,records,requested){
   const dolls=records.filter(isDoll);
-  const selected=dollGroups.find(group=>group.id===params.get('ip'))||dollKinds.find(kind=>kind.id===params.get('kind'));
+  const sheets=berlin.entries.filter(sheet=>dolls.some(d=>d.id===sheet.recordId));
+  const sheet=sheets.find(s=>s.plate===params.get('ip'));
+  const selected=sheet?dollKinds.find(k=>k.id==='paper'):dollGroups.find(group=>group.id===params.get('ip'))||dollKinds.find(kind=>kind.id===params.get('kind'));
   // Bookmarks made before the split used topic=dolls for both paper series and objects.
   const topic=selected?.paper?dollTopic(selected):requested;
   const belongs=group=>dollTopic(group)===topic;
@@ -66,27 +77,31 @@ export function dollDirectory(params,items,records,requested){
   const available=[...kinds,...series];
   const current=available.includes(selected)?selected:null;
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
-  const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
-  const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
+  const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],sheet?.title||current.name):breadcrumbHTML(...path,topic.name);
+  const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current&&!sheet?' selected':'')+'>'+group.name+'</option>').join('');
   const sections=current?[current]:available;
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
-      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+topic.name+'</h1>'+
+      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?(sheet?.title||current.name)+' · ':'')+topic.name+'</h1>'+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters"><label>分类'+
       '<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(kinds)+
-      '<optgroup label="IP">'+options(series)+'</optgroup></select></label></div></div>'+
-      sections.map(group=>group.books?groupSection(group,items):photoSection(group,dolls)).join('')+'</section>',
+      '<optgroup label="IP">'+options(series)+
+      (topic.id==='paper-dolls'?sheets.map(s=>'<option value="'+topic.href+'&ip='+s.plate+'"'+(s===sheet?' selected':'')+'>'+s.title+'</option>').join(''):'')+'</optgroup></select></label></div></div>'+
+      sections.map(group=>group.books?groupSection(group,items):photoSection(group,dolls,sheet)).join('')+'</section>',
     async mount(root,signal){
       const picker=root.querySelector('[data-doll-filter]');
       picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
       const shelves=root.querySelectorAll('[data-doll-album]');
-      if(!shelves.length)return;
+      const figures=root.querySelectorAll('canvas[data-dress]');
+      if(!shelves.length&&!figures.length)return;
       try{
-        const [{showPortraits},edits]=await Promise.all([
+        const [{showPortraits,showMuseumPortraits},edits]=await Promise.all([
           import('./stickers/portraits.js'),
           fetch('/api/section-edits',{cache:'no-store',signal}).then(r=>r.ok?r.json():[]).catch(()=>[])
         ]);
-        if(!signal.aborted)for(const shelf of shelves)showPortraits(shelf,edits,signal);
+        if(signal.aborted)return;
+        if(figures.length)showMuseumPortraits(figures,berlin,edits,signal);
+        for(const shelf of shelves)showPortraits(shelf,edits,signal);
       }catch{
         if(!signal.aborted)for(const shelf of shelves)shelf.textContent='图版未能加载，请刷新重试。';
       }

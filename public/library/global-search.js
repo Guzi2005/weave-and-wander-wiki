@@ -170,7 +170,7 @@ export function loadSiteIndex() {
     const {pageHref}=await import('./stickers/plates.js');
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
     for(const album of albums)for(const p of editions(stickerEdits,album)){
-      items.push({group:'图书与文献',title:title(p),sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
+      items.push({group:p.recordId?'纸偶':'图书与文献',title:title(p),sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
         wanderBucket:'research',rich:true,search:fold(plateTerms(p))});
     }
     for(const t of techniques){

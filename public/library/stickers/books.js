@@ -1,3 +1,5 @@
+import {berlin} from './berlin.js';
+
 // The book, the 1917 serial and the individual drawings have separate identities.
 export const bookId='WW-BIB-DDPD-1978';
 export const bookHref='#/asset/'+bookId;
@@ -37,11 +39,12 @@ const dolly={...collection,ipId:'dolly',bookId,book:series.book,unit:'图版'};
 export const early={...dolly,key:'early',href:'#/research/books/stickers/dolly/dell',
   title:'丁格尔谷',original:'Dingle Dell',entries:contents.slice(0,3),year:1913,stamp:'1913 年 3 至 5 月'};
 export const world={...dolly,key:'world',href:rootHref,entries:journeys,year:1917,stamp:'1917 年'};
-export const albums=[world,early,lane];
+export const albums=[world,early,lane,berlin];
 export const albumFor=page=>albums.find(a=>a.key===page.album);
-export const albumBook=a=>'#/asset/'+a.bookId;
+export const albumBook=a=>a.collectionHref||'#/asset/'+a.bookId;
 export const albumKey=a=>'ww.sticker.'+a.ipId+'.'+a.key+'.v1';
-export const albumPage=(a,p)=>a.unit==='页'?'第 '+p.number+' 页':'图版 '+p.number+(p.end?'–'+p.end:'');
+export const albumPage=(a,p)=>p.accession||(a.unit==='页'?'第 '+p.number+' 页':'图版 '+p.number+(p.end?'–'+p.end:''));
+export const plateLabel=p=>p.recordId?p.title:p.title+'篇';
 const msu='https://comics.lib.msu.edu/rri/drri/drawl.htm';
 function volume(id,title,chinese,subtitle,year,isbn,cover,extra){
   const {catalogUrl,coverSource,notes,intro,chapters}=extra;

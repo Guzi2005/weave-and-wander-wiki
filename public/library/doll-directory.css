@@ -35,6 +35,10 @@
 .doll-photos:where(:has(>:last-child:nth-child(4))){grid-template-columns:repeat(4,minmax(0,1fr))}
 .doll-photos a{text-align:center;font:400 1.1rem/1.5 var(--doll-type);text-wrap:balance}
 .doll-photos img{display:block;width:100%;height:min(21cqi,16rem);object-fit:contain;margin-bottom:.4rem}
+.doll-play{margin:0;text-align:center}
+.doll-play a{display:block}
+.doll-play :is(img,canvas)[hidden]{display:none}
+.doll-play canvas{width:100%;height:auto;display:block}
 @container(max-width:54rem){
   [data-doll-album]{grid-template-columns:1fr}
   :is(.doll-toys,.doll-pets) canvas{height:min(21cqi,9rem)}
@@ -48,8 +52,8 @@
   .doll-sources .doll-heading small{flex-basis:auto}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
-  .doll-line canvas,.doll-books img,.doll-photos img{transition:transform .18s}
-  .doll-line a:is(:hover,:focus-visible) canvas,:is(.doll-books,.doll-photos) a:is(:hover,:focus-visible) img{transform:translateY(-4px)}
+  .doll-line canvas,.doll-books img,.doll-photos :is(img,canvas){transition:transform .18s}
+  .doll-line a:is(:hover,:focus-visible) canvas,:is(.doll-books,.doll-photos) a:is(:hover,:focus-visible) :is(img,canvas){transform:translateY(-4px)}
 }
 @media(max-width:850px){
   .doll-line{--columns:4}

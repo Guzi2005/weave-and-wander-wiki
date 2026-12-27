@@ -97,7 +97,10 @@ function underShoes(doll,look,ghost){
 }
 function hitsLook(ctx,page,doll,look,x,y){
   const keep=underShoes(doll,look);
-  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'));
+  const dress=byId(page,look.outfit);
+  const covered=ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'))&&
+    (!dress?.keep||ctx.isPointInPath(new Path2D(dress.keep),x,y)||
+      (dress.over&&ctx.isPointInPath(new Path2D(dress.over),x,y)));
   const hat=wearAs(byId(page,look.hat),doll.id);
   if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
   if(covered)return doll;
@@ -141,6 +144,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   if(keep)ctx.clip(keep,'evenodd');
   // A hood encloses the head even when the costume stops at the knees.
   if(outfit&&ghost!==outfit.id){
+    if(outfit.keep)ctx.clip(new Path2D(outfit.keep));
     if(outfit.face){
       const silhouette=new Path2D();
       silhouette.addPath(new Path2D(outfit.path),new DOMMatrix().translate(...offset(outfit)));
@@ -174,6 +178,9 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     if(id)fitted(ctx,img,layer(id),fold,false,ghost===id?.57:1);
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
+  if(outfit?.over&&ghost!==outfit.id){
+    ctx.save();ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
+  }
   if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
 }
 export function avatar(canvas,img,page,doll,look){
