@@ -61,6 +61,8 @@ function initializeRenderer() {
 
 async function main(){
   const manifest=JSON.parse(await fs.readFile(path.join(directory,'photos.json'),'utf8'));
+  const covers=Object.fromEntries(Object.entries(manifest).filter(([,photos])=>photos.length).map(([id,photos])=>[id,photos[0]]));
+  await fs.writeFile(path.resolve(directory,'../../library/ich/world-covers.json'),JSON.stringify(covers)+'\n');
   const target=path.join(directory,'galleries');
   await fs.mkdir(target,{recursive:true});
   const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});

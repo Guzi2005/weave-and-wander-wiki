@@ -1,3 +1,4 @@
+import {regionCardGrid} from './region-entry-cards.js';
 import {workReference} from './cited-works.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,imageNavigation,isSampler,samplersHref,samplerPeople,samplerPlace} from './image-navigation.js';
@@ -58,7 +59,8 @@ function guide(){
     workReference(study+'202303/4712.html')+workReference(study+'202401/5644.html')+
     '<p>剑河锡绣也用「老母花」这个名称。绣娘先在黑布上用白丝线挑出底样，再沿底样缀锡片。可对照'+
     external('https://lanmama.lib.hku.hk/items/show/44','贵州兰妈妈多彩衣妆苗绣博物馆藏背饰 1574 ↗')+'。</p>'+
-    '<p>国家级非遗名录　<a href="#/research/techniques/china/13991">台江苗绣</a>　<a href="#/research/techniques/china/14494">苗族织锦技艺</a></p></details></section>';
+    '<p>国家级非遗名录</p>'+regionCardGrid([{href:'#/research/techniques/china/13991',title:'台江苗绣'},
+      {href:'#/research/techniques/china/14494',title:'苗族织锦技艺'}])+'</details></section>';
 }
 
 const peoples=new Map([

@@ -1,3 +1,4 @@
+import {regionCardGrid} from './region-entry-cards.js';
 import {culturalGroups} from './cultural-groups.js';
 import {regionCover} from './region-cover.js';
 import {ethnicBranches,branchFacts,localBranchesHTML} from './ethnic-branches.js';
@@ -129,7 +130,7 @@ export function renderKnowledgeArticle(id,knowledge){
       <p>花瑶女子在筒裙上挑绣纹样。她们沿着土布的经纬数纱下针，用一组组细小的纹样填出较大的图形。</p>
       <p>地图标出名录所载两县所属的市，市界不代表聚居边界。</p>`,'ethnic-huayao:clothing')}
       <section class="rm-knowledge-section"><h2>国家级非遗项目</h2>
-      <a href="#/research/techniques/china/13995">花瑶挑花 · 湖南省隆回县</a> · <a href="#/research/techniques/china/13997">花瑶挑花 · 湖南省溆浦县</a></section>`;
+      ${regionCardGrid([{href:'#/research/techniques/china/13995',title:'花瑶挑花 · 湖南省隆回县'},{href:'#/research/techniques/china/13997',title:'花瑶挑花 · 湖南省溆浦县'}])}</section>`;
   }
   if(id==='ethnic-seediq')return breadcrumbHTML(['服饰图鉴','#/atlas'],['高山族','#/ethnic/ethnic-23'],'赛德克族')+
     regionCover('710000','赛德克族')+'<section data-ai-section="ethnic-seediq:shirt"><h2>女子短上衣</h2><a href="#/asset/images-WW-NMP-20060300008">国立台湾史前文化博物馆 · 20060300008</a></section>';

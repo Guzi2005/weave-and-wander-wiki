@@ -1,3 +1,4 @@
+import {projectThumbnail} from './ich/project-covers.js';
 import {workReference,citedWork} from './cited-works.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {institutionReference} from './institution-reference.js';
@@ -51,29 +52,18 @@ export function heritageReference(projects){
   if(!projects.length)return '';
   return '<template data-source-site><div class="rm-toc-site"><small>世界非遗名录</small>'+
     projects.map(p=>`<a class="ich-reference" data-ich="${esc(p.id)}" href="#/research/techniques/element/${esc(p.id)}">
-      <strong>${esc(p.title)}</strong><small>${p.context?'延伸对照 · ':''}UNESCO ${esc(p.id)}</small></a>`).join('')+
+      ${projectThumbnail('#/research/techniques/element/'+p.id)}<strong>${esc(p.title)}</strong><small>${p.context?'延伸对照 · ':''}UNESCO ${esc(p.id)}</small></a>`).join('')+
     '</div></template>';
 }
 
 async function illustrateHeritage(card){
   const id=card.dataset.ich;
-  const [catalog,gallery]=await Promise.all([
-    loadHeritageCatalog().catch(()=>null),
-    fetch('/assets/ich-photos/galleries/'+encodeURIComponent(id)+'.json').then(r=>r.ok?r.json():null).catch(()=>null)
-  ]);
+  const catalog=await loadHeritageCatalog().catch(()=>null);
   const entry=catalog?.entries.find(e=>e.id===id);
   if(entry){
     card.querySelector('strong').textContent=entry.titleZh||entry.title;
     card.querySelector('small').append(' · '+entry.year);
   }
-  const photos=gallery?.photos;
-  if(!photos?.length)return;
-  const photo=photos[Math.floor(Math.random()*photos.length)];
-  const image=new Image();
-  image.alt='';
-  image.title=photo.credit||'';
-  image.src='/assets/ich-photos/images/'+encodeURIComponent(photo.id)+'.webp';
-  card.prepend(image);
 }
 export function regionSitesHTML(id,sites,countryName){
   const href=regionPath(id);
@@ -231,7 +221,7 @@ export function createArticleToc(resources,compositions){
     }
     const locator=rail.querySelector('[data-weave-locator]');
     if(locator)import('./weave-locator.js').then(m=>m.drawWeaveLocator(locator));
-    rail.querySelectorAll('.ich-reference').forEach(illustrateHeritage);
+    rail.querySelectorAll('.ich-reference[data-ich]').forEach(illustrateHeritage);
     const photos=rail.querySelector('[data-photo-label]');
     if(photos&&rail.querySelector('.rm-toc-site:not(.node-photos),.rm-toc-book,.rm-region-sites')){
       const label=document.createElement('small');

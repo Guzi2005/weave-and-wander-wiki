@@ -1,3 +1,4 @@
+import {projectCover} from './ich/project-covers.js';
 import {isBookRecord} from './book-subjects.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {recordHref,geography} from './geography.js';
@@ -19,7 +20,7 @@ export function recordCard(record){
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title,href,category,cover,names,publication,year} of items){
+  for(const {title,href,category,cover=projectCover(href),names,publication,year} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     let image='';

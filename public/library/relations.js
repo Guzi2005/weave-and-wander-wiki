@@ -9,6 +9,7 @@ import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
 import {ethnicBranches,branchWearables} from './ethnic-branches.js';
 import {sichuanDivision} from './sichuan-divisions.js';
+import {projectCover} from './ich/project-covers.js';
 import {guizhouDivision,guizhouTown} from './guizhou-divisions.js';
 import {recordHref,geography} from './geography.js';
 import {peopleById} from './world-peoples.js';
@@ -378,6 +379,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of heritage.entries){
       const href=page('element',entry.id);
       add(href,entry.titleZh||entry.title,'ichElement');
+      nodes.get(href).cover=projectCover(href);
       const match=stampLinksFor(entry.id);
       if(match)for(const row of match.rows){
         const type=match.groups.includes(row)?'邮票系列':match.plates.includes(row)?'邮票':'服饰';
@@ -401,6 +403,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     for(const entry of china.entries||[]){
       const href=page(entry.id);
       add(href,entry.title,'chinaIch');
+      nodes.get(href).cover=projectCover(href);
       for(const group of culturalGroups)if(group.project===entry.id)reference(href,group.href,'族群','国家级非遗项目');
       for(const id of [...(entry.regionIds||entry.provinceIds||[]),...(entry.ethnicIds||[])]){
         const target=tagHref(id);
