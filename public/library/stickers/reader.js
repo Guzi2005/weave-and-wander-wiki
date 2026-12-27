@@ -11,10 +11,11 @@ import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isJournal=album=>album.bookId===lane.bookId;
 export function albumCitation(album,page){
   const book=stickerBooks.find(b=>b.id===album.bookId);
   const title='<cite>'+esc(book.bookTitles.foreign)+'</cite>';
-  const publication=album===lane
+  const publication=isJournal(album)
     ? '“'+esc(page.original)+',” '+title+', '+album.stamp
     : title+' ('+esc(book.source.place)+': '+esc(series.publisher)+', '+book.source.year+')';
   return esc(album.artist)+', '+publication+', <span class="sb-locator">'+esc(albumPage(album,page))+'.</span>';
@@ -87,10 +88,10 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     openDialog(album.title,'<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+
       '<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+p.title+'篇'+' · '+albumPage(album,p)+'</a>').join('')+'</div>'+
       '<dl><dt>绘者</dt><dd>'+album.artist+'</dd>'+
-      '<dt>原刊</dt><dd><cite>'+(album===lane?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
-      (album===lane?'<dt>图版来源</dt><dd><a href="'+lane.source+'" target="_blank" rel="noreferrer">原刊第 22 页</a>，衣帽归属按姿势与版型推定。</dd>':
+      '<dt>原刊</dt><dd><cite>'+(isJournal(album)?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
+      (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+lane.source+'" target="_blank" rel="noreferrer">原刊第 22 页</a>，衣帽归属按姿势与版型推定。</dd>':
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
-      (album===early?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
+      (album.key===early.key?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+
       '苏格兰篇见 <a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>')+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+

@@ -89,7 +89,8 @@ test('贴纸书页脚引用选本图版号或原刊页码，不显示图片链�
   const cite=id=>albumCitation(world,bookPlates.find(p=>p.id===id));
   assert.match(cite('scotland'),/图版 13\./);
   assert.match(cite('christmas'),/图版 15–16\./);
-  assert.equal(albumCitation(lane,albumPlates(lane)[0]),'Sheila Young, “Two Little Swiss Girls,” <cite>The Ladies’ Home Journal</cite>, 1910-12-15, <span class="sb-locator">第 22 页.</span>');
+  // The router can import a separately versioned copy of the album metadata.
+  assert.equal(albumCitation({...lane},albumPlates(lane)[0]),'Sheila Young, “Two Little Swiss Girls,” <cite>The Ladies’ Home Journal</cite>, 1910-12-15, <span class="sb-locator">第 22 页.</span>');
 });
 
 test('开篇三图、环球旅行与瑞士原刊按图集翻页、关联和保存',()=>{
