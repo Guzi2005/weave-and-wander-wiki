@@ -230,7 +230,8 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
     linked(ip,url);
     assert.equal(graph.get(ip).edges.filter(edge=>edge.href===url).length,1);
   }
-  assert.equal(memberships.length,6);
+  assert.equal(memberships.length,stickerBooks.length+2);
+  assert.equal(new Set(memberships.map(m=>m.id)).size,memberships.length);
   for(const {id,group} of memberships){
     const page=plain(preview.render('asset:'+id));
     const sidebar=[...page.matchAll(/<template data-source-site[^>]*>[\s\S]*?<\/template>/g)].map(match=>match[0]).join('');

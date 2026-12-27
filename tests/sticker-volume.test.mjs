@@ -6,7 +6,7 @@ import {albumCitation} from '../public/library/stickers/reader.js';
 import {roomLibrary} from '../public/library/stickers/scenery.js';
 import {portraitGroup} from '../public/library/stickers/portraits.js';
 import assert from 'node:assert/strict';
-import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
+import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,daisy,firstIssue,flightIssue,lettieBooks,dollyEditions,stickerBooks,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
 import {bookPlates,editKey,pageHref,albumPlates,allPlates,byId,wearable} from '../public/library/stickers/plates.js';
 import {connectAlbum,editions,volumeContents,bookLinks} from '../public/library/stickers/catalog.js';
 import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
@@ -34,6 +34,57 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
   const admin={id:bookId,title:'管理员校订',revision:3};
   db.records=[admin];includePrintBook(db);
   assert.equal(db.records.find(row=>row.id===bookId),admin);
+});
+
+test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换装',()=>{
+  assert.deepEqual([dollyEditions.length,lettieBooks.length],[9,4]);
+  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,13);
+  for(const books of [dollyEditions,lettieBooks]){
+    assert.deepEqual(books.map(b=>b.source.year),books.map(b=>b.source.year).sort());
+    for(const b of books){
+      assert.ok(existsSync('public'+b.media[0].path));
+      const links=bookLinks(b.id);
+      for(const other of stickerBooks)if(b!==other)
+        assert.equal(links.includes('#/asset/'+other.id+'"'),books.includes(other),b.id+' → '+other.id);
+    }
+  }
+  for(const book of lettieBooks.slice(2)){
+    assert.ok(bookIndexMatches(bookIndexEntry(book),{isbn:bookIdentity(book.id).isbn,subject:'人偶'}));
+    assert.doesNotMatch(bookLinks(book.id),/sb-game-entry/);
+  }
+  const [dolly]=albumPlates(early);
+  const nodes=new Map([['#/research/books',{edges:[]}],['#/asset/'+firstIssue,{edges:[]}]]);
+  connectAlbum(nodes);connectAlbum(nodes);
+  assert.equal(nodes.get('#/asset/'+firstIssue).edges.filter(e=>e.href===pageHref(dolly)).length,1);
+  assert.ok(nodes.get(pageHref(dolly)).edges.some(e=>e.href==='#/asset/'+firstIssue));
+  assert.ok(bookLinks(firstIssue).includes(pageHref(dolly)));
+  assert.doesNotMatch(bookLinks(flightIssue)+volumeContents(flightIssue),/sb-game-entry|plate=china/);
+  for(const n of [34,35])assert.ok(existsSync('public/library/stickers/dingle-1913-'+n+'.jpg'));
+});
+
+test('黛西按原刊第 4 页归档，六件衣帽可重载，帽檐和试穿比例不变',async()=>{
+  const [p]=albumPlates(daisy);
+  const {width,height}=await sharp('public'+p.src).metadata();
+  assert.deepEqual([width,height],[p.width,p.height]);
+  const restored=checkedPage(p,structuredClone(p));
+  assert.equal(restored.pieces.length,7);
+  assert.ok(bookLinks(daisy.bookId).includes(daisy.href));
+  assert.ok(volumeContents(daisy.bookId).includes(daisy.source));
+  assert.ok(existsSync('public/library/stickers/daisy-room.jpg'));
+  assert.notEqual(albumKey(daisy),albumKey(lane));
+  assert.match(albumCitation({...daisy},p),/The Ladies’ Home Journal<\/cite>, 1911-03-15, .*第 4 页/);
+  const outfits=restored.pieces.filter(q=>q.kind==='body'),hats=restored.pieces.filter(q=>q.kind==='head');
+  assert.deepEqual([outfits.length,hats.length],[4,2]);
+  for(const item of outfits)for(const hat of hats){
+    const s=scene(restored);
+    for(const q of [item,hat]){
+      assert.equal(q.owner,'daisy');
+      assert.equal(q.printScale,byId(p,q.id).printScale);
+      playPiece(restored,s,q);
+    }
+    assert.ok(hat.front);
+    assert.deepEqual(photoScene(restored,s).looks.daisy,{outfit:item.id,hat:hat.id});
+  }
 });
 
 test('the contents follow the printed plates and page links retain their stable edit IDs',()=>{
@@ -78,7 +129,7 @@ test('connecting the album twice preserves the book, its cover and other graph e
   assert.equal(graph.get(bookHref).cover,'front.jpg');
   assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref,early.href]);
   assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
-  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane)]);
+  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy)]);
 });
 
 test('贴纸书页脚引用选本图版号或原刊页码，不显示图片链接和处理说明',()=>{

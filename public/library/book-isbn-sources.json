@@ -1,4 +1,28 @@
 {
+  "WW-BIB-LLPD-1981": {
+    "isbn": "0486240894",
+    "url": "https://openlibrary.org/books/OL7635605M"
+  },
+  "WW-BIB-MLLPD-1981": {
+    "isbn": "0486242005",
+    "url": "https://openlibrary.org/books/OL7635654M"
+  },
+  "WW-BIB-DDCS-1984": {
+    "isbn": "0486246965",
+    "url": "https://openlibrary.org/books/OL10343019M"
+  },
+  "WW-BIB-FDDS-1985": {
+    "isbn": "0486249220",
+    "url": "https://openlibrary.org/books/OL10343061M"
+  },
+  "WW-BIB-DDPC-1985": {
+    "isbn": "0486249212",
+    "url": "https://openlibrary.org/books/OL10343060M"
+  },
+  "WW-BIB-LDDPD-1985": {
+    "isbn": "048624931X",
+    "url": "https://openlibrary.org/books/OL10343063M"
+  },
   "WW-BIB-DDPD-1978": {
     "isbn": "0486237117",
     "url": "https://openlibrary.org/books/OL16890741M/Dolly_Dingle_paper_dolls"

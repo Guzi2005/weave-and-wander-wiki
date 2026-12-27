@@ -89,14 +89,15 @@ test('西南少数民族图案集以彩色封面为首图，扉页保留原图�
   assert.deepEqual(matches.map(r=>r.id),['WW-BIB-SJZSWYTD-2021']);
 });
 
-test('人偶主题命中十一册，包含三册 Dolly Dingle、Lettie Lane 所在期刊和珍妮两卷，排除普通服饰史',()=>{
+test('人偶主题收录原刊、纸娃娃选本和珍妮两卷，排除普通服饰史',()=>{
   const db={records:[]};
   includePrintBook(db);
   const dolls=db.records.filter(r=>bookIndexMatches(bookIndexEntry(r),{subject:'人偶'}));
-  assert.equal(dolls.length,11);
-  assert.ok(dolls.some(b=>b.id==='WW-BIB-LHJ-19101215'));
+  assert.equal(dolls.length,20);
+  for(const id of ['LHJ-19101215','LHJ-19110315','PR-191303','PR-192807','LLPD-1981','MLLPD-1981'])
+    assert.ok(dolls.some(b=>b.id==='WW-BIB-'+id),id);
   assert.deepEqual(dolls.filter(b=>b.title.includes('Dolly Dingle')).map(b=>b.id).sort(),
-    ['WW-BIB-AODDPD-1985','WW-BIB-DDPD-1978','WW-BIB-MDDPD-1979']);
+    ['WW-BIB-AODDPD-1985','WW-BIB-DDCS-1984','WW-BIB-DDPC-1985','WW-BIB-DDPD-1978','WW-BIB-FDDS-1985','WW-BIB-LDDPD-1985','WW-BIB-MDDPD-1979']);
   assert.deepEqual(dolls.filter(b=>b.source.language==='ja').map(b=>b.id).sort(),['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002']);
   assert.ok(!dolls.some(b=>b.title==='Costumes and Styles'));
 });

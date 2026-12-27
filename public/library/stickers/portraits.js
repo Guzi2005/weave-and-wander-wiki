@@ -14,6 +14,7 @@ const looks={
   dingle:['afternoon','flowers','daily','jane-hat'],
   billie:['rider','hat'],
   kitty:['play','bow'],
+  daisy:['party','bonnet'],
   swiss:['daily','formal','wedding-hat'],
   japan:['kimono','wig','cherry-kimono'],
   china:['princess','wig'],

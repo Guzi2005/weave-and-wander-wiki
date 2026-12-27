@@ -12,7 +12,7 @@ import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const isJournal=album=>album.bookId===lane.bookId;
+const isJournal=album=>album.unit==='页';
 export function albumCitation(album,page){
   if(album.museum)return '<cite>'+esc(page.title)+'</cite>，'+esc(page.date)+'，柏林欧洲文化博物馆藏，<span class="sb-locator">'+esc(page.accession)+'</span>。';
   const book=stickerBooks.find(b=>b.id===album.bookId);
@@ -97,7 +97,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       '<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+grid+
       '<dl><dt>绘者</dt><dd>'+album.artist+'</dd>'+
       '<dt>原刊</dt><dd><cite>'+(isJournal(album)?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
-      (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+lane.source+'" target="_blank" rel="noreferrer">原刊第 22 页</a>，衣帽归属按姿势与版型推定。</dd>':
+      (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+album.source+'" target="_blank" rel="noreferrer">原刊'+albumPage(album,page)+'</a>，'+
+        (album.key===lane.key?'衣帽归属按姿势与版型推定。':'黛西原为实体娃娃，试穿按原页服装插图配制。')+'</dd>':
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
       (album.key===early.key?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+

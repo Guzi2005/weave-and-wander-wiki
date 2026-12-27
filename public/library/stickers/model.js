@@ -159,9 +159,10 @@ export function layout(page,actor){
       const f=fitting(p,doll.id);
       if(!f)continue;
       const [left,start]=f.fit;
-      top=Math.min(top,start);
-      bottom=Math.max(bottom,start+p.box[3]);
-      half=Math.max(half,cx-left,left+p.box[2]-cx);
+      const extra=((p.printScale??1)-1)/2,dx=p.box[2]*extra,dy=p.box[3]*extra;
+      top=Math.min(top,start-dy);
+      bottom=Math.max(bottom,start+p.box[3]+dy);
+      half=Math.max(half,cx-left+dx,left+p.box[2]+dx-cx);
       radius=Math.max(radius,half);
     }
     height=Math.max(height,bottom-top);

@@ -78,7 +78,7 @@ function offset(p){
 export const brim=p=>p.brim===undefined?p.front:p.brim;
 function fitMatrix(p,angle=p.angle||0){
   const [x,y,w,h]=p.box,cx=x+w/2,cy=y+h/2;
-  return new DOMMatrix().translate(...offset(p)).translate(cx,cy).rotate(angle).translate(-cx,-cy);
+  return new DOMMatrix().translate(...offset(p)).translate(cx,cy).rotate(angle).scale(p.printScale??1).translate(-cx,-cy);
 }
 export function hitsFit(ctx,p,x,y,angle,behind=false){
   const pos=fitMatrix(p,angle).inverse().transformPoint({x,y});
@@ -104,6 +104,10 @@ function hitsLook(ctx,page,doll,look,x,y){
   const hat=wearAs(byId(page,look.hat),doll.id);
   if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
   if(covered)return doll;
+  for(const [sx,sy,w,h,dx,dy] of dress?.wrists||[]){
+    const u=x-dx,v=y-dy;
+    if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v))return doll;
+  }
   for(const key of ['outfit','expression','leftShoe','rightShoe']){
     const p=wearAs(byId(page,look[key]),doll.id);
     if(p&&hitsFit(ctx,p,x,y))return doll;
@@ -160,7 +164,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   }
   // Tuck the two protruding corners of the hair and bow behind the wig.
   // The cheek, jaw and neck are left to the printed opening itself.
-  if(hat?.wax&&doll.tuck){
+  if((hat?.wax||hat?.tuckBow)&&doll.tuck){
     const keep=new Path2D(doll.tuck);
     keep.rect(...doll.box);
     ctx.clip(keep,'evenodd');
@@ -176,6 +180,13 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   ctx.restore();
   for(const id of [look.leftShoe,look.rightShoe]){
     if(id)fitted(ctx,img,layer(id),fold,false,ghost===id?.57:1);
+  }
+  // Daisy's ball-jointed forearms meet the cuffs of the long sleeves.
+  if(outfit?.wrists&&ghost!==outfit.id){
+    for(const [sx,sy,w,h,dx,dy] of outfit.wrists){
+      ctx.save();ctx.translate(dx,dy);
+      ctx.beginPath();ctx.rect(sx,sy,w,h);ctx.clip();cut(ctx,img,doll);ctx.restore();
+    }
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
   if(outfit?.over&&ghost!==outfit.id){

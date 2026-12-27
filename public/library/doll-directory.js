@@ -1,14 +1,14 @@
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
-import {world,early,lane,dollyBooks,albumBook} from './stickers/books.js';
+import {world,early,lane,daisy,dollyEditions,lettieBooks,flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
 
 // The paper directory has one entry per IP, regardless of how many editions it has.
 export const dollGroups=[
-  {id:'dolly',paper:true,name:world.ip,books:dollyBooks.map(book=>book.id),albums:[world,early]},
-  {id:'lettie',paper:true,name:lane.ip,books:[lane.bookId],albums:[lane]},
+  {id:'dolly',paper:true,name:world.ip,books:dollyEditions.map(book=>book.id),albums:[world,early]},
+  {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[lane,daisy]},
   ...berlin.entries.map(sheet=>({id:sheet.plate,paper:true,name:sheet.title,sheet,books:[]})),
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];
@@ -62,11 +62,19 @@ function groupSection(group,items){
   const books=group.books.map(id=>items.find(item=>item.id===id)).filter(Boolean);
   const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
   if(group.albums){
-    const editions=books.map(book=>'<a href="#/asset/'+book.id+'" title="'+esc(book.title)+'">'+esc(book.record.source?.year||book.title)+'</a>').join('');
+    const editions=books.map(book=>{
+      const title=book.record.bookTitles||{},date=title.subtitle?.match(/^\d{4}-\d{2}(?:-\d{2})?$/)?.[0];
+      const label=date?(book.id===flightIssue?'原刊目录':'原刊'):
+        title.chinese?.replace(/^(?:多莉·丁格尔|莱蒂·莱恩)/,'').replace('小多莉·丁格尔','小多莉')||book.title;
+      const cover=book.cover||book.record.media?.[0]?.path;
+      return '<a href="#/asset/'+book.id+'" title="'+esc(book.title)+'">'+
+        (cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="">':'')+
+        '<small>'+esc(date||book.record.source?.year||'')+'</small>'+esc(label)+'</a>';
+    }).join('');
     const shelves=group.albums.map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small><a href="'+albumBook(album)+'">'+album.stamp+'</a></small></h3>'+
       '<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>').join('');
-    return '<section class="doll-journey"><div class="doll-heading">'+heading+'<small>点图进入换装，点名字看图版</small></div>'+
-      shelves+(books.length>1?'<nav class="doll-editions" aria-label="'+group.name+' 选本">贴纸书选本'+editions+'</nav>':'')+'</section>';
+    return '<section class="doll-journey"><div class="doll-heading">'+heading+'<small>点人物换装，点名字看图版</small></div>'+
+      (books.length?'<h3>原刊与选本</h3><nav class="doll-editions" aria-label="'+group.name+' 版本">'+editions+'</nav>':'')+shelves+'</section>';
   }
   return '<section class="doll-volumes"><div class="doll-heading">'+heading+'<span lang="ja">'+group.alias+'</span></div>'+
     '<div class="doll-books">'+books.map(book=>'<a href="#/asset/'+book.id+'" lang="ja">'+

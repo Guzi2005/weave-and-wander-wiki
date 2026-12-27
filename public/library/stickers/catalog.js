@@ -1,5 +1,5 @@
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
-import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,dollyBooks,isStickerBook} from './books.js';
+import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue,relatedEditions,isStickerBook} from './books.js';
 import {currentPage} from './model.js';
 import {paperIpHref} from '../image-navigation.js';
 import {mek} from '../mek-berlin.js';
@@ -17,33 +17,52 @@ export function keywords(p){
   const a=albumFor(p);
   if(a.museum)return plateTerms(p);
   return ['贴纸书','纸娃娃','换装','人偶','图鉴画册',a.ip,a.title,a.artist,a.original,a.year,a.book,plateTerms(p),
-    ...(a===lane?['妇女家庭杂志','瑞士']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
+    ...(a.unit==='页'?['妇女家庭杂志']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
 }
 
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
   if(!isStickerBook(id))return '';
-  const others=dollyBooks.filter(book=>book.id!==id);
+  const others=relatedEditions(id).filter(book=>book.id!==id);
   const play=albums.filter(a=>a.bookId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
       '<a href="'+a.href+'"><img src="'+cover+'" alt="'+a.title+'换装画面">'+
       '<span>进入《'+a.title+'》换装</span></a></div></template>';
   }).join('');
-  if(id===lane.bookId)return play;
-  return play+(id===bookId?institutionReference(mek,'馆藏机构'):'')+
-    '<dt>同角色选本</dt><dd>'+others.map(book=>'<a href="#/asset/'+book.id+'">'+book.title+' ('+book.source.year+')</a>').join('<br>')+'</dd>';
+  const reprint=id===firstIssue?'<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
+    '<a href="'+pageHref(albumPlates(early)[0])+'"><img src="/library/stickers/early-room.jpg" alt="丁格尔谷换装画面">'+
+    '<span>多莉 · 1978 年选本图版 1</span></a></div></template>':'';
+  return play+reprint+(id===bookId?institutionReference(mek,'馆藏机构'):'')+
+    '<dt>同角色出版物</dt><dd>'+others.map(book=>'<a href="#/asset/'+book.id+'">'+book.title+
+      (book.title.includes(book.source.year)?'':' ('+book.source.year+')')+'</a>').join('<br>')+'</dd>';
 }
 function strip(pages){
   const plates=pages.map(page=>{
     const href=pageHref(page);
     return '<figure><a href="'+href+'" aria-label="'+page.title+'篇换装"><img src="'+page.src+'" alt="'+page.title+'篇图版"></a>'+
-      '<figcaption><a href="'+href+'">'+(albumFor(page)===lane?'第 '+page.number+' 页':plateNumber(page))+'　'+page.title+'篇</a><a href="'+href+'&amp;view=read">读图</a></figcaption></figure>';
+      '<figcaption><a href="'+href+'">'+(albumFor(page).unit==='页'?'第 '+page.number+' 页':plateNumber(page))+'　'+page.title+'篇</a><a href="'+href+'&amp;view=read">读图</a></figcaption></figure>';
   }).join('');
   return '<div class="sb-plate-strip">'+plates+'</div>';
 }
 export function volumeContents(id,edits){
+  if(id===firstIssue){
+    const game=pageHref(albumPlates(early)[0]);
+    const spread=[['34','纸偶图版'],['35','配诗与插画']].map(([page,title])=>{
+      const src='/library/stickers/dingle-1913-'+page+'.jpg';
+      return '<figure><a href="'+src+'" target="_blank" rel="noreferrer"><img src="'+src+'" alt="'+title+'"></a>'+
+        '<figcaption><a href="'+src+'" target="_blank" rel="noreferrer">第 '+page+' 页　'+title+'</a></figcaption></figure>';
+    }).join('');
+    return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>丁格尔谷的多莉</h2>'+
+      '<div class="sb-plate-strip">'+spread+'</div><p>原刊第 34 页由 Grace G. Drayton 绘制，'+
+      '第 35 页的诗由 Margaret G. Hays 署名。<a href="https://archive.org/details/pictorial-review-v-14-n-06-1913-03/page/n35/mode/2up" target="_blank" rel="noreferrer">翻阅原刊</a></p>'+
+      '<p>这张纸偶后来收入<a href="'+bookHref+'">1978 年选本</a>，列为<a href="'+game+'&amp;view=read">图版 1</a>。</p></section>';
+  }
+  if(id===flightIssue)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>儿童栏</h2>'+
+    '<p><a href="https://archive.org/details/pictorial-review-v-29-n-10-1928-07/page/n95/mode/1up" target="_blank" rel="noreferrer">第 94 页目录</a>　Grace G. Drayton，<cite>Dolly Dingle Flies to China</cite>，第 45 页。</p></section>';
+  if(id===daisy.bookId)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>会动的娃娃</h2>'+
+    strip(editions(edits,daisy))+'<p><a href="'+daisy.source+'" target="_blank" rel="noreferrer">原刊第 4 页</a>中央画的是实体娃娃黛西。左右两列是服装样图，站内按黛西的身量配成可试穿的衣帽。</p></section>';
   if(id===lane.bookId)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>莱蒂·莱恩的环球派对</h2>'+
     strip(editions(edits,lane))+'<p>瑞士篇刊于 <a href="'+lane.source+'" target="_blank" rel="noreferrer">1910-12-15 原刊第 22 页</a>。点图换装，选「读图」查看原页。两位女孩的衣帽归属按姿势和剪裁推定。</p></section>';
   if(id!==bookId)return '';
@@ -55,7 +74,7 @@ export function volumeContents(id,edits){
     return '<li><span>'+number+'</span>'+label+'</li>';
   }).join('');
   return '<section class="ap-detail-section sb-volume" data-ai-section="'+bookId+':early"><h2>丁格尔谷</h2>'+
-    strip(first)+'<p>据<a href="'+series.preview+'#page=2" target="_blank" rel="noreferrer">选本序言</a>，前三张分别刊登在《Pictorial Review》1913 年 3 月、4 月和 5 月。这里按三张原题共有的 Dingle Dell 合列。</p></section>'+
+    strip(first)+'<p><a href="#/asset/'+firstIssue+'">1913 年 3 月初刊</a>还保留着与多莉图版相对的诗页。</p><p>据<a href="'+series.preview+'#page=2" target="_blank" rel="noreferrer">选本序言</a>，前三张分别刊登在《Pictorial Review》1913 年 3 月、4 月和 5 月。这里按三张原题共有的 Dingle Dell 合列。</p></section>'+
     '<section class="ap-detail-section sb-volume" data-ai-section="'+bookId+':contents"><h2>环球旅行</h2>'+
     '<p>点图版换装，选「读图」查看整页和图注。</p>'+
     strip(pages)+
@@ -105,6 +124,12 @@ export function connectAlbum(nodes,edits){
       if(page.recordId)nodes.get(owner).edges=nodes.get(owner).edges.filter(e=>e.href!==url);
       put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',owner,
         page.recordId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
+      const original='#/asset/'+firstIssue;
+      if(page.id==='dingle'&&nodes.has(original)){
+        const from=nodes.get(original);
+        if(!from.edges.some(e=>e.href===url))from.edges.push({href:url,label:'再版图版'});
+        nodes.get(url).edges.push({href:original,label:'初刊'});
+      }
       if(page.recordId){
         const asset='#/asset/'+page.recordId,record=nodes.get(asset);
         if(record){
