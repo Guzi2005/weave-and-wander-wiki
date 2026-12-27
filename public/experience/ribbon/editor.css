@@ -1,4 +1,4 @@
-.ws-link.xp-app .ribbon-icon{border-radius:50%;width:min(12vw,18vh,9rem)}
+.ws-link.xp-app .ribbon-icon{border-radius:50%}
 .xp.xp-app-shell[data-app=ribbon]{
   --paper:#fff;--ink:#191919;--ink-soft:#666;--indigo:#171717;--indigo-deep:#333;
   --rb-font:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI",sans-serif;

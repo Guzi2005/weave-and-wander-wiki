@@ -42,7 +42,6 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu :is(input[type=number],select){min-width:0;width:100%;border:1px solid var(--line);border-radius:0;height:27px;padding:4px 6px;background:white;color:inherit;font:14px var(--mono);text-align:right;appearance:textfield}
 .mu input::-webkit-inner-spin-button{appearance:none}
 .mu select{width:110px;appearance:auto}
-.ws-link.xp-app .mu-icon{width:min(13vw,18vh,9rem)}
 @media(max-width:760px){
  .mu aside h2,.mu-title{margin:10px 0;padding-top:8px}
 }
