@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+63,costume:5+4+128+70+16,gifts:2,creative:46};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+23,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,15 +124,15 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,327);
+  assert.equal(products.length,303);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(ids('country=美国&culture=中国&year=2012'),['WW-CAT-US-W3323']);
-  assert.equal(ids('ip=miffy&catalog=usaburo').length,10);
+  assert.equal(ids('ip=miffy&catalog=usaburo').length,8);
   assert.equal(ids('ip=barbie&country=日本').length,0);
-  assert.equal(ids('country=日本&kind=souvenir').length,17);
-  assert.equal(ids('catalog=arctic-doll').length,25);
+  assert.equal(ids('country=日本&kind=souvenir').length,10);
+  assert.equal(ids('catalog=arctic-doll').length,22);
   assert.equal(ids('catalog=beskid').length,5);
   assert.equal(ids('catalog=suvenirny-promysel&culture=布里亚特人').length,1);
   assert.doesNotMatch(render(paperDollsHref),/WW-CAT-|Arctic Doll/);
@@ -145,7 +145,8 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
     if(/^WW-CAT-(FI|RU|US)-/.test(id)){
       assert.ok(record.title&&source.title.includes(record.title));
       assert.ok(page.includes(source.title));
-    }else assert.equal(record.title,source.title);
+    }else if(id.startsWith('WW-CAT-OKI-'))assert.ok(page.includes(source.title),id);
+    else assert.equal(record.title,source.title);
     assert.doesNotMatch(page,/馆藏机构|入藏编号|馆方题名/);
     const {width,height}=await sharp('public'+photo.path).metadata();
     assert.deepEqual([width,height],[photo.width,photo.height]);
@@ -164,8 +165,8 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
 test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物也可按文化区回查',async()=>{
   const rows=products.filter(r=>['sanrio','kewpie','peko'].includes(r.museumObject.catalog.ip));
   const matches=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
-  assert.equal(matches('ip=sanrio').length,31);
-  assert.equal(matches('ip=kewpie').length,41);
+  assert.equal(matches('ip=sanrio').length,34);
+  assert.equal(matches('ip=kewpie').length,45);
   assert.equal(matches('ip=peko').length,14);
   assert.equal(render(dollsHref+'&ip=peko').match(/class="doll-sources"/g).length,1);
   assert.doesNotMatch(render(dollsHref),/WW-CAT-JP-SR-/);
@@ -173,18 +174,62 @@ test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物�
   assert.deepEqual(matches('ip=sanrio&line=Hello+Kitty&tag=阿伊努服饰'),['WW-CAT-AS-3202']);
   assert.deepEqual(matches('ip=kewpie&region=斐济'),['WW-CAT-QP-590']);
   assert.equal(matches('ip=peko&year=1999').length,8);
-  assert.equal(matches('tag=舞妓&culture=京都').length,4);
+  assert.equal(matches('tag=舞妓&culture=京都').length,5);
   const {records,nodes}=deriveLibrary({records:rows},LIBRARY_TAGS,(k,d)=>d);
   for(const r of records){
     const c=r.museumObject.catalog;
     assert.equal(r.museumObject.dollKind,'costume');
     assert.ok(r._tagIds.includes('ip-'+c.ip));
     const labels=nodes.filter(n=>n.dimension==='doll'&&r._tagIds.includes(n.id)).map(n=>n.label);
-    for(const label of [...c.tags,...c.regions,c.series,r.culture.text])assert.ok(labels.includes(label),r.id+' '+label);
+    for(const label of [...c.tags,...c.regions,c.series,r.culture.text].filter(Boolean))assert.ok(labels.includes(label),r.id+' '+label);
     if(c.id==='qpsuki')assert.ok(!c.year&&!r.date_text);
     for(const photo of r.media){
       const {width,height}=await sharp('public'+photo.path).metadata();
       assert.deepEqual([width,height],[photo.width,photo.height]);
+    }
+  }
+});
+
+test('按服饰选收创作人偶，实体目录和馆藏的标签都能回查',()=>{
+  const creative=render(dollsHref+'&kind=creative');
+  assert.doesNotMatch(creative,/雪の日|ドラえもん|ムーミン|ダルマ|ip=moomin|ip=doraemon/);
+  assert.equal((render(dollsHref+'&ip=miffy&tag=和服').match(/href="#\/asset\/WW-CAT-/g)||[]).length,8);
+  const dolls=db.records.filter(r=>r.museumObject?.topic==='dolls'&&!dollKind(r).paper);
+  const {nodes,records}=deriveLibrary({records:dolls},LIBRARY_TAGS,(k,d)=>d);
+  for(const r of records){
+    const labels=nodes.filter(n=>n.parentId==='doll-tag'&&r._tagIds.includes(n.id));
+    assert.ok(labels.length,r.id);
+    assert.ok(labels.every(t=>r.tagIds.includes(t.id)&&t.recordIds.includes(r.id)),r.id);
+  }
+  assert.match(render(dollsHref+'&tag=羽织'),/WW-DOLL-JP-HAORI/);
+  assert.match(render(dollsHref+'&tag=萨米服饰'),/WW-MEK-516627/);
+});
+
+test('冲绳题材和限定范围分别筛选，按年份和款式区分琉舞、エイサー',async()=>{
+  const ids=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
+  const all=ids('region=冲绳'),limited=ids('tag=冲绳限定');
+  assert.equal(all.length,24);
+  assert.equal(limited.length,16);
+  assert.ok(limited.every(id=>all.includes(id)));
+  assert.equal(ids('culture=冲绳·琉球&ip=sanrio').length,4);
+  assert.equal(ids('tag=冲绳限定&ip=mochi').length,4);
+  assert.equal(ids('tag=エイサー&ip=mochi').length,4);
+  assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2017').length,2);
+  assert.equal(ids('region=冲绳&ip=pikachu&year=2022').length,4);
+  assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2022').length,0);
+  assert.equal(ids('region=冲绳&tag=红型').length,1);
+  const rows=products.filter(r=>r.id.startsWith('WW-CAT-OKI-'));
+  assert.equal(new Set(rows.map(r=>r.media[0].originalUrl)).size,23);
+  const photos=rows.flatMap(r=>r.media);
+  assert.equal(photos.length,60);
+  for(const r of rows){
+    assert.equal(r.culture.text,'冲绳·琉球');
+    assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
+    if(r.museumObject.model)assert.equal([...r.museumObject.model].reduce((s,x,i)=>s+x*(i%2?3:1),0)%10,0,r.id);
+    for(const m of r.media){
+      assert.match(m.originalUrl,/^https:\/\//);
+      const {width,height}=await sharp('public'+m.path).metadata();
+      assert.deepEqual([m.width,m.height],[width,height]);
     }
   }
 });

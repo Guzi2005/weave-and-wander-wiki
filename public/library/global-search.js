@@ -150,7 +150,7 @@ export function loadSiteIndex() {
             r.source?.site,r.museumObject.model,r.museumObject.bodyMaker,r.museumObject.dimensions,
             r.museumObject.catalog?.ipName,r.museumObject.catalog?.series,r.museumObject.catalog?.country,
             r.museumObject.catalog?.publisher,r.museumObject.catalog?.line,...(r.museumObject.catalog?.regions||[]),
-            ...(r.museumObject.catalog?.tags||[]),r.museumObject.otherNumber,r.museumObject.listTitle,
+            ...(r.museumObject.catalog?.tags||r.museumObject.dressTags||[]),r.museumObject.distribution,r.museumObject.otherNumber,r.museumObject.listTitle,
             r.museumObject.collectorTitle,r.museumObject.variant,
             r.museumObject.localName,r.museumObject.costume,r.museumObject.similarTo,r.museumObject.technique,r.museumObject.accessories,
             r.museumObject.photographedAt,r.museumObject.collector,r.museumObject.donor]:[]),

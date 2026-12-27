@@ -437,7 +437,7 @@ export function createAssetPreview(data,options={}){
         [c.numberLabel||'商品编号',object.model],['系列',[c.series,c.line].filter(Boolean).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
         ['所属文化区',record.culture?.text],['尺寸',object.dimensions],
-        ['款式',object.variant],['服饰与节庆',c.tags?.join('、')],['文化区依据',object.cultureBasis]
+        ['款式',object.variant],['发售范围',object.distribution],['服饰与主题',c.tags?.join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
@@ -731,9 +731,9 @@ export function createAssetPreview(data,options={}){
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
           field('原目录栏目',catalog.series,filterHref({line:catalog.series}));
           field('子系列',catalog.line,filterHref({line:catalog.line}));
-          if(source.title!==record.title)field('原目录题名',source.title);
+          if(source.title!==record.title)field(catalog.id==='mercari'?'实拍页题名':'原目录题名',source.title);
           for(const region of catalog.regions||[])field('服饰国家或地区',region,filterHref({region}));
-          for(const tag of catalog.tags||[])field('服饰与节庆',tag,filterHref({tag}));
+          for(const tag of catalog.tags||[])field('服饰与主题',tag,filterHref({tag}));
           field('美泰目录题名',object.listTitle);
           field('美泰客服页年份',object.serviceYear);
           field('BarbiePedia 题名',object.collectorTitle);
@@ -744,6 +744,7 @@ export function createAssetPreview(data,options={}){
           field('关节',object.joints);
           field('眼睛',object.eyes);
         }
+        for(const tag of object.dressTags||[])field('服饰与主题',tag,filterHref({tag}));
         field('国家归属',object.country);
         field('数量',object.quantity);
         field('配件',object.accessories);

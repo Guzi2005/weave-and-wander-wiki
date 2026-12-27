@@ -38,10 +38,13 @@ function photoSection(name,href,dolls,series){
     if(!photo)return '';
     const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
-      const caption=[record.culture.text!==record.title&&record.culture.text,record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
+      const okinawa=catalog.regions?.includes('冲绳');
+      const subject=okinawa?catalog.ipName?.split(' ')[0]:record.culture.text;
+      const details=[record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
+      const caption=[subject!==record.title&&subject,details].filter(Boolean).map(esc).join(okinawa?'<br>':' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
-        '<img class="doll-wide'+(['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
-        '<span lang="ja">'+esc(record.title)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
+        '<img class="doll-wide'+(okinawa||['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
+        '<span lang="ja">'+esc(record.title)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
       const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
@@ -67,12 +70,13 @@ function physicalDirectory(params,dolls,series,items){
   for(const record of visible){
     const catalog=record.museumObject.catalog;
     if(!catalog){others.push(record);continue}
-    const key=catalog.id+'/'+(catalog.ip||catalog.series);
+    const key=catalog.regions?.includes('冲绳')?'okinawa':catalog.id+'/'+(catalog.ip||catalog.series);
     if(!collections.has(key))collections.set(key,[]);
     collections.get(key).push(record);
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.regions?.includes('冲绳'))return photoSection(rows[0].culture.text,filterHref({region:'冲绳'}),rows);
     if(c.id==='asahi')return photoSection(c.ipName+' · '+c.line,filterHref({line:c.line}),rows,[c.country,c.publisher,c.series,c.year].join(' · '));
     if(c.ip){
       const lines=[...new Set(rows.map(r=>r.museumObject.catalog.series))].join('、');

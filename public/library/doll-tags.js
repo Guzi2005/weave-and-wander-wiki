@@ -1,6 +1,6 @@
 import {dollsHref} from './image-navigation.js';
 
-export const dollFields={line:'系列',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与节庆'};
+export const dollFields={line:'系列',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
 
 export function dollValues(record){
   const c=record.museumObject?.catalog;
@@ -9,7 +9,7 @@ export function dollValues(record){
     year:c?.year?[c.year]:[],
     region:c?.regions||[],
     culture:record.culture?.text?[record.culture.text]:[],
-    tag:c?.tags||[]
+    tag:c?.tags||record.museumObject?.dressTags||[]
   };
 }
 
@@ -28,7 +28,7 @@ export function dollTags(record){
 export function seedDollTags(records){
   const nodes=new Map();
   for(const record of records){
-    if(!record.museumObject?.catalog?.regions?.length)continue;
+    if(!record.museumObject?.catalog&&!record.museumObject?.dressTags)continue;
     for(const tag of dollTags(record)){
       if(!nodes.has(tag.parentId))nodes.set(tag.parentId,{id:tag.parentId,label:dollFields[tag.filter],dimension:'group',parentId:null,recordIds:[]});
       if(!nodes.has(tag.id))nodes.set(tag.id,{...tag,recordIds:[]});

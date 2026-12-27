@@ -69,7 +69,10 @@
 .doll-photos .doll-edition img{height:auto;aspect-ratio:.72;object-fit:cover;background:white}
 .doll-photos .doll-edition img.doll-wide{object-fit:contain}
 .doll-photos .doll-edition img.doll-square{aspect-ratio:1}
-.doll-photos .doll-edition small{font-size:.78rem;line-height:1.25;margin-top:.12rem;font-variant-numeric:tabular-nums}
+.doll-photos .doll-edition small{font-size:.78rem;line-height:1.25;margin-top:.12rem;font-variant-numeric:tabular-nums;word-break:keep-all}
+.doll-shortcuts{display:flex;gap:.4rem .8rem;align-items:center;flex-wrap:wrap;font:400 .85rem/1.5 var(--sans)}
+#view .doll-shortcuts a{white-space:nowrap;color:var(--sage);text-decoration:none}
+#view .doll-shortcuts :is([aria-current],:hover,:focus-visible){font-weight:700;color:var(--ink)}
 .doll-photos a{min-width:0;overflow-wrap:anywhere}
 .doll-photos small,.doll-heading>span,.doll-directory .image-filters>a{font:400 .85rem/1.5 var(--sans);color:var(--ink-soft)}
 .doll-photos small{display:block;margin-top:.25rem}

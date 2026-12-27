@@ -46,7 +46,14 @@ export function filterDolls(params,records,books,kindOf){
     return '<label>'+label+'<select data-doll-filter="'+key+'"><option value="'+esc(filterHref(rest))+'">全部</option>'+
       options[key].map(option).join('')+'</select></label>';
   }).join('');
-  const reset='<a href="'+dollsHref+'">重置</a>';
-  return {visible,volumes,filters:filters+(Object.keys(selected).length?reset:''),
+  const links=[];
+  for(const [key,label] of [['region','冲绳'],['tag','冲绳限定']]){
+    if(!options[key].some(([id])=>id===label))continue;
+    const active=selected[key]===label?' aria-current="true"':'';
+    links.push('<a href="'+esc(filterHref({[key]:label}))+'"'+active+'>'+label+'</a>');
+  }
+  if(Object.keys(selected).length)links.push('<a href="'+dollsHref+'">重置</a>');
+  const shortcuts=links.length?'<span class="doll-shortcuts">'+links.join('')+'</span>':'';
+  return {visible,volumes,filters:filters+shortcuts,
     empty:'<p class="doll-empty">没有符合这些条件的人偶。<a href="'+dollsHref+'">查看全部人偶</a></p>'};
 }
