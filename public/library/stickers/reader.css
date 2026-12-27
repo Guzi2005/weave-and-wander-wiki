@@ -315,7 +315,9 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 .sb-reader .sb-orbit button:is(:hover,[aria-pressed=true]){color:var(--red);background:transparent;font-weight:600}
 .sb-reader .sb-orbit button:is(:hover,[aria-pressed=true]) canvas{filter:drop-shadow(0 3px 3px #83452948)}
 .sb-used:after{content:"✓";position:absolute;right:1px;top:0;color:white;background:var(--deep);border-radius:50%;width:17px;height:17px}
-.sb-bottom{margin-top:15px;font-size:13px}
+.sb-bottom{margin-top:15px;font-size:13px;font-style:normal}
+.sb-bottom cite{font-style:italic}
+.sb-bottom .sb-locator{white-space:nowrap}
 .sb-bottom output{font:14px var(--sans,system-ui);color:var(--red)}
 .sb-reader[data-mode=read] .sb-book{display:block;width:min(100%,735px)}
 .sb-reader[data-mode=read][data-spread] .sb-book{width:min(100%,1446px)}

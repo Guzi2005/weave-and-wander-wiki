@@ -1,4 +1,4 @@
-import {albumBook,albumPage,albumKey,world,lane,early} from './books.js';
+import {albumBook,albumPage,albumKey,world,lane,early,stickerBooks} from './books.js';
 import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind,fitting,wearers} from './plates.js';
 import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
@@ -11,6 +11,15 @@ import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function albumCitation(album,page){
+  const book=stickerBooks.find(b=>b.id===album.bookId);
+  const title='<cite>'+esc(book.bookTitles.foreign)+'</cite>';
+  const publication=album===lane
+    ? '“'+esc(page.original)+',” '+title+', '+album.stamp
+    : title+' ('+esc(book.source.place)+': '+esc(series.publisher)+', '+book.source.year+')';
+  return esc(album.artist)+', '+publication+', <span class="sb-locator">'+esc(albumPage(album,page))+'.</span>';
+}
+
 let visiting=false;
 function startVisit(root,album){
   if(visiting||!album.historical)return;
@@ -83,7 +92,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
       (album===early?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+
-      '苏格兰篇据<a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>校正，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>')+
+      '苏格兰篇见 <a href="'+series.scotland+'" target="_blank" rel="noreferrer">书页照片</a>，蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据<a href="'+series.preview+'" target="_blank" rel="noreferrer">选本扫描页</a>整理，其余四篇由读者提供。</dd>')+
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
       '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd>')+
@@ -335,8 +344,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     root.toggleAttribute('data-spread',!!page.end);
     document.title=album.ip+' · '+album.title+' · '+page.title+'篇 · W&W Wiki';
     q('.sb-heading small').textContent=page.original;
-    q('.sb-bottom span').innerHTML=album.artist+'　·　'+albumPage(album,page)+
-      (page.source?'　·　<a href="'+page.source+'" target="_blank" rel="noreferrer">'+page.credit+'</a>':'');
+    q('.sb-bottom > span').innerHTML=albumCitation(album,page);
     q('.sb-nav').querySelectorAll('a').forEach((a,i)=>{
       if(plates[i].id===page.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
     });

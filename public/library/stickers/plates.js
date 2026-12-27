@@ -188,7 +188,7 @@ plate('india','印度','Dolly Visits the Palace of the Grand Moguls',1396,[
     prop('annie','玩偶安妮·劳里','Highland Mary’s Doll “Annie Laurie”',[596,911,150,64],[403,801,221,208],travel.scotland_annie,'mary',{toy:true}),
     prop('duck','小鸭鲍比·伯恩斯','Bobbie Burns, Dolly’s Pet Duck',[397,452,156,90],[507,397,128,163],travel.scotland_duck,'dolly',{pet:true}),
     prop('dog','小狗桑迪','Sandy MacGregor, Dolly’s Wee Scotch Doggie',[890,870,116,130],[670,762,268,286],travel.scotland_dog,'dolly',{pet:true})
-  ],{source:series.scotland,credit:'书页照片 · 经透视校正'}),
+  ],{source:series.scotland,credit:'书页照片'}),
   ...tourPlates({plate,person,part,prop,series})
 ];
 

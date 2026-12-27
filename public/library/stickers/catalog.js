@@ -58,8 +58,8 @@ export function volumeContents(id,edits){
     '<p>点图版换装，选「读图」查看整页和图注。</p>'+
     strip(pages)+
     '<p>图版序号依 1978 年选本。中国、印度、埃及和意大利四篇由读者提供，日本和西班牙两篇图像来自 '+
-    '<a target="_blank" rel="noreferrer" href="'+series.vdc+'">Virtual Doll Convention</a>。苏格兰篇据'+
-    '<a target="_blank" rel="noreferrer" href="'+series.scotland+'">书页照片</a>作透视校正。蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据'+
+    '<a target="_blank" rel="noreferrer" href="'+series.vdc+'">Virtual Doll Convention</a>。苏格兰篇见 '+
+    '<a target="_blank" rel="noreferrer" href="'+series.scotland+'">书页照片</a>。蒂罗尔、法国、荷兰、爱尔兰和圣诞篇据'+
     '<a target="_blank" rel="noreferrer" href="'+series.preview+'">选本扫描页</a>整理，圣诞篇合读图版 15–16。</p>'+
     '<details><summary>全书目录 · 16 张图版</summary>'+
     '<h3>1913 年　早期纸娃娃</h3><ol>'+group(0,3)+'</ol>'+

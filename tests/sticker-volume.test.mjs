@@ -2,6 +2,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
 import {sets} from '../public/library/stickers/backdrops.js';
+import {albumCitation} from '../public/library/stickers/reader.js';
 import {roomLibrary} from '../public/library/stickers/scenery.js';
 import {portraitGroup} from '../public/library/stickers/portraits.js';
 import assert from 'node:assert/strict';
@@ -78,6 +79,17 @@ test('connecting the album twice preserves the book, its cover and other graph e
   assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref,early.href]);
   assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
   assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane)]);
+});
+
+test('贴纸书页脚引用选本图版号或原刊页码，不显示图片链接和处理说明',()=>{
+  for(const album of [early,world])for(const page of albumPlates(album)){
+    const html=albumCitation(album,page);
+    assert.equal(html,'Grace G. Drayton, <cite>Dolly Dingle Paper Dolls</cite> (New York: Dover Publications, 1978), <span class="sb-locator">'+albumPage(album,page)+'.</span>');
+  }
+  const cite=id=>albumCitation(world,bookPlates.find(p=>p.id===id));
+  assert.match(cite('scotland'),/图版 13\./);
+  assert.match(cite('christmas'),/图版 15–16\./);
+  assert.equal(albumCitation(lane,albumPlates(lane)[0]),'Sheila Young, “Two Little Swiss Girls,” <cite>The Ladies’ Home Journal</cite>, 1910-12-15, <span class="sb-locator">第 22 页.</span>');
 });
 
 test('开篇三图、环球旅行与瑞士原刊按图集翻页、关联和保存',()=>{
