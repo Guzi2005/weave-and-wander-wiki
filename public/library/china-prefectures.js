@@ -29,7 +29,8 @@ export async function loadChinaChildren(id,options){
   const special=({'511100':'sichuan','513400':'sichuan','522700':'guizhou'})[id];
   if(!special&&!hasMappedChildren(id))return {type:'FeatureCollection',features:[]};
   const folder=special||({'510000':'sichuan','520000':'guizhou'})[id]||'china-divisions';
-  const response=await fetch(new URL('./'+folder+'/'+id+'.geo.json',import.meta.url),options);
+  // Lazy modules also run under /library-<version>/, which has no dynamic boundary files.
+  const response=await fetch(new URL('../library/'+folder+'/'+id+'.geo.json',import.meta.url),options);
   if(!response.ok)throw new Error('未能载入下辖地区边界');
   const geo=await response.json();
   if(folder!=='china-divisions'&&!special){

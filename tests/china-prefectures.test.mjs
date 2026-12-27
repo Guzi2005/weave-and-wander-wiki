@@ -34,6 +34,9 @@ test('全国省级地图的下辖区域均可读图、检索和打开对应词�
 
 test('地图按已收录的乡镇边界下钻，刷新时按父级顺序复原',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(await readFile(url)));
+  const source=await readFile(new URL('../public/library/china-prefectures.js',import.meta.url),'utf8');
+  const prefix=source.match(/new URL\('([^']+)'\+folder/)[1];
+  assert.equal(new URL(prefix+'china-divisions/330200.geo.json','https://wiki.invalid/library-wiki-test/china-prefectures.js').pathname,'/library/china-divisions/330200.geo.json');
   assert.deepEqual(chinaMapParents('330281102'),['330000','330200','330281']);
   assert.deepEqual(chinaMapParents('310104'),['310000']);
   const towns=localities.filter(r=>r.mapped);
