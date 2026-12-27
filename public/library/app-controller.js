@@ -1,4 +1,5 @@
 import {applyStampPictures} from './stamps/pictures.js';
+import {withResearchPresets} from './research-presets.js';
 import {decorateArchive} from './archive-badge.js';
 import {authority} from './authority.js';
 import {mountAuthority} from './authority-view.js';
@@ -54,7 +55,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
   void Promise.resolve(canEditPictures).then(async allowed=>{
     if(!allowed)return;
     const {catalogData}=await import('./catalog-options.js');
-    catalogData(persistence.data.records,persistence.data.researchResources);
+    catalogData(persistence.data.records,withResearchPresets(persistence.data.researchResources));
   }).catch(console.error);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
