@@ -96,3 +96,12 @@ body:has([data-app=shelf]) .rm-page-history{display:none}
   .sr-room footer{min-height:32px}
   .sr-save button[data-save],.sr-pages button{padding:4px 8px}
 }
+
+.sr-center,.sr-worn,.sr-space,.sr-wall,.sr-col{pointer-events:none}
+.sr-room :is(.sr-piece,.sr-worn button,.sr-camera button){pointer-events:auto}
+.sr-room .sr-view{cursor:grab;overflow:visible}
+.sr-camera{position:absolute;inset:0 0 auto;display:flex;justify-content:center;gap:4px;z-index:2}
+.sr-room .sr-camera button{color:var(--muted);font-size:12px;padding:4px 9px;background:#f8f9f1c9}
+.sr-room.sr-moved .sr-frame:before{display:none}
+.sr-room .sr-view canvas{max-width:none;max-height:none}
+.sr-room.is-dragging .sr-worn{pointer-events:auto}

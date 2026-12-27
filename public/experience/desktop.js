@@ -72,7 +72,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     return workThumbnail(row,true);
   }
-  const editable=row=>!row.material&&(['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema)||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut');
+  const editable=row=>!row.material&&(row.payload?.schema==='ww-tape'||['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema)||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut');
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
@@ -100,6 +100,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
       ])}
       ${pane('works',[
+        ['tape','纸胶带创作','组合纹样，设计循环胶带'],
         ['knots','结艺编辑器','走线、挑压与编结'],
         ['flat-cut','传统平裁','编辑纸样、配缝与试穿'],
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
@@ -361,14 +362,15 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,shelf,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='tape')import('./tape/editor.js').then(({mountTape})=>{if(!disposed)return mountTape({root,frame,shelf,drawing,signal:abort.signal,notice})}).catch(e=>notice(e.message,true));else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,shelf,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
     let payload,kind='drawing',name=file.name.slice(0,100);
     if(/\.json$/i.test(file.name)){
       payload=JSON.parse(await file.text());
-      if(!paletteOnly&&['ww-flat-cut-1','ww-flat-cut-2'].includes(payload?.schema)){
+      if(!paletteOnly&&payload?.schema==='ww-tape'){payload=(await import('./tape/model.js')).parseTape(payload)}
+      else if(!paletteOnly&&['ww-flat-cut-1','ww-flat-cut-2'].includes(payload?.schema)){
         const {readGraph}=await import('./flat-cut/graph.js');
         payload=readGraph(payload);
       }else if(!paletteOnly&&payload?.schema==='ww-node-recipe-v1'){
@@ -540,7 +542,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       const row=entries().find(r=>r.id===b.dataset.open);
       if(!row)throw Error('抽屉中找不到这件作品。');
       const editor=recipeEditor(row.payload);
-      if(['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema))onNavigate('flat-cut?drawing='+encodeURIComponent(row.id));
+      if(row.payload?.schema==='ww-tape')onNavigate('tape?drawing='+encodeURIComponent(row.id));
+      else if(['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema))onNavigate('flat-cut?drawing='+encodeURIComponent(row.id));
       else if(editor&&editor!=='palette')onNavigate(editor+'?drawing='+encodeURIComponent(row.id));
       else if(['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema))onNavigate('beads?drawing='+encodeURIComponent(row.id));
       else if(row.payload?.schema==='ww-ethnic-pendant')onNavigate('aigala?drawing='+encodeURIComponent(row.id));

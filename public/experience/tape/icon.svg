@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+<defs><pattern id="weave" width="12" height="12" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><path fill="#fff" opacity=".24" d="M0 0H5V12H0ZM0 0H12V5H0Z"/></pattern>
+<path id="tail" d="M12 53v35c0 23 45 29 79 19l44-13V59L91 72C57 82 12 76 12 53"/>
+<path id="flower" fill="#e66251" d="M0-5C-7-14-14-4-7 0C-17 4-7 14 0 6C4 15 15 7 8 0C17-6 6-15 0-5"/><g id="bud"><use href="#flower"/><circle fill="#fff6cb" r="3"/></g></defs>
+<ellipse cx="60" cy="53" rx="48" ry="23" fill="#5b9489"/>
+<ellipse cx="60" cy="53" rx="38" ry="17" fill="#b79565"/>
+<ellipse cx="60" cy="59" rx="35" ry="14" fill="#f9ead1"/>
+<ellipse cx="60" cy="53" rx="41" ry="19" stroke-width="10" stroke="#c5f1db" fill="none"/>
+<use href="#tail" fill="#63bcae"/><use href="#tail" fill="url(#weave)"/>
+<g fill="#257568"><path d="M38 89q17-10 22 4q-15 6-22-4M93 88q9-18 19-8q-8 12-19 8"/></g>
+<use href="#bud" x="29" y="85"/><use href="#bud" x="76" y="92"/><use href="#bud" x="121" y="80"/></svg>

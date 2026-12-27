@@ -96,6 +96,12 @@ export function mountViewer(container, options={}) {
   // OrbitControls owns elevation, pan and pinch. Horizontal dragging turns
   // the physical frame, so a stationary camera still sees cloth lag behind.
   orbit.minAzimuthAngle = orbit.maxAzimuthAngle = 0;
+  let panMode=false;
+  function setPanMode(active){
+    panMode=!!active;
+    orbit.mouseButtons.LEFT=panMode?T.MOUSE.PAN:T.MOUSE.ROTATE;
+    orbit.touches.ONE=panMode?T.TOUCH.PAN:T.TOUCH.ROTATE;
+  }
   const pointers = new Map();
   const canvas = renderer.domElement;
   const takeCamera=()=>{portraitTransition=null;};
@@ -105,7 +111,7 @@ export function mountViewer(container, options={}) {
     if (!pointers.has(e.pointerId)) return;
     const dx = e.clientX - pointers.get(e.pointerId);
     pointers.set(e.pointerId,e.clientX);
-    if (pointers.size === 1 && !e.ctrlKey && !e.shiftKey && !e.metaKey){
+    if (!panMode && pointers.size === 1 && !e.ctrlKey && !e.shiftKey && !e.metaKey){
       pivot.rotation.y += dx * Math.PI * 2 / Math.max(240,options.framingArea?.clientWidth??canvas.clientWidth);
       needsRender=true;
     }
@@ -527,6 +533,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

@@ -49,6 +49,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       <section class="sr-center">
         <div class="sr-frame" aria-hidden="true"></div>
         <i data-hand="left"></i><i data-hand="right"></i>
+        <div class="sr-camera"><button data-pan aria-pressed="false" title="切换拖动平移与旋转，滚轮或双指缩放">平移</button><button data-home title="复位视角">复位</button></div>
         <div class="sr-worn" role="group" aria-label="已穿戴，拖动换序，拖到底部取下"></div>
       </section>
       <div class="sr-wall"></div>
@@ -237,6 +238,12 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(d.off)takeOff(d.off);
     if(d.hold&&selected)wear(selected,'hand',d.hold);
     if(d.wear!==undefined&&selected)wear(selected);
+    if(d.pan!==undefined){
+      const active=b.getAttribute('aria-pressed')!=='true';
+      b.setAttribute('aria-pressed',String(active));
+      viewer?.setPanMode(active);stage.style.cursor=active?'move':'grab';
+    }
+    if(d.home!==undefined){viewer?.resetView();room.classList.remove('sr-moved')}
     if(d.reset!==undefined){serial++;look=structuredClone(saved);selected=null;update();}
     if(d.save!==undefined)save();
   });
@@ -270,6 +277,9 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     }
     return side;
   }
+  on(stage,'dblclick',()=>q('[data-home]').click());
+  on(stage,'wheel',()=>room.classList.add('sr-moved'),{passive:true});
+  on(stage,'pointermove',e=>{if(e.buttons)room.classList.add('sr-moved')});
   let tap;
   on(stage,'pointerdown',e=>{tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null;});
   on(stage,'pointerup',e=>{
@@ -388,6 +398,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
         update();
       },onFrame:(dt,yaw,turn,meta)=>rig?.tickIdle(dt,meta?.paused,turn,meta?.reset),
       onError:()=>say('人物加载失败，请检查模型资源',true)});
+    viewer.setPanMode(q('[data-pan]').getAttribute('aria-pressed')==='true');
   }).catch(()=>say('无法显示人物，请检查浏览器图形加速',true));
   signal.addEventListener('abort',()=>{clearTimeout(job);clearTimeout(feedback);observer.disconnect();rig?.dispose();viewer?.cleanup();},{once:true});
   return {refresh(next){rows=next;filter='all';selected=null;page=0;paint();update();}};
