@@ -1375,8 +1375,6 @@ export function createAssetPreview(data,options={}){
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     mountTextilePalette(root,events.signal);
-    const publications=root.querySelector('.ip-publications .doll-editions');
-    if(publications)enableWheelPan(publications,events.signal);
     root.querySelector('[data-citation-url]')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
       const citation=button.previousElementSibling.textContent;

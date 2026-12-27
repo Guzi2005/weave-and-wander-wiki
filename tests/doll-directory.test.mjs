@@ -453,7 +453,7 @@ test('每个图版的多莉和旅伴都只展示本人的衣装，不混用同�
   }
 });
 
-test('同角色出版物在简介后单独成排，采用最新书影，单册不显示空栏',()=>{
+test('同角色出版物在简介后按网格排列，采用最新书影，单册不显示空栏',()=>{
   const records=structuredClone(db.records);
   const other=records.find(r=>r.id==='WW-BIB-LLPD-1981');
   other.media[0].path='/media/admin-cover.webp';
@@ -467,9 +467,18 @@ test('同角色出版物在简介后单独成排，采用最新书影，单册�
       if(group.books.length===1){assert.equal(row,undefined);continue;}
       assert.ok(row?.includes('<h2>同角色出版物</h2>'),id);
       assert.deepEqual([...row.matchAll(/href="#\/asset\/([^"]+)"/g)].map(m=>m[1]),group.books.filter(key=>key!==id));
+      const nav=row.match(/<nav class="ip-editions"[^>]*>([\s\S]*?)<\/nav>/);
+      assert.ok(nav,id);
+      assert.doesNotMatch(nav[0],/\btabindex=/i);
+      const cards=[...nav[1].matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)];
+      assert.equal(cards.length,group.books.length-1,id);
+      for(const [,body] of cards)assert.match(body,/<span class="ip-book-title">.+?<\/span><small>\d{4}(?:-\d{2}(?:-\d{2})?)?<\/small>/,id);
       if(id==='WW-BIB-MLLPD-1981'){
         assert.ok(html.indexOf('内容简介')>=0&&html.indexOf('内容简介')<html.indexOf(row));
         assert.match(row,/1910-12-15.*1911-03-15.*admin-cover.webp.*1981/);
+        assert.ok(row.includes('<span>莱蒂·莱恩</span><span>纸娃娃</span></span><small>1981</small>'));
+        assert.match(row,/<span class="ip-book-title">[^<]+<\/span><small>1910-12-15<\/small>/);
+        assert.match(row,/<span class="ip-book-title">[^<]+<\/span><small>1911-03-15<\/small>/);
       }
     }
   }

@@ -114,9 +114,11 @@ function editionCard(book,full=false){
   const label=full?(title.chinese||book.title):date?(book.id===flightIssue?'原刊目录':'原刊'):
     title.chinese?.replace(/^(?:多莉·丁格尔|莱蒂·莱恩)/,'').replace('小多莉·丁格尔','小多莉')||book.title;
   const cover=book.cover||book.record.media?.[0]?.path;
+  const caption=full?esc(label).replace(/^(小?多莉·丁格尔|莱蒂·莱恩)(.+)$/u,'<span>$1</span><span>$2</span>'):esc(label);
+  const stamp='<small>'+esc(editionDate(book))+'</small>';
   return '<a href="#/asset/'+encodeURIComponent(book.id)+'" title="'+esc(book.title)+'"'+(full?' aria-label="'+esc(book.title)+'"':'')+'>'+
     (cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="">':full?'<span class="ip-no-cover">'+esc(book.title)+'</span>':'')+
-    '<small>'+esc(editionDate(book))+'</small>'+esc(label)+'</a>';
+    (full?'<span class="ip-book-title">'+caption+'</span>'+stamp:stamp+caption)+'</a>';
 }
 
 export function ipPublications(current,items){
@@ -127,7 +129,7 @@ export function ipPublications(current,items){
   if(!books.length)return '';
   books.sort((a,b)=>editionDate(a).localeCompare(editionDate(b)));
   return '<link rel="stylesheet" href="/library/doll-directory.css"><section class="ap-detail-section ip-publications"><h2>同角色出版物</h2>'+
-    '<nav class="doll-editions" aria-label="同角色出版物" tabindex="0">'+books.map(book=>editionCard(book,true)).join('')+'</nav></section>';
+    '<nav class="ip-editions" aria-label="同角色出版物">'+books.map(book=>editionCard(book,true)).join('')+'</nav></section>';
 }
 
 function groupSection(group,items){
