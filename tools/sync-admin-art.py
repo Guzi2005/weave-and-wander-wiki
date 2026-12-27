@@ -14,13 +14,13 @@ media = root/'public/media'
 origin = 'https://ww-wiki.fluorescentmice.fun'
 api = 'https://api.cloudflare.com/client/v4'
 pattern = re.compile(r'/media/[\w-]+\.(?:webp|png)')
-where = """id LIKE 'institution:%:composition' OR id LIKE 'book-cover:%' OR id LIKE 'sticker-page:%'
+where = """id LIKE 'institution:%:composition' OR id LIKE 'book-cover:%' OR id LIKE 'sticker-page:%' OR id LIKE 'doll-picture:%'
  OR id LIKE 'book-text:%' OR id LIKE 'WW-BIB-%:catalog' OR id LIKE 'WW-BIB-%:intro'
  OR id LIKE 'WW-BIB-%:preface' OR id LIKE '#/asset/WW-BIB-%|基本信息|0'
  OR id LIKE '#/asset/WW-BIB-%|内容简介|0'"""
 
 def artwork(key):
-    return key.startswith(('institution:', 'book-cover:', 'sticker-page:'))
+    return key.startswith(('institution:', 'book-cover:', 'sticker-page:', 'doll-picture:'))
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 

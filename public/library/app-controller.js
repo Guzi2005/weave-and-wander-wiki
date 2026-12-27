@@ -59,7 +59,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
     const {records,researchResources}=persistence.data,resources=withResearchPresets(researchResources);
     catalogData(records,resources,catalogTargets(records,resources,knowledge));
   }).catch(console.error);
-  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
+  const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
   const assets=createAssetPreview(store.data,{canEditTags,canEditPictures,sections:covers}),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);
   return {persistence,store,assets,libraryView,toc,knowledge};

@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+63,costume:5+4+128+70,gifts:2,creative:46};
+  const counts={souvenir:9+63,costume:5+4+128+70+16,gifts:2,creative:46};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,311);
+  assert.equal(products.length,327);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -142,7 +142,10 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
     const page=plain(preview.render('asset:'+id));
     for(const value of [source.site,source.url,photo.originalUrl,catalog.country,model].filter(Boolean))
       assert.ok(page.includes(value),id+' 缺 '+value);
-    assert.equal(record.title,source.title);
+    if(/^WW-CAT-(FI|RU|US)-/.test(id)){
+      assert.ok(record.title&&source.title.includes(record.title));
+      assert.ok(page.includes(source.title));
+    }else assert.equal(record.title,source.title);
     assert.doesNotMatch(page,/馆藏机构|入藏编号|馆方题名/);
     const {width,height}=await sharp('public'+photo.path).metadata();
     assert.deepEqual([width,height],[photo.width,photo.height]);
@@ -162,7 +165,7 @@ test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物�
   const rows=products.filter(r=>['sanrio','kewpie','peko'].includes(r.museumObject.catalog.ip));
   const matches=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
   assert.equal(matches('ip=sanrio').length,31);
-  assert.equal(matches('ip=kewpie').length,25);
+  assert.equal(matches('ip=kewpie').length,41);
   assert.equal(matches('ip=peko').length,14);
   assert.equal(render(dollsHref+'&ip=peko').match(/class="doll-sources"/g).length,1);
   assert.doesNotMatch(render(dollsHref),/WW-CAT-JP-SR-/);
@@ -178,7 +181,7 @@ test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物�
     assert.ok(r._tagIds.includes('ip-'+c.ip));
     const labels=nodes.filter(n=>n.dimension==='doll'&&r._tagIds.includes(n.id)).map(n=>n.label);
     for(const label of [...c.tags,...c.regions,c.series,r.culture.text])assert.ok(labels.includes(label),r.id+' '+label);
-    if(c.ip==='kewpie')assert.ok(!c.year&&!r.date_text);
+    if(c.id==='qpsuki')assert.ok(!c.year&&!r.date_text);
     for(const photo of r.media){
       const {width,height}=await sharp('public'+photo.path).metadata();
       assert.deepEqual([width,height],[photo.width,photo.height]);
@@ -186,9 +189,36 @@ test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物�
   }
 });
 
+test('十六茶按包装顺序逐款核对，原题、文化区与编码分栏',()=>{
+  const page=render(dollsHref+'&line=十六茶');
+  const names='日本 中国 韓国 インド ベトナム タイ オランダ ギリシャ ロシア イタリア フランス ドイツ スペイン ブラジル アメリカ エジプト'.split(' ');
+  const rows=products.filter(r=>r.museumObject.catalog.id==='asahi');
+  assert.deepEqual(rows.map(r=>r.title),names);
+  assert.deepEqual([...page.matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]),rows.map(r=>r.id));
+  assert.doesNotMatch(page,/No\.\d/);
+  const preview=createAssetPreview({...data,records:db.records});
+  for(const [i,r] of rows.entries()){
+    const number='No.'+String(i+1).padStart(2,'0');
+    assert.equal(r.museumObject.model,number);
+    assert.equal(r.media.length,2);
+    assert.ok(r.media.every(m=>Math.max(m.width,m.height)>=1080&&m.originalUrl.includes('/orig/photos/')));
+    const detail=preview.render('asset:'+r.id);
+    assert.ok(detail.includes('<dt>包装编号</dt><dd>'+number+'</dd>'));
+    assert.ok(detail.includes('包装仅标国家')&&detail.includes('全16款编号表'));
+  }
+  assert.match(render(dollsHref+'&line=十六茶&tag=阿尔萨斯'),/WW-CAT-ASAHI-11/);
+  assert.match(render(dollsHref+'&line=十六茶&tag=弗拉门戈'),/WW-CAT-ASAHI-13/);
+  const fi=products.find(r=>r.id==='WW-CAT-FI-1311');
+  assert.equal(fi.title,'Peskinukke');
+  assert.match(preview.render('asset:'+fi.id),/<dt>商品编号<\/dt><dd>1311<\/dd>/);
+  assert.doesNotMatch(render(dollsHref+'&catalog=arctic-doll').replace(/<[^>]+>/g,''),/1311/);
+});
+
 test('芭比历年目录保留原厂年份、藏家异录、同国异版与可回查标签',async()=>{
   const rows=products.filter(r=>r.museumObject.catalog.ip==='barbie');
   assert.equal(rows.length,128);
+  assert.ok(rows.every(r=>!/^Barbie®? dolls of the world|\d+(?:st|nd|rd|th) edition$/i.test(r.title)));
+  assert.ok(rows.some(r=>r.museumObject.edition==='1st Edition'));
   assert.equal(new Set(rows.map(r=>r.museumObject.model)).size,127);
   assert.equal(rows.filter(r=>r.museumObject.listTitle).length,80);
   assert.equal(rows[0].date_text,'1980');

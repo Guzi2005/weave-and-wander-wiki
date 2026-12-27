@@ -61,6 +61,7 @@ import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
 import {normaliseHatNumber,syncHatInputs,sideStops} from './hat-controls.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {bookCoverPath} from './book-cover-edits.js';
+import {dollPictureKey} from './doll-pictures.js';
 import {mountHatProfile} from './hat-profile-editor.js';
 import {beretDefaults,beretControls,buildBeret,replaceBeret,beretGLB,hatPresets,doctoratePreset,updateHatPhysics} from './beret-model.js';
 import {regionHeading,ethnicHeading} from './catalog-headings.js';
@@ -430,6 +431,17 @@ export function createAssetPreview(data,options={}){
   }
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
+    const record=item?.record,object=record?.museumObject,c=object?.catalog;
+    if(isDoll(record)&&c){
+      const fields=[
+        [c.numberLabel||'商品编号',object.model],['系列',[c.series,c.line].filter(Boolean).join(' · ')],['版次',object.edition],
+        [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
+        ['所属文化区',record.culture?.text],['尺寸',object.dimensions],
+        ['款式',object.variant],['服饰与节庆',c.tags?.join('、')],['文化区依据',object.cultureBasis]
+      ].filter(([,value])=>value);
+      return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
+        fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
+    }
     if(isSampler(item?.record)){
       // Keep the same editable metadata fields and revision key as the original catalogue.
       return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${objectMetadata(item.record)}${row}</dl>`;
@@ -719,7 +731,7 @@ export function createAssetPreview(data,options={}){
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
           field('原目录栏目',catalog.series,filterHref({line:catalog.series}));
           field('子系列',catalog.line,filterHref({line:catalog.line}));
-          field('文化区依据',object.cultureBasis);
+          if(source.title!==record.title)field('原目录题名',source.title);
           for(const region of catalog.regions||[])field('服饰国家或地区',region,filterHref({region}));
           for(const tag of catalog.tags||[])field('服饰与节庆',tag,filterHref({tag}));
           field('美泰目录题名',object.listTitle);
@@ -727,9 +739,7 @@ export function createAssetPreview(data,options={}){
           field('BarbiePedia 题名',object.collectorTitle);
           field('BarbiePedia 年份',object.otherYear);
           field('BarbiePedia 编号',object.otherNumber);
-          field('款式',object.variant);
           field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
-          field('商品编号',object.model);
           field('本体生产商',object.bodyMaker);
           field('关节',object.joints);
           field('眼睛',object.eyes);
@@ -756,7 +766,7 @@ export function createAssetPreview(data,options={}){
         field('布面题记（馆录）',object.inscription);
       }
       field('材质',object.material);
-      field('尺寸',object.dimensions);
+      if(!isDoll(record)||!object.catalog)field('尺寸',object.dimensions);
       if(isSampler(record)||isDoll(record)||record.collection_id==='japan-textiles'){
         field(object.figure?'原图注名称':'馆方题名',object.original);
         if(record.collection_id==='japan-textiles'){
@@ -1301,7 +1311,7 @@ export function createAssetPreview(data,options={}){
     const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
       const obj=target?.record?.museumObject;
-      const edition=obj?.catalog?.year?escape([target.record.date_text,obj.model].filter(Boolean).join(' · '))+'　':'';
+      const edition=obj?.catalog?.year?escape(target.record.date_text)+'　':'';
       return target ? `<li><a href="${assetHref(id)}">${edition}${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
@@ -1386,6 +1396,35 @@ export function createAssetPreview(data,options={}){
     }
     if(activeEditor){activeEditor.mount({root,signal:events.signal,onContentChanged});return;}
     if(current?.families||current?.children)return;
+    const pictureSignal=events.signal;
+    const mountDollTools=()=>{
+      const item=current,entry=media(item)[mediaIndex];
+      root.querySelector('.doll-picture-tools')?.remove();
+      if(!dollPictureKey(item.record,entry))return;
+      const panel=document.createElement('div');
+      panel.className='doll-picture-tools';
+      root.querySelector('.ap-detail-media .ap-image-gallery')?.after(panel);
+      Promise.resolve(options.canEditPictures).then(async allowed=>{
+        if(!allowed||pictureSignal.aborted||!panel.isConnected)return;
+        const {mountDollPictureEditor}=await import('./doll-picture-editor.js');
+        if(pictureSignal.aborted||!panel.isConnected)return;
+        mountDollPictureEditor(panel,item.record,entry,pictureSignal,row=>{
+          const rows=options.sections;
+          if(rows){
+            const index=rows.findIndex(r=>r.id===row.id);
+            if(index===-1)rows.push(row);else rows[index]=row;
+          }
+          const entries=media(item),index=entries.indexOf(entry);
+          if(entries.find(m=>m.role==='source')===entry)item.cover=entry.path;
+          if(pictureSignal.aborted)return;
+          const thumb=root.querySelector('[data-media-index="'+index+'"] img');
+          if(thumb)thumb.src=entry.path;
+          const main=root.querySelector('.ap-main-image img');
+          if(main&&entries[mediaIndex]===entry)main.src=entry.path;
+        });
+      }).catch(()=>{if(panel.isConnected)panel.textContent='无法加载抠图工具';});
+    };
+    if(isDoll(current.record))mountDollTools();
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;
     let redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);
     const syncHatControls=()=>{
@@ -1501,6 +1540,7 @@ export function createAssetPreview(data,options={}){
         const mainImage = root.querySelector('.ap-main-image img');
         if (!entry?.path || !mainImage || nextIndex === mediaIndex) return;
         mediaIndex = nextIndex;
+        if(isDoll(current.record))mountDollTools();
         const caption = mediaCaption(current, entry);
         root.querySelector('.ap-thumbnails [aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
         button.setAttribute('aria-pressed', 'true');

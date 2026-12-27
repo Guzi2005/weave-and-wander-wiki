@@ -1,6 +1,7 @@
 import {resolveIpTags} from './ip-tags.js';
 import {applyEntryTags} from './entry-tags.js';
 import {applyBookCovers} from './book-cover-edits.js';
+import {applyDollPictures} from './doll-pictures.js';
 import {includeMapBooks} from './map-sources.js';
 import {includePrintBook} from './uyghur-print-book.js';
 import {normalizeBookTitle} from './book-titles.js';
@@ -46,6 +47,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
     applyEntryTags(snapshot.records,snapshot.nodes,entryTags);
     resolveIpTags(snapshot.records,snapshot.nodes);
     applyBookCovers(snapshot.records,coverRows);
+    applyDollPictures(snapshot.records,coverRows);
     data.records.splice(0,data.records.length,...snapshot.records);
     for(const listener of listeners)listener({origin,snapshot});
     return snapshot;

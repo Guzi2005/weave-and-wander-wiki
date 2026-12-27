@@ -1,6 +1,7 @@
 import {tagRows} from './entry-tags.js';
 import {applyMediaOrder} from './record-media.js';
 import {applyBookCovers} from './book-cover-edits.js';
+import {applyDollPictures} from './doll-pictures.js';
 import {normalizeBookTitle} from './book-titles.js';
 import {nationalHref,nations} from './ich/national.js';
 import {registerStyles} from './style-catalog.js';
@@ -50,6 +51,7 @@ export function relationRecords(bootstrap,sections){
     applyMediaOrder(record,bootstrap.data.assets?.[record.id]);
   }
   applyBookCovers(records,sections);
+  applyDollPictures(records,sections);
   return records;
 }
 

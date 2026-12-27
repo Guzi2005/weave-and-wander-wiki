@@ -36,24 +36,23 @@ function photoSection(name,href,dolls,series){
   const cards=dolls.map(record=>{
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
-    const {model,catalog,dimensions}=record.museumObject;
+    const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
-      const caption=[record.culture.text,record.museumObject.variant,record.date_text].filter(Boolean).join(' · ');
+      const caption=[record.culture.text!==record.title&&record.culture.text,record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
-        '<img class="doll-wide'+(catalog.id==='asunarosya'?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
-        '<span lang="ja">'+esc(record.title)+'</span><small>'+esc(caption)+'</small></a>';
+        '<img class="doll-wide'+(['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
+        '<span lang="ja">'+esc(record.title)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
     }
     if(catalog?.year){
       const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
-      const meta=[catalog.year,model].join(' · ');
+      const meta=catalog.year;
       const title=record.title+' · '+meta;
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(title)+'">'+
         '<img loading="lazy" decoding="async" '+(record.museumObject.wide?'class="doll-wide" ':'')+
         'src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
         '<small>'+esc(meta)+'</small></a>';
     }
-    const caption=catalog&&[model&&!record.title.includes(model)&&model,
-      catalog.id==='arctic-doll'?null:record.culture?.text||dimensions].filter(Boolean).join(' · ');
+    const caption=catalog&&record.culture?.text;
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
       esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
   }).filter(Boolean);
@@ -74,6 +73,7 @@ function physicalDirectory(params,dolls,series,items){
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.id==='asahi')return photoSection(c.ipName+' · '+c.line,filterHref({line:c.line}),rows,[c.country,c.publisher,c.series,c.year].join(' · '));
     if(c.ip){
       const lines=[...new Set(rows.map(r=>r.museumObject.catalog.series))].join('、');
       const subtitle=[c.country,c.publisher||source.site,lines].filter(part=>!c.ipName.includes(part)).join(' · ');
