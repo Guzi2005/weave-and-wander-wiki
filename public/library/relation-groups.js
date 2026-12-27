@@ -5,7 +5,7 @@ export const kinds={paperDoll:'纸偶',paperClothes:'换装贴片',paperProp:'�
 
 const groups={hats:'帽子',headbands:'头带等',braids:'发辫',flowers:'装饰花',knots:'绳结',eyewear:'眼镜',
   'garment-patterns':'服装版型','modern-accessories':'现代配饰','ethnic-pendants':'民族挂件',
-  'ethnic-accessories':'民族配饰',footwear:'鞋履',skirts:'裙装','waist-presets':'腰带'};
+  'ethnic-accessories':'民族配饰',footwear:'鞋履',aprons:'围裙',tops:'上衣',skirts:'裙装','waist-presets':'腰带'};
 export const styleGroup=id=>groups[id];
 
 const tau=2*Math.PI;

@@ -1,5 +1,5 @@
 import {breadcrumbHTML} from './breadcrumb.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {referenceSkirt,parseSkirt,buildLayerMesh,paintLayer,exportSkirtSvg} from '../experience/skirt-model.js';
 import {skirtSources} from '../experience/skirt-presets.js';
 
@@ -8,7 +8,7 @@ function page(){
   return `<article class="shell-band-page yi-skirt">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['半身裙','#/asset/node-skirts'],'彝族百褶裙')}
     <header class="ap-detail-heading"><div><h1>彝族百褶裙</h1><span>四川 · 凉山 · 美姑</span></div>
-      ${nodeDownloads('data-yi-file','',true)}</header>
+      ${nodeActions(editorButton('skirt?preset=meigu','data-yi-open'),nodeDownloads('data-yi-file','',true))}</header>
     <div class="shell-band-editor outfit-editor">
       <div class="ap-stage" data-yi-stage></div>
       <div class="outfit-fields">
@@ -17,7 +17,7 @@ function page(){
         <label>高度占比<input type="range" data-yi="height" min="1" max="90" step=".1"><output></output></label>
         <label>褶数<input type="range" data-yi="pleats" min="0" max="160"><output></output></label>
         <label>褶尾放松<input type="range" data-yi="release" min="0" max="100"><output></output></label>
-        <div class="yi-end"><button data-yi-reset>还原</button><a href="#/experience/skirt?preset=meigu" data-yi-open>套用配方 ↗</a></div>
+        <div class="yi-end"><button data-yi-reset>还原</button></div>
       </div>
     </div>
     <section class="ap-detail-section" data-ai-section="node-pleated-skirt:notes"><h2>彩裙（美姑）</h2>

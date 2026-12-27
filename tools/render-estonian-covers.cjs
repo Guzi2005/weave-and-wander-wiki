@@ -45,12 +45,21 @@ const fs=require('node:fs');
        }
        return c;
      }
+     if(simunaOnly==='families'){
+       const {entries}=await (await fetch('/assets/node-styles/manifest.json')).json();
+       const covers={};
+       for(const group of ['garment-patterns','tops','aprons','ethnic-accessories']){
+         const ids=entries.filter(e=>e.group===group).map(e=>e.image.split('/').pop().replace('.webp',''));
+         covers[group+'-family']=(await banner(ids)).toDataURL('image/webp',.96).split(',')[1];
+       }
+       return covers;
+     }
      if(simunaOnly==='hero'){
        const {buildHeroBand}=await import('/library/hero-band.js');
        const cover=render(buildHeroBand(),false,.79,1.19,-.24);
        const {tasselSpecs,buildTuft}=await import('/library/tassel-page.js');
        const [long,fan]=tasselSpecs.map((s,i)=>render(buildTuft(s).group,false,i?.032:.295,i?-.024:-.25,0));
-       const family=await banner(['ainu-necklace','sylianka','ainu-bracelet','shibazi-daci',cover,long,fan]);
+       const family=await banner(['ainu-necklace','sylianka','shibazi-daci',cover,long,fan]);
        return Object.fromEntries([['yi-hero-band',cover],['hero-tassel',long],['aigala-tassel',fan],['tassels-family',await banner([long,fan])],['ethnic-accessories-family',family]].map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
      }
      const simuna={};
@@ -96,7 +105,6 @@ const fs=require('node:fs');
      ctx.drawImage(strip,0,0);
      ctx.drawImage(braid,strip.width,0,strip.height,strip.height);
      simuna['simuna-braids-family']=braids;
-     const kihelkonna=await dressed({top:'estonian',bottom:'kiutkuub',shoes:'pastlad',sockLength:'knee',sockColor:'#f2eee8',waistKnot:'off',legWarmers:'none'});
      for(const [style,yaw] of [['sarafan',-.22],['toga',.14],['qipao',.25],['aoqun',-.25],['chaobu',.18]]){
        const look={top:style,bottom:style,shoes:'default'};
        if(style==='sarafan')Object.assign(look,{garmentPreset:'brocade',hat:'povoynik'});
@@ -119,7 +127,7 @@ const fs=require('node:fs');
      for(const [id,garmentPreset,yaw] of [['sarafan-indigo','indigo',-.15],['sarafan-back','brocade',Math.PI]]){
        simuna[id]=fullLength(await dressed({top:'sarafan',bottom:'sarafan',garmentPreset,hat:garmentPreset==='brocade'?'povoynik':'none'}),yaw);
      }
-     const garments=await banner([simuna.sarafan,simuna.rubakha,simuna.toga,simuna.qipao,simuna.aoqun,simuna.chaobu,fullLength(kihelkonna,.32),simuna.simuna]);
+     const garments=await banner([simuna.sarafan,simuna.toga,simuna.qipao,simuna.aoqun,simuna.chaobu,simuna.simuna]);
      const blackHat=render(await dressed({hat:'lhasa-black-hat'}),false,.70,2.34,.38);
      simuna['lhasa-black-hat']=blackHat;
      const fez=render(await dressed({hat:'fez'}),false,.72,2.36,.36);
@@ -133,15 +141,17 @@ const fs=require('node:fs');
      simuna['yi-adu-hat']=render(await dressed({hat:'yi-adu-hat'}),false,.82,2.24,-.38);
      simuna['hats-family']=await banner([simuna['yi-adu-hat'],'yi-liberation-cap-plain',blackHat,fez,simuna.povoynik,'beret','doctorate','yuden',winter,bonnet,'manchu-warm','mongol-warm','jobawi']);
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
-     const accessories=await banner(['ainu-necklace','sylianka','ainu-bracelet','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel']);
+     const accessories=await banner(['ainu-necklace','sylianka','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel']);
+     simuna['tops-family']=await banner([simuna.rubakha,kaised,alussark]);
+     simuna['aprons-family']=await banner([simuna['simuna-apron']]);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;
-   },process.argv.includes('--sarafan-pieces')?'sarafan':process.argv.includes('--hero')?'hero':!!process.env.SIMUNA_ONLY);
+   },process.argv.includes('--families')?'families':process.argv.includes('--sarafan-pieces')?'sarafan':process.argv.includes('--hero')?'hero':!!process.env.SIMUNA_ONLY);
    if(process.argv.includes('--sarafan-pieces')){
      for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/research/sarafan/'+k+'.webp',Buffer.from(data,'base64'));
      return;
    }
-   for(const [k,data] of Object.entries(output))if(process.argv.includes('--sarafan')?['sarafan','rubakha','povoynik','sarafan-back','sarafan-indigo','hats-family','garment-patterns-family'].includes(k):process.argv.includes('--toga')?['toga','garment-patterns-family'].includes(k):process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))if(process.argv.includes('--sarafan')?['sarafan','rubakha','povoynik','sarafan-back','sarafan-indigo','tops-family','hats-family','garment-patterns-family'].includes(k):process.argv.includes('--toga')?['toga','garment-patterns-family'].includes(k):process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

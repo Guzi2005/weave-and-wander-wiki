@@ -1,6 +1,6 @@
 import {fitToga} from './toga-fit.js';
 import {Vector3} from '../vendor/three/build/three.module.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {attachSmoothUnderbody} from './garment-patterns-model.js';
 import {buildToga,togaDefaults,togaSpecs,togaPresets,togaRecipe,togaDrawing,togaGLB} from './toga-model.js';
@@ -9,7 +9,7 @@ export function togaPage(){
   return `<article class="shell-band-page toga-page">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['服装版型','#/asset/node-garment-patterns'],'托加')}
     <header class="ap-detail-heading"><div><h1>托加 <small lang="la">Toga</small></h1><span>古罗马 · 共和国晚期</span></div>
-      ${nodeDownloads('data-toga-download','',true)}
+      ${nodeActions(editorButton('flat-cut?preset=toga'),nodeDownloads('data-toga-download','',true))}
     </header>
     <div class="shell-band-editor outfit-editor">
       <div class="ap-stage" data-toga-stage></div>

@@ -2,7 +2,7 @@
   "schema": "ww-node-recipe-v1",
   "id": "rubakha",
   "label": "鲁巴哈",
-  "group": "garment-patterns",
+  "group": "tops",
   "model": "rubakha",
   "image": "/assets/node-styles/rubakha.webp",
   "parameters": {

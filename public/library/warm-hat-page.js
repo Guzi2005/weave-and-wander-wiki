@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {hats,parts,wornWarmHat,buildWarmHat} from './warm-hat-model.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB} from './garment-patterns-model.js';
 const notes={
@@ -13,7 +13,7 @@ function editor(id){
   const defaults={color,knotColor:'#b51e35',knotScale:1,flower:false,...Object.fromEntries(Object.keys(parts).map(k=>[k,enabled.includes(k)]))};
   function page(){
     return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['帽子','#/asset/node-hats'],title)}
-    <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads('data-warm-download')}</header>
+    <header class="ap-detail-heading"><h1>${title}</h1>${nodeActions(editorButton('knots?preset='+knot,'data-pattern'),nodeDownloads('data-warm-download'))}</header>
     <div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-${code}">${ethnic}</a></div>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-warm></div>
     <div class="outfit-fields"><fieldset><legend>组合</legend>
@@ -23,7 +23,7 @@ function editor(id){
     ${id==='jobawi'?'<label><input type="checkbox" name="flower">改用菊花结</label>':''}
     <label>绳色<input type="color" name="knotColor"></label>
     <label>结体比例<input name="knotScale" type="range" min=".65" max="1.4" step=".05"><output></output></label>
-    <a data-pattern>查看绳路</a></fieldset><button type="button">还原</button><span role="status"></span></div></div>
+    </fieldset><button type="button">还原</button><span role="status"></span></div></div>
     <section data-ai-section="node-${id}:assembly"><h2>帽饰组合</h2><p>${desc}</p>
     <a href="#/research/techniques/entries/hat-knots">帽饰结艺图解</a></section>
     <section data-ai-section="node-${id}:reference"><h2>参考资料</h2><a class="kn-source-card" href="${url}" rel="noopener" target="_blank">${source}</a></section></article>`;
@@ -40,7 +40,8 @@ function editor(id){
       }
       fields.querySelector('[data-knot]').hidden=!params.knot;
       fields.querySelector('output').value=params.knotScale;
-      fields.querySelector('[data-pattern]').href='#/experience/knots?preset='+(params.flower?'gukhwa':knot);
+      root.querySelector('[data-pattern]').hidden=!params.knot;
+      root.querySelector('[data-pattern]').href='#/experience/knots?preset='+(params.flower?'gukhwa':knot);
       if(!head)return;
       hat?.removeFromParent();hat?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
       hat=wornWarmHat(id,params);head.add(hat);viewer?.invalidate();

@@ -8,7 +8,7 @@ export const costume={
   sarafan:{label:'萨拉凡',ru:'Сарафан',group:'garment-patterns',period,number:'Гр.Б-1611',size:'110 × 270 cm',source:ensemble,
     tags:['俄罗斯','俄罗斯族','女装','斜楔式','丝带镶边'],materials:'织物、丝带',
     note:'萨拉凡穿在长衫外面。这件红裙的前襟用一列纽扣收合，后背从两肩向脊背收窄。抬起两侧裙边，才能看清插在直幅之间的楔片给下摆添了多少宽度。'},
-  rubakha:{label:'鲁巴哈',ru:'Рубаха',group:'garment-patterns',period,number:'В-740',size:'87 × 110 cm',source:ensemble,
+  rubakha:{label:'鲁巴哈',ru:'Рубаха',group:'tops',period,number:'В-740',size:'87 × 110 cm',source:ensemble,
     tags:['俄罗斯','俄罗斯族','女装','长衫','双面绣','腋片'],materials:'平纹布、双面绣',
     note:'鲁巴哈是贴身穿的长衫。罩上萨拉凡以后，仍能看到领缘和两袖。俄罗斯博物馆将白衫与红裙列在同一页，分别登记尺寸和藏品号。'},
   povoynik:{label:'波沃伊尼克',ru:'Повойник',group:'hats',period:'18 世纪',number:'В-2990',size:'7 × 19 cm',source:collection+'v-2990/index.php',

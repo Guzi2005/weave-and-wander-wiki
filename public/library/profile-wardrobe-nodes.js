@@ -151,7 +151,6 @@ export const PROFILE_NODE_CATALOG = [
   { id:'aigala-tassel', tab:'jewelry', field:'agSpread', label:'艾格拉散穗', parent:'deang-aigala' },
   { id:'yi-hero-band', tab:'jewelry', field:'heroBand', label:'英雄带' },
   { id: 'shibazi', tab: 'jewelry', field: 'bracelet', label: '十八籽' },
-  { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'toga', tab: 'ensemble', field: 'top', label: '托加' },
   { id:'rubakha',tab:'ensemble',field:'top',label:'鲁巴哈' },
   { id: 'sarafan', tab: 'ensemble', field: 'top', label: '萨拉凡' },

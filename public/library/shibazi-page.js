@@ -1,7 +1,8 @@
 import {breadcrumbHTML} from './breadcrumb.js';
-import {nodeDownloads} from './asset-detail-ui.js';
-import {patternTool} from './pattern-heading.js';
-import {makePreset,startingView,exportStrandSvg} from '../experience/beads/model.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
+import {beadReadings,notes} from './shibazi-notes.js';
+import {drawMaterial} from '../experience/beads/render.js';
+import {makePreset,strandLayout,startingView,exportStrandSvg} from '../experience/beads/model.js';
 import {SHIBAZI} from '../experience/beads/shibazi.js';
 
 export function shibaziFrame(strand,width,rotation=0,tilt=0){
@@ -19,25 +20,25 @@ export function shibaziFrame(strand,width,rotation=0,tilt=0){
 
 function page(params){
   const current=SHIBAZI.find(p=>p.id===params?.get('preset'))??SHIBAZI[0];
+  const beads=beadReadings(current.id,current.beads);
+  const jiming=current.id==='shibazi-jiming';
   return `<article class="shell-band-page" data-shibazi="${current.id}">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰','#/asset/node-ethnic-accessories'],'十八籽')}
-    <header class="ap-detail-heading"><h1>十八籽</h1>${nodeDownloads('data-shibazi-download','',true)}</header>
+    <header class="ap-detail-heading"><h1>十八籽</h1>${nodeActions(editorButton('beads?preset='+current.id),nodeDownloads('data-shibazi-download','',true))}</header>
     <div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/region/world-156">中国</a></div>
     <div class="shell-band-editor shibazi-editor">
       <div class="shibazi-stage"><img alt="${current.name}" src="/assets/node-styles/${current.id}.webp">
-      <canvas hidden aria-label="${current.name}，拖动旋转，双击复位"></canvas></div>
+      <canvas hidden aria-label="${current.name}，拖动旋转，点击查看单珠，双击复位"></canvas><i class="sz-ring" hidden></i></div>
       <div class="shibazi-options"><nav aria-label="十八籽款式">${SHIBAZI.map(p=>`<a href="#/asset/node-shibazi?preset=${p.id}" ${p===current?'aria-current="true"':''}><img alt="" src="/assets/node-styles/${p.id}.webp">${p.name.split(' · ')[1]}</a>`).join('')}</nav>
-      <div>${patternTool('beads',current.id,'在珠串编辑器打开')}<a href="#/experience/beads?preset=${current.id}">珠串编辑器 ↗</a></div></div>
+      <div class="sz-info" aria-live="polite"><canvas width="144" height="144" aria-hidden="true"></canvas>
+        <div><strong></strong><p></p><a target="_blank" rel="noreferrer"></a></div></div>
+      <div class="sz-index" aria-label="十八颗环珠">${beads.map(({name,meaning},i)=>`<button type="button" aria-label="第${i+1}颗，${name}，${meaning}" data-sz="${i}">${i+1}</button>`).join('')}</div></div>
     </div>
-    <section data-ai-section="node-shibazi:notes"><h2>穿缀</h2>
-      <p>沿手串数一圈，木质佛头两侧共有十八颗珠。两股绳从佛头上的小塔穿出，各系一颗带深色斑点的浅色尾珠。大慈寺款的尾珠贴近绳梢，鸡鸣寺款的两颗尾珠则靠拢在塔顶，绳结留在末端。</p>
-      <p>两款分别参照又 又的《大慈寺 十八籽疑难问题解答》和无常无果（旅行ing）的《鸡鸣寺——十八籽》。珠径按画面比例估算，配色、纹理与珠序仅对应图中样品。</p>
+    <section data-ai-section="node-shibazi:${jiming?'jiming':'daci'}-beads"><h2>${jiming?'鸡鸣寺':'大慈寺'} · 逐珠寓意</h2>
+      <p>从佛塔旁的红玛瑙起，顺时针编号。${jiming?'珠名参照<a target="_blank" rel="noreferrer" href="https://kknews.cc/zh-sg/travel/bn5x6po.html">知事南京工作室的清单</a>，珠位为试排。':'珠名采用又 又的图解。'}下列祝愿取自民间记录${jiming?'和当代首饰设计说明':''}，未见寺方逐珠定说。</p>
+      <ol class="sz-list">${beads.map(({name,meaning},i)=>`<li><button type="button" data-sz="${i}"><small>${String(i+1).padStart(2,'0')}</small><canvas width="84" height="84" aria-hidden="true"></canvas><span><b>${name}</b>${meaning}</span></button></li>`).join('')}</ol>
     </section>
-    <section data-ai-section="node-shibazi:sources"><h2>参考资料</h2>
-      <p>故宫博物院的两件清代藏品说明了“十八子”的计数方式。十八颗主体珠之外，还可以另穿结珠、佛塔和坠饰。</p>
-      <ul><li>故宫博物院，<a href="https://www.dpm.org.cn/collection/jewelry/231466.html" target="_blank" rel="noopener">碧玺珠翠手串</a></li>
-      <li>故宫博物院，<a href="https://www.dpm.org.cn/collection/jewelry/232169.html" target="_blank" rel="noopener">翠十八子手串</a></li></ul>
-    </section></article>`;
+    ${notes(current.id)}</article>`;
 }
 async function model(design,id){
   const [{wornStrand,modelPerMetre},{wearableGLB}]=await Promise.all([import('./workshop-look.js'),import('./garment-patterns-model.js')]);
@@ -59,20 +60,61 @@ function mount(root,signal){
   const stage=article.querySelector('.shibazi-stage'),canvas=stage.querySelector('canvas');
   const worker=new Worker(new URL('../experience/beads/scene-worker.js',import.meta.url),{type:'module'});
   signal.addEventListener('abort',()=>worker.terminate(),{once:true});
+  const rows=beadReadings(id,design.beads);
+  const info=article.querySelector('.sz-info'),mark=stage.querySelector('.sz-ring');
+  const buttons=article.querySelectorAll('[data-sz]');
+  const thumbs=article.querySelectorAll('.sz-list canvas');
+  for(const [i,row] of rows.entries())drawMaterial(thumbs[i],design.beads[row.index],0,.2,'studio',84,20);
+  for(const img of article.querySelectorAll('.sz-sources img[referrerpolicy]')){
+    const unavailable=()=>{img.hidden=true};
+    if(img.complete&&!img.naturalWidth)unavailable();
+    else img.addEventListener('error',unavailable,{once:true,signal});
+  }
+  let selected=0,points=[];
+  function select(i){
+    selected=i;
+    const {name,meaning,url,author,index}=rows[i];
+    info.querySelector('strong').textContent=(i+1)+' · '+name;
+    info.querySelector('p').textContent=meaning;
+    info.querySelector('a').textContent=author;
+    info.querySelector('a').href=url;
+    drawMaterial(info.querySelector('canvas'),design.beads[index],0,.2,'studio',144,20);
+    for(const button of buttons)button.setAttribute('aria-pressed',String(+button.dataset.sz===i));
+    const point=points[i];
+    if(!point)return;
+    mark.hidden=false;
+    mark.style.left=point.x+'%';
+    mark.style.top=point.y+'%';
+    mark.style.width=point.size+'%';
+  }
+  for(const button of buttons)button.onclick=()=>{
+    select(+button.dataset.sz);
+    if(button.closest('.sz-list'))stage.scrollIntoView({block:'center'});
+  };
+  select(0);
   let yaw=0,tilt=0,drag,busy=false,queued=false;
   function draw(){
     if(busy){queued=true;return}
     busy=true;
     const size=drag?356:Math.min(1350,Math.max(760,Math.round(stage.clientWidth*2)));
-    worker.postMessage({id:size,frame:shibaziFrame(design,size,yaw,tilt)});
+    const frame=shibaziFrame(design,size,yaw,tilt);
+    const {positions}=strandLayout(design,{...frame.view,pitch:frame.pitch});
+    points=rows.map(({index})=>{
+      const p=positions[index];
+      return {x:(frame.cx+p.x*frame.unit)*100/size,y:(frame.cy+p.y*frame.unit)*100/size,
+        size:(p.scale*18+6)*frame.unit*100/size,z:p.depth};
+    });
+    mark.hidden=true;
+    worker.postMessage({id:size,frame});
   }
   worker.onmessage=({data:{id:size,rgba}})=>{
     canvas.width=canvas.height=size;
     canvas.getContext('2d').putImageData(new ImageData(rgba,size,size),0,0);
     stage.querySelector('img').hidden=true;canvas.hidden=false;
     busy=false;
-    if(queued){queued=false;draw()}
+    if(queued){queued=false;draw()}else if(!drag?.moved)select(selected);
   };
+  draw();
   stage.onpointerdown=e=>{
     if(e.button||drag)return;
     stage.setPointerCapture(e.pointerId);
@@ -80,11 +122,24 @@ function mount(root,signal){
   };
   stage.onpointermove=e=>{
     if(e.pointerId!==drag?.id)return;
+    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
+    drag.moved=true;
     yaw=drag.yaw+(e.clientX-drag.x)*5/stage.clientWidth;
     tilt=Math.max(-1.47,Math.min(1.09,drag.tilt+(e.clientY-drag.y)*4/stage.clientWidth));
     draw();
   };
-  stage.onlostpointercapture=()=>{drag=null;draw()};
+  stage.onpointerup=e=>{
+    if(!drag||drag.moved||e.pointerId!==drag.id)return;
+    const box=canvas.getBoundingClientRect();
+    let nearest=-1,depth=-Infinity;
+    points.forEach(({x,y,size,z},i)=>{
+      if(z>depth&&Math.hypot((e.clientX-box.left)*100/box.width-x,(e.clientY-box.top)*100/box.height-y)<size/2){
+        nearest=i;depth=z;
+      }
+    });
+    if(nearest>=0)select(nearest);
+  };
+  stage.onlostpointercapture=()=>{const moved=drag?.moved;drag=null;if(moved)draw()};
   stage.ondblclick=()=>{yaw=tilt=0;draw()};
 }
 export const shibaziEditor={page,mount};

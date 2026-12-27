@@ -1,4 +1,4 @@
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import { sample } from '../experience/aigala/samples.js';
 import { breadcrumbHTML } from './breadcrumb.js';
 import {
@@ -38,9 +38,8 @@ export function deangAigalaPage() {
         <p class="modern-acc-lead">德昂族 · 德昂语 Aigala · 云南德宏芒市三台山乡传统手工定情挂件。由十字竹骨、同心彩线绕织、角点绒球与下垂串珠流苏节点构成。</p>
       </div>
       <div class="ap-downloads">
-        <a class="ag-workshop-cta" href="#/experience/aigala">进入工坊 ↗</a>
         <a href="#" data-ag-node-ar>AR 试戴</a>
-        ${nodeDownloads('data-ag-node-dl', '', true)}
+        ${nodeActions(editorButton('aigala','data-ag-workshop'),nodeDownloads('data-ag-node-dl', '', true))}
       </div>
     </header>
     <div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-46">德昂族</a><a class="ap-bookmark-tag" href="#/asset/node-aigala-tassel">艾格拉散穗</a></div>
@@ -183,7 +182,7 @@ export async function mountDeangAigala(root, signal) {
   }, { signal });
 
   root.addEventListener('click', event => {
-    const workshop = event.target.closest('.ag-workshop-cta');
+    const workshop = event.target.closest('[data-ag-workshop]');
     if (workshop && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       try {
         sessionStorage.setItem('ww.aigala.entry', JSON.stringify(design));

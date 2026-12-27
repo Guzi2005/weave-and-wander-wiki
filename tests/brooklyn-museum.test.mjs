@@ -64,7 +64,7 @@ test('串绳玻璃珠（12.446）动态关联机构与珠串节点样式且支�
   assert.match(detail, /<small>关联节点样式<\/small>/);
   assert.doesNotMatch(detail, /<a class="ap-bookmark-tag"[^>]+href="#\/asset\/node-/);
   assert.match(detail, /href="#\/asset\/node-ainu-necklace"/);
-  assert.match(detail, /href="#\/asset\/node-ainu-bracelet"/);
+  assert.doesNotMatch(detail, /node-ainu-bracelet/);
   assert.match(detail, /On ceremonial occasions, some of which are still celebrated in Ainu communities/);
   assert.doesNotMatch(detail,/条目说明|珠串编辑器的|展签译文：/);
   assert.match(detail,/data-content-origin="translation"><h2>展签<\/h2>\s*<blockquote[^>]+lang="en">[^<]+<\/blockquote>\s*<p lang="zh-CN">在仪式场合/);

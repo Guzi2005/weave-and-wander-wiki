@@ -1,3 +1,4 @@
+import {icon,appNames} from '../experience/app-icons.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=id=>'#/asset/'+encodeURIComponent(id);
@@ -5,6 +6,22 @@ const href=id=>'#/asset/'+encodeURIComponent(id);
 export function downloadMenu(choices){
   if(!choices)return '';
   return `<details class="ap-download-menu"><summary class="ap-download-icon" aria-label="下载" title="下载">${lineIcon('download')}</summary><div class="ap-download-options">${choices}</div></details>`;
+}
+
+// Single recipes open immediately. Variants share the same workshop icon.
+export function editorButton(path,attrs='',variants=[]){
+  const tool=path.split('?')[0];
+  const label=escape('在'+appNames[tool]+'中打开');
+  const name='class="ap-editor-icon" title="'+label+'" aria-label="'+label+'"';
+  const image=icon(tool==='beads'?path:tool);
+  const href='#/experience/'+escape(path);
+  if(!variants.length)return '<a '+name+' href="'+href+'" '+attrs+'>'+image+'</a>';
+  return '<details class="ap-download-menu ap-editor-options"><summary '+name+'>'+image+'</summary><div class="ap-download-options">'+
+    variants.map(([preset,title])=>'<a href="#/experience/'+tool+'?preset='+encodeURIComponent(preset)+'">'+escape(title)+'</a>').join('')+'</div></details>';
+}
+
+export function nodeActions(editor,downloads){
+  return '<div class="ap-node-actions">'+editor+downloads+'</div>';
 }
 
 export function nodeDownloads(attribute,blend='',drawing=false){
@@ -25,18 +42,46 @@ export function bindRecipe(root,signal,read){
   root.querySelector('[data-node-recipe]').addEventListener('click',event=>{
     event.preventDefault();
     const recipe={schema:'ww-node-recipe-v1',...read()};
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(recipe,null,2)],{type:'application/json'}));
-    link.download=recipe.id+'.json';
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    downloadJSON(recipe,recipe.id+'.json');
   },{signal});
+}
+
+function downloadJSON(recipe,filename){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(recipe,null,2)],{type:'application/json'}));
+  link.download=filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+export const syliankaVariants=[['sylianka','馆藏窄领'],['weave','当代宽领']];
+
+export function bindBeadRecipes(root,signal){
+  for(const link of root.querySelectorAll('[data-bead-recipe]')){
+    link.addEventListener('click',async event=>{
+      event.preventDefault();
+      const id=link.dataset.beadRecipe;
+      if(id==='ainu-necklace'){
+        const {makePreset}=await import('../experience/beads/model.js');
+        downloadJSON(makePreset(id),id+'.json');
+        return;
+      }
+      const [{makeWeave,museumIndex,syliankaIndex},{packRecipe}]=await Promise.all([
+        import('../experience/beads/weave-model.js'),import('../experience/recipe-node.js')
+      ]);
+      const name='西良卡 · '+syliankaVariants.find(([key])=>key===id)[1];
+      downloadJSON(packRecipe({name,payload:makeWeave(id==='sylianka'?museumIndex:syliankaIndex)}),name+'.node.json');
+    },{signal});
+  }
 }
 
 export function downloadIcons(item){
   const link=(url,label,icon,caption)=>`<a href="${escape(url)}" download aria-label="${label}">${lineIcon(icon)}<span>${item.kind==='nodes'?caption:label}</span></a>`;
-  const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model','模型 GLB'):'')+(item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe','配方 '+item.entry.recipe.split('.').pop().toUpperCase()):'');
-  const editor=item.entry?.href?`<a class="ap-open-editor" href="${escape(item.entry.href)}">打开编辑器</a>`:'';
+  const variants=item.id==='node-sylianka'?syliankaVariants:item.id==='node-ainu-necklace'?[['ainu-necklace','项链配方']]:null;
+  const recipes=variants?variants.map(([id,label])=>`<a href="#" data-bead-recipe="${id}">${lineIcon('download-recipe')}<span>${label} JSON</span></a>`).join(''):
+    item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe','配方 '+item.entry.recipe.split('.').pop().toUpperCase()):'';
+  const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model','模型 GLB'):'')+recipes;
+  const editor=item.entry?.href?.startsWith('#/experience/')?editorButton(item.entry.href.slice('#/experience/'.length)):'';
   return editor+downloadMenu(choices);
 }
 

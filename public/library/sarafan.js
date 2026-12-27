@@ -1,5 +1,5 @@
 import {Vector3} from '../vendor/three/build/three.module.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {attachSmoothUnderbody} from './garment-patterns-model.js';
 import {costume,category,documentation,link,masha} from './russian-costume.js';
@@ -26,10 +26,9 @@ export function sarafanPage(id='sarafan'){
   const item=costume[id],hat=id==='povoynik';
   const meta=[['地域','俄罗斯'],['年代',item.period],['馆藏','俄罗斯博物馆'],['编号',item.number],['尺寸',item.size],['材质与技法',item.materials],['标签',item.tags.join(' · ')]];
   return `<article class="shell-band-page toga-page sarafan-page" data-sar-node="${id}">
-    ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],[hat?'帽子':'服装版型','#/asset/node-'+item.group],item.label)}
+    ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],[hat?'帽子':id==='rubakha'?'上衣':'服装版型','#/asset/node-'+item.group],item.label)}
     <header class="ap-detail-heading"><h1>${item.label} <small lang="ru">${item.ru}</small></h1>
-      <div class="sar-actions"><a data-cut-link title="在平裁编辑器中打开" href="#/experience/flat-cut?preset=${id}" ${hat?'hidden':''}><img width="38" height="38" src="/experience/icons/folk-flat-cut.webp" alt="平裁编辑器"></a>
-      ${nodeDownloads('data-sar-download','',true)}</div></header>
+      ${nodeActions(editorButton('flat-cut?preset='+id,'data-cut-link'+(hat?' hidden':'')),nodeDownloads('data-sar-download','',true))}</header>
     <div class="shell-band-editor outfit-editor">
       <div class="ap-stage sar-stage" data-mode="model"><div data-sar-model></div><div data-sar-sheet></div></div>
       <div class="outfit-fields">

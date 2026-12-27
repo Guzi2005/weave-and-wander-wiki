@@ -3,7 +3,7 @@ import {estonianTags,estonianLocator} from './estonian-locality.js';
 import {fabricEditor,fabricFields} from './estonian-fabric.js';
 import {beltFields,bindBeltFields,waistBandPage,mountWaistBand} from './waist-band.js';
 import {matchBraidHair} from './avatar-flat.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {moveShoulder,poseBlouseArm} from './shoulder-motion.js';
 import {readKaisedBake} from './kaised-bake.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -16,8 +16,8 @@ const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
 import {simunaSpecs,simunaControls,simunaOutfit} from './simuna-style.js';
 import {mountHatFit} from './hat-fit.js';
 const specs={...simunaSpecs,
- kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'服装版型','garment-patterns',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。花枝为示意，另可查看西穆纳女装的红蓝刺绣款。',north+'simuna/simuna-naine'],
- alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'服装版型','garment-patterns',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
+ kaised:['刺绣短上衣 · Käised','blouse',kaisedDefaults,buildEstonianBlouse,'上衣','tops',.98,1.61,'前后衣片、袖片与方形腋片沿缝线连接。拖动抬臂滑块可观察衣摆受力。下载的 GLB 为静态试衣样，参数文件附平面裁片坐标与缝合点编号。Juuru 与 Simuna 的记载提供了平裁、腋下插片和袖口的依据。花枝为示意，另可查看西穆纳女装的红蓝刺绣款。',north+'simuna/simuna-naine'],
+ alussark:['无袖内衫 · Alussärk','shift',shiftDefaults,buildShift,'上衣','tops',1.72,1.23,'白麻内衫穿在短上衣之下。单件预览展示被外裙遮住的下半段，长度按模特比例估算。',north+'juuru/juuru-naine'],
 
  kiutkuub:['Kihelkonna 压褶裙 · Kiutkuub / Küütkuub','island',islandDefaults,buildKiutkuub,'半身裙','skirts',1.55,1,'萨雷马岛 Kihelkonna 地方款。彩条在褶峰上，围裙下方留平，底边有红带与内衬。下摆可模拟衬边夹入松根或金属丝后的支撑。配穿上衣仅供搭配。','https://rahvaroivad.ee/regioonid/saared/kihelkonna/kihelkonna-naine#seelik'],
  pastlad:['爱沙尼亚系带皮鞋 · Pastlad','shoes',pastladDefaults,buildPastlad,'鞋履','footwear',.66,.155,'低帮皮面沿鞋头收拢，系带在脚背和踝后交叉。','https://rahvaroivad.ee/regioonid/louna-eesti/helme/helme-naine'],
@@ -40,7 +40,9 @@ function page(id){
  const solver='<label>布料模式<select data-solver><option value="live">实时解算</option><option value="baked">NeDO 烘焙 · 实验</option></select></label><small data-bake-note>烘焙支持默认收口长袖，调整版型将切回实时解算。</small>';
  const recipe=`<label>织纹配方<select data-fabric>${fabrics.map(f=>`<option value="${f.id}" ${f.id==='marine'?'selected':''}>${f.label}</option>`).join('')}</select></label>`;
  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,title)}
- <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>${title}</h1><div class="mp-asset-links">${estonianTags(special)}</div></div>${nodeDownloads("data-save")}</header>${estonianLocator(special)}
+ <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>${title}</h1><div class="mp-asset-links">${estonianTags(special)}</div></div>${nodeActions(key==='simuna'||key==='beads'?editorButton('beads','',[
+   ['simuna-multicolor-1','彩珠一'],['simuna-multicolor-2','彩珠二'],['simuna-red-1','红珠一'],['simuna-red-2','红珠二']
+ ]):'',nodeDownloads('data-save'))}</header>${estonianLocator(special)}
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
     <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button></div>
  ${!special&&!['island','shift','skirt'].includes(key)?recipe:''}
@@ -57,7 +59,7 @@ function page(id){
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
  <p>${notes}${id==='simuna'||id==='simuna-hat'?'蓝缎暗纹由 AI 根据照片推测复原，原织物纹样尚未核实。':''}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
- ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p>串珠编辑器 <a href="#/experience/beads?preset=simuna-multicolor-1">彩珠一</a> · <a href="#/experience/beads?preset=simuna-multicolor-2">彩珠二</a> · <a href="#/experience/beads?preset=simuna-red-1">红珠一</a> · <a href="#/experience/beads?preset=simuna-red-2">红珠二</a>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
+ ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
  </details>
  <details><summary>相关节点</summary>${['kirivoo',...Object.keys(specs)].filter(k=>k!==id).map(k=>`<a href="#/asset/node-${k}">${k==='kirivoo'?'Kirivöö':specs[k][0].split(' · ')[simunaSpecs[k]?0:1]}</a>`).join(' · ')}</details></article>`;
 }

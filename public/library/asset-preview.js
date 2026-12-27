@@ -65,7 +65,7 @@ import {scanButton,openScans} from './book-scans.js';
 import {formatBookPages,pdfLocation,locatedPDF} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
-import {downloadIcons,relatedStickers,modelControls} from './asset-detail-ui.js';
+import {downloadIcons,bindBeadRecipes,syliankaVariants,relatedStickers,modelControls,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,braidCover,bunAccessory} from './braid-catalog.js';
 import {yiSkirtEditor} from './yi-skirt.js';
@@ -255,7 +255,6 @@ export function createAssetItems(data){
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
     if(entry.tags)item.tags=entry.tags;
     if(entry.group)item.group=entry.id==='kirivoo'?'waist-presets':entry.group;
-    if(entry.href)item.href=entry.href;
     if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
     return item;
   };
@@ -304,6 +303,10 @@ export function createAssetItems(data){
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
+  for(const [group,title] of [['tops','上衣'],['aprons','围裙']]){
+    const children=items.filter(item=>item.group===group);
+    if(children.length)items.push({id:'node-'+group,kind:'nodes',title,cover:'/assets/node-styles/'+group+'-family.webp',children});
+  }
   const footwear=items.filter(item=>item.group==='footwear');
   if(footwear.length)items.push({id:'node-footwear',kind:'nodes',title:'鞋履',cover:'/assets/node-styles/footwear-family.webp',children:footwear});
   items.push(textileFamily);
@@ -1027,6 +1030,7 @@ export function createAssetPreview(data,options={}){
     if (item.group==='eyewear') path.push(['眼镜',assetHref('node-eyewear')]);
     if (item.group==='modern-accessories') path.push(['现代配饰',assetHref('node-modern-accessories')]);
     if (item.group==='footwear') path.push(['鞋履',assetHref('node-footwear')]);
+    if (item.group==='tops'||item.group==='aprons') path.push([byId.get('node-'+item.group).title,assetHref('node-'+item.group)]);
     if (item.group==='skirts') path.push(['半身裙',assetHref('node-skirts')]);
     if (item.group==='garment-patterns') path.push(['服装版型',assetHref('node-garment-patterns')]);
     if (item.group==='flowers') path.push(['装饰花',assetHref('node-flowers')]);
@@ -1191,14 +1195,13 @@ export function createAssetPreview(data,options={}){
     }
     if(current?.id==='node-sylianka'){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰',assetHref('node-ethnic-accessories')],['项链',assetHref('node-necklaces')],'西良卡')}
-        <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>西良卡 <small lang="uk">${verifiedName('Силянка','uk')}</small></h1><div class="mp-asset-links"></div></div></header>
+        <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>西良卡 <small lang="uk">${verifiedName('Силянка','uk')}</small></h1><div class="mp-asset-links"></div></div>
+          ${nodeActions(editorButton('beads?preset=sylianka','',syliankaVariants),downloadIcons(current))}</header>
         <div class="ap-sylianka"><img src="${current.cover}" alt="西良卡窄领珠织模型">
         <div><section data-ai-section="node-sylianka:weave"><h2>馆藏窄领试编</h2>
-        <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，每条菱格边含两端共四颗珠，菱心十字每臂两颗。内缘每五颗红珠排成一个三角，相邻顶点之间穿一颗蓝珠。绿珠底边下方的半圆珠环依次错开、重叠。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，两端有遮挡，珠径、环数、每环颗数和背面穿线为推定，实物总珠数尚待核对。</p>
-        <a href="#/experience/beads?preset=sylianka">编辑窄领</a></section>
+        <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，每条菱格边含两端共四颗珠，菱心十字每臂两颗。内缘每五颗红珠排成一个三角，相邻顶点之间穿一颗蓝珠。绿珠底边下方的半圆珠环依次错开、重叠。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，两端有遮挡，珠径、环数、每环颗数和背面穿线为推定，实物总珠数尚待核对。</p></section>
         <section data-ai-section="node-sylianka:wide"><h2>当代宽领</h2>
-        <p>按当代参考照片编排红黑折线、菱形珠网和垂饰。可在个人形象的项链选项中切换两种领型。</p>
-        <a href="#/experience/beads?preset=weave">编辑宽领</a></section></div></div>${referenceObject(current)}`;
+        <p>按当代参考照片编排红黑折线、菱形珠网和垂饰。可在个人形象的项链选项中切换两种领型。</p></section></div></div>${referenceObject(current)}`;
     }
     const editor=editorFor(current?.entry);
     if(editor)return openEditor(editor,{item:current,params,items,records:data.records,referenceObject});
@@ -1291,8 +1294,8 @@ export function createAssetPreview(data,options={}){
       + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
   }
   function mountActionMenu(root,signal){
-    const menu=root.querySelector('.ap-download-menu');
-    if(menu){
+    bindBeadRecipes(root,signal);
+    for(const menu of root.querySelectorAll('.ap-download-menu')){
       document.addEventListener('click',event=>{
         if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
       },{signal});

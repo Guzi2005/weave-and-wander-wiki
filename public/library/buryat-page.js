@@ -3,7 +3,7 @@ import {braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {frontTwinBraid} from './braid-catalog.js';
 import {buildBraidAssembly} from './braid-assembly.js';
 import {createBraidMotion} from './braid-motion.js';
-import {nodeDownloads} from './asset-detail-ui.js';
+import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 import * as T from '../vendor/three/build/three.module.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -97,8 +97,7 @@ function garmentControls(id){
   const winter=id==='buryat-tassel';
   if(id==='yuden')special=`<label>面料<select data-param="fabric"><option value="wool">毛呢</option><option value="felt">毡布</option><option value="leather">皮革</option></select></label>
     <label>帽扇刺绣<select data-motif><option value="">无</option><option value="arrow">箭形绣样</option></select></label>
-    <div data-motif-fields hidden><label>左右镜像<input type="checkbox" data-param="mirror" checked></label>${ranges(embroidery)}</div>
-    <a class="bur-workshop" href="#/experience/papercut">前往纹样工坊制作绣样 ↗</a>`;
+    <div data-motif-fields hidden><label>左右镜像<input type="checkbox" data-param="mirror" checked></label>${ranges(embroidery)}</div>`;
   if(winter)special=`${choice('帽款','data-param="style"',[['dark','深色毛边'],['white','白色卷毛']])}
     ${choice('裁形','data-param="earCut"',[['arc','连弧式'],['lobe','耳罩式']])}
     ${choice('护耳','data-param="flaps"',[['up','翻起'],['down','放下']])}
@@ -138,7 +137,7 @@ function page(id,params){
     <p><a href="${photoLink}" target="_blank" rel="noreferrer">蒙古族摄影师 srgleng《☄️草原尤登帽～》</a> · <a href="#/asset/WW-BUR-001">查看摄影原图</a></p>
     <img width="145" src="/assets/research/buryat/source-qr.png" alt="草原尤登帽原帖二维码">`;
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,heading)}
-    <header class="ap-detail-heading"><h1>${heading}</h1>${nodeDownloads("data-buryat-download")}</header><div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-02">蒙古族</a><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></div>
+    <header class="ap-detail-heading"><h1>${heading}</h1>${nodeActions(winter?'':editorButton('cut'),nodeDownloads('data-buryat-download'))}</header><div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-02">蒙古族</a><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></div>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage${winter&&params?.get('cut')==='lobe'?' data-ear-lobe':''}${winter&&params?.get('flaps')==='down'?' data-flaps-down':''}></div>
     <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
     ${winter?'':rain+hatFitControls()}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>调整配套${robe?'尤登帽':'朝布雨袍'}</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}

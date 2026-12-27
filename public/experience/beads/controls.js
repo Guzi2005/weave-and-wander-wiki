@@ -92,7 +92,7 @@ export function studioMarkup(){
         <fieldset class="bead-choices"><legend>材质</legend><div class="bead-materials">${choices('material',MATERIALS)}</div><div class="bead-classics" data-classics></div>
           <div data-personal hidden><small>我的预设</small><div class="bead-classics" data-personal-list></div></div></fieldset>
         <fieldset class="bead-choices"><legend>珠型 <span data-shape-name></span></legend><div class="bead-shapes" id="bead-shape-grid"></div><button class="bead-expand" data-bead-action="more-shapes" aria-controls="bead-shape-grid" aria-expanded="false">全部珠型</button></fieldset>
-        <button class="bead-text-action" data-tail="add" hidden>＋ 佛头与双尾</button>
+        <button class="bead-text-action" data-tail="add" hidden>＋ 佛塔与双尾</button>
         <div class="bead-pearl-tools" data-pearl-tools hidden><button data-bead-action="shuffle">换一颗</button><button data-bead-action="lock">锁定珠形</button></div><label class="bead-gem-row bead-finish"><span>圆润度</span><input type="range" data-gem-field="roundness" min="0" max="100" step="1" aria-label="圆润度"><output data-gem-val="roundness"></output></label>
         <details class="bead-frost"><summary>磨砂与珠中珠</summary><div data-frost-panel></div></details>
         <div data-craft></div>

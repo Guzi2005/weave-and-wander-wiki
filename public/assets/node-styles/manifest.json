@@ -559,25 +559,11 @@
       "image": "/assets/node-styles/shibazi-daci.webp",
       "recipe": "/experience/beads/shibazi.js",
       "aliases": ["中国", "手串", "十八子", "大慈寺", "鸡鸣寺"],
-      "parameters": {"环珠": 18, "佛头": 1, "尾珠": 2},
+      "parameters": {"环珠": 18, "佛塔": 1, "尾珠": 2},
       "culturalStyles": [
         {"id":"shibazi-daci","title":"十八籽 · 大慈寺","regionHref":"#/region/world-156","aliases":["中国","成都","十八子","手串"],"image":"/assets/node-styles/shibazi-daci.webp"},
         {"id":"shibazi-jiming","title":"十八籽 · 鸡鸣寺","regionHref":"#/region/world-156","aliases":["中国","南京","十八子","手串"],"image":"/assets/node-styles/shibazi-jiming.webp"}
       ]
-    },
-    {
-      "id": "ainu-bracelet",
-      "group": "ethnic-accessories",
-      "label": "手串",
-      "image": "/assets/node-styles/ainu-bracelet.webp",
-      "recipe": "/experience/beads/necklace-ainu.js",
-      "href": "#/experience/beads?preset=ainu-bracelet",
-      "record_id": "WW-BKM-12-446",
-      "parameters": {
-        "珠数": 15,
-        "线长 / cm": 19,
-        "最大珠径 / mm": 16
-      }
     },
     {
       "id": "sarafan",
@@ -624,7 +610,7 @@
 
     {
       "id": "rubakha",
-      "group": "garment-patterns",
+      "group": "tops",
       "label": "鲁巴哈",
       "model": "rubakha",
       "image": "/assets/node-styles/rubakha.webp",
@@ -746,7 +732,7 @@
     {
       "id": "kaised",
       "label": "刺绣短上衣 · Käised",
-      "group": "garment-patterns",
+      "group": "tops",
       "image": "/assets/node-styles/kaised.webp",
       "parameters": {},
       "record_id": "WW-EST-001"
@@ -754,7 +740,7 @@
     {
       "id": "alussark",
       "label": "无袖内衫 · Alussärk",
-      "group": "garment-patterns",
+      "group": "tops",
       "image": "/assets/node-styles/alussark.webp",
       "parameters": {},
       "record_id": "WW-EST-001"
@@ -785,7 +771,7 @@
     {
       "id": "simuna-apron",
       "label": "细带围裙 · Põll",
-      "group": "garment-patterns",
+      "group": "aprons",
       "image": "/assets/node-styles/simuna-apron.webp",
       "parameters": {},
       "record_id": "WW-EST-002"

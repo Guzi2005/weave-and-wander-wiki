@@ -668,7 +668,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       get(`[data-gem-val="${key}"]`).textContent=pct+'%';
     }
     get('[data-reading]').textContent=length+' cm';const heads=beads.filter(b=>b.knot).length;
-    get('[data-count]').textContent=heads?(beads.length-heads)+' 颗环珠 + '+heads+' 颗佛头':beads.length+' 颗珠子';
+    get('[data-count]').textContent=heads?(beads.length-heads)+' 颗环珠 + '+heads+' 座佛塔':beads.length+' 颗珠子';
     get('[data-bead-length]').value=length;
     syncCord(current().cord??defaultCord);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];

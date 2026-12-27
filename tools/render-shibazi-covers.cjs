@@ -20,7 +20,7 @@ const fs=require('node:fs');
         const cover=output[id]=canvas(760),ctx=cover.getContext('2d');
         ctx.imageSmoothingQuality='high';ctx.drawImage(src,0,0,760,760);
       }
-      const items=['ainu-necklace','sylianka','ainu-bracelet','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel'];
+      const items=['ainu-necklace','sylianka','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel'];
       const family=output['ethnic-accessories-family']=canvas(1420,352);
       const step=family.width/items.length,ctx=family.getContext('2d');
       ctx.imageSmoothingQuality='high';
