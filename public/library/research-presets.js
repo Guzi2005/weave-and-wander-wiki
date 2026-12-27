@@ -1,3 +1,4 @@
+import {beskidResources} from './beskid.js';
 import {tartanSites} from './tartan-sources.js';
 import {textileSources} from './japan-textiles.js';
 import {samplersHref} from './image-navigation.js';
@@ -182,6 +183,7 @@ const presets=[
   },
   ...mapInstitutions,
   ...polishInstitutions,
+  ...beskidResources,
   {
     id:'vilnius-ethnic-culture-centre',kind:'institutions',institutionType:'文化中心',
     title:'维尔纽斯民族文化中心',names:[{lang:'lt',text:etnoName},{lang:'en',text:'Vilnius Ethnic Culture Centre'}],

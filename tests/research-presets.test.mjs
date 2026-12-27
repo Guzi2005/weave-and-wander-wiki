@@ -191,3 +191,19 @@ test('时尚史年表与 FIT 大学双向关联，项目保留艺术史系署名
     assert.ok(readFileSync(new URL('../public'+file,import.meta.url)).length>1000);
   }
 });
+
+test('Beskid Art Deco 工作室和波兰语站点分别入库并互链',()=>{
+  const resources=withResearchPresets();
+  const studio=resources.find(r=>r.id==='beskid-art-deco');
+  const site=resources.find(r=>r.id==='beskid-art-deco-pl');
+  assert.equal(studio.kind,'institutions');
+  assert.equal(studio.institutionType,'复原工作室');
+  assert.equal(site.kind,'websites');
+  assert.equal(site.studioCategory,studio.institutionType);
+  assert.ok(studio.relatedResources.includes(site.id)&&site.relatedResources.includes(studio.id));
+  assert.match(studio.coordinates.label,/村庄/);
+  for(const entry of [studio,site]){
+    assert.equal(entry.regionId,'world-616');
+    assert.ok(entry.sections.every(s=>entry.sources.some(c=>c.url===s.sourceUrl)));
+  }
+});
