@@ -1,5 +1,11 @@
 // Wikidata entity revisions and Getty AAT preferred labels checked 2026-12-27.
 export const extraNames={
+  "Q1001313":{"version":"2581914437","names":{"en":"filigree","zh-hans":"金银花丝","zh":"金银花丝","ja":"細金細工","fr":"filigrane","de":"Filigranarbeit","ru":"филигрань","lt":"Filigranas","pl":"filigran","et":"Filigraan","uk":"Філігрань","el":"Φιλιγκράν"},"aliases":["金銀花絲","金银掐丝工艺品"],"ids":{"P227":["4384406-6"]}},
+  "Q28873643":{"version":"2588055164","names":{"en":"tailoring","ja":"仕立て","ko":"재단","de":"Schneidern","ru":"портняжное дело","pl":"krawiectwo","uk":"кравецтво","el":"ραπτική"},"aliases":[],"ids":{}},
+  "Q4447825":{"version":"2251938518","names":{"en":"counted-thread embroidery","ru":"Счётные швы","uk":"лічильна гладь"},"aliases":[],"ids":{}},
+  "Q1615371":{"version":"2537065638","names":{"en":"stomacher","ja":"ストマッカー","fr":"pièce d'estomac","de":"Stecker","ru":"Стомак"},"aliases":["placard"],"ids":{}},
+  "Q190868":{"version":"2570519625","names":{"en":"boot","zh-hans":"靴","zh":"靴","ja":"ブーツ","ko":"부츠","fr":"botte","de":"Stiefel","ru":"сапоги","pl":"but z cholewką","et":"saabas","uk":"чоботи","el":"μπότα"},"aliases":["皮靴","靴子","boots"],"ids":{"P227":["4407984-9"],"P244":["sh85015782"]}},
+  "Q193017":{"version":"2582128344","names":{"en":"stocking","zh-hans":"丝袜","zh":"絲襪","ja":"ストッキング","ko":"스타킹","fr":"bas","de":"Strumpf","ru":"чулки","lt":"Pėdkelnės","pl":"Pończochy","et":"Sukad","uk":"панчохи"},"aliases":["stockings"],"ids":{"P244":["sh87004334"]}},
   "Q4407701":{"version":"2586761325","names":{"en":"Saint Petersburg State University of Technology and Design","zh":"聖彼得堡工業技術與設計大學","ko":"상트페테르부르크 주립 기술 및 디자인 대학교","ru":"Санкт-Петербургский государственный университет технологии и дизайна"},"aliases":["Saint Petersburg State University of Industrial Technology and Design"],"ids":{"P214":["312900986"],"P244":["n2001089535"],"P213":["0000000406462265"]}},
   "Q1138457":{"version":"2589039379","names":{"en":"National Noh Theatre","zh-hans":"国立能乐堂","zh":"国立能乐堂","ja":"国立能楽堂","ko":"국립능악당","fr":"théâtre national du nō","de":"Nationales Nō-Theater","ru":"Национальный театр но","pl":"Narodowy Teatr Nō"},"aliases":[],"ids":{"P214":["138131785"],"P227":["10020804-6"],"P244":["n85367114"]}},
   "Q318174":{"version":"2578368420","names":{"en":"Museum of European Cultures","zh":"歐洲文化博物館","ja":"ヨーロッパ文化博物館","fr":"musée des Cultures européennes","de":"Museum Europäischer Kulturen","pl":"Museum Europäischer Kulturen"},"aliases":[],"ids":{"P214":["156359865"],"P227":["2177333-6"],"P244":["nr00022421"],"P213":["000000012191976X"]}},
@@ -145,6 +151,12 @@ export const extraInstitutions={
   "ekt-gr":["希腊国家文献中心","Q12876738"]
 };
 export const extraTerms=[
+  {"kind":"技艺","name":"金银花丝","q":"Q1001313"},
+  {"kind":"技艺","name":"裁缝技艺","q":"Q28873643"},
+  {"kind":"技艺","name":"数纱绣","q":"Q4447825"},
+  {"kind":"部件","name":"前胸饰片","q":"Q1615371","aat":"300215860","original":"stomachers"},
+  {"kind":"服装","name":"靴","q":"Q190868","aat":"300046057","original":"boots (footwear)"},
+  {"kind":"服装","name":"长袜","q":"Q193017","aat":"300046088","original":"stockings"},
   {"kind":"服装","name":"背心","q":"Q958210","aat":"300209904","original":"vests (garments)"},
   {"kind":"服装","name":"及膝裤","q":"Q2302770","aat":"300046135","original":"breeches (trousers)"},
   {"kind":"服装","name":"夹克","q":"Q849964","aat":"300046167","original":"jackets (short coats)"},
