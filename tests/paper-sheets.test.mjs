@@ -6,6 +6,8 @@ import {createAssetPreview,createAssetItems} from '../public/library/asset-previ
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {paperDollBooks,paperDollStudies,isPaperAlbum} from '../public/library/paper-doll-books.js';
 import {researchPapers} from '../public/library/research-papers.js';
+import bibliography from '../public/library/research/book-bibliography.json' with {type:'json'};
+import {esc} from '../public/library/region-entry-cards.js';
 import isbnSources from '../public/library/book-isbn-sources.json' with {type:'json'};
 import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
 import {paperSheets} from '../lib/paper-sheets.mjs';
@@ -109,7 +111,7 @@ test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不�
     assert.equal(plate.source.figure,'原刊第 '+p.page+' 页');
     const detail=preview.render('asset:'+p.id);
     assert.ok(detail.includes(plate.id)&&detail.includes(p.scan),p.id);
-    for(const section of ['catalog','intro','contents'])assert.ok(detail.includes('data-ai-section="'+p.id+':'+section+'"'),p.id+' '+section);
+    for(const section of ['catalog','contents'])assert.ok(detail.includes('data-ai-section="'+p.id+':'+section+'"'),p.id+' '+section);
     assert.ok(preview.render('asset:'+plate.id).includes(p.id));
   }
   const papers=researchPapers.filter(r=>paperDollStudies.some(s=>r.id==='WW-BIB-'+s.key));
@@ -120,11 +122,40 @@ test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不�
   for(const b of [...paperDollBooks,...papers]){
     assert.ok(match(b),b.id);
     const detail=preview.render('asset:'+b.id);
-    for(const key of ['intro','catalog'])assert.ok(detail.includes('data-ai-section="'+b.id+':'+key+'"'),b.id+key);
+    assert.ok(detail.includes('data-ai-section="'+b.id+':catalog"'),b.id);
     assert.equal(bookIndexEntry(b).readable,!!b.paper?.readable);
     assert.equal(bookIndexEntry(b).sticker,isPaperAlbum(b.id));
   }
   for(const host of ['digital.library.unt.edu','findingaids.thehenryford.org','sirismm.si.edu','findingaids.library.nyu.edu','www.lib.uchicago.edu'])assert.ok(paperCollections.some(row=>row[3].includes(host)));
+});
+
+test('纸偶书架只显示有明确出处的原文，未取得文字的期刊与图书仅保留著录和目录',()=>{
+  const preview=createAssetPreview(db);
+  const shelf=db.records.filter(r=>bookIndexMatches(bookIndexEntry(r),{subject:'纸偶'}));
+  const counts={books:0,issues:0,studies:0};
+  for(const book of shelf){
+    const {id,notes,dc}=book, intro=bibliography[id]?.introduction;
+    const html=preview.render('asset:'+id);
+    const section='data-ai-section="'+id+':intro"';
+    assert.equal(html.includes('<h2>内容简介</h2>'),!!intro,id);
+    assert.equal(html.includes(section),!!intro,id);
+    const note=notes.match(/^简介[：:](.*)$/mu)?.[1];
+    if(dc){
+      assert.equal(dc.description,intro?.text,id);
+      assert.equal(note,intro?.text,id);
+    }else assert.equal(note,undefined,id);
+    if(!intro)continue;
+    counts[dc?'studies':/^WW-BIB-(LHJ|PR)-/.test(id)?'issues':'books']++;
+    assert.match(intro.source,/原文节选/);
+    assert.match(intro.url,/^https:\/\//);
+    assert.ok(html.includes('<p lang="'+intro.language+'">'+esc(intro.text)+'</p>'),id);
+    assert.ok(html.includes('href="'+esc(intro.url)+'"')&&html.includes(esc(intro.source)),id);
+  }
+  assert.deepEqual(counts,{books:24,issues:3,studies:8});
+  for(const key of ['PCE-1934','LAFML-1933','PR-192807','LHJ-19101215']){
+    const detail=preview.render('asset:WW-BIB-'+key);
+    assert.ok(!detail.includes('内容简介')&&detail.includes('基本信息'),key);
+  }
 });
 
 test('Ives 选辑 43 页服饰图按原刊合并，保留收藏编号、瑞士篇换装与不同扫描本',()=>{

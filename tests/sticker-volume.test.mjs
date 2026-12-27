@@ -23,7 +23,7 @@ import {researchEntryHref} from '../public/library/research-routes.js';
 const volumes=stickerBooks.map(record=>({kind:'books',id:record.id,record,title:record.title}));
 const related=record=>ipPublications({record,id:record.id},volumes);
 
-test('纸偶选本直接引用本版出版社原文，无原文时保留著录和同角色书架',()=>{
+test('多莉与莱蒂的九册选本直接引用本版出版社原文，保留同角色书架',()=>{
   const db={...fixture,records:[]};
   includePrintBook(db);
   const preview=createAssetPreview(db);
@@ -33,10 +33,7 @@ test('纸偶选本直接引用本版出版社原文，无原文时保留著录�
     const html=preview.render('asset:'+book.id);
     assert.doesNotMatch(book.notes,/简介：/);
     assert.ok(html.includes('同角色出版物'),book.id);
-    if(book.id==='WW-BIB-DDCS-1984'){
-      assert.ok(!html.includes('<h2>内容简介</h2>'));
-      continue;
-    }
+    if(book.id==='WW-BIB-DDCS-1984')assert.match(html,/1984 年版版权页 · Publisher’s Note/);
     const {text,source,url}=bibliography[book.id].introduction;
     assert.ok(html.includes('data-ai-section="'+book.id+':intro"'),book.id);
     assert.ok(html.includes('<p lang="en">'+text+'</p>')&&html.includes(source)&&html.includes(url),book.id);

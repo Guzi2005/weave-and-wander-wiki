@@ -123,14 +123,14 @@ const swissIssue={
   bookTitles:{foreign:'The Ladies’ Home Journal',chinese:'妇女家庭杂志',subtitle:'1910-12-15',language:'en'},
   catalogUrl:issue,coverSource:issue+'/page/n0/mode/1up',
   media:[{role:'source',label:'封面',path:'/library/book-covers/lhj-19101215.jpg'}],
-  aiSections:['catalog','intro','contents'],contents:[lane.original+' · Two Little Swiss Girls'],
+  aiSections:['catalog','contents'],contents:[lane.original+' · Two Little Swiss Girls'],
   notes:['出版者：The Curtis Publishing Company','出版日期：1910-12-15','语言：英语',
-    '图版绘者：Sheila Young','简介：这期《妇女家庭杂志》第 22 页刊登了希拉·扬绘制的《莱蒂·莱恩的环球派对》。画页上有两位瑞士女孩，衣装按日常、工作、礼拜和婚礼等场合标注。'].join('\n')
+    '图版绘者：Sheila Young'].join('\n')
 };
 // Keep printed page numbers distinct from the leaf indices of the scans.
 export const firstIssue='WW-BIB-PR-191303',flightIssue='WW-BIB-PR-192807';
 const archive='https://archive.org/details/';
-function journal(id,date,identifier,number,contents,intro){
+function journal(id,date,identifier,number,contents){
   const home=id===daisy.bookId,magazine=home?'The Ladies’ Home Journal':series.magazine;
   const title=magazine+' · '+date,artist=home?lane.artist:collection.artist,url=archive+identifier;
   const publisher=home?'The Curtis Publishing Company':'The Pictorial Review Company';
@@ -141,24 +141,21 @@ function journal(id,date,identifier,number,contents,intro){
     bookTitles:{foreign:magazine,chinese:home?'妇女家庭杂志':'图画评论',subtitle:date,language:'en'},
     catalogUrl:url,coverSource:url+'/page/n0/mode/1up',
     media:[{role:'source',label:'封面',path:'/library/book-covers/'+(home?'lhj':'pr')+'-'+date.replaceAll('-','')+'.jpg'}],
-    aiSections:['catalog','intro','contents'],contents,
-    notes:['出版者：'+publisher,'出版日期：'+date,'卷期：'+number,'语言：英语','图版绘者：'+artist,'简介：'+intro].join('\n')
+    aiSections:['catalog','contents'],contents,
+    notes:['出版者：'+publisher,'出版日期：'+date,'卷期：'+number,'语言：英语','图版绘者：'+artist].join('\n')
   };
 }
 export const dollyEditions=[
   journal(firstIssue,'1913-03','pictorial-review-v-14-n-06-1913-03','第 14 卷第 6 期',
-    ['Dolly Dingle of Dingle Dell · Grace G. Drayton　34','Dolly Dingle of Dingle Dell · Verses by Margaret G. Hays　35'],
-    '多莉的第一张换装画页在第 34 页。翻到对页，玛格丽特·海斯以多莉的口吻写下她的一天，诗旁还画出了她换上裙装和外套的样子。'),
+    ['Dolly Dingle of Dingle Dell · Grace G. Drayton　34','Dolly Dingle of Dingle Dell · Verses by Margaret G. Hays　35']),
   journal(flightIssue,'1928-07','pictorial-review-v-29-n-10-1928-07','第 29 卷第 10 期',
-    ['Dolly Dingle Flies to China　45'],
-    '本期目录的儿童栏列有格蕾丝·德雷顿的《多莉飞往中国》。现存这份扫描本缺第 45 页，尚无法核对画面。'),
+    ['Dolly Dingle Flies to China　45']),
   ...magazineIssues('dolly'),
   ...[...dollyBooks].sort((a,b)=>Number(a.source.year)-Number(b.source.year))
 ];
 const lettieIssues=[...magazineIssues('lettie'),swissIssue,
   journal(daisy.bookId,daisy.stamp,'sim_ladies-home-journal_1911-03-15_28_6','第 28 卷第 6 期',
-    [daisy.original+'　4'],
-    '莱蒂的玩偶黛西从纸页走进了读者家中。原刊第 4 页介绍了一款 18 英寸的素烧瓷娃娃，画出了晨裙、午后裙、宴会裙、大衣和两顶帽子。随娃娃附送的纸样可用来缝制衣服。'),
+    [daisy.original+'　4']),
 ].sort((a,b)=>a.bookTitles.subtitle.localeCompare(b.bookTitles.subtitle));
 export const lettieBooks=[...lettieIssues,
   volume('WW-BIB-LLPD-1981','Lettie Lane Paper Dolls','莱蒂·莱恩纸娃娃','Full-Color Reproductions of 24 Antique Paper Dolls',1981,'0486240894','llpd-1981',{
