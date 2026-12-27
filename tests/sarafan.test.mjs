@@ -36,12 +36,43 @@ test('萨拉凡 · 调整尺寸同步改变纸样和穿衣网格',()=>{
 });
 test('萨拉凡 · 图像、邮票与服饰类别',()=>{
   const db={records:[]};addSarafanRecords(db);addSarafanRecords(db);
-  assert.equal(db.records.length,3);
+  assert.equal(db.records.length,5);
   assert.equal(db.records[0].id,sarafanRecipe().record_id);
   const href=topic+'&dress=sarafan';
   assert.ok(regionalStamps('world-643').some(s=>s.href===href));
   const html=imageLibrary({},new URLSearchParams(href.split('?')[1])).html;
   for(const id of ['WW-LOC-03954','node-sarafan','rem-collections','su-2527','CLO 3D','Кукла','Сарафан'])assert.ok(html.includes(id),id);
+});
+
+test('俄罗斯博物馆 · 馆藏原图与站内复原图分开著录',async()=>{
+  const db={records:[]};addSarafanRecords(db);
+  const preview=createAssetPreview({...data,records:db.records});
+  for(const [id,number,file] of [['WW-GRM-V-2990','В-2990','36126'],['WW-GRM-V-2823-TK-557','В-2823、Тк-557','36056']]){
+    const record=db.records.find(r=>r.id===id);
+    assert.equal(record.museumObject.accession,number);
+    const [pic]=record.media;
+    assert.ok(pic.originalUrl.endsWith(file+'_mainfoto_04.jpg'));
+    assert.match(pic.label,/本站/);
+    assert.equal((await readFile('public'+pic.path)).toString('ascii',8,12),'WEBP');
+    const html=preview.render('asset:'+id);
+    assert.ok(html.includes(pic.originalUrl)&&html.includes(number)&&html.includes(id+':description'));
+    if(id.includes('2823'))assert.match(html,/现代复原件/);
+  }
+  assert.match(sarafanPage('povoynik'),/WW-GRM-V-2990/);
+});
+test('波沃伊尼克 · 四枚玻璃、可调绣面、亮片和系带',()=>{
+  const hat=buildSarafan({capOnly:true});
+  assert.equal(hat.getObjectsByProperty('name','Glass').length,4);
+  const thread=m=>m.getObjectByName('Goldwork').geometry.attributes.position.array;
+  assert.ok(thread(hat).every(Number.isFinite));
+  for(const k of ['stitch','relief'])assert.notDeepEqual(thread(hat),thread(buildSarafan({capOnly:true,[k]:75})));
+  assert.ok(hat.getObjectByName('Sequins'));
+  assert.ok(!buildSarafan({capOnly:true,sequins:0}).getObjectByName('Sequins'));
+  assert.equal(hat.getObjectsByProperty('name','Ribbon').length,2);
+  const glb=sarafanGLB({capOnly:true});
+  const doc=JSON.parse(Buffer.from(glb,20,new DataView(glb).getUint32(12,true)).toString());
+  assert.equal(doc.nodes.filter(n=>n.name==='Glass').length,4);
+  assert.ok(doc.nodes.find(n=>n.name==='Goldwork'));
 });
 
 test('俄罗斯博物馆红裙 · 正背肩缝与十二楔在极值下仍相接',()=>{

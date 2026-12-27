@@ -13,16 +13,20 @@ const fs=require('node:fs');
      const {simunaSpecs}=await import('/library/simuna-style.js');
      const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
      renderer.setSize(800,800);
-     function render(model,shoe,r=shoe?.425:.70,h=shoe?.145:1,angle=null){
+     function render(model,shoe,r=shoe?.425:.70,h=shoe?.145:1,angle=null,lift=.22){
        const scene=new T.Scene(),light=new T.DirectionalLight(0xfff6e6,2);
        light.position.set(-3,5,3);
        scene.add(model,new T.HemisphereLight(0xffffff,0xcac1b5,1.75),light);
        const cam=new T.OrthographicCamera(-r,r,r,-r,.01,10);
        const center=new T.Vector3(0,h,shoe?.14:0);
-       cam.position.copy(center).add(new T.Vector3(shoe?1.7:angle===null?.48:3*Math.sin(angle),shoe?1.3:angle===null?.44:.22,3*Math.cos(angle)));cam.lookAt(center);
+       cam.position.copy(center).add(new T.Vector3(shoe?1.7:angle===null?.48:3*Math.sin(angle),shoe?1.3:angle===null?.44:lift,3*Math.cos(angle)));cam.lookAt(center);
+       const embroidery=!!model.getObjectByName('Goldwork');
+       if(embroidery)renderer.setSize(1600,1600);
        renderer.render(scene,cam);
        const c=document.createElement('canvas');c.width=c.height=800;
-       c.getContext('2d').drawImage(renderer.domElement,0,0);return c;
+       c.getContext('2d').drawImage(renderer.domElement,0,0,800,800);
+       if(embroidery)renderer.setSize(800,800);
+       return c;
      }
      const shoes=leathers.map(([color])=>render(estonianOutfit({shoes:'pastlad',pastladTie:color===leathers[2][0]?'low':'high',shoesColor:color,sockLength:'crew'}),true,.425,.195));
      const skirt=render(buildEstonianSkirt({fabric:fabrics[1]}),false,.72,.93);
@@ -117,13 +121,13 @@ const fs=require('node:fs');
      if(simunaOnly==='sarafan'){
        const {buildSarafan}=await import('/library/sarafan-model.js');
        const flat={};
-       for(const [name,params,r,h,yaw] of [['rubakha',{shirtOnly:true},.68,1.4,.33],['povoynik',{capOnly:true},.49,2.42,Math.PI-.22]]){
+       for(const [name,params,r,h,yaw] of [['rubakha',{shirtOnly:true},.68,1.4,.33],['povoynik',{capOnly:true},.478,2.346,Math.PI+.35]]){
          const item=buildSarafan({museum:true,...params});
-         flat[name]=render(item,false,r,h,yaw).toDataURL('image/webp',.96).split(',')[1];
+         flat[name]=render(item,false,r,h,yaw,name==='povoynik'?1.74:.22).toDataURL('image/webp',.96).split(',')[1];
        }
        return flat;
      }
-     simuna.povoynik=render(await dressed({hat:'povoynik'}),false,.68,2.32,Math.PI-.34);
+     simuna.povoynik=render(await dressed({hat:'povoynik'}),false,.62,2.32,Math.PI-.18,1.05);
      for(const [id,garmentPreset,yaw] of [['sarafan-indigo','indigo',-.15],['sarafan-back','brocade',Math.PI]]){
        simuna[id]=fullLength(await dressed({top:'sarafan',bottom:'sarafan',garmentPreset,hat:garmentPreset==='brocade'?'povoynik':'none'}),yaw);
      }
@@ -152,6 +156,6 @@ const fs=require('node:fs');
      for(const [k,data] of Object.entries(output))fs.writeFileSync('public/assets/research/sarafan/'+k+'.webp',Buffer.from(data,'base64'));
      return;
    }
-   for(const [k,data] of Object.entries(output))if(process.argv.includes('--sarafan')?['sarafan','rubakha','povoynik','sarafan-back','sarafan-indigo','tops-family','hats-family','garment-patterns-family'].includes(k):process.argv.includes('--toga')?['toga','garment-patterns-family'].includes(k):process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
+   for(const [k,data] of Object.entries(output))if(process.argv.includes('--povoynik')?['sarafan','povoynik','sarafan-back','hats-family','garment-patterns-family'].includes(k):process.argv.includes('--sarafan')?['sarafan','rubakha','povoynik','sarafan-back','sarafan-indigo','tops-family','hats-family','garment-patterns-family'].includes(k):process.argv.includes('--toga')?['toga','garment-patterns-family'].includes(k):process.argv.includes('--adu')?['yi-adu-hat','hats-family'].includes(k):process.argv.includes('--pastlad')?['pastlad','footwear-family'].includes(k):!process.argv.includes('--fez')||k.startsWith('fez')||k==='hats-family')fs.writeFileSync('public/assets/node-styles/'+(k.endsWith('.png')?k:k+'.webp'),Buffer.from(data,'base64'));
  }finally{await browser.close()}
 })();

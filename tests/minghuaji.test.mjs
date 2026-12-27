@@ -56,6 +56,16 @@ test('站点仅在明示馆址时显示运营机构的位置，旧站点带有�
   }
 });
 
+test('俄罗斯博物馆与门户共用圣彼得堡馆址侧栏，虚拟游览直达第一展厅',()=>{
+  const [museum,portal]=['state-russian-museum','virtual-russian-museum'].map(id=>resources.find(e=>e.id===id));
+  for(const entry of [museum,portal]){
+    assert.match(entry.sidebarMap,/圣彼得堡/);
+    assert.ok(entryLocationMapHTML(entry).includes('59.93872,30.33231.webp'));
+  }
+  assert.equal(portal.virtualTour.url,'https://rusmuseumvrm.ru/data/vtours/zhen_nar_kost/index.php?lp=1_1&lang=ru');
+  assert.ok(portal.sources.some(s=>s.url===portal.virtualTour.source));
+});
+
 test('实体条目按坐标加载本地街区图，点图可在开放街图中查看同一地点',()=>{
   for(const r of resources.filter(r=>r.coordinates&&r.kind!=='websites')){
     const {lat,lng}=r.coordinates;

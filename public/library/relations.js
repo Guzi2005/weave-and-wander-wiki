@@ -337,6 +337,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     reference(sarafan,researchPage(source),'馆藏资料','服饰类别');
     reference('#/asset/node-sarafan',researchPage(source),'参考资料','相关版型');
   }
+  reference(garments.get('povoynik').href,assetPage('WW-GRM-V-2990'),'馆藏图像','服饰类别');
+  for(const id of ['sarafan','rubakha'])reference(garments.get(id).href,assetPage('WW-GRM-V-2823-TK-557'),'展陈图像','服饰类别');
   for(const id of ['sarafan','povoynik','rubakha']){
     const node='#/asset/node-'+id,dress=garments.get(id);
     add(node,dress.title,'component');

@@ -801,6 +801,10 @@ export function createAssetPreview(data,options={}){
       field('入藏来源',object.credit);
       field('展厅',object.gallery);
       if(!isSampler(record))field(isDoll(record)?'图像署名':'摄影',object.photographer);
+      if(record.collection_id==='grm-costume'){
+        field('馆方原图',object.originalPixels);
+        field('影像权利',object.imageRights);
+      }
       if(record.collection_id==='eyewear'){
         field('原名',source.title);
         field('馆方对象编号',object.objectId);
@@ -1070,7 +1074,7 @@ export function createAssetPreview(data,options={}){
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
-      coordinates:item.record?.source?.coordinates??(item.record?.collection_id==='sarafan-fit'
+      coordinates:item.record?.source?.coordinates??(['sarafan-fit','grm-costume'].includes(item.record?.collection_id)
         ?websites.get(item.record.source?.site_id)?.coordinates:undefined),
       place:item.record?.collection_id==='eyewear'?item.record.source?.coordinates?.label:item.record?.place,
     });
@@ -1106,6 +1110,7 @@ export function createAssetPreview(data,options={}){
     const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
+        ${item.record?.collection_id==='grm-costume'&&images[0]?.originalUrl?.startsWith('https://rusmuseumvrm.ru/')?`<a class="ap-image-original" href="${escape(images[0].originalUrl)}" target="_blank" rel="noopener noreferrer">查看馆方高清原图 ↗</a>`:''}
         ${plateLink}
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}

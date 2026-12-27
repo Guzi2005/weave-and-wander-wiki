@@ -1,3 +1,4 @@
+import {capDefaults,capSpecs,embroiderySpecs} from './povoynik.js';
 import {costume} from './russian-costume.js';
 import {museumDrawing,shirtDrawing} from './sarafan-sheets.js';
 import {makeBrocade,makeRubakha,buildPovoynik} from './sarafan-ensemble.js';
@@ -15,7 +16,7 @@ export const museumSpecs=[
   ['trim','单侧襟带',3,9,.5],['buttons','襟扣',10,36,1]
 ];
 export const shirtSpecs=[['sleeve','袖长',45,60,1],['sleeveWidth','袖幅',36,50,1],['skirtLength','下身长',49,79,1],['cuff','袖缘宽',2,6,.5]];
-export const capSpecs=[['rise','帽高',6,9,.5],['tilt','后倾',20,48,1,'°'],['tie','系带长',8,21,1]];
+export {capSpecs,embroiderySpecs};
 export const motionSpecs=[['gap','层间距',2,12,1,'mm'],['swing','回摆',0,100,1,'%']];
 export const pleatSpec=['fold','褶量',0,100,1,'%'];
 export const sarafanPresets=[
@@ -28,7 +29,7 @@ export const sarafanDefaults={length:100,front:35.5,back:36,fore:23,rear:43,stra
 const {sin,cos,PI}=Math;
 export function sarafanRecipe(input={}){
   const p={...sarafanDefaults,sleeve:56,sleeveWidth:44,skirtLength:57,cuff:4,
-    fold:65,rise:7,tilt:37,tie:12,gap:6,swing:62,velvet:'#8d1e36',gold:'#d3af72',ribbon:'#f3e4c4',
+    fold:65,...capDefaults,gap:6,swing:62,
     wrap:input.wrap!==false,collision:input.collision!==false,outerShirt:input.outerShirt===true,
     cap:input.cap===true,capOnly:input.capOnly===true,noShirt:input.noShirt===true,
     museum:input.museum===true,shirtOnly:input.shirtOnly===true};
@@ -38,11 +39,11 @@ export function sarafanRecipe(input={}){
   }
   if(p.capOnly)p.cap=true;
   if(p.shirtOnly)p.noShirt=false;
-  for(const [key,,min,max,step] of [...(p.museum?museumSpecs:sarafanSpecs),...shirtSpecs,...capSpecs,...motionSpecs,pleatSpec]){
+  for(const [key,,min,max,step] of [...(p.museum?museumSpecs:sarafanSpecs),...shirtSpecs,...capSpecs,...embroiderySpecs,...motionSpecs,pleatSpec]){
     const n=Number(input[key]);
     if(Number.isFinite(n))p[key]=T.MathUtils.clamp(Math.round(n/step)*step,min,max);
   }
-  for(const key of ['color','trimColor','shirt','edge','gold','velvet','ribbon'])if(/^#[0-9a-f]{6}$/i.test(input[key]))p[key]=input[key];
+  for(const key of ['color','trimColor','shirt','edge','gold','velvet','ribbon','braid'])if(/^#[0-9a-f]{6}$/i.test(input[key]))p[key]=input[key];
   p.stripe=!p.museum&&input.stripe===true;
   const rubakha={unit:'cm',source:'Гусева, рис. 40',estimated:true,panels:[
     ['chest','前上身',38,28,1],['spine','后上身',38,32,1],['sleeve','袖',p.sleeveWidth,p.sleeve,2],
@@ -175,7 +176,7 @@ export function costumeRecipe(id,input={}){
   const {label,group,ru,number,source,size,period,tags,materials}=meta;
   const recipe={schema:data.schema,id,label,group,model:id,image:'/assets/node-styles/'+id+'.webp',
     parameters:data.parameters,metadata:{ru,number,source,size,period,tags,materials,region:'world-643'}};
-  if(id!=='sarafan')recipe.record_id='WW-FIT-'+id.toUpperCase();
+  if(id!=='sarafan')recipe.record_id=id==='povoynik'?'WW-GRM-V-2990':'WW-FIT-RUBAKHA';
   if(id==='rubakha')recipe.pattern=data.rubakha;
   if(id==='sarafan')Object.assign(recipe,{pattern:data.pattern,rubakha:data.rubakha});
   return recipe;

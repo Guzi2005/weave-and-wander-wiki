@@ -3,7 +3,7 @@ import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {attachSmoothUnderbody} from './garment-patterns-model.js';
 import {costume,category,documentation,link,masha} from './russian-costume.js';
-import {capSpecs,motionSpecs,pleatSpec,sarafanSpecs,museumSpecs,shirtSpecs,sarafanPresets,sarafanRecipe,costumeRecipe,sarafanDrawing,sarafanGLB,buildSarafan} from './sarafan-model.js';
+import {capSpecs,embroiderySpecs,motionSpecs,pleatSpec,sarafanSpecs,museumSpecs,shirtSpecs,sarafanPresets,sarafanRecipe,costumeRecipe,sarafanDrawing,sarafanGLB,buildSarafan} from './sarafan-model.js';
 
 const cover=id=>'/assets/node-styles/'+id+'.webp';
 function reference(id,look,back){
@@ -11,7 +11,7 @@ function reference(id,look,back){
   const historic=id==='sarafan'&&look===1,blue=id==='sarafan'&&look===0;
   const image=id!=='sarafan'?'/assets/research/sarafan/'+id+'.webp':historic?'/assets/research/sarafan/kirillov.webp':cover(blue?'sarafan-indigo':back?'sarafan-back':id);
   const caption=historic?'基里洛夫 · 历史照片':blue?'蓝地红襟 · 推绘':item.number+' · 复原示意';
-  const src=historic?'#/asset/WW-LOC-03954':blue?category(id):id==='sarafan'?item.source:'#/asset/WW-FIT-'+id.toUpperCase();
+  const src=historic?'#/asset/WW-LOC-03954':blue?category(id):id==='sarafan'?item.source:id==='povoynik'?'#/asset/WW-GRM-V-2990':'#/asset/WW-FIT-RUBAKHA';
   return `<small>服饰类别</small><a href="${category(id)}">${item.label} · ${item.ru}</a>
     <a class="sar-sample" href="${src}" ${src.startsWith('https:')?'target="_blank" rel="noopener"':''}><img class="sar-ref" src="${image}" alt="${caption}"><small>${caption}</small></a>
     ${blue||historic?'':link(item.source,'馆藏原图')}
@@ -55,9 +55,17 @@ export async function mountSarafan(root,signal){
     layer=id;active='';
   }
   const wearing=k=>k==='povoynik'?p.cap:!p.capOnly&&(k==='rubakha'?!p.noShirt:!p.shirtOnly);
-  const rotate=yaw=>{
+  let closeUp=id==='povoynik',hatView;
+  const rotate=(yaw,resetView=false)=>{
     back=yaw>120;
-    viewer?.setPortraitFrame(p.capOnly?1.27:2.94,new Vector3(0,p.capOnly?2.27:1.38,0),yaw);
+    const reframe=closeUp!==p.capOnly||resetView;
+    closeUp=p.capOnly;
+    if(reframe&&closeUp&&hatView){
+      viewer.restorePortraitPose({...hatView,yaw:yaw*Math.PI/180});
+      return;
+    }
+    viewer?.setPortraitFrame(closeUp?1.14:2.94,new Vector3(0,closeUp?2.33:1.38,0),yaw,
+      {center:reframe,fit:true,minWidth:1.12});
   };
   function dispose(){
     cloth?.removeFromParent();
@@ -94,7 +102,8 @@ export async function mountSarafan(root,signal){
     find('[data-edit-layer]').innerHTML=dress?
       group('裙身与裁片',[...(p.museum?museumSpecs:sarafanSpecs),pleatSpec].map(row).join('')+
         colors([['color','裙身'],['trimColor','襟带'],['edge','缘边']])+(!p.museum?'<button data-option="stripe">纵条</button>':'')):
-      hat?group('帽顶与系带',capSpecs.map(row).join('')+colors([['velvet','丝绒'],['gold','金线'],['ribbon','系带']])):
+      hat?group('帽顶与系带',capSpecs.map(row).join('')+colors([['velvet','丝绒'],['braid','额带'],['ribbon','系带']]))+
+        group('金线刺绣',embroiderySpecs.map(row).join('')+colors([['gold','金线']])):
       group('衫身与袖口',shirtSpecs.map(row).join('')+colors([['shirt','衫色']]));
     if(hat)stage.dataset.mode='model';
     for(const el of panel.querySelectorAll('[data-sar-mode]:not([data-sar-mode="model"]),[data-sar-download="svg"],[data-cut-link]'))el.hidden=hat;
@@ -176,7 +185,7 @@ export async function mountSarafan(root,signal){
       rotate(({front:0,back:180,fore:78,rear:121,strap:30,wedge:108,spine:180,sleeve:68,cuff:68,gusset:70})[active]??12);
     }else if(index!==undefined){
       look=+index;p=sarafanRecipe(sarafanPresets[look].params).parameters;active='';rotate(12);layers();
-    }else if(b.hasAttribute('data-sar-reset')){reset();rotate(id==='povoynik'?180:12);layers()}
+    }else if(b.hasAttribute('data-sar-reset')){reset();rotate(id==='povoynik'?180:12,true);layers()}
     else if(b.hasAttribute('data-sar-back'))rotate(back?0:180);
     else if(option)p[option]=!p[option];
     else if(b.hasAttribute('data-swap')){p.outerShirt=!p.outerShirt;layers()}
@@ -197,9 +206,12 @@ export async function mountSarafan(root,signal){
   const {mountViewer}=await import('../viewer.js');
   if(signal.aborted)return;
   viewer=mountViewer(host,{root:host,staticPose:true,modelUrl:'/experience/profile-granddaughter.glb',
-    initialYaw:back?180:12,portraitHeight:p.capOnly?1.27:2.94,portraitMinWidth:1.12,target:new Vector3(0,p.capOnly?2.27:1.38,0),
+    initialYaw:back?180:12,portraitLift:p.capOnly?1.05:.15,portraitHeight:p.capOnly?1.14:2.94,portraitMinWidth:1.12,target:new Vector3(0,p.capOnly?2.33:1.38,0),
     prepareModel(avatar){model=avatar;rebuild()},
-    onFrame:(...args)=>cloth?.userData.advance?.(...args),
+    onFrame(...args){
+      if(!hatView&&id==='povoynik'&&viewer)hatView=viewer.portraitPose();
+      return cloth?.userData.advance?.(...args);
+    },
     onError:error=>{host.textContent=error.message}
   });
   signal.addEventListener('abort',()=>{cancelAnimationFrame(frame);dispose();viewer.cleanup()},{once:true});

@@ -718,6 +718,11 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
 }
 @media(max-width:760px){.wns-standard aside{height:80dvh;padding-right:2.65rem}.wns-standard .wns-filters{gap:.2rem}}
 
+#view .research-map .entry-location-canvas{aspect-ratio:1.15;min-height:0}
+#view .research-map .entry-map-pin{font-size:.75rem;padding:.18rem .32rem;max-width:94%;box-sizing:border-box}
+#view .research-map .entry-location-figure figcaption{font-size:.81rem;line-height:1.4}
+#view a.research-tour{display:inline-block;padding:.55em 1.1em;background:var(--sage);color:white;font:400 1rem/1.4 var(--sans);text-decoration:none}
+#view a.research-tour:is(:hover,:focus-visible){background:color-mix(in srgb,var(--sage) 85%,black)}
 #view .rm-toc-site.sb-game-entry>a>img{display:block;width:100%;height:auto;max-height:none;margin-block:.45rem}
 .sb-volume .sb-plate-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,2.2vw,32px);margin:20px 0 26px}
 .sb-plate-strip figure{margin:0;min-width:0}
@@ -744,4 +749,4 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   .sb-plate-strip figcaption a:first-child{font-size:14px}
 }
 @media(max-width:500px){.sb-volume details ol{grid-template-columns:1fr}}
-img[src$="/sarafan/rmlogo.svg"]{background-color:#293e54;padding:.6rem;box-sizing:border-box}
+#view img.research-institution-logo[src$="/sarafan/rmlogo.svg"],img[src$="/sarafan/rmlogo.svg"]{background-color:#293e54;padding:.6rem;box-sizing:border-box}

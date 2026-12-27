@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {armSectionAt} from './garment-patterns-model.js';
-import {bonnetMotion} from './sarafan-motion.js';
+export {buildPovoynik} from './povoynik.js';
 const {sin,cos,PI}=Math, tau=2*PI, mix=T.MathUtils.lerp;
 const selected='#f3ca85';
 
@@ -131,52 +131,4 @@ export function makeBrocade(surface,p,pattern,active){
       return [x+.011*cos(a)*sin(b),y+.011*cos(b),z+.011*sin(a)*sin(b)];
     });
   }
-}
-
-// The crown tilts towards the nape. Its elliptical velvet top is edged in braid.
-export function buildPovoynik(color='#8d1e36',p={}){
-  const cap=new T.Group();
-  cap.name='Povoynik';
-  cap.position.set(0,2.30,.012);
-  cap.rotation.x=-(p.tilt??37)*PI/180;
-  const rise=(p.rise??7)/7;
-  cap.scale.y=1+.48*(rise-1);
-  const gold=p.gold??'#d3af72',linen=p.ribbon??'#f3e4c4';
-  function add(name,g,color,x,y,z){
-    const m=new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide}));
-    m.name=name;m.position.set(x,y,z);cap.add(m);return m;
-  }
-  const profile=[[.249,.124],[.313,.124],[.317,.153],[.31,.252],[.299,.302],[.287,.315],[.244,.324],[.16,.332],[0,.339]];
-  const band=(name,color,rows,start=0,arc=tau)=>{
-    const g=new T.LatheGeometry(rows.map(v=>new T.Vector2(...v)),80,start,arc);
-    g.scale(1,1,1.085);add(name,g,color,0,0,0);
-  };
-  band('Velvet',color,profile);
-  band('Braid',gold,[[.318,.139],[.321,.169],[.314,.246],[.31,.271]],PI+.39,tau-.78);
-  band('Piping',linen,[[.302,.299],[.299,.31],[.289,.318]]);
-  // Three coloured glass settings and a simplified radiating floral spray.
-  function oval(x,z,a,w,h,tone){
-    const m=add('Embroidery',new T.SphereGeometry(1,14,8),tone,x,.344-.31*(x*x+z*z),z);
-    m.scale.set(w,.008,h);m.rotation.y=a;return m;
-  }
-  for(const [x,z,gem] of [[0,.122,'#333448'],[-.144,.043,'#a9672d'],[.144,.043,'#af3831']]){
-    for(let i=0;i<10;i++){
-      const a=tau*i/10;
-      oval(x+.05*sin(a),z+.05*cos(a),a,.012,.031,gold);
-    }
-    oval(x,z,0,.034,.034,linen);oval(x,z,0,.021,.021,gem).position.y+=.007;
-  }
-  for(const sign of [-1,1]){
-    for(let i=0;i<5;i++)oval(sign*(.03+.021*i),-.17+.033*i,sign*.93,.014,.05,gold);
-    for(let i=0;i<4;i++)oval(sign*(.145+.022*i),-.11+.041*i,sign*.47,.012,.035,linen);
-    const tie=new T.CatmullRomCurve3([[.007,.18,-.367],[.042,.121,-.355],[.077,.03,-.37],[.071,-.038,-.353]].map(([x,y,z])=>new T.Vector3(sign*x,y,z)));
-    const g=new T.PlaneGeometry(.072,1,6,18),pos=g.attributes.position;
-    for(let i=0;i<pos.count;i++){
-      const q=tie.getPoint(.5-pos.getY(i)),dx=pos.getX(i);
-      pos.setXYZ(i,q.x+dx,.18+(q.y-.18)*(p.tie??12)/12,q.z+dx*dx*5);
-    }
-    g.computeVertexNormals();add('Ribbon',g,linen,0,0,0);
-  }
-  add('Knot',new T.SphereGeometry(.042,20,12),linen,0,.18,-.365);
-  return bonnetMotion(cap,p);
 }

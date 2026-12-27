@@ -11,7 +11,13 @@ const intro=(text,summary,sourceUrl)=>({
 });
 const remPress=url+'files/PDF/PrssReliz/2026/rem_press-reliz_filial_na_sahaline_1.pdf#page=3';
 const palace='https://rusmuseum.ru/',portal='https://rusmuseumvrm.ru/',island='https://site.kizhi.karelia.ru/';
-const russian={country:'俄罗斯',regionId:'world-643',nodeRefs:['#/region/world-643'],
+export const costumeTour={
+  title:'18 至 20 世纪俄罗斯女性民间服饰',
+  url:portal+'data/vtours/zhen_nar_kost/index.php?lp=1_1&lang=ru',
+  source:portal+'online_resources/virtual_tours/virtualniy_tur_zhenskiy_narodniy_kostyum/index.php',
+  text:'2014-03-05 至 2014-05-12，俄罗斯博物馆在贝努瓦馆展出 50 套节庆服饰，合计 400 多件。2022 年推出的俄英双语虚拟展厅可按平面图选厅，放大查看服饰细节，阅读馆员注释，收听部分展品的语音导览。'
+};
+const russian={sidebarMap:'圣彼得堡 · 米哈伊洛夫宫',country:'俄罗斯',regionId:'world-643',nodeRefs:['#/region/world-643'],
   place:'俄罗斯 · 圣彼得堡',address:'米哈伊洛夫宫 · Инженерная ул., 4',
   coordinates:{lat:59.93872,lng:30.33231,label:'俄罗斯博物馆 · 米哈伊洛夫宫'},cover:base+'palace.webp'};
 const kizhi={country:'俄罗斯',regionId:'world-643',nodeRefs:['#/region/world-643'],
@@ -47,13 +53,13 @@ export const sarafanResources=[
     logo:base+'rmlogo.svg',buildingName:palaceImage,wallCover:russian.cover,coverAspect:1920/869,facadeWidth:1920,
     coverMask:[[0,50],[5,49],[5,33],[2,30],[5,30],[5,26],[17,26],[22,32],[37,32],[37,29],[49,24],[61,29],[61,32],[77,32],[81,26],[93,26],[93,30],[96,30],[93,34],[93,48],[100,45],[100,100],[0,100]],
     sources:[source('О музее · 馆标',palace+'pages/about/'),source('Михайловский дворец',palace+'museums/mikhailovsky-palace/'),...palaceSources]},
-  {...russian,id:'virtual-russian-museum',kind:'websites',title:'虚拟俄罗斯博物馆',url:portal,
+  {...russian,id:'virtual-russian-museum',kind:'websites',virtualTour:costumeTour,title:'虚拟俄罗斯博物馆',url:portal,
     names:[{lang:'ru',text:'Виртуальный Русский музей'}],host:'俄罗斯博物馆',relatedResources:['state-russian-museum'],
     ...intro('Портал «Виртуальный Русский музей» отражает деятельность Русского музея в области информационных технологий.',
       '“虚拟俄罗斯博物馆”门户网站展示俄罗斯博物馆在信息技术领域的工作。',portal+'about_project/index.php'),
     logo:base+'vrlogo.png',brandHeading:true,showHostLocation:true,
     siteImages:[{src:base+'vrlogo.png',alt:'Виртуальный Русский музей',background:'#fff'},{src:russian.cover,alt:palaceImage}],
-    sources:[source('О проекте',portal+'about_project/index.php'),source('Сарафан · Гр.Б-1611 / Рубаха · В-740',portal+'data/collections/folk_art/gr.b-1611/index.php?lang=ru'),source('Повойник · В-2990',portal+'data/collections/folk_art/v-2990/index.php'),source('站标',portal+'inc/390_logo_ru.png'),...palaceSources]},
+    sources:[source('О проекте',portal+'about_project/index.php'),source('Женский народный костюм в России XVIII–XX веков',costumeTour.source),source('Женский праздничный костюм · В-2823 / Тк-557',portal+'data/collections/folk_art/v-2823_tk-557/index.php'),source('Сарафан · Гр.Б-1611 / Рубаха · В-740',portal+'data/collections/folk_art/gr.b-1611/index.php?lang=ru'),source('Повойник · В-2990',portal+'data/collections/folk_art/v-2990/index.php'),source('站标',portal+'inc/390_logo_ru.png'),...palaceSources]},
   {...kizhi,id:'kizhi-museum',kind:'institutions',institutionType:'博物馆',title:'基日博物馆',url:island,
     names:[{lang:'ru',text:'Государственный историко-архитектурный и этнографический музей-заповедник «Кижи»'}],
     relatedResources:['kizhi-library'],buildingName:kizhiImage,wallCover:kizhi.cover,coverAspect:1.55,facadeWidth:1550,

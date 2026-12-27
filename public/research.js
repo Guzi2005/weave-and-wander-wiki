@@ -504,6 +504,14 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ...entry.summary.split(/\n\n+/).map(text=>el('p',{class:'research-summary',text}))
     ]));
     else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
+    if(entry.virtualTour){
+      const tour=entry.virtualTour;
+      page.append(el('section',{'data-ai-section':entry.id+':virtual-tour','data-origin-url':tour.source},[
+        el('h2',{text:tour.title}),
+        el('a',{class:'research-tour',href:tour.url,target:'_blank',rel:'noopener noreferrer',text:'进入虚拟展厅 ↗'}),
+        el('p',{class:'research-summary',text:tour.text})
+      ]));
+    }
     if(entry.articleBlocks?.length)page.append(el('section',{class:'research-exhibition-text','aria-label':'展览概述'},
       entry.articleBlocks.map((block,i)=>block.image
         ?el('img',{src:block.image,alt:'馆方正文插图 '+Math.ceil(i/2),loading:'lazy'})
@@ -527,7 +535,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(locationMap){
       const holder=el('div');
       holder.innerHTML=locationMap;
-      if(holder.firstElementChild)page.append(holder.firstElementChild);
+      if(entry.sidebarMap){
+        const template=el('template',{'data-source-site':''});
+        template.content.append(el('div',{class:'rm-toc-site research-map'},[
+          el('small',{text:entry.sidebarMap}),holder.querySelector('figure')
+        ]));
+        page.prepend(template);
+      }else if(holder.firstElementChild)page.append(holder.firstElementChild);
     }
     if(entry.id==='black-silk'){
       const {blackSilkDirectory,mountBlackSilkDirectory}=await import('./library/black-silk.js');
