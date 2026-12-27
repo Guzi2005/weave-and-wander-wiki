@@ -39,6 +39,8 @@
 .fc-tip{color:#656562;line-height:24px}
 .fc-tip button{color:#222;background:#eee}
 .fc-info{grid-column:1/-1;padding:8px 14px;overflow:auto;gap:9px;border-top:1px solid #ddd}
+.fc-info:has(.fc-source){flex-wrap:wrap}
+.fc-source{color:#666;font-size:12px;line-height:1.5;white-space:normal}
 .fc-pose{flex-wrap:wrap;justify-content:center;width:max-content}
 .fc-pose input[type=range]{border:0;box-shadow:none;appearance:none;width:clamp(54px,6vw,104px);--axis-track:#aaa;--axis-grip:#303231;padding:0;cursor:ew-resize}
 @media(max-width:760px){

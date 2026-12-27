@@ -4,6 +4,7 @@ import {hasDie,dieWidths} from './czech.js';
 import {isCut} from './cuts.js';
 import {toGraph} from './graph.js';
 import {materialNodes} from './materials.js';
+import {seedBands,seedParams} from './seeds.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,f)=>a+(b-a)*f;
@@ -295,9 +296,17 @@ export function makeShader(bead,environment,rotate=p=>p){
   const amber=bead.material==='amber'&&!finish;
   const strong=environment==='strong',flat=environment==='flat',gem=isCut(bead.shape);
   const frost=bead.frosted,inner=frost&&rgb(frost.core),haze=frost?.haze??0;
+  const seedP=bead.shape==='seed'?seedParams(bead):null;
+  const seedSecond=seedP?rgb(seedP.second):null;
+  const seedHilum=[.10,.072,.055];
   function shade(out,i,x,y,z,nx,ny,nz,depth,rear=0,rim,mask=0,innerLight=1){
     const p=sample(x,y,z,nx,mask),f=finish?.(p,x,y,z,nx,nz,rim);
     let pigment=f?.color??p.color;
+    if(seedP){
+      const bands=seedBands(bead,x,y,z);
+      if(bands.black>0)for(let k=0;k<3;k++)pigment[k]=mix(pigment[k],seedSecond[k],bands.black);
+      if(bands.hilum>0)for(let k=0;k<3;k++)pigment[k]=mix(pigment[k],seedHilum[k],bands.hilum*.92);
+    }
     if(ink){
       const c=ink(x,y,z);
       if(c)pigment=[mix(pigment[0],.27,c),mix(pigment[1],.10,c),mix(pigment[2],.04,c)];
@@ -309,7 +318,8 @@ export function makeShader(bead,environment,rotate=p=>p){
       const chalk=ease(clamp((.63-radius)*18));
       if(chalk) pigment=pigment.map(v=>v+(.96-v)*chalk);
     }
-    const rough=Math.max(.045,f?.rough??p.roughness[3]),power=2+1.9/(rough*rough+.007);
+    let rough=Math.max(.045,f?.rough??p.roughness[3]),power=2+1.9/(rough*rough+.007);
+    if(seedP)rough=Math.max(.045,1-seedP.gloss),power=2+1.9/(rough*rough+.007);
     const m=f?.metal??p.metal[3],strength=f?.transmit??p.transmit[3],transmit=clamp(strength),nacre=f?.nacre??p.nacre[3],glow=p.glow[3];
     const key=clamp(-.54*nx-.66*ny+.52*nz);
     const visibility=frost?mask*frost.opacity*clamp(strength*1.23)*(1-m):0;

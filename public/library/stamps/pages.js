@@ -115,7 +115,7 @@ function stampPage(s){
     (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
-  const facts=membership+field('组别',s.issueGroup)+
+  const facts=membership+(s.accession?field('馆藏登录号',wikiLink('#/asset/images-WW-NMP-'+s.accession,s.accession)):'')+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.issuerHref||(g.region==='china'?'#/regions':'#/region/'+g.region),g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
     field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+field('票面图案',s.motif)+

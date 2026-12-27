@@ -10,6 +10,7 @@ import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
 import {sceneView,previewGallery} from './scene-view.js';
 import {arrangeGallery} from './gallery.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
+import {seedPanel,seedInput,syncSeed} from './seed-panel.js';
 import {axisInput,bindAxes} from './parameter-axis.js';
 import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
@@ -530,6 +531,34 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     editingCraft=null;
     if(brush().czech&&craft.querySelector('[data-cz=switch][aria-pressed=false]'))showCraft(brush());
   },{signal});
+  const seedPanelEl=get('[data-seed-panel]');
+  let editingSeed=null;
+  function showSeed(bead){
+    if(bead.shape!=='seed'){seedPanelEl.hidden=true;seedPanelEl.dataset.open='';return;}
+    if(seedPanelEl.dataset.open!=='1'){
+      seedPanelEl.innerHTML=seedPanel(bead);
+      seedPanelEl.dataset.open='1';
+    }
+    seedPanelEl.hidden=false;
+    syncSeed(seedPanelEl,bead);
+  }
+  bindAxes(seedPanelEl,signal);
+  seedPanelEl.addEventListener('input',({target})=>{
+    const t=axisInput(target);
+    if(!t?.dataset.seedField)return;
+    const before=brush(),updated=seedInput(before,t);
+    if(privateFinishes.has(before.finish)&&updated.finish)privateFinishes.add(updated.finish);
+    const record=editingSeed!==t;
+    editingSeed=t;
+    if(placed()){
+      const beads=current().beads.slice();beads[state.selected]=updated;
+      apply({strand:{...current(),beads}},{record});
+    }else apply({tray:freeTray(updated),slot:'free'},{record});
+  },{signal});
+  for(const type of ['change','focusout'])seedPanelEl.addEventListener(type,()=>{
+    editingSeed=null;
+    syncSeed(seedPanelEl,brush());
+  },{signal});
   // Changing a material can invalidate dozens of thumbnails. Only finish
   // the latest batch, and leave the whole frame to direct manipulation.
   const pending=new Map(),binPending=new Map();
@@ -643,6 +672,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     scheduleThumbnails();
     showFrost(bead);
     showCraft(bead);
+    showSeed(bead);
     const gemPanel=get('[data-gem-panel]');
     get('[data-gem-row=transmit]').hidden=!!bead.frosted;
     gemPanel.hidden=!!bead.finish||!GEM_MATERIALS.has(bead.material);
@@ -658,7 +688,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
         input.nextElementSibling.textContent=input.value+input.nextElementSibling.dataset.unit;
       }
     }
-    get('[data-pearl-tools]').hidden=bead.shape!=='baroque';
+    get('[data-pearl-tools]').hidden=!['baroque','seed'].includes(bead.shape);
     action('lock').setAttribute('aria-pressed',String(!!bead.locked));
     action('lock').textContent=bead.locked?'已锁定':'锁定珠形';
     action('shuffle').disabled=!!bead.locked;
@@ -672,7 +702,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     get('[data-bead-length]').value=length;
     syncCord(current().cord??defaultCord);
     get('[data-shape-name]').textContent=items.shapes.find(s=>s.id===formId)?.name??SHAPES[bead.shape];
-    get('.bead-finish').hidden=['baroque','cowrie'].includes(bead.shape);
+    get('.bead-finish').hidden=['baroque','cowrie','seed'].includes(bead.shape);
     const polish=Math.round(roundness(bead)*100);
     get('[data-gem-field=roundness]').value=String(polish);
     get('[data-gem-val=roundness]').textContent=polish+'%';
@@ -892,7 +922,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     if(b.dataset.form){
       const item=items.shapes.find(s=>s.id===b.dataset.form);
       const bead=applyShape(brush(),item);
-      return setBrush(bead.shape==='baroque'&&bead.seed===undefined?instantiate(bead):bead);
+      return setBrush(['baroque','seed'].includes(bead.shape)&&bead.seed===undefined?instantiate(bead):bead);
     }
     if(b.dataset.choice)return edit(b.dataset.choice,b.value);
     if(b.dataset.step)return edit('size',clamp(Number((brush().size+Number(b.dataset.step)).toFixed(1)),MIN_SIZE,MAX_SIZE));

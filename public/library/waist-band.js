@@ -135,7 +135,7 @@ export function waistBandPage(params){
         <div class="modern-acc-actions"><button data-wear-belt type="button" aria-pressed="false">穿着</button><button data-turn-belt type="button">转身</button><button type="button" data-fit-belt>复位</button></div>
         ${beltFields(woven?'kirivoo':params?.get('preset')==='wrap'?'wrap':'tied')}
 
-        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C04">摩梭白色腰带</a>'}</p>
+        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C04">摩梭白色腰带</a>'} · <a href="#/asset/node-bark-belt">树皮腰带</a></p>
       </div>
     </div>
     ${woven?`<details data-ai-section="node-kirivoo:notes"><summary>形制与出处</summary>

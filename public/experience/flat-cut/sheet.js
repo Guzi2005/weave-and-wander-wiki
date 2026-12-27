@@ -7,7 +7,13 @@ export function sheet(g,state,fit){
   const start=state?`<g transform="translate(${state.x} ${state.y}) scale(${scale})">`:'<g>';
   const path=a=>a.join(' ');
   const text=(x,y,label,color='#343638',size=12)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${unit*size}" paint-order="stroke" stroke="#ffffffda" stroke-width="${unit*3}" pointer-events="none">${esc(label)}</text>`;
-  const out=g.pieces.map(({points:v,name,cross,color},i)=>{
+  const fills={diamond:'url(#fc-pat-diamond)',cross:'url(#fc-pat-cross)'};
+  const used=new Set(g.pieces.map(p=>p.pattern).filter(Boolean));
+  const defs=uses=>!uses.size?'':`<defs>
+    ${uses.has('diamond')?`<pattern id="fc-pat-diamond" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="#a33a32"/><path d="M4 1.2L6.8 5L4 8.8L1.2 5Z" fill="#f7f0e0"/></pattern>`:''}
+    ${uses.has('cross')?`<pattern id="fc-pat-cross" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#a33a32"/><path d="M1.4 3h3.2M3 1.4v3.2" stroke="#f7f0e0" stroke-width=".9"/></pattern>`:''}
+  </defs>`;
+  const out=g.pieces.map(({points:v,name,cross,color,pattern},i)=>{
     const b=bounds(v),sel=i===state?.index,cx=b.x+b.w/2,cy=b.y+b.h/2;
     if(g.toga){
       const p=measurements(g.toga,fit);
@@ -36,7 +42,7 @@ export function sheet(g,state,fit){
         ${state?`<path data-edge="${k}" d="${str}" stroke="transparent" stroke-width="${unit*12}" fill="none"/>`:''}`;
     }).join('');
     const r=Math.min(9,(cross?b.w:b.h)*.2);
-    return `<g data-id="${i}"><polygon points="${path(v)}" fill="${color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>
+    return `<g data-id="${i}"><polygon points="${path(v)}" fill="${fills[pattern]||color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>
       <path pointer-events="none" transform="translate(${cx} ${cy}) rotate(${cross?90:0})" d="M0 ${r}V${-r}l-1.5 2m1.5-2 1.5 2" stroke="#48535b" stroke-width="${unit}" fill="none"/>
       ${text(cx,b.y-5*unit,name,'#252e31',Math.min(11,b.w*scale/name.length))}${edges}
       ${sel&&state.mode==='move'?v.map(([x,y],k)=>`<rect data-point="${k}" x="${x-4*unit}" y="${y-4*unit}" width="${unit*8}" height="${unit*8}" fill="white" stroke="#272f2c" stroke-width="${1.5*unit}"/>`).join(''):''}
@@ -44,5 +50,5 @@ export function sheet(g,state,fit){
   }).join('');
   const pending=state?.pending||[];
   const drawing=pending.length?`<polyline points="${path(pending)}" fill="#557f801c" stroke="#186060" stroke-width="${1.6*unit}"/>${pending.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${unit*(i?3:6)}" fill="${i?'#222':'#af4832'}"/>`).join('')}`:'';
-  return `<svg xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" ${state?'':`viewBox="${x-10} ${y-12} ${w+20} ${h+24}"`}>${start}${out}${drawing}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" ${state?'':`viewBox="${x-10} ${y-12} ${w+20} ${h+24}"`}>${defs(used)}${start}${out}${drawing}</g></svg>`;
 }

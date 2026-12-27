@@ -1,3 +1,4 @@
+import {nmpStamps} from './nmp.js';
 import {anniversaries} from './anniversaries.js';
 import {wnsSets} from './wns-sets.js';
 import {selections,existingRegistrations} from './wns.js';
@@ -401,6 +402,10 @@ stamps.push({
   numberSource:{url:'https://stamps.v4ka.com/stamps/967',title:'Русские народные костюмы · ЦФА 2527'},
   subject:'衣饰细节',description:'画面中央的女子穿白袖衬衫，红裙前身有两道金色纵饰。票图可对照节庆服装的色彩分区，背面的裁片不可见。'
 });
+for(const s of nmpStamps){
+  stamps.push({...s,href:topic+'&stamp='+s.id});
+  postalCodes.set('WW-POST-STAMP-'+s.id.toUpperCase(),'WW-POST-STAMP-'+s.postalKey);
+}
 export const stampById=new Map(stamps.map(s=>[s.id,s]));
 export const clothing=[];
 const nativeNames={

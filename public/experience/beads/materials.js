@@ -1,4 +1,5 @@
 import {glassParams} from './lighting.js';
+import {SEED_SECOND,seedParams} from './seeds.js';
 
 export const layer=(type,color='#eddfbd',scale=4,amount=.7)=>({type,color,scale,amount,enabled:true});
 const base={
@@ -17,12 +18,13 @@ export function materialNodes(bead){
   if(gem.marrow)layers.push(layer('cloud','#ffefd3',3,gem.marrow*.66));
   if(gem.sparkle)layers.push(layer('fleck','#fff1ba',8,gem.sparkle));
   if(bead.material==='earthenware')layers.push(layer('pore','#522e22',14,.48));
-  if(bead.material==='wood')layers.push(layer('grain','#40190b',7,.55));
+  if(bead.material==='wood'&&bead.shape!=='seed')layers.push(layer('grain','#40190b',7,.55));
+  if(bead.shape==='seed')roughness=Math.max(.04,1-seedParams(bead).gloss);
   return {layers,surface:{roughness,metal,transmit,nacre,glow:0}};
 }
 export function newSeed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
 export function instantiate(bead){
-  return bead.shape==='baroque'&&!bead.locked?{...bead,seed:newSeed()}:{...bead};
+  return ['baroque','seed'].includes(bead.shape)&&!bead.locked?{...bead,seed:newSeed()}:{...bead};
 }
 // Smooth low-frequency lobes vary independently along the growth axis and
 // around the equator. The end points stay fixed at the strand spacing.
@@ -67,4 +69,11 @@ export const STUDIO_PRESETS=examples.map(([id,name,material,color,layers,params,
   const bead={shape,material,color,size:10};
   if(shape==='baroque')Object.assign(bead,{seed:18421,variation:.72});
   return {id:'studio-'+id,name,kind:'preset',bead:{...bead,finish:{layers,surface:{...materialNodes(bead).surface,...params}}}};
+});
+export const SEED_PRESETS=[
+  ['seed-brown','深褐种子','#3d2618',10,{seedShape:.55,hilum:.30,boundary:0,gloss:.46,second:SEED_SECOND,seed:18421,variation:.12}],
+  ['seed-red','红黑双色种子','#b1231c',8,{form:{id:'base-seed',length:.5,depth:1,taper:0},seedShape:.20,hilum:.50,boundary:.34,gloss:.78,second:SEED_SECOND,seed:18422,variation:.08}],
+].map(([id,name,color,size,extra])=>{
+  const bead={shape:'seed',material:'wood',color,size,...extra};
+  return {id:'studio-'+id,name,kind:'preset',bead:{...bead,finish:{layers:[],surface:materialNodes(bead).surface}}};
 });

@@ -539,6 +539,57 @@
       }
     },
     {
+      "id": "nmp-seeds",
+      "group": "ethnic-accessories",
+      "label": "种子项饰",
+      "image": "/assets/node-styles/nmp-seeds.webp",
+      "record_id": "WW-NMP-20111800045",
+      "parameters": {
+        "比例": 1
+      },
+      "href": "#/experience/beads?preset=nmp-seeds"
+    },
+    {
+      "id": "atayal-coat",
+      "group": "tops",
+      "label": "北势群女子长袖长衣",
+      "image": "/assets/node-styles/atayal-coat.webp",
+      "record_id": "WW-NMP-20051700036",
+      "parameters": {
+        "比例": 1
+      }
+    },
+    {
+      "id": "atayal-fringe",
+      "group": "ethnic-accessories",
+      "label": "双孔纽扣珠穗",
+      "image": "/assets/node-styles/atayal-fringe.webp",
+      "record_id": "WW-NMP-20051700036",
+      "parameters": {
+        "比例": 1
+      }
+    },
+    {
+      "id": "bark-skirt",
+      "group": "skirts",
+      "label": "树皮裙",
+      "image": "/assets/node-styles/bark-skirt.webp",
+      "record_id": "WW-NMP-20110800151001",
+      "parameters": {
+        "比例": 1
+      }
+    },
+    {
+      "id": "bark-belt",
+      "group": "waist-presets",
+      "label": "树皮腰带",
+      "image": "/assets/node-styles/bark-belt.webp",
+      "record_id": "WW-NMP-20110800151001",
+      "parameters": {
+        "比例": 1
+      }
+    },
+    {
       "id": "ainu-necklace",
       "group": "ethnic-accessories",
       "label": "阿伊努玻璃珠项链",

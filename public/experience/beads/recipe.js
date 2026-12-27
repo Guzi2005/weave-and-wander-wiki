@@ -7,7 +7,7 @@ import {LAYERS,SURFACE} from './graph.js';
 export const SHAPES = {round:'圆珠', oval:'橄榄珠', facet:'切面珠', tube:'管珠', disc:'隔片',
   cube:'方糖珠', bicone:'双锥珠', drop:'水滴珠', melon:'瓜棱珠', ring:'圆环珠', flower:'花朵珠', star:'星形珠',
   nugget:'琥珀原石',baroque:'巴洛克珍珠',clover:'四叶草珠',pip:'捷克花瓣',lentil:'捷克扁豆',cowrie:'海贝',
-  czechFlower:'捷克花珠',czechBird:'捷克小鸟',...rocailleNames,...dieNames,...cutNames};
+  czechFlower:'捷克花珠',czechBird:'捷克小鸟',...rocailleNames,...dieNames,...cutNames,seed:'种子'};
 // Keep the original glazed porcelain finish and its persisted key for existing drawings.
 export const MATERIALS = {stone:'玉石', glass:'玻璃', wood:'木质', metal:'金属', earthenware:'陶', ceramic:'瓷',pearl:'珍珠',amber:'琥珀',lacquer:'漆',plastic:'塑料',resin:'树脂'};
 export const MAX_SIZE = 32;
@@ -93,5 +93,12 @@ export function parseBead(b){
   if(b.seed!==undefined){requireValue(Number.isInteger(b.seed)&&between(b.seed,0,4294967295));result.seed=b.seed;}
   if(b.variation!==undefined){requireValue(between(b.variation,0,1));result.variation=b.variation;}
   if(b.locked!==undefined){requireValue(typeof b.locked==='boolean');result.locked=b.locked;}
+  for(const key of ['seedShape','hilum','boundary']){
+    if(b[key]!==undefined){
+      if(!Number.isFinite(b[key])||b[key]<0||b[key]>1)throw Error('图纸中的种子参数无效。');
+      result[key]=Math.round(b[key]*100)/100;
+    }
+  }
+  if(b.second!==undefined){requireValue(hex(b.second));result.second=b.second.toLowerCase();}
   return result;
 }

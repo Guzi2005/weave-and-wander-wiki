@@ -326,7 +326,11 @@ function decodeShared(data){
   const bytes=Uint8Array.from(atob(data.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   return unpackRecipe(JSON.parse(new TextDecoder().decode(bytes)));
 }
+import {mountCloth} from './cloth-editor.js';
+import {cloths,clothRecipe} from './masi.js';
 export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,preset}){
+  const fabric=drawing?shelf.list().find(row=>row.id===drawing)?.payload:cloths.some(c=>c.id===preset)?clothRecipe(preset):null;
+  if(fabric?.schema==='ww-cloth')return mountCloth({root,frame,shelf,signal,notice,download},fabric);
   frame(`<div class="ss-editor">
     <main class="ss-stage"><canvas class="ss-work" aria-label="连续纹样画布" tabindex="0"></canvas>
       <div class="ss-help"></div>
@@ -560,6 +564,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const sample=(i,title,attr)=>btn(attr,i,`<canvas width="360" height="232" data-sample="${attr}"></canvas>`,attr==='preset'&&name===title,title);
     const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
     return `<div class="ss-row"><button data-cmd="load">载入配方</button><button data-cmd="publish">公开发布</button></div>`+
+      heading('布幅与拼接','')+grid(cloths.map(c=>'<figure><a href="#/experience/sansheng?preset='+c.id+'"><img style="width:100%" alt="" src="/assets/research/nmp-oceania/'+c.id+'-1.jpg">'+c.name+'</a></figure>'),'ss-presets')+
       heading('纹样试做','')+grid(['1000','1680','I-2027','260'].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
       heading('排布示例')+grid([`<figure>${sample(titles.indexOf(silkTitle),silkTitle,'preset')}<figcaption>西班牙丝织品<small>团花与双边饰 · 拼接</small></figcaption></figure>`, `<figure>${sample(collection.length,cats.title,'preset')}<figcaption>${cats.title}<small><a href="${sourceUrl(cats)}" target="_blank" rel="noreferrer">${cats.credit} ${icon('external')}</a></small></figcaption></figure>`],'ss-presets')+
       elementLibrary(null)+heading('馆藏复刻','大都会艺术博物馆')+grid(collection.map((s,i)=>

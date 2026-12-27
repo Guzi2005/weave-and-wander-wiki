@@ -1,8 +1,10 @@
 import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
+import {atayalRecipe} from './atayal.js';
 
 export const schema='ww-flat-cut-2';
 export const placements={front:'身前',back:'身后',L:'左臂',R:'右臂',flat:'平放'};
+const patterns=['diamond','cross'];
 export const empty=()=>({schema,name:'自由平裁',pieces:[],seams:[]});
 export function bounds(points){
   const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]);
@@ -51,6 +53,18 @@ export function split(g,[i,k]){
   if(!simple(next))throw Error('边过短或顶点过多');
   g.pieces[i].points=next;
   for(const {a,b} of g.seams)for(const e of [a,b])if(e[0]===i&&e[1]>k)e[1]++;
+}
+export function atayalBlock(){
+  const recipe=atayalRecipe(),g=empty();
+  g.name=recipe.name;
+  for(const p of recipe.pieces){
+    const cut=piece(p.points.map(a=>a.slice()),p.name,p.place,p.x,p.y,p.color);
+    if(p.pattern)cut.pattern=p.pattern;
+    g.pieces.push(cut);
+  }
+  for(const {a,b,flip} of recipe.seams)sew(g,a,b,flip);
+  g.source={...recipe.source};
+  return g;
 }
 export function fromBlock(p){
   const g=empty();g.name=presets[p.key][0];
@@ -117,7 +131,7 @@ export function togaBlock(parameters={},x=0,y=0){
   ]);
   return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
 }
-export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():fromBlock(draft(k));
+export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='atayal'?atayalBlock():fromBlock(draft(k));
 // The long shirt defaults to light linen. Persist material overrides even
 // after the garment is renamed or fitted to another mannequin.
 export const linenRigidity=.18;
@@ -172,7 +186,12 @@ export function readGraph(raw){
     if(!Array.isArray(p.points)||p.points.length>80||!p.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(num))||
       !simple(p.points)||!num(p.x)||!num(p.y)||typeof p.place!=='string'||!Object.hasOwn(placements,p.place)||
       typeof p.color!=='string'||!/^#[0-9a-f]{6}$/i.test(p.color))fail();
-    g.pieces.push({...piece(p.points.map(a=>a.slice()),String(p.name).slice(0,36),p.place,p.x,p.y,p.color),cross:!!p.cross});
+    const cut={...piece(p.points.map(a=>a.slice()),String(p.name).slice(0,36),p.place,p.x,p.y,p.color),cross:!!p.cross};
+    if(p.pattern!==undefined){
+      if(!patterns.includes(p.pattern))fail();
+      cut.pattern=p.pattern;
+    }
+    g.pieces.push(cut);
   }
   if(raw.toga){
     if(g.pieces.length!==1||raw.seams.length)fail();
@@ -181,6 +200,12 @@ export function readGraph(raw){
   }
   for(const {a,b,flip} of raw.seams){
     sew(g,a,b,!!flip);
+  }
+  if(raw.source!==undefined){
+    if(!raw.source||typeof raw.source!=='object'||Array.isArray(raw.source))fail();
+    const entries=Object.entries(raw.source);
+    if(entries.length>8||entries.some(([k,v])=>!k||k.length>30||typeof v!=='string'||v.length>120))fail();
+    g.source=Object.fromEntries(entries);
   }
   return g;
 }

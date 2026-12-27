@@ -130,6 +130,8 @@ export function renderKnowledgeArticle(id,knowledge){
       <section class="rm-knowledge-section"><h2>国家级非遗项目</h2>
       <a href="#/research/techniques/china/13995">花瑶挑花 · 湖南省隆回县</a> · <a href="#/research/techniques/china/13997">花瑶挑花 · 湖南省溆浦县</a></section>`;
   }
+  if(id==='ethnic-atayal')return breadcrumbHTML(['服饰图鉴','#/atlas'],['高山族','#/ethnic/ethnic-23'],'泰雅族')+
+    regionCover('710000','泰雅族')+section('北势群女子礼服','<p>史前馆将野桐工坊重制的女子婚礼长衣列于「臺灣南島民族」类，所属族群记为泰雅族。</p><a href="#/asset/images-WW-NMP-20051700036">馆藏影像 · 20051700036</a>','ethnic-atayal:wedding');
   if(id==='ethnic-buryat'){
     return `${breadcrumbHTML(['服饰图鉴','#/atlas'],['蒙古族','#/ethnic/ethnic-02'],'布里亚特蒙古族')}
       ${regionCover('china','布里亚特蒙古族')}${branchFacts(id)}

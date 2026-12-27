@@ -56,6 +56,7 @@ export function matchEvidence({topic='plum',region='',view='',text=''}={}){
   });
 }
 export const pages={
+  'WW-PAT-MASI':{title:'斐济树皮布 Masi',keywords:['tapa masi 斐济 梳纹 ceru iseru vua ni vono 念珠藤果实']},
   'WW-PAT-PLUM':{title:'梅纹',keywords:[...terms.filter(t=>ancestors(t.key).includes('plum')).flatMap(t=>names(t.key)),'中日 跨文化纹样索引']},
   'WW-PAT-PLUM-JP':{title:'梅纹 × 日本',keywords:['梅花文 枝梅 梅樹文 光琳梅 槍梅 梅寄せ 日本人の装いと梅 梅鉢 ねじ梅 寺田朋代']},
   'WW-PAT-NEJIUME':{title:'捻梅',keywords:[...names('twisted'),'260 0396 错列散花 変捻梅 OR 3925-7523']},

@@ -121,7 +121,9 @@ function archiveEditor([id,editor]){
   });
 }
 import {warmEditors} from './warm-hat-page.js';
+import {nmpEditors} from './nmp-page.js';
 const archiveEditors=[
+  ...nmpEditors,
   ...warmEditors,
   ['shibazi',shibaziEditor],
   ['yi-hero-band',heroEditor],
@@ -287,14 +289,14 @@ export function createAssetItems(data){
   const ethnicPendants=items.filter(item=>item.group==='ethnic-pendants');
   if(ethnicPendants.length)items.push({id:'node-ethnic-pendants',kind:'nodes',title:'民族挂件',cover:'/assets/node-styles/ethnic-pendants-family.webp',children:ethnicPendants});
   const ethnicAccessories=items.filter(item=>item.group==='ethnic-accessories');
-  const tassels=ethnicAccessories.filter(item=>tasselEditors.has(item.entry?.id));
+  const tassels=ethnicAccessories.filter(item=>item.id==='node-atayal-fringe'||tasselEditors.has(item.entry?.id));
   if(tassels.length){
     const family={id:'node-tassels',group:'ethnic-accessories',kind:'nodes',title:'流苏',cover:'/assets/node-styles/tassels-family.webp',children:tassels};
     items.push(family);
     for(const item of tassels)ethnicAccessories.splice(ethnicAccessories.indexOf(item),1);
     ethnicAccessories.unshift(family);
   }
-  const necklaces=ethnicAccessories.filter(item=>['node-ainu-necklace','node-sylianka'].includes(item.id));
+  const necklaces=ethnicAccessories.filter(item=>['node-ainu-necklace','node-sylianka','node-nmp-seeds'].includes(item.id));
   if(necklaces.length>1){
     const family={id:'node-necklaces',group:'ethnic-accessories',kind:'nodes',title:'项链',cover:'/assets/node-styles/necklaces-family.webp',children:necklaces.map(item=>item.id==='node-sylianka'?{...item,title:'西良卡 Силянка'}:item)};
     items.push(family);
@@ -836,6 +838,14 @@ export function createAssetPreview(data,options={}){
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
     const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    if(record.id?.startsWith('WW-NMP-')&&record.source?.site_id==='nmp-taiwan'&&['atayal','nmp-oceania'].includes(record.collection_id)){
+      const n=record.museumObject.accession;
+      const urls=n==='20051700036'?[['平裁版型','#/experience/flat-cut?preset=atayal'],['女子长衣','#/asset/node-atayal-coat'],['下摆珠穗','#/asset/node-atayal-fringe']]:
+        n==='20110800151001'?[['树皮裙','#/asset/node-bark-skirt'],['树皮腰带','#/asset/node-bark-belt']]:
+        n==='20111800045'?[['种子项饰','#/asset/node-nmp-seeds'],['串珠配方','#/experience/beads?preset=nmp-seeds']]:
+        n.startsWith('201108')?[['布幅配方','#/experience/sansheng?preset='+n]]:[['邮票抠图','#/assets?type=images&topic=stamps&stamp=nmp-'+n]];
+      return '<section class="ap-detail-section" data-ai-section="'+record.id+':description"><h2>'+heading+'</h2><div class="mp-asset-links">'+urls.map(([label,url])=>'<a class="ap-bookmark-tag" href="'+url+'">'+label+'</a>').join('')+'</div>'+description+'<small>國立臺灣史前文化博物館 · <a href="'+source.url+'">核对馆方原文</a></small></section>';
+    }
     return description && heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>` : description;
   }
   function bookPlates(book) {

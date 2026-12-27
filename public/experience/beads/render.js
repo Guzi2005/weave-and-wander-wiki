@@ -4,6 +4,7 @@ import {beadMesh,WIDTHS} from './mesh.js';
 import {rocailles,onRocailleFacet} from './rocailles.js';
 import {pressedMould} from './pressed-mould.js';
 import {materialNodes,pearlPoint} from './materials.js';
+import {seedPoint} from './seeds.js';
 import {makeShader} from './shader.js';
 import {slitCentre,slitWidth} from '../../library/cowrie.js';
 
@@ -15,13 +16,14 @@ function remember(map,k,value,max){
 }
 function ellipsoid(bead){
   const {shape}=bead,width=9*WIDTHS[shape],vertices=[],faces=[];
-  const n=shape==='baroque'||shape==='cowrie'?80:64;
+  const n=shape==='baroque'||shape==='cowrie'||shape==='seed'?80:64;
   for(let i=0;i<=n/2;i++){
     const t=Math.PI*(2*i/n-.5),x=Math.sin(t),r=Math.cos(t);
     for(let j=0;j<n;j++){
       const a=j*2*Math.PI/n,y=r*Math.cos(a),z=r*Math.sin(a);
       let p=[x,y,z];
       if(shape==='baroque')p=pearlPoint(bead,x,y,z);
+      if(shape==='seed')p=seedPoint(bead,x,y,z);
       if(shape==='cowrie')p=[x,y,z*.78-.12*Math.exp(-(((y-slitCentre(x))/.09)**2))*Math.max(0,z)];
       vertices.push([p[0]*width,p[1]*9,p[2]*9]);
       const k=i*n+j,l=i*n+(j+1)%n;
@@ -58,10 +60,10 @@ const meshes=new Map();
 function geometry(bead){
   const {shape,material,form}=bead,method=bead.czech?.method;
   const amount=method==='fire'?.28+.72*roundness(bead):roundness(bead);
-  const key=JSON.stringify([shape,material,form,method,amount,bead.seed,bead.variation]);
+  const key=JSON.stringify([shape,material,form,method,amount,bead.seed,bead.variation,bead.seedShape]);
   if(meshes.has(key))return meshes.get(key);
   const pressed=isMould(shape);
-  const organic=shape==='baroque'||shape==='cowrie';
+  const organic=shape==='baroque'||shape==='cowrie'||shape==='seed';
   const sphere=['round','oval','facet'].includes(shape);
   const raw=pressed?pressedMould(shape,form,method):organic||sphere&&amount===1?ellipsoid(bead):
     sphere?roundedStone(shape,material,amount):beadMesh(shape,material,false);

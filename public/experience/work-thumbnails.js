@@ -98,6 +98,7 @@ export function workThumbnail(row,transparent=false){
       if(row.kind==='palette'){svg=stripesSvg(payload);strip=true;}
       else if(payload.schema==='ww-motif')svg=unitSvg(payload);
       else if(payload.schema==='ww-ribbon')svg=ribbonThumbnail(payload);
+      else if(payload.schema==='ww-cloth')svg=clothSvg(payload);
       else if(payload.schema==='ww-tessellation')svg=patternSvg(payload,2);
       else if(['ww-flat-cut-1','ww-flat-cut-2'].includes(payload.schema))svg=sheet(readGraph(payload));
       else if(payload.schema==='ww-layered-skirt')svg=exportSkirtSvg(payload);
@@ -116,3 +117,5 @@ export function workThumbnail(row,transparent=false){
     return '<span class="xp-work-thumb">暂无预览</span>';
   }
 }
+
+import {clothSvg} from './sansheng/masi.js';

@@ -83,3 +83,9 @@
   .mi-filter [data-count]{order:-1;min-width:2.8rem}
   .mi-filter .mi-search{order:-2;flex:1 1 60%}
 }
+
+.nmp-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+.nmp-grid-275{grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))}
+.nmp-grid img,.nmp-grid a>svg{display:block;width:100%;height:auto;margin:.6rem 0}
+.nmp-grid-coat img{height:90px;object-fit:cover}
+.nmp-unit{max-width:95px}

@@ -9,7 +9,11 @@ import {validateProject} from './plaid/weave.js';
 // Only these portable editors can be invoked by a workshop node. A package
 // carries data, never a URL, a script or an entry in the cultural catalogue.
 import {parseWeave} from './beads/weave-model.js';
+import {readCloth} from './sansheng/masi.js';
+import {buttonParams} from './beads/button.js';
 const recipes=new Map([
+  ['ww-button',['material-lab','drawing',buttonParams]],
+  ['ww-cloth',['sansheng','drawing',readCloth]],
   ['ww-motif',['pattern','drawing',parseUnit]],
   ['ww-ribbon',['ribbon','drawing',parseRibbon]],
   ['ww-bead-weave',['beads','drawing',parseWeave]],

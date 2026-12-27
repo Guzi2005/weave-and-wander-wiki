@@ -10,6 +10,7 @@ import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
 import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
 import {SIMUNA_STRANDS} from './necklace-simuna.js';
+import {SEED_NECKLACE} from './necklace-seeds.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicShadow} from './organic.js';
 import {SHAPES,MATERIALS,MAX_SIZE,MIN_SIZE,GEM_KEYS,parseBead} from './recipe.js';
@@ -29,8 +30,10 @@ const samples = [
   ['海贝','cowrie','ceramic',COWRIE_COLOR,11],
   ['捷克花珠','czechFlower','glass','#c58085',11],['捷克小鸟','czechBird','glass','#70a8ae',12],
   ['赤陶','round','earthenware','#b9775a',9],
+  ['深褐种子','seed','wood','#3d2618',10,{seedShape:.55,hilum:.30,boundary:0,gloss:.46,second:'#191310',seed:18421,variation:.12}],
+  ['红黑双色种子','seed','wood','#b1231c',7,{form:{id:'base-seed',length:.5,depth:1,taper:0},seedShape:.20,hilum:.50,boundary:.34,gloss:.78,second:'#191310',seed:18422,variation:.08}],
 ];
-export const BEAD_SAMPLES = samples.map(([name,shape,material,color,size])=>({name,bead:{shape,material,color,size}}));
+export const BEAD_SAMPLES = samples.map(([name,shape,material,color,size,extra])=>({name,bead:{shape,material,color,size,...(extra??{})}}));
 // Samples are independent recipes; applying one never edits the catalogue.
 const classicRecipes=[
   ['石榴石','facet','stone','#853b50',7,{clarity:.48,marrow:.22,sparkle:.24}],['青金石','round','stone','#345782',9,{clarity:.12,marrow:.44,sparkle:.42}],['冰种翡翠','round','stone','#68a88b',9,{clarity:.72,marrow:.52,sparkle:.12}],
@@ -72,6 +75,7 @@ export const PRESETS = [
   ...SPRING_DESIGNS,
   // Appended last so existing saved drawings and preset indices keep their meaning.
   ...SIMUNA_STRANDS,...SHIBAZI,
+  {id:'nmp-seeds',name:'种子项链',...SEED_NECKLACE},
 ];
 export function presetIndex(key){
   const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);

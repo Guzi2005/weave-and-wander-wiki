@@ -61,7 +61,7 @@ test('题材页只保留一条站内面包屑，分类与关联使用图鉴书�
     assert(index.includes('>'+name+'<'));
   }
   assert.match(index,/role="search".*?data-filter="text".*?data-filter="region".*?data-filter="view"/);
-  assert.equal(subjectLinks().match(/class="ap-bookmark-tag"/g).length,4);
+  assert.equal(subjectLinks().match(/class="ap-bookmark-tag"/g).length,5);
   assert.equal(subjectLinks('WW-PAT-038').match(/class="ap-bookmark-tag"/g).length,3);
   assert.equal(subjectLinks('unrelated'),'');
 });

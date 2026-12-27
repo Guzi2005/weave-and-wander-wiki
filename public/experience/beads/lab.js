@@ -1,4 +1,5 @@
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
+import {seedPanel,seedInput,syncSeed} from './seed-panel.js';
 import {axisInput,bindAxes} from './parameter-axis.js';
 import {currentColourway} from './colourways.js';
 import {craftPanel,craftInput,craftChoice,diePanel,syncPalette} from './craft-panel.js';
@@ -52,7 +53,7 @@ function number(path,label,value,min=0,max=100,step=1,unit='%'){
 function template(){
   return `<div class="ml">
     <main class="ml-table">
-      <header><div><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
+      <header><a href="#/experience/material-lab?preset=button">纽扣</a><div><small data-spec></small></div><div class="ml-modes">${options('light',lights,'studio')}</div><button data-drawer aria-expanded="true" aria-label="打开或收起侧栏" title="打开或收起侧栏"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16"/></svg></button></header>
       <div class="ml-stage"><canvas aria-label="珠子实时预览，拖动旋转，滚轮或双指缩放，双击复位"></canvas>
         <div class="ml-views" role="group" aria-label="三维视角">
           <button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="top">俯视</button>
@@ -71,6 +72,8 @@ function template(){
 }
 
 export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}){
+  if(preset==='button'||drawing&&shelf.list().find(s=>s.id===drawing)?.payload?.schema==='ww-button')
+    return import('./button.js').then(m=>{if(!signal.aborted)return m.mountButton({root,frame,shelf,drawing,signal,notice})});
   frame(template());
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
@@ -96,7 +99,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       if(raw){bead=asRecipe(parseBead(JSON.parse(raw)));source=null;name='自调'+MATERIALS[bead.material];sessionStorage.removeItem(key);}
     }catch{notice('无法读取编辑器样珠，已打开默认样本。',true);}
   }
-  const sampleTab=()=>bead.frosted?'frost':bead.czech||isRocaille(bead.shape)?'czech':'samples';
+  const sampleTab=()=>bead.frosted?'frost':bead.czech||isRocaille(bead.shape)?'czech':bead.shape==='seed'?'shape':'samples';
   tab=directStyle?'nodes':sampleTab();
   const graph=mountGraph(get('.ng'),signal,(preview=true)=>{
     touched=true;notice('');
@@ -124,7 +127,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     }
     shapeId=bead.form?.id??'base-'+(bead.shape==='facet'?'round':bead.shape);
     shapeName=items.shapes.find(r=>r.id===shapeId)?.name??SHAPES[bead.shape];
-    if(bead.shape==='baroque')bead.seed??=newSeed();
+    if(['baroque','seed'].includes(bead.shape))bead.seed??=newSeed();
   }
   // Keep just the most recent pending pose during a drag.
   let worker,pending,active;
@@ -193,7 +196,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       `<p>${group==='mine'&&!library?.mine?'登录后可在这里查看自己的预设。':'这里还没有样珠。'}</p>`;
   }
   function variationControls(){
-    if(bead.shape!=='baroque')return '';
+    if(!['baroque','seed'].includes(bead.shape))return '';
     return `<div class="ml-inline">${button('reroll','随机珠形')}${button('lock',bead.locked?'解除锁定':'锁定珠形')}</div>`;
   }
   const frostSamples=()=>items.presets.filter(s=>s.id.startsWith('frost-'));
@@ -218,8 +221,9 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     return `<div class="ml-pair">${number('size','珠径',bead.size,MIN_SIZE,MAX_SIZE,.1,'mm')}${number('angle','自转',bead.angle??0,0,360,1,'°')}
       ${number('form.length','长度',form.length*100,50,165)}${number('form.depth','厚度',form.depth*100,35,150)}
       ${number('form.taper','收尖',form.taper*100,-45,45)}
-      ${['baroque','cowrie'].includes(bead.shape)?'':number('roundness','圆润度',roundness(bead)*100)}
-      ${bead.shape==='baroque'?number('variation','异形度',(bead.variation??.68)*100):''}</div>
+      ${['baroque','cowrie','seed'].includes(bead.shape)?'':number('roundness','圆润度',roundness(bead)*100)}
+      ${['baroque','seed'].includes(bead.shape)?number('variation','异形度',(bead.variation??(bead.shape==='seed'?.12:.68))*100):''}</div>
+      ${bead.shape==='seed'?seedPanel(bead):''}
       ${diePanel(bead)}
       <div class="ml-shapes">${grid}</div>`;
   }
@@ -231,6 +235,7 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
     const shape=tab==='shape',own=items.mine.some(r=>r.id===source?.id);
     panel.innerHTML=`<input class="ml-title" data-title aria-label="预设名称" maxlength="32" value="${esc(name)}">`+variationControls()+(tab==='samples'?'':tab==='nodes'?rack.panel(bead):tab==='frost'?frostTab():tab==='czech'?czechTab():shapes());
     if(tab==='frost')syncFrost(panel,bead);
+    if(tab==='shape'&&bead.shape==='seed')syncSeed(panel,bead);
     panel.scrollTop=top;
     const selected=shape?items.shapes.find(r=>r.id===shapeId):source;
     const canEdit=selected&&(shape||!own);
@@ -355,6 +360,9 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       Object.assign(bead,updated);
       if(d.czField==='color')graph.syncColor();
       syncPalette(panel,bead);
+    }else if(d.seedField){
+      Object.assign(bead,seedInput(bead,t));
+      syncSeed(panel,bead);
     }else if(d.title!==undefined){name=t.value;return;}
     else if(d.value){
       if(!t.validity.valid||!Number.isFinite(t.valueAsNumber))return;

@@ -2,6 +2,7 @@ import {pearlPoint} from './materials.js';
 import {isPressedGlass,pressedShadow,pressedStamp} from './pressed-glass.js';
 import {materialFinish,printPalette,tint} from './lighting.js';
 import {clayGrain} from './earthenware.js';
+import {SEED_WIDTH,seedParams,seedPoint} from './seeds.js';
 import {COWRIE_RADII,COWRIE_GROOVE,slitCentre,slitWidth} from '../../library/cowrie.js';
 
 const shellWidth=9*COWRIE_RADII[0]/COWRIE_RADII[1];
@@ -42,16 +43,51 @@ function pearl(t,flat){
     +path('M-12 3.3C-6.7.8-7.5 6.7-2.6 6.1C1.6 5.6 2.8 7.9 5.6 5C7 3.6 6.5 2.2 8.5.4C10.4-1.1 11.7-1.2 12 .2V11H-12Z',t.shade)
     +path('M-9 4.7C-7.2 3.7-7.3 5.8-5.5 6.9C-3.5 8.2-2.8 7.3-.7 7.9C-3 9-6.2 8.5-9 6.8Z',t.warm)+'</g>';
 }
-const surfaces={cowrie,baroque:pearl};
-const thickness={cowrie:COWRIE_RADII[2]/COWRIE_RADII[1],baroque:.84};
+function seedCoat(t,flat,bead){
+  const p=seedParams(bead),form=p.form,width=9*SEED_WIDTH*form.length,half=9;
+  let body='';
+  if(p.boundary>.002){
+    const start=width*(1-2*p.boundary);
+    let d=`M${round(start)} ${round(-half-2)}`;
+    for(let i=1;i<=10;i++){
+      const y=-half-2+i*(2*half+4)/10;
+      const wobble=width*.022*Math.sin(i*1.7+p.seed*.002)+half*.018*Math.sin(i*.8+p.seed*.001);
+      d+=` L${round(start+wobble)} ${round(y)}`;
+    }
+    d+=` L${round(width+3)} ${round(half+2)} L${round(width+3)} ${round(-half-2)} Z`;
+    body+=path(d,flat?t.deep:p.second);
+  }
+  if(p.hilum>.004){
+    const cx=width*.24,cy=-half*.16;
+    const rx=width*(.07+.19*p.hilum),ry=half*(.10+.27*p.hilum);
+    body+=`<ellipse cx="${round(cx)}" cy="${round(cy)}" rx="${round(rx)}" ry="${round(ry)}" transform="rotate(-20 ${round(cx)} ${round(cy)})" fill="${flat?t.shade:'#1b120e'}"${flat?'':` opacity="${round(Math.min(1,.62+.38*p.hilum))}"`}/>`;
+  }
+  if(!flat){
+    const sheen=Math.min(.9,.10+.58*p.gloss);
+    const cx=-width*.22,cy=-half*.38;
+    body+=`<ellipse cx="${round(cx)}" cy="${round(cy)}" rx="${round(width*.25)}" ry="${round(half*.15)}" transform="rotate(-28 ${round(cx)} ${round(cy)})" fill="#fff8e8" opacity="${round(sheen)}"/>`;
+    body+=`<ellipse cx="${round(width*.14)}" cy="${round(half*.42)}" rx="${round(width*.20)}" ry="${round(half*.12)}" transform="rotate(-24 ${round(width*.14)} ${round(half*.42)})" fill="${t.warm}" opacity="${round(.16+.22*p.gloss)}"/>`;
+  }
+  return body;
+}
+const surfaces={cowrie,baroque:pearl,seed:seedCoat};
+const thickness={cowrie:COWRIE_RADII[2]/COWRIE_RADII[1],baroque:.84,seed:.9};
 function poseMatrix(shape,angle,pitch,roll=0){
   const c=Math.cos(angle),s=Math.sin(angle),flatten=Math.hypot(Math.cos(pitch),thickness[shape]*Math.sin(pitch));
   const r=roll*Math.PI/180, depth=thickness[shape];
   const tilt=pitch+r,cross=Math.hypot(Math.cos(tilt),depth*Math.sin(tilt))/flatten;
   return `matrix(${[c,s*flatten,-s*cross,c*flatten*cross,0,0].map(round).join(' ')})`;
 }
-export const hasOrganicSurface=shape=>Object.hasOwn(outlines,shape)||isPressedGlass(shape);
+export const hasOrganicSurface=shape=>Object.hasOwn(outlines,shape)||shape==='seed'||isPressedGlass(shape);
 function outline(shape,bead){
+  if(shape==='seed'){
+    const p=seedParams(bead),form=p.form,width=9*SEED_WIDTH*form.length;
+    return 'M'+Array.from({length:72},(_,i)=>{
+      const a=i*Math.PI/36,[x,y]=seedPoint(bead,Math.cos(a),Math.sin(a),0);
+      const taper=1+form.taper*Math.cos(a);
+      return round(x*width)+' '+round(y*9*taper);
+    }).join(' L')+'Z';
+  }
   if(shape!=='baroque'||bead?.seed===undefined)return outlines[shape];
   return 'M'+Array.from({length:80},(_,i)=>{
     const a=i*Math.PI/40,[x,y]=pearlPoint(bead,Math.cos(a),Math.sin(a),0);
@@ -77,8 +113,8 @@ export function organicStamp({shape,material,color,angle:roll=0,faceted=false,..
   const cuts=faceted?(flat?'<g>':'<g opacity=".34">')+path('M-12 -5 -2 -7 -6 1Z M-2 -7 7 -5 1 1Z M1 1 9 2 4 7Z',t.light)+path('M-6 1 -2 -7 1 1Z M-6 1 1 1 -3 8Z',t.shade)+'</g>':'';
   const showDetail=shape==='cowrie'?Math.max(0,Math.cos(roll*Math.PI/180)):1;
   const diffuse=`<radialGradient id="${id}-tone" cx="${cx}%" cy="${cy}%" r="83%"><stop stop-color="${t.light}"/><stop offset=".49" stop-color="${color}"/><stop offset=".83" stop-color="${t.shade}"/><stop offset="1" stop-color="${t.deep}"/></radialGradient>`;
-  const detail=flat?(showDetail>.08?surfaces[shape](t,true):path('M-16 2Q0 12 16 0V12H-16Z',t.shade)):
-    `<g opacity="${showDetail}">${surfaces[shape](t,false)}</g>`;
+  const detail=flat?(showDetail>.08?surfaces[shape](t,true,gem):path('M-16 2Q0 12 16 0V12H-16Z',t.shade)):
+    `<g opacity="${showDetail}">${surfaces[shape](t,false,gem)}</g>`;
   const sheen=flat?'':materialFinish(material,color,id,angle,roll,strong,gem);
   return `<g transform="${poseMatrix(shape,angle,pitch,roll)}"><defs><clipPath id="${id}"><path d="${silhouette}"/></clipPath>${flat?'':diffuse}</defs>`
     +path(silhouette,color)+(flat?'':path(silhouette,`url(#${id}-tone)`))+`<g clip-path="url(#${id})">${detail}${sheen}${cuts}${material==='earthenware'&&!flat?clayGrain(angle,pitch):''}</g></g>`;

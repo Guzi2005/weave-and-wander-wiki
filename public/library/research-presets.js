@@ -86,9 +86,18 @@ const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atk
 
 const presets=[
   ...tartanSites,
+  {
+    id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',
+    url:'https://collections.culture.tw/nmp_collectionsweb/Index',
+    logo:'/assets/research/samplers/nmp.png',cover:'/assets/research/nmp-oceania/home.webp',siteSplit:30,
+    siteImages:[{src:'/assets/research/samplers/nmp.png',alt:'史前馆标志'},{src:'/assets/research/nmp-oceania/home.webp',alt:'藏品查询系统首页'}],
+    relatedResources:['nmp-taiwan'],curated:true,summaryOrigin:'original-edited',
+    summary:'史前馆的线上典藏目录可按分类浏览或检索藏品。藏品页列出登录号、标本说明和图像，并分别标示图档与描述文字的授权。',
+    sources:[{url:'https://collections.culture.tw/nmp_collectionsweb/Index',author:'國立臺灣史前文化博物館',title:'藏品查詢系統',accessed:'2026-12-27'}]
+  },
   mek,mekSite,...textileSources,
   {
-    id:'nmp-taiwan',kind:'institutions',institutionType:'博物馆',title:'国立台湾史前文化博物馆',
+    id:'nmp-taiwan',relatedResources:['nmp-collections'],kind:'institutions',institutionType:'博物馆',title:'国立台湾史前文化博物馆',
     names:[{lang:'zh-Hant',text:'國立臺灣史前文化博物館'},{lang:'en',text:'National Museum of Prehistory'}],
     regionId:'710000',place:'中国台湾 · 台东市',address:'台东市丰田里博物馆路 1 号',nodeRefs:['#/atlas/region/710000'],
     url:'https://www.nmp.gov.tw/',logo:'/assets/research/samplers/nmp.png',

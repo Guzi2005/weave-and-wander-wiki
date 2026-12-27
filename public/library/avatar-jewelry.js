@@ -1,6 +1,8 @@
 import {backTie,drape,grainGeometry,tieKnot} from '../experience/beads/weave-drape.js';
 import {StrandContacts} from './pendant-cord-motion.js';
 import * as T from '../vendor/three/build/three.module.js';
+import {seedGroups} from './nmp-model.js';
+import {SEED_NECKLACE} from '../experience/beads/necklace-seeds.js';
 import { AINU_NECKLACE } from '../experience/beads/necklace-ainu.js';
 import {makeWeave,museumIndex,syliankaIndex} from '../experience/beads/weave-model.js';
 import {beadLayout} from '../experience/beads/weave-layout.js';
@@ -176,7 +178,9 @@ export function createAvatarJewelry(model,styleMaterial){
   function clear(){
     if(knot){neck.remove(knot);knot.geometry.dispose()}
     woven=tie=knot=null;
-    for(const l of layers){neck.remove(l.instances);l.instances.geometry.dispose();if(l.ownMat)l.instances.material?.dispose?.();l.instances.dispose();}
+    for(const l of layers){
+      for(const mesh of l.seedMeshes||[]){neck.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}
+      neck.remove(l.instances);l.instances.geometry.dispose();if(l.ownMat)l.instances.material?.dispose?.();l.instances.dispose();}
     layers=[];
   }
   const contact=new StrandContacts();
@@ -223,11 +227,18 @@ export function createAvatarJewelry(model,styleMaterial){
         if(l.perBeadScale){
           const sample=l.samples[i];
           scratch.scale.setScalar(sample.d);
+          if(l.slots){
+            scratch.scale.x=sample.axis;
+            scratch.rotateX(i*2.2);scratch.updateMatrix();
+            const [obj,index]=l.slots[i];obj.setMatrixAt(index,scratch.matrix);
+            continue;
+          }
           if(sample.aspect){scratch.scale.x*=sample.aspect;scratch.rotateZ(-sample.angle)}
         }
         else scratch.scale.copy(l.scale);
         scratch.updateMatrix();l.instances.setMatrixAt(i,scratch.matrix);
       }
+      for(const obj of l.seedMeshes||[])obj.instanceMatrix.needsUpdate=true;
       l.instances.instanceMatrix.needsUpdate=true;
     }
   }
@@ -328,8 +339,9 @@ export function createAvatarJewelry(model,styleMaterial){
     clear();
     profile??=collarProfile(model,spine);
     const p=appearance,chain=p.necklacePreset==='gold',stone=p.necklacePreset==='agate',ainu=p.necklacePreset==='ainu',sylianka=p.necklacePreset==='sylianka';
-    if(ainu){
-      const beads=AINU_NECKLACE.beads;
+    const seed=p.necklacePreset==='nmp-seeds';
+    if(ainu||seed){
+      const beads=(seed?SEED_NECKLACE:AINU_NECKLACE).beads;
       const number=beads.length;
       const requested=num(p.necklaceLength,1.02,.68,1.1);
       const maxD=Math.max(...beads.map(b=>b.size))*.0018;
@@ -353,21 +365,27 @@ export function createAvatarJewelry(model,styleMaterial){
       const mat=material('#ffffff',false);
       const instances=new T.InstancedMesh(g,mat,number);
       instances.frustumCulled=false;neck.add(instances);
+      const slots=seed?seedGroups(neck,beads):null;
+      const widths=seed?beads.map(b=>b.size*(b.boundary?1:2)):[];
+      const unit=seed?total/widths.reduce((a,b)=>a+b):0;
+      if(seed)instances.visible=false;
+      let cursor=0;
       const samples=[],points=[];
       let j=1;
       const tempCol=new T.Color();
       for(let i=0;i<number;i++){
         // Place index 0 at the nape (distance=0) and walk symmetrically so largest sky bead lands front-center.
-        const distance=total*i/number;
+        const distance=seed?cursor+widths[i]*unit/2:total*i/number;
+        if(seed)cursor+=widths[i]*unit;
         while(j<path.length-1&&path[j].distance<distance)j++;
         const a=path[j-1],b=path[j],t=(distance-a.distance)/(b.distance-a.distance||1);
-        samples.push({a:T.MathUtils.lerp(a.a,b.a,t),y:T.MathUtils.lerp(a.y,b.y,t),weight:T.MathUtils.lerp(a.weight,b.weight,t),d:beads[i].size*.00175});
+        samples.push({a:T.MathUtils.lerp(a.a,b.a,t),y:T.MathUtils.lerp(a.y,b.y,t),weight:T.MathUtils.lerp(a.weight,b.weight,t),d:beads[i].size*(seed?unit:.00175),axis:seed?widths[i]*unit:0});
         points.push(new T.Vector3());
         tempCol.set(beads[i].color);
         instances.setColorAt(i,tempCol);
       }
       if(instances.instanceColor)instances.instanceColor.needsUpdate=true;
-      layers.push({layer:0,chain:false,ownMat:true,clearance:maxD*.52+.006,instances,samples,points,scale:new T.Vector3(maxD,maxD,maxD),perBeadScale:true});
+      layers.push({layer:0,chain:false,slots,seedMeshes:slots?new Set(slots.map(s=>s[0])):null,ownMat:true,clearance:maxD*.52+.006,instances,samples,points,scale:new T.Vector3(maxD,maxD,maxD),perBeadScale:true});
       redraw();
       return;
     }

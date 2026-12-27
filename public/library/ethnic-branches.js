@@ -1,6 +1,7 @@
 import {liangshanId} from './liangshan-regions.js';
 
 export const ethnicBranches=[
+  {id:'ethnic-atayal',name:'泰雅族',parent:'ethnic-23',parentName:'高山族',collection:'atayal'},
   {id:'ethnic-huayao',name:'花瑶',parent:'ethnic-13',parentName:'瑶族',cities:['430500','431200'],projects:[['13995','隆回县'],['13997','溆浦县']]},
   {id:liangshanId,name:'凉山彝族',parent:'ethnic-07',parentName:'彝族'},
   {id:'ethnic-buryat',name:'布里亚特蒙古族',parent:'ethnic-02',parentName:'蒙古族',collection:'buryat'}
@@ -10,7 +11,7 @@ const branchLink=(id,name)=>`<a href="#/ethnic/${id}">${name}</a>`;
 
 export function localBranchesHTML(id){
   const links=ethnicBranches.filter(row=>row.parent===id).map(row=>branchLink(row.id,row.name));
-  return links.length?`<section class="rm-knowledge-section"><h2>地方支系</h2>${links.join(' · ')}</section>`:'';
+  return links.length?`<section class="rm-knowledge-section"><h2>地方支系</h2>${id==="ethnic-23"?"<p>馆藏分类对照　台湾南岛民族</p>":""}${links.join(' · ')}</section>`:'';
 }
 
 export function branchFacts(id){

@@ -7,7 +7,7 @@ import {techniques} from './technique-catalog.js';
 
 // 仅用于解析第一版永久链接，流水号不再作为新档案的主号。
 const branchNumbers={
-  'ethnic-huayao':1,'ethnic-07-liangshan':2,'ethnic-buryat':3,
+  'ethnic-atayal':11,'ethnic-huayao':1,'ethnic-07-liangshan':2,'ethnic-buryat':3,
   'ethnic-07-liangshan-branch-yinuo':4,'ethnic-07-liangshan-branch-shizha':5,
   'ethnic-07-liangshan-branch-adu':6,'ethnic-07-liangshan-branch-suodi':7,
   'ethnic-07-liangshan-branch-huosu':8,'ethnic-07-liangshan-branch-tianba':9,
@@ -53,7 +53,7 @@ const references={
 };
 // 分配时固定上级代码与助记名。只使用明确指定的标识，不从相关样本、主题或语言猜测。
 const stems={
-  'ethnic-huayao':'BR-YA-HUAYAO',
+  'ethnic-atayal':'BR-GS-ATAYAL','ethnic-huayao':'BR-YA-HUAYAO',
   'ethnic-buryat':'BR-MG-BURYAT',
   'ethnic-07-liangshan':'BR-YI-LIANGSHAN',
   'ethnic-ainu':'ETH-AINU',

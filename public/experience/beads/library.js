@@ -5,7 +5,7 @@ import {rocaillePresets} from './rocailles.js';
 import {isCut} from './cuts.js';
 import {MATERIAL_PRESETS,SHAPES} from './model.js';
 import {defaultTray} from './tray.js';
-import {STUDIO_PRESETS,materialNodes} from './materials.js';
+import {STUDIO_PRESETS,SEED_PRESETS,materialNodes} from './materials.js';
 
 export const escapeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const baseForm=id=>({id,length:1,depth:1,taper:0});
@@ -14,7 +14,7 @@ const builtins=[
   ...Object.entries(SHAPES).filter(([key])=>key!=='facet').map(([shape,name])=>({
     id:'base-'+shape,kind:'shape',name,shape,form:baseForm('base-'+shape),
   })),
-  ...STUDIO_PRESETS.slice(0,4),...SPRING_PRESETS,...STUDIO_PRESETS.slice(4),...FROST_PRESETS,...rocaillePresets,...CZECH_PRESETS,
+  ...STUDIO_PRESETS.slice(0,4),...SPRING_PRESETS,...STUDIO_PRESETS.slice(4),...SEED_PRESETS,...FROST_PRESETS,...rocaillePresets,...CZECH_PRESETS,
   ...Object.entries(MATERIAL_PRESETS).flatMap(([mat,rows])=>rows.map(({name,bead},i)=>({
     id:'classic-'+mat+'-'+i,name,kind:'preset',bead,
   }))),
@@ -38,10 +38,13 @@ export function applyShape(bead,item){
   const next={...bead,shape:item.shape};
   if(item.id==='base-'+item.shape&&item.form.length===1&&item.form.depth===1&&item.form.taper===0&&Object.keys(item.form).length===4)delete next.form;
   else next.form={...item.form};
-  if(item.shape!=='baroque'){
+  if(!['baroque','seed'].includes(item.shape)){
     delete next.seed;delete next.variation;delete next.locked;
   }
-  if(isCut(bead.shape)!==isCut(item.shape)||['baroque','cowrie'].includes(item.shape)){
+  if(item.shape!=='seed'){
+    delete next.seedShape;delete next.hilum;delete next.boundary;delete next.second;
+  }
+  if(isCut(bead.shape)!==isCut(item.shape)||['baroque','cowrie','seed'].includes(item.shape)){
     delete next.roundness;delete next.faceted;
   }else if(bead.shape==='facet'&&bead.roundness===undefined)next.faceted=bead.faceted??true;
   return next;

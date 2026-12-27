@@ -1,3 +1,4 @@
+import {masiTopic} from './masi-topic.js';
 import {textiles,exhibition} from './japan-textiles.js';
 import {karaori} from '../experience/sansheng/palettes.js';
 import {lineIcon} from './line-icons.js';
@@ -118,6 +119,7 @@ function kagome(id){
 }
 const renderers={'WW-PAT-PLUM':indexPage,'WW-PAT-PLUM-JP':japanPage,'WW-PAT-NEJIUME':nejiume,'WW-PAT-KAGOME':kagome};
 export function motifSubject(id,reference=()=>''){
+  if(id==='WW-PAT-MASI')return masiTopic();
   if(!Object.hasOwn(renderers,id))return '';
   const parent=[jp,nej].includes('#/asset/'+id)?[['梅纹',plural]]:[];
   return breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],...parent,pages[id].title)+
@@ -173,7 +175,7 @@ export function mountTextilePalette(root,signal){
 }
 export function subjectLinks(source){
   const item=textiles.find(o=>o.id===source);
-  const links=!source?[plural,jp,nej,kg]:item?relatedTopics(item):
+  const links=!source?[plural,jp,nej,kg,'#/asset/WW-PAT-MASI']:/^WW-NMP-20110800\d{3}$/.test(source)?['#/asset/WW-PAT-MASI']:item?relatedTopics(item):
     source===atlas?[plural]:source===kobayashi?[nej]:source===terada?[jp,nej]:
     [china,japan].includes('images-'+source)?[plural,jp,nej]:[];
   if(!links.length)return '';
