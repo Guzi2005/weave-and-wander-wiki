@@ -1,3 +1,18 @@
+import {drawMaterial} from '../beads/render.js';
+import {beadWidth} from '../beads/mesh.js';
+const stamps=new WeakMap();
+function labStamp(ctx,node){
+  let stamp=stamps.get(node.bead);
+  if(!stamp||stamp.color!==node.color){
+    const b={...node.bead,color:node.color};
+    const span=22*Math.max(1,beadWidth(b),b.form?.depth||1);
+    const canvas=document.createElement('canvas');
+    drawMaterial(canvas,b,0,0,'studio',192,span);
+    stamp={canvas,size:span*b.size/6,color:node.color};stamps.set(node.bead,stamp);
+  }
+  ctx.rotate(Math.PI/2+node.angle*Math.PI/180);
+  ctx.drawImage(stamp.canvas,-stamp.size/2,-stamp.size/2,stamp.size,stamp.size);
+}
 import {generate,smooth,catalog} from './routes.js';
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function line(route,index){
@@ -114,13 +129,14 @@ export function paint(ctx,g,s,bg,focus=-1){
     ctx.lineJoin=ctx.lineCap='round';
     stroke(list,w+1.8,bg);
     stroke(list,w,l.color||s.colors[l.index%2]);
-    if(s.count>1){
-      for(let j=0;j<s.count;j++){
-        const offset=(j-(s.count-1)/2)*w/s.count;
+    const count=l.count??s.count;
+    if(count>1){
+      for(let j=0;j<count;j++){
+        const offset=(j-(count-1)/2)*w/count;
         stroke(list.map(([x,y],i)=>{
           const a=list[Math.max(0,i-1)],b=list[Math.min(i+1,list.length-1)],k=offset/(distance(a,b)||1);
           return [x-(b[1]-a[1])*k,y+(b[0]-a[0])*k];
-        }),w/s.count*.88,s.colors[j%3]);
+        }),w/count*.88,s.colors[j%3]);
       }
     }
   };
@@ -137,7 +153,13 @@ export function paint(ctx,g,s,bg,focus=-1){
     ctx.save();ctx.translate(...node.p);ctx.scale(node.size/100,node.size/100);ctx.fillStyle=node.color;
     if(node.kind==='tassel'){
       ctx.beginPath();ctx.arc(0,8,8,0,7);ctx.fill();ctx.fillRect(-7,10,14,16);
-      for(let j=-8;j<=8;j++)stroke([[j*.75,25],[j*1.65,93-Math.abs(j)*.5]],2,node.color);
+      const {length,gauge,density,strands}=node.fringe;
+      for(let j=0;j<strands;j++){
+        const x=2*j/(strands-1)-1;
+        stroke([[x*6,25],[x*(6+length*(.19-.0016*density)),25+length*(1+.009*Math.sin(j*7.2))]],gauge*.011,node.color);
+      }
+    }else if(node.bead){
+      labStamp(ctx,node);
     }else{
       ctx.beginPath();
       if(node.kind==='facet')for(let j=0;j<8;j++)ctx.lineTo(15*Math.cos(j*Math.PI/4),15*Math.sin(j*Math.PI/4));

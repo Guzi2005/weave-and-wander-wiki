@@ -5,7 +5,35 @@ import {point} from './weave.js';
 import {simulate} from './physics.js';
 export {relax} from './physics.js';
 import {longTassel} from '../../library/tassel-model.js';
-import {beadMesh} from '../beads/mesh.js';
+import {geometry} from '../beads/render.js';
+import {materialNodes} from '../beads/materials.js';
+import {toGraph} from '../beads/graph.js';
+import {makeShader} from '../beads/shader.js';
+import {beadRadius} from './assembly.js';
+
+// Reuse the lab mesh and sample its pigments in object space. Studio lights
+// are applied by the three-dimensional scene, not baked into a billboard.
+export function labMesh(m){
+  const b={...(m.bead||{shape:m.kind==='facet'?'facet':'round',material:'glass',size:10}),color:m.color};
+  const {vertices,triangles,normals,amount}=geometry(b);
+  const geo=new T.BufferGeometry(),indices=triangles.flatMap(([a,b,c])=>[a,b,c]);
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const shade=makeShader(b,'flat'),rgba=new Uint8ClampedArray(4),c=new T.Color();
+  const colors=new Float32Array(vertices.length*3);
+  vertices.forEach(([x,y,z],i)=>{
+    shade(rgba,0,x/9,y/9,z/9,normals[i][0],0,1,1);
+    c.setRGB(rgba[0]/255,rgba[1]/255,rgba[2]/255,T.SRGBColorSpace).toArray(colors,i*3);
+  });
+  geo.setAttribute('color',new T.BufferAttribute(colors,3));
+  geo.rotateX((b.angle||0)*Math.PI/180);
+  const {roughness,metal,transmit,nacre}=toGraph(materialNodes(b)).nodes.find(n=>n.type==='surface').values;
+  const bead=new T.Mesh(geo,new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,
+    flatShading:amount<.5,roughness,metalness:metal*.72,clearcoat:.25+.5*transmit,
+    iridescence:nacre,transparent:transmit>.15,opacity:1-transmit*.34}));
+  bead.scale.setScalar(beadRadius(m)*m.size/900);
+  return bead;
+}
 
 export function viewer(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
@@ -27,6 +55,17 @@ export function viewer(canvas){
   };
   ctl.addEventListener('change',render);
   let size=0,frame=0,pendants=[];
+  function wake(){
+    if(!pendants.length||frame)return;
+    let last=performance.now();
+    const tick=now=>{
+      const dt=Math.min(.033,Math.max(.001,(now-last)/1000));last=now;
+      let moving=false;
+      for(const t of pendants)moving=t.tick(dt,0)||moving;
+      render();frame=moving?requestAnimationFrame(tick):0;
+    };
+    frame=requestAnimationFrame(tick);
+  }
   let live,drag,anim=0,playing=false;
   const sections=[],finishes=[];
   function reveal({lo,hi,dress}){
@@ -92,7 +131,7 @@ export function viewer(canvas){
   }
   const obs=new ResizeObserver(resize);obs.observe(canvas);
   function clear(){
-    finishes.length=0;sections.length=0;playing=false;finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
+    finishes.length=0;sections.length=0;playing=false;finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);frame=0;pendants=[];
     group.traverse(mesh=>{mesh.geometry?.dispose();mesh.material?.dispose();});
     group.clear();
   }
@@ -115,6 +154,7 @@ export function viewer(canvas){
         if(g.lines[i].closed)return;
         for(const tip of [pts[0],pts.at(-1)]){
           // A tassel terminates its strand. The short hidden core is not a draggable tail.
+          if(g.eyes?.some(({end})=>end.line===i&&Math.abs(end.u-(tip===pts[0]?0:1))<.0001))continue;
           if(g.modules?.some(m=>m.kind==='tassel'&&m.line===i&&
             (tip===pts[0]?m.fraction:1-m.fraction)*g.lines[i].len<=m.size*.47))continue;
           const mark=document.createElement('span');mark.className='kn-tip';
@@ -124,25 +164,26 @@ export function viewer(canvas){
       });
       live={...result,marks,closed:g.lines.map(l=>l.closed),redraw:stats=>{
         for(const update of updates)update();
-        report(stats);render();
+        report(stats);wake();render();
       }};
       ropes.forEach((pts,i)=>{
-        for(let j=0;j<s.count;j++){
+        const count=g.lines[i].count??s.count;
+        for(let j=0;j<count;j++){
           const closed=g.lines[i].closed;
           const offset=(p,a)=>{
             const next=pts[a+1]||(closed?pts[0]:p),prev=pts[a-1]||(closed?pts.at(-1):p);
             const normal=new T.Vector3(next.y-prev.y,prev.x-next.x,0).normalize();
-            return p.clone().addScaledVector(normal,(j-(s.count-1)/2)*s.diameter/s.count);
+            return p.clone().addScaledVector(normal,(j-(count-1)/2)*s.diameter/count);
           };
           const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
-          const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
-          const mat=cordMaterial(s.count===1&&g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
+          const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/count,24,closed);
+          const mat=cordMaterial(count===1&&g.lines[i].color||s.colors[count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
           const mesh=new T.Mesh(geo,mat);
           mesh.castShadow=mesh.receiveShadow=true;
           group.add(mesh);
           let pattern=s.style,fiber=s.material;
           finishes.push(state=>{
-            const color=state.count===1&&g.lines[i].color||state.colors[state.count===1?i%2:j%3];
+            const color=count===1&&g.lines[i].color||state.colors[count===1?i%2:j%3];
             if(pattern!==state.style||fiber!==state.material){
               mesh.material.dispose();
               mesh.material=cordMaterial(color,state,curve.getLength(),geo.parameters.radius);
@@ -217,7 +258,7 @@ export function viewer(canvas){
             caps.forEach((cap,k)=>cap.position.copy(curve.points.at(k?-1:0)));
           });
           if(!closed)for(const t of [0,1]){
-            const cap=new T.Mesh(new T.SphereGeometry(s.diameter*.485/s.count,16,10),mat);
+            const cap=new T.Mesh(new T.SphereGeometry(s.diameter*.485/count,16,10),mat);
             cap.position.copy(curve.getPoint(t));group.add(cap);caps.push(cap);
           }
         }
@@ -231,17 +272,13 @@ export function viewer(canvas){
         });
         const pos=line[a].clone().lerp(line[a+1],u-a);
         if(m.kind==='tassel'){
-          const bundle=longTassel(.18,m.color,1,1,{strands:32});
+          const {length,gauge,density,strands}=m.fringe;
+          const bundle=longTassel(length/400,m.color,2.9-.026*density,1,{strands,gauge:gauge/100});
           bundle.group.scale.setScalar(4*m.size);bundle.group.position.copy(pos);
           updates.push(()=>bundle.group.position.copy(line[a]).lerp(line[a+1],u-a));group.add(bundle.group);pendants.push(bundle);
         }else{
-          const {vertices,faces}=beadMesh(m.kind==='facet'?'facet':'round','glass',m.kind==='facet');
-          const geo=new T.BufferGeometry(),indices=[];
-          for(const f of faces)for(let j=2;j<f.length;j++)indices.push(f[0],f[j-1],f[j]);
-          geo.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
-          geo.setIndex(indices);geo.computeVertexNormals();
-          const bead=new T.Mesh(geo,new T.MeshPhysicalMaterial({color:m.color,flatShading:m.kind==='facet',side:T.DoubleSide,roughness:.23,clearcoat:.6}));
-          bead.position.copy(pos);bead.scale.setScalar(m.size/60);
+          const bead=labMesh(m);
+          bead.position.copy(pos);
           bead.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),line[a+1].clone().sub(line[a]).normalize());
           updates.push(()=>{
             bead.position.copy(line[a]).lerp(line[a+1],u-a);
@@ -250,18 +287,11 @@ export function viewer(canvas){
           bead.castShadow=bead.receiveShadow=true;group.add(bead);
         }
       }
-      if(pendants.length){
-        let time=0;
-        const tick=()=>{
-          time+=1/60;
-          for(const t of pendants)t.tick(1/60,Math.exp(-time*4)*.9);
-          render();if(time<2.5)frame=requestAnimationFrame(tick);
-        };
-        frame=requestAnimationFrame(tick);
-      }
       group.position.set(0,0,0);
       const box=new T.Box3().setFromObject(group);
       group.position.copy(box.getCenter(new T.Vector3())).negate();
+      for(const t of pendants)t.tick(0,0,true);
+      wake();
       const dim=box.getSize(new T.Vector3()),extent=Math.max(dim.x/camera.aspect,dim.y);
       const span=Math.max(dim.length()*.55,1);
       key.position.set(-3,4,5).setLength(span*3);

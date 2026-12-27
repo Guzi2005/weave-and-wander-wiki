@@ -1,13 +1,14 @@
+import {knotTiles,materialPicker} from './palette.js';
 import {player} from './lesson.js';
 import {params,graphPanel,familyPanel} from './panel.js';
 import {compose,moduleFor,plug,addModule,removeModule,hang} from './assembly.js';
 import {readKnot} from './file.js';
-import {catalog,groups,recipe,knotMatches} from './routes.js';
+import {catalog,groups,recipe} from './routes.js';
 import {distance,paint,weave} from './weave.js';
 
 const options=Object.entries(groups).map(([id,name])=>`<optgroup label="${name}">${catalog.filter(p=>p.group===id).map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</optgroup>`).join('');
 const key='ww-knot-draft-v1';
-export function mountKnots({root,frame,preset,signal,notice}){
+export function mountKnots({root,frame,preset,shelf,signal,notice}){
   frame(`<link rel="stylesheet" href="/experience/knots/style.css">
     <div class="kn-studio">
     <div class="kn-desk">
@@ -17,20 +18,55 @@ export function mountKnots({root,frame,preset,signal,notice}){
         <button data-skip="-1">上一步</button><button data-play>播放</button><button data-skip="1">下一步</button>
         <input aria-label="打结进度" type="range" min="0" step=".001"></div><div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div></div>
     </div>
-    <aside><div class="kn-tabs" role="group" aria-label="参数面板"><button data-panel="form" aria-pressed="true">结式</button><button data-panel="cord" aria-pressed="false">绳材与样式</button></div>
-    <div class="kn-form"><select aria-label="结式">${options}</select><div class="kn-ref"><a class="kn-source"></a><div class="kn-family"></div></div>
-    <div class="kn-find"><input type="search" aria-label="跨语言检索结名" placeholder="检索中、日、韩结名"><div class="kn-list"></div></div>
-    <div class="kn-hang"></div>
-    <div class="kn-parts"></div></div><div class="kn-params"></div><p class="kn-guide"></p>
+    <aside><div class="kn-tabs" role="group" aria-label="参数面板"><button data-panel="form" aria-pressed="true">结式</button><button data-panel="parts" aria-pressed="false">接饰</button><button data-panel="cord" aria-pressed="false">绳材</button></div>
+    <div class="kn-form"><strong class="kn-current"></strong><div class="kn-ref"><a class="kn-source"></a><div class="kn-family"></div></div>
+    <div class="kn-find"><div class="kn-steps kn-languages" role="group" aria-label="按结名浏览">
+      <button data-lang="-1">全部</button><button data-lang="0">中文</button><button data-lang="1">日本語</button><button data-lang="2">한국어</button>
+    </div><input type="search" aria-label="跨语言检索结名" placeholder="检索中、日、韩结名"><div class="kn-grid"></div></div></div>
+    <div class="kn-chain" aria-label="已连接的组件" hidden></div>
+    <div class="kn-params"></div>
+    <div class="kn-access" hidden>
+      <div class="kn-hang"></div>
+      <div class="kn-choices">
+        <div class="kn-steps"><button data-type="knot">绳结</button><button data-type="bead">珠子</button><button data-type="tassel">流苏</button></div>
+        <div class="kn-knot-picker"><input type="search" aria-label="搜索接饰绳结" placeholder="结名或异名"><div class="kn-grid"></div></div>
+        <div class="kn-lab" hidden></div>
+        <div class="kn-fringes kn-grid" hidden></div>
+      </div>
+      <div class="kn-operations"></div>
+      <details class="kn-advanced"><summary>手动接线与独立节点</summary><div class="kn-parts"></div></details>
+    </div><p class="kn-guide"></p>
     <div class="kn-free"><label><input type="checkbox" checked> 吸附网格</label><button data-add>另起一绳</button><button data-loop>首尾相接</button></div>
     <div class="kn-colors"></div>
     <div class="kn-actions"><button data-store>保存草稿</button><button data-load>读取草稿</button><button data-export>导出图纸</button><button data-json>导出绳路</button><button data-open>导入绳路</button><input type="file" hidden accept=".json"></div>
-    <details><summary>沿绳查阅交点</summary><div class="kn-log"></div></details>
+    <details class="kn-crossings"><summary>沿绳查阅交点</summary><div class="kn-log"></div></details>
     </aside></div>`);
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
   const setLesson=player(root,signal);
   const ctx=canvas.getContext('2d'),history=[];
-  let panel='form';
+  let panel='form',kind='knot',language=-1;
+  const lab=materialPicker($,shelf,signal);
+  const search=$('.kn-find input'),findPart=$('.kn-knot-picker input');
+  search.oninput=()=>{
+    for(const b of root.querySelectorAll('.kn-languages button'))b.ariaPressed=String(+b.dataset.lang===language);
+    $('.kn-find .kn-grid').classList.toggle('kn-local',language!==-1);
+    $('.kn-find .kn-grid').innerHTML=knotTiles(search.value.trim(),s.id,false,language);
+  };
+  findPart.oninput=()=>{$('.kn-knot-picker .kn-grid').innerHTML=knotTiles(findPart.value.trim(),'',true);};
+  function showParts(){
+    const available=!!$('[data-end]');
+    $('.kn-choices').hidden=!available;
+    const choosing=available&&panel==='parts';
+    for(const b of root.querySelectorAll('.kn-choices [data-type]'))b.ariaPressed=String(kind===b.dataset.type);
+    $('.kn-knot-picker').hidden=!choosing||kind!=='knot';
+    $('.kn-lab').hidden=!choosing||kind!=='bead';
+    $('.kn-fringes').hidden=!choosing||kind!=='tassel';
+    if(!choosing)return;
+    if(kind==='bead')lab.open();
+    if(kind==='knot')findPart.oninput();
+    if(kind==='tassel')$('.kn-fringes').innerHTML=[['短穗',38,24],['长穗',72,32],['密穗',100,48]].map(([name,len,count])=>
+      `<button data-hang="tassel" data-length="${len}" data-strands="${count}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="7" r="5" fill="#9c2434"/><path d="M25 12h10" stroke="#c79139" stroke-width="5"/>${Array.from({length:count},(_,i)=>{const x=i/(count-1)-.5;return `<path d="M${30+x*9} 14 Q${30+x*11} 24 ${30+x*count*.46} ${17+len*.4}" stroke="${i%2?'#c13c3a':'#8c2025'}" fill="none"/>`;}).join('')}</svg><span>${name}</span></button>`).join('');
+  }
   let selected=0,pending=null,partDrag=null;
   let s=recipe(preset),g,mode='space',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
   function remember(){history.push(structuredClone(s));if(history.length>50)history.shift();}
@@ -51,24 +87,32 @@ export function mountKnots({root,frame,preset,signal,notice}){
     $('.kn-ref').hidden=!!s.graph&&!s.graph.nodes[selected].state||!!s.paths;
     $('.kn-find').hidden=!!s.graph;
     familyPanel($('.kn-family'),p.id,!!s.graph);
-    $('select').value=s.id;
+    $('.kn-current').textContent=s.graph?.nodes[selected]?.name||p.title;
+    search.oninput();
     $('.kn-source').href='#/research/techniques/entries/'+p.group;
     $('.kn-source').textContent=groups[p.group]+'图集 ↗';
-    graphPanel($,s,selected,options);
+    $('.kn-chain').hidden=panel!=='parts'&&!(panel==='form'&&s.graph);
+    $('.kn-access').hidden=panel!=='parts';
+    if(panel==='parts'||s.graph)graphPanel($,s,selected,options);
+    showParts();
+    $('.kn-operations').innerHTML=s.graph?`<button data-copy>复制</button><button data-remove ${s.graph.nodes.length<2?'disabled':''}>移除</button>`:'';
+    if(panel==='parts')$('.kn-params').after($('.kn-colors'));
+    else $('.kn-free').after($('.kn-colors'));
     $('.kn-form').hidden=panel!=='form';
     $('.kn-guide').hidden=panel!=='form';
     for(const b of root.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',b.dataset.panel===panel);
     params($,s,selected,mode,panel);
-    $('select').hidden=!!s.graph;
+
     $('[data-mode=edit]').hidden=!!s.graph;
-    const partColor=s.graph&&(s.count===1||s.graph.nodes[selected].kind!=='knot');
-    const n=partColor?1:Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
-    $('.kn-colors').innerHTML=(partColor?[s.graph.nodes[selected].color]:s.colors).slice(0,n).map((c,i)=>`<label>${partColor?'节点色':n===1?'绳色':['主色','配色','间色'][i]}<input aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
+    const count=s.graph?.nodes[selected]?.hanger?s.graph.nodes[selected].state.count:s.count;
+    const partColor=s.graph&&(count===1||s.graph.nodes[selected].kind!=='knot');
+    const n=partColor?1:Math.min(3,count>1?count:Math.min(g.lines.length,2)||1);
+    $('.kn-colors').innerHTML=(partColor?[s.graph.nodes[selected].color]:s.colors).slice(0,n).map((c,i)=>`<label>${partColor?'节点色':n===1?'绳色':['主色','配色','间色'][i]}<input ${partColor?'data-node-color':''} aria-label="绳色 ${i+1}" type="color" data-color="${i}" value="${c}"></label>`).join('');
     $('.kn-colors').querySelectorAll('input').forEach(tint);
     $('[data-load]').disabled=!localStorage.getItem(key);
   }
   function log(){
-    if(!$('details').open)return;
+    if(!$('.kn-crossings').open)return;
     const guide=!s.graph&&!s.paths&&{
       sampin:'E. Bolor 图 8 对应交点 8，红端在下。图 11–13 红端先、蓝端后，均从中央穿出。背面为推演。',
       gukhwa:'《매듭장》图 120–128 从右股下方穿回，图 129 隔股挑第一、第三股。翻面前后以当前视角标示上下，遮挡处为推演。',
@@ -132,27 +176,25 @@ export function mountKnots({root,frame,preset,signal,notice}){
   }
   const resize=new ResizeObserver(()=>{matrix=null;draw();});resize.observe($('.kn-stage'));
   signal.addEventListener('abort',()=>{resize.disconnect();cancelAnimationFrame(raf);view?.dispose();},{once:true});
-  const search=$('.kn-find input');
-  search.oninput=()=>{
-    const v=search.value.trim(),matches=catalog.filter(p=>knotMatches(p,v));
-    $('.kn-find .kn-list').innerHTML=v?matches.map(p=>`<button data-related="${p.id}">${p.title}</button>`).join('')||'暂无匹配结式':'';
-  };
   function choose(id){
     remember();search.value='';search.oninput();
     const next=recipe(id);
-    if(!s.paths&&!s.graph&&[s.id,id].every(k=>['coin','awaji','awaji5'].includes(k))){
+    if(!s.graph&&[s.id,id].every(k=>['coin','awaji','awaji5'].includes(k))){
       s={...s,id,count:next.count};
     }else s=next;
     mode='space';refresh(true);
   }
-  $('select').onchange=e=>choose(e.target.value);
-  $('details').ontoggle=log;
+
+  $('.kn-crossings').ontoggle=log;
   const studio=root.querySelector('.kn-studio');
   studio.addEventListener('click',e=>{
     if(e.target.closest('[data-lesson]'))return;
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
+    if(d.lang){language=+d.lang;search.value='';search.oninput();$('.kn-find .kn-grid').scrollTop=0;return;}
+    if(d.type){kind=d.type;showParts();return;}
     if(d.panel){
+      $('aside').scrollTop=0;
       panel=d.panel;
       if(panel==='cord'&&mode!=='space'&&g.lines.some(l=>l.len)){
         mode='space';matrix=null;focus=-1;seed=null;controls();refresh();
@@ -166,21 +208,23 @@ export function mountKnots({root,frame,preset,signal,notice}){
       if(!view?.rethread(s))refresh();
       return;
     }
-    if(d.related)return choose(d.related);
-    if('pack'in d||d.hang){
+    if(d.related){if(d.related!==s.id||s.paths)choose(d.related);return;}
+    if('sample'in d||'pack'in d||d.hang){
       if(!g.lines.length)return notice('请先画出绳路');
       const graph=s.graph?structuredClone(s.graph):{nodes:[moduleFor(s.id,s)],edges:[]};
-      const added=d.hang?hang(graph,selected,d.hang,$('[data-end]').value):[0];
+      const part=d.hang||('sample'in d?lab.get(+d.sample):null);
+      const added=part?hang(graph,selected,part,$('[data-end]').value):[0];
+      if(d.hang==='tassel')for(const id of added)Object.assign(graph.nodes[id].fringe,{length:+d.length,strands:+d.strands});
       if(!added.length)return notice('请选择空闲的下端');
       remember();
-      selected=added[0];
+      selected=added[0];$('aside').scrollTop=0;
       if(s.graph)s.graph=graph;
       else s={...s,id:'coin',w:1,h:1,paths:null,tiles:{},flip:{},graph};
       mode=mode==='edit'?'plan':mode;return refresh(true);
     }
     if(s.graph){
       const graph=s.graph;
-      if('part'in d){selected=+d.part;return refresh(true);}
+      if('part'in d){selected=+d.part;controls();draw();$('aside').scrollTop=0;return;}
       if('insert'in d||'copy'in d){
         if(graph.nodes.length>=16)return notice('每组最多 16 个节点');
         remember();addModule(graph,'copy'in d?structuredClone(graph.nodes[selected]):moduleFor($('[data-pick]').value));
@@ -203,11 +247,12 @@ export function mountKnots({root,frame,preset,signal,notice}){
       remember();const k=d.step,n=+d.value;
       if(k==='width'||k==='height'){
         const state=s.graph.nodes[selected].state;state[k==='width'?'w':'h']=n;state.flip={};
-      }else s[k]=n;
+      }else if(k==='count'&&s.graph?.nodes[selected]?.hanger)s.graph.nodes[selected].state.count=n;
+      else s[k]=n;
       if(k!=='count'){s.tiles={};s.flip={};}
       return refresh(true);
     }
-    if(d.mode){if(d.mode!=='space')panel='form';if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
+    if(d.mode){if(d.mode!=='space'&&panel==='cord')panel='form';if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
     if('clear'in d){panel='form';remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
     if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':mode==='edit'?'space':mode;return refresh(true);}
     if('add'in d){active=-1;seed=null;}
@@ -245,18 +290,19 @@ export function mountKnots({root,frame,preset,signal,notice}){
     if(!k&&color==null)return;
     if(editing!==el){remember();editing=el;}
     if(k){
-      if(k==='angle'||k==='size'){s.graph.nodes[selected][k]=+el.value;s.flip={};}
+      if(k.startsWith('fringe-'))s.graph.nodes[selected].fringe[k.slice(7)]=+el.value;
+      else if(k==='angle'||k==='size'){s.graph.nodes[selected][k]=+el.value;s.flip={};}
       else s[k]=+el.value;
       el.closest('label').querySelector('output').value=el.value;
       if(['density','relief','lustre'].includes(k)&&view?.rethread(s))return;
       if(k==='w'||k==='h'){s.flip={};s.tiles={};focus=-1;}
-    }else{if(s.graph&&(s.count===1||s.graph.nodes[selected].kind!=='knot'))s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);if(!s.graph&&view?.rethread(s))return;}
+    }else{if(el.hasAttribute('data-node-color'))s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);if(!s.graph&&view?.rethread(s))return;}
     refresh();
   });
   studio.addEventListener('change',e=>{
     editing=null;
     const name=e.target.dataset.key;
-    if(name==='angle'||name==='size')graphPanel($,s,selected,options);
+    if(name==='angle'||name==='size'){graphPanel($,s,selected,options);showParts();}
     if(name==='count'||name==='h'||name==='w'){
       controls();$('[data-key="'+name+'"]').focus({preventScroll:true});
     }

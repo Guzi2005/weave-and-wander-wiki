@@ -1,5 +1,6 @@
 import {fibers,styles} from './cord.js';
-import {ornaments,moduleFor,project} from './assembly.js';
+import {parseBead} from '../beads/recipe.js';
+import {fringe,ornaments,moduleFor,project} from './assembly.js';
 import {catalog,recipe} from './routes.js';
 
 export function readKnot(text,nested=false){
@@ -60,6 +61,14 @@ export function readKnot(text,nested=false){
       }
       check(m.size>=40&&m.size<=200&&/^#[0-9a-f]{6}$/i.test(node.color));
       m.color=node.color;
+      if(node.hanger!==undefined){check(m.kind==='knot'&&node.hanger===true);m.hanger=true;}
+      if(node.bead){check(m.kind==='bead');m.bead=parseBead(node.bead);}
+      if(node.fringe){
+        check(m.kind==='tassel');
+        for(const [key,[,lo,hi]] of Object.entries(fringe)){
+          const v=node.fringe[key];check(Number.isInteger(v)&&v>=lo&&v<=hi);m.fringe[key]=v;
+        }
+      }
       project(m).ports.forEach(p=>ports.add(i+':'+p.key));
       return m;
     }),edges:edges.map(e=>{

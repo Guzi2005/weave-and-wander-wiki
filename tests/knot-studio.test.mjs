@@ -225,3 +225,53 @@ test('四种绳样的绳面明暗贴图有纤维细节，换绳材单独缓存',
     a.dispose();b.dispose();
   }
 });
+
+import {labMesh} from '../public/experience/knots/space.js';
+import {catalogue,applyShape} from '../public/experience/beads/library.js';
+import {parseBead} from '../public/experience/beads/recipe.js';
+import {knotTiles} from '../public/experience/knots/palette.js';
+
+test('结式按同系归并，跨语言图标选择有据可查的版本',()=>{
+  assert.match(knotTiles('', 'pan2',false,2),/data-related="gukhwa"/);
+  assert.match(knotTiles('', 'coin',false,1),/data-related="awaji"/);
+  assert.match(knotTiles('', 'gukhwa',false,0),/data-related="pan2"/);
+  assert.equal((knotTiles('','',true).match(/data-hang=/g)||[]).length,catalog.length);
+});
+test('下接各结式，天然上端或回环接入，不抢占原有绳尾',()=>{
+  for(const {id} of catalog){
+    const graph={nodes:[moduleFor('coin')],edges:[]};
+    assert.deepEqual(hang(graph,0,id,1),[1]);
+    const child=graph.nodes[1],port=+graph.edges[0][1].split(':')[1];
+    assert.ok(project(child).ports.some(o=>o.key===port&&o.p[1]<child.y));
+    assert.equal(hangingEnds(graph,0).length,1);
+  }
+});
+test('回环串结、珠、流苏往返，保留股数及材质并校验边界',()=>{
+  const graph={nodes:[moduleFor('pan2')],edges:[]};
+  const s={...recipe('coin'),graph};
+  hang(graph,0,'awaji5',1);
+  hang(graph,1,catalogue().presets[0],0);
+  hang(graph,2,'tassel',1);
+  graph.nodes[3].fringe={length:130,gauge:116,density:41,strands:25};
+  const read=()=>readKnot(JSON.stringify({schema:'ww-knot-1',recipe:s}));
+  assert.deepEqual(read(),s);
+  const g=compose(read());
+  assert.equal(g.eyes.length,1);
+  assert.equal(g.lines[g.modules[2].line].count,5);
+  const r=simulate(g,s);
+  assert.ok(Math.abs(r.length/r.rest-1)<.01);
+  assert.ok(r.strands.flat().every(p=>Number.isFinite(p.length())));
+  graph.nodes[3].fringe.strands=1000;assert.throws(read);
+  graph.nodes[3].fringe.strands=25;
+  graph.nodes[2].bead.material='invalid';assert.throws(read);
+});
+test('实验室珠样、珠盘与自选珠形可用相同网格生成立体接饰',()=>{
+  const c=catalogue();
+  for(const row of [...c.presets,...c.samples,...c.shapes]){
+    const bead=parseBead(row.bead||applyShape({shape:'round',material:'glass',size:10,color:'#308779'},row));
+    const m=labMesh({bead,color:bead.color,size:100});
+    assert.ok(m.geometry.attributes.color.array.every(Number.isFinite),row.name);
+    assert.ok(m.geometry.index.count>0,row.name);
+    m.geometry.dispose();m.material.dispose();
+  }
+});

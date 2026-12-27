@@ -57,7 +57,7 @@ function roundedStone(shape,material,amount){
   })};
 }
 const meshes=new Map(),motionMeshes=new WeakMap();
-function geometry(bead,preview=false){
+export function geometry(bead,preview=false){
   const {shape,material,form}=bead,method=bead.czech?.method;
   const amount=method==='fire'?.28+.72*roundness(bead):roundness(bead);
   const key=JSON.stringify([shape,material,form,method,amount,bead.randomForm,preview&&!!bead.randomForm,bead.seed,bead.variation,bead.seedShape]);

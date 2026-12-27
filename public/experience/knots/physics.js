@@ -1,5 +1,6 @@
 import {Vector3} from '../../vendor/three/build/three.module.js';
 import {contact} from '../../library/knot-contact.js';
+import {beadRadius,bore} from './assembly.js';
 import {point} from './weave.js';
 
 // Inextensible cord solved with distance, bending and capsule constraints.
@@ -40,6 +41,38 @@ export function simulate(g,s){
     for(let i=0;i<n;i++)segments.push({a:pts[i],b:pts[(i+1)%pts.length],i,l,n});
     return pts;
   });
+  // Attach loads to material coordinates, not to fixed world positions.
+  // Each bead keeps a straight bore. Its carrier passes through the centre,
+  // other strands are pushed out of the bead envelope.
+  const at=({line,u})=>strands[line][Math.round(u*(strands[line].length-1))];
+  const links=(g.eyes||[]).map(({local,loop})=>({a:at(local),b:at(loop),len:d*1.12}));
+  const weights=(g.modules||[]).filter(m=>m.kind!=='knot').map(m=>{
+    const pts=strands[m.line],i=Math.round(m.fraction*(pts.length-1));
+    const scale=m.size/100,tassel=m.kind==='tassel';
+    const r=tassel?8*scale:beadRadius(m)*scale;
+    const half=tassel?0:bore(m)*scale;
+    const mass=tassel?m.fringe.length*m.fringe.strands*(m.fringe.gauge/100)**2*scale**3/2400:
+      (r/15)**2*half/15*({metal:2.8,wood:.35,resin:.5}[m.bead?.material]||1);
+    const span=Math.round(half*(pts.length-1)/g.lines[m.line].len);
+    return {pts,i,p:pts[i],r,mass,lo:Math.max(0,i-span),hi:Math.min(pts.length-1,i+span)};
+  });
+  function attachments(){
+    for(const joint of links)constrain(joint,.75);
+    for(const {pts,p,i,lo,hi,r} of weights){
+      for(let j=lo+1;j<hi;j++)pts[j].lerp(v.lerpVectors(pts[lo],pts[hi],(j-lo)/(hi-lo)),.48);
+      for(const line of strands)for(let j=0;j<line.length;j++){
+        if(line===pts&&Math.abs(j-i)<Math.max(hi-lo,Math.ceil((r+d)/(d*.6))))continue;
+        const q=line[j],dist=p.distanceTo(q);
+        if(dist>=r+d*.5||dist<1e-6)continue;
+        v.subVectors(q,p).setLength(Math.min(d*.18,(r+d*.5-dist)*.4));
+        p.sub(v);q.add(v);
+      }
+    }
+    for(const [i,a] of weights.entries())for(let j=i+1;j<weights.length;j++){
+      const b=weights[j],len=a.r+b.r;
+      if(a.p.distanceToSquared(b.p)<len*len)constrain({a:a.p,b:b.p,len},.6);
+    }
+  }
   function contacts(){
     pairs.length=0;
     for(const e of segments){
@@ -61,6 +94,7 @@ export function simulate(g,s){
       const a=pairs[j],b=pairs[j+1];
       contact(a.a,a.b,b.a,b.b,d*1.035);
     }
+    attachments();
   }
   for(let i=0;i<8;i++){contacts();projectContacts();}
   let rest=0;
@@ -99,6 +133,7 @@ export function simulate(g,s){
       v.subVectors(p,old).multiplyScalar(.72);
       old.copy(p);p.add(v.clampLength(0,d*.12));
     }
+    for(const load of weights)load.p.y-=d*.045*Math.min(3,load.mass);
     for(const {a,start,dir} of pull){
       normal.copy(start).addScaledVector(dir,d*3.7*k*Math.min(1,step/24));
       a.add(v.subVectors(normal,a).multiplyScalar(.38).clampLength(0,d*.14));
@@ -147,6 +182,7 @@ export function simulate(g,s){
             v.subVectors(p,prev).multiplyScalar(.91-.002*sFriction);
             prev.copy(p);p.add(v.clampLength(0,d*.14));
           }
+          for(const load of weights)load.p.y-=d*.012*Math.min(3,load.mass);
           tip.add(v.subVectors(target,tip).clampLength(0,d*.23));
           for(const [p,anchor] of held)p.lerp(anchor,.75);
           for(const b of bends)constrain(b,.014+(s.stiffness??30)*.0008);

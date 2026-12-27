@@ -1,12 +1,18 @@
 import {catalog,recipe} from './routes.js';
+import {beadWidth} from '../beads/mesh.js';
+import {parseBead} from '../beads/recipe.js';
 import {weave,distance} from './weave.js';
 
 export const ornaments={bead:'圆珠',facet:'切面珠',tassel:'束头长穗'};
+export const fringe={length:[72,32,220],gauge:[100,45,160],density:[60,10,100],strands:[32,4,64]};
+export const defaultFringe=()=>Object.fromEntries(Object.entries(fringe).map(([k,[v]])=>[k,v]));
+export const beadRadius=node=>node.bead?1.5*node.bead.size:15;
+export const bore=node=>node.bead?beadRadius(node)*beadWidth(node.bead):15;
 export function moduleFor(id,input){
   const custom=Object.hasOwn(ornaments,id);
   const state=custom?null:structuredClone(input||recipe(id));
   const name=custom?ornaments[id]:catalog.find(p=>p.id===state.id).title;
-  return {name,kind:custom?id:'knot',state,x:0,y:0,size:100,angle:0,color:custom?id==='tassel'?'#b02b29':'#227865':state.colors[0]};
+  return {name,kind:custom?id:'knot',...(id==='tassel'?{fringe:defaultFringe()}:{}),state,x:0,y:0,size:100,angle:0,color:custom?id==='tassel'?'#b02b29':'#227865':state.colors[0]};
 }
 export function project(node){
   const {kind,state,x,y,size,angle}=node;
@@ -17,7 +23,8 @@ export function project(node){
     const i=px-(a+c)/2,j=py-(b+d)/2;
     return [x+i*u-j*v,y+i*v+j*u];
   };
-  const paths=primitive?.paths||[{points:[[0,-23],[0,23]],closed:false}];
+  const half=node.bead?bore(node)+8:23;
+  const paths=primitive?.paths||[{points:[[0,-half],[0,kind==='tassel'?-5:half]],closed:false}];
   const ports=[],lines=paths.map((p,i)=>{
     const points=p.points.map(transform);
     if(!p.closed){
@@ -26,6 +33,14 @@ export function project(node){
     }
     return {...p,points,radius:p.radius?scale*p.radius:undefined};
   });
+  // A top bight has no loose end to splice. Pass a short return loop
+  // around its uppermost strand, leaving the original two tails usable.
+  if(node.hanger&&primitive){
+    const [x,y]=primitive.lines.flatMap(l=>l.points).reduce((a,b)=>b[1]<a[1]?b:a);
+    const points=[[0,-28],[-7,-11],[-7,7],[0,12],[7,7],[7,-11],[2,-18]].map(([dx,dy])=>transform([x+dx,y+dy]));
+    ports.push({key:lines.length*2,p:points[0]});
+    lines.push({points,closed:false,radius:6,eye:transform([x,y])});
+  }
   const cuts=(primitive?.cuts||[]).map(({x,y,pair})=>{
     const hit=pair.find(h=>h.up),l=primitive.lines[hit.line];
     const j=l.points.findIndex(p=>p[2]>hit.d);
@@ -62,20 +77,30 @@ export function hangingEnds(graph,index){
     .sort((a,b)=>a.p[0]-b.p[0]);
 }
 export function hang(graph,index,kind,port){
-  if(!Object.hasOwn(ornaments,kind))return [];
+  const sample=typeof kind==='object'&&kind?.bead?parseBead(kind.bead):null;
+  const knot=catalog.find(k=>k.id===kind);
+  if(!knot&&!sample&&!Object.hasOwn(ornaments,kind))return [];
   const available=hangingEnds(graph,index);
   const ends=available.filter(o=>port==='both'?available.length===2:o.key===Number(port));
   if(!ends.length||graph.nodes.length+ends.length>16)return [];
   const added=[],part=project(graph.nodes[index]);
   const bottom=Math.max(...part.lines.map(l=>l.points.reduce((y,p)=>Math.max(p[1],y),-Infinity)));
   for(const {key,p} of ends){
-    const node=moduleFor(kind),id=graph.nodes.length;
-    const spread=ends.length===2?Math.max(0,20-(ends[1].p[0]-ends[0].p[0])/2):0;
-    node.x=p[0]+(added.length?spread:-spread);
-    node.y=Math.max(bottom,p[1])+(graph.nodes[index].kind==='knot'?38:29);
-    if(kind==='tassel')node.color=graph.nodes[0].color;
+    const node=moduleFor(sample?'bead':kind),id=graph.nodes.length;
+    if(sample){node.bead=structuredClone(sample);node.color=sample.color;}
+    if(kind==='tassel'||knot)node.color=graph.nodes[index].kind==='knot'?graph.nodes[index].color:graph.nodes[0].color;
+    let child=project(node);
+    if(knot&&!child.ports.some(o=>o.p[1]<-child.height*.24)){
+      node.hanger=true;child=project(node);
+    }
+    const inlet=child.ports.reduce((a,b)=>b.p[1]<a.p[1]?b:a);
+    const bounds=child.lines.flatMap(l=>l.points);
+    const reach=knot?Math.max(...bounds.map(q=>Math.abs(q[0]))):kind==='tassel'?20:beadRadius(node);
+    const spread=ends.length===2?Math.max(0,reach+5-(ends[1].p[0]-ends[0].p[0])/2):0;
+    node.x=p[0]+(added.length?spread:-spread)-(node.hanger?inlet.p[0]:0);
+    node.y=Math.max(bottom,p[1])+(graph.nodes[index].kind==='knot'?15:7)-Math.min(...bounds.map(q=>q[1]));
     graph.nodes.push(node);
-    plug(graph,index+':'+key,id+':0');
+    plug(graph,index+':'+key,id+':'+inlet.key);
     added.push(id);
   }
   return added;
@@ -91,7 +116,7 @@ export function removeModule(graph,i){
 export function compose(s){
   const {nodes,edges}=s.graph,parts=nodes.map(project);
   const links=new Map(edges.flatMap(([a,b])=>[[a,b],[b,a]]));
-  const visited=new Set(),paths=[],colors=[],pieces=[];
+  const visited=new Set(),paths=[],colors=[],pieces=[],wire=new Map();
   const ports=parts.flatMap((part,i)=>part.ports.map(p=>({...p,key:i+':'+p.key})));
   function trace(key){
     const points=[],spans=[];
@@ -111,12 +136,16 @@ export function compose(s){
       next=links.get(n+':'+(p^1));
     }
     if(!points.length)return;
-    const start=spans.find(({n})=>nodes[n].kind==='knot')||spans[0];
+    const start=spans.find(({n,index})=>nodes[n].kind==='knot'&&!parts[n].lines[index].eye)||spans[0];
     const first=nodes[start.n];
-    for(const {n} of spans)pieces[n]??=paths.length;
+    for(const {n,index} of spans){
+      wire.set(n+':'+index,paths.length);
+      if(!parts[n].lines[index].eye)pieces[n]??=paths.length;
+    }
     colors.push(first.color);
     const knots=spans.filter(({n})=>nodes[n].kind==='knot');
-    paths.push({points,closed,radius:knots.length>1?14:parts[start.n].lines[start.index].radius});
+    paths.push({points,closed,radius:knots.length>1?14:parts[start.n].lines[start.index].radius,
+      strands:first.hanger&&!parts[start.n].lines[start.index].eye?first.state.count:null});
   }
   ports.filter(p=>!links.has(p.key)).forEach(p=>trace(p.key));
   parts.forEach((part,i)=>part.lines.forEach((l,j)=>trace(i+':'+(j*2))));
@@ -139,7 +168,7 @@ export function compose(s){
     }
     a.up=a.up!==!!s.flip[a.id];b.up=!a.up;
   }
-  g.lines.forEach((l,i)=>{l.color=colors[i];});
+  g.lines.forEach((l,i)=>{l.color=colors[i];l.count=paths[i].strands??s.count;});
   g.modules=nodes.map((n,i)=>{
     const part=parts[i],line=g.lines[pieces[i]],p=n.kind==='tassel'?part.top:part.center;
     let near=Infinity,fraction=0;
@@ -151,11 +180,27 @@ export function compose(s){
     }
     return {...n,p,fraction,line:line.index};
   });
+  // Bind each return loop to the actual strand of the child, even when
+  // traversal of the parent has reversed the order of its line ends.
+  g.eyes=[];
+  parts.forEach((part,i)=>{
+    const eye=part.lines.at(-1)?.eye;
+    if(!eye)return;
+    const locate=(index,p)=>{
+      const line=g.lines[wire.get(i+':'+index)];
+      const q=line.points.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b);
+      return {line:line.index,u:q[2]/line.len,gap:distance(q,p)};
+    };
+    const local=part.lines.slice(0,-1).map((_,j)=>locate(j,eye)).sort((a,b)=>a.gap-b.gap)[0];
+    const loop=part.lines.at(-1);
+    g.eyes.push({local,loop:locate(part.lines.length-1,loop.points[3]),end:locate(part.lines.length-1,loop.points.at(-1))});
+  });
   g.ports=ports;
   for(const n of g.modules){
     if(n.kind==='knot')continue;
-    const r=n.size*.18;
-    g.box=[Math.min(g.box[0],n.p[0]-r),Math.min(g.box[1],n.p[1]-r),Math.max(g.box[2],n.p[0]+r),Math.max(g.box[3],n.p[1]+(n.kind==='tassel'?6:1)*r)];
+    const r=n.size/100*Math.max(18,beadRadius(n)*(n.bead?.form?.depth||1),bore(n));
+    const drop=n.kind==='tassel'?(27+n.fringe.length)*n.size/100:r;
+    g.box=[Math.min(g.box[0],n.p[0]-r),Math.min(g.box[1],n.p[1]-r),Math.max(g.box[2],n.p[0]+r),Math.max(g.box[3],n.p[1]+drop)];
   }
   return g;
 }
