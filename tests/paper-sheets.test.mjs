@@ -25,9 +25,9 @@ const items=createAssetItems(db);
 const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),items).html.replaceAll('&amp;','&');
 
 test('图版按纸页合并，保留每个 Pin、不同图像和已校订条目',async()=>{
-  assert.equal(sheets.length,115);
+  assert.equal(sheets.length,116);
   const images=recordImages(sheets);
-  assert.equal(images.length,142);
+  assert.equal(images.length,143);
   const pins=new Set(),preview=createAssetPreview(db);
   for(const sheet of sheets){
     const html=preview.render('asset:'+sheet.id);
@@ -58,7 +58,7 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   assert.equal(render(paperDollsHref+'&shelf=sheets'),index);
   assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,57);
   assert.doesNotMatch(render(dollsHref),/WW-PD-|零散纸偶/);
-  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',27],['perkins',1]]){
+  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1]]){
     const page=render(paperIpHref(ip));
     assert.equal((page.match(/href="#\/asset\/WW-PD-/g)||[]).length,count);
     for(const r of sheets.filter(r=>r.museumObject.paperIp===ip)){
@@ -85,7 +85,7 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
 test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不作全书',()=>{
   const preview=createAssetPreview(db);
   const match=r=>bookIndexMatches(bookIndexEntry(r),{subject:'纸偶'});
-  assert.equal(db.records.filter(match).length,95);
+  assert.equal(db.records.filter(match).length,96);
   assert.equal(match({id:'WW-BIB-JENNY-03-1997',title:'ジェニー',tagIds:['book-subject-dolls']}),false);
   for(const p of magazinePlates){
     const plate=sheets.find(s=>s.source.record_id===p.id);

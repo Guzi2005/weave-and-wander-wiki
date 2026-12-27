@@ -35,7 +35,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length+products.length+115);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length+116);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');

@@ -7,8 +7,8 @@ import {albumCitation} from '../public/library/stickers/reader.js';
 import {roomLibrary} from '../public/library/stickers/scenery.js';
 import {portraitGroup} from '../public/library/stickers/portraits.js';
 import assert from 'node:assert/strict';
-import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,daisy,firstIssue,flightIssue,lettieBooks,dollyEditions,stickerBooks,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
-import {bookPlates,editKey,pageHref,albumPlates,allPlates,byId,wearable} from '../public/library/stickers/plates.js';
+import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,daisy,issueAlbums,firstIssue,flightIssue,lettieBooks,dollyEditions,stickerBooks,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
+import {bookPlates,editKey,pageHref,albumPlates,allPlates,byId,wearable,players,slot,wearers} from '../public/library/stickers/plates.js';
 import {connectAlbum,editions,volumeContents,bookLinks} from '../public/library/stickers/catalog.js';
 import {bookIndexEntry,bookIndexMatches} from '../public/library/book-index.js';
 import {bookIdentity} from '../public/library/book-archive.js';
@@ -42,7 +42,7 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
 
 test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换装',()=>{
   assert.deepEqual([dollyEditions.length,lettieBooks.length],[10,24]);
-  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,62);
+  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,63);
   for(const books of [dollyEditions,lettieBooks]){
     assert.deepEqual(books.map(b=>b.source.year),books.map(b=>b.source.year).sort());
     for(const b of books){
@@ -136,7 +136,50 @@ test('connecting the album twice preserves the book, its cover and other graph e
   assert.equal(graph.get(bookHref).cover,'front.jpg');
   assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref,early.href]);
   assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
-  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy)]);
+  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy),...issueAlbums.map(albumBook)]);
+});
+
+test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',async()=>{
+  const printed=[
+    ['WW-BIB-LHJ-191503',22,'betty',16],['WW-BIB-LHJ-191505',20,'billy',15],['WW-BIB-PR-193008',53,'dolly',8]
+  ];
+  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length);
+  for(const [bookId,number,actor,count] of printed){
+    const album=issueAlbums.find(a=>a.bookId===bookId),[p]=albumPlates(album);
+    assert.equal(p.number,number);
+    assert.deepEqual(players(p).map(d=>[d.id,d.name]),[[actor,album.model]]);
+    assert.equal(p.pieces.filter(t=>t.owner===actor).length,count);
+    const image=await sharp('public'+p.src).metadata();
+    assert.deepEqual([p.width,p.height],[image.width,image.height]);
+    assert.ok(existsSync('public/library/stickers/'+album.key+'-room.jpg'));
+    assert.equal(bookLinks(bookId),bookLinks(album.imageId));
+    const asset='#/asset/'+album.imageId;
+    const nodes=new Map([[asset,{edges:[]}],['#/research/books',{edges:[]}]]);
+    connectAlbum(nodes);connectAlbum(nodes);
+    assert.equal(nodes.get(asset).edges.filter(e=>e.href===pageHref(p)).length,1);
+    assert.ok(nodes.get(pageHref(p)).edges.some(e=>e.href===asset));
+    assert.ok(bookLinks(bookId).includes(album.model));
+    assert.ok(volumeContents(bookId).includes(album.imageId));
+    assert.ok(albumCitation(album,p).includes(album.book.split(' · ')[0]));
+    checkedPage(p,p);
+    const s=scene(p);
+    for(const t of p.pieces.filter(wearable)){
+      assert.deepEqual(wearers(p,t).map(d=>d.id),[t.owner]);
+      playPiece(p,s,t);
+      assert.equal(s.looks[t.owner][slot(t)],t.id);
+      assert.equal(s.actor,actor);
+      if(t.kind==='head'&&t.id!=='hair')assert.ok(t.front,t.id);
+    }
+    const saved=scene(p,JSON.parse(JSON.stringify(s)));
+    assert.deepEqual(saved.looks,s.looks);
+    if(actor==='betty'){
+      assert.equal(s.looks.doll.outfit,'toy-gown');
+      assert.equal(s.looks.doll.hat,'toy-lace');
+      assert.ok(s.props.some(t=>t.id==='doll'));
+    }
+    if(actor==='dolly')assert.deepEqual([s.looks.dolly.leftShoe,s.looks.dolly.rightShoe],['left-shoe','right-shoe']);
+  }
+  assert.equal(bookLinks('WW-BIB-LHJ-191710'),'');
 });
 
 test('贴纸书页脚引用选本图版号或原刊页码，不显示图片链接和处理说明',()=>{

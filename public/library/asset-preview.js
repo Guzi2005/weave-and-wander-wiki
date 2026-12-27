@@ -926,6 +926,7 @@ export function createAssetPreview(data,options={}){
     if(institution?.kind==='institutions'&&institution!==site){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
+    if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);
     const sheet=museumDoll(item.record?.id);
     if(sheet)siteCard+='<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
       '<a href="'+dressHref(sheet)+'"><img src="'+dressCover(sheet)+'" alt="'+sheet.title+' 换装画面">'+

@@ -1,4 +1,4 @@
-import {magazineIssues} from '../paper-issues.js';
+import {magazineIssues,magazinePlates,ivesImage} from '../paper-issues.js';
 import {isPaperAlbum} from '../paper-doll-books.js';
 import {berlin} from './berlin.js';
 
@@ -48,7 +48,23 @@ const dolly={...collection,ipId:'dolly',bookId,book:series.book,unit:'图版'};
 export const early={...dolly,key:'early',href:'#/research/books/stickers/dolly/dell',
   title:'丁格尔谷',original:'Dingle Dell',entries:contents.slice(0,3),year:1913,stamp:'1913 年 3 至 5 月'};
 export const world={...dolly,key:'world',href:rootHref,entries:journeys,year:1917,stamp:'1917 年'};
-export const albums=[world,early,lane,berlin,daisy];
+// Only sheets with a confirmed model and fitted pieces have a game. An issue
+// keeps its own citation and save key even when the character reappears.
+export const issueAlbums=[
+  ['LHJ-191503','betty','Betty Bonnet','贝蒂·邦内特'],
+  ['LHJ-191505','billy','Betty Bonnet','比利·邦内特'],
+  ['PR-193008','summer','Dolly Dingle','多莉·丁格尔']
+].map(([issue,key,ip,model])=>{
+  const row=magazinePlates.find(p=>p.key===issue);
+  const {ip:ipId,title,original,artist,id:bookId,date:stamp,scan:source,page}=row;
+  const book=row.magazine+' · '+stamp;
+  return {key,ip,ipId,title,original,artist,bookId,book,stamp,year:Number(stamp.slice(0,4)),source,model,
+    imageId:'WW-PD-'+issue,src:'/assets/research/paper-dolls/'+(key==='billy'?'ives-11':issue.toLowerCase())+'.webp',
+    ...(key==='billy'?{scanCredit:'Susanna Ives 选辑 · PD11',scanUrl:ivesImage(11)}:{}),
+    href:'#/research/books/stickers/'+ipId+'/'+key,historical:true,unit:'页',
+    entries:[{number:page,plate:key,title:original}]};
+});
+export const albums=[world,early,lane,berlin,daisy,...issueAlbums];
 export const albumFor=page=>albums.find(a=>a.key===page.album);
 export const albumBook=a=>a.collectionHref||'#/asset/'+a.bookId;
 export const albumKey=a=>'ww.sticker.'+a.ipId+'.'+a.key+'.v1';

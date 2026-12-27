@@ -93,12 +93,15 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+' · '+albumPage(album,p)+'</a>').join('')+'</div>';
     const source=album.museum?
       grid+'<dl><dt>馆藏图像</dt><dd><a href="#/asset/'+page.recordId+'">'+page.title+' · '+page.accession+'</a></dd>'+
-      '<dt>图像署名</dt><dd>Staatliche Museen zu Berlin, Museum Europäischer Kulturen</dd>':
+      '<dt>图像署名</dt><dd>Staatliche Museen zu Berlin, Museum Europäischer Kulturen</dd>'+
+      (page.id==='hans-lutz'?'<dt>纸偶</dt><dd><a href="https://search.smb.museum/object/obj-549324" target="_blank" rel="noreferrer">馆方记录</a>称头背面用铅笔写着 Hans-Lutz，底偶穿白色内衣、白袜和白鞋。照片中绿衣遮住了底偶，换装沿用照片中可见的腿脚。</dd>':''):
       '<a href="'+bookHref+'">'+album.book+'</a><p lang="en">'+album.original+'</p>'+grid+
       '<dl><dt>绘者</dt><dd>'+album.artist+'</dd>'+
-      '<dt>原刊</dt><dd><cite>'+(isJournal(album)?'The Ladies’ Home Journal':series.magazine)+'</cite>　'+album.stamp+'</dd>'+
-      (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+album.source+'" target="_blank" rel="noreferrer">原刊'+albumPage(album,page)+'</a>，'+
-        (album.key===lane.key?'衣帽归属按姿势与版型推定。':'黛西原为实体娃娃，试穿按原页服装插图配制。')+'</dd>':
+      '<dt>原刊</dt><dd><cite>'+(isJournal(album)?album.book.split(' · ')[0]:series.magazine)+'</cite>　'+album.stamp+'</dd>'+
+      (album.model?'<dt>纸偶</dt><dd>'+album.model+'　<a href="#/asset/'+album.imageId+'">图版资料</a></dd>':'')+
+      (isJournal(album)?'<dt>图版来源</dt><dd><a href="'+album.source+'" target="_blank" rel="noreferrer">原刊'+albumPage(album,page)+'</a>'+
+        (album.scanUrl?'　<a href="'+album.scanUrl+'" target="_blank" rel="noreferrer">'+album.scanCredit+'</a>':'')+
+        (album.key===lane.key?'，衣帽归属按姿势与版型推定。':album.key==='daisy'?'，黛西原为实体娃娃，试穿按原页服装插图配制。':'')+'</dd>':
       '<dt>收录本</dt><dd><cite>'+series.book+'</cite>　'+series.publisher+'，'+series.edition+' 年　ISBN '+series.isbn+'</dd>'+
       (album.key===early.key?'<dt>图版来源</dt><dd><a href="'+series.preview+'" target="_blank" rel="noreferrer">选本第 1–3 号图版</a>，按三张原题中的 Dingle Dell 合列。</dd>':
       '<dt>图版来源</dt><dd>日本、西班牙篇见 <a href="'+series.vdc+'" target="_blank" rel="noreferrer">Virtual Doll Convention</a>，'+

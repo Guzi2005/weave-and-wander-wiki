@@ -15,6 +15,9 @@ const looks={
   billie:['rider','hat'],
   kitty:['play','bow'],
   daisy:['party','bonnet'],
+  betty:['flowers','plumes','toy-coat'],
+  billy:['drum','straw'],
+  summer:['birds','sunhat'],
   swiss:['daily','formal','wedding-hat'],
   japan:['kimono','wig','cherry-kimono'],
   china:['princess','wig'],
@@ -91,9 +94,11 @@ export function showCovers(covers,edits,signal){
   frame.getContext('2d',{willReadFrequently:true});
   for(const cover of covers){
     const ip=cover.dataset.ip;
-    const album=ip===world.ipId?world:ip===lane.ipId?lane:berlin;
-    if(!groups.has(album))groups.set(album,editions(edits,album));
-    const pages=groups.get(album).filter(p=>!album.museum||p.id===ip);
+    const choices=ip===world.ipId?[world]:ip===lane.ipId?[lane]:albums.filter(a=>a.ipId===ip);
+    const pages=(choices.length?choices:[berlin]).flatMap(album=>{
+      if(!groups.has(album))groups.set(album,editions(edits,album));
+      return groups.get(album).filter(p=>!album.museum||p.id===ip);
+    });
     const row=cover.querySelector('.doll-cast');
     for(const {page,doll} of coverCast(ip,pages)){
       const canvas=document.createElement('canvas');

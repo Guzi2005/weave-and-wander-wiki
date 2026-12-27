@@ -1,6 +1,6 @@
 import {ivesGallery,ivesImage} from '../paper-issues.js';
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
-import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue} from './books.js';
+import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,issueAlbums,firstIssue,flightIssue} from './books.js';
 import {currentPage} from './model.js';
 import {paperIpHref} from '../image-navigation.js';
 import {mek} from '../mek-berlin.js';
@@ -18,17 +18,17 @@ export function keywords(p){
   const a=albumFor(p);
   if(a.museum)return plateTerms(p);
   return ['贴纸书','纸娃娃','换装','人偶','图鉴画册',a.ip,a.title,a.artist,a.original,a.year,a.book,plateTerms(p),
-    ...(a.unit==='页'?['妇女家庭杂志']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
+    ...(a.unit==='页'?[a.book.startsWith(series.magazine)?'图画评论':'妇女家庭杂志']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
 }
 
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
-  const play=albums.filter(a=>a.bookId===id).map(a=>{
+  const play=albums.filter(a=>a.bookId===id||a.imageId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
       '<a href="'+a.href+'"><img src="'+cover+'" alt="'+a.title+'换装画面">'+
-      '<span>进入《'+a.title+'》换装</span></a></div></template>';
+      '<span>'+(a.model?a.model+' · 换装':'进入《'+a.title+'》换装')+'</span></a></div></template>';
   }).join('');
   const reprint=id===firstIssue?'<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
     '<a href="'+pageHref(albumPlates(early)[0])+'"><img src="/library/stickers/early-room.jpg" alt="丁格尔谷换装画面">'+
@@ -44,6 +44,10 @@ function strip(pages){
   return '<div class="sb-plate-strip">'+plates+'</div>';
 }
 export function volumeContents(id,edits){
+  const issue=issueAlbums.find(a=>a.bookId===id);
+  if(issue)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>'+issue.title+'</h2>'+
+    strip(editions(edits,issue))+'<p>纸偶　'+issue.model+'　<a href="#/asset/'+issue.imageId+'">图版资料</a>　'+
+    '<a href="'+issue.source+'" target="_blank" rel="noreferrer">原刊第 '+issue.entries[0].number+' 页</a></p></section>';
   if(id===firstIssue){
     const game=pageHref(albumPlates(early)[0]);
     const spread=[['34','纸偶图版'],['35','配诗与插画']].map(([page,title])=>{
@@ -128,10 +132,10 @@ export function connectAlbum(nodes,edits){
         if(!from.edges.some(e=>e.href===url))from.edges.push({href:url,label:'再版图版'});
         nodes.get(url).edges.push({href:original,label:'初刊'});
       }
-      if(page.recordId){
-        const asset='#/asset/'+page.recordId,record=nodes.get(asset);
+      if(page.recordId||album.imageId){
+        const asset='#/asset/'+(page.recordId||album.imageId),record=nodes.get(asset);
         if(record){
-          nodes.get(url).edges.push({href:asset,label:'馆藏图像'});
+          nodes.get(url).edges.push({href:asset,label:album.imageId?'原刊图版':'馆藏图像'});
           if(!record.edges.some(e=>e.href===url))record.edges.push({href:url,label:'换装游戏'});
         }
       }
