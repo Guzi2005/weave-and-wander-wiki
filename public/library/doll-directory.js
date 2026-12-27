@@ -1,8 +1,8 @@
-import {looseSheets,dollReading,paperShelves,paperNavigation,sheetDirectory,readingDirectory} from './paper-directory.js';
+import {paperBooksHref,paperPlates} from './paper-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
-import {world,early,lane,daisy,dollyEditions,lettieBooks,flightIssue,albumBook} from './stickers/books.js';
+import {world,early,lane,daisy,dollyEditions,lettieBooks,bettyBooks,perkinsBooks,flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
 import {filterDolls,filterHref} from './doll-filters.js';
@@ -11,6 +11,8 @@ import {filterDolls,filterHref} from './doll-filters.js';
 export const dollGroups=[
   {id:'dolly',paper:true,name:world.ip,books:dollyEditions.map(book=>book.id),albums:[world,early]},
   {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[lane,daisy]},
+  {id:'betty',paper:true,name:'Betty Bonnet',alias:'贝蒂·邦内特',books:bettyBooks.map(b=>b.id),portrait:{file:'lhj-191503',height:718,box:'248 234 75 255'}},
+  {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),portrait:{file:'pr-193306',height:668,box:'377 88 97 375'}},
   ...berlin.entries.map(sheet=>({id:sheet.plate,paper:true,name:sheet.title,sheet,books:[]})),
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];
@@ -23,7 +25,6 @@ export const dollKinds=[
 const oldPaperKind={id:'paper',paper:true,name:'纸偶'};
 export const dollTopic=group=>dollTopics.find(t=>t.id===(group?.paper?'paper-dolls':'dolls'));
 export function dollHref(group){
-  if(group?.href)return group.href;
   if(group?.paper)return group.books?paperIpHref(group.id):paperDollsHref;
   return dollTopic(group).href+(group?(group.books?'&ip=':'&kind=')+group.id:'');
 }
@@ -31,7 +32,7 @@ export function dollHref(group){
 // Previously saved paper and Sámi records may predate the directory field.
 export function dollKind(record){
   if(!isDoll(record))return;
-  if(record.collection_id==='paper-sheets')return looseSheets;
+  if(record.collection_id==='paper-sheets')return dollGroups.find(g=>g.paper&&g.id===record.museumObject.paperIp)||oldPaperKind;
   const {dollKind:id,type}=record.museumObject;
   if(id==='paper'||type==='换装纸偶')return dollGroups.find(g=>g.sheet&&g.sheet.recordId===record.id)||oldPaperKind;
   return dollKinds.find(kind=>kind.id===id||kind.name===type)||
@@ -74,10 +75,16 @@ function physicalDirectory(params,dolls,series,items){
   return {filters,content:content||empty};
 }
 
+// The new periodical entries use the figure on the scan. The existing interactive
+// albums and museum dolls continue to use their original painted canvases.
+function platePortrait({file,height,box}){
+  return '<svg viewBox="'+box+'" focusable="false"><image width="510" height="'+height+
+    '" href="/assets/research/paper-dolls/'+file+'.webp"/></svg>';
+}
 function paperIndex(groups){
   return '<div class="doll-covers">'+groups.map(group=>
     '<h2 class="doll-cover" data-ip="'+group.id+'"><a href="'+dollHref(group)+'">'+
-    '<span class="doll-cast" aria-hidden="true"></span>'+esc(group.name)+'</a></h2>'
+    '<span class="doll-cast" aria-hidden="true">'+(group.portrait?platePortrait(group.portrait):'')+'</span>'+esc(group.name)+'</a></h2>'
   ).join('')+'</div>';
 }
 
@@ -90,7 +97,7 @@ function museumSection(sheet){
 function groupSection(group,items){
   const books=group.books.map(id=>items.find(item=>item.id===id)).filter(Boolean);
   const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
-  if(group.albums){
+  if(group.albums||group.portrait){
     const editions=books.map(book=>{
       const title=book.record.bookTitles||{},date=title.subtitle?.match(/^\d{4}-\d{2}(?:-\d{2})?$/)?.[0];
       const label=date?(book.id===flightIssue?'原刊目录':'原刊'):
@@ -100,10 +107,10 @@ function groupSection(group,items){
         (cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="">':'')+
         '<small>'+esc(date||book.record.source?.year||'')+'</small>'+esc(label)+'</a>';
     }).join('');
-    const shelves=group.albums.map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small><a href="'+albumBook(album)+'">'+album.stamp+'</a></small></h3>'+
+    const shelves=(group.albums||[]).map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small><a href="'+albumBook(album)+'">'+album.stamp+'</a></small></h3>'+
       '<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>').join('');
-    return '<section class="doll-journey"><div class="doll-heading">'+heading+'<small>点人物换装，点名字看图版</small></div>'+
-      (books.length?'<h3>原刊与选本</h3><nav class="doll-editions" aria-label="'+group.name+' 版本">'+editions+'</nav>':'')+shelves+'</section>';
+    return '<section class="doll-journey"><div class="doll-heading">'+heading+(group.albums?'<small>点人物换装，点名字看图版</small>':'')+'</div>'+
+      (books.length?'<h3>'+(group.albums?'原刊与选本':'原刊')+'</h3><nav class="doll-editions" aria-label="'+group.name+' 版本">'+editions+'</nav>':'')+shelves+'</section>';
   }
   return '<section class="doll-volumes"><div class="doll-heading">'+heading+'<span lang="ja">'+group.alias+'</span></div>'+
     '<div class="doll-books">'+books.map(book=>'<a href="#/asset/'+book.id+'" lang="ja">'+
@@ -121,37 +128,31 @@ export function dollDirectory(params,items,records,requested){
   const kinds=paper?[]:dollKinds.filter(group=>dolls.some(record=>dollKind(record)===group));
   const series=dollGroups.filter(group=>dollTopic(group)===topic&&
     (!group.sheet||dolls.some(record=>record.id===group.sheet.recordId)));
-  const shelf=paper&&paperShelves.find(s=>s.href===paperDollsHref+'&shelf='+params.get('shelf'));
-  const current=shelf||series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
+  const current=series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
   const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
-  let filters='',content;
-  if(!paper){
-    ({filters,content}=physicalDirectory(params,dolls,series,items));
-  }else{
-    if(shelf===looseSheets){
-      ({filters,content}=sheetDirectory(params,dolls));
-    }else if(shelf===dollReading){
-      content=readingDirectory(items);
-    }else{
-      filters='<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>';
-      content=!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items);
-      if(current?.id==='lettie')content+='<a href="'+esc(looseSheets.href+'&set='+encodeURIComponent('莱蒂·莱恩的环球派对'))+'">环球派对 · 中国与日本图版</a>';
-    }
-    content=paperNavigation(current)+content;
-  }
+  const {filters,content}=paper?{
+    filters:'<a href="'+paperBooksHref+'">图书与文献</a>'+
+      '<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>',
+    content:(!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items))+
+      paperPlates(dolls,current?.id)
+  }:physicalDirectory(params,dolls,series,items);
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
       '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+topic.name+'</h1>'+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
       content+'</section>',
     async mount(root,signal){
+      if(paper&&!current&&params.get('shelf')==='reading'){
+        location.replace(paperBooksHref);
+        return;
+      }
       for(const picker of root.querySelectorAll('[data-doll-filter]'))
         picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
       const shelves=root.querySelectorAll('[data-doll-album]');
       const figures=root.querySelectorAll('canvas[data-dress]');
-      const covers=root.querySelectorAll('.doll-cover');
+      const covers=root.querySelectorAll('.doll-cover:not(:has(.doll-cast svg))');
       if(!shelves.length&&!figures.length&&!covers.length)return;
       try{
         const [{showPortraits,showMuseumPortraits,showCovers},edits]=await Promise.all([

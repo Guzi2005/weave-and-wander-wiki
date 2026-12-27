@@ -1061,7 +1061,8 @@ export function createAssetPreview(data,options={}){
     if(isDoll(item.record)){
       const kind=dollKind(item.record);
       const topic=dollTopic(kind);
-      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href],[kind.name,dollHref(kind)]);
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
+      if(dollHref(kind)!==topic.href)path.push([kind.name,dollHref(kind)]);
     }else if(isSampler(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['母花',samplersHref]);
     }else if(placement){

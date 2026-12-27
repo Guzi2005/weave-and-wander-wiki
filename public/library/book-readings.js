@@ -1,8 +1,13 @@
+import {magazinePlates} from './paper-issues.js';
 import {canonicalBookId} from './book-identifiers.js';
 
 // 2026-12-27 核对。按书号和卷期关联，不用书名猜版本。跳页号均从 PDF 第 1 页起算。
 // 这里只收可直接读的扫描本。出版社试读、书目、单幅图版仍用原有的 readingLinks。
 const readings=new Map();
+for(const {id,url,ip} of magazinePlates){
+  const label=ip==='dolly'?'整期扫描（缺原刊第 17–18 页）':ip==='betty'?'原刊黑白扫描':'原刊彩色扫描';
+  readings.set(id,[[label,url+'/page/n0/mode/1up']]);
+}
 function archive(id,item,label,targets,file=item+'.pdf'){
   const pdf='https://archive.org/download/'+item+'/'+encodeURIComponent(file).replaceAll("'","%27");
   readings.set('WW-BIB-'+id,[

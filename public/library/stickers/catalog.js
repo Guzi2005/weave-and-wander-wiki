@@ -24,7 +24,7 @@ export function keywords(p){
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
   const editions=relatedEditions(id);
-  if(!editions.length)return '';
+  if(editions.length<2)return '';
   const others=editions.filter(book=>book.id!==id);
   const play=albums.filter(a=>a.bookId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';

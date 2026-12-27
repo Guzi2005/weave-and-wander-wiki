@@ -1,3 +1,4 @@
+import {magazineIssues} from '../paper-issues.js';
 import {isPaperAlbum} from '../paper-doll-books.js';
 import {berlin} from './berlin.js';
 
@@ -141,6 +142,7 @@ export const dollyEditions=[
   journal(flightIssue,'1928-07','pictorial-review-v-29-n-10-1928-07','第 29 卷第 10 期',
     ['Dolly Dingle Flies to China　45'],
     '本期目录的儿童栏列有格蕾丝·德雷顿的《多莉飞往中国》。现存这份扫描本缺第 45 页，尚无法核对画面。'),
+  ...magazineIssues('dolly'),
   ...[...dollyBooks].sort((a,b)=>Number(a.source.year)-Number(b.source.year))
 ];
 export const lettieBooks=[swissIssue,
@@ -156,6 +158,7 @@ export const lettieBooks=[swissIssue,
     notes:['OCLC：8791789'],intro:'续集彩印 27 个纸偶。封面下排并列着穿水手服的女孩、提桶的孩子和穿格裙的男孩。'
   })
 ];
-export const stickerBooks=[...dollyEditions,...lettieBooks];
-export const relatedEditions=id=>[dollyEditions,lettieBooks].find(group=>group.some(book=>book.id===id))||[];
+export const bettyBooks=magazineIssues('betty'),perkinsBooks=magazineIssues('perkins');
+export const stickerBooks=[...dollyEditions,...lettieBooks,...bettyBooks,...perkinsBooks];
+export const relatedEditions=id=>[dollyEditions,lettieBooks,bettyBooks,perkinsBooks].find(group=>group.some(book=>book.id===id))||[];
 export const isStickerBook=id=>isPaperAlbum(id)||stickerBooks.some(book=>book.id===id);

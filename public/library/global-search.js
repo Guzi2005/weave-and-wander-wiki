@@ -14,7 +14,7 @@ import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {albums,albumPage,isStickerBook} from './stickers/books.js';
-import {paperShelves} from './paper-directory.js';
+import {paperBooksHref} from './paper-directory.js';
 import {dollGroups,dollHref,dollKinds,dollKind,dollTopic} from './doll-directory.js';
 import {isSampler,samplersHref,isDoll,dollTopics,samplerPeople,samplerPlace} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
@@ -138,7 +138,7 @@ export function loadSiteIndex() {
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isSampler(r)?[r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,
             r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),
-          ...(isDoll(r)?[dollKind(r).name,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.country,
+          ...(isDoll(r)?[dollKind(r).name,r.museumObject.original,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.country,
             r.source?.site,r.museumObject.model,r.museumObject.bodyMaker,r.museumObject.dimensions,
             r.museumObject.catalog?.ipName,r.museumObject.catalog?.series,r.museumObject.catalog?.country,
             r.museumObject.localName,r.museumObject.costume,r.museumObject.similarTo,r.museumObject.technique,r.museumObject.accessories,
@@ -168,7 +168,8 @@ export function loadSiteIndex() {
     items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 各地绣织样本与织补样布',href:samplersHref,search:fold('母花 母花本 老母花 母花绣片 革一 模子花 呈贡 刺绣样本 刺绣花样本 阿伊努 毛利 玛雅 Tzotzil Maya 施洞 苗族刺绣样本 挑花 数纱绣 织锦 剑河锡绣 柱子花 影像 织补样布 织补样本 Stopfmustertuch darning sampler')});
     for(const {name,href} of dollTopics)
       items.push({group:'服饰与纹样',title:name,sub:'影像',href,search:fold(name+' 影像 娃娃'+(name==='纸偶'?' paper dolls paperdoll 换装贴纸':''))});
-    for(const group of [...dollKinds,...dollGroups,...paperShelves]){
+    items.push({group:'图书与文献',title:'纸偶',sub:'图书与文献',href:paperBooksHref,search:fold('纸偶 图书与文献 纸娃娃 paper dolls paperdoll 换装贴纸')});
+    for(const group of [...dollKinds,...dollGroups]){
       const {name}=dollTopic(group);
       items.push({group:'服饰与纹样',title:group.name,sub:'影像 · '+name,href:dollHref(group),
         search:fold([group.name,group.alias,group.paper&&'paper dolls paperdoll 纸娃娃 换装贴纸',...(group.albums||[]).map(a=>a.title),name+' 娃娃'].filter(Boolean).join(' '))});

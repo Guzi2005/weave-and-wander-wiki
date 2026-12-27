@@ -1,3 +1,5 @@
+import {paperCollections} from './library/paper-collections.js';
+import {paperDollsHref} from './library/image-navigation.js';
 import {mappedEntry} from './library/authority.js';
 import {codeColor} from './library/archive-badge.js';
 import {tagRows} from './library/entry-tags.js';
@@ -303,10 +305,24 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const terms=' 贴纸书 '+stickerAlbums.filter(a=>a.bookId===id).flatMap(a=>editions(edits,a).map(keywords)).join(' ').toLowerCase();
         album.text+=terms;album.subject+=terms;
       }
+      const paperCatalog=params.get('subject')==='纸偶';
+      if(paperCatalog){
+        setTitle('纸偶 · 图书与文献');
+        page.append(el('nav',{class:'paper-book-nav','aria-label':'纸偶书目'},[
+          link(paperDollsHref,'纸偶图版'),
+          el('details',{class:'paper-collections'},[
+            el('summary',{text:'馆藏与数字合集'}),
+            el('ul',{},paperCollections.map(([site,title,kind,url])=>el('li',{},[
+              el('a',{href:url,text:title+' ↗',target:'_blank',rel:'noopener noreferrer'}),
+              el('small',{text:site+' · '+kind})
+            ])))
+          ]),link('#/research/books','全部图书与文献')
+        ]));
+      }
       page.insertAdjacentHTML('beforeend',renderBookshelf(books,bookShelves,index));
       for(const row of page.querySelectorAll('.ap-bookshelf-row'))enableWheelPan(row);
       revealShelfCovers(page);
-      mountBookIndex(page, books,index);
+      mountBookIndex(page,books,index,paperCatalog?'纸偶':'');
       if(params.get('type')==='paper')requestAnimationFrame(()=>{
         page.querySelector('[data-shelf-id="papers"]')?.scrollIntoView({block:'end'});
       });

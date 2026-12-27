@@ -37,8 +37,8 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
 });
 
 test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换装',()=>{
-  assert.deepEqual([dollyEditions.length,lettieBooks.length],[9,4]);
-  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,13);
+  assert.deepEqual([dollyEditions.length,lettieBooks.length],[10,4]);
+  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,25);
   for(const books of [dollyEditions,lettieBooks]){
     assert.deepEqual(books.map(b=>b.source.year),books.map(b=>b.source.year).sort());
     for(const b of books){
