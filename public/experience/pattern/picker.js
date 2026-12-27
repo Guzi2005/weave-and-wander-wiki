@@ -57,11 +57,17 @@ export function setupPicker(root,insert){
   const dialog=document.createElement('dialog');
   dialog.className='mu-picker';
   dialog.ariaLabel='从纹样库贴入';
-  dialog.innerHTML=`<header><strong>纹样库</strong><button type="button" aria-label="关闭纹样库">×</button></header>
-    <input type="search" aria-label="搜索纹样" placeholder="搜索纹样、图版号、家纹编号">
-    <nav aria-label="纹样分类"></nav><div class="mu-results"></div>`;
+  dialog.innerHTML=`<header>
+      <button type="button" class="mu-up" aria-label="上一级" hidden>‹</button>
+      <strong>纹样库</strong>
+      <input type="search" aria-label="搜索纹样" placeholder="搜索纹样">
+      <button type="button" aria-label="关闭纹样库" autofocus>×</button>
+    </header>
+    <nav aria-label="纹样分类"></nav><div class="mu-results"></div><div class="mu-pages"></div>`;
   root.append(dialog);
   const search=dialog.querySelector('input'),results=dialog.querySelector('.mu-results'),nav=dialog.querySelector('nav');
+  const up=dialog.querySelector('.mu-up'),controls=dialog.querySelector('.mu-pages');
+  up.onclick=()=>{trail.pop();reset()};
   let trail=[],tag='',page=0,version=0,tags=[];
   const reset=()=>{tag='';page=0;search.value='';show()};
   function show(){
@@ -71,8 +77,11 @@ export function setupPicker(root,insert){
     results.classList.remove('mu-crop');
     results.classList.toggle('mu-directories',trail.length===1&&!search.value.trim());
     nav.replaceChildren();
-    if(trail.length===1&&!search.value.trim())nav.textContent='按分类浏览';
-    else trail.forEach((folder,i)=>{
+    controls.replaceChildren();
+    up.hidden=trail.length===1;
+    const title=dialog.querySelector('strong');
+    title.textContent=title.title=up.hidden?'纹样库':current.title;
+    if(!up.hidden)trail.forEach((folder,i)=>{
       const b=document.createElement('button');
       b.type='button';b.textContent=folder.title;b.ariaCurrent=i===trail.length-1?'page':'false';
       b.onclick=()=>{trail.length=i+1;reset()};nav.append(b);
@@ -82,7 +91,7 @@ export function setupPicker(root,insert){
       const filter=document.createElement('select');filter.ariaLabel='家纹分类';
       filter.add(new Option('全部家纹',''));
       for(const t of tags)filter.add(new Option(t,t));
-      filter.value=tag;filter.onchange=()=>{tag=filter.value;page=0;show()};nav.append(filter);
+      filter.value=tag;filter.onchange=()=>{tag=filter.value;page=0;show()};controls.append(filter);
     }
     const q=normalize(search.value);
     if(q){
@@ -106,7 +115,7 @@ export function setupPicker(root,insert){
       pages.innerHTML='<button type="button" aria-label="上一页">‹</button> '+(page+1)+' / '+Math.ceil(list.length/batch)+' <button type="button" aria-label="下一页">›</button>';
       const [prev,next]=pages.querySelectorAll('button');
       prev.disabled=!page;next.disabled=start+batch>=list.length;
-      prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};nav.append(pages);
+      prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()};controls.append(pages);
     }
     results.scrollTop=0;
     results.onclick=async e=>{
@@ -130,7 +139,7 @@ export function setupPicker(root,insert){
           }else{
             results.classList.remove('mu-directories');
             results.classList.add('mu-crop');
-            nav.textContent=row.title+' · 拖动框选，单击恢复整图';
+            controls.textContent=row.title+' · 拖动框选，单击恢复整图';
             cropPanel(results,img,done,show);
             if(row.media.length>1){
               const media=document.createElement('select');
@@ -138,7 +147,7 @@ export function setupPicker(root,insert){
               row.media.forEach((m,i)=>media.add(new Option(m.label||'图例 '+(i+1),i)));
               media.value=index;
               media.onchange=()=>open(row.media[media.selectedIndex].path,media.selectedIndex);
-              nav.prepend(media);
+              controls.prepend(media);
             }
           }
         }catch(error){
@@ -151,10 +160,11 @@ export function setupPicker(root,insert){
     };
   }
   search.oninput=()=>{page=0;show()};
-  dialog.querySelector('header button').onclick=()=>dialog.close();
+  dialog.querySelector('header button:last-child').onclick=()=>dialog.close();
   dialog.onclose=()=>{version++;results.replaceChildren();results.onclick=null};
   return async()=>{
-    dialog.showModal();search.focus();search.select();
+    dialog.showModal();
+    if(matchMedia('(pointer:fine)').matches){search.focus();search.select()}
     if(trail.length){show();return}
     const id=++version;
     results.textContent='载入分类…';

@@ -2,7 +2,7 @@ import {frames,framePath,frameName,frameButtons,validFrame} from './frames.js';
 import {bindNumbers} from './numbers.js';
 import {setupPicker} from './picker.js';
 import {stampInfo,placed,stampScale} from './catalog.js';
-import {toolButton as button,relabel,layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
+import {dock,toolButton as button,relabel,layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
 import {packRecipe} from '../recipe-node.js';
 import {checkerLayer,openLayers,saveLayers,gridView} from './unit.js';
 import {reviewTools,trackTools,reviewLayer,syncReview,hitCell,trackSelection,syncTracks,tuneTrack} from './review.js';
@@ -59,7 +59,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   u=openLayers(u);
   let mode=u.marks[0]?.type==='checker'?'grid':u.marks.length?'move':'line',selection=u.marks.length?[0]:[],size=u.reference?u.marks[0]?.size??26:26,bend=12,step=15,drag,editing,multi=false,willow='chord';
   frame(`<main class="mu">
-    <div class="mu-left"><nav aria-label="绘制工具">${tools.slice(1).map(([k,label,d])=>`<button type="button" data-tool="${k}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg></button>`).join('')}</nav>${layerPanel}</div>
+    <div class="mu-left"><nav aria-label="绘制工具">${tools.slice(1).map(([k,label,d])=>`<button type="button" data-tool="${k}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg></button>`).join('')}${dock}</nav>${layerPanel}</div>
     <div class="mu-desk">
       <div class="mu-surface"><svg class="mu-canvas" aria-label="纹样单元画布" tabindex="0"></svg></div>
       <output class="mu-read"></output><div class="mu-help"></div>
@@ -104,6 +104,12 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     shelfLink.innerHTML=lineIcon('archive');shelfLink.setAttribute('aria-label','抽屉');shelfLink.title='抽屉';
   }
   q('.xp-hud-caption').outerHTML=toolbar(finish);
+  const main=q('.mu'),compact=matchMedia('(max-width:900px)');
+  function panel(key=''){
+    main.dataset.openPanel=key;
+    for(const b of all('[data-panel][aria-expanded]'))b.ariaExpanded=String(b.dataset.panel===key);
+  }
+  compact.addEventListener('change',()=>panel(),{signal});
   const menus=all('.mu-download,.mu-add');
   document.addEventListener('click',e=>{
     for(const menu of menus)if(!menu.querySelector('summary').contains(e.target))menu.open=false;
@@ -264,7 +270,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   function switchTool(next){
     mode=next;selection=[];multi=false;q('.mu-read').textContent='';
-    if(matchMedia('(max-width:760px)').matches)requestAnimationFrame(()=>{
+    if(compact.matches)requestAnimationFrame(()=>{
       const pane=q('.mu aside');
       if(pane)pane.scrollTop=0;
     });
@@ -278,7 +284,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     selectLayer(u.marks.length-1);multi=false;
     remember(old);render();q('.mu-stack').scrollTop=0;
     const pane=q('.mu aside');
-    pane.scrollTop=matchMedia('(max-width:760px)').matches?q('.mu-stamp').getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-36:0;
+    pane.scrollTop=compact.matches?q('.mu-stamp').getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-36:0;
   });
   function action(k){
     if(k==='library')return pick();
@@ -403,6 +409,13 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   root.addEventListener('click',e=>{
     if(drag)return;
+    const toggle=e.target.closest('button[data-panel]');
+    if(toggle){
+      const key=toggle.dataset.panel;
+      panel(main.dataset.openPanel===key?'':key);
+      if(main.dataset.openPanel==='layers')q('.mu-layer[aria-current=true]')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     const create=e.target.closest('[data-create]');
     if(create)return action(create.dataset.create);
     if(e.target.dataset.step!=null){step=+e.target.dataset.step;render();return}
@@ -430,7 +443,10 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       review.zoom=+data.magnify;review.dx=review.dy=0;render();return;
     }
     const b=e.target.closest('[data-tool],[data-mu]');
-    if(b?.dataset.tool){switchTool(b.dataset.tool);render()}
+    if(b?.dataset.tool){
+      if(compact.matches&&main.dataset.openPanel==='layers')panel();
+      switchTool(b.dataset.tool);render();
+    }
     if(b?.dataset.mu)action(b.dataset.mu);
   },{signal});
   for(const input of all('.mu aside input')){
@@ -559,6 +575,9 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   };
   window.addEventListener('keydown',e=>{
     if(root.querySelector('dialog[open]')||e.target.matches('input,select'))return;
+    if(e.key==='Escape'&&compact.matches&&main.dataset.openPanel&&!drag&&!menus.some(m=>m.open)){
+      e.preventDefault();panel();return;
+    }
     if(e.key==='Escape'){if(menus.some(m=>m.open)){for(const m of menus)m.open=false;e.preventDefault();return}if(drag?.old)u=drag.old;drag=null;selection=[];render();return}
     if(drag)return;
     if(e.key==='Delete')action('remove');

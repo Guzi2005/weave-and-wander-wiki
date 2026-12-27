@@ -4,6 +4,8 @@ import {lineIcon} from '../../library/line-icons.js';
 import {layerArt} from './unit.js';
 
 const paths={
+  layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  options:'M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11M10 4h4v4h-4zM15 10h4v4h-4zM6 16h4v4H6z',
   library:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   save:'M4 3h12l5 5v13H3V3ZM8 3v6h8V3M8 21v-8h8v8',
   vertical:'M12 2v4m0 3v6m0 3v4M8 6 2 18h6ZM16 6l6 12h-6Z',
@@ -50,11 +52,13 @@ export function toolbar(returning){
     <span class="mu-send">${links}</span>
     <details class="mu-download"><summary title="下载" aria-label="下载">${glyph('download')}</summary>
       <div>${action('export','下载矢量图','矢量图 SVG')}${action('json','下载可编辑配方','配方节点 JSON')}</div>
-    </details>${action('save','存入抽屉',glyph('save')+'存入抽屉')}`}
+    </details>${action('save','存入抽屉',glyph('save')+'<span>存入抽屉</span>')}`}
   </div>`;
 }
+export const dock=action('library','从纹样库贴入',glyph('library')+'<span>纹样库</span>')+[['layers','图层'],['options','参数']].map(([key,label])=>
+  `<button type="button" data-panel="${key}" title="${label}" aria-label="${label}" aria-expanded="false">${glyph(key)}<span>${label}</span></button>`).join('');
 export const layerPanel=`<section class="mu-layers" aria-label="图层">
-  <header><h2>图层</h2><output></output>${action('library','从纹样库贴入',glyph('library')+'纹样库')}<details class="mu-add"><summary aria-label="添加图层" title="添加图层">${glyph('plus')}</summary>
+  <header><h2>图层</h2><output></output><details class="mu-add"><summary aria-label="添加图层" title="添加图层">${glyph('plus')}</summary>
     <div>${action('segment','添加直线',glyph('segment')+'直线')}${action('petal','添加柳叶',glyph('petal')+'柳叶')}${action('checker','添加棋盘格',glyph('checker')+'棋盘格')}</div></details></header>
   <div class="mu-stack"></div>
   <div class="mu-floor"><span></span><small></small></div>
