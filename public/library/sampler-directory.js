@@ -5,8 +5,11 @@ import {imageLibraryHref,imageNavigation,isSampler,samplersHref,samplerPeople,sa
 import {mediaIdentity} from './media-identity.js';
 import {esc} from './region-entry-cards.js';
 import {recordHref} from './geography.js';
+import {samplerReadings} from './sampler-readings.js';
 
 const licenses={
+  'CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/',
+  'Public Domain':'https://creativecommons.org/publicdomain/mark/1.0/',
   'SMM Open Access':'https://smm.org/collections/policy/',
   'CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/',
   'CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -24,6 +27,25 @@ export function samplerCredit(record){
   return credit+'　<span>'+license+'（署名、非商业性使用）</span>　<span>馆藏描述　'+description+'</span>';
 }
 
+export function samplerDetails(record){
+  const details=samplerReadings(record);
+  if(!details.length)return '';
+  const {path,width,height,originalUrl}=record.media[0];
+  const image='<image href="'+esc(path)+'" width="'+width+'" height="'+height+'"/>';
+  const figures=details.map(({box,label,note})=>{
+    const [x,y,w,h]=box;
+    return '<figure><a href="'+esc(originalUrl)+'" rel="noreferrer" target="_blank" aria-label="'+esc(label+'，打开馆方原图')+'">'+
+      '<svg class="sampler-crop" role="img" aria-label="'+esc(label)+'" viewBox="'+box.join(' ')+'">'+image+'</svg></a>'+
+      '<figcaption><svg class="sampler-locator" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="局部在原图中的位置">'+image+
+      ['white','#b53423'].map((color,i)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" stroke="'+color+'" stroke-width="'+(i?2:4)+'" vector-effect="non-scaling-stroke"/>').join('')+'</svg>'+
+      '<strong>'+esc(label)+'</strong><span>'+esc(note)+'</span></figcaption></figure>';
+  }).join('');
+  const source=(record.id.startsWith('WW-MIA-')&&record.citations?.[0]?.url)||record.source.url;
+  return '<link rel="stylesheet" href="/library/sampler-directory.css">'+
+    '<section class="ap-detail-section sampler-readings" data-ai-section="'+esc(record.id)+':details" data-origin-url="'+esc(source)+'"><h2>局部讲解</h2>'+
+    '<div>'+figures+'</div><p class="ap-caption">原图局部放大　'+external(source,'核对馆录')+'　'+external(originalUrl,'查看原图')+'</p></section>';
+}
+
 function provenance(record){
   const culture=record.place&&record.culture?.text;
   return [samplerPeople(record),culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
@@ -34,9 +56,9 @@ function picture(record,back){
   const view=back&&reverse||record.media[0];
   const href=recordHref(record.id)+(view===record.media[0]?'':'?media='+encodeURIComponent(mediaIdentity(view.path)));
   const object=record.museumObject;
-  const summary=[object.type,record.date_text,record.title!==object.accession&&object.accession,back&&!reverse&&(view.label==='全貌'?'仅全貌':'未标背面')];
+  const summary=[object.type,record.date_text,record.title!==object.accession&&object.accession,back&&!reverse&&(view.label==='全貌'?'仅全貌':'未标背面'),samplerReadings(record).length&&'局部讲解'];
   return '<a class="sampler-piece" href="'+esc(href)+'">'+
-    '<img loading="lazy" decoding="async" src="'+esc(view.path)+'" alt="'+esc(record.title+' · '+object.accession+' · '+view.label)+'" width="'+Number(view.width)+'" height="'+Number(view.height)+'">'+
+    '<img loading="lazy" decoding="async" src="'+esc(view.thumbnail||view.path)+'" alt="'+esc(record.title+' · '+object.accession+' · '+view.label)+'" width="'+Number(view.width)+'" height="'+Number(view.height)+'">'+
     '<strong>'+esc(record.title)+'</strong><span>'+provenance(record)+'</span><small>'+summary.filter(Boolean).map(esc).join(' · ')+'</small></a>';
 }
 
@@ -64,6 +86,7 @@ function guide(){
 }
 
 const peoples=new Map([
+  ['纳瓦霍人（Diné）','dine'],['胡楚尔人（Гуцули）','hutsul'],['埃维人（Ewe）','ewe'],['巴勒斯坦人','palestinian'],
   ['玛雅人（馆录 Tzotal Maya）','maya'],['宾夕法尼亚德裔（Pennsylvania Dutch）','pennsylvania-dutch'],
   ['苗族','miao'],['阿伊努人','ainu'],['毛利人（Māori）','maori'],['玛雅人（Tzotzil Maya）','maya'],['民族未注明','unspecified']
 ]);
@@ -83,7 +106,8 @@ export function samplerDirectory(records,params){
   const choices=[
     ['group','民族',group,new Map(rows.map(r=>[group(r),group(r)==='maya'?'玛雅人（Maya）':samplerPeople(r)]))],
     ['area','地域',area,new Map([...new Set(rows.map(area))].map(label=>[label,label]))],
-    ['kind','类别',kind,new Map([['samples','绣织样本'],['figures','文献图例'],['darning','织补样布']])]
+    ['kind','类别',kind,new Map([['samples','绣织样本'],['figures','文献图例'],['darning','织补样布']])],
+    ['detail','图解',r=>samplerReadings(r).length?'1':'0',new Map([['1','有局部讲解']])]
   ];
   const selected=new Map(choices.map(([key,,,labels])=>{
     const value=key==='kind'&&params.get('group')==='darning'?'darning':params.get(key);
@@ -141,7 +165,7 @@ export function samplerDirectory(records,params){
       '<div class="sampler-controls">'+filters+'</div><div class="sampler-heading"><small>'+[items.length-figures.length+' 件馆藏',figures.length&&figures.length+' 则文献图例'].filter(Boolean).join(' · ')+'</small>'+
       (items.length<rows.length?tab(samplersHref,'清除筛选',false):'')+sides+'</div>'+
       grid+pages+(others.length?list(others):'')+notes+
-      (items.some(r=>r.museumObject.people==='苗族'&&!r.museumObject.figure)?guide():'')+'</article>',
+      (items.some(r=>r.museumObject.people==='苗族'&&area(r)==='贵州'&&!r.museumObject.figure)?guide():'')+'</article>',
     mount(root,signal){
       const area=root.querySelector('[data-sampler-area]');
       area?.addEventListener('change',()=>{location.hash=area.value},{signal});

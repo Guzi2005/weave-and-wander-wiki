@@ -45,7 +45,7 @@ import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
-import {samplerCredit} from './sampler-directory.js';
+import {samplerCredit,samplerDetails} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -1140,6 +1140,7 @@ export function createAssetPreview(data,options={}){
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
+      ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
       <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
       ${presetCards(item)}

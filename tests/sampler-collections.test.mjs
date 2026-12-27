@@ -5,6 +5,7 @@ import {addSamplerRecords} from '../lib/samplers.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {samplersHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
+import {samplerReadings} from '../public/library/sampler-readings.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {buildRelations} from '../public/library/relations.js';
 import data from './fixtures/library-data.mjs';
@@ -17,10 +18,10 @@ const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samp
 const lookup=id=>records.find(row=>row.id===id);
 
 test('母花按馆藏号收录，分片和局部归入原件，保留本地校订',()=>{
-  assert.equal(records.length,117);
+  assert.equal(records.length,153);
   const objects=records.filter(r=>!r.museumObject.figure);
-  assert.equal(objects.length,111);
-  assert.equal(new Set(objects.map(r=>r.museumObject.accession)).size,111);
+  assert.equal(objects.length,143);
+  assert.equal(new Set(objects.map(r=>r.museumObject.accession)).size,143);
   assert.ok(objects.every(r=>r.museumObject.accession));
   assert.equal(nmp.length,20);
   assert.equal(nmp.flatMap(r=>r.media).length,96);
@@ -28,7 +29,7 @@ test('母花按馆藏号收录，分片和局部归入原件，保留本地校�
   const target={records:[saved]};
   addSamplerRecords(target);
   addSamplerRecords(target);
-  assert.equal(target.records.length,117);
+  assert.equal(target.records.length,153);
   assert.equal(target.records[0],saved);
   for(const r of nmp){
     assert.ok(!r.museumObject.maker&&!r.date_text&&!r.place);
@@ -52,7 +53,8 @@ test('两类样布分开筛选，翻面保留筛选，单图不误标背面',()=
   assert.match(european,/DP363100.jpg/);
   assert.equal(european.match(/仅全貌/g).length,9);
   assert.equal(miao.match(/馆方看图 ↗/g).length,3);
-  assert.equal(back.match(/仅全貌/g).length,1);
+  assert.equal(back.match(/仅全貌/g).length,22);
+  assert.equal(back.match(/未标背面/g).length,1);
   for(const r of records){
     const path='#/asset/'+r.id;
     assert.equal(all.split('href="'+path+'"').length,2,r.id);
@@ -90,7 +92,7 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
       paths.add(m.path);
     }
   }
-  assert.equal(paths.size,178);
+  assert.equal(paths.size,209);
 });
 
 test('母花图谱回链至专题、馆藏和台江县',()=>{
@@ -108,7 +110,7 @@ test('母花图谱回链至专题、馆藏和台江县',()=>{
 test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不替代',()=>{
   const all=gallery('');
   assert.doesNotMatch(all,/research\/institutions|sampler-collection|菱心彩绣|彩格与冠饰|花瓶与飞鸟织补/);
-  assert.match(all,/111 件馆藏 · 6 则文献图例/);
+  assert.match(all,/143 件馆藏 · 10 则文献图例/);
   assert.ok(records.every(r=>r.title===r.museumObject.original));
   assert.ok(nmp.every(r=>r.title==='刺繡樣本'));
   assert.equal(lookup('WW-FJU-0079340000').title,'刺繡花樣本');
@@ -152,7 +154,50 @@ test('新增母花保留原图题、同名异件、馆方族称与不确定地�
   assert.match(gallery('&group=unspecified&area=中国'),/1981-28-19/);
   assert.equal(lookup('WW-VAM-O475755').title,'Goldwork Sampler');
   assert.equal(lookup('WW-VAM-O70576').date_text,'1840-10-15');
-  assert.equal(records.flatMap(r=>r.media).length,212);
+  assert.equal(records.flatMap(r=>r.media).length,243);
+});
+
+test('局部与具体馆方照片绑定，有说明的样本可按民族和地域交叉筛选',async()=>{
+  const preview=createAssetPreview({...data,...db});
+  const items=records.filter(r=>samplerReadings(r).length);
+  assert.equal(items.length,24);
+  assert.equal(items.flatMap(samplerReadings).length,48);
+  for(const r of items){
+    const m=r.media[0],page=preview.render('asset:'+r.id);
+    assert.ok(page.includes('data-ai-section="'+r.id+':details"'));
+    assert.ok(r.source.license&&r.source.url&&m.originalUrl);
+    for(const {box,label,note} of samplerReadings(r)){
+      const [x,y,w,h]=box;
+      assert.ok(label&&note&&box.every(Number.isFinite));
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=m.width&&y+h<=m.height,r.id);
+      assert.ok(page.includes('viewBox="'+box.join(' ')+'"'));
+    }
+    if(m.thumbnail){
+      const info=await sharp('public'+m.thumbnail).metadata();
+      assert.ok(Math.abs(info.width/info.height-m.width/m.height)<.02);
+    }
+    assert.deepEqual(samplerReadings({...r,media:[{path:'/media/replacement.jpg'}]}),[]);
+  }
+  const selected=gallery('&group=miao&area=中国&detail=1');
+  assert.equal(selected.match(/class="sampler-piece"/g).length,13);
+  assert.match(selected,/mia-94609-thumb.jpg/);
+  assert.doesNotMatch(selected,/WW-MIA-97594/);
+  assert.equal(gallery('&detail=1&group=maya').match(/class="sampler-piece"/g).length,2);
+  assert.doesNotMatch(preview.render('asset:WW-MIA-97594'),/97594:details/);
+});
+
+test('沿用原题，区别民族、文化与地点，未开放的图例仅链接原站',()=>{
+  assert.equal(lookup('WW-MIA-128118').title,'Sampler textile');
+  assert.equal(lookup('WW-NMAFA-EJ10702').title,'Wrapper');
+  assert.match(gallery('&group=ewe'),/Anfoega/);
+  assert.match(gallery('&group=dine'),/美国 · 西南部/);
+  assert.match(gallery('&group=hutsul'),/98080-105/);
+  assert.match(gallery('&group=palestinian'),/Ain al-Hilweh/);
+  assert.match(gallery('&group=unspecified&area=乌克兰'),/Зразок вишивки/);
+  assert.match(gallery('&group=unspecified&area=泰国'),/96\.158\.6/);
+  assert.equal(lookup('WW-KH-TK-5610').source.license,'CC BY 4.0');
+  assert.equal(lookup('WW-HUTSUL-98080-92').media.length,0);
+  assert.equal(lookup('WW-PHT-0411').date_text,undefined);
 });
 
 test('史前馆用康乐本馆建筑和官网标志构成机构图，保留可追溯的原照',async()=>{
