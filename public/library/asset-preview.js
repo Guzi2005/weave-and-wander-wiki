@@ -105,6 +105,7 @@ function archiveEditor([id,editor]){
   return defineNode({
     id,recipe:editor.recipe,
     render({item,params,items,records,referenceObject}){
+      if(editor.ownSources)return editor.page(params);
       const reference=referenceObject(item);
       if(editor.variantSources){
         const variants=Object.fromEntries((item.entry.culturalStyles||[]).filter(style=>style.record_id)
@@ -140,7 +141,7 @@ const archiveEditors=[
   ...eyewear.map(entry=>[entry.id,{page:(_,record)=>glassesPage(entry,record),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
   ['pleated-skirt',yiSkirtEditor],
-  ['sarafan',{page:sarafanPage,mount:mountSarafan}],
+  ...['sarafan','rubakha','povoynik'].map(id=>[id,{page:params=>sarafanPage(id,params),ownSources:true,mount:mountSarafan}]),
   ['toga',{page:togaPage,mount:mountToga}],
   ['qipao', {page:qipaoPage, mount:mountQipao}],
   ['aoqun', {page:aoqunPage, mount:mountAoqun}],
@@ -252,6 +253,7 @@ export function createAssetItems(data){
   }
   const nodeItem=entry=>{
     const item={id:'node-'+entry.id,kind:'nodes',title:entry.label.replace(/^\d+\s*/,''),cover:entry.image,entry};
+    if(entry.tags)item.tags=entry.tags;
     if(entry.group)item.group=entry.id==='kirivoo'?'waist-presets':entry.group;
     if(entry.href)item.href=entry.href;
     if(entry.model)item.asset={model:entry.model,cover:entry.image,modelAvailable:true,staticPreview:true};
@@ -863,7 +865,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':item.entry?.id==='pleated-skirt'?'参考影像':['hero-band','adu','buryat','estonian-dance','simuna','eyewear','kirillov'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':item.entry?.id==='pleated-skirt'?'参考影像':['hero-band','adu','buryat','estonian-dance','simuna','eyewear','kirillov','sarafan-fit'].includes(record.collection_id)?'参考影像':'参考文物'}</small>
       ${isPaper(record)?renderShelfBook(record,{direct:true}):`<a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>`}
     </div></template>`;
     return object+sourceFooter({record},true);

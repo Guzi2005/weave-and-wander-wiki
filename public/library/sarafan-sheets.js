@@ -8,7 +8,7 @@ function piece(key,active,x,y,label,d,extra=''){
     <text y="-3">${label}</text></g>`;
 }
 export function shirtDrawing(panels,active){
-  const pos=[[4,10],[4,52],[49,10],[49,82],[103,10],[4,105],[96,105]];
+  const pos=[[4,10],[4,52],[49,10],[49,82],[103,10],[4,105],[92,105]];
   const shapes=panels.map(({key,label,width:w,length:h,count},i)=>{
     const d=key==='gusset'?'M0 0H11V8L8 11H0Z':`M0 0h${w}v${h}H0Z`;
     const gather=key==='sleeve'||key==='skirt'?`<path d="M0 1h${w}${key==='sleeve'?'M0 '+(h-1)+'h'+w:''}" stroke="#a9603d" stroke-width=".55" stroke-dasharray="1 .8"/>`:'';

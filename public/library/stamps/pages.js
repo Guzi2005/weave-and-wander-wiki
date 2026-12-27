@@ -1,4 +1,5 @@
 import {refreshFootnotes} from '../section-sources.js';
+import {documentation} from '../russian-costume.js';
 import {sarafanArticle} from './sarafan-article.js';
 import {families,familyFor} from './families.js';
 import {heritageReference} from '../article-toc.js';
@@ -77,6 +78,11 @@ function references(id,examples,reading){
   return `<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
 }
 function dressPage(d){
+  if(d.id==='rubakha'||d.id==='povoynik'){
+    return heading(researchPath,d,tag('#/region/world-643','俄罗斯'))+
+      '<a class="sar-type" href="#/asset/node-'+d.id+'"><img width="180" src="'+d.cover+'" alt="'+d.title+'">试穿与调节 ↗</a>'+
+      documentation(d.id,'dress')+related(dressById.get('sarafan'));
+  }
   if(d.id==='sarafan')return heading(researchPath,d,tag('#/region/world-643','俄罗斯'))+sarafanArticle(pictures(d.examples));
   const parents=[];
   for(let p=dressById.get(d.parent);p;p=dressById.get(p.parent))parents.unshift(p);
@@ -195,7 +201,7 @@ function album(group,issuer,cross){
       other+references('set-'+group.setKey,rows);
   }
   const sets=[...new Set(rows.map(s=>s.edition))];
-  const dresses=clothing.filter(d=>!d.parent&&d.examples[0].group===group);
+  const dresses=clothing.filter(d=>!d.parent&&d.examples[0]?.group===group);
   const tags=dresses.map(d=>tag(d.href,d.title)).join('');
   return heading(seriesPath(group),group,tags,group)+
     sets.map(set=>{

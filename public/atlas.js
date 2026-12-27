@@ -56,7 +56,6 @@ export function atlasNodes(records, topics = INITIAL_TOPICS, knowledge, resource
     const node = nodes.get(href);
     if (record && !node.recordIds.includes(record.id)) node.recordIds.push(record.id);
   };
-  add('category','鲁哈巴');
   for (const resource of resources) {
     for (const ref of resource.nodeRefs || []) {
       const match=/^#\/atlas\/(ethnic|region|category)\/([^/?#]+)$/.exec(ref);

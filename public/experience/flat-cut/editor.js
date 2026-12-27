@@ -1,3 +1,4 @@
+import {russianBlock} from './russian-block.js';
 import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
 import {clothRigidity,linenRigidity,frontSlit,referenceSleeves,wearDefaults,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
@@ -11,12 +12,20 @@ const modes={move:'选择',draw:'画片',sew:'缝合',pan:'平移'};
 const round=n=>Math.round(n*10)/10;
 const pair=(v,k)=>[v[k],v[(k+1)%v.length]];
 export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice}){
+  const incoming=!drawing&&['sarafan','rubakha'].includes(preset);
   let g=start('long'),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
   const past=[],future=[],angles=layout==='body'?[58,58]:[0,0];
   const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
   try{
     if(drawing)entry=shelf.list().find(row=>row.id===drawing);
-    const saved=entry?.payload||(preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage)));
+    let saved=entry?.payload;
+    if(incoming){
+      const key='ww-cut-'+preset,source=sessionStorage.getItem(key);
+      if(!source)saved=JSON.parse(localStorage.getItem(storage+'.'+preset));
+      if(!saved)saved=russianBlock(preset,source?JSON.parse(source):{museum:true});
+      localStorage.setItem(storage+'.'+preset,JSON.stringify(saved));
+      sessionStorage.removeItem(key);
+    }else if(!saved)saved=preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage));
     if(saved)g=readGraph(saved);
   }catch{entry=null;notice('无法读取这份纸样',true)}
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
@@ -203,7 +212,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     view?.highlight(s.index);
   }
   function persist(){
-    try{localStorage.setItem(storage,JSON.stringify(g))}catch{notice('本地存储失败，请导出配方',true)}
+    try{localStorage.setItem(incoming?storage+'.'+preset:storage,JSON.stringify(g))}catch{notice('本地存储失败，请导出配方',true)}
   }
   function select(i=-1,edge=null){
     s.index=i;s.edge=edge;s.pending=[];render();

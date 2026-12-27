@@ -1,3 +1,7 @@
+import {russianBlock} from '../public/experience/flat-cut/russian-block.js';
+import {costumeRecipe} from '../public/library/sarafan-model.js';
+import {sarafanPage} from '../public/library/sarafan.js';
+import {sourceStyles} from '../public/library/source-styles.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -30,7 +34,7 @@ test('萨拉凡 · 调整尺寸同步改变纸样和穿衣网格',()=>{
 });
 test('萨拉凡 · 图像、邮票与服饰类别',()=>{
   const db={records:[]};addSarafanRecords(db);addSarafanRecords(db);
-  assert.equal(db.records.length,1);
+  assert.equal(db.records.length,3);
   assert.equal(db.records[0].id,sarafanRecipe().record_id);
   const href=topic+'&dress=sarafan';
   assert.ok(regionalStamps('world-643').some(s=>s.href===href));
@@ -71,4 +75,52 @@ test('鲁巴哈 · 可单看、改袖长与导出，头饰可取下',()=>{
   assert.ok(!buildSarafan({museum:true,cap:false}).getObjectByName('Povoynik'));
   assert.deepEqual(sarafanRecipe(sarafanRecipe(p).parameters),sarafanRecipe(p));
   assert.equal(new DataView(sarafanGLB(p)).getUint32(0,true),0x46546c67);
+});
+
+test('俄式服饰 · 分件图纸、服饰类别、馆藏依据与换装配方互链',async()=>{
+  const {entries}=JSON.parse(await readFile('public/assets/node-styles/manifest.json','utf8'));
+  const db={records:[]};addSarafanRecords(db);
+  for(const id of ['rubakha','povoynik']){
+    const item=entries.find(r=>r.id===id),record=db.records.find(r=>r.id===item.record_id);
+    assert.ok((await readFile('public'+record.media[0].path)).length>1000);
+    assert.equal(record.source.website_id,'virtual-russian-museum');
+    assert.ok(sourceStyles(entries,record.id).some(s=>s.href==='#/asset/node-'+id));
+    const recipe=JSON.parse(await readFile('public'+item.recipe,'utf8'));
+    assert.deepEqual(costumeRecipe(id,recipe.parameters),recipe);
+    assert.equal(new DataView(sarafanGLB(recipe.parameters)).getUint32(0,true),0x46546c67);
+    const html=sarafanPage(id);
+    assert.ok(html.includes('dress='+id)&&html.includes('data-layers')&&html.includes('data-asset-metadata'));
+    assert.doesNotMatch(html,/ style="/);
+    assert.ok(regionalStamps('world-643').some(r=>r.id===id));
+    assert.ok(!regionalStamps('world-112').some(r=>r.id===id));
+  }
+  assert.match(sarafanPage(),/mashabear.com/);
+});
+test('俄式服饰 · 平裁净样带入改动后的尺寸与拼缝',()=>{
+  for(const [id,params,panels,seams] of [
+    ['rubakha',{sleeveWidth:49,sleeve:46},13,31],
+    ['sarafan',{museum:true,shoulder:9,sweep:44},15,17],
+    ['sarafan',{length:85,fore:41,band:6},9,11]
+  ]){
+    const g=russianBlock(id,params);
+    assert.equal(g.pieces.length,panels);
+    assert.equal(g.seams.length,seams);
+    if(id==='rubakha'){
+      const v=g.pieces.find(r=>r.name==='左袖').points;
+      assert.equal(v[2][0]-v[0][0],49);assert.equal(v[4][1]-v[0][1],46);
+    }
+  }
+});
+test('俄式服饰 · 速度回摆、复位、肩点锚定与分层包裹',()=>{
+  const outfit=buildSarafan({museum:true}),mesh=n=>outfit.getObjectByName(n).geometry.attributes.position.array;
+  const rest=mesh('GoldHem').slice(),tie=mesh('Ribbon').slice(),top=mesh('front').slice();
+  assert.ok(outfit.userData.advance(.016,0,.1));
+  assert.notDeepEqual(mesh('GoldHem'),rest);assert.notDeepEqual(mesh('Ribbon'),tie);
+  assert.deepEqual(mesh('front'),top);
+  outfit.userData.advance(.016,0,0,{reset:true});
+  assert.deepEqual(mesh('GoldHem'),rest);assert.deepEqual(mesh('Ribbon'),tie);
+  const outer=buildSarafan({museum:true,outerShirt:true});
+  assert.notDeepEqual(outer.getObjectByName('RubakhaSkirt').geometry.attributes.position.array,mesh('RubakhaSkirt'));
+  const off=buildSarafan({museum:true,swing:0});
+  assert.equal(off.userData.advance(.016,0,.1),false);
 });

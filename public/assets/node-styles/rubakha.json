@@ -1,0 +1,117 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "rubakha",
+  "label": "鲁巴哈",
+  "group": "garment-patterns",
+  "model": "rubakha",
+  "image": "/assets/node-styles/rubakha.webp",
+  "parameters": {
+    "length": 110,
+    "front": 35.5,
+    "back": 36,
+    "trim": 7,
+    "color": "#af252b",
+    "trimColor": "#c9a477",
+    "shirt": "#fff9ef",
+    "edge": "#ead4a3",
+    "stripe": false,
+    "sleeve": 56,
+    "sleeveWidth": 44,
+    "skirtLength": 57,
+    "cuff": 4,
+    "fold": 65,
+    "rise": 7,
+    "tilt": 37,
+    "tie": 12,
+    "gap": 6,
+    "swing": 62,
+    "velvet": "#8d1e36",
+    "gold": "#d3af72",
+    "ribbon": "#f3e4c4",
+    "wrap": true,
+    "collision": true,
+    "outerShirt": false,
+    "cap": false,
+    "capOnly": false,
+    "noShirt": false,
+    "museum": true,
+    "shirtOnly": true,
+    "shoulder": 6,
+    "sweep": 36,
+    "buttons": 26
+  },
+  "metadata": {
+    "ru": "Рубаха",
+    "number": "В-740",
+    "source": "https://rusmuseumvrm.ru/data/collections/folk_art/gr.b-1611/index.php?lang=ru",
+    "size": "87 × 110 cm",
+    "period": "18 世纪末至 19 世纪初",
+    "tags": [
+      "俄罗斯",
+      "俄罗斯族",
+      "女装",
+      "长衫",
+      "双面绣",
+      "腋片"
+    ],
+    "materials": "平纹布、双面绣",
+    "region": "world-643"
+  },
+  "record_id": "WW-FIT-RUBAKHA",
+  "pattern": {
+    "unit": "cm",
+    "source": "Гусева, рис. 40",
+    "estimated": true,
+    "panels": [
+      {
+        "key": "chest",
+        "label": "前上身",
+        "width": 38,
+        "length": 28,
+        "count": 1
+      },
+      {
+        "key": "spine",
+        "label": "后上身",
+        "width": 38,
+        "length": 32,
+        "count": 1
+      },
+      {
+        "key": "sleeve",
+        "label": "袖",
+        "width": 44,
+        "length": 56,
+        "count": 2
+      },
+      {
+        "key": "gusset",
+        "label": "腋片",
+        "width": 11,
+        "length": 11,
+        "count": 2
+      },
+      {
+        "key": "skirt",
+        "label": "下身",
+        "width": 37,
+        "length": 57,
+        "count": 4
+      },
+      {
+        "key": "neck",
+        "label": "领条",
+        "width": 80,
+        "length": 7,
+        "count": 1
+      },
+      {
+        "key": "cuff",
+        "label": "袖口",
+        "width": 44,
+        "length": 4,
+        "count": 2
+      }
+    ]
+  }
+}

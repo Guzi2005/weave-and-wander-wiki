@@ -1,8 +1,10 @@
+import {costume} from './russian-costume.js';
 import {museumDrawing,shirtDrawing} from './sarafan-sheets.js';
 import {makeBrocade,makeRubakha,buildPovoynik} from './sarafan-ensemble.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {wearableGLB} from './garment-patterns-model.js';
 
+import {dressMotion} from './sarafan-motion.js';
 export const sarafanSpecs=[
   ['length','裙长',75,110,1],['front','单前幅',30,44,.5],['back','后幅',30,52,.5],
   ['fore','前楔底弧',10,42,1],['rear','后楔底弧',20,68,1],
@@ -12,7 +14,10 @@ export const museumSpecs=[
   ['length','裙长',85,115,1],['shoulder','肩带宽',4,9,.5],['sweep','单楔底弧',20,44,1],
   ['trim','单侧襟带',3,9,.5],['buttons','襟扣',10,36,1]
 ];
-export const shirtSpecs=[['sleeve','衫袖长',45,60,1]];
+export const shirtSpecs=[['sleeve','袖长',45,60,1],['sleeveWidth','袖幅',36,50,1],['skirtLength','下身长',49,79,1],['cuff','袖缘宽',2,6,.5]];
+export const capSpecs=[['rise','帽高',6,9,.5],['tilt','后倾',20,48,1,'°'],['tie','系带长',8,21,1]];
+export const motionSpecs=[['gap','层间距',2,12,1,'mm'],['swing','回摆',0,100,1,'%']];
+export const pleatSpec=['fold','褶量',0,100,1,'%'];
 export const sarafanPresets=[
   {id:'indigo',label:'蓝地红襟',params:{color:'#14275d',trimColor:'#a75b52',shirt:'#fcf4e6',edge:'#edc098',stripe:false}},
   {id:'kirillov',label:'基里洛夫',params:{color:'#793073',trimColor:'#d99467',shirt:'#e8364d',edge:'#718446',stripe:true}},
@@ -22,20 +27,26 @@ export const sarafanPresets=[
 export const sarafanDefaults={length:100,front:35.5,back:36,fore:23,rear:43,strap:50,band:3,trim:6,...sarafanPresets[0].params};
 const {sin,cos,PI}=Math;
 export function sarafanRecipe(input={}){
-  const p={...sarafanDefaults,sleeve:56,museum:input.museum===true,shirtOnly:input.shirtOnly===true};
+  const p={...sarafanDefaults,sleeve:56,sleeveWidth:44,skirtLength:57,cuff:4,
+    fold:65,rise:7,tilt:37,tie:12,gap:6,swing:62,velvet:'#8d1e36',gold:'#d3af72',ribbon:'#f3e4c4',
+    wrap:input.wrap!==false,collision:input.collision!==false,outerShirt:input.outerShirt===true,
+    cap:input.cap===true,capOnly:input.capOnly===true,noShirt:input.noShirt===true,
+    museum:input.museum===true,shirtOnly:input.shirtOnly===true};
   if(p.museum){
     for(const k of ['fore','rear','strap','band'])delete p[k];
-    Object.assign(p,sarafanPresets[2].params,{cap:input.cap!==false});
+    Object.assign(p,sarafanPresets[2].params,{cap:typeof input.cap==='boolean'?input.cap:!p.shirtOnly});
   }
-  for(const [key,,min,max,step] of [...(p.museum?museumSpecs:sarafanSpecs),...shirtSpecs]){
+  if(p.capOnly)p.cap=true;
+  if(p.shirtOnly)p.noShirt=false;
+  for(const [key,,min,max,step] of [...(p.museum?museumSpecs:sarafanSpecs),...shirtSpecs,...capSpecs,...motionSpecs,pleatSpec]){
     const n=Number(input[key]);
     if(Number.isFinite(n))p[key]=T.MathUtils.clamp(Math.round(n/step)*step,min,max);
   }
-  for(const key of ['color','trimColor','shirt','edge'])if(/^#[0-9a-f]{6}$/i.test(input[key]))p[key]=input[key];
+  for(const key of ['color','trimColor','shirt','edge','gold','velvet','ribbon'])if(/^#[0-9a-f]{6}$/i.test(input[key]))p[key]=input[key];
   p.stripe=!p.museum&&input.stripe===true;
   const rubakha={unit:'cm',source:'Гусева, рис. 40',estimated:true,panels:[
-    ['chest','前上身',38,28,1],['spine','后上身',38,32,1],['sleeve','袖',44,p.sleeve,2],
-    ['gusset','腋片',11,11,2],['skirt','下身',37,57,4],['neck','领条',80,7,1],['cuff','袖口',44,4,2]
+    ['chest','前上身',38,28,1],['spine','后上身',38,32,1],['sleeve','袖',p.sleeveWidth,p.sleeve,2],
+    ['gusset','腋片',11,11,2],['skirt','下身',37,p.skirtLength,4],['neck','领条',80,7,1],['cuff','袖口',p.sleeveWidth,p.cuff,2]
   ].map(([key,label,width,length,count])=>({key,label,width,length,count}))};
   const top=p.front*2+p.back;
   return {schema:'ww-node-recipe-v1',id:'sarafan',group:'garment-patterns',label:'萨拉凡',model:'sarafan',
@@ -96,7 +107,7 @@ export function buildSarafan(input={},active=''){
     // The portrait viewer is unlit. Bake the same soft fabric shading into the exported mesh.
     const normals=g.attributes.normal,shade=[];
     for(let i=0;i<normals.count;i++){
-      const k=.83+.16*Math.abs(normals.getZ(i))-.09*normals.getX(i)*Math.sign(normals.getZ(i));
+      const k=.64+.34*Math.abs(normals.getZ(i))-.19*normals.getX(i)*Math.sign(normals.getZ(i));
       shade.push(k,k,k);
     }
     g.setAttribute('color',new T.Float32BufferAttribute(shade,3));
@@ -105,18 +116,19 @@ export function buildSarafan(input={},active=''){
     mesh.name=name;group.add(mesh);
     return mesh;
   }
-  makeRubakha(surface,p,active);
-  if(p.shirtOnly)return group;
+  if(p.cap)group.add(buildPovoynik(p.velvet,p));
+  if(p.capOnly)return group.children[0];
+  if(!p.noShirt)makeRubakha(surface,p,active);
+  if(p.shirtOnly)return dressMotion(group,p);
   if(p.museum){
     makeBrocade(surface,p,pattern,active);
-    if(p.cap)group.add(buildPovoynik());
-    return group;
+    return dressMotion(group,p);
   }
   const top=1.708-(p.strap-50)*.004,drop=p.length*.0137;
   function cross(t){return pattern.top+2*t*(p.fore+p.rear)}
   function position(a,t,offset=0){
     const fullness=(cross(t)-107)*.00118;
-    const drape=.012*t*(1-cos(12*a))+.004*t*sin(21*a);
+    const drape=p.fold*.00032*t*(1-cos(12*a+.6*sin(5*a)+t)+.38*sin(19*a));
     const radius=Math.max(.206+.047*Math.min(1,t*4)+fullness,.21+.108*Math.min(1,t*2.15))+drape+offset;
     return [sin(a)*radius,top-drop*t,.01+cos(a)*(Math.max(.173+fullness*.78+.043*Math.min(1,t*4),.171+.07*Math.min(1,t*2.3))+drape+offset)];
   }
@@ -151,9 +163,20 @@ export function buildSarafan(input={},active=''){
   for(const [from,to,color] of [[0,1.4,p.trimColor],[p.length-2.3,p.length,p.edge]]){
     surface('Facing',color,240,2,(u,t)=>position(2*PI*u,T.MathUtils.lerp(from,to,t)/p.length,.007));
   }
-  return group;
+  return dressMotion(group,p);
 }
 export function sarafanGLB(input){
   const {parameters}=sarafanRecipe(input);
-  return wearableGLB(buildSarafan(parameters),'sarafan',parameters);
+  return wearableGLB(buildSarafan(parameters),parameters.capOnly?'povoynik':parameters.shirtOnly?'rubakha':'sarafan',parameters);
+}
+
+export function costumeRecipe(id,input={}){
+  const data=sarafanRecipe(input),meta=costume[id];
+  const {label,group,ru,number,source,size,period,tags,materials}=meta;
+  const recipe={schema:data.schema,id,label,group,model:id,image:'/assets/node-styles/'+id+'.webp',
+    parameters:data.parameters,metadata:{ru,number,source,size,period,tags,materials,region:'world-643'}};
+  if(id!=='sarafan')recipe.record_id='WW-FIT-'+id.toUpperCase();
+  if(id==='rubakha')recipe.pattern=data.rubakha;
+  if(id==='sarafan')Object.assign(recipe,{pattern:data.pattern,rubakha:data.rubakha});
+  return recipe;
 }

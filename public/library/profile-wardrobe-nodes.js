@@ -126,6 +126,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'estonian-skirt', tab: 'bottom', field: 'bottom', label: '爱沙尼亚织纹裙' },
   { id: 'chaobu', tab: 'ensemble', field: 'top', label: '布里亚特雨袍' },
   { id: 'lhasa-black-hat', tab: 'hat', field: 'hat', label: '黑色宽檐帽' },
+  { id:'povoynik',tab:'hat',field:'hat',label:'波沃伊尼克' },
   { id: 'fez', tab: 'hat', field: 'hat', label: '菲兹帽' },
   { id: 'manchu-warm', tab: 'hat', field: 'hat', label: '红绒结顶暖帽' },
   { id: 'mongol-warm', tab: 'hat', field: 'hat', label: '蒙古四瓣暖帽' },
@@ -152,6 +153,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'shibazi', tab: 'jewelry', field: 'bracelet', label: '十八籽' },
   { id: 'ainu-bracelet', tab: 'jewelry', field: 'bracelet', label: '手串（阿伊努玻璃珠）' },
   { id: 'toga', tab: 'ensemble', field: 'top', label: '托加' },
+  { id:'rubakha',tab:'ensemble',field:'top',label:'鲁巴哈' },
   { id: 'sarafan', tab: 'ensemble', field: 'top', label: '萨拉凡' },
   { id: 'qipao', tab: 'ensemble', field: 'top', label: '旗袍' },
   { id: 'aoqun', tab: 'ensemble', field: 'top', label: '民国袄裙' },
@@ -925,8 +927,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
 
   function updateExtractedGarment(d) {
+    const solo=d.top==='rubakha'||d.bottom==='rubakha';
     const mode = (d.top==='toga'||d.bottom==='toga') ? 'toga'
-      : (d.top==='sarafan'||d.bottom==='sarafan') ? 'sarafan'
+      : (solo||d.top==='sarafan'||d.bottom==='sarafan') ? 'sarafan'
       : (d.top==='chaobu'||d.bottom==='chaobu') ? 'chaobu'
       : (d.top === 'qipao' || d.bottom === 'qipao') ? 'qipao'
       : (d.top === 'aoqun' || d.bottom === 'aoqun') ? 'aoqun' : '';
@@ -934,7 +937,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const presetObj = mode==='chaobu'?rainSet(d.buryatPreset):presetList.find(p => p.id === d.garmentPreset) || presetList[0];
     const topTint = isHex(d.topColor) ? d.topColor : '';
     const bottomTint = isHex(d.bottomColor) ? d.bottomColor : '';
-    const nextKey = mode ? `${mode}:${presetObj.id}:${topTint}:${bottomTint}` : '';
+    const nextKey = mode ? `${solo}:${mode}:${presetObj.id}:${topTint}:${bottomTint}` : '';
     if (nextKey === garmentKey) return;
     garmentKey = nextKey;
 
@@ -954,7 +957,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(mode==='toga'){
       garmentGroup=buildToga({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{border:bottomTint,trim:presetObj.params.trim||5}:{})},3,null,fitToga(model));
     }else if(mode==='sarafan'){
-      garmentGroup=buildSarafan({...presetObj.params,cap:false,...(topTint?{color:topTint}:{}),...(bottomTint?{trimColor:bottomTint}:{})});
+      garmentGroup=buildSarafan(solo?{shirtOnly:true,museum:true,cap:false,shirt:topTint||bottomTint||'#fff9ef'}:
+        {...presetObj.params,cap:false,...(topTint?{color:topTint}:{}),...(bottomTint?{trimColor:bottomTint}:{})});
     }else if(mode==='chaobu'){
       garmentGroup=buildChaobu({...presetObj.params,...(topTint?{color:topTint}:{}),...(bottomTint?{trim:bottomTint}:{}),model});
     }else if (mode === 'qipao') {

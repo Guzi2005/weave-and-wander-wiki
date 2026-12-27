@@ -65,7 +65,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // The legacy book topic shares its URL with the real books directory below.
   const graphTopics=topics.filter(t=>t.id!=='topic-costume-books');
   for (const topic of graphTopics) add(topicRoute(topic.id),topic.name,'topic');
-  // 词表里预留的空分类（如「鲁哈巴」）没有任何记录，也没有任何研究资料引用，
+  // 词表里预留的空分类没有任何记录，也没有任何研究资料引用，
   // 加进图里只会变成永远连不上边的孤岛；但被研究资料引用的分面必须保留，
   // 否则资料指向的地域分面会连不上，资料自己也少一条边。
   const referencedFacets = new Set(resources.flatMap(resource => resource.nodeRefs || []));
@@ -326,6 +326,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   const garments=new Map(clothing.map(d=>[d.id,d]));
   for(const dress of clothing)add(dress.href,dress.title,'category');
   const sarafan=garments.get('sarafan').href;
+  add('#/asset/node-sarafan','萨拉凡','component');
   connect(sarafan,assetPage('WW-LOC-03954'),'参考影像','服饰类别');
   connect(sarafan,assetPage('WW-BIB-TKZ-2018'),'裁制图册','服饰类别');
   reference('#/asset/node-sarafan',assetPage('WW-BIB-TKZ-2018'),'裁制图册','相关版型');
@@ -336,9 +337,24 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     reference(sarafan,researchPage(source),'馆藏资料','服饰类别');
     reference('#/asset/node-sarafan',researchPage(source),'参考资料','相关版型');
   }
+  for(const id of ['sarafan','povoynik','rubakha']){
+    const node='#/asset/node-'+id,dress=garments.get(id);
+    add(node,dress.title,'component');
+    connect(node,tagHref('world-643'),'关联地区','节点样式');
+    if(id==='sarafan')continue;
+    connect(dress.href,node,'复原样式','服饰类别');
+    connect(dress.href,tagHref('world-643'),'关联地区','服饰类别');
+    connect(sarafan,dress.href,'相关服饰','相关服饰');
+    connect('#/asset/node-sarafan',node,id==='rubakha'?'内衫':'搭配头饰','整套搭配');
+    for(const site of ['virtual-russian-museum','state-russian-museum',...(id==='rubakha'?['kizhi-library','kizhi-museum']:['rem-collections','rem-spb'])]){
+      reference(node,researchPage(site),'参考资料','相关样式');
+      reference(dress.href,researchPage(site),'馆藏资料','服饰类别');
+    }
+    if(id==='rubakha')for(const href of [node,dress.href])reference(href,assetPage('WW-BIB-TKZ-2018'),'裁制图册','相关版型');
+  }
   for(const dress of clothing){
     if(dress.parent)connect(dress.href,garments.get(dress.parent).href,'上级服饰','下级服饰');
-    else if(dress.examples.every(s=>s.group.href&&s.group===dress.examples[0].group))connect(dress.href,dress.examples[0].group.href,dress.examples[0].group.setKey?'相关套票':'相关系列','服饰类别');
+    else if(dress.examples.length&&dress.examples.every(s=>s.group.href&&s.group===dress.examples[0].group))connect(dress.href,dress.examples[0].group.href,dress.examples[0].group.setKey?'相关套票':'相关系列','服饰类别');
     for(const stamp of dress.examples)reference(stamp.href,dress.href,'服饰类别','相关邮票');
   }
   if(heritage){

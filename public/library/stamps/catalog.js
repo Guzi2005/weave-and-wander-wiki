@@ -466,12 +466,16 @@ garment('charro',null,'查罗礼服','us-violin us-guitar us-vihuela us-bass us-
 // The research directory highlights named garments at any depth. The album keeps the full tree.
 garment('sarafan',null,'萨拉凡','su-2527');
 clothing.at(-1).cover='/assets/node-styles/sarafan.webp';
-const featured=['hk-chinese','sarafan','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];
+for(const [id,title,ru] of [['rubakha','鲁巴哈','Рубаха'],['povoynik','波沃伊尼克','Повойник']]){
+  clothing.push({id,title,names:names('ru',ru),parent:null,examples:[],region:'world-643',
+    cover:'/assets/node-styles/'+id+'.webp',href:topic+'&dress='+id});
+}
+const featured=['hk-chinese','sarafan','rubakha','povoynik','ru-yar','kebaya','dz-2086','dz-2087','dz-2088','charro'];
 export const directoryClothing=featured.map(id=>clothing.find(d=>d.id===id));
 
 export function regionalStamps(id){
   const local=stamps.filter(s=>(s.group.single&&s.group.region===id)||s.depicts===id||(id==='china'&&s.depicts==='world-156')||s.places?.some(([key])=>key===id)||s.ethnic===id||s.area?.some(code=>id==='world-'+(code.startsWith('by')?'112':'643')+'-'+code));
   const groups=series.filter(g=>id===g.region).map(g=>({...g,publication:'stamp',category:g.setKey?'邮票套票':'邮票系列',cover:stamps.find(s=>s.group===g).cover}));
-  const dresses=clothing.filter(d=>d.parent?d.examples.every(s=>local.includes(s)):(d.examples[0].depicts||d.examples[0].group.region)===id);
+  const dresses=clothing.filter(d=>d.region?d.region===id:d.parent?d.examples.every(s=>local.includes(s)):(d.examples[0].depicts||d.examples[0].group.region)===id);
   return [...groups,...dresses.map(d=>({...d,category:'服饰类别'})),...local.map(s=>({...s,publication:'stamp',year:s.date.slice(0,4)}))];
 }
