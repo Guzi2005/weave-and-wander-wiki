@@ -3,7 +3,7 @@ import {layerSource,updateMapInfo} from './map-information.js';
 import {gregRegion,gregRows,gregColor,gregLegend,gregLabel,gregName,gregPaint,hasGreg} from './greg.js';
 import {adminByKey} from './adm1.js';
 import {mapEditions,resolveMapLayer,mapSourceId} from './map-editions.js';
-import {chinaDivision,chinaChildren,loadChinaChildren} from './china-prefectures.js';
+import {chinaMapParents,hasMappedChildren,loadChinaChildren} from './china-prefectures.js';
 import {lithuaniaLayers,lithuaniaLayerLabel,loadLithuaniaLayer,lithuaniaSwatch} from './lithuania-map.js';
 import {recordHref} from './geography.js';
 import {ethnoTagHref,loadEthnoRegions,PALETTE} from './ethno-regions.js';
@@ -39,7 +39,7 @@ for(const {key,name,code} of Object.values(adminByKey)){
 }
 const childFiles={'511100':'sichuan','513400':'sichuan','522700':'guizhou'};
 function hasChildren(id){
-  return id==='world-392-26'||Object.hasOwn(childFiles,id)||chinaChildren(id).length>0;
+  return id==='world-392-26'||Object.hasOwn(childFiles,id)||hasMappedChildren(id);
 }
 async function childGeometry(id,options){
   if(!Object.hasOwn(childFiles,id))return loadChinaChildren(id,options);
@@ -103,7 +103,9 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   }else wrap.append(scope);
   (footer||wrap).append(label);
   if(!cover)(credits||wrap).prepend(credit);
+  const entryCredit=host.querySelector(':scope > .map-information');
   host.replaceChildren(wrap);
+  if(entryCredit)host.append(entryCredit);
   const controller=new AbortController(),options={signal:controller.signal};
   function button(parent,text,title,action){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);
@@ -315,6 +317,11 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       return;
     }
+    if(entryMap){
+      scope.append(settings);
+      if(selected&&selected.dataset.region!==coverRegion)link(selected.dataset.name,'#/region/'+selected.dataset.region);
+      return;
+    }
     if(!cover)scope.prepend(button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry('')));
     const base=outline?{admin:'地理位置'}:country==='lithuania'?lithuaniaLayers:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
@@ -477,6 +484,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     }
   }
   const coverRegion=cover&&focusRegion?region:'';
+  const entryMap=cover&&country==='china'&&!!coverRegion;
+  let drillFocus=null;
   const coverTarget=()=>coverRegion&&!theme&&layer.querySelector('.av-divisions .av-home-region');
   let home,box,selected=null,selectedLabel='',lastTap,gesture;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -501,11 +510,16 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     labelFrame=requestAnimationFrame(()=>{
       if(controller.signal.aborted||flight||zoomBuffer||gesture||!box)return;
       if(!showNames)return lettering.clear();
-      const paths=!country||theme==='distribution'||theme==='costume'||outline?background.querySelectorAll('.av-face'):
+      let paths=!country||theme==='distribution'||theme==='costume'||outline?background.querySelectorAll('.av-face'):
         (colorFocus||levels[0])?.paths||layer.querySelectorAll('.av-divisions .av-face');
+      if(entryMap&&levels.length){
+        // Neighbours can be open at the same depth. Label their visible children too.
+        const expanded=new Set(levels.map(level=>level.parent));
+        paths=levels.flatMap(level=>level.paths.filter(path=>!expanded.has(path)));
+      }
       if(!paths.length)return;
       const rect=wrap.getBoundingClientRect();
-      const obstacles=(cover?[tools]:[tools,scope]).map(el=>{
+      const obstacles=(entryMap?[tools,scope,label]:cover?[tools]:[tools,scope]).map(el=>{
         const r=el.getBoundingClientRect();
         return {left:r.left-rect.left,top:r.top-rect.top,right:r.right-rect.left,bottom:r.bottom-rect.top};
       });
@@ -598,7 +612,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     frame=requestAnimationFrame(tick);
   }
   // A city or a small island needs a closer view than the country overview.
-  const zoomLimit=()=>cover?2000:country==='china'?400:country?80:18;
+  const zoomLimit=()=>cover||country==='china'?2000:country?80:18;
   function zoom(factor,fx=.5,fy=.5){
     if(!target)return;
     stopFlight();
@@ -635,6 +649,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     selected?.classList.remove('av-selected');selected=null;
     const homeRegion=coverTarget();
     if(homeRegion){
+      if(entryMap){drillFocus=homeRegion;expandChildren(homeRegion,true);}
       selected=homeRegion;selected.classList.add('av-selected');
       label.value=selectedLabel='';renderScope();focusPath(homeRegion);return;
     }
@@ -742,6 +757,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const edition=editions[theme];
     const changingLayer=!distribution&&!previous&&id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');
     depth=0;
+    drillFocus=null;
     if(!initial)chinaEthno=id==='china'&&nextLayer==='ethnic';
     if(id==='lithuania'&&nextLayer&&!distribution)ltLayer=nextLayer;
     else if(!initial)ltLayer='county';
@@ -870,9 +886,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(!theme&&!chinaEthno&&id!=='lithuania')registerLevel(group);
       if(recorded)focusDistribution();
       if(initial&&region&&id==='china'&&!selected&&!chinaEthno){
-        const city=chinaDivision(region)?.parent;
-        const province=chinaDivision(city)?.parent||city||region.slice(0,2)+'0000';
-        for(const parent of new Set([province,city&&city!==province?city:region.slice(0,4)+'00'])){
+        for(const parent of chinaMapParents(region)){
           if(selected||request!==divisionRequest||!hasChildren(parent))break;
           const path=layer.querySelector('.av-face[data-region="'+parent+'"]');
           if(!path)break;
@@ -885,7 +899,10 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(coverRegion==='world-392-26100'&&!theme){
         const parent=group.querySelector('[data-region="world-392-26"]');
         if(parent)await expandChildren(parent,true);
-      }else if(initial&&focusRegion&&selected&&!coverRegion)await expandChildren(selected);
+      }else if(initial&&focusRegion&&selected&&(!coverRegion||entryMap)){
+        drillFocus=selected;
+        await expandChildren(selected);
+      }
       if(request!==divisionRequest||controller.signal.aborted)return;
       if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
       if(id==='lithuania'&&!changingLayer)focusPath(group);
@@ -986,6 +1003,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       path.dataset.mapLabel=shortName(name,region).replace(/(朝鲜|土家|藏|彝|布依|苗|哈尼|壮|傣|白|傈僳|回|蒙古|柯尔克孜|哈萨克).*自治州$/,'');
     }
     const level={group,parent,owner,paths,bounds:parent?.getBBox(),rank:owner?owner.rank+1:0};
+    level.insideEntry=entryMap&&(parent?.dataset.region===coverRegion||owner?.insideEntry);
     levels.push(level);
     updateDivisionColors(true);
   }
@@ -1016,7 +1034,12 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           related?relatedColor(parentTint,index,level.rank-base.rank):'#d5eae2';
         const muted=recorded&&level===levels[0]&&!recorded.has(path.dataset.region);
         if(muted){path.removeAttribute('tabindex');path.removeAttribute('role');path.style.pointerEvents='none';}
-        path.style.setProperty('--area-fill',muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':color);
+        const inside=entryMap&&(path.dataset.region===coverRegion||level.insideEntry);
+        if(entryMap)path.classList.toggle('av-context',!inside);
+        const contextual=entryMap&&!inside;
+        const contextColor=['#dce9e5','#d3e4df','#cbded9','#e0ece9'][index%4];
+        const homeColor=entryMap&&inside&&color==='#d5eae2'?tint(...divisionTint(path.dataset.region,index)):color;
+        path.style.setProperty('--area-fill',contextual?contextColor:muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':homeColor);
       });
     }
     if(changed&&legendSlot){
@@ -1040,7 +1063,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
               if(controller.signal.aborted)return [];
               start=performance.now();
             }
-            shapes.push({id:String(properties.adcode),name:properties.name,d:geometryPath(geometry,subdivisionPoint,3)});
+            shapes.push({id:String(properties.adcode),name:properties.name,d:geometryPath(geometry,subdivisionPoint,String(properties.adcode).length>6?5:3)});
           }
           return shapes;
         });
@@ -1074,11 +1097,41 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     selected?.classList.remove('av-selected');selected=path;path.classList.add('av-selected');
     label.value=selectedLabel=path.classList.contains('av-home-region')?'':path.dataset.name;
     renderScope();
-    if(focus){focusPath(path);if(!recorded)expandChildren(path);}
+    if(focus){
+      drillFocus=path;
+      focusPath(path);
+      if(!recorded)expandChildren(path);
+    }
     if(!cover&&path.dataset.division==='china'&&!chinaEthno&&!theme){
       if(focus)onRegion(path.dataset.region,true);
       else regionTimer=setTimeout(()=>onRegion(path.dataset.region,false),500);
     }
+  }
+  function drillUp(){
+    if(!drillFocus||recorded||theme||chinaEthno)return;
+    const level=levels.find(item=>item.group===drillFocus.parentNode);
+    if(!level)return;
+    // The camera follows geographic parents, even after crossing to a sibling.
+    const parent=level.parent;
+    // Fold the branch being left, without discarding other explored branches.
+    const branch=levels.find(item=>item.parent===drillFocus);
+    if(branch&&(!entryMap||!chinaMapParents(coverRegion).includes(drillFocus.dataset.region))){
+      for(let i=levels.length-1;i>=0;i--){
+        let item=levels[i];
+        while(item&&item!==branch)item=item.owner;
+        if(item){levels[i].group.remove();levels.splice(i,1);}
+      }
+      colorFocus=null;
+      updateDivisionColors(true);
+      scheduleLabels();
+    }
+    selected?.classList.remove('av-selected');
+    selected=drillFocus=parent;
+    parent?.classList.add('av-selected');
+    label.value=selectedLabel=parent?.dataset.name||'';
+    renderScope();
+    focusPath(parent||level.group);
+    if(!cover&&country==='china')onRegion(parent?.dataset.region||'',!!parent);
   }
   function wheelZoom(event){
     if(event.target.closest('.av-places'))return;
@@ -1115,9 +1168,19 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(drag&&frame){cancelAnimationFrame(frame);frame=0;box=[...target];drawZoom();}
     gesture=null;
     if(zoomBuffer)settleZoom();
-    if(button!==0||drag||!path){lastTap=null;return;}
+    if(button!==0||drag){lastTap=null;return;}
+    if(!path){lastTap=null;drillUp();return;}
     const time=performance.now(),double=lastTap?.path===path&&time-lastTap.time<500;
-    lastTap=double?null:{time,path};activate(path,double);
+    lastTap=double?null:{time,path};
+    // Unlabelled land outside the active layer is also background. Give the
+    // second tap priority so neighbouring areas can still be explored.
+    if(!double&&drillFocus&&country==='china'&&!theme&&!chinaEthno&&!recorded&&
+        (path.classList.contains('av-context')||!((colorFocus||levels[0])?.paths.includes(path)))&&
+        path!==drillFocus){
+      regionTimer=setTimeout(()=>{lastTap=null;drillUp();},500);
+      return;
+    }
+    activate(path,double);
   },options);
   svg.addEventListener('lostpointercapture',()=>{gesture=null;if(!frame&&zoomBuffer)settleZoom();},options);
   svg.addEventListener('dblclick',e=>{e.preventDefault();},options);

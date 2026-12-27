@@ -30,7 +30,7 @@ async function paint(fig,pathFor,focus='',town=null){
   if(!focus&&['511100','513400'].includes(group))return mountDivisionMap(fig,pathFor);
   if(!focus&&['520000','522700'].includes(group))return mountGuizhouDivisionMap(fig,pathFor);
   try{
-    const {features}=local?await fetch(new URL('./china-divisions/'+group+'.geo.json',import.meta.url)).then(r=>r.json()):await loadChinaChildren(group);
+    const {features}=await loadChinaChildren(group);
     const areas=focus?features.filter(f=>String(f.properties.adcode)===focus):features;
     // A partial township index needs the county outline for context.
     if(local&&!focus&&group!=='330281'){
@@ -63,7 +63,14 @@ async function paint(fig,pathFor,focus='',town=null){
         const [dx,dy]=group==='330281'&&!focus&&!selected&&yuyaoOffsets[id]||[0,0];
         text.setAttribute('text-anchor','middle');text.setAttribute('x',x+dx);text.setAttribute('y',y+dy);
         text.textContent=name;
-        if(local)labels.push(text);else a.append(text);
+        // Labels may be offset onto a neighbouring polygon. Keep the name's own destination.
+        text.style.pointerEvents='auto';
+        if(local){
+          const link=a.cloneNode(false);
+          link.setAttribute('tabindex','-1');
+          link.append(text);
+          labels.push(link);
+        }else a.append(text);
       }
       svg.append(a);
     }
@@ -80,6 +87,21 @@ async function paint(fig,pathFor,focus='',town=null){
 
 // Keep the full directory for the index. Entry pages reuse the national
 // projection (including the inset) or render just their parent's divisions.
+function interactiveCover(root,id){
+  const slot=document.createElement('div');
+  slot.className='region-cover-map division-cover';
+  slot.dataset.coverCountry='china';
+  slot.dataset.coverDivision=id;
+  slot.setAttribute('aria-label','行政区划');
+  root.prepend(slot);
+  const unit=locality(id)?.parent||id;
+  slot.insertAdjacentHTML('beforeend',divisionCredit(chinaChildren(unit).length?unit:rowFor(unit)?.parent||unit));
+  const caption=slot.querySelector('figcaption');
+  caption.insertAdjacentHTML('beforeend','<br>乡镇街道（示意） · <a href="'+mapSource+'">china_geo_data</a>');
+  slot.classList.add('division-atlas');
+  installMapInfo(slot);
+}
+
 export function divisionLayout(host,id,knowledge,pathFor){
   const root=host.querySelector('.rm-article'),shell=host.querySelector('.rm-shell');
   const sidebar=host.querySelector('.rm-sidebar');
@@ -100,12 +122,7 @@ export function divisionLayout(host,id,knowledge,pathFor){
     parent.classList.add('parent-location');
     sidebar.append(parent);
     paint(parent,pathFor);
-    if(unit===place&&unit.mapped){
-      const cover=figureFor(group,'');
-      cover.classList.add('division-cover');
-      root.prepend(cover);
-      paint(cover,pathFor,selected);
-    }
+    if(unit.mapped)interactiveCover(root,selected);
     return;
   }
   if(province){
@@ -145,6 +162,11 @@ export function divisionLayout(host,id,knowledge,pathFor){
     if(row.parent==='710000')main.querySelector('figcaption').innerHTML=source.innerHTML;
     source.remove();
   }
-  root.prepend(cover);
-  paint(main,pathFor,focus);
+  if(cover===main&&(chinaDivision(id)||province||mappedCounty(id))){
+    main.remove();
+    interactiveCover(root,id);
+  }else{
+    root.prepend(cover);
+    paint(main,pathFor,focus);
+  }
 }

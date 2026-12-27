@@ -5,6 +5,7 @@ import {gregRegion} from './library/greg.js';
 import {adminByKey} from './library/adm1.js';
 import {includeMapBooks} from './library/map-sources.js';
 import {includePrintBook} from './library/uyghur-print-book.js';
+import {localities,locality} from './library/localities.js';
 import {chinaDivisions,chinaDivision} from './library/china-prefectures.js';
 import {matchTechniques,divisions,withinRegion} from './library/technique-catalog.js';
 import {researchEntryHref} from './library/research-routes.js';
@@ -276,7 +277,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
   if (!node) {
     const region=params.get('region');
     const requestedCountry=params.get('country');
-    const country=gregRegion(requestedCountry)||['china','lithuania','japan'].includes(requestedCountry)||Object.hasOwn(adminByKey,requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)?'china':'');
+    const country=gregRegion(requestedCountry)||['china','lithuania','japan'].includes(requestedCountry)||Object.hasOwn(adminByKey,requestedCountry)?requestedCountry:(/^\d{6}$/.test(region)||locality(region)?.mapped?'china':'');
     const setLocation=(country,region='',focus=false,layer='')=>{
       const next=new URLSearchParams(params);
       for(const [key,value] of Object.entries({country,region,layer,focus:focus?'1':''})) {
@@ -292,7 +293,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       directory.setCountry(country);
     };
     const regions=new Map([...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
-      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name]),...chinaDivisions.map(row=>[row.id,row.name])]);
+      ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name]),...chinaDivisions.map(row=>[row.id,row.name]),...localities.filter(r=>r.mapped).map(r=>[r.id,r.name])]);
     function chooseRegion(id){
       const query=new URLSearchParams(params);
       query.delete('focus');query.delete('layer');

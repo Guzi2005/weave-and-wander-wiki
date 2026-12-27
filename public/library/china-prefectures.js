@@ -1,3 +1,4 @@
+import {locality,mappedCounty} from './localities.js';
 import directory from './china-divisions/directory.json' with {type:'json'};
 import {breadcrumbHTML} from './breadcrumb.js';
 
@@ -13,10 +14,20 @@ for(const row of chinaDivisions){
 export const chinaDivision=id=>byId.get(String(id));
 export const chinaChildren=id=>children.get(String(id))||[];
 
+// Keep the administrative directory separate from the partial township layer.
+export const hasMappedChildren=id=>children.has(id)||mappedCounty(id);
+export function chinaMapParents(id){
+  const county=locality(id)?.mapped?locality(id).parent:null;
+  const code=county||id;
+  const city=chinaDivision(code)?.parent;
+  const province=chinaDivision(city)?.parent||city||code.slice(0,2)+'0000';
+  return [...new Set([province,city||code.slice(0,4)+'00',county].filter(Boolean))].filter(parent=>parent!==id);
+}
+
 export async function loadChinaChildren(id,options){
   id=String(id);
   const special=({'511100':'sichuan','513400':'sichuan','522700':'guizhou'})[id];
-  if(!special&&!children.has(id))return {type:'FeatureCollection',features:[]};
+  if(!special&&!hasMappedChildren(id))return {type:'FeatureCollection',features:[]};
   const folder=special||({'510000':'sichuan','520000':'guizhou'})[id]||'china-divisions';
   const response=await fetch(new URL('./'+folder+'/'+id+'.geo.json',import.meta.url),options);
   if(!response.ok)throw new Error('未能载入下辖地区边界');

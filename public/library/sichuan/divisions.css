@@ -72,3 +72,8 @@
 #view .region-cover-map>.map-information{pointer-events:auto}
 #view .map-information>figcaption{max-height:13rem;overflow:auto}
 .region-cover-map{position:relative}
+.region-cover-map.division-cover{height:clamp(16rem,36vw,27rem)}
+.division-atlas .av-name{right:auto;left:12px}
+.division-atlas .av-scope>a{padding:.4rem .6rem}
+.division-atlas .av-surface .av-divisions:not([data-layer]) .av-face[data-division].av-context:not(:focus-visible){filter:none;stroke:#95b2ac;stroke-width:.65}
+.division-atlas .av-divisions .av-face.av-home-region{stroke:var(--ink);stroke-width:1.5}
