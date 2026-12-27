@@ -14,32 +14,20 @@ function tile(style,fiber){
   let seed=773;
   const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5);
   const h=new Float32Array(n*n),normal=new Uint8Array(n*n*4),shade=new Uint8Array(n*n);
-  const pitch={round:4,twist:3.25,braid:2.4,wrapped:2.65}[style];
+  const pitch={round:4,wrapped:2.65}[style];
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const u=x/n,v=y/n,i=y*n+x;
     let a=u+3*v,depth=0;
-    if(style==='braid'){
-      // Two opposed sets of helical yarns. At successive intersections
-      // alternate which yarn is lifted. Blend the envelope, not the colours.
-      const l=u+3*v,r=u-3*v;
-      const lift=.17*Math.cos(Math.PI*l)*Math.cos(Math.PI*r);
-      const left=Math.sqrt(.53+.47*Math.cos(tau*l))+lift;
-      const right=Math.sqrt(.53+.47*Math.cos(tau*r))-lift;
-      depth=Math.max(0,1.17-.5*(left+right+Math.hypot(left-right,.09)));
-      a=left>right?l:r;
-    }else if(style==='twist'){
-      // Rounded shoulders with a narrow valley between each pair of plies.
-      depth=1-Math.sqrt(.52+.48*Math.cos(tau*a));
-    }else if(style==='wrapped'){
+    if(style==='wrapped'){
       a=u+v;
       depth=(.5+.5*Math.cos(tau*a))**12*.63;
     }else a=v+.015*Math.sin(tau*(u-2*v));
-    const f=style==='braid'?6:style==='round'?30:12;
+    const f=style==='round'?30:12;
     const filament=Math.cos(tau*(a*f+.09*Math.sin(tau*(u-5*v))))+
       .5*Math.sin(tau*(a*(f+3)+u));
     const fuzz=noise()*grain;
     const groove=Math.min(1,depth);
-    const relief=style==='twist'?.32:style==='braid'?.195:.1;
+    const relief=.1;
     grooves[i]=Math.round(255*groove);
     h[i]=-relief*groove+.0013*filament+.002*fuzz;
     shade[i]=Math.round(255-65*groove**2);
@@ -59,7 +47,7 @@ function tile(style,fiber){
   const data={normal,shade,albedo,pitch,grooves};tiles.set(key,data);return data;
 }
 export function cordMaterial(color,settings,length,radius){
-  const fiber=settings.material||'silk',style=settings.style||'round';
+  const fiber=settings.material||'silk',style=settings.style==='wrapped'?'wrapped':'round';
   const [rough,sheen,specular]={
     silk:[.36,.45,.85],cotton:[.85,.18,.21],satin:[.32,.48,.78],velvet:[.93,.98,.12]
   }[fiber];
@@ -79,10 +67,10 @@ export function cordMaterial(color,settings,length,radius){
     mat.color.set(tint);
     mat.sheenColor.copy(mat.color).lerp(new T.Color(0xffede3),fiber==='velvet'?.23:.1);
     const depth=relief/54;
-    mat.displacementScale=-radius*depth*(style==='twist'?.32:style==='braid'?.195:.1);
+    mat.displacementScale=style==='wrapped'?-radius*depth*.1:0;
     mat.normalScale.set(depth*2**((density-50)/50),depth);
     mat.anisotropy=({silk:.72,satin:.85,cotton:.2,velvet:.12})[fiber]*(.1+.009*lustre);
-    mat.anisotropyRotation=style==='wrapped'?1.16:style==='twist'?.48:0;
+    mat.anisotropyRotation=style==='wrapped'?1.16:0;
     mat.aoMapIntensity=relief/100;
     mat.roughness=T.MathUtils.clamp(rough+(45-lustre)*.004,.23,1);
     mat.specularIntensity=specular*(.15+.013*lustre);

@@ -22,6 +22,35 @@ export const catalog=[
   [jp,'あわじ結び','awaji','淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki'],
   [jp,'あわじ結び','awaji5','五股淡路结','coin',1,1,'あわび結び 鮑結び Awaji Mizuhiki']
 ].map(([group,category,id,title,type,w,h,alias])=>({group,category,id,title,type,w,h,alias}));
+// Assign by the documented example used for this route, never by translation.
+// These are craft contexts, not claims of priority or exclusive invention.
+export const traditions=[
+  {id:'cn',name:'中国结',ids:['pan2','pan3','pan4','long','coin','square','snake','luck','button','double-button']},
+  {id:'jp',name:'日本水引',ids:['awaji','awaji5']},
+  {id:'kr',name:'朝鲜半岛结艺',ids:['ginger','gukhwa']},
+  {id:'mn',name:'蒙古结艺',ids:['sampin']},
+  {id:'ce',name:'凯尔特结纹',ids:['braid','border','panel','cross']}
+];
+export const tradition=id=>traditions.find(t=>t.ids.includes(id));
+export const sourceById={
+  pan2:['二回盘长图解','https://zhongguojie.5000yan.com/62866.html'],
+  coin:['双钱结图解','https://chineseknotting.org/coin/howto2/'],
+  square:['平结图解','https://chineseknotting.org/square/howto-flat/'],
+  snake:['蛇结图解','https://zhongguojie.5000yan.com/62814.html'],
+  luck:['四耳吉祥结','https://chineseknotting.org/luck/howto4/'],
+  button:['单线纽扣结','https://zhongguojie.5000yan.com/62822.html'],
+  'double-button':['双线纽扣结','https://zhongguojie.5000yan.com/62823.html'],
+  sampin:['E. Bolor · 图 1–23','https://ebolor.blogspot.com/2014/07/blog-post.html'],
+  ginger:['Intro to Maedeup · p.3','https://dellacivetta.org/goldandjade/wp-content/uploads/sites/11/2020/02/IntroToMaedeup.pdf#page=3'],
+  gukhwa:['《매듭장》图 116 起','https://koreantk.com/ktkp2014/asset/pdf/original/ko/0000000000003.view#page=101']
+};
+export function traditionSource(id){
+  if(sourceById[id])return sourceById[id];
+  const type=tradition(id).id;
+  if(type==='jp')return ['淡路结 · 水引实践','https://asiawa.jpf.go.jp/partners/voice/blog/2018-08-14/'];
+  if(type==='ce')return ['交织纹推演 · Kaplan & Cohen','https://diglib.eg.org/items/4318434a-0c0e-4ea9-b017-a9d84a526e2c'];
+  return ['盘长结 · 结构推演','https://chineseknotting.org/mystic/'];
+}
 // Names identify a family. Only variants backed by the same route generator
 // share a centre line. Similar flower names alone are not an equivalence.
 export const knotIndex='https://chineseknotting.org/';
@@ -36,7 +65,7 @@ export const families=[
 export const knotFamily=id=>families.find(f=>f.ids.includes(id));
 export function knotMatches(p,query){
   const family=knotFamily(p.id);
-  const text=[p.title,p.alias,p.category,groups[p.group],...(family?.names||[]),family?.terms].join(' ');
+  const text=[p.title,p.alias,p.category,tradition(p.id).name,groups[p.group],...(family?.names||[]),family?.terms].join(' ');
   const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   return norm(text).includes(norm(query));
 }

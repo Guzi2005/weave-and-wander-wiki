@@ -1,4 +1,4 @@
-import {knotTiles,materialPicker} from './palette.js';
+import {knotTiles,materialPicker,cultureMenu} from './palette.js';
 import {player} from './lesson.js';
 import {params,graphPanel,familyPanel} from './panel.js';
 import {compose,moduleFor,plug,addModule,removeModule,hang} from './assembly.js';
@@ -20,16 +20,14 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
     </div>
     <aside><div class="kn-tabs" role="group" aria-label="参数面板"><button data-panel="form" aria-pressed="true">结式</button><button data-panel="parts" aria-pressed="false">接饰</button><button data-panel="cord" aria-pressed="false">绳材</button></div>
     <div class="kn-form"><strong class="kn-current"></strong><div class="kn-ref"><a class="kn-source"></a><div class="kn-family"></div></div>
-    <div class="kn-find"><div class="kn-steps kn-languages" role="group" aria-label="按结名浏览">
-      <button data-lang="-1">全部</button><button data-lang="0">中文</button><button data-lang="1">日本語</button><button data-lang="2">한국어</button>
-    </div><input type="search" aria-label="跨语言检索结名" placeholder="检索中、日、韩结名"><div class="kn-grid"></div></div></div>
+    <div class="kn-find"><div class="kn-inline">${cultureMenu()}<input type="search" aria-label="检索结式" placeholder="结式或别名"></div><div class="kn-grid"></div></div></div>
     <div class="kn-chain" aria-label="已连接的组件" hidden></div>
     <div class="kn-params"></div>
     <div class="kn-access" hidden>
       <div class="kn-hang"></div>
       <div class="kn-choices">
         <div class="kn-steps"><button data-type="knot">绳结</button><button data-type="bead">珠子</button><button data-type="tassel">流苏</button></div>
-        <div class="kn-knot-picker"><input type="search" aria-label="搜索接饰绳结" placeholder="结名或异名"><div class="kn-grid"></div></div>
+        <div class="kn-knot-picker"><div class="kn-inline">${cultureMenu()}<input type="search" aria-label="搜索接饰绳结" placeholder="结式或别名"></div><div class="kn-grid"></div></div>
         <div class="kn-lab" hidden></div>
         <div class="kn-fringes kn-grid" hidden></div>
       </div>
@@ -44,15 +42,14 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
   const setLesson=player(root,signal);
   const ctx=canvas.getContext('2d'),history=[];
-  let panel='form',kind='knot',language=-1;
+  let panel='form',kind='knot';
   const lab=materialPicker($,shelf,signal);
   const search=$('.kn-find input'),findPart=$('.kn-knot-picker input');
-  search.oninput=()=>{
-    for(const b of root.querySelectorAll('.kn-languages button'))b.ariaPressed=String(+b.dataset.lang===language);
-    $('.kn-find .kn-grid').classList.toggle('kn-local',language!==-1);
-    $('.kn-find .kn-grid').innerHTML=knotTiles(search.value.trim(),s.id,false,language);
-  };
-  findPart.oninput=()=>{$('.kn-knot-picker .kn-grid').innerHTML=knotTiles(findPart.value.trim(),'',true);};
+  for(const [selector,field,append] of [['.kn-find',search,false],['.kn-knot-picker',findPart,true]]){
+    const filter=$(selector+' select'),grid=$(selector+' .kn-grid');
+    field.oninput=()=>{grid.innerHTML=knotTiles(field.value.trim(),append?'':s.id,append,filter.value);};
+    filter.onchange=()=>{field.value='';field.oninput();grid.scrollTop=0;};
+  }
   function showParts(){
     const available=!!$('[data-end]');
     $('.kn-choices').hidden=!available;
@@ -188,10 +185,15 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
   $('.kn-crossings').ontoggle=log;
   const studio=root.querySelector('.kn-studio');
   studio.addEventListener('click',e=>{
-    if(e.target.closest('[data-lesson]'))return;
+    if(e.target.closest('[data-lesson],.kn-inspect'))return;
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
-    if(d.lang){language=+d.lang;search.value='';search.oninput();$('.kn-find .kn-grid').scrollTop=0;return;}
+    if('inspect'in d){
+      import('./inspection.js').then(({inspectCords})=>{
+        if(!signal.aborted&&!root.querySelector('.kn-inspect'))inspectCords(studio,s,signal);
+      }).catch(()=>notice('无法打开绳股预览，请检查 WebGL',true));
+      return;
+    }
     if(d.type){kind=d.type;showParts();return;}
     if(d.panel){
       $('aside').scrollTop=0;
@@ -208,7 +210,11 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
       if(!view?.rethread(s))refresh();
       return;
     }
-    if(d.related){if(d.related!==s.id||s.paths)choose(d.related);return;}
+    if(d.related){
+      if(!b.closest('.kn-find'))$('.kn-find select').value='';
+      if(d.related!==s.id||s.paths)choose(d.related);
+      return;
+    }
     if('sample'in d||'pack'in d||d.hang){
       if(!g.lines.length)return notice('请先画出绳路');
       const graph=s.graph?structuredClone(s.graph):{nodes:[moduleFor(s.id,s)],edges:[]};

@@ -1,4 +1,4 @@
-import {cordMaterial} from './cord.js';
+import {buildCord} from './plies.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {OrbitControls} from '../../vendor/three/addons/controls/OrbitControls.js';
 import {point} from './weave.js';
@@ -166,6 +166,7 @@ export function viewer(canvas){
         for(const update of updates)update();
         report(stats);wake();render();
       }};
+      const cost=g.lines.reduce((sum,l)=>sum+l.len*(l.count??s.count)**2,0);
       ropes.forEach((pts,i)=>{
         const count=g.lines[i].count??s.count;
         for(let j=0;j<count;j++){
@@ -176,25 +177,23 @@ export function viewer(canvas){
             return p.clone().addScaledVector(normal,(j-(count-1)/2)*s.diameter/count);
           };
           const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
-          const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/count,24,closed);
-          const mat=cordMaterial(count===1&&g.lines[i].color||s.colors[count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
-          const mesh=new T.Mesh(geo,mat);
-          mesh.castShadow=mesh.receiveShadow=true;
-          group.add(mesh);
-          let pattern=s.style,fiber=s.material;
+          const radius=s.diameter*.485/count;
+          const tint=state=>count===1&&g.lines[i].color||state.colors[count===1?i%2:j%3];
+          const budget=Math.max(96,Math.floor(32000*g.lines[i].len*count/cost));
+          const create=(path,state)=>buildCord(path,radius,state,tint(state),false,budget);
+          let cord=create(curve,s),pattern=s.style,fiber=s.material,density=s.density;
+          group.add(cord.group);
+          let visible;
           finishes.push(state=>{
-            const color=count===1&&g.lines[i].color||state.colors[count===1?i%2:j%3];
-            if(pattern!==state.style||fiber!==state.material){
-              mesh.material.dispose();
-              mesh.material=cordMaterial(color,state,curve.getLength(),geo.parameters.radius);
-              for(const cap of caps)cap.material=mesh.material;
-              pattern=state.style;fiber=state.material;
-            }else mesh.material.userData.tune(state,color);
+            if(pattern!==state.style||fiber!==state.material||density!==state.density){
+              group.remove(cord.group);cord.dispose();
+              cord=create(activeCurve,state);group.add(cord.group);
+              pattern=state.style;fiber=state.material;density=state.density;
+              if(visible)revealCord(...visible);
+            }else cord.tune(state,tint(state));
           });
-          const {tubularSegments:segments,radialSegments:sides}=geo.parameters;
-          const stride=sides*6;
           const dots=[0,1].map(end=>{
-            const dot=new T.Mesh(new T.SphereGeometry(geo.parameters.radius*1.16,12,8),new T.MeshStandardMaterial({color:s.id==='sampin'?[0xca2727,0x2855cb][end]:0x16766c}));
+            const dot=new T.Mesh(new T.SphereGeometry(radius*1.16,12,8),new T.MeshStandardMaterial({color:s.id==='sampin'?[0xca2727,0x2855cb][end]:0x16766c}));
             group.add(dot);dot.visible=false;return dot;
           });
           // Keep the solved rope intact for dragging. During instruction
@@ -202,7 +201,8 @@ export function viewer(canvas){
           // settled knot and rebuild the tube frame only during dressing.
           const staged=!s.graph&&!s.paths&&['double-button','button','sampin','gukhwa'].includes(s.id);
           let open,previousDress=1,activeCurve=curve;
-          sections.push((lo,hi,dress)=>{
+          function revealCord(lo,hi,dress){
+            visible=[lo,hi,dress];
             if(staged&&dress!==previousDress){
               if(!open){
                 const line=g.lines[i],flower=s.id==='gukhwa';
@@ -217,50 +217,22 @@ export function viewer(canvas){
               const f=dress*dress*(3-2*dress);
               const path=new T.CatmullRomCurve3(pts.map((p,k)=>open[k].clone().lerp(offset(p,k),f)),closed);
               activeCurve=path;
-              const newTube=new T.TubeGeometry(path,segments,geo.parameters.radius,sides,closed);
-              for(const key of ['position','normal']){
-                geo.attributes[key].array.set(newTube.attributes[key].array);geo.attributes[key].needsUpdate=true;
-              }
-              geo.computeBoundingSphere();newTube.dispose();previousDress=dress;
+              cord.update(path);previousDress=dress;
             }
-            // Map material coordinates onto TubeGeometry's arc-length UVs.
-            const lengths=activeCurve.getLengths(segments);
-            const segmentAt=u=>Math.round(segments*lengths[Math.round(u*segments)]/lengths.at(-1));
+            const lengths=activeCurve.getLengths(cord.n);
+            const segmentAt=u=>Math.round(cord.n*lengths[Math.round(u*cord.n)]/lengths.at(-1));
             const a=segmentAt(lo),b=segmentAt(hi);
-            geo.setDrawRange(a*stride,(b-a)*stride);
-            const uv=geo.attributes.position;
+            cord.range(a,b,dress===1);
             dots.forEach((dot,k)=>{
               dot.visible=dress<1;
-              const start=(k?b:a)*(sides+1);
-              dot.position.fromBufferAttribute(uv,start).lerp(new T.Vector3().fromBufferAttribute(uv,start+sides/2),.5);
+              dot.position.copy(cord.frames[k?b:a]);
             });
-            caps.forEach(cap=>cap.visible=dress===1);
-          });
-          const caps=[];
+          }
+          sections.push(revealCord);
           updates.push(()=>{
             pts.forEach((p,a)=>curve.points[a].copy(offset(p,a)));
-            curve.updateArcLengths();
-            // Reuse the index, UVs and GPU buffers while the ends move.
-            const {tubularSegments:n,radius,radialSegments:m}=geo.parameters;
-            const {normals,binormals}=curve.computeFrenetFrames(n,closed);
-            const {position,normal}=geo.attributes,center=new T.Vector3(),dir=new T.Vector3();
-            for(let t=0;t<=n;t++){
-              curve.getPointAt(t/n,center);
-              for(let k=0;k<=m;k++){
-                const angle=k*2*Math.PI/m,idx=t*(m+1)+k;
-                dir.copy(normals[t]).multiplyScalar(-Math.cos(angle)).addScaledVector(binormals[t],Math.sin(angle));
-                normal.setXYZ(idx,dir.x,dir.y,dir.z);
-                dir.multiplyScalar(radius).add(center);
-                position.setXYZ(idx,dir.x,dir.y,dir.z);
-              }
-            }
-            position.needsUpdate=normal.needsUpdate=true;geo.computeBoundingSphere();
-            caps.forEach((cap,k)=>cap.position.copy(curve.points.at(k?-1:0)));
+            cord.update(curve);
           });
-          if(!closed)for(const t of [0,1]){
-            const cap=new T.Mesh(new T.SphereGeometry(s.diameter*.485/count,16,10),mat);
-            cap.position.copy(curve.getPoint(t));group.add(cap);caps.push(cap);
-          }
         }
       });
       for(const m of g.modules||[]){

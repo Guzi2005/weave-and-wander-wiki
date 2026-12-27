@@ -231,10 +231,15 @@ import {catalogue,applyShape} from '../public/experience/beads/library.js';
 import {parseBead} from '../public/experience/beads/recipe.js';
 import {knotTiles} from '../public/experience/knots/palette.js';
 
-test('结式按同系归并，跨语言图标选择有据可查的版本',()=>{
-  assert.match(knotTiles('', 'pan2',false,2),/data-related="gukhwa"/);
-  assert.match(knotTiles('', 'coin',false,1),/data-related="awaji"/);
-  assert.match(knotTiles('', 'gukhwa',false,0),/data-related="pan2"/);
+test('按实例的资料来源归类，外语别名不让同系结式进入另一传统',()=>{
+  const ids=(t,q='')=>[...knotTiles(q,'',false,t).matchAll(/data-related="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids('kr'),['ginger','gukhwa']);
+  assert.deepEqual(ids('jp'),['awaji','awaji5']);
+  assert.deepEqual(ids('mn'),['sampin']);
+  assert.deepEqual(ids('jp','菊結び'),[]);
+  assert.deepEqual(ids('kr','盘长结'),['gukhwa']);
+  assert.equal(ids('cn').length,10);
+  assert.equal(ids('ce').length,4);
   assert.equal((knotTiles('','',true).match(/data-hang=/g)||[]).length,catalog.length);
 });
 test('下接各结式，天然上端或回环接入，不抢占原有绳尾',()=>{
@@ -273,5 +278,34 @@ test('实验室珠样、珠盘与自选珠形可用相同网格生成立体接�
     assert.ok(m.geometry.attributes.color.array.every(Number.isFinite),row.name);
     assert.ok(m.geometry.index.count>0,row.name);
     m.geometry.dispose();m.material.dispose();
+  }
+});
+
+import {CatmullRomCurve3,Vector3} from '../public/vendor/three/build/three.module.js';
+import {buildCord,carrier} from '../public/experience/knots/plies.js';
+
+test('eight carriers alternate over and under at each of eight successive picks',()=>{
+  for(let i=0;i<4;i++)for(let k=0;k<8;k++){
+    const a=carrier('braid',i,k/8),b=carrier('braid',4+(i+k)%4,k/8);
+    assert.ok(Math.cos(a.angle-b.angle)>.999999);
+    assert.equal(a.orbit>b.orbit,k%2===0);
+    assert.ok(Math.abs(a.orbit-b.orbit)>=a.height+b.height);
+  }
+});
+test('each strand has its own surface with continuous closed seams and playback range',()=>{
+  const path=new CatmullRomCurve3([new Vector3(8,0),new Vector3(0,8),new Vector3(-8,0),new Vector3(0,-8)],true);
+  for(const [style,count,sides] of [['twist',3,12],['braid',8,8]]){
+    const c=buildCord(path,1,{style},'#892220');
+    assert.equal(c.group.children.length,count);
+    assert.equal(new Set(c.plies.map(p=>p.mesh.geometry)).size,count);
+    c.range(1,4,false);
+    for(const {mesh} of c.plies){
+      assert.equal(mesh.geometry.drawRange.count,18*sides);
+      assert.equal(mesh.material.displacementScale,0);
+      const a=mesh.geometry.attributes.position.array;
+      assert.ok(a.every(Number.isFinite));
+      assert.deepEqual(a.slice(0,(sides+1)*3),a.slice(-(sides+1)*3));
+    }
+    c.dispose();
   }
 });

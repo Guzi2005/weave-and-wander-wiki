@@ -1,5 +1,5 @@
 import {fibers,styles} from './cord.js';
-import {catalog,recipe,knotFamily} from './routes.js';
+import {catalog,recipe,knotFamily,tradition,traditionSource} from './routes.js';
 import {componentIcon,nodeName,thumb} from './palette.js';
 import {ornaments,project,hangingEnds,moduleFor,fringe} from './assembly.js';
 
@@ -20,9 +20,10 @@ export function params($,s,selected,mode,panel='form'){
     for(const [field,title,values] of [['material','绳材',fibers],['style','绳样',styles]]){
       sliders.push(`<fieldset><legend>${title}</legend><div class="kn-steps">${Object.entries(values).map(([key,label])=>`<button data-cord="${field}" data-value="${key}" aria-pressed="${s[field]===key}">${label}</button>`).join('')}</div></fieldset>`);
     }
+    sliders.push('<button class="kn-macro" data-inspect aria-haspopup="dialog">放大对照 · 三股捻与八股交编</button>');
     add('diameter','绳束宽度',3,pan?8:12,.1);
-    add('count','并线股数',1,5,1,node?.hanger?node.state:s);
-    add('density','纹理密度',0,100);
+    add('count','并排绳数',1,5,1,node?.hanger?node.state:s);
+    add('density',s.style==='twist'?'捻度':s.style==='braid'?'编织密度':'纹理密度',0,100);
     add('relief','纹理深浅',0,100);
     add('lustre','光泽',0,100);
   }else if(panel==='parts'){
@@ -60,19 +61,15 @@ export function params($,s,selected,mode,panel='form'){
   $('.kn-params').querySelectorAll('i').forEach((el,i)=>el.style.left=markers[i]+'%');
 }
 export function familyPanel(host,id,assembly){
-  const family=knotFamily(id);
-  host.replaceChildren();
-  if(!family)return;
-  const labels=family.names.map((name,i)=>`<span lang="${['zh','ja','ko'][i]}"><small>${['中文','日本語','한국어'][i]}</small>${name}</span>`);
-  const compare=['gukhwa','luck'].includes(id)&&!assembly?
-    `<button class="kn-compare" data-related="${id==='luck'?'gukhwa':'luck'}">近名异结 · ${id==='luck'?'국화매듭（盘长）':'菊結び（吉祥结）'} ↗</button>`:'';
-  const links=assembly||family.ids.length===1?'':family.ids.map(k=>{
+  const family=knotFamily(id),origin=tradition(id);
+  const [name,href]=traditionSource(id);
+  const other=family?.ids.filter(k=>tradition(k)!==origin)||[];
+  const links=assembly?'':other.map(k=>{
     const p=catalog.find(r=>r.id===k);
-    return `<button type="button" data-related="${k}" aria-pressed="${k===id}">${p.title.split(' · ')[0]}</button>`;
+    return `<button data-related="${k}">${tradition(k).name} · ${p.title.split(' · ')[0]}</button>`;
   }).join('');
-  host.innerHTML=`<div class="kn-names">${labels.join('')}</div>
-    ${links?`<div class="kn-list"><small>${family.ids.includes('coin')?'同线不同股':'同系结式'}</small>${links}</div>`:''}
-    ${compare}<a href="${family.source}" target="_blank" rel="noopener noreferrer">结名对照 ↗</a>`;
+  host.innerHTML=`<div class="kn-provenance"><strong>${origin.name}</strong><a href="${href}" target="_blank" rel="noopener noreferrer">${name} ↗</a></div>
+    ${links?`<div class="kn-list"><small>${family.ids.includes('coin')?'同绳路':'同系异式'}</small>${links}</div>`:''}`;
 }
 function hangingPanel(host,s,selected){
   const graph=s.graph||{nodes:[moduleFor(s.id,s)],edges:[]};

@@ -1,4 +1,4 @@
-import {catalog,knotFamily,knotMatches} from './routes.js';
+import {catalog,traditions,knotMatches} from './routes.js';
 import {catalogue,loadLibrary,escapeText,applyShape} from '../beads/library.js';
 import {MATERIALS,SHAPES,parseBead} from '../beads/recipe.js';
 import {drawMaterial} from '../beads/render.js';
@@ -19,23 +19,17 @@ export function thumb(canvas,b){
   drawMaterial(canvas,b,0,.24,'studio',72,Math.max(22,21*beadWidth(b),21*(b.form?.depth||1)),{preview:true});
 }
 export const nodeName=n=>n.bead?sampleName(n.bead):n.name.split(' · ')[0];
-export function knotTiles(query='',active='',append=false,language=-1){
-  const filtered=catalog.filter(p=>knotMatches(p,query));
-  // A family occupies one cell until a specific name is requested.
-  const seen=new Set();
-  return filtered.map(p=>{
-    const family=knotFamily(p.id);
-    if(language!==-1&&!family)return '';
-    if(!append&&!query&&family){
-      if(seen.has(family))return '';
-      seen.add(family);
-      const example=language===0?family.ids[0]:language===1&&family.ids.includes('awaji')?'awaji':
-        language===2&&family.ids.includes('gukhwa')?'gukhwa':family.ids.includes(active)?active:p.id;
-      p=catalog.find(r=>r.id===example);
-    }
-    const name=!append&&!query&&family?family.names[Math.max(language,0)]:title(p);
-    return `<button data-${append?'hang':'related'}="${p.id}" title="${family?.names.join(' · ')||p.title}" aria-pressed="${p.id===active}">${icon(p.id)}<span>${name}</span></button>`;
-  }).join('')||'暂无匹配结式';
+export function cultureMenu(){
+  return '<select aria-label="按文化传统筛选"><option value="">全部传统</option>'+
+    traditions.map(t=>`<option value="${t.id}">${t.name}</option>`).join('')+'</select>';
+}
+export function knotTiles(query='',active='',append=false,culture=''){
+  return traditions.filter(t=>!culture||culture===t.id).map(t=>{
+    const rows=catalog.filter(p=>t.ids.includes(p.id)&&knotMatches(p,query));
+    if(!rows.length)return '';
+    return `<div class="kn-tradition">${t.name}<small>${rows.length}</small></div>`+
+      rows.map(p=>`<button data-${append?'hang':'related'}="${p.id}" title="${t.name} · ${p.title}" aria-pressed="${p.id===active}">${icon(p.id)}<span>${title(p)}</span></button>`).join('');
+  }).join('')||'此传统下没有匹配的结式';
 }
 export function materialPicker($,shelf,signal){
   let library=catalogue(),rows=[],page=0,category='presets',query='',message='',loaded=false;
