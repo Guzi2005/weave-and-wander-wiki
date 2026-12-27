@@ -1,69 +1,55 @@
-import {strandLayout,cordPath} from './model.js';
-import {cordStrokes,defaultCord} from './cord.js';
-
-// Use the already shaded images as sprites while the pointer is captured.
-// Trays, knots and pin marks still need their SVG clips and depth ordering.
-export function orbitPreview(stage){
-  const canvas=document.createElement('canvas');
-  canvas.className='bead-orbit';
-  canvas.setAttribute('aria-hidden','true');
-  stage.append(canvas);
-  const ctx=canvas.getContext('2d');
-  const shade=document.createElement('canvas');
-  shade.width=shade.height=64;
-  const brush=shade.getContext('2d'),fade=brush.createRadialGradient(32,32,0,32,32,32);
-  fade.addColorStop(0,'#291e185e');fade.addColorStop(1,'#291e1800');
-  brush.fillStyle=fade;brush.fillRect(0,0,64,64);
-  let cache;
-  function clear(){
-    stage.removeAttribute('data-orbit');
-    cache=null;
+// Orbit and stills share the same camera, depth, material and light passes.
+// Only the latest pending view is retained. A slow frame cannot rewind a turn.
+export function orbitPreview(signal,paint,fallback){
+  const pool=[];
+  let queued,serial=0,shown=0,unit=.92;
+  function cancel(){queued=null;shown=++serial;}
+  function dispose(){
+    cancel();
+    for(const slot of pool)slot.worker.terminate();
+    pool.length=0;
   }
-  function paint(layers,view){
-    if(!ctx||view.track||view.pinApex||view.environment==='flat')return false;
-    if(!cache){
-      cache=layers.map(({svg,strand})=>{
-        const sprites=[];
-        for(const node of svg.querySelectorAll('[data-pose]')){
-          const image=node.querySelector('.bead-art > image:only-child');
-          if(!image)return null;
-          sprites[+node.dataset.pose]={image,span:image.width.baseVal.value,angle:+node.dataset.tangent*Math.PI/180};
-        }
-        return sprites.length===strand.beads.length?sprites:null;
-      });
-      const w=stage.clientWidth,h=stage.clientHeight;
-      if(!w||!h||cache.some(group=>!group)){clear();return false;}
-      const density=Math.min(devicePixelRatio||1,2,Math.sqrt(2300000/(w*h)));
-      canvas.width=Math.round(w*density);canvas.height=Math.round(h*density);
-      ctx.imageSmoothingQuality='medium';
-    }
-    ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
-    const cos=Math.cos(view.pitch);
-    for(const [i,{strand,svg}] of layers.entries()){
-      const box=svg.viewBox.baseVal,unit=canvas.width/box.width;
-      const {positions,radius,pixelsPerMm}=strandLayout(strand,view);
-      const path=new Path2D(cordPath(radius,view.pitch,view.mode,null,positions));
-      ctx.setTransform(unit,0,0,unit,-box.x*unit,-box.y*unit);
-      for(const {x,y,scale} of positions)ctx.drawImage(shade,x-10*scale,y-9*scale,27*scale,27*scale);
-      const cord=strand.cord||defaultCord;
-      ctx.globalAlpha=cord.opacity;
-      for(const {width,color,dash} of cordStrokes(cord,pixelsPerMm)){
-        ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash||[]);ctx.stroke(path);
+  function addWorker(){
+    const worker=new Worker(new URL('./scene-worker.js',import.meta.url),{type:'module'});
+    const slot={worker,busy:false};
+    pool.push(slot);
+    worker.onerror=()=>{dispose();fallback();};
+    worker.onmessage=({data})=>{
+      slot.busy=false;
+      if(data.id>shown){
+        shown=data.id;paint(data);
+        const target=pool.length>1?44:30;
+        const gain=Math.max(.87,Math.min(1.05,Math.sqrt(target/Math.max(1,data.elapsed))));
+        unit=Math.min(1.28,Math.max(.64,unit*gain));
       }
-      ctx.globalAlpha=1;
-      const order=positions.map((_,j)=>j).sort((a,b)=>positions[a].depth-positions[b].depth);
-      for(const j of order){
-        const {x,y,scale,angle}=positions[j],sprite=cache[i][j];
-        if(!sprite){clear();return false;}
-        const a=Math.atan2(Math.sin(angle)*cos,Math.cos(angle))-sprite.angle;
-        const c=unit*scale*Math.cos(a),s=unit*scale*Math.sin(a);
-        ctx.setTransform(c,s,-s,c,(x-box.x)*unit,(y-box.y)*unit);
-        const {image,span}=sprite;
-        ctx.drawImage(image,-span/2,-span/2,span,span);
-      }
-    }
-    stage.setAttribute('data-orbit','');
-    return true;
+      send();
+    };
   }
-  return {paint,clear};
+  try{addWorker();}catch{return null;}
+  signal.addEventListener('abort',dispose,{once:true});
+  function send(){
+    if(!queued)return;
+    const slot=pool.find(s=>!s.busy);
+    if(!slot)return;
+    const src=queued;queued=null;slot.busy=true;
+    // Align equal-pitch layers on the same subpixel grid. The depth pass
+    // can now shade repeated beads once without snapping their centres.
+    let scale=Math.min(1,unit/src.unit,Math.sqrt(440000/(src.width*src.height)));
+    const gap=Math.abs(src.layers[1]?.dy-src.layers[0].dy)*src.unit;
+    if(gap*scale>=12)scale=Math.floor(gap*scale)/gap;
+    const width=Math.max(1,Math.round(src.width*scale)),height=Math.max(1,Math.round(src.height*scale));
+    // Strand recipes are immutable across camera moves. Keep their geometry
+    // and contact-height caches alive in the worker for the whole gesture.
+    const layers=src.layers.map(({strand,...pose},i)=>slot.strands?.[i]===strand?pose:{...pose,strand});
+    slot.strands=src.layers.map(layer=>layer.strand);
+    const frame={...src,layers,width,height,preview:true,unit:src.unit*scale,cx:src.cx*scale,cy:src.cy*scale};
+    slot.worker.postMessage({frame,id:++serial});
+  }
+  return {request(frame){
+    if(!pool.length)return false;
+    if(frame.layers.length>1&&pool.length===1&&navigator.hardwareConcurrency>=6){
+      try{addWorker();}catch{/* A single worker remains usable. */}
+    }
+    queued=frame;send();return true;
+  },cancel};
 }

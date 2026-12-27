@@ -143,16 +143,27 @@ export function renderScene(frame,board){
       z:p.y*sin+(p.height-9)*cos,size:p.scale*m,angle:p.angle});
   }
   objects.sort((a,b)=>(owners?a.rank-b.rank:0)||a.z-b.z);
+  // Only share identical views within this frame. Pitch, camera and lighting
+  // stay constant here, while roll, seed and view tangent belong in the key.
+  const stamps=frame.preview&&owners?new Map():null;
   for(const {bead,x,y,z,size,angle,rank} of objects){
     const scale=unit*size,X=cx+x*unit,Y=cy+y*unit;
     const radius=scale*11.5*Math.max(1,beadWidth(bead),bead.form?.depth??1);
     const left=Math.max(0,Math.floor(X-radius)),top=Math.max(0,Math.floor(Y-radius));
     const width=Math.min(w,Math.ceil(X+radius))-left,height=Math.min(h,Math.ceil(Y+radius))-top;
     if(width<=0||height<=0)continue;
-    const capture={},n=18*scale;
-    const colors=renderPixels(bead,angle,pitch,environment,n,18,{width,height,capture,
-      panX:(X-left-width/2)/n,panY:(Y-top-height/2)/n,perspective:Math.min(.009,size/835)});
-    if(frame.smooth)smoothOutline(colors,capture.front,width,height);
+    const n=18*scale;
+    const key=stamps&&JSON.stringify([bead,angle,size.toFixed(7),width,height,(X-left).toFixed(4),(Y-top).toFixed(4)]);
+    let stamp=stamps?.get(key);
+    if(!stamp){
+      const capture={};
+      const colors=renderPixels(bead,angle,pitch,environment,n,18,{width,height,capture,preview:frame.preview,
+        panX:(X-left-width/2)/n,panY:(Y-top-height/2)/n,perspective:Math.min(.009,size/835)});
+      if(frame.smooth)smoothOutline(colors,capture.front,width,height);
+      stamp={colors,capture};
+      if(stamps&&stamps.size<160)stamps.set(key,stamp);
+    }
+    const {colors,capture}=stamp;
     for(let v=0;v<height;v++)for(let u=0;u<width;u++){
       const k=v*width+u,i=(v+top)*w+u+left;
       if(colors[4*k+3])put(i,z*unit+capture.front[k]*scale,colors,k*4,1,rank);
@@ -168,7 +179,7 @@ function lightPass(rgba,depth,frame,board,floor,extent){
   const {width:w,height:h,pitch,cy,unit,environment}=frame;
   const strong=environment==='strong',cos=Math.cos(pitch),sin=Math.sin(pitch);
   const radius=Math.min(24,Math.max(1,Math.round(unit*(strong?.6:2.25))));
-  const reach=Math.min(210,Math.ceil(unit*48)),stride=Math.max(1,reach/34);
+  const reach=Math.min(210,Math.ceil(unit*48)),stride=Math.max(1,reach/(frame.preview?15:34));
   const dx=strong?.67:.45,dy=(strong?.78:.42)*cos+sin,dz=cos-(strong?.78:.42)*sin;
   const alpha=new Uint8Array(w*h),shadows=new Uint8Array(w*h);
   const xSteps=[],ySteps=[],offsets=[],zSteps=[],softness=[];

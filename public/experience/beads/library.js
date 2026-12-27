@@ -38,7 +38,10 @@ export function applyShape(bead,item){
   const next={...bead,shape:item.shape};
   if(item.id==='base-'+item.shape&&item.form.length===1&&item.form.depth===1&&item.form.taper===0&&Object.keys(item.form).length===4)delete next.form;
   else next.form={...item.form};
-  if(!['baroque','seed'].includes(item.shape)){
+  if(!['round','oval'].includes(item.shape)&&next.randomForm){
+    delete next.randomForm;delete next.seed;delete next.variation;delete next.locked;
+  }
+  if(!next.randomForm&&!['baroque','seed'].includes(item.shape)){
     delete next.seed;delete next.variation;delete next.locked;
   }
   if(item.shape!=='seed'){

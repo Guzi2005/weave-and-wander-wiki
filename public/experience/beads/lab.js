@@ -1,6 +1,6 @@
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
 import {seedPanel,seedInput,syncSeed} from './seed-panel.js';
-import {axisInput,bindAxes} from './parameter-axis.js';
+import {axisInput,bindAxes,parameterAxis} from './parameter-axis.js';
 import {currentColourway} from './colourways.js';
 import {craftPanel,craftInput,craftChoice,diePanel,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
@@ -10,7 +10,7 @@ import {mountGraph,graphMarkup} from './graph-editor.js';
 import {SHAPES,MATERIALS,parseBead,MIN_SIZE,MAX_SIZE} from './recipe.js';
 import {isRocaille} from './rocailles.js';
 import {drawMaterial} from './render.js';
-import {STUDIO_PRESETS,newSeed} from './materials.js';
+import {STUDIO_PRESETS,newSeed,canVary,setRandomForm} from './materials.js';
 import {materialRack,materialSettings} from './material-panel.js';
 import {materialStyles} from './material-styles.js';
 import {catalogue,baseForm,applyShape,asRecipe,loadLibrary,saveItem,escapeText as esc} from './library.js';
@@ -198,6 +198,14 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       `<p>${group==='mine'&&!library?.mine?'登录后可在这里查看自己的预设。':'这里还没有样珠。'}</p>`;
   }
   function variationControls(){
+    if(canVary(bead)){
+      const random=!!bead.randomForm;
+      return `<div class="ml-inline ml-form-mode" role="group" aria-label="珠型变化">
+        <button data-cmd="standard" aria-pressed="${!random}">标准型</button>
+        <button data-cmd="random" aria-pressed="${random}">随机珠型</button></div>`+
+        (random?`<div class="ml-inline">${button('reroll','换一颗')}${button('lock',bead.locked?'解除锁定':'锁定珠形')}</div>
+        ${parameterAxis({field:'data-value="variation"',label:'异形度',min:0,max:100,value:Math.round((bead.variation??.52)*100)})}`:'');
+    }
     if(!['baroque','seed'].includes(bead.shape))return '';
     return `<div class="ml-inline">${button('reroll','随机珠形')}${button('lock',bead.locked?'解除锁定':'锁定珠形')}</div>`;
   }
@@ -331,6 +339,8 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
       if(btn.getAttribute('aria-pressed')==='true')return;
       ({bead,name,source}=rack.select({bead,name,source},d.material??bead.material,d.style));
       graph.load(bead);panel.scrollTop=0;
+    }else if(d.cmd==='standard'||d.cmd==='random'){
+      bead=setRandomForm(bead,d.cmd==='random');
     }else if(d.cmd==='reroll')bead.seed=newSeed();
     else if(d.cmd==='lock')bead.locked=!bead.locked;
     else if(d.cmd==='drawer'){

@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {handleAccounts} from '../cloud/accounts.mjs';
-import {STUDIO_PRESETS,instantiate} from '../public/experience/beads/materials.js';
+import {STUDIO_PRESETS,instantiate,setRandomForm,formWarp} from '../public/experience/beads/materials.js';
 import {parseBead,parseStrand,minimumLength,SHAPES,strandDrawing} from '../public/experience/beads/model.js';
 import {catalogue,baseForm,applyShape} from '../public/experience/beads/library.js';
 import {renderPixels} from '../public/experience/beads/render.js';
@@ -89,4 +89,26 @@ test('珠库按会话隔离，直接授予的管理员能发布、修改及下�
   assert.equal((await call(0)).site.items.at(-1).deleted,true);
   assert.equal((await call(3,{...pub,revision:3},'DELETE')).revision,4);
   assert.equal((await call(0,{...row,revision:1},'DELETE')).items.length,0);
+});
+
+test('圆珠与椭圆珠的随机外形逐颗生成，固定穿孔端点，锁定和还原可往返',()=>{
+  for(const shape of ['round','oval']){
+    const base={shape,size:9,material:'ceramic',color:'#218389'};
+    assert.deepEqual(instantiate(base),base);
+    const first={...setRandomForm(base,true),seed:1701};
+    const second={...first,seed:9127};
+    assert.notEqual(instantiate(first).seed,first.seed);
+    assert.notDeepEqual(pixels(first),pixels(second));
+    assert.deepEqual(pixels({...first,variation:0}),pixels(base));
+    assert.deepEqual(setRandomForm(first,false),base);
+    const locked={...first,locked:true};
+    assert.deepEqual(instantiate(locked),locked);
+    for(const x of [-1,1])assert.deepEqual(formWarp(first)(x,0,0),[0,0]);
+    const design={schema:'ww-bead-strand',version:1,length:20,beads:[locked,second]};
+    assert.deepEqual(parseStrand(JSON.parse(JSON.stringify(design))),design);
+    const tube=applyShape(locked,{id:'base-tube',shape:'tube',form:baseForm('base-tube')});
+    assert.ok(!tube.randomForm&&!tube.locked&&tube.seed===undefined);
+    assert.throws(()=>parseBead({...first,shape:'tube'}));
+    assert.throws(()=>parseBead({...first,seed:undefined}));
+  }
 });

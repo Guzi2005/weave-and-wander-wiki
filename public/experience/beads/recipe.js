@@ -90,6 +90,10 @@ export function parseBead(b){
   if(b.form!==undefined)result.form=parseForm(b.form,b.shape);
   if(b.frosted!==undefined)result.frosted=parseFrosted(b.frosted);
   if(b.czech!==undefined)result.czech=parseCraft(b.czech);
+  if(b.randomForm!==undefined){
+    requireValue(typeof b.randomForm==='boolean'&&['round','oval'].includes(b.shape));
+    if(b.randomForm){requireValue(Number.isInteger(b.seed));result.randomForm=true;}
+  }
   if(b.seed!==undefined){requireValue(Number.isInteger(b.seed)&&between(b.seed,0,4294967295));result.seed=b.seed;}
   if(b.variation!==undefined){requireValue(between(b.variation,0,1));result.variation=b.variation;}
   if(b.locked!==undefined){requireValue(typeof b.locked==='boolean');result.locked=b.locked;}

@@ -287,3 +287,6 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
   .ml .ml-ground{right:4px}
   .ml .ml-table>header{left:8px;right:8px}
 }
+
+.ml .ml-form-mode button[aria-pressed=true]{background:var(--accent);color:white}
+.ml .ml-form-mode{margin-block:6px}

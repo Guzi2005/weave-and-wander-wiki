@@ -258,8 +258,8 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio .bead-board-foot button[data-bead-action=free]:focus-visible{outline:2px dotted currentColor;border-radius:0}
 .bead-board-center [data-ring]{pointer-events:none}
 .bead-depth{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
-.bead-board-center[data-refined]:not(.bead-editing,.bead-cord-input) .bead-depth{display:block}
-.bead-board-center[data-refined]:not(.bead-editing,.bead-cord-input) :is(.bead-art,[data-bead-shadow],[data-sample-shadows],[data-cord-style],use[data-source]){opacity:0}
+.bead-board-center[data-refined]:not(.bead-editing:not([data-orbit]),.bead-cord-input) .bead-depth{display:block}
+.bead-board-center[data-refined]:not(.bead-editing:not([data-orbit]),.bead-cord-input) :is(.bead-art,[data-bead-shadow],[data-sample-shadows],[data-cord-style],use[data-source]){opacity:0}
 .bead-board-center [data-ring-bead],.bead-board-center [data-board-sample]{pointer-events:auto;cursor:pointer}
 .bead-board-center [data-board-sample]{cursor:grab}
 .bead-board-center use[data-source^="well-stock-"]{pointer-events:auto;cursor:grab}
@@ -391,6 +391,4 @@ body:has(.xp-app-shell[data-app=beads]) .rm-page-history{display:none}
 .bead-studio [data-knot-tools] button[data-tail]:hover{background:var(--bead-wash)}
 .bead-studio [data-knot-tools] button[data-tail][aria-pressed=true]{background:var(--bead-active);color:white}
 
-.bead-orbit{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bead-board-center[data-orbit] .bead-orbit{display:block}
-.bead-board-center[data-orbit] :is([data-ring],[data-other-layers]){visibility:hidden}
+[data-variation][hidden]{display:none}

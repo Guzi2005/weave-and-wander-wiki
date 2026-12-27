@@ -23,8 +23,33 @@ export function materialNodes(bead){
   return {layers,surface:{roughness,metal,transmit,nacre,glow:0}};
 }
 export function newSeed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
+export const canVary=bead=>bead.shape==='round'||bead.shape==='oval';
+export function setRandomForm(bead,enabled){
+  const next={...bead};
+  if(!canVary(bead))return next;
+  if(enabled){
+    if(!bead.randomForm)Object.assign(next,{randomForm:true,seed:newSeed(),variation:.52});
+  }else if(bead.randomForm){
+    delete next.randomForm;delete next.seed;delete next.variation;delete next.locked;
+  }
+  return next;
+}
+// Low order lobes in the local bead frame. Keep the drill axis and both
+// contact points fixed, including when the material is rolled on the cord.
+export function formWarp(bead){
+  const v=bead.variation??.52;
+  const s=bead.seed>>>0;
+  const a=(Math.imul(s,0x9e3779b1)>>>0)*Math.PI/2147483648;
+  const b=(Math.imul(s^0xa93f,0x85ebca6b)>>>0)*Math.PI/2147483648;
+  const c=Math.cos(a),d=Math.sin(a),e=Math.cos(b),f=Math.sin(b);
+  return (x,y,z)=>{
+    const along=1-x*x,local=c*y+d*z,across=c*z-d*y;
+    const r=1+v*(.145*x*e+.085*(local*local-across*across)+.07*local*across*f+.05*Math.sin(4*x+b)*along);
+    return [y*r+.1*v*along*(d+x*f),z*r+.1*v*along*(c+x*e)];
+  };
+}
 export function instantiate(bead){
-  return ['baroque','seed'].includes(bead.shape)&&!bead.locked?{...bead,seed:newSeed()}:{...bead};
+  return (['baroque','seed'].includes(bead.shape)||bead.randomForm)&&!bead.locked?{...bead,seed:newSeed()}:{...bead};
 }
 // Smooth low-frequency lobes vary independently along the growth axis and
 // around the equator. The end points stay fixed at the strand spacing.

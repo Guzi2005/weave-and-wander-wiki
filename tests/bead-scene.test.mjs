@@ -135,3 +135,25 @@ test('浮动珠串叠放时选中层遮住同位置较大的珠子',()=>{
   const i=(Math.round(100+position.y*.5)*200+Math.round(100+position.x*.5))*4;
   assert.ok(image[i+2]>image[i]);
 });
+
+test('多串旋转使用当前相机与光源，停止后珠孔、轮廓和高光保持对齐',()=>{
+  const strand=makePreset(0);
+  const frame={width:370,height:402,unit:1,cx:185,cy:201,pitch:.61,view:{yaw:.91},
+    mode:'bracelet',layers:[-17,17].map(dy=>({strand,dy,dx:0,scale:1})),stock:[],environment:'studio',smooth:true};
+  const moving=renderScene({...frame,preview:true});
+  const still=renderScene(frame);
+  const other=renderScene({...frame,preview:true,view:{yaw:1.37}});
+  let light=0,area=0,turned=0;
+  for(let i=0;i<still.length;i+=4){
+    if(still[i+3]<160)continue;
+    area++;
+    assert.equal(moving[i+3],still[i+3]);
+    for(let c=0;c<3;c++){
+      light+=Math.abs(still[i+c]-moving[i+c]);
+      turned+=Math.abs(still[i+c]-other[i+c]);
+    }
+  }
+  assert.ok(area>10000);
+  assert.ok(light/(area*3)<4);
+  assert.ok(turned>light*5);
+});

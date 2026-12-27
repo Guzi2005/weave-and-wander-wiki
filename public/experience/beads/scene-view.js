@@ -42,6 +42,8 @@ export function previewGallery(ui,signal,visible){
   return next;
 }
 
+import {orbitPreview} from './orbit.js';
+
 // Leave the live SVG hit targets in place. The full depth pass is cancellable
 // and uses the very same view boxes as the low-latency gesture preview.
 export function sceneView(stage,signal){
@@ -49,11 +51,23 @@ export function sceneView(stage,signal){
   canvas.setAttribute('aria-hidden','true');canvas.className='bead-depth';
   stage.append(canvas);
   let worker,submitted,lastFrame,id=0,timer,busy=false,queued;
-  function reset(){
+  const paint=({width,height,rgba})=>{
+    if(canvas.width!==width)canvas.width=width;
+    if(canvas.height!==height)canvas.height=height;
+    canvas.getContext('2d').putImageData(new ImageData(rgba,width,height),0,0);
+    stage.setAttribute('data-refined','');
+  };
+  const preview=orbitPreview(signal,paint,()=>reset());
+  let orbiting=false;
+  function reset(keepPreview=false){
     clearTimeout(timer);
     queued=lastFrame=null;
     id++;
-    stage.removeAttribute('data-refined');
+    if(!keepPreview){
+      preview?.cancel();orbiting=false;
+      stage.removeAttribute('data-refined');
+      stage.removeAttribute('data-orbit');
+    }
   }
   function dispose(){
     reset();worker?.terminate();worker=null;submitted=null;
@@ -74,17 +88,14 @@ export function sceneView(stage,signal){
   worker.onmessage=({data})=>{
     busy=false;
     if(data.id===id&&lastFrame){
-      const {width,height}=lastFrame;
-      if(canvas.width!==width)canvas.width=width;
-      if(canvas.height!==height)canvas.height=height;
-      canvas.getContext('2d').putImageData(new ImageData(data.rgba,width,height),0,0);
-      stage.setAttribute('data-refined','');
+      preview?.cancel();
+      paint(data);
     }
     send();
   };
   const request=({state,view,ring,base,focused,moving,stock,tracks,other,board})=>{
     const tray=!!view.track;
-    if(!worker||moving||state.environment==='flat'||(tray&&(!board||base.querySelector('[data-falling]')))){
+    if(!worker||(moving&&(tray||focused>=0||state.pinApex||!preview))||state.environment==='flat'||(tray&&(!board||base.querySelector('[data-falling]')))){
       reset();return;
     }
     const ref=(tray?base:ring).viewBox.baseVal;
@@ -97,7 +108,7 @@ export function sceneView(stage,signal){
     const key=[state.layers,state.index,state.mode,state.environment,state.pinApex,view.pitch,view.yaw,
       focused,cx,cy,unit,width,height,stock,board];
     if(lastFrame&&key.every((value,i)=>value===lastFrame.key[i]))return true;
-    reset();
+    reset(moving||orbiting);
     const layers=[];
     for(const [i,strand] of state.layers.entries()){
       if(focused>=0&&i!==state.index)continue;
@@ -106,9 +117,18 @@ export function sceneView(stage,signal){
       layers.push({strand,scale,dx:ref.x-local.x*scale,dy:ref.y-local.y*scale,track:tray?tracks[i]:null});
     }
     if(!tray&&layers.length>1)layers.push(layers.splice(state.index,1)[0]);
+    const frame={smooth:true,layers,stock:tray?stock:[],pitch:view.pitch,mode:state.mode,
+      view:{yaw:view.yaw,pinApex:state.pinApex},environment:state.environment,width,height,unit,cx,cy};
+    if(moving){
+      if(!preview.request(frame)){reset();return false;}
+      orbiting=true;
+      stage.setAttribute('data-orbit','');
+      return true;
+    }
+    stage.removeAttribute('data-orbit');
+    orbiting=false;
     lastFrame={key,width,height};
-    queued={board:tray?board:null,frame:{smooth:true,layers,stock:tray?stock:[],pitch:view.pitch,mode:state.mode,
-      view:{yaw:view.yaw,pinApex:state.pinApex},environment:state.environment,width,height,unit,cx,cy}};
+    queued={board:tray?board:null,frame};
     timer=setTimeout(send,60);
     return true;
   };

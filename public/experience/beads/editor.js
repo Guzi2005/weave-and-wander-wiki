@@ -7,7 +7,6 @@ import {updatePose} from './recess.js';
 import {boardRenderer,boardSpec,movedSamples,presetSamples,sampleLayout,sampleTarget,strandSamples,takeSample,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
-import {orbitPreview} from './orbit.js';
 import {sceneView,previewGallery} from './scene-view.js';
 import {arrangeGallery} from './gallery.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
@@ -17,7 +16,7 @@ import {craftPanel,craftChoice,craftInput,syncPalette} from './craft-panel.js';
 import {hasDie} from './czech.js';
 import {isCut,roundness} from './cuts.js';
 import {catalogue,applyShape,loadLibrary,escapeText,asRecipe} from './library.js';
-import {instantiate,newSeed} from './materials.js';
+import {instantiate,newSeed,canVary,setRandomForm} from './materials.js';
 import {SHAPES,MATERIALS,PRESETS,GEM_MATERIALS,GEM_KEYS,effectiveGemParams,MAX_LENGTH,MAX_BEADS,MAX_LAYERS,MAX_SIZE,MIN_SIZE,cordPath,cordPoint,layerViewBox,strandLayers,strandLayout,startingView,minimumLength,makePreset,presetIndex,parseStrand,strandDrawing,strandFrames,boardSamples,sampleFrames,sampleProjection,strandPose} from './model.js';
 import {mountBeadDrag} from './drag.js';
 import {PITCH} from './facets.js';
@@ -108,7 +107,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   frame(studioMarkup());
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
-  const refineScene=sceneView(stage,signal),orbitCanvas=orbitPreview(stage);
+  const refineScene=sceneView(stage,signal);
   const action=key=>get(`[data-bead-action="${key}"]`);
   const menu=get('.bead-context'),resetMenu=get('[data-context-reset]');
   function dismissMenu(){menu.hidden=true;}
@@ -235,7 +234,6 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   function finishOrbit(){
     if(!moving)return;
     cancelAnimationFrame(ringFrame);ringFrame=0;
-    orbitCanvas.clear();
     drawRing(); // Apply the final pointer position before the first batch.
     moving=false;
     if(!view.track&&state.environment!=='flat'&&queueScene()){
@@ -262,14 +260,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       ringFrame=0;
       if(moving&&!view.track&&focused<0&&renderedStrand===current()){
         cancelAnimationFrame(refineFrame);refineFrame=0;
-        const layers=state.layers.map((strand,i)=>({strand,svg:i===state.index?ring:layerCache.get(strand)?.node}));
-        layers.push(layers.splice(state.index,1)[0]);
-        if(layers.every(l=>l.svg)&&orbitCanvas.paint(layers,view)){
-          queueScene();
-          return;
-        }
+        if(queueScene())return;
       }
-      orbitCanvas.clear();
       drawRing();
     });
   }
@@ -711,7 +703,14 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
         input.nextElementSibling.textContent=input.value+input.nextElementSibling.dataset.unit;
       }
     }
-    get('[data-pearl-tools]').hidden=!['baroque','seed'].includes(bead.shape);
+    get('[data-form-mode]').hidden=!canVary(bead);
+    action('standard').setAttribute('aria-pressed',String(!bead.randomForm));
+    action('random').setAttribute('aria-pressed',String(!!bead.randomForm));
+    get('[data-variation]').hidden=!bead.randomForm;
+    const variation=Math.round((bead.variation??.52)*100);
+    get('[data-gem-field=variation]').value=variation;
+    get('[data-gem-val=variation]').textContent=variation+'%';
+    get('[data-pearl-tools]').hidden=!bead.randomForm&&!['baroque','seed'].includes(bead.shape);
     action('lock').setAttribute('aria-pressed',String(!!bead.locked));
     action('lock').textContent=bead.locked?'已锁定':'锁定珠形';
     action('shuffle').disabled=!!bead.locked;
@@ -978,6 +977,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
         try{sessionStorage.removeItem('bead-lab-'+key);}catch{}
         break;
       }
+      case 'random':if(!brush().randomForm)setBrush(setRandomForm(brush(),true));break;
+      case 'standard':if(brush().randomForm)setBrush(setRandomForm(brush(),false));break;
       case 'shuffle':setBrush({...brush(),seed:newSeed()});break;
       case 'lock':setBrush({...brush(),seed:brush().seed??newSeed(),locked:!brush().locked});break;
       case 'modes':{

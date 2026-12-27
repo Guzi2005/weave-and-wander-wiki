@@ -3,7 +3,7 @@ import {roundness,isCut} from './cuts.js';
 import {beadMesh,WIDTHS} from './mesh.js';
 import {rocailles,onRocailleFacet} from './rocailles.js';
 import {pressedMould} from './pressed-mould.js';
-import {materialNodes,pearlPoint} from './materials.js';
+import {materialNodes,pearlPoint,formWarp} from './materials.js';
 import {seedPoint} from './seeds.js';
 import {makeShader} from './shader.js';
 import {slitCentre,slitWidth} from '../../library/cowrie.js';
@@ -14,9 +14,9 @@ function remember(map,k,value,max){
   if(map.size>=max)map.delete(map.keys().next().value);
   map.set(k,value);return value;
 }
-function ellipsoid(bead){
+function ellipsoid(bead,preview){
   const {shape}=bead,width=9*WIDTHS[shape],vertices=[],faces=[];
-  const n=shape==='baroque'||shape==='cowrie'||shape==='seed'?80:64;
+  const n=preview&&bead.randomForm?20:shape==='baroque'||shape==='cowrie'||shape==='seed'?80:64;
   for(let i=0;i<=n/2;i++){
     const t=Math.PI*(2*i/n-.5),x=Math.sin(t),r=Math.cos(t);
     for(let j=0;j<n;j++){
@@ -56,18 +56,26 @@ function roundedStone(shape,material,amount){
     return [x*k,y*k,z*k];
   })};
 }
-const meshes=new Map();
-function geometry(bead){
+const meshes=new Map(),motionMeshes=new WeakMap();
+function geometry(bead,preview=false){
   const {shape,material,form}=bead,method=bead.czech?.method;
   const amount=method==='fire'?.28+.72*roundness(bead):roundness(bead);
-  const key=JSON.stringify([shape,material,form,method,amount,bead.seed,bead.variation,bead.seedShape]);
-  if(meshes.has(key))return meshes.get(key);
+  const key=JSON.stringify([shape,material,form,method,amount,bead.randomForm,preview&&!!bead.randomForm,bead.seed,bead.variation,bead.seedShape]);
+  if(preview&&bead.randomForm){
+    const hit=motionMeshes.get(bead);
+    if(hit?.key===key)return hit.mesh;
+  }else if(meshes.has(key))return meshes.get(key);
   const pressed=isMould(shape);
   const organic=shape==='baroque'||shape==='cowrie'||shape==='seed';
   const sphere=['round','oval','facet'].includes(shape);
-  const raw=pressed?pressedMould(shape,form,method):organic||sphere&&amount===1?ellipsoid(bead):
+  const raw=pressed?pressedMould(shape,form,method):organic||sphere&&amount===1?ellipsoid(bead,preview):
     sphere?roundedStone(shape,material,amount):beadMesh(shape,material,false);
+  const warp=bead.randomForm&&(bead.variation??.52)>0?formWarp(bead):null;
   const vertices=raw.vertices.map(([x,y,z])=>{
+    if(warp){
+      const [u,v]=warp(x/(9*WIDTHS[shape]),y/9,z/9);
+      y=9*u;z=9*v;
+    }
     if(method==='table'&&!pressed&&!organic)z=Math.max(-5.45,Math.min(5.45,z));
     const taper=1+(form?.taper??0)*x/(9*WIDTHS[shape]);
     return [x*(form?.length??1),y*taper,z*taper*(form?.depth??1)];
@@ -84,9 +92,11 @@ function geometry(bead){
       triangles.push([a,b,c,polished||amount<1?norm(normal):null,polished]);
     }
   }
-  return remember(meshes,key,{vertices,triangles,normals:normals.map(norm),amount,edges:raw.edges},32);
+  const mesh={vertices,triangles,normals:normals.map(norm),amount,edges:raw.edges};
+  if(preview&&bead.randomForm){motionMeshes.set(bead,{key,mesh});return mesh;}
+  return remember(meshes,key,mesh,32);
 }
-const isOval=bead=>['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table';
+const isOval=bead=>(!bead.randomForm||bead.variation===0)&&['round','oval','facet'].includes(bead.shape)&&roundness(bead)===1&&!bead.form?.taper&&bead.czech?.method!=='table';
 const supports=new WeakMap();
 // Distance from the bore axis to the work surface in units of nominal radius.
 // Rolling a flat or asymmetric bead changes which vertex touches the tray.
@@ -96,7 +106,7 @@ export function beadSupport(bead){
   const roll=angle*Math.PI/180,s=Math.sin(roll),c=Math.cos(roll);
   let height=0;
   if(isOval(bead))height=Math.hypot(s,c*(bead.form?.depth??1));
-  else for(const [,y,z] of geometry(bead).vertices)height=Math.max(height,-(y*s+z*c)/9);
+  else for(const [,y,z] of geometry(bead,!!bead.randomForm).vertices)height=Math.max(height,-(y*s+z*c)/9);
   supports.set(bead,{angle,height});
   return height;
 }
@@ -215,7 +225,7 @@ function traceCore(bead,rotate,buffer){
   }
   return {mask,light};
 }
-export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n,capture}={}){
+export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,panY=0,perspective=0,width=n,height=n,capture,preview=false}={}){
   const rotate=rotation(angle,pitch,(bead.angle??0)*Math.PI/180,yaw);
   const front=new Float32Array(width*height).fill(-Infinity),back=new Float32Array(width*height).fill(Infinity);
   const surface=new Float32Array(width*height*6);
@@ -223,7 +233,7 @@ export function renderPixels(bead,angle,pitch,environment,n,span,{yaw=0,panX=0,p
   const rim=isMould(bead.shape)&&bead.czech?new Float32Array(width*height):null;
   const buffer={n,span,panX,panY,width,height,perspective,front,back,surface,rear,rim};
   if(isOval(bead))traceOval(bead,rotate,buffer);
-  else rasterize(geometry(bead),rotate,buffer);
+  else rasterize(geometry(bead,preview),rotate,buffer);
   if(capture)capture.front=front;
   const core=bead.frosted?.radius?traceCore(bead,rotate,buffer):null;
   const pixels=new Uint8ClampedArray(width*height*4),shade=makeShader(bead,environment,rotate);
@@ -267,7 +277,7 @@ export function renderStamp(bead,angle,pitch,environment,id){
   const span=Math.max(30,20*WIDTHS[bead.shape]*(bead.form?.length??1),22*(bead.form?.depth??1));
   // A uniformly dyed sphere has no orientation-dependent features. Reuse
   // the full-resolution stamp instead of repainting it on every orbit.
-  const invariant=bead.shape==='round'&&roundness(bead)===1&&!bead.form&&!bead.czech&&
+  const invariant=!bead.randomForm&&bead.shape==='round'&&roundness(bead)===1&&!bead.form&&!bead.czech&&
     !bead.frosted?.offset&&(!bead.frosted?.grain||environment==='flat')&&materialNodes(bead).layers?.length===0;
   if(invariant){angle=0;pitch=0;}
   const n=id.startsWith('thumb-')?48:id.startsWith('focus-')?768:id.startsWith('zoom-')?352:

@@ -80,7 +80,7 @@ function perimeter(frontFaces,points){
 export function beadStamp(bead,angle,clipId,pitch=PITCH,environment='studio'){
   // A centred core has radial symmetry. Sample the same optical model
   // along a diameter and let SVG resolve the edge at any zoom or print DPI.
-  if(environment==='flat'&&bead.shape==='round'&&roundness(bead)===1&&bead.frosted?.radius&&
+  if(!bead.randomForm&&environment==='flat'&&bead.shape==='round'&&roundness(bead)===1&&bead.frosted?.radius&&
       !bead.frosted.offset&&!bead.form&&!bead.czech&&bead.finish?.layers?.length===0){
     const row=renderPixels(bead,0,0,environment,80,18,{width:81,height:1});
     const id=clipId+'-core',stops=[];
