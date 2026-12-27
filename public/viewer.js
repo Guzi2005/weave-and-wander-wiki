@@ -104,6 +104,7 @@ export function mountViewer(container, options={}) {
   }
   const pointers = new Map();
   const canvas = renderer.domElement;
+  options.onViewport?.({camera,canvas});
   const takeCamera=()=>{portraitTransition=null;};
   on(canvas,'wheel',takeCamera);
   on(canvas,'pointerdown', e => {takeCamera();if (e.button === 0) pointers.set(e.pointerId,e.clientX);});

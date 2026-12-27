@@ -1,7 +1,8 @@
+import {layBand,simulate} from './kraika-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
 const {sin,cos,PI,exp,sqrt}=Math,tau=2*PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const skirtId='ua-tucked-skirt', beltId='kraika';
-export const styles=['条纹 · 散穗','酒红 · 束穗','米白 · 毛球','教材 · 两侧留垂'];
+export const styles=['条纹 · 散穗','酒红 · 束穗','米白 · 毛球','教材 · 两侧留垂','自由打结'];
 export const fields={
  uaLength:['裙长',.86,1.14,.01,1],uaFull:['摆宽',.8,1.2,.01,1],uaGather:['腰褶数',24,68,1,48],
  uaLevel:['饰带位置',.55,.8,.01,.7],uaAbove:['上排横折',0,3,1,2],uaBelow:['下排横折',0,3,1,2],
@@ -10,7 +11,7 @@ export const fields={
  uaSpread:['两端间距',.8,1.12,.01,1],uaSwing:['摆动',0,1.6,.01,1]
 };
 export function settings(d={}){
- const p={uaBlack:d.uaBlack==='black'?'black':'green',uaTie:String(clamp(Math.round(+d.uaTie||0),0,3))};
+ const p={uaBlack:d.uaBlack==='black'?'black':'green',uaTie:String(clamp(Math.round(+d.uaTie||0),0,4))};
  for(const [k,[,a,b,step,v]] of Object.entries(fields)){
   const x=clamp(Number.isFinite(+d[k])?+d[k]:v,a,b);
   p[k]=step===1?Math.round(x):x;
@@ -94,65 +95,34 @@ function fringe(root,style,w,color){
  }
 }
 
-function cubic(t,a,b,c,d){
- const v=(c-a)/2,w=(d-b)/2;
- return b+t*(v+t*(3*(c-b)-2*v-w+t*(2*(b-c)+v+w)));
-}
 function belt(root,p,stage){
- const mode=+p.uaTie,flat=mode===2,book=mode===3,thin=mode===0;
- const w=(thin?.089:flat?.159:.128)*p.uaWidth,color=['#63222b','#661d37','#ebdcad','#284568'][mode];
- const rows=[],moving=[],ends=[],cols=24;
- // The weft direction rotates from horizontal in a tail to vertical on the waist.
- const half=(s)=>{
-  const a=(flat?.46:book?.94:.62)*p.uaSpread*s,span=p.uaBias;
-  const len=(.61-s*span/2)*p.uaTail,start=waist-.088;
-  const tail=[];
-  for(let i=0;i<=36;i++){
-   const t=i/36;
-   tail.push({s,t,a,y:start-len*t,len});
-  }
-  const turn=[];
-  const height=flat?.135:thin&&s>0?.041:.103;
-  const keys=[
-   [a,-.088,.062,0,1],[a,-.015,.015,0,.99],[a,height-.02,.014,0,.92],
-   [a,height,.025,0,.9],[a,height-.012,.041,.12,.91],
-   [a*.92,.042,.05,.45,.83],[a*.78,-.013,.056,.93,.74],
-   [a*.51,-.026,.062,1.33,.72],[a*.18,-.018,.065,1.54,.79]
-  ];
-  if(flat)keys.splice(5,4,[a,.037,.036,.62,.88],[a*1.22,-.012,.042,1.35,.91],[s*.88,-.014,.043,1.55,1],[s*1.32,-.011,.05,1.57,1]);
-  if(book)keys.splice(2,7,[a,.048,.021,0,1],[a,.084,.052,.35,.9],[a*.8,.045,.075,1,.9],[a*.45,0,.069,1.5,1]);
-  for(let i=0;i<keys.length-1;i++)for(let j=0;j<6;j++){
-   const [angle,y,r,b,f]=keys[i].map((v,k)=>cubic(j/6,keys[Math.max(i-1,0)][k],v,keys[i+1][k],keys[Math.min(i+2,keys.length-1)][k]));
-   turn.push({s,a:angle,y:waist+y,r,b,f});
-  }
-  return {tail,turn,last:keys.at(-1)};
+ const mode=+p.uaTie,flat=mode===2,book=mode===3,thin=mode===0||mode===4;
+ const w=(thin?.089:flat?.159:.128)*p.uaWidth,color=['#63222b','#661d37','#ebdcad','#284568','#63222b'][mode];
+ const ends=[],cols=24;
+ const {rows,tailRows,arcRows}=layBand(p,w);
+ // Sample the actual gathered skirt only below the waist. Cache contact
+ // radii in cylindrical coordinates to keep trigonometry out of iterations.
+ const table=new Float32Array(256*65);
+ for(let i=0;i<65;i++)for(let j=0;j<256;j++)table[i*256+j]=radius(p,tau*j/256,i/64);
+ let skirtOn=true;
+ function body(v,old){
+  const a=(Math.atan2(v.x,v.z/.82)/tau+1)*256,idx=Math.floor(a),r=Math.sqrt(v.x*v.x+v.z*v.z/.6724);
+  const t=clamp((waist-v.y)/(1.09*p.uaLength),0,1)*64,k=Math.min(63,Math.floor(t)),f=t-k;
+  const i=k*256+(idx&255),j=k*256+((idx+1)&255);
+  const b=table[i]*(1-f)+table[i+256]*f,c=table[j]*(1-f)+table[j+256]*f;
+  const limit=skirtOn?Math.max(.269,b+(c-b)*(a-idx))+.006:Math.max(.12,.273-.19*t/64);
+  if(r>=limit||r<1e-7)return;
+  v.x*=limit/r;v.z*=limit/r;
+  old.lerp(v,.26);
+ }
+ const cloth=simulate(rows,p,body),{x,stride}=cloth;
+ const vertex=(i,u,out)=>{
+  const q=Math.min(stride-2,Math.floor(u*(stride-1))),j=i*stride+q;
+  return out.lerpVectors(x[j],x[j+1],u*(stride-1)-q);
  };
- const L=half(-1),R=half(1);
- rows.push(...L.tail.slice(1).reverse(),...L.turn);
- const laps=flat||book?1:2;
- for(let i=0;i<=144*laps;i++){
-  const u=i/(144*laps),a=L.last[0]+(tau*laps+R.last[0]-L.last[0])*u;
-  const front=exp(-19*(1-cos(a-(thin?.25:0)))),pinch=flat||book?0:front;
-  rows.push({a,y:waist-.011+.018*sin(a)+(.078*(u-.5)+.037*sin(4*a))*pinch,
-   r:.051+.022*sin(PI*u)+.015*u+.027*pinch*sin(6*a+u*4),b:PI/2+.79*pinch*sin(6*a+u*3),s:1,f:1-.48*pinch});
- }
- rows.push(...R.turn.reverse(),...R.tail.slice(1));
- const swing=[0,0],velocity=[0,0];
- function vertex(row,u){
-  const {s,t,y,a,r,b,f}=row,h=(u-.5)*w;
-  if(t!==undefined){
-   const v=clamp((waist-y)/(1.09*p.uaLength),0,1),angle=a*(flat?.32:.335)/Math.max(.33,radius(p,a,v))+s*.058*t+.015*sin(4*t+s)+swing[s>0?1:0]*t*t;
-   const radius0=radius(p,angle,v),theta=angle+h/radius0;
-   const rr=Math.max(radius0,radius(p,theta,v))+.022+.028*sin(PI*t)+.008*t+.004*cos(2*PI*u+t*3);
-   return [rr*sin(theta),y+.024*t*t*Math.abs(swing[s>0?1:0]),.82*rr*cos(theta)];
-  }
-  const angle=a+h*cos(b)/.32;
-  const rr=.27+r+.004*cos(tau*u)+.007*sin(PI*u)+.004*sin(3*angle+u);
-  return [rr*sin(angle),y+h*sin(b)*f,.84*rr*cos(angle)];
- }
- const band=surface(root,'Continuous kraika',color,cols,rows.length-1,(u,v,i)=>vertex(rows[i],u));
+ const tmp=new T.Vector3();
+ const band=surface(root,'Continuous kraika',color,cols,rows.length-1,(u,v,i)=>vertex(i,u,tmp).toArray());
  const geo=band.geometry,pos=geo.attributes.position;
- for(let i=0;i<rows.length;i++)if(rows[i].t!==undefined)moving.push(i);
  // Woven selvages follow the transverse coordinate even at the tucked ends.
  if(thin||flat||book){
   const colors=[];
@@ -165,33 +135,36 @@ function belt(root,p,stage){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));band.material.vertexColors=true;band.material.color.set(0xffffff);
  }
  for(const i of [0,rows.length-1]){
-  const g=new T.Group();root.add(g);fringe(g,mode,w,color);ends.push(g);
+  const g=new T.Group();root.add(g);fringe(g,mode===4?0:mode,w,color);ends.push(g);
  }
- const end=[36,36+L.turn.length+144*laps,rows.length-37,rows.length-1][stage-1]??rows.length-1;
+ const end=[tailRows,tailRows+arcRows,rows.length-1-Math.ceil(tailRows*.5),rows.length-1][stage-1]??rows.length-1;
  geo.setDrawRange(0,end*cols*6);ends[1].visible=stage===4;
+ const velocities=ends.map(g=>g.children.map(()=>({d:new T.Vector3(),prev:new T.Vector3(),v:new T.Vector3()})));
  function move(dt,turn,reset){
-  let active=false;
-  for(let j=0;j<2;j++){
-   if(reset)swing[j]=velocity[j]=0;
-   const t=Math.min(.035,dt),acc=-32*swing[j]-6*velocity[j]-clamp((turn||0)/Math.max(.001,dt),-3,3)*p.uaSwing*(j?3:4);
-   velocity[j]+=acc*t;swing[j]=clamp(swing[j]+velocity[j]*t,-.32,.32);
-   if(Math.abs(velocity[j])+Math.abs(swing[j])>.0001)active=true;
-  }
-  if(!active&&!reset)return false;
-  for(const i of moving)for(let j=0;j<=cols;j++)pos.setXYZ(i*(cols+1)+j,...vertex(rows[i],j/cols));
-  pos.needsUpdate=true;geo.computeVertexNormals();
+  if(!cloth.advance(dt,turn,reset))return false;
+  for(let i=0;i<rows.length;i++)for(let j=0;j<=cols;j++)
+   vertex(i,j/cols,tmp).toArray(pos.array,(i*(cols+1)+j)*3);
+  pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
   ends.forEach((g,j)=>{
-   const row=rows[j?rows.length-1:0];
-   g.position.set(...vertex(row,.5));
-
+   const row=j?rows.length-1:0;
+   vertex(row,.5,g.position);
    g.children.forEach((o,k)=>{
-    o.position.set(...vertex(row,(k+.5)/g.children.length)).sub(g.position);
-    o.rotation.z=swing[j]+velocity[j]*.08+.052*sin(13*k)+velocity[j]*.06*cos(k);
+    const {v,prev,d}=velocities[j][k],t=Math.min(dt,.035);
+    vertex(row,(k+.5)/g.children.length,tmp);
+    if(reset){prev.copy(tmp);v.setScalar(0);d.setScalar(0)}
+    v.addScaledVector(d,-t*(65+k%7)).multiplyScalar(Math.exp(-6*t));
+    v.x+=clamp((prev.x-tmp.x)*7,-.08,.08);
+    v.z+=clamp((prev.z-tmp.z)*7,-.08,.08);
+    d.addScaledVector(v,t).clampLength(0,.06);prev.copy(tmp);
+    o.position.copy(tmp).sub(g.position);
+    o.rotation.z=.052*Math.sin(13*k)+d.x*10;
+    o.rotation.x=-d.z*10;
    });
   });
-  return active;
+  return true;
  }
  move(0,0,true);root.userData.advance=move;
+ root.userData.cloth={...cloth,band,setSkirt:on=>{skirtOn=on;cloth.wake()},setSwing:x=>{p.uaSwing=x},index:i=>Math.floor(i/(cols+1))*stride+Math.round(i%(cols+1)*(stride-1)/cols)};
 }
 export function uaDress(id,d={},stage=4){
  const group=new T.Group(),p=settings(d);group.name=id;

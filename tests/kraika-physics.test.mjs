@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from '../public/vendor/three/build/three.module.js';
+import {contacts} from '../public/library/kraika-cloth.js';
+import {uaDress} from '../public/library/ua-dress.js';
+
+test('非相邻带面受压与小步越面后，抓点按前一帧穿压关系退回原侧',()=>{
+ const x=Array.from({length:16},(_,i)=>new Vector3(i,1,1));
+ x[0].set(-.02,0,-.02);x[1].set(.02,0,-.02);x[2].set(0,0,.02);
+ x[15].set(0,.007,0);
+ const old=x.map(v=>v.clone()),c=contacts(x,old,5,[[0,1,2]]);
+ x[15].y=-.002;
+ assert.equal(c.detect(),1);
+ const m=x.map((v,i)=>i===15?1:0);
+ for(let i=0;i<5;i++)c.project(m);
+ assert.ok(x[15].y>.0108);
+ assert.equal(x[1].y,0);
+});
+test('自由带尾在前后方向交叉，换手固定、还原、释放后继续下落',()=>{
+ const band=uaDress('kraika',{uaTie:'4'}),c=band.userData.cloth;
+ const run=(n)=>{for(let j=0;j<n;j++)band.userData.advance(1/90,0,false)};
+ run(24);
+ const initial=c.checkpoint();
+ assert.ok(c.start(2));
+ const target=new Vector3(.28,1.22,.56);
+ c.move(target);run(85);c.release(true);run(8);
+ assert.ok(c.x[2].distanceTo(target)<.02);
+ const held=c.checkpoint(),saved=c.snapshot();
+ assert.ok(c.start(c.x.length-3));c.move(new Vector3(-.18,1.1,.46));run(55);c.release(true);
+ assert.equal(c.pins.size,2);assert.ok(c.x[2].distanceTo(target)<.02);
+ assert.ok(c.restore(JSON.parse(JSON.stringify(held))));assert.equal(c.pins.size,1);
+ assert.equal(c.restore({...held,pins:[99999]}),false);
+ run(6);assert.ok(c.x[2].distanceTo(target)<.02);
+ c.clear();run(35);assert.ok(c.x[2].y<1.15);
+ assert.ok(c.restore(saved));assert.ok(c.restore(initial));
+ assert.equal(c.restore([Infinity]),false);
+});
+test('同一终止角度下，急转、刹停和反转产生与静置不同的布带惯性',()=>{
+ const a=uaDress('kraika',{uaTie:'4'}),b=uaDress('kraika',{uaTie:'4'});
+ for(let j=0;j<80;j++){
+  a.userData.advance(1/90,j<40?0:j<55?.04:j<70?-.04:0,false);
+  b.userData.advance(1/90,0,false);
+ }
+ // Sample ten ticks after braking. The tip passes through neutral near the reversal.
+ const point=a.userData.cloth.x[2];
+ assert.ok(point.distanceTo(b.userData.cloth.x[2])>.02);
+ const prev=point.clone();a.userData.advance(1/60,0,false);
+ assert.ok(prev.distanceTo(point)>.0001);
+ assert.ok(a.userData.cloth.snapshot().every(Number.isFinite));
+});
