@@ -96,15 +96,48 @@ function interlace({w,h,id,tiles}){
   }
   return {paths,cells};
 }
+// 매듭장, pp.100–108, photos 116–136. A paired winding, two side
+// returns and the opposite picks. Keep the tuck loops short. In the open
+// drawing each pair of face/back threads is separated by one grid pitch.
+function chrysanthemum(ear){
+  const reach=ear+24,outer=83;
+  const p=[[126,108],[outer,outer-6]];
+  // Read from one free foot back to the fold and out along the other end.
+  for(const y of [60,20])p.push([outer,y],[-13,y],[-13,y-10],[outer,y-10]);
+  p.push([outer,-7],[70+reach,-reach*.66],[70+reach*.65,-reach],[70,-12]);
+  for(const x of [70,30]){
+    const shift=x===70?6:-6;
+    p.push([x,80],[x+shift,70+reach],[x-15+shift,78+reach],[x-30+shift,70+reach],[x-30,80],[x-30,-13]);
+    if(x===70)p.push([30,-13]);
+  }
+  p.push([-2,-reach],[-reach,-reach],[-reach,-2],[-13,0]);
+  for(const y of [0,40]){
+    const shift=y===0?-6:6;
+    p.push([80,y],[70+reach,y+shift],[78+reach,y+15+shift],[70+reach,y+30+shift],[80,y+30],[-13,y+30]);
+    if(!y)p.push([-13,40]);
+  }
+  p.push([-reach*.7,70],[-reach,70+reach*.65],[-reach*.66,70+reach],[-7,outer]);
+  for(const x of [10,50])p.push([x,outer],[x,-13],[x+10,-13],[x+10,outer]);
+  p.push([outer-6,outer],[108,126]);
+  return {paths:[{points:p.map(([x,y])=>[(x-y)*Math.SQRT1_2,(x+y-70)*Math.SQRT1_2]),closed:false,radius:19}],flower:true};
+}
 export function generate(s){
   const {type}=catalog.find(p=>p.id===s.id);
   if(s.paths)return {paths:s.paths};
+  if(s.id==='sampin'){
+    // E. Bolor, figs 8–13. Red at path start, blue at end. Project the
+    // hidden return onto the rear plane. Its exact bends are conjectural.
+    const k=.56*s.ear/22;
+    const points=[[-22,4],[-144,0],[-159,-164],[-70,-157],[91,28],[67,132],[-121,128],[-124,9],[93,-94],[64,-168],[-6,-149],[-4,103],[-32,97],[-83,-103],[113,-101],[114,0],[-99,89],[104,170],[164,146],[20,-2]];
+    return {paths:[{...path(points.map(([x,y])=>[x*k,y*k])),radius:24*k}],
+      schedule:'UUOOUOUUUOUUUUU'};
+  }
   if(type==='double'){
     // Fold to feet. The two working ends return through the centre in turn.
     const red=[[122,52],[69,110],[56,201],[90,295],[176,295],[259,226],[240,141],[168,132],[89,189],[54,277],[93,343],[228,351],[320,297],[342,168],[280,97],[196,121],[151,154],[144,330],[211,476]];
     const pink=[[122,52],[188,73],[218,164],[148,177],[16,184],[8,279],[100,321],[197,299],[215,208],[169,144],[103,118],[34,132],[39,202],[135,299],[142,480]];
-    const cloth=s.id==='sampin',k=.65*s.ear/22;
-    const points=[...red.slice(1).reverse(),[176,cloth?52:4],...pink.slice(1)]
+    const k=.65*s.ear/22;
+    const points=[...red.slice(1).reverse(),[176,4],...pink.slice(1)]
       .map(([x,y])=>[(x-176)*k,(y-225)*k]);
     return {paths:[{...path(points),radius:14*k/.65}],schedule:'OOOUUUUUOUUOUOUUOUUUUU'};
   }
@@ -115,18 +148,7 @@ export function generate(s){
       ...path(ps.map(([x,y])=>[x*k,y*k])),radius:14*k
     })),schedule:'OUOUUOOUOUOU'};
   }
-  if(type==='flower'){
-    // Double wind with paired ears. Only round the outer turns, keep
-    // the two interleaved sets of crossings in the central square.
-    const g=pan({w:2,h:2,ear:s.ear+10});
-    const ps=g.paths[0].points;
-    const inset=v=>v>80?80+(v-80)*.82:v<-10?-10+(v+10)*.82:v;
-    for(let i=0;i<ps.length;i++){
-      const [x,y]=ps[i],a=inset((y+x)*Math.SQRT1_2),b=inset((y-x)*Math.SQRT1_2);
-      ps[i]=[(a-b)*Math.SQRT1_2,(a+b)*Math.SQRT1_2];
-    }
-    return g;
-  }
+  if(type==='flower')return chrysanthemum(s.ear);
   if(type==='pan')return pan(s);
   if(type==='grid')return interlace(s);
   if(type==='snake'){

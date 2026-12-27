@@ -1,6 +1,7 @@
 import {cordMaterial} from './cord.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {OrbitControls} from '../../vendor/three/addons/controls/OrbitControls.js';
+import {point} from './weave.js';
 import {simulate} from './physics.js';
 export {relax} from './physics.js';
 import {longTassel} from '../../library/tassel-model.js';
@@ -15,15 +16,25 @@ export function viewer(canvas){
   const render=()=>{
     renderer.render(scene,camera);
     for(const {tip,mark} of live?.marks||[]){
+      if(playing)continue;
       const q=tip.clone().add(group.position).project(camera);
       mark.style.left=(q.x+1)*50+'%';mark.style.top=(1-q.y)*50+'%';
     }
   };
   ctl.addEventListener('change',render);
   let size=0,frame=0,pendants=[];
-  let live,drag,anim=0;
+  let live,drag,anim=0,playing=false;
+  const sections=[];
+  function reveal({lo,hi,dress}){
+    if(!live)return;
+    playing=dress<1;
+    for(const {mark} of live.marks)mark.hidden=playing;
+    for(const apply of sections)apply(lo,hi,dress);
+    render();
+  }
   const mouse=new T.Vector2(),ray=new T.Raycaster(),plane=new T.Plane(),hit=new T.Vector3();
   function pick(e){
+    if(playing)return;
     const r=canvas.getBoundingClientRect();
     mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     ray.setFromCamera(mouse,camera);
@@ -76,12 +87,12 @@ export function viewer(canvas){
   }
   const obs=new ResizeObserver(resize);obs.observe(canvas);
   function clear(){
-    finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
+    sections.length=0;playing=false;finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
     group.traverse(mesh=>{mesh.geometry?.dispose();mesh.material?.dispose();});
     group.clear();
   }
   return {
-    pause:clear,
+    pause:clear,reveal,
     update(g,s,reset){
       clear();resize();
       const result=simulate(g,s),ropes=result.strands,updates=[];
@@ -114,6 +125,51 @@ export function viewer(canvas){
           const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
           const mat=cordMaterial(g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
           group.add(new T.Mesh(geo,mat));
+          const {tubularSegments:segments,radialSegments:sides}=geo.parameters;
+          const stride=sides*6;
+          const dots=[0,1].map(end=>{
+            const dot=new T.Mesh(new T.SphereGeometry(geo.parameters.radius*1.16,12,8),new T.MeshStandardMaterial({color:s.id==='sampin'?[0xca2727,0x2855cb][end]:0x16766c}));
+            group.add(dot);dot.visible=false;return dot;
+          });
+          // Keep the solved rope intact for dragging. During instruction
+          // interpolate the centre line from the open diagram into the
+          // settled knot and rebuild the tube frame only during dressing.
+          const staged=!s.graph&&!s.paths&&['double-button','button','sampin','gukhwa'].includes(s.id);
+          let open,previousDress=1,activeCurve=curve;
+          sections.push((lo,hi,dress)=>{
+            if(staged&&dress!==previousDress){
+              if(!open){
+                const line=g.lines[i],flower=s.id==='gukhwa';
+                const [x,y,X,Y]=g.box,zoom=flower?.9:Math.min(1,extent*.87/Math.max(X-x,Y-y));
+                open=pts.map((_,k)=>{
+                  const u=k*line.len/(pts.length-1),[a,b]=point(line,u);
+                  let z=0;
+                  for(const h of line.hits)z+=(h.up?1:-1)*Math.exp(-((h.d-u)**2)/(s.diameter**2))*.67*s.diameter;
+                  return new T.Vector3((a-(x+X)/2)*zoom-group.position.x,((y+Y)/2-b)*zoom-group.position.y,z-group.position.z);
+                });
+              }
+              const f=dress*dress*(3-2*dress);
+              const path=new T.CatmullRomCurve3(pts.map((p,k)=>open[k].clone().lerp(offset(p,k),f)),closed);
+              activeCurve=path;
+              const newTube=new T.TubeGeometry(path,segments,geo.parameters.radius,sides,closed);
+              for(const key of ['position','normal']){
+                geo.attributes[key].array.set(newTube.attributes[key].array);geo.attributes[key].needsUpdate=true;
+              }
+              geo.computeBoundingSphere();newTube.dispose();previousDress=dress;
+            }
+            // Map material coordinates onto TubeGeometry's arc-length UVs.
+            const lengths=activeCurve.getLengths(segments);
+            const segmentAt=u=>Math.round(segments*lengths[Math.round(u*segments)]/lengths.at(-1));
+            const a=segmentAt(lo),b=segmentAt(hi);
+            geo.setDrawRange(a*stride,(b-a)*stride);
+            const uv=geo.attributes.position;
+            dots.forEach((dot,k)=>{
+              dot.visible=dress<1;
+              const start=(k?b:a)*(sides+1);
+              dot.position.fromBufferAttribute(uv,start).lerp(new T.Vector3().fromBufferAttribute(uv,start+sides/2),.5);
+            });
+            caps.forEach(cap=>cap.visible=dress===1);
+          });
           const caps=[];
           updates.push(()=>{
             pts.forEach((p,a)=>curve.points[a].copy(offset(p,a)));
@@ -144,6 +200,10 @@ export function viewer(canvas){
       for(const m of g.modules||[]){
         if(m.kind==='knot')continue;
         const line=ropes[m.line],u=m.fraction*(line.length-1),a=Math.min(line.length-2,Math.floor(u));
+        const childStart=group.children.length;
+        sections.push((lo,hi)=>{
+          group.children[childStart].visible=u>=lo*(line.length-1)&&u<=hi*(line.length-1);
+        });
         const pos=line[a].clone().lerp(line[a+1],u-a);
         if(m.kind==='tassel'){
           const bundle=longTassel(.18,m.color,1,1,{strands:32});

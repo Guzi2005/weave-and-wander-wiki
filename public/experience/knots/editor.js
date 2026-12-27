@@ -1,3 +1,4 @@
+import {player} from './lesson.js';
 import {params,graphPanel} from './panel.js';
 import {compose,moduleFor,plug,addModule,removeModule} from './assembly.js';
 import {readKnot} from './file.js';
@@ -12,7 +13,9 @@ export function mountKnots({root,frame,preset,signal,notice}){
     <div class="kn-desk">
       <nav><button data-mode="plan">走线图</button><button data-mode="edit">改线</button><button data-mode="space">三维</button></nav>
       <div class="kn-stage"><canvas aria-label="点击交点交换上下，改线时拖动控制点"></canvas><canvas hidden aria-label="拖动绳头抽紧，拖动空白处旋转，滚轮缩放"></canvas></div>
-      <div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div>
+      <div><div class="kn-lesson" data-lesson hidden><output></output>
+        <button data-skip="-1">上一步</button><button data-play>播放</button><button data-skip="1">下一步</button>
+        <input aria-label="打结进度" type="range" min="0" step=".001"></div><div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div></div>
     </div>
     <aside><select aria-label="结式">${options}</select><a class="kn-source"></a>
     <div class="kn-parts"></div><div class="kn-params"></div><p class="kn-guide"></p>
@@ -22,6 +25,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
     <details><summary>沿绳查阅交点</summary><div class="kn-log"></div></details>
     </aside></div>`);
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
+  const setLesson=player(root,signal);
   const ctx=canvas.getContext('2d'),history=[];
   let selected=0,pending=null,partDrag=null;
   let s=recipe(preset),g,mode='space',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
@@ -55,6 +59,9 @@ export function mountKnots({root,frame,preset,signal,notice}){
   function log(){
     if(!$('details').open)return;
     const guide=!s.graph&&!s.paths&&{
+      sampin:'E. Bolor 图 8 对应交点 8，红端在下。图 11–13 红端先、蓝端后，均从中央穿出。背面为推演。',
+      gukhwa:'《매듭장》图 120–128 从右股下方穿回，图 129 隔股挑第一、第三股。翻面前后以当前视角标示上下，遮挡处为推演。',
+      'double-button':'两端依次从同一孔回穿。此法用于清宫帽顶的对照演示，未核实原件内部走线。',
       snake:'图 3 · 从上往下读。每节八处交点，两绳各自回绕一次。连编时省去顶部对折环。',
       luck:'四耳吉祥结 · 从下端起读。起绳在底层，两轮翻折方向相反。双股交叠时，分别列出四个线间交点。',
       button:'单线法图 5 · 从左绳尾逆读。结心密集处已拉开，按交点编号查对。'
@@ -93,6 +100,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   }
   async function refresh(reset=false){
     g=s.graph?compose(s):weave(s);
+    setLesson(null,g,s);
     if(reset){pending=null;matrix=null;focus=-1;seed=null;active=-1;controls();}
     $('[data-undo]').disabled=!history.length;
     $('.kn-foot span').textContent=g.lines.length+' 绳 · '+g.cuts.length+' 交点';
@@ -107,7 +115,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
         const mod=await (loading??=import('./space.js'));
         if(signal.aborted||mode!=='space')return;
         view??=mod.viewer(space);
-        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(mode==='space')view.update(g,s,reset);});
+        cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(mode==='space'){view.update(g,s,reset);setLesson(view,g,s);}});
       }catch{mode='plan';refresh();notice('三维预览需要 WebGL',true);}
     }
   }
@@ -117,6 +125,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   $('details').ontoggle=log;
   const studio=root.querySelector('.kn-studio');
   studio.addEventListener('click',e=>{
+    if(e.target.closest('[data-lesson]'))return;
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
     if('pack'in d){

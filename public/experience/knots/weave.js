@@ -36,7 +36,7 @@ function intersections(lines){
   return cuts;
 }
 export function weave(s){
-  const {paths,cells,bounds,schedule:pattern}=generate(s),lines=paths.map(line),cuts=intersections(lines);
+  const {paths,cells,bounds,flower,schedule:pattern}=generate(s),lines=paths.map(line),cuts=intersections(lines);
   // A second loop may start on the opposite beat. Propagate parity through
   // the component graph before applying any local exceptions.
   const phase=[];
@@ -58,7 +58,19 @@ export function weave(s){
   const layer=n=>n<10||n>50?0:n<30?2:1;
   for(const {x,y,pair:[a,b]} of cuts){
     let up=((a.order+phase[a.line])%2===0);
-    if(bounds){
+    if(flower){
+      const col=Math.round((35+(y+x)*Math.SQRT1_2)/10);
+      const row=Math.round((35+(y-x)*Math.SQRT1_2)/10);
+      const l=lines[a.line],q=point(l,a.d-1),r=point(l,a.d+1);
+      a.vertical=(q[0]-r[0])*(q[1]-r[1])<0;
+      // Front and rear form separate four-by-four plain weaves. On the
+      // turned face, pick strands one and three, then reverse on the return.
+      const faceV=1-(col&1),faceH=row&1;
+      const pick=((col>>1)+(row>>1))&1;
+      const vertical=faceV===faceH?pick!==faceV:faceV>faceH;
+      up=a.vertical===vertical;
+      a.layer=a.vertical?faceV:faceH;b.layer=a.vertical?faceH:faceV;
+    }else if(bounds){
       // Two superposed plain weaves. Front runs clear all rear runs.
       const col=Math.round((y+x)*Math.SQRT1_2/10)&3,row=Math.round((y-x)*Math.SQRT1_2/10)&3;
       const i=lines[a.line],before=point(i,a.d-1),after=point(i,a.d+1);

@@ -191,6 +191,7 @@
         "aduFolds": 8,
         "aduScallop": 0.08,
         "aduVelvet": 0.57,
+        "aduCurve": 0.026,
         "aduCordLength": 0.125
       },
       "image": "/assets/node-styles/yi-adu-hat.webp",

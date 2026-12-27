@@ -9,7 +9,9 @@ const sources={
     ['Intro to Maedeup · 生姜形结 · 第 3 页','https://dellacivetta.org/goldandjade/wp-content/uploads/sites/11/2020/02/IntroToMaedeup.pdf#page=3'],
     ['《매듭장》 · 菊花结 · 照片 116 起','https://koreantk.com/ktkp2014/asset/pdf/original/ko/0000000000003.view#page=101'],
     ['陈夏生《中国结的源流、应用与发展》 · 《紫禁城》2024 年第 6 期','https://www.dpm.org.cn/Uploads/File/2024/07/04/u66860c8def50f.pdf#page=3'],
-    ['国立故宫博物院 · 黑貂便帽','https://digitalarchive.npm.gov.tw/Collection/Detail/67614?dep=U']
+    ['国立故宫博物院 · 黑貂便帽','https://digitalarchive.npm.gov.tw/Collection/Detail/67614?dep=U'],
+    ['E. Bolor《Дээлний самфин зангидах》· 2014-07-13 · 图 1–23','https://ebolor.blogspot.com/2014/07/blog-post.html'],
+    ['双线纽扣结 · 分步图解','https://zhongguojie.5000yan.com/62823.html']
   ],
   'chinese-knotting':[
     ['张露芳、彭建波、刘肖健《典型结艺产品三维结构快速设计方法》 · 2011 · 图 11–19','https://www.jcad.cn/en/article/pdf/preview/4901cb39-fcda-4729-a606-e92b61f28b02.pdf#page=5'],
@@ -89,8 +91,8 @@ export function knotAtlas(el,row,section){
   }
   const reading=hats?[
     cited(note,0,1),
-    cited('清宫黑貂便帽的红绒结周围缀有珠花。本站用双线纽扣结示范顶结的装配。',5,6),
-    cited('조바위 的帽顶敞开，串珠从额前跨到脑后。生姜形结左右成耳。菊花结先并排绕两圈，穿回后先紧结心，再逐瓣整理外耳。本站以双层交织近似菊花结，尚未逐股核实。',2,3,4)
+    cited('清宫黑貂便帽的红绒结周围缀有珠花。陈夏生将红绒顶结归为纽扣结。馆藏照片看不到内部穿线，双线法仅作编法对照。',5,6,8),
+    cited('조바위 的帽顶敞开，串珠从额前跨到脑后。生姜形结左右成耳。《매듭장》图 116–128 中，左股穿过双圈，从右股下方挑入翻耳，再穿回双圈。第二次翻耳略小。图 129–131 依次挑第一、第三股，翻面后挑近身的一耳。收紧时先理结心，再匀七个外耳。',2,3,4)
   ]:row.id==='chinese-knotting'?[
     cited(note,0,1,2),
     cited('双钱结的绳路在结心交叠。双向平结则用左右两端交替绕过中间的芯线。',3,4)
@@ -98,9 +100,9 @@ export function knotAtlas(el,row,section){
   return [
     ...(!hats?[el('a',{href:'#/region/'+row.regions[0],text:place})]:[]),
     el('div',{class:'kamon-directory'},[form,list]),
-    section('construction','读图',...reading,el('p',{text:'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
+    section('construction','读图',...reading,el('p',{text:hats?'播放按图号标注动作。被手指和绳股遮住的背面走线由模型补足，交点号仅供对照本站走线图。':'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
     ...(hats||handRows.length?[section('steps',hats?'сампин · 包芯与收结':'双线纽扣结 · 两端回穿',
-      el('p',{text:hats?'教材第 28 页图 2.5、2.6 分别展示布绳和扣头。以下借用双线纽扣结的八步绳路说明回穿，红蓝代表同一根绳的两端。教材未画清的遮挡处为推演。':'红蓝代表同一根绳的两端，绿点标出线头。最后两次回穿共用中央孔，点图可转动结体、拖动绳头。'}),
+      hats?cited('教材图 2.5、2.6 画出包芯和成扣。下图按 E. Bolor 的蒙古袍扣示范绘制。图 8 红端从蓝线下穿过，图 9–10 穿上环，图 11–13 红、蓝两端先后从中央方孔穿出。不同帽顶的固定方式需另考。',0,7):el('p',{text:'红蓝代表同一根绳的两端，绿点标出线头。最后两次回穿共用中央孔，点图可转动结体、拖动绳头。'}),
       buttonLesson(el,hats?'sampin':'double-button'))]:[]),
     ...(hats?[section('hats','暖帽组合',el('div',{class:'kamon-family-links'},[
       ['manchu-warm','满族 · 红绒结顶暖帽'],['mongol-warm','蒙古族 · 四瓣暖帽'],['jobawi','朝鲜族 · 조바위']

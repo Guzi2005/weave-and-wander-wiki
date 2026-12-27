@@ -784,7 +784,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       if(state.hat==='yi-adu-hat'){
         const p=aduOptions(state);
         return hats+choicesHTML('aduSurface','帽面',[['wrapped','包布'],['smooth','光面']],'wrapped')
-          +aduFields.slice(0,p.aduSurface==='smooth'?4:8).map(([k,label,min,max,step])=>rangeHTML(k,label,min,max,step,p[k])).join('')
+          +aduFields.slice(0,-1).filter((_,i)=>i<4||i>=8||p.aduSurface!=='smooth').map(([k,label,min,max,step])=>rangeHTML(k,label,min,max,step,p[k])).join('')
           +swatchesHTML('hatColor','帽面配色',PALETTES.textile,p.hatColor)
           +choicesHTML('aduCord','红色系绳',[['off','无'],['on','系于颏下']],'off')
           +(p.aduCord==='on'?rangeHTML(...aduFields.at(-1)):'');
@@ -1072,7 +1072,6 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       key = 'simunaHat';
       val = 'on';
     }
-    if(key==='aduSurface'&&val!==state.aduSurface)for(const [k] of aduFields.slice(0,4))delete state[k];
     if(key==='fezStyle'&&val!==(state.fezStyle??'fes')){delete state.hatColor;delete state.fezSilk;}
     if(key==='norseLook')delete state.headbandColor;
     if (key==='hat') {

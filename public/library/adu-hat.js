@@ -9,15 +9,16 @@ export const aduFields=[
   ['aduFolds','每片褶数',3,14,1,8],
   ['aduScallop','弧缝深度',0,.46,.01,.08],
   ['aduVelvet','绒面光泽',0,1,.01,.57],
+  ['aduCurve','帽壁弧度',-.09,.12,.001,.026],
   ['aduCordLength','绳尾长度',.06,.25,.005,.125],
 ];
 export function aduOptions(state={}){
   const smooth=state.aduSurface==='smooth';
-  const old={aduHeight:.5,aduBase:.288,aduFlare:.435,aduTilt:11.46};
+
   const result={aduSurface:smooth?'smooth':'wrapped',aduCord:state.aduCord==='on'?'on':'off',
     hatColor:/^#[a-f0-9]{6}$/i.test(state.hatColor)?state.hatColor:'#191920'};
   for(const [key,,min,max,,fallback] of aduFields){
-    const n=Number(state[key]??(smooth?old[key]:undefined));
+    const n=Number(state[key]??fallback);
     result[key]=Number.isFinite(n)?T.MathUtils.clamp(n,min,max):fallback;
   }
   result.aduFolds=Math.round(result.aduFolds);
@@ -47,6 +48,7 @@ function surface(cols,rows,sample,cap=false){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setIndex(idx);g.computeVertexNormals();return g;
 }
+export const aduRadius=(p,t)=>T.MathUtils.lerp(p.aduBase,p.aduFlare,t)+p.aduCurve*Math.sin(Math.PI*t);
 export function buildAduHat(input={}){
   const p=aduOptions(input),root=new T.Group(),hat=new T.Group();
   root.name='AduHat';root.userData.ownsClothMotion=true;
@@ -59,8 +61,8 @@ export function buildAduHat(input={}){
   const seam=a=>1-p.aduScallop*(1-Math.pow(Math.abs(Math.sin(2*a)),.55));
   function wall(a,t,depth=0,cloth=false){
     const belly=Math.sin(Math.PI*t);
-    const w=T.MathUtils.lerp(r,R,smooth ? .65*t+.35*t*t : t)+(smooth?0:.026*belly);
-    const z=smooth?w:T.MathUtils.lerp(r+.008,R*.86,t)+.022*belly;
+    const w=aduRadius(p,t);
+    const z=T.MathUtils.lerp(r+.008,R*.86,t)+p.aduCurve*.846*belly;
     let fold=0;
     if(cloth&&!smooth){
       const phase=a*p.aduFolds*8+.32*Math.sin(8*a)+.28*belly*Math.sin(16*a);
@@ -86,7 +88,7 @@ export function buildAduHat(input={}){
     add(hat,'ClothPanel'+i,surface(smooth?16:p.aduFolds*12,smooth?32:38,(u,t)=>wall(angle(u),t,0,true)),velvet);
     const top=surface(32,9,(u,t)=>{
       const pt=wall(angle(u),1);
-      pt.x*=1-t;pt.z*=1-t;if(!smooth)pt.y+=.023*t*(2-t);
+      pt.x*=1-t;pt.z*=1-t;pt.y+=.023*t*(2-t);
       return pt;
     },true);
     add(hat,'TopPanel'+i,top,velvet);
@@ -109,32 +111,68 @@ function tie(root,hat,wall,length){
       vec(side*.18,.069,.141),vec(side*.091,.016,.162),knot],.005,silk);
   }
   add(root,'TieKnot',new T.SphereGeometry(.014,14,10),silk).position.copy(knot);
-  // Pendulum in head coordinates, with gravity transformed each step.
+  // Two chains pinned at the chin. Rotate the previous positions into the
+  // moving frame as well, so stopping the head doesn't stop the free ends.
+  const n=10,step=length/n,down=vec(0,-1,0),world=new T.Quaternion(),prev=world.clone(),relative=world.clone();
+  const up=vec(0,1,0),gravity=vec(),delta=vec(),axis=vec(),tmp=vec();
   const tails=[-1,1].map(side=>{
-    const mesh=add(root,'CordTail'+side,new T.CylinderGeometry(.004,.005,length,9),silk);
-    return {side,mesh,dir:vec(0,-1,0),speed:vec()};
+    const points=Array.from({length:n+1},()=>knot.clone());
+    const parts=points.slice(1).map((_,i)=>add(root,i===n-1?'CordTail'+side:'CordLink'+side+'_'+i,
+      new T.CylinderGeometry(.0046,.0046,step+.0016,9),silk));
+    const tip=add(root,'SilkEnd'+side,new T.SphereGeometry(.005,10,8),silk);
+    return {side,points,history:points.map(p=>p.clone()),parts,tip};
   });
-  const down=vec(0,-1,0),gravity=vec(),q=new T.Quaternion(),to=vec();
-  let last=0;
+  let ready=false,quiet=0;
   root.userData.advance=(dt,_time,turn=0,{reset=false}={})=>{
-    const yaw=root.parent?.rotation.y||0;
-    const delta=turn+yaw-last;last=yaw;
-    gravity.copy(down).applyQuaternion(root.getWorldQuaternion(q).invert());
-    const span=Math.min(.08,Math.max(0,dt)),steps=Math.ceil(span*120);
-    for(const {mesh,side,dir,speed} of tails){
-      if(reset){dir.copy(gravity);speed.setScalar(0);}
-      else speed.x-=T.MathUtils.clamp(delta,-.3,.3)*2;
-      for(let k=0;k<steps;k++){
-        const h=span/steps;
-        to.copy(gravity);to.x+=side*.19;to.z+=.33;
-        speed.addScaledVector(to,9.81*h/length);
-        speed.addScaledVector(dir,-speed.dot(dir)).multiplyScalar(Math.exp(-h*6));
-        dir.addScaledVector(speed,h);dir.z=Math.max(dir.z,.23);dir.normalize();
+    root.getWorldQuaternion(world);
+    relative.copy(world).invert().multiply(prev);
+    // The preview also reports pivot yaw. Only use it when not already
+    // included in the world transform (isolated accessory preview).
+    if(Math.abs(relative.w)>1-1e-12&&turn)relative.setFromAxisAngle(up,-turn);
+    prev.copy(world);
+    const angle=2*Math.acos(Math.min(1,Math.abs(relative.w)));
+    reset=reset||!ready||angle>1.2;ready=true;
+    const span=T.MathUtils.clamp(dt,1/240,.064),steps=Math.ceil(span*120),h=span/steps;
+    gravity.copy(down).applyQuaternion(world.invert()).multiplyScalar(9.81*h*h);
+    if(!reset&&quiet>.35&&angle<1e-6)return false;
+    let speed=0;
+    for(const {side,points,history,parts,tip} of tails){
+      for(let i=1;i<=n;i++){
+        if(reset){
+          points[i].copy(knot).addScaledVector(axis.set(side*.13,-1,.3).normalize(),i*step);
+          history[i].copy(points[i]);
+        }else{
+          points[i].applyQuaternion(relative);history[i].applyQuaternion(relative);
+        }
       }
-      mesh.position.copy(knot).addScaledVector(dir,length*.5);
-      mesh.quaternion.setFromUnitVectors(down,dir);
+      for(let s=0;s<steps;s++){
+        for(let i=1;i<=n;i++){
+          const p=points[i],old=history[i];
+          delta.subVectors(p,old).multiplyScalar(Math.exp(-h*5)).clampLength(0,h*2);
+          old.copy(p);p.add(delta).add(gravity);
+          p.x+=side*h*h*(i<3?2:.44);
+        }
+        for(let pass=0;pass<14;pass++)for(let j=1;j<=n;j++){
+          const i=pass%2?n+1-j:j,a=points[i-1],b=points[i];
+          delta.subVectors(b,a);delta.multiplyScalar(1-step/Math.max(1e-8,delta.length()));
+          if(i>1)a.addScaledVector(delta,.5);
+          b.addScaledVector(delta,i===1?-1:-.5);
+          // Keep cords forward of the neck, separated below the knot.
+          b.z=Math.max(b.z,knot.z+.32*i*step);
+          b.x=side*Math.max(side*b.x,Math.min(.005,i*step*.38));
+        }
+      }
+      parts.forEach((m,i)=>{
+        const a=points[i],b=points[i+1];
+        m.position.lerpVectors(a,b,.5);
+        m.quaternion.setFromUnitVectors(down,tmp.subVectors(b,a).normalize());
+        m.scale.y=(a.distanceTo(b)+.0016)/(step+.0016);
+        speed=Math.max(speed,b.distanceTo(history[i+1])/h);
+      });
+      tip.position.copy(points[n]);
     }
+    quiet=angle<1e-6&&speed<.002?quiet+span:0;
     return true;
   };
-  root.userData.advance(.08,0,0,{reset:true});
+  root.userData.advance(.016,0,0,{reset:true});
 }

@@ -7,7 +7,7 @@ import {readKnot} from '../public/experience/knots/file.js';
 import {moduleFor,project} from '../public/experience/knots/assembly.js';
 
 test('帽饰绳路改变耳宽保留交点、线端与材质',()=>{
-  for(const [id,n,ports] of [['double-button',22,2],['sampin',22,2],['ginger',12,4],['gukhwa',72,2]]){
+  for(const [id,n,ports] of [['double-button',22,2],['sampin',15,2],['ginger',12,4],['gukhwa',72,2]]){
     for(let ear=16;ear<=40;ear++){
       const s={...recipe(id),ear,material:'cotton',style:'twist'};
       assert.equal(weave(s).cuts.length,n,id+' '+ear);
@@ -31,4 +31,25 @@ test('七类帽饰共用佩戴基准，结饰与流苏可以替换或独立隐�
   const alternative=wornWarmHat('jobawi',{flower:true,drops:false});
   assert.equal(alternative.getObjectByName('drops').visible,false);
   assert.equal(alternative.getObjectByName('knot').children.filter(o=>o.name==='gukhwa').length,2);
+});
+
+import {lesson,interval} from '../public/experience/knots/lesson.js';
+
+test('帽结回放只扩展绳段，改线后不沿用原图号',()=>{
+  for(const id of ['sampin','double-button','gukhwa']){
+    const s=recipe(id),g=weave(s),rows=lesson(g,s);
+    let prev=interval(rows,0);
+    for(let i=1;i<=rows.length*10;i++){
+      const now=interval(rows,i/10);
+      assert.ok(now.lo<=prev.lo&&now.hi>=prev.hi);
+      prev=now;
+    }
+    assert.deepEqual([prev.lo,prev.hi,prev.dress],[0,1,1]);
+    assert.equal(lesson(g,{...s,flip:{0:true}})[0][2],'沿绳穿绕');
+    if(id==='sampin'){
+      const [red,blue]=g.cuts[7].pair;
+      assert.ok(red.d<blue.d&&!red.up&&blue.up);
+      assert.ok(rows[6][0]===0&&rows[6][1]<1);
+    }
+  }
 });

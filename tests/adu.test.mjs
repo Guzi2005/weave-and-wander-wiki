@@ -11,9 +11,9 @@ import {schemes} from '../public/library/liangshan-schemes.js';
 import {renderSichuanDivision} from '../public/library/sichuan-divisions.js';
 import {parseGLB} from '../tools/glb-parts.mjs';
 
-test('光面保留原版比例，包布有八片、竹架与可调的褶',()=>{
+test('光面与包布共用配方比例，包布有八片、竹架与可调的褶',()=>{
   const smooth=buildAduHat({aduSurface:'smooth'});
-  assert.equal(smooth.userData.parameters.aduFlare,.435);
+  assert.equal(smooth.userData.parameters.aduFlare,.655);
   assert.ok(!smooth.getObjectByName('BambooRib0'));
   const {json}=parseGLB('public/assets/models/yi_adu_hat.glb');
   assert.equal(json.nodes.filter(n=>n.name.startsWith('ClothPanel')).length,8);
@@ -63,4 +63,11 @@ test('五张供图独立著录并回链，区域图例保留重叠和部分分�
   assert.equal(map.match(/data-key=/g).length,10);
   assert.match(map,/class="region-entry-card" href="#\/region\/513429"/);
   for(const id of ['513400','513429','513428'])assert.match(renderSichuanDivision(id),/node-yi-adu-hat/);
+});
+
+test('截图默认参数与两种帽面的轮廓保持一致',()=>{
+  const s=aduOptions();
+  assert.deepEqual([s.aduSurface,s.aduHeight,s.aduBase,s.aduFlare,s.aduTilt,s.aduEase,s.aduFolds,s.aduScallop,s.aduVelvet,s.aduCord],['wrapped',.406,.299,.655,16,.63,8,.08,.57,'off']);
+  const custom={...s,aduCurve:-.048,aduTilt:21};
+  assert.deepEqual(aduOptions({...aduOptions({...custom,aduSurface:'smooth'}),aduSurface:'wrapped'}),custom);
 });

@@ -119,7 +119,7 @@ const hatRanges = new Map([
   ['agLength',[2,11]],['agSpread',[.15,.9]],['agSwing',[0,2]],['agSoftness',[0,1]],['agDamping',[2,14]],
   ...heroFields.map(([k,,min,max])=>[k,[min,max]]),
   ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
-  ['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
+  ['aduCurve',[-.09,.12]],['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
   ...['tassel','yuden','simuna'].flatMap(id => [
     [id+'WearPitch',[-12,12]], [id+'WearRoll',[-12,12]], [id+'WearYaw',[-30,30]],
   ]),
