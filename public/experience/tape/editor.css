@@ -1,3 +1,4 @@
+@import './studio.css';
 [data-app=tape] .xp-workarea{padding:0;overflow:hidden}
 body:has([data-app=tape]) .rm-page-history,[data-app=tape] .xp-hud-icon{display:none}
 .xp-app-shell[data-app=tape] .xp-hud h1{width:auto;height:auto;position:static;clip-path:none;font-size:17px;font-weight:600}

@@ -41,8 +41,9 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
   </div>`);
   const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal});
+  const view={};
   const caption=q('.xp-hud-caption');
-  caption.innerHTML=`<input aria-label="作品名" maxlength="100" value="绕线小队"><button data-tape="save">存入抽屉</button>`;
+  caption.innerHTML=`<input aria-label="作品名" maxlength="100" value="绕线小队"><button data-tape="roll">3D 预览</button><button data-tape="output">导出</button><button data-tape="save">存入抽屉</button>`;
   const name=caption.querySelector('input');
   let doc=preset(),li=1,mi=-1,tab='motif',type='sewing',catalog=[],page=0,palPage=0,drag,images={},version=0,activeSource='common';
   let inkIndex=0,ethnicColors=[],saved,cardList=[],layerColors=false;
@@ -238,6 +239,11 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
     const [op,value]=s.split(':'),i=+value,l=L(),m=M();
     if(op==='lib')return load(value);
     if(op==='save')return save();
+    if(op==='roll'||op==='output'){
+      const {studio}=await import('./studio.js');
+      if(!signal.aborted&&!document.querySelector('dialog.wr[open]'))studio(parseTape(doc),images,name.value||'纸胶带',op==='roll'?'roll':'single',signal,view);
+      return;
+    }
     if(op==='add')return add(i);
     if(op==='undo')return back(past,future);
     if(op==='redo')return back(future,past);
@@ -331,7 +337,7 @@ export async function mountTape({root,frame,shelf,drawing,signal,notice}){
   });
   on(board,'lostpointercapture',()=>{if(!drag)return;remember(drag.start);drag=null;panel();paint()});
   on(window,'keydown',e=>{
-    if(drag||e.target.closest('input,select,textarea,dialog')||signal.aborted)return;
+    if(document.querySelector('dialog.wr[open]')||drag||e.target.closest('input,select,textarea,dialog')||signal.aborted)return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();return command(e.shiftKey?'redo':'undo')}
     if(!M())return;
     if(e.key==='Delete')return command('remove');

@@ -18,11 +18,18 @@ const foils={gold:['#a76b22','#fff4a6','#dba338','#fff1a8','#bf8430'],silver:['#
 export const rawSvg=svg=>'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
 const gradients=Object.entries(foils).map(([key,colors])=>`<linearGradient id="wt-${key}" x2="1" y2=".45">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('');
 const foil=id=>'url(#wt-'+id+')';
-function partArt(d,l,m,id,images){
+const channels={gold:'#ff0000',silver:'#00ff00',laser:'#0000ff'};
+function tone(fill,finish,pass){
+  if(finish==='plain'||pass==='ink')return fill;
+  if(pass==='black')return '#000000';
+  if(pass==='channels')return channels[finish];
+  return foil(finish);
+}
+function partArt(d,l,m,id,images,pass){
   const parts=original(d,m.key).map((_,i)=>resolvePart(d,l,m,i));
   if(shapes[m.key])return shapes[m.key].map((shape,i)=>{
-    const {finish,fill}=parts[i],ink=finish==='plain'?fill:foil(finish);
-    return `<g fill="${ink}" color="${fill}">${shape.replaceAll('currentColor',ink)}</g>`;
+    const {finish,fill}=parts[i],ink=tone(fill,finish,pass);
+    return `<g fill="${ink}">${shape.replaceAll('currentColor',ink)}</g>`;
   }).join('');
   let src=images[m.key]||d.assets[m.key]?.src;
   if(!src)return '';
@@ -30,15 +37,15 @@ function partArt(d,l,m,id,images){
     const colors=original(d,m.key);
     const svg=atob(src.split(',')[1]).replace(/#[a-f0-9]{6}\b/gi,c=>{
       const part=parts[colors.indexOf(c.toLowerCase())];
-      return part?part.finish==='plain'?part.fill:foil(part.finish):c;
+      return part?tone(part.fill,part.finish,pass):c;
     }).replace(/<svg[^>]*>/,tag=>tag+'<defs>'+gradients+'</defs>');
     src='data:image/svg+xml;base64,'+btoa(svg);
   }
   const image=`<image x="-20" y="-20" width="40" height="40" href="${src}"/>`;
   const finish=resolvePart(d,l,m,0).finish;
-  return !parts.length&&finish!=='plain'?`<mask id="${id}mask" mask-type="alpha">${image}</mask><rect x="-20" y="-20" width="40" height="40" fill="${foil(finish)}" mask="url(#${id}mask)"/>`:image;
+  return !parts.length&&pass!=='ink'&&finish!=='plain'?`<mask id="${id}mask" mask-type="alpha">${image}</mask><rect x="-20" y="-20" width="40" height="40" fill="${tone(null,finish,pass)}" mask="url(#${id}mask)"/>`:image;
 }
-export function unit(d,images={},selection=null,prefix='w'){
+export function unit(d,images={},selection=null,prefix='w',pass='screen'){
   const w=d.length,h=d.width;
   const tile=d.texture==='check'?'<path d="M0 0H1V4H0ZM0 0H4V1H0Z"/>':d.texture==='stripe'?'<path d="M0 0H1V4H0Z"/>':d.texture==='dot'?dot(2,2,.32):'';
   let defs=gradients+`<pattern id="${prefix}grain" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><g fill="#fff" opacity=".23">${tile}</g></pattern>`;
@@ -52,7 +59,7 @@ export function unit(d,images={},selection=null,prefix='w'){
       let id=symbols.get(fingerprint);
       if(!id){
         id=prefix+'m'+i+'-'+j;symbols.set(fingerprint,id);
-        defs+=`<g id="${id}">${partArt(d,l,m,id,images)}</g>`;
+        defs+=`<g id="${id}">${partArt(d,l,m,id,images,pass)}</g>`;
       }
       const picked=selection?.[0]===i&&selection?.[1]===j;
       for(const dx of copies(d,l,m)){
