@@ -1,3 +1,4 @@
+import {paintPixel} from '../pattern/pixels.js';
 import {chain,operators,motifs,partNames} from './recipe.js';
 import {printHalves,layout,instances,shapes,tileCanvas,layerInk,cellPhase,grainFill,ground,spaced} from './render.js';
 import {point,ruleProgram,rules} from './symmetry.js';
@@ -208,12 +209,13 @@ function film(recipe,canvas){
           ctx.save();ctx.transform(...m);ctx.globalAlpha=opacity*(cell?.alpha??1);
           const ink=n.scope?.color||color,k=cellPhase(spec,index,col,ink);
           const size=spec.period*d.radius/100*Math.hypot(m[0],m[1]);
-          for(const {path,slot,clip,even} of n.coverDisc?layers():paths.get(key)){
+          for(const {path,slot,clip,even,pixel} of n.coverDisc?layers():paths.get(key)){
             if(slot===0&&ink===color){
               ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
               continue;
             }
             if(clip){ctx.save();ctx.clip(new Path2D(clip),'evenodd')}
+            if(pixel){paintPixel(ctx,pixel);if(clip)ctx.restore();continue}
             ctx.fillStyle=layerInk(ink.palette,slot,n.ink,k,ground(ink,k));ctx.fill(path,even?'evenodd':'nonzero');
             if(size>.001)grainFill(ctx,n.scope?.fabric||fabric,path,size,size,even);
             if(clip)ctx.restore();

@@ -1,7 +1,7 @@
 import {frames,framePath,frameName,frameButtons,validFrame} from './frames.js';
 import {bindNumbers} from './numbers.js';
 import {setupPicker} from './picker.js';
-import {entry,placed,stampScale} from './catalog.js';
+import {stampInfo,placed,stampScale} from './catalog.js';
 import {toolButton as button,relabel,layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
 import {packRecipe} from '../recipe-node.js';
 import {checkerLayer,openLayers,saveLayers,gridView} from './unit.js';
@@ -204,7 +204,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     q('.mu-stamp').hidden=!stamp;
     if(stamp){
       for(const el of all('[data-scale]'))if(active!==el)el.value=stampScale(u,stamp);
-      btn('paper').hidden=!entry(stamp.key).paper;
+      btn('paper').hidden=!stampInfo(stamp).paper;
       btn('paper').ariaPressed=String(!!stamp.paper);
     }
     btn('clear').ariaPressed=String(!!u.transparent);
@@ -236,11 +236,11 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     for(const input of all('[data-dim]'))if(input!==active)input.value=u[input.dataset.dim];
     for(const input of all('[data-color]')){
       const i=+input.dataset.color;
-      input.closest('label').hidden=i===1&&!grid()||i===2&&!!grid();
+      input.closest('label').hidden=i===1&&!grid()||i===2&&(!!grid()||stamp&&(stampInfo(stamp).project||stamp.pixels?.mode==='rgba'));
       input.value=i===1&&grid()?grid().color:i===2&&!grid()&&selection.length?chosen()[0].color:u.colors[i];
     }
     btn('swap').hidden=!grid()||!!u.transparent;
-    q('.mu-label').textContent=stamp?entry(stamp.key).name:tools.find(([k])=>k===mode)[1]+(!grid()&&selection.length?' · 已选 '+selection.length+' 层':'');
+    q('.mu-label').textContent=stamp?stampInfo(stamp).name:tools.find(([k])=>k===mode)[1]+(!grid()&&selection.length?' · 已选 '+selection.length+' 层':'');
     for(const el of all('[data-field]')){
       const k=el.dataset.field;
       el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type==='leaf'||m.type==='line'):
@@ -269,11 +269,12 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(pane)pane.scrollTop=0;
     });
   }
-  const pick=setupPicker(q('.mu'),key=>{
+  const pick=setupPicker(q('.mu'),(key,pixels)=>{
     if(u.marks.length>=1000||u.marks.filter(m=>m.type==='stamp').length>=64)return notice('单元最多放置 64 枚库纹样或 1000 层',true);
     const old=copy(u);
     review.mix=0;review.outline=false;
-    u.marks.push(placed(u,key));
+    u.marks.push(placed(u,key,72,pixels));
+    try{saveLayers(u)}catch(error){u=old;return notice(error.message,true)}
     selectLayer(u.marks.length-1);multi=false;
     remember(old);render();q('.mu-stack').scrollTop=0;
     const pane=q('.mu aside');

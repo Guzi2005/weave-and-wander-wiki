@@ -1,4 +1,4 @@
-import {entry} from './catalog.js';
+import {stampInfo} from './catalog.js';
 import {icon} from '../app-icons.js';
 import {lineIcon} from '../../library/line-icons.js';
 import {layerArt} from './unit.js';
@@ -64,7 +64,7 @@ export const layerPanel=`<section class="mu-layers" aria-label="图层">
 export function syncLayers(panel,u,selection){
   const stack=panel.querySelector('.mu-stack');
   const rows=u.marks.map((m,i)=>{
-    const name=m.type==='stamp'?entry(m.key).name:m.type==='checker'?'棋盘格':m.type==='line'?'直线':'柳叶';
+    const name=m.type==='stamp'?stampInfo(m).name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'):m.type==='checker'?'棋盘格':m.type==='line'?'直线':'柳叶';
     const note=m.type==='checker'?m.nx+' × '+m.ny:m.repeat?'平行 × '+m.repeat.count:m.group?'组合 '+m.group:'';
     const selected=selection.includes(i);
     return `<div class="mu-layer" data-index="${i}" aria-current="${selected}" data-hidden="${!!m.hidden}">

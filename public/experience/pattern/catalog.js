@@ -1,17 +1,19 @@
+import {clothEntry,pixelSvg} from './pixels.js';
 import {motifStamps} from '../sansheng/stamps.js';
 import {weavePaths} from '../ribbon/weave.js';
 
-// Save only catalogue keys and placement. Never accept SVG markup from a recipe.
+// Vector and loom recipes use stable keys. Cropped sources carry validated pixel data.
 const cache=new Map();
 export const catalog=Object.entries(motifStamps).map(([key,m])=>{
-  const c=m.chart,group=c?'图版 1953':m.nonzero?'民间符号':'纹样字母表';
+  const c=m.chart;
   const code=c?.id.slice(7).replace('-upper',' 上部').replace('-flower',' 花枝');
   const name=c?'图版 '+code+' · '+m.name:m.name;
   const aspect=c?c.rows.length/(c.rows[0].length*c.pitchX):1;
-  return {key,name,group,aspect,ink:c?.palette[1]??m.ink??'#b33a31',paper:c?.palette[0]};
+  return {key,name,aspect,ink:c?.palette[1]??m.ink??'#b33a31',paper:c?.palette[0]};
 });
 const entries=new Map(catalog.map(row=>[row.key,row]));
-export const entry=key=>entries.get(key);
+export const entry=(key,pixels)=>pixels?{name:pixels.name,aspect:pixels.h/pixels.w,ink:'#161616'}:entries.get(key)??clothEntry(key);
+export const stampInfo=m=>entry(m.key,m.pixels);
 function paths(key){
   if(!cache.has(key)){
     const m=motifStamps[key];
@@ -20,14 +22,14 @@ function paths(key){
   }
   return cache.get(key);
 }
-export function placed(u,key,scale=72){
-  const {aspect,ink}=entry(key),x=u.w/2,y=u.h/2;
+export function placed(u,key,scale=72,pixels){
+  const {aspect,ink}=entry(key,pixels),x=u.w/2,y=u.h/2;
   const r=Math.min(u.w,u.h/aspect)*scale/200;
-  return {type:'stamp',key,color:ink,group:0,points:[x-r,y,x+r,y]};
+  return {type:'stamp',key,...(pixels?{pixels}:{}),color:ink,group:0,points:[x-r,y,x+r,y]};
 }
 export function stampScale(u,m,next){
   const [x,y,a,b]=m.points,length=Math.hypot(a-x,b-y);
-  const current=100*length/Math.min(u.w,u.h/entry(m.key).aspect);
+  const current=100*length/Math.min(u.w,u.h/stampInfo(m).aspect);
   if(next===undefined)return Math.round(current*10)/10;
   const ratio=next/current;
   m.points=m.points.map((v,i)=>{
@@ -35,8 +37,9 @@ export function stampScale(u,m,next){
     return mid+(v-mid)*ratio;
   });
 }
-function matrix({key,points:[x,y,a,b]}){
-  const {aspect}=entry(key),dx=(a-x)/200,dy=(b-y)/200;
+function matrix(m){
+  const [x,y,a,b]=m.points;
+  const {aspect}=stampInfo(m),dx=(a-x)/200,dy=(b-y)/200;
   return [dx,dy,-dy*aspect,dx*aspect,(a+x)/2,(b+y)/2];
 }
 function art(m){
@@ -46,6 +49,7 @@ function art(m){
   return parts;
 }
 export function stampSvg(m){
+  if(!entries.has(m.key))return pixelSvg({mark:m,matrix:matrix(m)});
   return '<g transform="matrix('+matrix(m).join(' ')+')">'+art(m).map(({slot,path,even})=>
     '<path fill="'+slot+'" fill-rule="'+(even?'evenodd':'nonzero')+'" d="'+path+'"/>').join('')+'</g>';
 }
@@ -55,6 +59,13 @@ export function stampSvg(m){
 export function stampLayers(m,point,clip){
   const [a,b,c,d,e,f]=matrix(m);
   const at=(x,y)=>point(a*x+c*y+e,b*x+d*y+f);
+  if(!entries.has(m.key)){
+    const xy=(x,y)=>at(x,y).split(' ').map(Number);
+    const [ox,oy]=xy(0,0),[xx,yx]=xy(100,0),[xy1,yy]=xy(0,100);
+    const pixel={mark:m,matrix:[(xx-ox)/100,(yx-oy)/100,(xy1-ox)/100,(yy-oy)/100,ox,oy]};
+    const path='M'+at(-100,-100)+'L'+at(100,-100)+'L'+at(100,100)+'L'+at(-100,100)+'Z';
+    return [{pixel,clip,path,slot:m.color}];
+  }
   return art(m).map(({path,slot,even})=>{
     let x=0,y=0,x0=0,y0=0,cmd,out='';
     const t=path.match(/[A-Za-z]|-?(?:\d*\.)?\d+/g);

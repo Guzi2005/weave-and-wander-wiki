@@ -1,3 +1,4 @@
+import {paintPixel,pixelSvg} from '../pattern/pixels.js';
 import {unitLayers} from '../pattern/unit.js';
 import {paletteInk} from './palettes.js';
 import {discLayers,overlapDiscs} from './circle-overlap.js';
@@ -325,10 +326,10 @@ export function patternDefs(spec,id='tile',transparent=false,standalone=false){
       const layers=tileArt.map((a,i)=>{
         const k=phases[i],base=ground(a.color,k);
         const grain=(transparent||spec.mixed)&&texture(a.fabric,spec.period*Math.hypot(a.m[0],a.m[1]));
-        const paths=a.paths.map(({path,slot,clip,even},j)=>{
+        const paths=a.paths.map(({path,slot,clip,even,pixel},j)=>{
           if(transparent&&slot===0&&a.color===color)return '';
           const ink=layerInk(a.color.palette,slot,a.ink,k,base);
-          const art=`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
+          const art=pixel?pixelSvg(pixel):`<path d="${path}" fill="${ink}"/>`+(grain?`<path d="${path}" ${grain}/>`:'');
           const key=name+'c'+i+'_'+j;
           if(clip)return `<clipPath id="${key}"><path d="${clip}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${key})"${even?' fill-rule="evenodd"':''}>${art}</g>`;
           return even?`<g fill-rule="evenodd">${art}</g>`:art;
@@ -407,7 +408,7 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
     ctx.restore();return;
   }
   const {stride,d,color,tile,fabric,contour,tileArt}=spec,p=color.palette,path=new Path2D(contour);
-  const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path,clip,even})=>({slot,path:new Path2D(path),clip:clip&&new Path2D(clip),even}))}));
+  const art=paintArt&&tileArt.map(a=>({...a,paths:a.paths.map(({slot,path,clip,even,pixel})=>({slot,pixel,path:new Path2D(path),clip:clip&&new Path2D(clip),even}))}));
   ctx.save();
   if(paintGround){ctx.fillStyle=p[0];ctx.fillRect(0,0,w,h)}
   ctx.scale(w/(stride*spec.pitchX),h/(spec.rows*d.h*spec.pitchY));ctx.lineJoin='round';
@@ -425,12 +426,13 @@ export function drawRepeat(ctx,spec,w,h,layer='all'){
     for(const a of art){
       ctx.save();ctx.transform(...a.m);
       const k=cellPhase(spec,index,col,a.color),base=ground(a.color,k);
-      for(const {slot,path,clip,even} of a.paths){
+      for(const {slot,path,clip,even,pixel} of a.paths){
         if(!paintGround&&slot===0&&a.color===color){
           ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
           continue;
         }
         if(clip){ctx.save();ctx.clip(clip,'evenodd')}
+        if(pixel){paintPixel(ctx,pixel);if(clip)ctx.restore();continue}
         ctx.fillStyle=layerInk(a.color.palette,slot,a.ink,k,base);ctx.fill(path,even?'evenodd':'nonzero');
         if(spec.mixed)grainFill(ctx,a.fabric,path,spec.period*Math.hypot(a.m[0],a.m[1]),undefined,even);
         if(clip)ctx.restore();
@@ -474,10 +476,11 @@ export function previewNodes(host,recipe){
       }
       for(const {n:source,m} of instances(recipe,null,n.id)){
         ctx.save();ctx.transform(...m);
-        for(const {path,slot,clip,even} of shapes(source)){
+        for(const {path,slot,clip,even,pixel} of shapes(source)){
           const p=source.scope?.color?.palette||palette,shape=new Path2D(path);
           ctx.fillStyle=layerInk(p,slot,source.ink,0,p[0]);
           if(clip){ctx.save();ctx.clip(new Path2D(clip),'evenodd')}
+          if(pixel){paintPixel(ctx,pixel);if(clip)ctx.restore();continue}
           ctx.fill(shape,even?'evenodd':'nonzero');grainFill(ctx,source.scope?.fabric||fabric,shape,1,1,even);
           if(clip)ctx.restore();
         }

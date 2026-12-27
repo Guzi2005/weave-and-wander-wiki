@@ -1,3 +1,4 @@
+import {readPixels} from './pixels.js';
 import {entry,stampLayers,stampSvg} from './catalog.js';
 import {validFrame,framePath} from './frames.js';
 import {lineTemplates} from './lines.js';
@@ -26,14 +27,16 @@ export function parseUnit(data){
     return [...a];
   };
   check(Array.isArray(marks)&&marks.length<=1000);
-  let vertices=0,stamps=0,grids=grid?1:0;
+  let vertices=0,pixelBytes=0,stamps=0,grids=grid?1:0;
   const strokes=Array.from(marks,m=>{
     check(m&&color(m.color)&&Number.isSafeInteger(m.group)&&m.group>=0);
     const flags=m.hidden===true?{hidden:true}:{};
     if(m.type==='stamp'){
       const points=segment(m.points);
-      check(entry(m.key)&&++stamps<=64&&Math.hypot(points[0]-points[2],points[1]-points[3])>0);
-      return {...flags,type:'stamp',key:m.key,color:m.color,group:m.group,points,...(m.paper===true?{paper:true}:{})};
+      const pixels=m.pixels?readPixels(m.pixels):null;
+      if(pixels)check((pixelBytes+=pixels.data.length)<=8000000&&typeof m.key==='string'&&/^image:[\w.-]{1,180}$/.test(m.key));
+      check(entry(m.key,pixels)&&++stamps<=64&&Math.hypot(points[0]-points[2],points[1]-points[3])>0);
+      return {...flags,type:'stamp',key:m.key,...(pixels?{pixels}:{}),color:m.color,group:m.group,points,...(m.paper===true?{paper:true}:{})};
     }
     if(m.type==='checker'){
       const {nx,ny,x,y,inset,color}=m;

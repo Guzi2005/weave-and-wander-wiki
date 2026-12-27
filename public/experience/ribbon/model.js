@@ -1,3 +1,4 @@
+import {pixelSvg} from '../pattern/pixels.js';
 import {framePath} from '../pattern/frames.js';
 import {plateUnit} from '../pattern/templates.js';
 import {parseUnit,unitLayers} from '../pattern/unit.js';
@@ -294,7 +295,7 @@ export function ribbonSvg(input,crop=false){
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
       const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
-      let content=b.art?b.art.map(({slot,path,even})=>`<path${even?' fill-rule="evenodd"':''} fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      let content=b.art?b.art.map(({slot,path,even,pixel})=>pixel?pixelSvg(pixel):`<path${even?' fill-rule="evenodd"':''} fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       if(b.frameClip){
         defs.set(key+'mask',`<clipPath id="${key}mask"><path d="${b.frameClip}"/></clipPath>`);
         content=`<g clip-path="url(#${key}mask)">${content}</g>`;
