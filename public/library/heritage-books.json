@@ -1,0 +1,208 @@
+[
+  {
+    "key": "COC-MASON-1800",
+    "title": "中国服饰 · 梅森本",
+    "original": "The Costume of China",
+    "year": "1800",
+    "language": "en,fr",
+    "author": "George Henry Mason",
+    "publisher": "William Miller",
+    "pdf": "https://archive.org/download/b30456551/b30456551.pdf",
+    "catalog": "https://archive.org/details/b30456551",
+    "pages": 370,
+    "titlePage": 5,
+    "plate": 248,
+    "intro": "60 幅版画配英法文说明。图版 41 画一位坐在竹绣架前的女子，可看绣架、衣袖和坐姿。图说在 PDF 第 251 页。",
+    "links": [
+      [
+        "绣女图说",
+        251
+      ]
+    ]
+  },
+  {
+    "key": "COC-ALEXANDER-1805",
+    "title": "中国服饰 · 亚历山大本",
+    "original": "The Costume of China",
+    "year": "1805",
+    "language": "en",
+    "author": "William Alexander",
+    "publisher": "William Miller",
+    "pdf": "https://archive.org/download/b30448360_0002/b30448360_0002.pdf",
+    "catalog": "https://archive.org/details/b30448360_0002",
+    "pages": 210,
+    "titlePage": 11,
+    "plate": 30,
+    "intro": "与梅森本同名，收 48 幅彩色版画。PDF 第 30 页是持盾步兵，下一页有服装图说，适合与梅森本的职业人物对读。"
+  },
+  {
+    "key": "JTSZ-1923",
+    "title": "女校及家庭用造花、摘细工与刺绣图案集",
+    "original": "女学校用及家庭向造花摘み刺繍図案集",
+    "year": "1923",
+    "language": "ja",
+    "author": "長田智世子",
+    "pdf": "https://upload.wikimedia.org/wikipedia/commons/f/fb/NDL1014756_%E5%A5%B3%E5%AD%A6%E6%A0%A1%E7%94%A8%E5%8F%8A%E5%AE%B6%E5%BA%AD%E5%90%91%E9%80%A0%E8%8A%B1%E6%91%98%E3%81%BF%E5%88%BA%E7%B9%8D%E5%9B%B3%E6%A1%88%E9%9B%86.pdf",
+    "catalog": "https://commons.wikimedia.org/wiki/File:NDL1014756_女学校用及家庭向造花摘み刺繍図案集.pdf",
+    "pages": 36,
+    "titlePage": 2,
+    "plate": 11,
+    "intro": "30 张图版。可从团鹤图案看翅羽怎样沿圆周分布，再对照后面的花卉和枝叶。"
+  },
+  {
+    "key": "SVL-1909",
+    "title": "波希米亚、摩拉维亚与斯洛伐克民间刺绣研究",
+    "original": "Studie výšivek lidových z Čech, Moravy a Uher. Slovenska",
+    "year": "1909",
+    "language": "cs",
+    "author": "Josef Šíma",
+    "pdf": "https://archive.org/download/sima-1909-studie-vysiviek/Sima1909Studie-vysiviek.pdf",
+    "catalog": "https://archive.org/details/sima-1909-studie-vysiviek",
+    "pages": 32,
+    "titlePage": 1,
+    "plate": 13,
+    "intro": "同页并排多条花边，便于比较花叶轮廓、连续单元和留白。",
+    "license": "CC BY-NC-ND 4.0"
+  },
+  {
+    "key": "NHB-1903",
+    "title": "纳瓦霍人与织毯",
+    "original": "The Navajo and His Blanket",
+    "year": "1903",
+    "language": "en",
+    "author": "Uriah S. Hollister",
+    "pdf": "https://archive.org/download/navajoblanket00hollrich/navajoblanket00hollrich.pdf",
+    "catalog": "https://archive.org/details/navajoblanket00hollrich",
+    "pages": 176,
+    "titlePage": 9,
+    "plate": 100,
+    "intro": "彩版与织造照片并收。可比较横向条带、阶梯纹和菱形在整幅织毯中的分布。"
+  },
+  {
+    "key": "BBIA-1929",
+    "title": "美洲原住民的珠子与珠饰",
+    "original": "Beads and Beadwork of the American Indians",
+    "year": "1929",
+    "language": "en",
+    "author": "William C. Orchard",
+    "publisher": "Museum of the American Indian, Heye Foundation",
+    "series": "Contributions from the Museum of the American Indian, Heye Foundation",
+    "volume": "第 11 卷",
+    "pdf": "https://archive.org/download/beadsbeadworkof00orch/beadsbeadworkof00orch.pdf",
+    "catalog": "https://archive.org/details/beadsbeadworkof00orch",
+    "pages": 216,
+    "titlePage": 7,
+    "plate": 125,
+    "intro": "从贝、石、玻璃等材料讲到织珠。PDF 第 125 页可看珠织装置，另可对照第 113、119 页的彩珠。",
+    "links": [
+      [
+        "彩珠",
+        113
+      ],
+      [
+        "彩珠",
+        119
+      ]
+    ]
+  },
+  {
+    "key": "TPQD-1916",
+    "title": "北美原住民的豪猪刺装饰技法",
+    "original": "The Technique of Porcupine-Quill Decoration Among the North American Indians",
+    "year": "1916",
+    "language": "en",
+    "author": "William C. Orchard",
+    "publisher": "Museum of the American Indian, Heye Foundation",
+    "series": "Contributions from the Museum of the American Indian, Heye Foundation",
+    "volume": "第 4 卷第 1 期",
+    "pdf": "https://archive.org/download/techniqueofporc00orch/techniqueofporc00orch.pdf",
+    "catalog": "https://archive.org/details/techniqueofporc00orch",
+    "pages": 112,
+    "titlePage": 3,
+    "plate": 6,
+    "intro": "从五大湖地区的刀鞘彩版入手，结合书中线图，辨认豪猪刺的折叠和固定方式。"
+  },
+  {
+    "key": "IBW-1903",
+    "title": "北美原住民编篮法",
+    "original": "Indian Basket Weaving",
+    "year": "1903",
+    "language": "en",
+    "author": "Navajo School of Indian Basketry",
+    "publisher": "Whedon & Spreng Co.",
+    "pdf": "https://archive.org/download/indianbasketweav00nava/indianbasketweav00nava.pdf",
+    "catalog": "https://archive.org/details/indianbasketweav00nava",
+    "pages": 116,
+    "titlePage": 9,
+    "plate": 64,
+    "intro": "收盘绕、绞编和收边，也讲贝壳、珠子和羽毛的装饰。学校编写的教程，涉及多个族群。"
+  },
+  {
+    "key": "AWMR-1896",
+    "title": "新西兰毛利人的工艺美术",
+    "original": "The Art Workmanship of the Maori Race in New Zealand",
+    "year": "1896",
+    "language": "en",
+    "author": "Augustus Hamilton",
+    "publisher": "Fergusson & Mitchell",
+    "pdf": "https://archive.org/download/cu31924029890153/cu31924029890153.pdf",
+    "catalog": "https://archive.org/details/cu31924029890153",
+    "pages": 612,
+    "titlePage": 5,
+    "plate": 445,
+    "intro": "总题名页署 1896，服饰与佩饰专篇署 1899，始于 PDF 第 365 页。第 444–445 页可对读毛皮和植物纤维披衣的图说与照片。",
+    "links": [
+      [
+        "服饰与佩饰",
+        365
+      ],
+      [
+        "披衣图说",
+        444
+      ]
+    ]
+  },
+  {
+    "key": "CRE-1811",
+    "title": "俄罗斯帝国服饰",
+    "original": "The Costume of the Russian Empire",
+    "year": "1811",
+    "language": "en,fr",
+    "publisher": "John Stockdale",
+    "pdf": "https://archive.org/download/b30454219/b30454219.pdf",
+    "catalog": "https://archive.org/details/b30454219",
+    "pages": 308,
+    "titlePage": 9,
+    "plate": 30,
+    "intro": "英法文说明与彩色图版对读。早期图版可比较拉普兰和芬兰的衣裙、围裙与头饰。"
+  },
+  {
+    "key": "CHSA-1804",
+    "title": "奥地利王室世袭领地服饰",
+    "original": "The Costume of the Hereditary States of the House of Austria",
+    "year": "1804",
+    "language": "en,fr",
+    "author": "M. Bertrand de Moleville",
+    "publisher": "William Miller",
+    "pdf": "https://archive.org/download/b30449388/b30449388.pdf",
+    "catalog": "https://archive.org/details/b30449388",
+    "pages": 238,
+    "titlePage": 5,
+    "plate": 46,
+    "intro": "50 幅彩色版画。上奥地利的乡村人物图中可比较帽檐、围裙和劳作时的穿着。"
+  },
+  {
+    "key": "CT-MILLER-1802",
+    "title": "土耳其服饰",
+    "original": "The Costume of Turkey",
+    "year": "1802",
+    "language": "en,fr",
+    "publisher": "William Miller",
+    "pdf": "https://archive.org/download/b30459096/b30459096.pdf",
+    "catalog": "https://archive.org/details/b30459096",
+    "pages": 256,
+    "titlePage": 3,
+    "plate": 20,
+    "intro": "英法文对照图说。前几幅可比较高冠、羽饰、面纱与外袍的穿戴方式。"
+  }
+]
