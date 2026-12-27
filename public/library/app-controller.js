@@ -1,5 +1,4 @@
 import {applyStampPictures} from './stamps/pictures.js';
-import {catalogData} from './catalog-options.js';
 import {decorateArchive} from './archive-badge.js';
 import {authority} from './authority.js';
 import {mountAuthority} from './authority-view.js';
@@ -50,7 +49,13 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
  async function initialize(){
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
   applyStampPictures(covers);
-  if(canEditTags)catalogData(persistence.data.records,persistence.data.researchResources);
+  // 和研究资料页一样保留动态导入，避免打包器把联想词库内联成独立副本。
+  // 直达图像页时身份确认可能晚于资料加载，沿用同一内容权限的异步结果。
+  void Promise.resolve(canEditPictures).then(async allowed=>{
+    if(!allowed)return;
+    const {catalogData}=await import('./catalog-options.js');
+    catalogData(persistence.data.records,persistence.data.researchResources);
+  }).catch(console.error);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
   const assets=createAssetPreview(store.data,{canEditTags,canEditPictures,sections:covers}),libraryView=createLibraryModule(store.data,knowledge,store),toc=createArticleToc(store.data.researchResources);

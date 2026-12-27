@@ -83,7 +83,8 @@ const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
     document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
     updateAccountLink(user);
     mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
-    void import('./library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
+    // 发布时和资料库共用版本目录，避免著录候选表被加载成两个独立实例。
+    void import('/library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
     if (canReview) {
       void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
     }
@@ -676,7 +677,7 @@ async function route() {
         view.replaceChildren(el('h1',{class:'page-title',text:'待验收'}),el('p',{text:'此页面需要章节验收权限。'}),el('a',{href:'/account.html',text:'前往账户页'}));
         return;
       }
-      const {renderPendingReviews}=await import('./library/review-queue.js');
+      const {renderPendingReviews}=await import('/library/review-queue.js');
       const page=await renderPendingReviews((await getProjectLibrary()).bookReviewEntries());
       if(!isStale(token))view.replaceChildren(page);
       return;
