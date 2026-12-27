@@ -42,7 +42,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 [data-app="aigala"] .xp-hud-icon { display: none; }
 [data-app="aigala"]:has(.ag-studio:is([data-view="svg"],.light-env)) .xp-hud { color: #262522; }
 
-.ag-environment, .ag-dock, .ag-drawer, .ag-rail, .ag-export-popover {
+.ag-environment, .ag-dock, .ag-drawer, .ag-export-popover {
   background: var(--ag-glass);
   backdrop-filter: saturate(130%) blur(24px);
   -webkit-backdrop-filter: saturate(130%) blur(24px);
@@ -116,7 +116,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 .ag-studio.tools-open .ag-frame {
-  right: calc(var(--ag-drawer) + 2 * var(--ag-gutter));
+  right: calc(var(--ag-drawer) + var(--ag-gutter));
 }
 
 .ag-stage-3d[hidden],
@@ -226,7 +226,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   padding: 0;
   position: absolute;
   z-index: 3;
-  left: 50%;
+  left: var(--ag-dock-center, 50%);
   transform: translateX(-50%);
   bottom: env(safe-area-inset-bottom, 0px);
   width: 104px;
@@ -264,7 +264,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   font-size: 13px;
   color: var(--ink);
 }
-@media (min-width: 760px) {
+@media (min-width: 721px) {
   .ag-environment:not([hidden]) {
     left: max(var(--ag-gutter), calc(50% - 350px));
     transform: none;
@@ -303,7 +303,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 .ag-dock {
   transition: opacity .18s ease, transform .22s ease;
   position: absolute;
-  left: 50%;
+  left: var(--ag-dock-center, 50%);
   bottom: var(--ag-lower);
   transform: translateX(-50%);
   z-index: 3;
@@ -393,18 +393,31 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   color: var(--ink);
 }
 
-/* 收起时只保留编辑操作和节点入口 */
-.ag-rail {
+/* Keep history on the viewport centreline irrespective of the controls at either end. */
+.ag-history {
   position: absolute;
-  z-index: 4;
-  top: calc(var(--ag-hud) + 12px);
-  right: var(--ag-gutter);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  align-items: center;
-  padding: 4px;
-  gap: 2px;
+  gap: 4px;
 }
-.ag-rail button, .ag-tabs button {
+[data-app="aigala"] .xp-hud :is(.ag-history button,.ag-nodes) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  gap: 6px;
+  padding: 0 8px;
+  color: inherit;
+}
+[data-app="aigala"] .xp-hud :is(.ag-history button,.ag-nodes):hover:not(:disabled),
+[data-app="aigala"] .xp-hud .ag-nodes[aria-expanded="true"] {
+  background: color-mix(in srgb,currentColor 11%,transparent);
+}
+[data-app="aigala"] .xp-hud button:disabled { background: transparent; }
+[data-app="aigala"] .xp-hud button:focus-visible { outline-color: currentColor; }
+.ag-tabs button {
   position: relative;
   display: inline-flex;
   justify-content: center;
@@ -414,16 +427,14 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   min-width: 36px;
   border: 0;
   padding: 0;
-  border-radius: 12px;
+  border-radius: 5px;
   background: transparent;
   color: var(--ink);
   font: 13px var(--sans);
   cursor: pointer;
 }
-.ag-rail button.ag-nodes { padding: 0 13px; background: var(--paper); }
-.ag-rail button:disabled { opacity: .36; cursor: default; }
-.ag-rail button:hover:not(:disabled), .ag-tabs button:hover { background: var(--paper-deep); }
-.ag-rail .ag-nodes[aria-expanded="true"], .ag-tabs button[aria-pressed="true"] {
+.ag-tabs button:hover { background: var(--paper-deep); }
+.ag-tabs button[aria-pressed="true"] {
   color: var(--sage);
   background: rgba(244,206,152,.13);
 }
@@ -439,36 +450,22 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   color: var(--ink-soft);
   font-size: 12px;
 }
-@media (hover: hover) {
-  .ag-rail button[data-tip]:is(:hover,:focus-visible)::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + 10px);
-    padding: 5px 8px;
-    border-radius: 8px;
-    background: #1f1e1e;
-    color: #fff;
-    font: 12px var(--sans);
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 2;
-  }
-}
-
 /* 面板浮在画布上，不改变场景尺寸 */
 .ag-drawer {
   position: absolute;
   z-index: 4;
-  top: calc(var(--ag-hud) + 66px);
-  right: var(--ag-gutter);
-  bottom: calc(var(--ag-lower) + var(--ag-dock-h));
+  --ag-radius: 6px;
+  inset: var(--ag-hud) 0 0 auto;
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: var(--ag-radius) 0 0 var(--ag-radius);
   width: var(--ag-drawer);
   display: flex;
   flex-direction: column;
   color: var(--ink);
   color-scheme: dark;
   accent-color: var(--sage);
-  transform: translateY(-8px);
+  transform: translateX(8px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -507,7 +504,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 .ag-save-tools .ag-primary {
   height: 32px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: var(--sage);
   color: #28231d;
   font: 500 12.5px var(--sans);
@@ -530,7 +527,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;
@@ -555,7 +552,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   padding: 4px;
   background: var(--paper);
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   box-shadow: 0 6px 20px rgba(12, 32, 34, 0.2);
   z-index: 8;
 }
@@ -599,7 +596,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 .ag-panel-scroll button:not(.ag-swatch):not(.ag-preset-card) {
   font: 11.5px var(--sans);
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: var(--paper);
   color: var(--ink);
   padding: 4px 8px;
@@ -636,7 +633,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   text-align: center;
   cursor: pointer;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: transparent;
 }
 
@@ -788,7 +785,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   min-width: 0;
   padding: 4px 6px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 5px;
   background: var(--paper);
   font: 12px var(--sans);
 }
@@ -850,7 +847,7 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-studio.tools-open .ag-plan {bottom:calc(var(--ag-sheet) + var(--ag-lower) + 8px)}
   .ag-studio .ag-frame {left:20vw}
 }
-@media (max-height:530px) and (orientation:landscape) {
+@media (orientation: landscape) and (max-height: 530px), (orientation: landscape) and (max-width: 720px) {
   .ag-studio.tools-open .ag-plan {bottom:var(--ag-lower);top:calc(var(--ag-hud) + 38px);width:15vw}
   .ag-studio.tools-open .ag-frame {left:16vw}
 }
@@ -1046,6 +1043,12 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   background: var(--paper-deep);
 }
 
+@media (min-width: 721px) {
+  .ag-studio.tools-open { --ag-dock-center: calc((100% - var(--ag-drawer)) / 2); }
+  .ag-studio.tools-open .ag-dock {
+    max-width: calc(100% - var(--ag-drawer) - 24px);
+  }
+}
 @media (min-width: 721px) and (max-width: 1220px) {
   .ag-studio.tools-open .ag-frame { top: calc(var(--ag-hud) + 76px); }
 }
@@ -1054,17 +1057,14 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 }
 
 @media (orientation: portrait) {
-  .ag-studio .ag-rail { flex-direction:column-reverse; padding:3px; gap:1px; }
-  .ag-studio .ag-rail button.ag-nodes { width:38px; height:38px; padding:0; }
-  .ag-rail .ag-nodes span, .ag-tabs button span { display:none; }
+  .ag-nodes span, .ag-tabs button span { display:none; }
   .ag-tabs button { height:38px; }
   .ag-tabs button .xp-tool-icon { width:20px; height:20px; }
-  .ag-studio .ag-rail button[data-tip]::after {right:calc(100% + 6px);top:4px}
 }
-@media (orientation:portrait) and (min-width:721px) {
-  .ag-studio .ag-rail {right:calc(var(--ag-gutter) + var(--ag-drawer) + 8px)}
-  .ag-studio:not(.tools-open) .ag-rail {right:var(--ag-gutter)}
-  .ag-studio .ag-drawer {top:calc(var(--ag-hud) + 8px)}
+@media (max-width: 440px) {
+  .xp-app-shell[data-app="aigala"] .xp-hud { padding-inline:6px; gap:0; }
+  [data-app="aigala"] .ag-history { gap:0; }
+  [data-app="aigala"] .xp-hud-shelf { padding-inline:4px; font-size:13px; }
 }
 @media (max-width: 720px) {
   .xp-app-shell[data-app="aigala"] {
@@ -1081,21 +1081,19 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 
   .ag-subline { gap: 2px 10px; font-size: 11px; }
   .ag-subline span:nth-child(n+3) { display: none; }
-  .ag-rail { top: calc(var(--ag-hud) + 5px); }
-  .ag-rail button.ag-rail-util { display: none; }
   .ag-frame { top: calc(var(--ag-hud) + 34px); }
   .ag-studio.tools-open .ag-frame {
     bottom: calc(var(--ag-sheet) + var(--ag-lower) + 6px);
     right: var(--ag-gutter);
   }
   .ag-drawer {
-    inset: auto var(--ag-gutter) var(--ag-lower);
+    inset: auto 0 0;
+    border-radius: var(--ag-radius) var(--ag-radius) 0 0;
     width: auto;
     height: var(--ag-sheet);
     transform: translateY(10px);
   }
 
-  .ag-studio.tools-open .ag-rail button.ag-rail-util { display: inline-flex; }
   .ag-studio.tools-open :is(.ag-dock,.ag-dock-handle,.ag-environment) { display: none; }
   .ag-tabs { padding: 6px 8px 0; }
   .ag-tabs button { height: 38px; gap: 2px; }
@@ -1135,10 +1133,10 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
   .ag-dock .ag-spin-slider { padding: 0; gap: 3px; }
 }
 
-@media (max-height: 530px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 530px), (orientation: landscape) and (max-width: 720px) {
   .xp-app-shell[data-app="aigala"] { --ag-hud: 38px; --ag-gutter: 7px; }
-  .ag-drawer { top: calc(var(--ag-hud) + 6px); bottom: var(--ag-lower); width: min(47vw, 348px); left: auto; height: auto; }
-  .ag-studio.tools-open :is(.ag-dock,.ag-dock-handle,.ag-environment), .ag-studio.tools-open .ag-rail, .ag-subline { display: none; }
+  .ag-drawer { inset: var(--ag-hud) 0 0 auto; width: min(47vw, 348px); height: auto; border-radius: var(--ag-radius) 0 0 var(--ag-radius); }
+  .ag-studio.tools-open :is(.ag-dock,.ag-dock-handle,.ag-environment), .ag-subline { display: none; }
   .ag-frame { top: calc(var(--ag-hud) + 28px); }
   .ag-studio.tools-open .ag-frame { top: calc(var(--ag-hud) + 28px); right: min(49vw, 372px); bottom: var(--ag-lower); }
   .ag-tabs button { height: 34px; }
@@ -1148,7 +1146,6 @@ body:has(.xp-app-shell[data-app="aigala"]) .rm-page-history {
 
 @media (prefers-reduced-motion: reduce) {
   .ag-dock,
-  .ag-rail,
   .ag-drawer,
   .ag-frame {
     transition: none;

@@ -210,12 +210,6 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
     </div>
 
     <aside class="ag-plan" aria-label="结构图纸"></aside>
-    <nav class="ag-rail" aria-label="编辑工具栏">
-      <button type="button" class="ag-rail-util" data-ag-action="undo" data-tip="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
-      <button type="button" class="ag-rail-util" data-ag-action="redo" data-tip="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
-      <button type="button" class="ag-nodes" aria-label="节点" title="节点" data-ag-action="nodes" aria-expanded="false" aria-controls="ag-node-menu">${RAIL_ICONS.nodes}<span>节点</span></button>
-    </nav>
-
     <aside class="ag-drawer" id="ag-node-menu" aria-label="参数化节点面板" inert>
       <nav class="ag-tabs" aria-label="节点分类">
         ${TAB_META.map(([id, label, shortLabel]) => `
@@ -247,7 +241,14 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
   </div>`);
 
   const studioEl = root.querySelector('.ag-studio');
-  const nodesButton = studioEl.querySelector('.ag-nodes');
+  const hud = root.querySelector('.xp-hud');
+  hud.querySelector('.xp-hud-caption').insertAdjacentHTML('afterend', `
+    <nav class="ag-history" aria-label="编辑历史">
+      <button type="button" data-ag-action="undo" title="撤销" aria-label="撤销" disabled>${RAIL_ICONS.undo}</button>
+      <button type="button" data-ag-action="redo" title="重做" aria-label="重做" disabled>${RAIL_ICONS.redo}</button>
+    </nav>
+    <button type="button" class="ag-nodes" aria-label="节点" title="节点" data-ag-action="nodes" aria-expanded="false" aria-controls="ag-node-menu">${RAIL_ICONS.nodes}<span>节点</span></button>`);
+  const nodesButton = hud.querySelector('.ag-nodes');
   const drawer = studioEl.querySelector('.ag-drawer');
   const stageEl = root.querySelector('[data-ag-stage]');
   const svgEl = root.querySelector('[data-ag-svg]');
