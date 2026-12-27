@@ -1,3 +1,4 @@
+import {paperDollStudies} from './paper-doll-books.js';
 // 站内中文译题与原刊题名分列。出处、全文、附属资源各自保留独立的链接。
 import {japanesePatternStudies} from './japanese-pattern-studies.js';
 export const ballPaper={
@@ -12,6 +13,7 @@ export const ballPaper={
 const articles=[
   {...ballPaper,zh:ballPaper.title},
   ...japanesePatternStudies,
+  ...paperDollStudies,
   {
     key:'TERADA-UME-2013',zh:'日本人的衣着与梅',title:'日本人の装いと梅',creator:['寺田朋代'],language:'ja',
     issued:'2013',citationYear:'2013年度',student:true,publisher:'京都学園大学人間文化学会',venue:'歴史民俗・日本語日本文化学科 卒業研究',pages:'335–328',
@@ -125,10 +127,10 @@ const articles=[
   }
 ];
 
-export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
-  const identifier=doi?'https://doi.org/'+doi:fullText;
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,catalog,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+  const identifier=doi?'https://doi.org/'+doi:fullText||catalog;
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
-  const resources=[[fullText?(version||'全文'):'摘要',fullText||abstract],...links];
+  const resources=[[fullText?(version||'全文'):catalog?'题录':'摘要',fullText||abstract||catalog],...links];
   const dc={
     title,alternative:zh,creator,subject,description,publisher,issued,language,identifier,isPartOf:venue,
     type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(student?'c_46ec':working?'c_8042':conference?'c_5794':'c_6501')],
@@ -138,7 +140,7 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
   return {
     id:'WW-BIB-'+key,title:zh,category:'其他',collection_id:'costume_books',record_type:'object',status:'已整理',revision:1,
     media:working&&firstPage?[{path:firstPage,label:'封面',role:'source'}]:[],
-    tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper'],bookTitles:{chinese:zh,foreign:language==='zh'?'':title,language},
+    tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper',...(subject.includes('纸偶')?['book-subject-dolls']:[])],bookTitles:{chinese:zh,foreign:language==='zh'?'':title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
     notes:`出版社：${publisher}\n${student?'学年':'出版日期'}：${issued}\n语言：${language==='zh'?'中文':language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}简介：${description}`,
     dc,paper:{isbn,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}

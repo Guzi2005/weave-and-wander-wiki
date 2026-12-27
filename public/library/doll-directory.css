@@ -109,3 +109,16 @@
   :is(.doll-toys,.doll-pets) .doll-line figure{font-size:.9rem;text-wrap:balance}
   .doll-books img{height:min(54vw,14rem)}
 }
+
+.paper-shelves{display:flex;flex-wrap:wrap;gap:.6rem 1.8rem;margin:1.25rem 0 1.8rem;font:500 1.22rem/1.45 var(--doll-type)}
+#view .paper-shelves a{color:var(--ink);text-decoration:none}
+#view .paper-shelves a:is([aria-current],:hover,:focus-visible){color:var(--sage)}
+.paper-shelves a[aria-current]::before{content:"●";font-size:.55em;margin-right:.6rem;vertical-align:middle}
+.paper-guides{display:grid;gap:.9rem 1.6rem;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));list-style:none;padding:0}
+.paper-guides small{display:block;color:var(--ink-soft);font-size:.85rem;margin-top:.3rem}
+#view .paper-guides a{color:var(--ink);text-decoration:none;font:500 1.15rem/1.5 var(--doll-type)}
+.paper-title-page{display:grid;place-items:center;width:78%;max-width:11rem;height:min(21cqi,16rem);margin:0 auto .4rem;padding:.7em;background:var(--paper);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);box-sizing:border-box;font-size:clamp(.94rem,1.5cqi,1.24rem)}
+@container(max-width:54rem){.paper-title-page{height:min(32cqi,16rem)}}
+@container(max-width:36rem){.paper-title-page{height:min(53cqi,16rem);width:86%}}
+@container(min-width:54rem){.paper-landscape{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.paper-landscape img{height:auto;aspect-ratio:1.5}

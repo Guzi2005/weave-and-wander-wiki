@@ -1,3 +1,4 @@
+import {looseSheets,dollReading,paperShelves,paperNavigation,sheetDirectory,readingDirectory} from './paper-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
@@ -22,6 +23,7 @@ export const dollKinds=[
 const oldPaperKind={id:'paper',paper:true,name:'纸偶'};
 export const dollTopic=group=>dollTopics.find(t=>t.id===(group?.paper?'paper-dolls':'dolls'));
 export function dollHref(group){
+  if(group?.href)return group.href;
   if(group?.paper)return group.books?paperIpHref(group.id):paperDollsHref;
   return dollTopic(group).href+(group?(group.books?'&ip=':'&kind=')+group.id:'');
 }
@@ -29,6 +31,7 @@ export function dollHref(group){
 // Previously saved paper and Sámi records may predate the directory field.
 export function dollKind(record){
   if(!isDoll(record))return;
+  if(record.collection_id==='paper-sheets')return looseSheets;
   const {dollKind:id,type}=record.museumObject;
   if(id==='paper'||type==='换装纸偶')return dollGroups.find(g=>g.sheet&&g.sheet.recordId===record.id)||oldPaperKind;
   return dollKinds.find(kind=>kind.id===id||kind.name===type)||
@@ -118,14 +121,26 @@ export function dollDirectory(params,items,records,requested){
   const kinds=paper?[]:dollKinds.filter(group=>dolls.some(record=>dollKind(record)===group));
   const series=dollGroups.filter(group=>dollTopic(group)===topic&&
     (!group.sheet||dolls.some(record=>record.id===group.sheet.recordId)));
-  const current=series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
+  const shelf=paper&&paperShelves.find(s=>s.href===paperDollsHref+'&shelf='+params.get('shelf'));
+  const current=shelf||series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
   const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
-  const {filters,content}=paper?{
-    filters:'<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>',
-    content:!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items)
-  }:physicalDirectory(params,dolls,series,items);
+  let filters='',content;
+  if(!paper){
+    ({filters,content}=physicalDirectory(params,dolls,series,items));
+  }else{
+    if(shelf===looseSheets){
+      ({filters,content}=sheetDirectory(params,dolls));
+    }else if(shelf===dollReading){
+      content=readingDirectory(items);
+    }else{
+      filters='<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>';
+      content=!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items);
+      if(current?.id==='lettie')content+='<a href="'+esc(looseSheets.href+'&set='+encodeURIComponent('莱蒂·莱恩的环球派对'))+'">环球派对 · 中国与日本图版</a>';
+    }
+    content=paperNavigation(current)+content;
+  }
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
       '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+topic.name+'</h1>'+

@@ -1,3 +1,4 @@
+import {isPaperAlbum} from '../paper-doll-books.js';
 import {berlin} from './berlin.js';
 
 // The 1978 book, the 1917 serial and the individual drawings have separate identities.
@@ -157,4 +158,4 @@ export const lettieBooks=[swissIssue,
 ];
 export const stickerBooks=[...dollyEditions,...lettieBooks];
 export const relatedEditions=id=>[dollyEditions,lettieBooks].find(group=>group.some(book=>book.id===id))||[];
-export const isStickerBook=id=>stickerBooks.some(book=>book.id===id);
+export const isStickerBook=id=>isPaperAlbum(id)||stickerBooks.some(book=>book.id===id);

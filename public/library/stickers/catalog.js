@@ -1,5 +1,5 @@
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
-import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue,relatedEditions,isStickerBook} from './books.js';
+import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue,relatedEditions} from './books.js';
 import {currentPage} from './model.js';
 import {paperIpHref} from '../image-navigation.js';
 import {mek} from '../mek-berlin.js';
@@ -23,8 +23,9 @@ export function keywords(p){
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
-  if(!isStickerBook(id))return '';
-  const others=relatedEditions(id).filter(book=>book.id!==id);
+  const editions=relatedEditions(id);
+  if(!editions.length)return '';
+  const others=editions.filter(book=>book.id!==id);
   const play=albums.filter(a=>a.bookId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
