@@ -703,7 +703,7 @@ export function createAssetPreview(data,options={}){
       }
       if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
-      field(object.catalog?.year?'发行年':'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
+      field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
       field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
@@ -715,6 +715,7 @@ export function createAssetPreview(data,options={}){
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
           field('原目录栏目',catalog.series,filterHref({line:catalog.series}));
           field('子系列',catalog.line,filterHref({line:catalog.line}));
+          field('文化区依据',object.cultureBasis);
           for(const region of catalog.regions||[])field('服饰国家或地区',region,filterHref({region}));
           for(const tag of catalog.tags||[])field('服饰与节庆',tag,filterHref({tag}));
           field('美泰目录题名',object.listTitle);
@@ -909,7 +910,7 @@ export function createAssetPreview(data,options={}){
         <small>目录来源 · ${escape(catalog.country)}</small>
         <a href="${escape(filterHref({catalog:catalog.id}))}">${escape(catalog.publisher||source.site)}</a>
         ${catalog.ip?'<a href="'+escape(filterHref({ip:catalog.ip}))+'">'+escape(catalog.ipName)+'</a>':''}
-        ${link(source.url,source.site==='BarbiePedia'?'BarbiePedia · 图录与配图':catalog.id==='irena'?'作者原页':'商品原页')}
+        ${link(source.url,catalog.sourceLabel||(source.site==='BarbiePedia'?'BarbiePedia · 图录与配图':catalog.id==='irena'?'作者原页':'商品原页'))}
         ${catalog.url!==source.url?link(catalog.url,catalog.series):''}
         ${link(item.record.media?.[0]?.originalUrl,'查看原图')}
         ${(item.record.citations||[]).map(c=>link(c.url,c.title)).join('')}
@@ -1295,7 +1296,7 @@ export function createAssetPreview(data,options={}){
     const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
       const obj=target?.record?.museumObject;
-      const edition=obj?.catalog?.year?escape([obj.catalog.year,obj.model].join(' · '))+'　':'';
+      const edition=obj?.catalog?.year?escape([target.record.date_text,obj.model].filter(Boolean).join(' · '))+'　':'';
       return target ? `<li><a href="${assetHref(id)}">${edition}${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const provenance=isSampler(record)?(record.media?.length

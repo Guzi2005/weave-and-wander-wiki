@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+63,costume:5+4+128,gifts:2,creative:58};
+  const counts={souvenir:9+63,costume:5+4+128+70,gifts:2,creative:46};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,253);
+  assert.equal(products.length,311);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -156,6 +156,34 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
   assert.match(polish,/固定眼/);
   assert.doesNotMatch(polish,/KRAWAL/);
   assert.doesNotMatch(preview.render('asset:WW-CAT-PL-971'),/固定眼/);
+});
+
+test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物也可按文化区回查',async()=>{
+  const rows=products.filter(r=>['sanrio','kewpie','peko'].includes(r.museumObject.catalog.ip));
+  const matches=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
+  assert.equal(matches('ip=sanrio').length,31);
+  assert.equal(matches('ip=kewpie').length,25);
+  assert.equal(matches('ip=peko').length,14);
+  assert.equal(render(dollsHref+'&ip=peko').match(/class="doll-sources"/g).length,1);
+  assert.doesNotMatch(render(dollsHref),/WW-CAT-JP-SR-/);
+  assert.deepEqual(matches('ip=sanrio&year=1999&tag=琉装'),['WW-CAT-AS-467']);
+  assert.deepEqual(matches('ip=sanrio&line=Hello+Kitty&tag=阿伊努服饰'),['WW-CAT-AS-3202']);
+  assert.deepEqual(matches('ip=kewpie&region=斐济'),['WW-CAT-QP-590']);
+  assert.equal(matches('ip=peko&year=1999').length,8);
+  assert.equal(matches('tag=舞妓&culture=京都').length,4);
+  const {records,nodes}=deriveLibrary({records:rows},LIBRARY_TAGS,(k,d)=>d);
+  for(const r of records){
+    const c=r.museumObject.catalog;
+    assert.equal(r.museumObject.dollKind,'costume');
+    assert.ok(r._tagIds.includes('ip-'+c.ip));
+    const labels=nodes.filter(n=>n.dimension==='doll'&&r._tagIds.includes(n.id)).map(n=>n.label);
+    for(const label of [...c.tags,...c.regions,c.series,r.culture.text])assert.ok(labels.includes(label),r.id+' '+label);
+    if(c.ip==='kewpie')assert.ok(!c.year&&!r.date_text);
+    for(const photo of r.media){
+      const {width,height}=await sharp('public'+photo.path).metadata();
+      assert.deepEqual([width,height],[photo.width,photo.height]);
+    }
+  }
 });
 
 test('芭比历年目录保留原厂年份、藏家异录、同国异版与可回查标签',async()=>{

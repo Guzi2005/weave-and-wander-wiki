@@ -37,6 +37,12 @@ function photoSection(name,href,dolls,series){
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
     const {model,catalog,dimensions}=record.museumObject;
+    if(catalog?.sourceLabel){
+      const caption=[record.culture.text,record.museumObject.variant,record.date_text].filter(Boolean).join(' · ');
+      return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
+        '<img class="doll-wide'+(catalog.id==='asunarosya'?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
+        '<span lang="ja">'+esc(record.title)+'</span><small>'+esc(caption)+'</small></a>';
+    }
     if(catalog?.year){
       const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
       const meta=[catalog.year,model].join(' · ');
@@ -62,13 +68,17 @@ function physicalDirectory(params,dolls,series,items){
   for(const record of visible){
     const catalog=record.museumObject.catalog;
     if(!catalog){others.push(record);continue}
-    const key=catalog.id+'/'+catalog.series;
+    const key=catalog.id+'/'+(catalog.ip||catalog.series);
     if(!collections.has(key))collections.set(key,[]);
     collections.get(key).push(record);
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
-    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows,c.country+' · '+(c.publisher||source.site)+' · '+c.series);
+    if(c.ip){
+      const lines=[...new Set(rows.map(r=>r.museumObject.catalog.series))].join('、');
+      const subtitle=[c.country,c.publisher||source.site,lines].filter(part=>!c.ipName.includes(part)).join(' · ');
+      return photoSection(c.ipName,filterHref({ip:c.ip}),rows,subtitle);
+    }
     if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
     return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
   });

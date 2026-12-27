@@ -28,7 +28,7 @@ export function dollTags(record){
 export function seedDollTags(records){
   const nodes=new Map();
   for(const record of records){
-    if(!record.museumObject?.catalog?.year)continue;
+    if(!record.museumObject?.catalog?.regions?.length)continue;
     for(const tag of dollTags(record)){
       if(!nodes.has(tag.parentId))nodes.set(tag.parentId,{id:tag.parentId,label:dollFields[tag.filter],dimension:'group',parentId:null,recordIds:[]});
       if(!nodes.has(tag.id))nodes.set(tag.id,{...tag,recordIds:[]});
