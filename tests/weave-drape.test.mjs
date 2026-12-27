@@ -7,7 +7,7 @@ import {createAvatarJewelry} from '../public/library/avatar-jewelry.js';
 
 const profile=(_,y)=>.09+Math.min(.11,Math.max(0,.45-y)*.62);
 const knot=root=>root.getObjectByName('SyliankaKnot').position;
-test('西良卡按珠网两端系绳，绳长分配到后背与自由端',()=>{
+test('西良卡首行和系绳闭合，绳长分配到前襟、后背与自由端',()=>{
   for(const preset of [museumIndex,syliankaIndex]){
     const d=makeWeave(preset);
     const short=wearable({...d,cordLength:5},{profile});
@@ -17,10 +17,16 @@ test('西良卡按珠网两端系绳，绳长分配到后背与自由端',()=>{
     assert.equal(beads.geometry.type,'LatheGeometry');
     const {position}=beads.geometry.attributes;
     for(let i=0;i<position.count;i++)assert.ok(Math.hypot(position.getY(i),position.getZ(i))>.1);
-    for(const rope of long.children.slice(-2)){
+    const front=root=>root.getObjectByName('SyliankaFirstRow').geometry.parameters.path;
+    assert.ok(front(short).getPoint(.5).y-front(long).getPoint(.5).y>.15);
+    assert.ok(Math.abs(front(short).getLength()-front(long).getLength())<.01);
+    for(const [i,rope] of long.children.slice(-2).entries()){
       const path=rope.geometry.parameters.path;
       assert.ok(Math.abs(path.getLength()-.7)<.005);
-      assert.ok(path.points[0].z<0);
+      assert.ok(path.points[0].distanceTo(front(long).getPoint(i))<1e-6);
+      assert.ok(path.points.some(p=>p.distanceTo(knot(long))<1e-6));
+      assert.ok(path.points.some(p=>p.y>.43));
+      for(const p of path.points)assert.ok(Math.hypot(p.x,p.z)>profile(0,p.y));
       assert.ok(path.points.at(-1).y<knot(long).y);
     }
   }

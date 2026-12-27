@@ -73,14 +73,15 @@ export function drape(nodes,edges,profile,radius){
 
 // Measure the two runs on the body surface. Reserve a short free end,
 // then spend slack below the nape before extending the free ends.
-export function backTie(ends,length,profile,radius){
-  const nodes=[],edges=[],runs=[],clearance=radius*.036;
+export function backTie(ends,length,profile,radius,loop){
+  const nodes=[],edges=[],runs=[],clearance=radius*(loop ? .08 : .036);
   const surface=(a,y)=>{
     const r=(profile?.(a,y)??radius)+clearance;
     return new T.Vector3(Math.sin(a)*r,y,Math.cos(a)*r);
   };
-  const y=Math.min(...ends.map(p=>p.y));
+  const y=loop?.knotY??Math.min(...ends.map(p=>p.y));
   const bridge=(start,side,drop)=>{
+    if(loop)return loop.cord(start,side);
     const phase=Math.atan2(start.x,start.z);
     return Array.from({length:25},(_,i)=>{
       const t=i/24;
@@ -90,8 +91,8 @@ export function backTie(ends,length,profile,radius){
   const distance=path=>path.slice(1).reduce((sum,p,i)=>sum+p.distanceTo(path[i]),0);
   const used=h=>Math.max(...ends.map((p,i)=>distance(bridge(p,i?1:-1,h))));
   const slack=Math.max(0,length-used(0));
-  let low=0,high=slack*.66;
-  for(let i=0;i<12;i++){
+  let low=0,high=loop?0:slack*.66;
+  for(let i=0;high&&i<12;i++){
     const mid=(low+high)/2;
     if(used(mid)>length-slack*.34)high=mid;else low=mid;
   }
@@ -102,17 +103,20 @@ export function backTie(ends,length,profile,radius){
     const run=[];
     function add(point,weight){
       const j=nodes.length;
-      nodes.push({...point,weight,clearance,spring:weight?32:0});
+      nodes.push({...point,weight,clearance,spring:weight?(loop?54:32):0});
       if(run.length)edges.push({i:run.at(-1),j,rest:point.distanceTo(nodes[run.at(-1)])});
       run.push(j);
     }
     path.forEach((point,j)=>{
-      if(j===24&&i){
+      if(j===path.length-1&&i){
         edges.push({i:run.at(-1),j:knot,rest:point.distanceTo(path[j-1])});
         run.push(knot);
-      }else add(point,.55*j/24);
+      }else add(point,.55*j/(path.length-1));
     });
     knot=run.at(-1);
+    if(loop){
+      nodes[knot].clearance=radius*.105;
+    }
     const free=remaining;
     for(let j=1;j<=32&&remaining>1e-6;j++){
       const t=j/32,a=Math.PI+side*Math.min(.24,free/radius*.22)*(1-Math.exp(-4*t));

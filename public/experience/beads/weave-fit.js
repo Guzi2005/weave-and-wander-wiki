@@ -3,11 +3,11 @@ import {Vector3} from '../../vendor/three/build/three.module.js';
 
 function framing(d,full){
   const tied=d.kind==='collar'&&d.closure==='cord';
-  const extra=tied?Math.max(0,(d.cordLength??15)*(d.wearScale??100)/100-15)*.0175:0;
+  const extra=tied?Math.max(0,(d.cordLength??15)*(d.wearScale??100)/100-15)*.012:0;
   if(full)return [3.12,1.35,1.45];
   if(weaveSlot(d)==='bracelet')return [1.35,1.18,.95];
   if(d.kind==='gerdan')return [1.55,1.82,.9];
-  if(d.kind==='collar')return [.68+extra,1.93-.46*extra,.62];
+  if(d.kind==='collar')return [.68+extra,1.78-.38*extra,.7];
   return [.98,2.08,.78];
 }
 

@@ -158,11 +158,16 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   }
   const outfit={top:'ukrainian',bottom:'ukrainian',shoes:'ukrainian'};
   const panel=q('.bw-fit'),scale=q('.bw-scale input');
-  let model,full=false,beforeScale;
+  let model,full=false,beforeScale,previousPage='edit';
   function showModel(show){
+    if(show&&!model){
+      previousPage=q('[data-page]:not([hidden])')?.dataset.page??'edit';
+      if(reading){reading=false;refresh()}
+    }
+    btn('wear').textContent=show?'返回首饰':'模特';
     if(!show){
       model?.dispose();model=null;
-      if(!q('[data-page=dress]').hidden)page('edit');
+      if(!q('[data-page=dress]').hidden)page(previousPage);
     }
     panel.hidden=!show;host.classList.toggle('fitting',show);pressed('wear',show);
     if(show){
@@ -201,7 +206,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     const x=w/2+tx,y=h/2+ty;
     const m=`translate(${x} ${y}) scale(${Math.max(.05,scale)}) matrix(${cam.a} ${cam.b} 0 ${cam.d} 0 0) translate(${-g.x0-g.w/2} ${-g.y0-g.h/2})`;
     q('.bw-stage canvas').hidden=!volume;
-    if(volume&&scale>0)render(d,g,{w,h,x,y,scale,pitch,yaw,light:dark?'strong':'studio'});
+    if(volume&&!model&&scale>0)render(d,g,{w,h,x,y,scale,pitch,yaw,light:dark?'strong':'studio'});
     world.setAttribute('transform',m);q('[data-marks]').setAttribute('transform',m);
     q('.bw-rulers').innerHTML=flat&&!volume?rulers(d,g,x-(g.x0+g.w/2)*scale,y-(g.y0+g.h/2)*scale,scale,w,h):'';
     if(reading)focusScale();
@@ -339,7 +344,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     pressed('volume',volume);pressed('paper',!volume);pressed('laid',!flat);
     pressed('light',dark);btn('orbit').disabled=!volume;
     btn('read').textContent=reading?'退出读图':'读图';
-    if(d.kind==='pin'&&model)showModel(false);
+    if(d.kind==='pin'&&model){showModel(false);position()}
     btn('wear').hidden=btn('dress').hidden=d.kind==='pin';
     btn('camera').disabled=!g.beads.length;
     pressed('wear',model);pressed('whole',full);pressed('detail',!full);
@@ -417,7 +422,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   async function action(k){
     const files=q('.bw-files');files.hidden=k==='files'?!files.hidden:true;
     if(k==='files')return;
-    if(k==='wear'||k==='dress')return showModel(k==='dress'||!model);
+    if(k==='wear'||k==='dress'){
+      showModel(k==='dress'||!model);
+      if(!model)refresh();
+      return;
+    }
     if(k==='camera')return model?.camera();
     if(k==='whole'||k==='detail'){
       full=k==='whole';pressed('whole',full);pressed('detail',!full);model?.update();return;
@@ -454,7 +463,10 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(['styles','undo','redo'].includes(k)&&reading){reading=false;refresh()}
     if(k==='palette')return importPalette();
     if(k==='close')return dialog.close();
-    if(['edit','styles','shape'].includes(k))return page(k);
+    if(['edit','styles','shape'].includes(k)){
+      if(model&&k==='edit'){showModel(false);refresh()}
+      return page(k);
+    }
     if(k==='undo'||k==='redo')return undo(k==='undo');
     if(k==='save'||k==='copy')return save(k==='copy');
     if(k==='png')return png(structuredClone(d),name,pitch,yaw,dark?'strong':'studio');
@@ -656,6 +668,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       else advance(e.key==='ArrowRight'?1:-1,e.shiftKey)
       return;
     }
+    if(e.key==='Escape'&&model){showModel(false);refresh();return}
     if(e.key==='Escape'&&reading){reading=false;refresh();return}
     if(e.key==='Escape'){q('.bw-files').hidden=true;region=null;tool='brush';refresh()}
     if(!e.ctrlKey&&!e.metaKey)return;

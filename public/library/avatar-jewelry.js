@@ -13,11 +13,12 @@ const identity=new T.Matrix4();
 // In the export each garment and skin is in the same rig bind coordinates.
 // Slice the visible neck/garment triangles with horizontal rays, caching
 // the outside radius in a cylindrical lookup for fitting and contact.
-export function collarProfile(model,spine,includeWaist=false){
+export function collarProfile(model,spine,includeWaist=false,garments){
   model.updateWorldMatrix(true,true);
   const meshes=[];
   model.traverseVisible(o=>{
     if(!o.isMesh)return;
+    if(garments&&(garments.has(o)||/^(UkrSashWrap|WaistRibbon|UkrOverskirtWoven|UkrApron)/.test(o.name))){meshes.push(o);return}
     let n=o;
     while(n && n!==model){
       if((includeWaist&&/^(WaistRibbon|LongSkirt|QipaoBody|AoqunTop|AoqunSkirt|FlowerCenter|Petal\d|FlowerPetal|Button\d)/.test(n.name))||/^(Neck$|MannequinTorso|TailoredShell|StandingCollar|MosuoBlouse|Mosuo(?:StandingCollar|Collar|OverlappingLapel)|UkrShirt|shirt)/i.test(n.name)){
@@ -26,7 +27,7 @@ export function collarProfile(model,spine,includeWaist=false){
       n=n.parent;
     }
   });
-  const slices=includeWaist?112:64,sectors=64,low=includeWaist?-.96:-.40,high=.49;
+  const slices=garments?144:includeWaist?112:64,sectors=garments?96:64,low=includeWaist||garments?-.96:-.40,high=.49;
   const bins=Array.from({length:slices+1},()=>[]);
   const vert=new T.Vector3();
   const toSpine=spine.matrixWorld.clone().invert();
@@ -75,6 +76,15 @@ export function collarProfile(model,spine,includeWaist=false){
         const k=base+(i+sectors)%sectors;
         samples[k]=Math.max(samples[k],rim)+.003;
       }
+    }
+  }
+  if(garments){
+    // Guard narrow collars and fabric ridges between adjacent sampled slices.
+    const raw=samples.slice();
+    for(let m=0;m<=slices;m++)for(let i=0;i<sectors;i++){
+      const k=m*sectors+i;
+      samples[k]=Math.max(raw[k],raw[k-sectors]??0,raw[k+sectors]??0,
+        raw[m*sectors+(i+1)%sectors],raw[m*sectors+(i+sectors-1)%sectors]);
     }
   }
   return (angle,y)=>{

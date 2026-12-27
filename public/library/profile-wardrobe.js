@@ -515,11 +515,15 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     const customSock = desired.sockLength && desired.sockLength !== 'default';
     for (const s of nativeSocks) s.mesh.visible = desired.shoes!=='pastlad' && !customSock && !trousers && s.visible;
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
-    // Sample the collar after asynchronous garment swaps have updated visibility.
-    nodeAccessories.fitWorkshopNecklace(loaded.has(fileFor('top',desired.top)));
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
     layerFit.fit(parts,plan.order,desired);
+    // Fit the necklace against the visible, layered shirts after asynchronous swaps.
+    const woven=desired.workshop?.necklace?.payload?.schema==='ww-bead-weave';
+    const tops=woven?Object.keys(parts).filter(k=>k==='top'||k.startsWith('top:')):[];
+    nodeAccessories.fitWorkshopNecklace(loaded.has(fileFor('top',desired.top)),
+      new Set(tops.flatMap(k=>[...layerMeshes(parts[k])])));
+
     if(desired.heroBand==='yi-hero-band'){
       const above=plan.order.slice(plan.order.indexOf('heroBand')+1).filter(id=>/^(top|bottom)(:|$)/.test(id));
       const outer=new Set(above.flatMap(id=>[...layerMeshes(parts[id])]));

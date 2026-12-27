@@ -1,3 +1,4 @@
+import {collarLoop} from './weave-loop.js';
 import {tubeSpan,tubeRatio} from './weave-tube.js';
 import {backTie,drape,grainGeometry,tieKnot} from './weave-drape.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -29,7 +30,8 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   const span=band||tight?turn*d.cols/(d.cols+1):(d.arc??(d.grid==='lace'?226:278))*Math.PI/180;
   const fit=ear?1.45/Math.max(height,width,1):long?Math.min(5/width,7/height):span/width;
   const collar=d.kind==='collar';
-  const unit=radius*fit*size*(collar?1.22:1);
+  const loop=collar&&!ar&&d.closure==='cord'?collarLoop(d,g,profile,radius,size):null;
+  const unit=loop?.unit??radius*fit*size*(collar?1.22:1);
   const items=g.beads.concat(g.insets);
   const top=items.reduce((best,p)=>!best||p.y<best.y||p.y===best.y&&Math.abs(p.x)<Math.abs(best.x)?p:best,null);
   const mesh=new T.InstancedMesh(d.form==='tube'?tubeGeometry():isRocaille(d.form)?wovenGrain(d.form):
@@ -51,6 +53,13 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     let x,y,z,rotation=a;
     if(ear){
       x=(p.x-top.x)*unit;y=-(p.y-top.y)*unit-radius*.13;z=0;rotation=0;
+    }else if(loop){
+      const anchor=loop.anchor(p.x);
+      rotation=Math.atan2(anchor.x,anchor.z);
+      y=anchor.y-(p.y-top.y)*unit;
+      const dist=Math.max((profile?.(rotation,y)??radius)+diam*.6+.004,
+        Math.hypot(anchor.x,anchor.z)+(p.lift??0)*unit);
+      x=Math.sin(rotation)*dist;z=Math.cos(rotation)*dist;
     }else if(band){
       x=Math.sin(a)*r;y=(height*.5-p.y)*unit;z=Math.cos(a)*r*.94;
     }else{
@@ -103,7 +112,13 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
     const contact=d.form==='seed'||isRocaille(d.form)?1.12:1.035;
     samples[i].diam*=Math.min(2.25,Math.max(.8,contact*middle));
   }
-  for(const n of samples)n.clearance=n.diam*.4;
+  for(const n of samples){
+    n.clearance=n.diam*.56+.003;
+    if(collar&&profile){
+      const r=Math.hypot(n.x,n.z),min=profile(n.rotation,n.y)+n.clearance;
+      if(r<min){n.x*=min/r;n.z*=min/r}
+    }
+  }
   const net=collar?drape(samples,edges,profile,radius):null;
   function constrain(){
     const pos=positions.array;
@@ -158,6 +173,16 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   // the free end swings. Both runs share the same moving knot particle.
   const tangent=new T.Vector3(),normal=new T.Vector3(),side=new T.Vector3();
   const ring=Array.from({length:7},(_,i)=>[-Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3)]);
+  // Even if both centreline samples clear the cloth, a ring can straddle
+  // a steep fold or waistband. Keep the actual skin of the tube outside it.
+  function guardSurface(position){
+    if(!profile||!loop)return;
+    for(let i=0;i<position.count;i++){
+      const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+      const r=Math.hypot(x,z),min=profile(Math.atan2(x,z),y)+.0008;
+      if(r>0&&r<min)position.setXYZ(i,x*min/r,y,z*min/r);
+    }
+  }
   function updateTie(){
     knot?.position.copy(tie.pts[tie.knot]);
     for(const {geometry,run} of ropes){
@@ -175,6 +200,7 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
             p.y+r*(normal.y*c+side.y*s),p.z+r*(normal.z*c+side.z*s));
         }
       }
+      guardSurface(position);
       position.needsUpdate=true;
     }
   }
@@ -192,7 +218,24 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
       const [a,b]=ends.map(p=>new T.Vector3(p.x,p.y,p.z));
       const y=a.y;
       if(collar&&d.closure==='cord'){
-        tie=backTie([a,b],ar?0:(d.cordLength??15)*radius*size/6,profile,radius);
+        if(loop){
+          // Thread the entire first occupied row, including any gaps in the beadwork.
+          const points=[];
+          for(let i=0;i<row.length;i++){
+            const point=row[i],prev=row[i-1];
+            if(prev){
+              const count=Math.ceil((point.p.x-prev.p.x)*loop.unit/.005);
+              for(let j=1;j<count;j++)points.push(loop.anchor(T.MathUtils.lerp(prev.p.x,point.p.x,j/count)));
+            }
+            points.push(new T.Vector3(point.x,point.y,point.z));
+          }
+          const curve=new T.CatmullRomCurve3(points);
+          const line=new T.Mesh(new T.TubeGeometry(curve,points.length*2,Math.min(radius*.009,unit*.21),6),cord);
+          guardSurface(line.geometry.attributes.position);
+          line.name='SyliankaFirstRow';
+          root.add(line);
+        }
+        tie=backTie([a,b],loop?.cordLength??(ar?0:(d.cordLength??15)*radius*size/6),profile,radius,loop);
         if(!ar){knot=tieKnot(tie,radius,cord);root.add(knot)}
         for(const run of tie.runs){
           const curve=new T.CatmullRomCurve3(run);

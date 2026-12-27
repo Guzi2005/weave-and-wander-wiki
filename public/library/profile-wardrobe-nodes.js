@@ -1145,13 +1145,21 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       held.rotateZ(Math.atan2(-sign*along.y,Math.hypot(along.x,along.z)));
     }else held.position.x=.002*sign;
   }
-  let wovenEars,earKey;
-  function fitWorkshopNecklace(loadedTop){
-    const strand = lastDesired.workshop?.necklace?.payload, key = JSON.stringify([strand,lastDesired.top,loadedTop]);
+  let wovenEars,earKey,contactKey,contactProfile;
+  function fitWorkshopNecklace(loadedTop,garments=new Set()){
+    const strand=lastDesired.workshop?.necklace?.payload;
+    const clothing=JSON.stringify([lastDesired.top,lastDesired.bottom,loadedTop,Array.from(garments,m=>m.uuid)]);
+    const key=JSON.stringify([strand,clothing]);
     if (key !== necklaceKey) {
       disposeSubtree(necklace);
       necklaceKey = key;
-      necklace = strand?.schema==='ww-bead-weave'?wearable(strand,{profile:collarProfile(model,spineBone)}):strand ? wornStrand(strand,true,collarProfile(model,spineBone)) : null;
+      if(strand?.schema==='ww-bead-weave'){
+        if(contactKey!==clothing){
+          contactProfile=collarProfile(model,spineBone,false,garments);
+          contactKey=clothing;
+        }
+        necklace=wearable(strand,{profile:contactProfile});
+      }else necklace=strand?wornStrand(strand,true,collarProfile(model,spineBone)):null;
       if (necklace) spineBone.add(necklace);
     }
   }
