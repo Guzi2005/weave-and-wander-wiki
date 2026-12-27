@@ -1,5 +1,6 @@
+import {catalogRoute} from './catalog-links.js';
 // 候选名称沿用本站著录栏用词。标识符与网页关联由档案自身提供。
-const common='原名 异名 题名 语言 类别 年代 地区 民族 文化 主题词 来源 来源题名 原图号 拍摄日期 摄影 影像权利 备注';
+const common='原名 异名 题名 语言 类别 年代 地区 民族 文化 关联机构 主题词 来源 来源题名 原图号 拍摄日期 摄影 影像权利 备注';
 const profiles={
   object:'馆方题名 收藏机构 入藏编号 所属收藏 馆方分类 制作者 产地 使用地 采集地 材质 技法 尺寸 数量 入藏来源 采集者 捐赠人 展厅 图注 图像尺寸 图像许可',
   node:'原名 地域 年代 馆藏 编号 尺寸 材质与技法 服饰类别 用途 佩戴方式 制作者 所据档案 证据状态',
@@ -30,8 +31,41 @@ export function fieldOptions(profile,query,used=[]){
     .sort((a,b)=>Number(fold(b).startsWith(q))-Number(fold(a).startsWith(q)));
 }
 
-let data,values;
-export function catalogData(records,resources){
+let data,values,targets;
+const kinds=new Map([
+  ['机构','机构 收藏机构 责任机构 关联机构 所属机构 主办机构 运营机构 上级机构 合作机构 收藏单位 馆藏机构 博物馆 所藏机构 出版社 出版机构'],
+  ['地区','地区 区域 所属地区 所属地域 地点 地名 国家 国家与地区 产地 出土地 使用地 拍摄地 采集地 所在地 出版地 发行地 举办地点 上级行政区 驻地 馆址 来源地'],
+  ['民族','民族 族群 文化 所属民族 支系 相关民族 涉及民族 民族支系'],
+  ['站点','网站名称 站点 网站 来源站点'],['来源','来源 所据档案 参考文献 著录出处']
+].flatMap(([type,names])=>names.split(' ').map(s=>[key(s),type])));
+
+export function valueChoices(label,query,current=''){
+  const q=fold(query),type=kinds.get(key(label));
+  const list=targets?.get(type);
+  const hits=[],seen=new Set();
+  if(list)for(const item of list.values()){
+    const name=item.normalized;
+    if(q&&!name.includes(q)&&!item.search.includes(q))continue;
+    seen.add(name);
+    if(catalogRoute(item.href)===catalogRoute(current))continue;
+    hits.push({...item,rank:name===q?0:name.startsWith(q)?1:name.includes(q)?2:3});
+    if(!q&&hits.length===30)break;
+  }
+  const result=hits.sort((a,b)=>a.rank-b.rank).slice(0,30);
+  const ambiguous=result.filter(item=>result.some(x=>x!==item&&x.text===item.text&&x.detail===item.detail));
+  for(const item of ambiguous)item.detail+=' · '+decodeURIComponent(item.href.split('/').pop());
+  for(const v of valueOptions(label,query)){
+    if(result.length>=30)break;
+    if(!seen.has(fold(v)))result.push({text:v});
+  }
+  return result;
+}
+export function catalogData(records,resources,groups){
+  targets=groups;
+  for(const list of groups?.values()||[])for(const item of list.values()){
+    item.normalized=fold(item.text);
+    item.search=fold([item.detail,item.aliases].join(' '));
+  }
   data={records,resources};values=null;
 }
 function options(){
@@ -105,7 +139,12 @@ export function catalogMenu(){
       menu.replaceChildren(...choices.map((name,i)=>{
         const b=document.createElement('button');
         b.type='button';b.tabIndex=-1;b.id=menu.id+'-'+i;b.setAttribute('role','option');
-        b.textContent=name;b.onclick=()=>choose(i);
+        b.textContent=name.text||name;
+        if(name.href){
+          const note=document.createElement('span');
+          note.textContent=name.detail;b.title=name.href;b.dataset.target=name.href;b.append(note);
+        }
+        b.onclick=()=>choose(i);
         return b;
       }));
       document.body.append(menu);position();
@@ -129,5 +168,5 @@ export function catalogMenu(){
       e.preventDefault();e.stopImmediatePropagation();
     },{...opts,capture:true});
   }
-  return {bind,dispose(){close();abort.abort()}};
+  return {bind,close,dispose(){close();abort.abort()}};
 }

@@ -1,3 +1,4 @@
+import {connectCatalog} from './catalog-links.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {breadcrumb} from './breadcrumb.js';
 import {overviewGraph} from './relation-overview.js';
@@ -41,6 +42,7 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     disconnect();
     const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
     connectAlbum(graph,plateEdits);
+    connectCatalog(graph,plateEdits);
     const index=focus?graph:overviewGraph(graph,items,bootstrap.data.graphPreviews);
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));

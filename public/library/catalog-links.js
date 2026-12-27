@@ -1,0 +1,81 @@
+// 著录中的目标使用条目路由；图谱的研究资料节点另有统一的内部键。
+export const catalogRoute=hash=>hash.split('?')[0].replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')
+  .replace(/^#\/research\/(?:institutions|websites|exhibitions|books)\/entries\//,'#/research/item/');
+export function catalogSource(id){
+  const book=/^(?:book-text:)?([^:#/]+):catalog$/.exec(id);
+  if(book)return '#/asset/'+encodeURIComponent(book[1]);
+  return catalogRoute(/^(#\/[^|]+)\|metadata(?:\|\d+)?$/.exec(id)?.[1]||'');
+}
+export function validLink(link){
+  return !!link&&['key','field','text','kind','href'].every(k=>typeof link[k]==='string'&&link[k].trim())&&
+    ['institutions','websites','books','exhibitions','region','ethnic','topic','division','book'].includes(link.kind)&&
+    /^#\/(?:research\/(?:institutions|websites|exhibitions|books)\/entries|asset|region|ethnic|culture)\/[^\s?#\\]+$/.test(link.href);
+}
+export function catalogEdges(id,extra){
+  const from=catalogSource(id);
+  if(!from||!Array.isArray(extra?.links))return [];
+  const edges=[];
+  for(const link of extra.links){
+    if(!validLink(link)||extra.removed?.includes(link.key))continue;
+    if(!link.key.startsWith('+')&&!/^\d+:/.test(link.key))continue;
+    const to=catalogRoute(link.href);
+    if(to===from)continue;
+    if(link.key.startsWith('+')){
+      const row=extra.rows?.[link.key.slice(1)];
+      if(!row||row[0]!==link.field||row[1]!==link.text)continue;
+    }
+    edges.push({from,to,title:extra.title||from,link});
+  }
+  return edges;
+}
+
+export function connectCatalog(graph,edits){
+  if(!Array.isArray(edits))return;
+  function ensure(href,label,kind){
+    if(!graph.has(href))graph.set(href,{href,label,kind,edges:[]});
+    return graph.get(href);
+  }
+  for(const row of edits){
+    if(!catalogSource(row?.id))continue;
+    try{
+      const saved=JSON.parse(row.changes);
+      const raw=(saved.changes||saved).find(([i,key])=>i===1000000&&key==='book-fields-v1')?.[2];
+      if(!raw)continue;
+      for(const {from,to,title,link} of catalogEdges(row.id,JSON.parse(raw))){
+        const source=ensure(from,title,'record'),target=ensure(to,link.text,link.kind);
+        if(!source.edges.some(e=>e.href===to&&e.label===link.field))
+          source.edges.push({href:to,label:link.field,catalogField:true});
+        if(!target.edges.some(e=>e.href===from&&e.catalogField))
+          target.edges.push({href:from,label:'著录引用 · '+link.field,reverse:true,catalogField:true});
+      }
+    }catch{/* 单条旧修订不应中断其余图谱。 */}
+  }
+}
+
+// 反查直接使用同一批公开修订，地域页无需为此加载整张图谱。
+export function showCatalogReferences(view,edges){
+  const host=view.querySelector('.rm-article,.research-detail');
+  if(!host)return;
+  const current=catalogRoute(location.hash),sources=new Map();
+  for(const {from,to,title,link} of edges){
+    if(current!==to)continue;
+    if(!sources.has(from))sources.set(from,{title,fields:new Set()});
+    sources.get(from).fields.add(link.field);
+  }
+  const prev=host.querySelector(':scope > .catalog-references');
+  const signature=JSON.stringify([...sources].map(([href,x])=>[href,x.title,...x.fields]));
+  if(prev?.dataset.items===signature)return;
+  prev?.remove();
+  if(!sources.size)return;
+  const group=document.createElement('nav');
+  group.className='catalog-references';group.dataset.items=signature;
+  group.setAttribute('aria-label','著录引用');
+  const heading=document.createElement('strong');
+  heading.textContent='著录引用';group.append(heading);
+  for(const [href,{title,fields}] of sources){
+    const a=document.createElement('a'),note=document.createElement('span');
+    a.href=href;a.textContent=title;note.textContent=[...fields].join('、');
+    a.append(note);group.append(a);
+  }
+  host.insertBefore(group,host.querySelector(':scope > .wiki-related'));
+}

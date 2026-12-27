@@ -5,6 +5,7 @@ import {validMarks} from './section-marks.js';
 import {mountCoverActions} from './book-cover-actions.js';
 import {bookFieldChanges,isBookFields,mountBookFields,readBookFields} from './book-fields.js';
 import {managed} from './catalog-options.js';
+import {catalogEdges,showCatalogReferences} from './catalog-links.js';
 import {readPageJSON} from './read-page-json.js';
 import {editScanWidth,setScanWidth} from './toc-column-divider.js';
 const leadSelector='.rm-lead,.mp-topic-lead,.modern-acc-lead,.research-summary[data-toc-title="简介"],.lr-record-note,.rm-article>h1+p:not(.rm-note),[data-entry-lead]';
@@ -115,8 +116,8 @@ export function applySection(section,heading,id){
   }
   const state={levels:layout,blocks:[],nodes,source,values,marks,columns,scanPercent,extra,revision:stored?.revision||0,
     unmatched:(stored?.changes||[]).filter(row=>!accepted.has(row[0])&&!(extra&&isBookFields(row)))};
-  if(extra)state.editBook=mountBookFields(section,state);
   for(const i of accepted)if(i<nodes.length)showField(state,i);
+  if(extra)state.editBook=mountBookFields(section,state);
   displayBlocks(state);
   if(accepted.size)notifyRevision(section,state);
   return state;
@@ -169,7 +170,7 @@ function editor(view,section,heading,id,state,editable){
       list.ondblclick=e=>{
         if(!e.target.closest('dt,.book-added-field')||e.target.closest('input,textarea,a,button'))return;
         const dt=e.target.closest('dt')||e.target.closest('dd').previousElementSibling;
-        if(!dt||managed(dt.textContent)||!dt.classList.contains('book-added-field')&&
+        if(!dt||managed(dt.textContent)||!dt.classList.contains('book-added-field')&&!dt.nextElementSibling?.querySelector('a[href^="#/"]')&&
           !nodes.some(n=>item.allowed.has(n)&&dt.nextElementSibling?.contains(n)))return;
         const index=[...list.querySelectorAll(':scope > dt')].indexOf(dt);
         start();
@@ -191,6 +192,7 @@ function editor(view,section,heading,id,state,editable){
   function start(initial,command){
     if(editing||!bar.isConnected)return;
     editing=true;
+    state.unwrapCatalog?.();
     if(section.matches('details'))section.open=true;
     const divider=editScanWidth(state.columns,state.scanPercent);
     for(const {host,p} of state.blocks)host.replaceWith(p);
@@ -247,13 +249,13 @@ function editor(view,section,heading,id,state,editable){
       bar.append(review);
     }
     const finish=()=>{
-      draft?.finish();
       tools.dispose();divider?.handle.remove();setScanWidth(state.columns,state.scanPercent);
       blocks.restore();
       originalInputs.forEach((span,i)=>{
         if(span===state.nodes[i])return;
         span.replaceWith(state.nodes[i]);showField(state,i);
       });
+      draft?.finish();
       displayBlocks(state);
       ready();refreshFootnotes(view);trigger?.focus({preventScroll:true});
     };
@@ -277,8 +279,14 @@ function editor(view,section,heading,id,state,editable){
       if(divider)divider.handle.disabled=true;
       active.forEach(s=>s.contentEditable='false');
       try{
+        const linksChanged=JSON.stringify(extra?.links)!==JSON.stringify(state.extra?.links);
         await persist(values,marks,extra,scanPercent,layout);
         finish();
+        if(linksChanged){
+          try{localStorage.setItem('ww-catalog-change',String(Date.now()));}catch{}
+          view.dispatchEvent(new CustomEvent('catalog-saved',{detail:{id,extra}}));
+          for(const graph of view.querySelectorAll('.wiki-related'))graph.dispatchEvent(new Event('catalog-changed'));
+        }
         notifyRevision(section,state);
       }catch(e){
         draft?.lock(false);
@@ -294,11 +302,17 @@ function editor(view,section,heading,id,state,editable){
 
 
 export async function mountSectionEdits(view,canEdit){
+  const references=new Map();
+  view.addEventListener('catalog-saved',({detail:{id,extra}})=>references.set(id,catalogEdges(id,extra)));
   try{
     const rows=await readPageJSON('/api/section-edits',{cache:'no-store'});
     for(const row of rows){
       const saved=JSON.parse(row.changes);
       edits.set(row.id,{revision:row.revision,...(Array.isArray(saved)?{changes:saved}:saved)});
+      const changes=edits.get(row.id).changes;
+      if(Array.isArray(changes)&&changes.some(r=>Array.isArray(r)&&isBookFields(r))){
+        try{references.set(row.id,catalogEdges(row.id,readBookFields(changes)))}catch{}
+      }
     }
   }catch{}
   const mounted=new WeakSet(),editable=new WeakMap();
@@ -306,6 +320,7 @@ export async function mountSectionEdits(view,canEdit){
   function scan(){
     const route=location.hash.split('?')[0];
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
+    showCatalogReferences(view,[...references.values()].flat());
     if(canEdit)for(const book of view.querySelectorAll('.ap-book-overview[data-book-id]')){
       if(mounted.has(book))continue;
       const zoom=book.querySelector('.ap-stage [data-expand-media="image"]');
@@ -369,7 +384,7 @@ export async function mountSectionEdits(view,canEdit){
     if(changed)refreshFootnotes(view);
   }
   new MutationObserver(records=>{
-    const targets=headings+', '+metadataSelector+', '+leadSelector+', '+plainSelector;
+    const targets=headings+', '+metadataSelector+', '+leadSelector+', '+plainSelector+', h1, .wiki-related';
     if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1 && (n.matches(targets)||n.querySelector(targets)))))scan();
   }).observe(view,{subtree:true,childList:true});
   scan();

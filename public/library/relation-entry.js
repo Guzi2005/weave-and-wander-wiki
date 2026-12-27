@@ -34,6 +34,10 @@ function readGraph(){
 export function mountRelationEntry(host,focus,{exclude=[]}={}){
   host.querySelector(':scope > .wiki-related')?.remove();
   const section=el('section','wiki-related');
+  section.addEventListener('catalog-changed',()=>{
+    cache=null;
+    mountRelationEntry(host,focus,{exclude});
+  });
   section.setAttribute('aria-label','知识图谱');
   const header=el('header','kg-header');
   header.append(el('h2','','知识图谱'));
@@ -47,7 +51,7 @@ export function mountRelationEntry(host,focus,{exclude=[]}={}){
       if(!section.isConnected)return;
       if(!graph.has(focus)&&focus.includes('?no='))focus=[...graph.values()].find(n=>n.plateHref===focus)?.href||focus;
       if(!graph.has(focus))focus=focus.split('?')[0].replace('#/asset/images-','#/asset/');
-      if(!neighborhood(graph,focus,{depth:1})?.total){section.remove();return;}
+      if(!neighborhood(graph,focus,{depth:1})?.total){section.hidden=true;return;}
       showGraph(section,header,box,graph,focus,exclude);
     }catch{
       if(section.isConnected)box.replaceChildren(button('重试','重新加载关联图谱',load));

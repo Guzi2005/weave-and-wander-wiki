@@ -126,7 +126,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   if(isStale(token))return;
   const ethnic=new Map(knowledge?ethnicOptions(knowledge):[]);
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap,tagRows(edits));
-  if(!readOnly&&canEditComposition)import('./library/catalog-options.js').then(({catalogData})=>catalogData(records,resources));
+  if(!readOnly&&canEditComposition&&!browse)Promise.all([import('./library/catalog-options.js'),import('./library/catalog-targets.js')])
+    .then(([{catalogData},{catalogTargets}])=>{if(!isStale(token))catalogData(records,resources,catalogTargets(records,resources,knowledge))});
   for(const entry of [...resources,...records])indexNativeNames(entry.names);
   const topics=[...new Map([...INITIAL_TOPICS,...activeTopics(bootstrap.state?.topics||[])].map(t=>[t.id,t])).values()];
   const nodes=browse?[]:atlasNodes(records,topics,knowledge,resources),ensembles=records.filter(r=>r.record_type==='ensemble');

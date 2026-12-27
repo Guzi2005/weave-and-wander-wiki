@@ -350,15 +350,16 @@ export function mountAdminPageWorkspace({container, api, notice, onCount, produc
     syncControls();
     if (!loaded) renderResults();
     try {
-      const [bootstrap, relations, workspace] = await Promise.all([
+      const [bootstrap, relations, workspace, edits] = await Promise.all([
         api('/api/library/bootstrap'), api('/api/relations'), production ? {items:[]} : api('/api/admin/page-workspace'),
+        api('/api/section-edits',{cache:'no-store'}),
       ]);
       if (version !== loadVersion) return;
       const resources=bootstrap.data?.researchResources;
       if (!Array.isArray(workspace.items) || !Array.isArray(resources) || !Array.isArray(relations.relations)) {
         throw new Error('资料接口返回格式不完整，未替换现有列表。');
       }
-      const nextCatalog = buildPageCatalog(bootstrap, resources, relations.relations);
+      const nextCatalog = buildPageCatalog(bootstrap, resources, relations.relations, edits);
       // Validate the model result before replacing the visible cache.
       mergePageRows(nextCatalog, workspace.items);
       catalog = nextCatalog; items = workspace.items;

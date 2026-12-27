@@ -1,5 +1,6 @@
 import {atlasRecords} from '../atlas.js';
 import {buildRelations} from './relations.js';
+import {connectCatalog} from './catalog-links.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
 import {techniques} from './technique-catalog.js';
@@ -21,7 +22,7 @@ function imagePath(value) {
   return typeof value === 'string' && /^\/(?:assets|media|experience)\/(?:[\w-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|gif|avif)$/i.test(value) ? value : '';
 }
 
-export function buildPageCatalog(bootstrap, resources = [], relations = []) {
+export function buildPageCatalog(bootstrap, resources = [], relations = [], edits = []) {
   const research = withResearchPresets(resources);
   const records = atlasRecords(bootstrap);
   const recordByHref = new Map(records.map(row => ['#/asset/' + encodeURIComponent(row.id), row]));
@@ -30,6 +31,7 @@ export function buildPageCatalog(bootstrap, resources = [], relations = []) {
   const tagNames = new Map((bootstrap.state?.trees || LIBRARY_TAGS).map(tag => [tag.id, tag.label]));
   const canonical = href => resourceByHref.has(href) ? researchEntryHref(resourceByHref.get(href)) : href;
   const graph = buildRelations(bootstrap, research, undefined, relations);
+  connectCatalog(graph,edits);
   const rows = new Map();
   for (const node of graph.values()) {
     const record = recordByHref.get(node.href);

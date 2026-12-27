@@ -55,7 +55,9 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
   void Promise.resolve(canEditPictures).then(async allowed=>{
     if(!allowed)return;
     const {catalogData}=await import('./catalog-options.js');
-    catalogData(persistence.data.records,withResearchPresets(persistence.data.researchResources));
+    const {catalogTargets}=await import('./catalog-targets.js');
+    const {records,researchResources}=persistence.data,resources=withResearchPresets(researchResources);
+    catalogData(records,resources,catalogTargets(records,resources,knowledge));
   }).catch(console.error);
   const store=createLibraryStore(persistence.data,{tags:LIBRARY_TAGS,readFiles:persistence.readFiles,storage:persistence.storage,entryTags:tagRows(covers),coverRows:covers.filter(row=>row.id?.startsWith('book-cover:'))});
   Object.assign(store,{canEditTags,persistence:persistence.storage,readFiles:persistence.readFiles,saveFiles:persistence.saveFiles,onSave:persistence.onSave});await store.ready();
@@ -92,8 +94,8 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
          mountRelationEntry(root,canonicalRecord==='node-waist-band'&&preset==='kirivoo'?'#/asset/node-kirivoo':href+(preset?'?preset='+encodeURIComponent(preset):''));
        } else if(id.startsWith('culture:')){
          mountRelationEntry(root,topicRoute(routeTopic(id)));
-       } else if(instance.knowledge.ethnicMap.has(id)||ethnicBranches.some(b=>b.id===id)||instance.knowledge.provinceMap.has(id)){
-         mountRelationEntry(root,tagHref(id));
+       } else if(instance.knowledge.ethnicMap.has(id)||ethnicBranches.some(b=>b.id===id)||instance.knowledge.provinceMap.has(id)||/^#\/(region|ethnic)\//.test(location.hash)){
+         mountRelationEntry(root,location.hash.split('?')[0]);
        }
        decorateArchive(root,location.hash);
        instance.toc.mount(id,root);
