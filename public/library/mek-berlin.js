@@ -37,7 +37,7 @@ export const mekSite={
   ...location,id:'mek-berlin-site',kind:'websites',title:'柏林欧洲文化博物馆官网',url:home+'home/',
   names:[{lang:'de',text:name+' · Staatliche Museen zu Berlin'}],
   logo,cover:homepage,coverFit:'contain',brandHeading:true,relatedResources:[mek.id],curated:true,summaryOrigin:'original-edited',
-  siteImages:[{src:logo,alt:mark.title},{src:homepage,alt:'欧洲文化博物馆英文首页'}],
+  siteImages:[{src:logo,alt:mark.title},{src:homepage,alt:'欧洲文化博物馆英文首页',homepage:true}],
   summary:'柏林国立博物馆官网设有欧洲文化博物馆专页，提供德语和英语两种版本。读者可以浏览展览、馆史和收藏方针，也可以从线上馆藏目录按藏品题名或馆藏号检索。',
   sources:[mark,source('Collections Online · Dolly Dingle Paper Dolls',series.museum),address]
 };

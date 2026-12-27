@@ -69,7 +69,7 @@ export const textileSources=[
         ...(id==='ntj'?[cite('能装束展品目录 · 第 28 号',exhibition,name),cite('资料照片利用申请','https://www.ntj.jac.go.jp/assets/files/nou/pdf/youkou20220112.pdf',name)]:[])]};
   }),
   ...portals.map(([id,title,name,url,summary,owners])=>({...brand(id,title,summary,url),kind:'websites',brandHeading:true,coverFit:'contain',
-    siteImages:[{src:folder+id+'.svg',alt:title+'标志'},{src:folder+id+'.jpg',alt:id==='colbase'?'厚板馆藏页':'日本文化遗产在线首页'}],
+    siteImages:[{src:folder+id+'.svg',alt:title+'标志'},{src:folder+id+'.jpg',alt:id==='colbase'?'厚板馆藏页':'日本文化遗产在线首页',homepage:id==='bunka'}],
     names:[{lang:'ja',text:name}],country:'日本',regionId:'world-392',nodeRefs:['#/region/world-392'],relatedResources:owners,
     relatedLinks:textiles.filter(o=>id==='bunka'&&o.other).map(related),
     sources:[cite(name,url,title),...(id==='colbase'?[cite('图像使用与署名','https://cpcp.nich.go.jp/modules/r_free_page/index.php?id=122','国立文化財機構')]:[])]}))

@@ -37,7 +37,7 @@ const sitePhotos = {
   'shadow-digital-museum': {src: asset('shadow.png'), alt: '皮影数字博物馆首页的头茬'},
   'australian-museum-site': {src: asset('am.jpg'), alt: '澳大利亚博物馆正面'},
   minghuaji: {src: '/assets/research/minghuaji/topic-8.webp', alt: '故宫名画记「千秋佳人」专题'},
-  'chinese-traditional-music-archive': {src: '/assets/research/chinese-traditional-music-archive-home.png', alt: '中国传统音乐录音档案首页'}
+  'chinese-traditional-music-archive': {src: '/assets/research/chinese-traditional-music-archive-home.png', alt: '中国传统音乐录音档案首页', homepage: true}
 };
 
 const credits = {
