@@ -42,7 +42,7 @@ const kinds=new Map([
   ['站点','网站名称 站点 网站 来源站点'],['来源','来源 所据档案 参考文献 著录出处']
 ].flatMap(([type,names])=>names.split(' ').map(s=>[key(s),type])));
 
-export function valueChoices(label,query,current=''){
+export function valueChoices(label,query,current='',excluded=new Set()){
   const q=fold(query),type=kinds.get(key(label));
   const list=targets?.get(type);
   const hits=[],seen=new Set();
@@ -50,7 +50,7 @@ export function valueChoices(label,query,current=''){
     const name=item.normalized;
     if(q&&!name.includes(q)&&!item.search.includes(q))continue;
     seen.add(name);
-    if(catalogRoute(item.href)===catalogRoute(current))continue;
+    if(catalogRoute(item.href)===catalogRoute(current)||excluded.has(catalogRoute(item.href)))continue;
     hits.push({...item,rank:name===q?0:name.startsWith(q)?1:name.includes(q)?2:3});
     if(!q&&hits.length===30)break;
   }
@@ -63,6 +63,7 @@ export function valueChoices(label,query,current=''){
   }
   return result;
 }
+export const supportsLinks=label=>kinds.has(key(label));
 export function catalogData(records,resources,groups){
   targets=groups;
   for(const list of groups?.values()||[])for(const item of list.values()){

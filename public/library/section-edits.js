@@ -174,7 +174,7 @@ function editor(view,section,heading,id,state,editable){
           !nodes.some(n=>item.allowed.has(n)&&dt.nextElementSibling?.contains(n)))return;
         const index=[...list.querySelectorAll(':scope > dt')].indexOf(dt);
         start();
-        list.querySelectorAll(':scope > dt')[index]?.nextElementSibling?.querySelector('textarea,[contenteditable=true],[contenteditable=plaintext-only]')?.focus();
+        list.querySelectorAll(':scope > dt')[index]?.nextElementSibling?.querySelector('.catalog-add-link,textarea:not([hidden]),[contenteditable]:not([hidden])')?.focus();
       };
     }
   }

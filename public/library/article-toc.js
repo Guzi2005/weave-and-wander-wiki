@@ -338,8 +338,8 @@ export function createArticleToc(resources,compositions){
       details.open=media.matches;
       fitColumns();
     };
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!media.matches&&details.open){details.open=false;toc.querySelector('summary').focus();}},opts);
-    document.addEventListener('pointerdown',event=>{if(!media.matches&&details.open&&!toc.contains(event.target))details.open=false;},opts);
+    document.addEventListener('keydown',event=>{if(!event.defaultPrevented&&event.key==='Escape'&&!media.matches&&details.open){details.open=false;toc.querySelector('summary').focus();}},opts);
+    document.addEventListener('pointerdown',event=>{if(!media.matches&&details.open&&!toc.contains(event.target)&&!event.target.closest('.catalog-options'))details.open=false;},opts);
     let buttons=[...toc.querySelectorAll('[data-section]')];
     // 脚注和局部图谱可能在文章之后加载。只更新目录，保留正在阅读的侧栏和编辑器。
     function sync(){

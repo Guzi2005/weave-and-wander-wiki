@@ -13,20 +13,33 @@ export function validLink(link){
     ['institutions','websites','books','exhibitions','region','ethnic','topic','division','book'].includes(link.kind)&&
     /^#\/(?:research\/(?:institutions|websites|exhibitions|books)\/entries|asset|region|ethnic|culture)\/[^\s?#\\]+$/.test(link.href));
 }
+// 文本快照供旧版书目和检索使用，关联顺序由 links 决定，不按标点拆分名称。
+export const catalogText=links=>links.map(link=>link.text).join('、');
+export function rowLinks(extra,key){
+  const seen=new Set(),links=[];
+  for(const link of extra.links||[]){
+    if(!validLink(link)||link.key!==key)continue;
+    const target=catalogRoute(link.href);
+    if(seen.has(target))continue;
+    seen.add(target);links.push(link);
+  }
+  if(key.startsWith('+')){
+    const row=extra.rows?.[key.slice(1)];
+    if(!row||links.some(l=>l.field!==row[0])||row[1]!==catalogText(links))return [];
+  }
+  return links;
+}
+
 export function catalogEdges(id,extra){
   const from=catalogSource(id);
   if(!from||!Array.isArray(extra?.links))return [];
   const edges=[];
-  for(const link of extra.links){
-    if(!validLink(link)||extra.removed?.includes(link.key))continue;
-    if(!link.key.startsWith('+')&&!/^\d+:/.test(link.key))continue;
-    const to=catalogRoute(link.href);
-    if(to===from)continue;
-    if(link.key.startsWith('+')){
-      const row=extra.rows?.[link.key.slice(1)];
-      if(!row||row[0]!==link.field||row[1]!==link.text)continue;
+  for(const key of new Set(extra.links.map(l=>l?.key))){
+    if(typeof key!=='string'||!/^([+]\d+$|\d+:)/.test(key)||extra.removed?.includes(key))continue;
+    for(const link of rowLinks(extra,key)){
+      const to=catalogRoute(link.href);
+      if(to!==from)edges.push({from,to,title:extra.title||from,link});
     }
-    edges.push({from,to,title:extra.title||from,link});
   }
   return edges;
 }

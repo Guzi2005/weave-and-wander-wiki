@@ -1,8 +1,9 @@
 import {paintBlocks,enableBlocks,blockText,levels} from './section-blocks.js';
 import {parseSheet,checkNumber} from './section-sheet.js';
-import {catalogMenu,fieldOptions,hasField,managed,valueChoices} from './catalog-options.js';
+import {catalogMenu,fieldOptions,hasField,managed,supportsLinks} from './catalog-options.js';
 import {catalogRows} from './catalog-rows.js';
-import {validLink} from './catalog-links.js';
+import {validLink,catalogText} from './catalog-links.js';
+import {editLinks} from './catalog-link-editor.js';
 // Keep additions outside the numbered source text nodes so annotations retain their offsets.
 const slot=1000000, key='book-fields-v1';
 export const isBookFields=([index,label])=>index===slot&&label===key;
@@ -76,37 +77,17 @@ export function mountBookFields(section,state){
   return function edit(save,cancel,inputs){
     clear();
     const menu=catalogMenu();
-    function suggest(row,input,name){
-      const text=()=>input.value??input.textContent;
-      function update(){
-        if(row.link&&(row.link.field!==name()||row.link.text!==text().trim()))row.link=null;
-        if(row.link)row.value.dataset.linked=row.link.href;
-        else delete row.value.dataset.linked;
-      }
-      input.addEventListener('input',update);
-      menu.bind(input,()=>valueChoices(name(),text(),location.hash),choice=>{
-        if(input.matches('textarea'))input.value=choice.text;
-        else{
-          input.textContent=choice.text;
-          const selection=getSelection();selection.selectAllChildren(input);selection.collapseToEnd();
-        }
-        input.dispatchEvent(new Event('input'));
-        row.link=choice.href?{...choice,field:name()}:null;
-        menu.close();update();
-      },'候选内容');
-      update();
-      row.update=update;
-    }
     for(const row of layout.rows.values()){
       let input=inputs.find(el=>el.parentElement===row.value&&el.isContentEditable&&el.matches(':only-child'));
       if(row.original){
         input=row.override=node('textarea');
-        input.value=row.link?.text??state.extra.overrides?.find(([id])=>id===row.key)?.[1]??row.original.textContent.trim();
+        input.value=row.links.length?catalogText(row.links):state.extra.overrides?.find(([id])=>id===row.key)?.[1]??row.original.textContent.trim();
         input.rows=1;input.className='catalog-override';input.setAttribute('aria-label',row.field);
         input.onkeydown=shortcut;
         row.value.replaceChildren(input);
       }
-      if(input&&row.values.length===1)suggest(row,input,()=>row.field);
+      if(row.values.length>1)input=null;
+      if(input||supportsLinks(row.field)||row.links.length)editLinks(row,input,()=>row.field,menu,shortcut);
       layout.controls(row);
     }
     function shortcut(e){
@@ -130,7 +111,7 @@ export function mountBookFields(section,state){
       menu.bind(name,()=>fieldOptions(profile,name.value,labels(name)),v=>{
         name.value=v;hint();value.focus();
       },'候选著录项');
-      suggest(row,value,()=>name.value.trim());
+      editLinks(row,value,()=>name.value.trim(),menu,shortcut);
       name.onkeydown=e=>{
         if(e.key==='Enter'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey){e.preventDefault();value.focus();}
         else shortcut(e);
