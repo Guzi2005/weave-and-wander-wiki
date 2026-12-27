@@ -40,7 +40,7 @@ import {additionalNames,namedTitle,referenceUrl,webReference} from './web-refere
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
-import {isSampler,samplersHref,isDoll,samplerPeople,samplerPlace} from './image-navigation.js';
+import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
 import {filterHref} from './doll-filters.js';
@@ -430,10 +430,14 @@ export function createAssetPreview(data,options={}){
   }
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
+    if(isSampler(item?.record)){
+      // Keep the same editable metadata fields and revision key as the original catalogue.
+      return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${objectMetadata(item.record)}${row}</dl>`;
+    }
     return row ? `<dl class="ich-facts ap-entry-metadata" aria-label="条目元数据">${row}</dl>` : '';
   }
   function assetMetadataTemplate(item){
-    if(!item?.record?.id||item.kind==='books')return '';
+    if(!item?.record?.id||item.kind==='books'||isSampler(item.record))return '';
     return `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`;
   }
   function languageTerms(languages){
@@ -1017,7 +1021,8 @@ export function createAssetPreview(data,options={}){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
       if(dollHref(kind)!==topic.href)path.push([kind.name,dollHref(kind)]);
     }else if(isSampler(item.record)){
-      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],['母花',samplersHref]);
+      const topic=samplerTopic(item.record);
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
     }else if(placement){
       path.splice(0,path.length,...placement);
       if(variant)path.push([item.title,assetHref(item.id)]);
@@ -1074,10 +1079,8 @@ export function createAssetPreview(data,options={}){
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
-    const samplerMeta=isSampler(item.record)?'<p class="ap-caption">'+
-      [samplerPeople(item.record),samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
-        .filter(Boolean).map(escape).join(' · ')+'</p>':'';
-    const attribute=isSampler(item.record)?`<a class="ap-bookmark-tag" data-primary-tag href="${samplersHref}">母花</a>`:
+    const sampler=isSampler(item.record);
+    const attribute=sampler?'':
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
@@ -1094,7 +1097,7 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${entryArchiveMetadata(item,variantCode)}${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div>${samplerMeta}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1>${attribute?`<div class="mp-asset-links">${attribute}</div>`:''}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -1132,12 +1135,13 @@ export function createAssetPreview(data,options={}){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:paperFace(item)}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${ipPublications(item,items)}${scanButton(item.id)}`:mediaFigure;
     return `${assetMetadataTemplate(item)}${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div>${samplerMeta}</div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div>${sampler?'':`<div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div>`}</div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
-      ${entryArchiveMetadata(item)}
+      ${sampler?'':entryArchiveMetadata(item)}
       ${styleCards}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
+      ${sampler?entryArchiveMetadata(item):''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
       ${isSampler(item.record)?samplerDetails(item.record):''}

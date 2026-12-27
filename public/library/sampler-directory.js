@@ -1,7 +1,7 @@
 import {regionCardGrid} from './region-entry-cards.js';
 import {workReference} from './cited-works.js';
 import {breadcrumbHTML} from './breadcrumb.js';
-import {imageLibraryHref,imageNavigation,isSampler,samplersHref,samplerPeople,samplerPlace} from './image-navigation.js';
+import {imageLibraryHref,imageNavigation,samplerTopic,samplerPeople,samplerPlace} from './image-navigation.js';
 import {mediaIdentity} from './media-identity.js';
 import {esc} from './region-entry-cards.js';
 import {recordHref} from './geography.js';
@@ -99,19 +99,20 @@ function area(r){
 const kind=r=>r.museumObject.figure?'figures':r.museumObject.comparison||'samples';
 const tab=(url,label,selected)=>'<a href="'+url+'"'+(selected?' aria-current="page"':'')+'>'+esc(label)+'</a>';
 
-export function samplerDirectory(records,params){
-  const rows=records.filter(isSampler);
+export function samplerDirectory(records,params,topic){
+  const rows=records.filter(r=>samplerTopic(r)===topic);
+  const mother=topic.id==='samplers';
   const back=params.get('side')==='back';
   const group=r=>peoples.get(samplerPeople(r))||samplerPeople(r);
   const choices=[
     ['group','民族',group,new Map(rows.map(r=>[group(r),group(r)==='maya'?'玛雅人（Maya）':samplerPeople(r)]))],
     ['area','地域',area,new Map([...new Set(rows.map(area))].map(label=>[label,label]))],
-    ['kind','类别',kind,new Map([['samples','绣织样本'],['figures','文献图例'],['darning','织补样布']])],
+    ['kind','类别',kind,new Map([['samples',mother?'馆藏母本':'绣织样本'],['figures','文献图例'],['darning','织补样布']])],
     ['detail','图解',r=>samplerReadings(r).length?'1':'0',new Map([['1','有局部讲解']])]
   ];
-  const selected=new Map(choices.map(([key,,,labels])=>{
+  const selected=new Map(choices.map(([key,,read,labels])=>{
     const value=key==='kind'&&params.get('group')==='darning'?'darning':params.get(key);
-    return [key,labels.has(value)?value:''];
+    return [key,labels.has(value)&&rows.some(r=>read(r)===value)?value:''];
   }));
   function href(key,value){
     const query=new URLSearchParams();
@@ -119,7 +120,7 @@ export function samplerDirectory(records,params){
       const next=key===field?value:current;
       if(next)query.set(field,next);
     }
-    return samplersHref+(query.size?'&'+query:'');
+    return topic.href+(query.size?'&'+query:'');
   }
   const matches=(r,skip)=>choices.every(([key,,read])=>key===skip||!selected.get(key)||selected.get(key)===read(r));
   const filters=choices.map(([key,title,read,labels])=>{
@@ -160,12 +161,12 @@ export function samplerDirectory(records,params){
     credits.map(credit=>'<p>'+credit+'</p>').join('')+'</details>':'';
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/sampler-directory.css">'+
-      '<article class="ap-image-library sampler-directory">'+breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],'母花')+
-      '<h1 class="image-heading">母花</h1><div class="image-toolbar">'+imageNavigation(samplersHref)+'</div>'+
+      '<article class="ap-image-library sampler-directory">'+breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],topic.name)+
+      '<h1 class="image-heading">'+topic.name+'</h1><div class="image-toolbar">'+imageNavigation(topic.href)+'</div>'+
       '<div class="sampler-controls">'+filters+'</div><div class="sampler-heading"><small>'+[items.length-figures.length+' 件馆藏',figures.length&&figures.length+' 则文献图例'].filter(Boolean).join(' · ')+'</small>'+
-      (items.length<rows.length?tab(samplersHref,'清除筛选',false):'')+sides+'</div>'+
+      (items.length<rows.length?tab(topic.href,'清除筛选',false):'')+sides+'</div>'+
       grid+pages+(others.length?list(others):'')+notes+
-      (items.some(r=>r.museumObject.people==='苗族'&&area(r)==='贵州'&&!r.museumObject.figure)?guide():'')+'</article>',
+      (mother&&items.some(r=>r.museumObject.people==='苗族'&&area(r)==='贵州'&&!r.museumObject.figure)?guide():'')+'</article>',
     mount(root,signal){
       const area=root.querySelector('[data-sampler-area]');
       area?.addEventListener('change',()=>{location.hash=area.value},{signal});

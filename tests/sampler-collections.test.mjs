@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {addSamplerRecords} from '../lib/samplers.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
-import {samplersHref} from '../public/library/image-navigation.js';
+import {samplersHref,textileSamplesHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
 import {samplerReadings} from '../public/library/sampler-readings.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
@@ -14,10 +14,13 @@ const db={records:[]};
 addSamplerRecords(db);
 const {records}=db;
 const nmp=records.filter(r=>r.source.site_id==='nmp-taiwan');
-const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samplers'+query)).html;
+const mother=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samplers'+query)).html;
+const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=textile-samples'+query)).html;
 const lookup=id=>records.find(row=>row.id===id);
+const expectedMother=r=>r.id.startsWith('WW-CNACS-')||
+  (r.collection_id==='miao-samplers'&&!['WW-NMP-20070800036','WW-NMP-20070800037'].includes(r.id));
 
-test('母花按馆藏号收录，分片和局部归入原件，保留本地校订',()=>{
+test('母花与绣织样本按馆藏号收录，分片和局部归入原件，保留本地校订',()=>{
   assert.equal(records.length,153);
   const objects=records.filter(r=>!r.museumObject.figure);
   assert.equal(objects.length,143);
@@ -44,25 +47,52 @@ test('母花按馆藏号收录，分片和局部归入原件，保留本地校�
   assert.equal(lookup('WW-MET-228077').museumObject.maker,'Treijntje van der Kamp');
 });
 
-test('两类样布分开筛选，翻面保留筛选，单图不误标背面',()=>{
-  const all=gallery(''),miao=gallery('&group=miao'),back=gallery('&group=miao&side=back');
+test('母花只收有存样取用依据的记录，翻面和民族筛选不串栏',()=>{
+  const all=mother(''),miao=mother('&group=miao'),back=mother('&group=miao&side=back');
+  const samples=gallery(''),samplesBack=gallery('&side=back'),miaoSamples=gallery('&group=miao&side=back');
   const european=gallery('&group=darning&side=back');
   assert.ok(all.includes('data-ai-section="samplers:shidong"><h2>'));
+  assert.doesNotMatch(samples,/samplers:shidong/);
+  assert.doesNotMatch(mother('&group=maya'),/WW-SMM-|玛雅|织补样布/);
   assert.match(miao,/老母花/);
   assert.ok(miao.includes(samplersHref+'&group=miao&side=back'));
   assert.match(european,/DP363100.jpg/);
   assert.equal(european.match(/仅全貌/g).length,9);
   assert.equal(miao.match(/馆方看图 ↗/g).length,3);
-  assert.equal(back.match(/仅全貌/g).length,22);
-  assert.equal(back.match(/未标背面/g).length,1);
+  assert.equal(back.match(/仅全貌/g).length,1);
+  assert.doesNotMatch(back,/未标背面/);
+  assert.equal(miaoSamples.match(/仅全貌/g).length,21);
+  assert.equal(miaoSamples.match(/未标背面/g).length,1);
   for(const r of records){
-    const path='#/asset/'+r.id;
-    assert.equal(all.split('href="'+path+'"').length,2,r.id);
+    const path='#/asset/'+r.id,model=expectedMother(r);
+    assert.equal(all.split('href="'+path+'"').length,model?2:1,r.id);
+    assert.equal(samples.split('href="'+path+'"').length,model?1:2,r.id);
     const isMiao=r.museumObject.people==='苗族';
-    assert.equal(miao.includes(path),isMiao);
+    assert.equal(miao.includes(path),isMiao&&model);
+    assert.equal(miaoSamples.includes(path),isMiao&&!model);
     assert.equal(european.includes(path),r.museumObject.comparison==='darning');
     const reverse=r.media.find(view=>view.label==='背面');
-    if(reverse)assert.ok((isMiao?back:gallery('&side=back')).includes(path+'?media='+encodeURIComponent(reverse.path)));
+    if(reverse)assert.ok((model?back:samplesBack).includes(path+'?media='+encodeURIComponent(reverse.path)));
+  }
+});
+
+test('题头只用原名，著录行位于正文，图例和实物都不再另列侧栏元数据',()=>{
+  const preview=createAssetPreview({...data,...db});
+  for(const id of ['WW-SMM-A79-1-51','WW-NMP-20070800020','WW-CNACS-SHIDONG-2']){
+    const r=lookup(id),page=preview.render('asset:'+id);
+    const head=page.match(/<header class="ap-detail-heading[^]*?<\/header>/)[0];
+    assert.ok(head.includes('<h1>'+r.title+'</h1>'));
+    assert.doesNotMatch(head,/ap-caption|mp-asset-links|民族|A79:1:51|20070800020|台江县/);
+    assert.doesNotMatch(page,/data-asset-metadata|kamon-metadata/);
+    const facts=page.match(/<dl [^>]*aria-label="元数据"[^]*?<\/dl>/g);
+    assert.equal(facts.length,1);
+    for(const value of ['民族',r.museumObject.people,r.museumObject.figure||r.museumObject.accession,'档案编号',id]){
+      assert.ok(facts[0].includes(value),value);
+    }
+    assert.ok(page.indexOf(facts[0])>page.indexOf('ap-main-image'));
+    assert.ok(page.indexOf(facts[0])<page.indexOf(id+':description'));
+    assert.ok(page.includes((expectedMother(r)?samplersHref:textileSamplesHref).replaceAll('&','&amp;')));
+    if(!expectedMother(r))assert.doesNotMatch(page,/母花/);
   }
 });
 
@@ -95,12 +125,14 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
   assert.equal(paths.size,209);
 });
 
-test('母花图谱回链至专题、馆藏和台江县',()=>{
+test('图谱只回链到所属专题，保留馆藏和地域的双向关联',()=>{
   const graph=buildRelations({data:structuredClone(db)});
   const links=(a,b)=>graph.get(a).edges.some(edge=>edge.href===b);
   for(const r of records){
     const entry='#/asset/'+r.id;
-    const refs=[samplersHref];
+    const [topic,other]=expectedMother(r)?[samplersHref,textileSamplesHref]:[textileSamplesHref,samplersHref];
+    const refs=[topic];
+    assert.ok(!links(entry,other)&&!links(other,entry),r.id);
     if(r.source.site_id)refs.push('#/research/item/'+r.source.site_id);
     if(r.source.regionHref)refs.push(r.source.regionHref);
     for(const target of refs)assert.ok(links(entry,target)&&links(target,entry),r.id+' '+target);
@@ -108,9 +140,10 @@ test('母花图谱回链至专题、馆藏和台江县',()=>{
 });
 
 test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不替代',()=>{
-  const all=gallery('');
+  const all=mother('')+gallery('');
   assert.doesNotMatch(all,/research\/institutions|sampler-collection|菱心彩绣|彩格与冠饰|花瓶与飞鸟织补/);
-  assert.match(all,/143 件馆藏 · 10 则文献图例/);
+  assert.match(mother(''),/22 件馆藏 · 6 则文献图例/);
+  assert.match(gallery(''),/121 件馆藏 · 4 则文献图例/);
   assert.ok(records.every(r=>r.title===r.museumObject.original));
   assert.ok(nmp.every(r=>r.title==='刺繡樣本'));
   assert.equal(lookup('WW-FJU-0079340000').title,'刺繡花樣本');
@@ -119,7 +152,7 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
   assert.equal(lookup('WW-MET-228077').title,'Darning sampler');
   assert.equal(lookup('WW-MET-313093').culture.text,'纳斯卡（Nasca）');
   assert.equal(lookup('WW-CNACS-CHENGGONG').museumObject.accession,undefined);
-  assert.match(gallery('&kind=figures'),/文献所记地区 云南省呈贡地区/);
+  assert.match(mother('&kind=figures'),/文献所记地区 云南省呈贡地区/);
   assert.match(gallery('&group=maori'),/Whakarewarewa/);
   assert.match(gallery('&group=ainu'),/刺繍構図見本/);
   assert.match(gallery('&group=miao'),/采集地 贵州一带（馆方推测）/);
@@ -140,7 +173,7 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
 });
 
 test('新增母花保留原图题、同名异件、馆方族称与不确定地区',()=>{
-  const figures=gallery('&kind=figures&group=miao');
+  const figures=mother('&kind=figures&group=miao');
   assert.match(figures,/施洞母花本（女英雄务么席）/);
   assert.match(figures,/27a08ba4652f591eb9b7a0b048b0fb9d.jpg/);
   assert.doesNotMatch(figures,/WW-CMA-|WW-CNACS-CHENGGONG/);
@@ -160,8 +193,8 @@ test('新增母花保留原图题、同名异件、馆方族称与不确定地�
 test('局部与具体馆方照片绑定，有说明的样本可按民族和地域交叉筛选',async()=>{
   const preview=createAssetPreview({...data,...db});
   const items=records.filter(r=>samplerReadings(r).length);
-  assert.equal(items.length,24);
-  assert.equal(items.flatMap(samplerReadings).length,48);
+  assert.equal(items.length,27);
+  assert.equal(items.flatMap(samplerReadings).length,54);
   for(const r of items){
     const m=r.media[0],page=preview.render('asset:'+r.id);
     assert.ok(page.includes('data-ai-section="'+r.id+':details"'));
@@ -179,6 +212,10 @@ test('局部与具体馆方照片绑定，有说明的样本可按民族和地�
     assert.deepEqual(samplerReadings({...r,media:[{path:'/media/replacement.jpg'}]}),[]);
   }
   const selected=gallery('&group=miao&area=中国&detail=1');
+  const models=mother('&group=miao&area=贵州&detail=1');
+  assert.equal(models.match(/class="sampler-piece"/g).length,3);
+  for(const n of [20,26,30])assert.ok(models.includes('WW-NMP-200708000'+n));
+  assert.doesNotMatch(models,/WW-MIA-|WW-SMM-/);
   assert.equal(selected.match(/class="sampler-piece"/g).length,13);
   assert.match(selected,/mia-94609-thumb.jpg/);
   assert.doesNotMatch(selected,/WW-MIA-97594/);

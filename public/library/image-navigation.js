@@ -8,11 +8,17 @@ export const dollTopics=[
 ];
 export const stampsHref=imageLibraryHref+'&topic=stamps';
 export const samplersHref=imageLibraryHref+'&topic=samplers';
-export const isSampler=record=>record?.museumObject?.topic==='samplers';
+export const textileSamplesHref=imageLibraryHref+'&topic=textile-samples';
+export const samplerTopics=[
+  {id:'samplers',name:'母花',href:samplersHref},
+  {id:'textile-samples',name:'绣织样本',href:textileSamplesHref}
+];
+export const samplerTopic=record=>samplerTopics.find(t=>t.id===record?.museumObject?.topic);
+export const isSampler=record=>!!samplerTopic(record);
 export const isDoll=record=>record?.museumObject?.topic==='dolls';
 
 export function imageNavigation(active=imageLibraryHref){
-  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],...dollTopics.map(t=>[t.href,t.name]),[samplersHref,'母花']];
+  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
   return '<nav class="image-tabs" aria-label="影像栏目">'+tabs.map(([href,label])=>
     '<a href="'+href+'"'+(active===href?' aria-current="page"':'')+'>'+label+'</a>'
   ).join('')+'</nav>';

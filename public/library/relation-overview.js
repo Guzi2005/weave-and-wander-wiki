@@ -8,7 +8,7 @@ import {tabSections} from './navigation-sections.js';
 import {patternTree,readFolders,treeKey} from './pattern-tree.js';
 import {bookKeywords,isPaper} from './book-subjects.js';
 import {findPaintCharts} from './paint-charts/browser.js';
-import {isSampler,samplersHref,stampsHref,dollTopics} from './image-navigation.js';
+import {samplerTopic,samplerTopics,stampsHref,dollTopics} from './image-navigation.js';
 import {dollKind,dollTopic} from './doll-directory.js';
 import {recordHref} from './geography.js';
 import {kamonCategories,kamonDirectoryHref} from './black-silk.js';
@@ -116,7 +116,9 @@ export function overviewGraph(graph,items=[],previews,{images,sections=[],record
       if(topic.id==='paper-dolls')members.push(...kinds('paperDoll','paperToy','paperPet','paperProp','paperClothes'));
       group(topic.id,topic.name,members,topic.href);
     }
-    group('samplers','母花',records.filter(isSampler).map(r=>graph.get(recordHref(r.id))).filter(Boolean),samplersHref);
+    for(const topic of samplerTopics){
+      group(topic.id,topic.name,records.filter(r=>samplerTopic(r)===topic).map(r=>graph.get(recordHref(r.id))).filter(Boolean),topic.href);
+    }
     for(const [source,title] of [['exhibitions','馆方展图'],['unesco','UNESCO']]){
       group(source,title,images.filter(r=>r.source===source).map(photo),'#/assets?type=images&source='+source);
     }

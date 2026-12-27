@@ -2,6 +2,15 @@
 // a carousel index. Coordinates use the width of the reference view in px.
 // Only a viewport changes. Neither a crop nor a locator is stored as an object.
 const readings={
+  'nmp/20070800020-1':[1024,
+    [472,146,410,134,'蝴蝶纹饰','馆录用“蝶翼人身”和“人首蝶身”说明这件绣样怎样把人像和蝴蝶合在一起。对照中间的人身和向两侧展开的蝶翼。'],
+    [223,282,396,122,'数纱绣','史前馆把这件的针法记为数纱绣。下排两组花样以深蓝线为主，红线和绿线用在细部，便于对照不同色线的落针位置。']],
+  'nmp/20070800026-1':[1024,
+    [482,368,139,164,'带状纹饰','史前馆把这件绣样中的多数花样记作对称的带状纹饰。沿中间两道红、蓝绣纹分别向两端看，可以逐段比较左右两半。'],
+    [393,413,173,200,'单独纹饰','馆录还列出少量单独成形的纹饰。绣娘把新设计绣在同一块布上保存，日后做衣服时可以逐个取用。']],
+  'nmp/20070800030-1':[1024,
+    [362,326,370,212,'平绣','馆录区分竖平、横平、斜平三种针法，也指出线迹的疏密会改变纹饰的厚重感。沿同一条绣带看，比较相邻针脚之间露出的底布。'],
+    [228,472,123,162,'毛边缝','史前馆记载这件样本四边都用毛边缝处理。沿左下角看，锁住布边的针脚随布边转向，可以和内侧记录花样的平绣对照。']],
   'mia-128118':[800,
     [125,98,222,142,'三角形与折线','沿相邻两道折线看，三角形在折点处换向。馆录把分隔红底的这些连续色带记作 zigzagging bands。'],
     [301,52,215,245,'菱形里的几何纹','顺着两条色带的内缘看，折线合围成菱形。馆方把菱形内部的小纹样另列为几何纹。']],
@@ -78,7 +87,7 @@ const readings={
 
 export function samplerReadings(record){
   const view=record.media?.[0];
-  const key=view?.path?.match(/^\/assets\/research\/samplers\/([\w-]+)\.jpg$/)?.[1];
+  const key=view?.path?.match(/^\/assets\/research\/samplers\/((?:nmp\/)?[\w-]+)\.jpg$/)?.[1];
   const data=readings[key];
   if(!Array.isArray(data))return [];
   const [width,...areas]=data,scale=view.width/width;

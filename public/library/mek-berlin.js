@@ -1,5 +1,5 @@
 import {bookHref,series} from './stickers/books.js';
-import {imageLibraryHref,samplersHref} from './image-navigation.js';
+import {imageLibraryHref,textileSamplesHref} from './image-navigation.js';
 
 const name='Museum Europäischer Kulturen';
 const home='https://www.smb.museum/en/museums-institutions/museum-europaeischer-kulturen/';
@@ -31,7 +31,7 @@ export const mek={
     source('Museum Europäischer Kulturen · 地图坐标','https://de.wikipedia.org/wiki/Museum_Europ%C3%A4ischer_Kulturen','Wikipedia')],
   relatedLinks:[{href:bookHref,label:series.book,category:'图书'},
     {href:imageLibraryHref+'&source=mek-berlin',label:'纸偶与人偶',category:'图像',cover:'/assets/research/mek-berlin/dolls/3314629.jpg'},
-    {href:samplersHref,label:'织补样布',category:'母花',cover:'/assets/research/mek-berlin/samplers/7854298.jpg'}]
+    {href:textileSamplesHref+'&kind=darning',label:'织补样布',category:'绣织样本',cover:'/assets/research/mek-berlin/samplers/7854298.jpg'}]
 };
 export const mekSite={
   ...location,id:'mek-berlin-site',kind:'websites',title:'柏林欧洲文化博物馆官网',url:home+'home/',

@@ -87,6 +87,10 @@
 .kamon-metadata dd {margin:0;overflow-wrap:anywhere}
 .ap-entry-metadata {margin:.7rem 0 1rem}
 .ap-entry-metadata dd {overflow-wrap:anywhere}
+.ap-sampler-facts{grid-template-columns:max-content minmax(0,1fr);align-items:baseline}
+@media(min-width:960px){
+  .ap-sampler-facts.ich-facts{grid-template-columns:repeat(2,max-content minmax(0,1fr));gap:.45rem 1rem}
+}
 .kamon-plates img {object-fit:contain}
 @media(max-width:600px){.kamon-plates{grid-template-columns:repeat(4,minmax(0,1fr));font-size:.82rem}}
 @media(max-width:600px){

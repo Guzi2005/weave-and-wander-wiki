@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import data from './fixtures/library-data.mjs';
 import {addSamplerRecords} from '../lib/mek-samplers.mjs';
-import {samplersHref,imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
+import {samplersHref,textileSamplesHref,imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {buildRelations} from '../public/library/relations.js';
@@ -12,7 +12,7 @@ import {mek} from '../public/library/mek-berlin.js';
 const db={records:[]};
 addSamplerRecords(db);
 const gallery=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1])).html;
-const home=gallery(samplersHref);
+const home=gallery(textileSamplesHref);
 
 test('柏林织补样布按实物入库，保留入藏编号、对象编号及已有的人工校订',()=>{
   assert.equal(db.records.length,14);
@@ -31,14 +31,17 @@ test('柏林织补样布按实物入库，保留入藏编号、对象编号及�
   assert.equal(db.records.find(r=>r.id==='WW-MEK-540043').place,undefined);
 });
 
-test('母花独立分栏，整页翻面保留对应藏品，每件只列一次',()=>{
-  for(const href of [imageLibraryHref,stampsHref,dollsHref,samplersHref]){
-    assert.ok(gallery(href).includes('href="'+samplersHref+'"'));
+test('织补样布只在绣织样本分栏，整页翻面保留对应藏品，每件只列一次',()=>{
+  for(const href of [imageLibraryHref,stampsHref,dollsHref,samplersHref,textileSamplesHref]){
+    const page=gallery(href);
+    assert.ok(page.includes('href="'+samplersHref+'"'));
+    assert.ok(page.includes('href="'+textileSamplesHref+'"'));
   }
+  assert.doesNotMatch(gallery(samplersHref),/WW-MEK-/);
   assert.ok(!gallery(imageLibraryHref).includes('/mek-berlin/samplers/'));
   assert.equal(home.match(/class="sampler-piece"/g).length,9);
   assert.equal(home.match(/>馆方看图 ↗<\/a>/g).length,5);
-  const back=gallery(samplersHref+'&side=back');
+  const back=gallery(textileSamplesHref+'&side=back');
   for(const r of db.records){
     const href='#/asset/'+r.id;
     assert.equal(home.split(href).length,2);
@@ -55,7 +58,8 @@ test('图像逐幅对应馆方原件，未标明开放许可的藏品只提供�
   for(const r of db.records){
     const page=preview.render('asset:'+r.id);
     assert.ok(page.includes('data-ai-section="'+r.id+':description"><h2>'));
-    assert.ok(page.includes(r.museumObject.accession)&&page.includes(samplersHref));
+    assert.ok(page.includes(r.museumObject.accession)&&page.includes(textileSamplesHref.replaceAll('&','&amp;')));
+    assert.doesNotMatch(page,/母花|data-asset-metadata/);
     if(!r.media.length){
       assert.ok(page.includes('在馆方图录查看样布'));
       assert.doesNotMatch(page,/CC BY-SA|ap-main-image/);
@@ -76,13 +80,13 @@ test('图像逐幅对应馆方原件，未标明开放许可的藏品只提供�
   assert.equal(paths.size,34);
 });
 
-test('母花专题、藏品与收藏机构在图谱中双向可达',()=>{
+test('绣织样本专题、藏品与收藏机构在图谱中双向可达',()=>{
   const graph=buildRelations({data:structuredClone(db)});
-  assert.ok(mek.relatedLinks.some(l=>l.href===samplersHref));
-  assert.equal(graph.get(samplersHref).edges.length,14);
+  assert.ok(mek.relatedLinks.some(l=>l.href===textileSamplesHref+'&kind=darning'));
+  assert.equal(graph.get(textileSamplesHref).edges.length,14);
   for(const r of db.records){
     const href='#/asset/'+r.id;
-    for(const target of [samplersHref,'#/research/item/'+mek.id]){
+    for(const target of [textileSamplesHref,'#/research/item/'+mek.id]){
       assert.ok(graph.get(href).edges.some(edge=>edge.href===target));
       assert.ok(graph.get(target).edges.some(edge=>edge.href===href));
     }

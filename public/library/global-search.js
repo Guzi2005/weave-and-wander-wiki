@@ -18,7 +18,7 @@ import {bookKeywords} from './book-subjects.js';
 import {albums,albumPage,isStickerBook} from './stickers/books.js';
 import {paperBooksHref} from './paper-directory.js';
 import {dollGroups,dollHref,dollKinds,dollKind,dollTopic} from './doll-directory.js';
-import {isSampler,samplersHref,isDoll,dollTopics,samplerPeople,samplerPlace} from './image-navigation.js';
+import {isSampler,samplerTopic,samplersHref,textileSamplesHref,isDoll,dollTopics,samplerPeople,samplerPlace} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -131,7 +131,7 @@ export function loadSiteIndex() {
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
       const textile = r.collection_id==='japan-textiles'&&r.museumObject;
-      const sub = isSampler(r)?['母花',samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
+      const sub = isSampler(r)?[samplerTopic(r).name,samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
         isDoll(r)||textile?[r.museumObject.type,isDoll(r)&&r.culture?.text,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
@@ -177,7 +177,8 @@ export function loadSiteIndex() {
       }
     }
 
-    items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 各地绣织样本与织补样布',href:samplersHref,search:fold('母花 母花本 老母花 母花绣片 革一 模子花 呈贡 刺绣样本 刺绣花样本 阿伊努 毛利 玛雅 Tzotzil Maya 施洞 苗族刺绣样本 挑花 数纱绣 织锦 剑河锡绣 柱子花 影像 织补样布 织补样本 Stopfmustertuch darning sampler')});
+    items.push({group:'服饰与纹样',title:'母花',sub:'影像 · 供取样、传习的纹样母本',href:samplersHref,search:fold('母花 母花本 老母花 母花绣片 革一 模子花 呈贡 施洞 苗族刺绣花样本 挑花 数纱绣 织锦 剑河锡绣 柱子花 影像')});
+    items.push({group:'服饰与纹样',title:'绣织样本',sub:'影像 · 各地绣样、织样与织补样布',href:textileSamplesHref,search:fold('绣织样本 刺绣样本 织样片 阿伊努 毛利 玛雅 Tzotzil Maya 织补样布 织补样本 Stopfmustertuch darning sampler')});
     for(const {name,href} of dollTopics)
       items.push({group:'服饰与纹样',title:name,sub:'影像',href,search:fold(name+' 影像 娃娃'+(name==='纸偶'?' paper dolls paperdoll 换装贴纸':''))});
     items.push({group:'图书与文献',title:'纸偶',sub:'图书与文献',href:paperBooksHref,search:fold('纸偶 图书与文献 纸娃娃 paper dolls paperdoll 换装贴纸')});

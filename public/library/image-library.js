@@ -1,7 +1,7 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,isSampler,dollTopics} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {samplerDirectory} from './sampler-directory.js';
 import {dollDirectory} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -150,7 +150,8 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
-  if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
+  const samples=samplerTopics.find(row=>row.id===params.get('topic'));
+  if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');

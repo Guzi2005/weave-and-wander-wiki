@@ -7,7 +7,7 @@ import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
-import {isSampler,samplersHref,isDoll} from './image-navigation.js';
+import {isSampler,samplerTopic,isDoll} from './image-navigation.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
 import {catalogFacets,filterHref} from './doll-filters.js';
 import {adminCountries,divisionHref} from './adm1.js';
@@ -268,7 +268,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const record of records){
     if(!isSampler(record)&&!isDoll(record))continue;
     const kind=dollKind(record);
-    const topic=kind?dollTopic(kind):{href:samplersHref,name:'母花'};
+    const topic=kind?dollTopic(kind):samplerTopic(record);
     add(topic.href,topic.name,'topic');
     const href=assetPage(record.id);
     if(record.media?.[0])nodes.get(href).cover=record.media[0].path;

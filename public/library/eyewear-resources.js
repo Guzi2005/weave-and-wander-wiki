@@ -1,4 +1,4 @@
-import {samplersHref} from './image-navigation.js';
+import {textileSamplesHref} from './image-navigation.js';
 
 const root='/assets/research/eyewear/';
 const source=(author,title,url)=>({author,title,url,accessed:'2026-12-16'});
@@ -24,7 +24,7 @@ export const eyewearResources=[
     '纽约大都会艺术博物馆的馆藏涵盖五千多年的艺术史。第五大道馆美国艺术部收藏了阿拉斯加的图勒文化雪镜。',
     '可用馆藏编号查找作品图像、尺寸、材质、来源及展厅。标注公共领域的图像可通过开放馆藏接口获取。',
     'https://commons.wikimedia.org/wiki/File:Metropolitan_Museum_of_Art_(The_Met)_-_Central_Park,_NYC.jpg',
-    [{href:samplersHref+'&group=darning',label:'荷兰织补样布',category:'母花',cover:'/assets/research/samplers/met/DP363099.jpg'}]),
+    [{href:textileSamplesHref+'&kind=darning',label:'荷兰织补样布',category:'绣织样本',cover:'/assets/research/samplers/met/DP363099.jpg'}]),
   ...museum('kett-museum','西里尔·凯特验光博物馆与档案馆','The Cyril Kett Optometry Museum and Archive','world-036','澳大利亚','墨尔本 · 卡尔顿',
     '374 Cardigan Street, Carlton VIC 3053',-37.795558,144.966636,'https://museum.aco.org.au/',
     'https://museum.aco.org.au/archive/10-spectacles-and-lenses','kett.gif',2868,'monocle.jpg',
