@@ -2,17 +2,13 @@ import {colorChip,syncChip} from './color-chip.js';
 import {lineIcon} from './line-icons.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {buildAigalaTassel} from '../experience/aigala/mesh.js';
-import {makeAigalaPreset} from '../experience/aigala/model.js';
+import {fan,tasselSpecs} from './tassel-specs.js';
+export {tasselSpecs};
 import {longTassel} from './tassel-model.js';
 import {wearableGLB} from './garment-patterns-model.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 
-const fan=makeAigalaPreset(0).tails.branches[0].nodes.find(n=>n.type==='tassel');
-export const tasselSpecs=[
-  {id:'hero-tassel',title:'束头长穗',host:'yi-hero-band',label:'英雄带',length:[.14,.67,.01,.44],spread:[.3,2,.05,1],color:'#c5122e'},
-  {id:'aigala-tassel',title:'艾格拉散穗',host:'deang-aigala',label:'艾格拉',length:[2,11,.1,fan.length],spread:[.15,.9,.01,fan.spread],color:fan.capColor}
-];
 export function tasselDefaults(spec){
   return {length:spec.length[3],spread:spec.spread[3],color:spec.color,swing:1,gauge:1,damping:7,softness:.78,
     ...(spec.id==='hero-tassel'?{strands:56,wraps:14}:{strands:fan.strandCount,...Object.fromEntries(fan.colors.slice(1).map((c,i)=>['thread'+i,c]))})};

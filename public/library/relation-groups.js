@@ -3,11 +3,6 @@ export const kinds={paperDoll:'纸偶',paperClothes:'换装贴片',paperProp:'�
   chinaIch:'国家级非遗项目',chinaCategory:'官方类别',chinaGroup:'服饰相关领域',chinaYear:'公布年份',chinaProject:'项目编号',
   ethnoRegion:'民族志区域',division:'行政区划',directory:'研究栏目',worldMap:'世界地图'};
 
-const groups={hats:'帽子',headbands:'头带等',braids:'发辫',flowers:'装饰花',knots:'绳结',eyewear:'眼镜',
-  'garment-patterns':'服装版型','modern-accessories':'现代配饰','ethnic-pendants':'民族挂件',
-  'ethnic-accessories':'民族配饰',footwear:'鞋履',aprons:'围裙',tops:'上衣',skirts:'裙装','waist-presets':'腰带'};
-export const styleGroup=id=>groups[id];
-
 const tau=2*Math.PI;
 // Work in angular order, including a band that crosses the -π / π seam.
 export function groupArcs(sector,root,pitch){

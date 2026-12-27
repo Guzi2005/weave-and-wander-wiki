@@ -1,7 +1,7 @@
 import {connectCatalog} from './catalog-links.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {breadcrumb} from './breadcrumb.js';
-import {overviewGraph} from './relation-overview.js';
+import {overviewGraph,styleSearchNodes} from './relation-overview.js';
 import {illustrateEntries as illustrate} from './relation-art.js';
 import {graphFinder} from './relation-search.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -48,7 +48,8 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
     const nodes=group&&node?.members?node.members:[...graph.values()];
     const destination=n=>n.landing&&!n.members?.length?n.landing:mapHref(n.href);
-    const finder=graphFinder(el,graph,nodes,kind,destination);
+    const searchRows=node?.members&&(group==='style'||node.kind==='style')?styleSearchNodes(node,graph):nodes;
+    const finder=graphFinder(el,graph,searchRows,kind,destination);
     const trail=[['服饰图鉴','#/assets']];
     if(focus||group)trail.push(['知识图谱','#/relations']);
     const current=focus||group?node?.title||node?.label||'未找到条目':'知识图谱';

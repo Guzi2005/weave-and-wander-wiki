@@ -1,3 +1,4 @@
+import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
@@ -512,6 +513,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if(names.length)node.alternateNames=[...new Set(names)];
   }
 
+  registerStyles(nodes,bootstrap.data.nodes);
   for (const relation of relations)
     connect(relation.from,relation.to,relation.label,'被关联 · ' + relation.label,relation);
 

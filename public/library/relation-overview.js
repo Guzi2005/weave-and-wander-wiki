@@ -7,6 +7,21 @@ import {tabSections} from './navigation-sections.js';
 import {patternDirectories,groupPatterns} from './pattern-directories.js';
 import {kamonCategories,kamonDirectoryHref} from './black-silk.js';
 
+// Search inside nested style families without flattening the displayed directory.
+export function styleSearchNodes(group,graph){
+  const rows=new Map();
+  function visit(node){
+    if(rows.has(node.href))return;
+    rows.set(node.href,node);
+    node.members?.forEach(visit);
+  }
+  group.members.forEach(visit);
+  if(group.href==='#/relations?group=style'){
+    for(const node of graph.values())if(node.kind==='style')visit(node);
+  }
+  return [...rows.values()];
+}
+
 // The site directory and an entry's semantic graph have different edges.
 // Keep the source records intact for search and the entry view.
 export function overviewGraph(graph,items=[],previews){
@@ -27,9 +42,10 @@ export function overviewGraph(graph,items=[],previews){
   }
   function card(item){
     const href=item.href||'#/asset/'+encodeURIComponent(item.id);
-    if(item.children?.length){
-      const members=item.children.map(card);
+    if(item.children?.length||item.families?.length){
+      const members=[...(item.families||[]),...(item.children||[])].map(card);
       const node=directory(item.id,item.title,members,href);
+      if(item.kind==='nodes'&&item.cover)Object.assign(node,{kind:'style',cover:item.cover,art:'style'});
       if(item.record?.record_type==='ensemble'||item.id==='node-simuna'){
         Object.assign(node,{kind:'ensemble',art:'model',cover:item.cover||graph.get(href)?.cover});
         node.members=members.map(part=>({...part,partOf:node.href}));
