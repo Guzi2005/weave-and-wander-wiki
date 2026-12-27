@@ -124,8 +124,10 @@ function archiveEditor([id,editor]){
   });
 }
 import {warmEditors} from './warm-hat-page.js';
+import {uaEditors} from './ua-page.js';
 import {nmpEditors} from './nmp-page.js';
 const archiveEditors=[
+  ...uaEditors,
   ...nmpEditors,
   ...warmEditors,
   ['shibazi',shibaziEditor],
@@ -761,7 +763,7 @@ export function createAssetPreview(data,options={}){
         field('使用地',object.usePlace);
         field(isSampler(record)?'采集地':'征集地',object.acquisitionPlace);
       }
-      if(record.collection_id==='sylianka'||isSampler(record)||isDoll(record)){
+      if(['sylianka','ua-skirt'].includes(record.collection_id)||isSampler(record)||isDoll(record)){
         field('制作者',object.maker);
         field('馆方对象编号',object.objectId);
       }
@@ -802,6 +804,7 @@ export function createAssetPreview(data,options={}){
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
     const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    if(record.id==='WW-UA-149477')return '<section data-ai-section="WW-UA-149477:structure"><h2>腰褶与横折</h2><div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/asset/node-ua-tucked-skirt">横折抽褶裙</a></div>'+description+'</section>';
     if(record.id?.startsWith('WW-NMP-')&&record.source?.site_id==='nmp-taiwan'&&['atayal','seediq','nmp-oceania'].includes(record.collection_id)){
       const n=record.museumObject.accession;
       const urls=n==='20060300008'?[['平裁版型','#/experience/flat-cut?preset=seediq'],['短上衣','#/asset/node-seediq-shirt']]:

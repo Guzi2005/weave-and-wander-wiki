@@ -3,12 +3,12 @@ import {preview} from './wear-preview.js';
 import {lineIcon} from './line-icons.js';
 
 const menus={simunaBeads:'ensemble',glasses:'eyewear',sockLength:'socks',legWarmers:'socks',umbrella:'hand',staffBadge:'modern',armband:'modern',
-  simunaApron:'ensemble',barkBelt:'bottom',estonianBelt:'bottom',waistKnot:'bottom'};
+  simunaApron:'ensemble',kraika:'bottom',barkBelt:'bottom',estonianBelt:'bottom',waistKnot:'bottom'};
 const labels={simunaBeads:'西穆纳珠串',hat:'帽子',headband:'绑带',glasses:'眼镜',earrings:'耳饰',flower:'装饰花',jewelry:'项链',pendant:'挂件',
   heroBand:'英雄带',bracelet:'手串',sockLength:'袜子',legWarmers:'腿套',umbrella:'手持',staffBadge:'工牌',armband:'袖章',
-  simunaApron:'围裙',barkBelt:'树皮腰带',estonianBelt:'织带',waistKnot:'腰结'};
+  simunaApron:'围裙',kraika:'织腰带',barkBelt:'树皮腰带',estonianBelt:'织带',waistKnot:'腰结'};
 const covers={simunaBeads:'simuna-beads',heroBand:'yi-hero-band',legWarmers:'leg-warmers-model',glasses:'glasses',simunaApron:'simuna-apron',
-  barkBelt:'bark-belt',estonianBelt:'kirivoo',bracelet:'ainu-bracelet',umbrella:'yi-yellow-umbrella',staffBadge:'staff-badge',armband:'armband',
+  kraika:'kraika',barkBelt:'bark-belt',estonianBelt:'kirivoo',bracelet:'ainu-bracelet',umbrella:'yi-yellow-umbrella',staffBadge:'staff-badge',armband:'armband',
   jewelry:'ainu-necklace',flower:'five-petal-flower',pendant:'knotting',headband:'norse-band',hat:'beret'};
 const icon=name=>'/library/icons/tabler/'+name+'.svg';
 export function createWearRail(host,choices,getParts,select,save,planFor=wearPlan){

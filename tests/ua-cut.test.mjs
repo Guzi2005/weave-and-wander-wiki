@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {start,readGraph,bounds} from '../public/experience/flat-cut/graph.js';
+import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
+import {sheet} from '../public/experience/flat-cut/sheet.js';
+import {skirtMarks,uaCutInfo,uaCutColors,uaCutVariants,uaPreset,uaPresetVariant,uaTuckedSkirtRecipe,seamAllowance,uaSkirtSize,uaWaistSize,uaTuckHeight} from '../public/experience/flat-cut/ua-cut.js';
+
+const han=/[\u4e00-\u9fff]/;
+const rectangle=p=>{
+  const b=bounds(p.points);
+  return p.points.length===4&&p.points.every(([x,y])=>
+    (x===b.x||x===b.x+b.w)&&(y===b.y||y===b.y+b.h));
+};
+const seam=(g,a,ae,b,be)=>g.seams.some(({a:left,b:right})=>
+  (left[0]===a&&left[1]===ae&&right[0]===b&&right[1]===be)||
+  (left[0]===b&&left[1]===be&&right[0]===a&&right[1]===ae));
+const byName=(g,name)=>g.pieces.findIndex(p=>p.name===name);
+
+test('乌克兰抽褶裙预设可通过路由键加载并往返保存',()=>{
+  const g=start(uaPreset);
+  assert.equal(g.name,uaCutInfo.name);
+  assert.equal(g.source.group,'乌克兰');
+  assert.equal(g.source.preset,uaPreset);
+  assert.equal(g.source.variant,'green');
+  assert.equal(g.source.seamAllowance,seamAllowance+' cm 缝份已计入裁片');
+  assert.deepEqual(readGraph(JSON.parse(JSON.stringify(g))),g);
+  assert.deepEqual(start(uaPreset+'-green'),g);
+  assert.equal(uaPresetVariant(uaPreset),'green');
+  assert.equal(uaPresetVariant(uaPreset+'-black'),'black');
+  assert.equal(uaPresetVariant('long'),null);
+  for(const p of g.pieces)assert.match(p.name,han);
+  const svg=sheet(g,'',true);
+  assert.doesNotMatch(svg,/data-grip|NaN|undefined/);
+  for(const p of g.pieces)assert.ok(svg.includes(p.name),p.name);
+});
+
+test('乌克兰抽褶裙为两片矩形裙身、侧缝与含缝份腰头',()=>{
+  const g=start(uaPreset);
+  const panels=g.pieces.filter(p=>p.name.endsWith('裙片'));
+  assert.deepEqual(panels.map(p=>p.name),['前裙片','后裙片']);
+  for(const p of panels){
+    assert.ok(rectangle(p),p.name);
+    const {w,h}=bounds(p.points);
+    assert.equal(w,uaSkirtSize.finishedWidth+2*seamAllowance);
+    assert.equal(h,uaSkirtSize.finishedLength+2*seamAllowance+4*uaTuckHeight);
+  }
+  const waists=g.pieces.filter(p=>p.name.endsWith('腰头'));
+  assert.deepEqual(waists.map(p=>p.name),['前腰头','后腰头']);
+  for(const p of waists){
+    assert.ok(rectangle(p),p.name);
+    const {w,h}=bounds(p.points);
+    assert.equal(w,uaWaistSize.finishedLength/2+2*seamAllowance);
+    assert.equal(h,uaWaistSize.finishedHeight+2*seamAllowance);
+  }
+  const front=byName(g,'前裙片'),back=byName(g,'后裙片');
+  const fw=byName(g,'前腰头'),bw=byName(g,'后腰头');
+  assert.ok(seam(g,front,1,back,1));
+  assert.ok(seam(g,front,3,back,3));
+  const join=g.seams.find(s=>s.a[0]===front&&s.a[1]===0);
+  assert.deepEqual(join,{a:[front,0],b:[fw,2],flip:true});
+  assert.ok(seam(g,back,0,bw,2));
+  assert.ok(seam(g,fw,1,bw,1));
+  assert.ok(seam(g,fw,3,bw,3));
+  assert.equal(g.seams.length,6);
+});
+
+test('横折在两幅裙身内留量并标记，饰带不生成悬空裁片',()=>{
+  for(const key of ['green','black']){
+    const g=start(uaPreset+'-'+key);
+    assert.equal(g.pieces.length,4);
+    const marks=skirtMarks(key,bounds(g.pieces[0].points).h);
+    assert.equal(marks.filter(m=>!m.color).length,4);
+    assert.equal(marks.filter(m=>m.color).length,key==='green'?1:2);
+    assert.equal(sheet(g).match(/stroke-dasharray="2 1"/g).length,8);
+  }
+});
+
+test('乌克兰抽褶裙裁片可三角化、缝合与垂挂求解',()=>{
+  for(const key of [uaPreset,uaPreset+'-black']){
+    const g=start(key);
+    for(const p of g.pieces){
+      const {samples,tri}=tessellate(p.points,9);
+      assert.equal(new Set(tri).size,samples.length,p.name);
+      for(let i=0;i<tri.length;i+=3){
+        const [a,b,c]=tri.slice(i,i+3);
+        const [[x,y],[u,v],[m,n]]=[samples[a],samples[b],samples[c]];
+        assert.ok((u-x)*(n-y)-(v-y)*(m-x)>1e-8,key+p.name);
+      }
+    }
+    const model=assemble(g);
+    assert.equal(model.children.length,g.pieces.length);
+    for(let i=0;i<20;i++)model.userData.advance();
+    for(const mesh of model.children){
+      assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite),mesh.userData.index);
+      assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite),mesh.userData.index);
+    }
+  }
+});
+
+test('平裁编辑器为预设提供中文入口、配色切换与纸样选项',()=>{
+  const editor=readFileSync(new URL('../public/experience/flat-cut/editor.js',import.meta.url),'utf8');
+  assert.match(editor,/uaPresetVariant/);
+  assert.match(editor,/value="ua-tucked-skirt"/);
+  assert.match(editor,/乌克兰/);
+  assert.match(editor,/fc-ua-variant/);
+  assert.match(editor,/uaCutVariants/);
+  for(const {label} of Object.values(uaCutVariants))assert.match(label,han);
+});

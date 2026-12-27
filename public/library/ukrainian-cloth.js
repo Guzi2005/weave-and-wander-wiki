@@ -172,6 +172,7 @@ export function ukrainianCloth(root){
     });
   }
   const left=new Vector3(),right=new Vector3();
+  let outerLength=0;
   function draw(){
     for(const {mesh,position,base,links} of pieces){
       if(!mesh.visible)continue;
@@ -181,6 +182,17 @@ export function ukrainianCloth(root){
         if(unbelted!==undefined&&unbelted!==loose)continue;
         left.lerpVectors(lt,rt,s).lerp(right.lerpVectors(lb,rb,s),t).multiplyScalar(gain);
         out[3*i]+=left.x;out[3*i+1]+=left.y;out[3*i+2]+=left.z;
+      }
+      if(outerLength&&mesh===shirt){
+        // Gather the long shirt inside the overskirt, keeping the sleeve indices untouched.
+        for(let i=0;i<body;i++){
+          const j=3*i,t=clamp((1.52-out[j+1])/1.185,0,1);
+          if(!t)continue;
+          const limit=.214+.232*t+.052*(1-Math.exp(-6*t));
+          const fit=Math.min(1,limit/(Math.hypot(out[j],out[j+2]/.82)||1));
+          out[j]*=fit;out[j+2]*=fit;
+          out[j+1]+=t*Math.max(0,1.185-outerLength+.056);
+        }
       }
       position.needsUpdate=true;
     }
@@ -211,12 +223,14 @@ export function ukrainianCloth(root){
     acc=omega=angle=idle=0;
     for(const {position,base} of pieces){position.array.set(base);position.needsUpdate=true}
   }
-  function advance(dt,turn=0,restart=false){
-    const released=!!body&&!skirt?.visible;
+  function advance(dt,turn=0,restart=false,cover=0){
+    const refit=outerLength!==cover;
+    outerLength=cover;
+    const released=!!body&&!skirt?.visible&&!outerLength;
     if(body)shirt.morphTargetInfluences[0]=released?1:0;
     if(body&&bow?.morphTargetDictionary?.Unbelted!==undefined)
       bow.morphTargetInfluences[bow.morphTargetDictionary.Unbelted]=released?1:0;
-    if(restart||released!==loose){loose=released;reset()}
+    if(restart||released!==loose||refit){loose=released;reset();draw()}
     if(!Number.isFinite(dt)||dt<=0||!pieces.some(p=>p.mesh.visible))return false;
     root.updateWorldMatrix(true,false);
     inverse.copy(root.matrixWorld).invert();

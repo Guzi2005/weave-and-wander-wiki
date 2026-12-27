@@ -2,6 +2,7 @@ import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
 import {seediqRecipe} from './seediq.js';
 import {atayalRecipe} from './atayal.js';
+import {uaTuckedSkirtRecipe,uaPresetVariant} from './ua-cut.js';
 
 export const schema='ww-flat-cut-2';
 export const placements={front:'身前',back:'身后',L:'左臂',R:'右臂',flat:'平放'};
@@ -132,7 +133,7 @@ export function togaBlock(parameters={},x=0,y=0){
   ]);
   return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
 }
-export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?atayalBlock(seediqRecipe()):k==='atayal'?atayalBlock():fromBlock(draft(k));
+export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?atayalBlock(seediqRecipe()):k==='atayal'?atayalBlock():uaPresetVariant(k)?atayalBlock(uaTuckedSkirtRecipe(uaPresetVariant(k))):fromBlock(draft(k));
 // The long shirt defaults to light linen. Persist material overrides even
 // after the garment is renamed or fitted to another mannequin.
 export const linenRigidity=.18;

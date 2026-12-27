@@ -1,3 +1,4 @@
+import {skirtMarks,uaPreset} from './ua-cut.js';
 import {assembleToga} from './toga.js';
 import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -281,6 +282,18 @@ export function assemble(g,initialAvatar){
     geometry.setIndex(data.tri);
     geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(ids.length*3),3));
     const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,roughness:.95}));
+    if(g.source?.preset===uaPreset&&p.name.endsWith('裙片')){
+      const marks=skirtMarks(g.source.variant,box.h),pixels=new Uint8Array(512*4);
+      for(let i=0;i<512;i++){
+        const y=i*box.h/512,mark=marks.find(m=>y>=m.y&&y<m.y+m.h);
+        const col=new T.Color(mark?.color||p.color);
+        if(mark&&!mark.color)col.multiplyScalar(.85+.28*Math.sin(6.28*(y-mark.y)/mark.h));
+        pixels.set([...col.toArray().map(v=>Math.min(255,v*255)),255],4*i);
+      }
+      const map=new T.DataTexture(pixels,1,512);
+      map.magFilter=T.LinearFilter;map.needsUpdate=true;mesh.material.color.set(0xffffff);mesh.material.map=map;
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[.5,q.v/box.h]),2));
+    }
     const short=g.source?.collection==='20060300008';
     if((short||g.source?.collection==='20051700036')&&!p.name.includes('包边')){
       const part=p.name.endsWith('里布')?'lining':p.name.includes('袖')?'sleeve':'body';
