@@ -52,7 +52,7 @@ function register(record){
 const study='https://www.cnacs.net.cn/14/';
 function guide(){
   return '<section class="sampler-guide" data-ai-section="samplers:shidong"><h2>施洞苗族的母花本</h2>'+
-    '<p>在贵州<a href="#/region/522630">台江县</a>施洞，绣娘把花样挑绣在布上，留下可反复查用的母花本，也叫老母花。织锦时，她先数绣样里一针跨过几根经线，再在织机上挑起相应的经线。彩色小花常用在衣领、衣襟，素色大花常用在围腰。</p>'+
+    '<p>在贵州<a href="#/region/522630">台江县</a><a href="#/region/522630101">施洞镇</a>，绣娘把花样挑绣在布上，留下可反复查用的母花本，也叫老母花。织锦时，她先数绣样里一针跨过几根经线，再在织机上挑起相应的经线。彩色小花常用在衣领、衣襟，素色大花常用在围腰。</p>'+
     '<details><summary>从柱子花到衣袖，从母花本到围腰</summary>'+
     '<p>这里收录的苗族绣样包括记录衣饰花纹的刺绣样本和教人织花的绣片。馆方推测的采集地已在各条目标明。</p>'+
     workReference(study+'202303/4712.html')+workReference(study+'202401/5644.html')+

@@ -1,3 +1,4 @@
+import {projectPlaces} from '../localities.js';
 import {joinBookmarks} from '../bookmark-tags.js';
 import {culturalGroups} from '../cultural-groups.js';
 import {breadcrumb} from '../breadcrumb.js';
@@ -42,6 +43,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   document.title=title+' · W&W Wiki';
   const community=row=>culturalGroups.find(g=>g.project===row.id);
   const tags=row=>el('div',{class:'mp-asset-links'},[
+    ...projectPlaces(row.id).map(place=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+place.id,text:place.name})),
     ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('a',{class:'ap-bookmark-tag',href:g.href,text:'族群 · '+g.name})),
     ...[...row.ethnicIds,...row.regionIds].map(id=>{
     const ethnic=id.startsWith('ethnic-');
@@ -71,7 +73,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     page.append(aside);
     if(row.id==='14478'){
       const related=el('template',{'data-source-site':''});
-      related.content.append(el('div',{class:'rm-toc-site','data-weave-locator':'330281'}),
+      related.content.append(el('div',{class:'rm-toc-site','data-weave-locator':'330281102'}),
         el('div',{class:'rm-toc-site'},[el('small',{text:'关联纹样'}),link('#/asset/WW-PAT-CN-JIANGNAN-YUYAO','余姚土布')]));
       page.append(related);
     }
@@ -121,7 +123,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       if(params.get('ethnic')&&!row.ethnicIds.includes(params.get('ethnic')))return false;
       if(params.get('province')&&!row.provinceIds.includes(params.get('province')))return false;
       for(const key of ['group','category','year'])if(params.get(key)&&String(row[key])!==params.get(key))return false;
-      return !q||[row.title,row.projectCode,row.area,row.protectionUnit,row.group,community(row)?.name,...(community(row)?.aliases||[]),...[...row.ethnicIds,...row.regionIds].map(id=>catalog.tagNames[id])].join(' ').toLocaleLowerCase().includes(q);
+      return !q||[...projectPlaces(row.id).map(place=>place.name),row.title,row.projectCode,row.area,row.protectionUnit,row.group,community(row)?.name,...(community(row)?.aliases||[]),...[...row.ethnicIds,...row.regionIds].map(id=>catalog.tagNames[id])].join(' ').toLocaleLowerCase().includes(q);
     });
     const total=Math.max(1,Math.ceil(rows.length/24));
     const requested=Number(params.get('page'))||1;

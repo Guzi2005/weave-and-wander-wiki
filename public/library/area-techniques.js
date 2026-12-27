@@ -1,3 +1,4 @@
+import {placesIn,locality,localWorks} from './localities.js';
 import {chinaChildren,chinaDivision} from './china-prefectures.js';
 import {regionalStamps} from './stamps/catalog.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -13,7 +14,7 @@ export function areaTechniques(id){
 }
 export function domesticDirectory(id,knowledge,records){
   const children=id==='china' ? knowledge.provinces :
-    [...chinaChildren(id),...sichuanChildren(id),...guizhouChildren(id),...divisions.filter(row=>row.parent===id && row.local),
+    [...placesIn(id),...chinaChildren(id),...sichuanChildren(id),...guizhouChildren(id),...divisions.filter(row=>row.parent===id && row.local),
      ...townsIn(id).map(town=>({id:town.id,name:town.name}))];
   const href='#/region/'+id;
   const place=knowledge?.provinceMap.get(id)?.name || divisionById.get(id)?.name || guizhouDivision(id)?.name || chinaDivision(id)?.name;
@@ -22,9 +23,9 @@ export function domesticDirectory(id,knowledge,records){
   const areas=[...new Map(children.map(row=>[row.id,row])).values()].map(row=>({title:row.name,href:'#/region/'+row.id}));
   for(const row of assets.filter(row=>row.category==='地区'))areas.push(recordCard(row));
   const entries=assets.filter(row=>row.category!=='地区').map(recordCard);
-  if(id==='330281')entries.push({title:'余姚土布制作技艺',href:'#/research/techniques/china/14478'});
+  entries.push(...localWorks(id));
   entries.push(...matchTechniques({region:id}),...regionalStamps(id));
-  return (areas.length||!chinaDivision(id)?regionSection(id,'subregions','下一级地区',regionCardGrid(areas)):'')+
+  return (areas.length||(!chinaDivision(id)&&!locality(id))?regionSection(id,'subregions',placesIn(id).length&&id!=='330281'?'相关地区':'下一级地区',regionCardGrid(areas)):'')+
     regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries));
 }
 export function divisionArticle(id){

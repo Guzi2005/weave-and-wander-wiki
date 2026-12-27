@@ -3,8 +3,9 @@ import {regionCover} from './region-cover.js';
 import {ethnicBranches,branchFacts,localBranchesHTML} from './ethnic-branches.js';
 import {buryatSources} from './buryat-presets.js';
 import {readPageJSON} from './read-page-json.js';
-import {chinaDivisionArticle} from './china-prefectures.js';
-import {sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
+import {locality,localityArticle} from './localities.js';
+import {chinaDivision,chinaDivisionArticle} from './china-prefectures.js';
+import {sichuanDivision,sichuanProvinceMap,renderSichuanDivision} from './sichuan-divisions.js';
 import {guizhouProvinceMap,renderGuizhouDivision,guizhouDivision,guizhouTown} from './guizhou-divisions.js';
 import {renderLiangshanBranch} from './liangshan-branches.js';
 import {researchEntryHref} from './research-routes.js';
@@ -142,6 +143,7 @@ export function renderKnowledgeArticle(id,knowledge){
   }
   const regionalArticle=renderLiangshanBranch(id);
   if(regionalArticle)return regionalArticle;
+  if(locality(id))return localityArticle(locality(id),key=>locality(key)||chinaDivision(key)||guizhouDivision(key)||sichuanDivision(key)||knowledge.provinceMap.get(key));
   const guizhouArticle=renderGuizhouDivision(id);
   if(guizhouArticle)return guizhouArticle;
   const ethnic=knowledge.ethnicMap.get(id);

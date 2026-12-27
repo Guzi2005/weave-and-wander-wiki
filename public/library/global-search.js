@@ -1,6 +1,7 @@
 import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
 import {pages as motifTopics} from './motif-vocabulary.js';
 import {folkAlbum,folkPlates} from './by-weaving.js';
+import {localities} from './localities.js';
 import {chinaDivisions} from './china-prefectures.js';
 import {localityEntries} from './liangshan-regions.js';
 import {badgeHTML} from './archive-badge.js';
@@ -262,7 +263,7 @@ export function loadSiteIndex() {
       });
     }
     const seen=new Set(items.map(x=>x.href));
-    for(const row of chinaDivisions){
+    for(const row of [...chinaDivisions,...localities]){
       const href='#/region/'+row.id;
       if(!seen.has(href))items.push({group:'地域与民族',title:row.name,sub:'中国行政区划',href,
         search:fold([row.name,row.sourceName,row.id].join(' '))});

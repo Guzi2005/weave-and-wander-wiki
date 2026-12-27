@@ -3,6 +3,7 @@ import {loadParishes,parishArticle} from './estonian-article.js';
 import {distributionInfo} from './map-information.js';
 import {decorateArchive} from './archive-badge.js';
 import {divisionLayout} from './division-entry.js';
+import {localities,locality} from './localities.js';
 import {chinaDivisions,chinaDivision} from './china-prefectures.js';
 import {geography} from './geography.js';
 import {ethnicBranches} from './ethnic-branches.js';
@@ -97,7 +98,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
   function renderList() {
     const q=$('.rm-search').value.trim();
     const matches=regions.filter(r=>r.name.includes(q)||r.short.includes(q));
-    if(q)matches.push(...chinaDivisions.filter(r=>r.name.includes(q)||r.sourceName?.includes(q)||r.id===q).map(r=>({...r,short:r.name})));
+    if(q)matches.push(...[...chinaDivisions,...localities].filter(r=>r.name.includes(q)||r.sourceName?.includes(q)||r.id===q).map(r=>({...r,short:r.name})));
     $('.rm-list').innerHTML=matches.length?matches.map(r=>`<a href="${regionHref(r.id)}" data-region="${r.id}" ${current===r.id?'aria-current="page"':''}>${escape(r.short)}</a>`).join(''):'<p class="rm-empty">没有匹配的地域，请试试简称。</p>';
   }
   function article(id) {
@@ -107,7 +108,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const extra=renderExtraArticle?.(id);
     if(extra!==null&&extra!==undefined){$('.rm-article').innerHTML=extra;return;}
     const content=renderKnowledgeArticle(id,knowledge)||divisionArticle(id);
-    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||chinaDivision(id)||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));return;}
+    if(content){const root=$('.rm-article');root.innerHTML=content+(id==='china'||locality(id)||chinaDivision(id)||/^\d{6,9}$/.test(id)?domesticDirectory(id,knowledge,records):areaTechniques(id));return;}
     const name=id==='abroad'?'世界地图':id==='ukraine'?'乌克兰':'词条入口';
     const body=id==='abroad'?'<p class="rm-lead">按联合国 M49 洲与次区域筛选，点选国家或地区查看条目。民族与文化资料会按需扩展。</p>':id==='ukraine'?'<p class="rm-lead">乌克兰位于欧洲。项目收录了参考照片适配的服饰套装及相关部件。</p>':'<p class="rm-lead">从中国地域索引或民族索引继续浏览。</p>';
     const path=id==='ukraine'?[['地图','#/atlas'],['世界地图','#/region/abroad']]:[['地图','#/atlas']];

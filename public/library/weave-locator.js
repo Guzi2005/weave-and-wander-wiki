@@ -3,6 +3,7 @@ import {loadDefault} from './atlas-style.js';
 // Administrative context only. Do not infer a workshop from a pattern name.
 const maps={
   '310151':['china-divisions/310000','上海市 · 崇明区','310151'],
+  '330281102':['china-divisions/330281','余姚市 · 小曹娥镇','330281102'],
   '330281':['china-divisions/330200','宁波市 · 余姚市','330281'],
   'GB-SCT':['uk','英国 · 苏格兰','world-826/adm1/gb-sct']
 };

@@ -1,3 +1,4 @@
+import {locality,mappedCounty,mapSource} from './localities.js';
 import {chinaChildren,chinaDivision,loadChinaChildren} from './china-prefectures.js';
 import {sichuanDivision,fitDivisionProjection,mountDivisionMap} from './sichuan-divisions.js';
 import {guizhouDivision,guizhouTown,mountGuizhouDivisionMap} from './guizhou-divisions.js';
@@ -5,6 +6,12 @@ import {installMapInfo} from './map-information.js';
 import {divisionCredit} from './archive-date.js';
 
 const rowFor=id=>sichuanDivision(id)||guizhouDivision(id)||chinaDivision(id);
+// Offsets in the 480 × 360 county view only. Leave the geographic anchors intact.
+const yuyaoOffsets={
+  '330281002':[0,-2],'330281004':[1,-8],'330281005':[8,-5],'330281006':[-6,4],
+  '330281101':[-4,3],'330281106':[6,5],'330281108':[-12,1],
+  '330281109':[-4,1],'330281110':[4,0],'330281113':[-3,7]
+};
 function figureFor(group,selected){
   const fig=document.createElement('figure');
   fig.className='sc-division-map';
@@ -16,17 +23,27 @@ function figureFor(group,selected){
 async function paint(fig,pathFor,focus='',town=null){
   const group=fig.dataset.scGroup;
   const slot=fig.querySelector('[data-sc-shapes]');
+  const local=mappedCounty(group);
+  if(local)fig.querySelector('figcaption').innerHTML=(group==='330281'?'乡镇街道':'相关乡镇街道')+
+    '（示意） · <a href="'+mapSource+'">china_geo_data</a>，<a href="https://github.com/modood/Administrative-divisions-of-China">统计区划代码（2023）</a>';
   installMapInfo(fig);
   if(!focus&&['511100','513400'].includes(group))return mountDivisionMap(fig,pathFor);
   if(!focus&&['520000','522700'].includes(group))return mountGuizhouDivisionMap(fig,pathFor);
   try{
-    const {features}=await loadChinaChildren(group);
+    const {features}=local?await fetch(new URL('./china-divisions/'+group+'.geo.json',import.meta.url)).then(r=>r.json()):await loadChinaChildren(group);
     const areas=focus?features.filter(f=>String(f.properties.adcode)===focus):features;
+    // A partial township index needs the county outline for context.
+    if(local&&!focus&&group!=='330281'){
+      const county=await loadChinaChildren(rowFor(group).parent);
+      const outline=county.features.find(f=>String(f.properties.adcode)===group);
+      if(outline)areas.unshift(outline);
+    }
     if(!areas.length)throw Error('no geometry');
     const project=fitDivisionProjection(areas);
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 480 360');
     svg.setAttribute('aria-label',focus?'本区范围':'行政区划');
+    const labels=[];
     for(const feature of areas){
       const {name,adcode,label,center,centroid}=feature.properties;
       const id=String(adcode);
@@ -40,14 +57,17 @@ async function paint(fig,pathFor,focus='',town=null){
       path.setAttribute('d',pathFor(feature.geometry,project));
       const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=name;
       a.append(title,path);
-      if((label||center||centroid)&&(selected||(!fig.dataset.scSelected&&!town))){
+      if((!local||id!==group)&&(label||center||centroid)&&(selected||(!fig.dataset.scSelected&&!town))){
         const [x,y]=project(label||centroid||center);
         const text=document.createElementNS(svg.namespaceURI,'text');
-        text.setAttribute('text-anchor','middle');text.setAttribute('x',x);text.setAttribute('y',y);
-        text.textContent=name;a.append(text);
+        const [dx,dy]=group==='330281'&&!focus&&!selected&&yuyaoOffsets[id]||[0,0];
+        text.setAttribute('text-anchor','middle');text.setAttribute('x',x+dx);text.setAttribute('y',y+dy);
+        text.textContent=name;
+        if(local)labels.push(text);else a.append(text);
       }
       svg.append(a);
     }
+    svg.append(...labels);
     if(town){
       const [x,y]=project(town.coordinates);
       const mark=document.createElementNS(svg.namespaceURI,'circle');
@@ -65,11 +85,29 @@ export function divisionLayout(host,id,knowledge,pathFor){
   const sidebar=host.querySelector('.rm-sidebar');
   sidebar.querySelector('.parent-location')?.remove();
   const province=knowledge?.provinceMap.has(id);
-  const town=guizhouTown(id),row=town||rowFor(id);
+  const place=locality(id);
+  const town=guizhouTown(id),row=place||town||rowFor(id);
   const active=!!(province||row);
   shell.classList.toggle('division-entry',active);
   shell.classList.toggle('province-entry',!!province);
   if(!active)return;
+  if(place){
+    const unit=locality(place.parent)||place;
+    const county=rowFor(unit.parent);
+    const group=unit.mapped?county.id:county.parent;
+    const selected=unit.mapped?unit.id:county.id;
+    const parent=figureFor(group,selected);
+    parent.classList.add('parent-location');
+    sidebar.append(parent);
+    paint(parent,pathFor);
+    if(unit===place&&unit.mapped){
+      const cover=figureFor(group,'');
+      cover.classList.add('division-cover');
+      root.prepend(cover);
+      paint(cover,pathFor,selected);
+    }
+    return;
+  }
   if(province){
     const slot=shell.querySelector('.rm-map-wrap');
     if(!slot.querySelector('.map-information')){
@@ -96,7 +134,7 @@ export function divisionLayout(host,id,knowledge,pathFor){
     paint(located,pathFor,town.parent,town);
     return;
   }
-  const focus=childMap||hasChildren?'':id;
+  const focus=childMap||hasChildren||mappedCounty(id)?'':id;
   if(focus&&!row?.parent)return;
   const main=childMap?existing:figureFor(focus?row.parent:id,'');
   const cover=old?.matches('.sc-schemes')?old:main;

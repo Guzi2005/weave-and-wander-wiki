@@ -81,8 +81,8 @@ function source(text,key){
 export function yuyaoPage(row){
   const quote='一个个蓝色方格和黑底白色方格井然有序，蓝色方格中还有黄蓝相间的小方格，形成了精巧美丽的桂花纹样。';
   return `<article data-pattern-browser class="folio-plate"><h1>余姚土布</h1>
-    <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/330000">浙江省</a><a class="ap-bookmark-tag" href="#/region/330200">宁波市</a><a class="ap-bookmark-tag" href="#/region/330281">余姚市</a></div>
-    <template data-source-site><div class="rm-toc-site" data-weave-locator="330281"></div></template>
+    <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/330000">浙江省</a><a class="ap-bookmark-tag" href="#/region/330200">宁波市</a><a class="ap-bookmark-tag" href="#/region/330281">余姚市</a><a class="ap-bookmark-tag" href="#/region/330281102">小曹娥镇</a><a class="ap-bookmark-tag" href="#/region/330281102203">朗海村</a></div>
+    <template data-source-site><div class="rm-toc-site" data-weave-locator="330281102"></div></template>
     ${projectReference('14478','传统棉纺织技艺（余姚土布制作技艺）','Ⅷ-100')}
     ${projectPhoto(projectImages['14478'])}
     <section data-ai-section="${row.id}:weaves" data-content-origin="original"><h2>织法与布样</h2>
