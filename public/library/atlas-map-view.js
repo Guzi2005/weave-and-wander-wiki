@@ -485,6 +485,13 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   }
   const coverRegion=cover&&focusRegion?region:'';
   const entryMap=cover&&country==='china'&&!!coverRegion;
+  let entryOutline;
+  if(entryMap){
+    // Child polygons cover the parent's own stroke. Keep just its outline above them.
+    entryOutline=svgNode('path',{fill:'none',stroke:'var(--av-national)','stroke-width':1.5,
+      'vector-effect':'non-scaling-stroke','pointer-events':'none','aria-hidden':'true'});
+    layer.after(entryOutline);
+  }
   let drillFocus=null;
   const coverTarget=()=>coverRegion&&!theme&&layer.querySelector('.av-divisions .av-home-region');
   let home,box,selected=null,selectedLabel='',lastTap,gesture;
@@ -902,6 +909,10 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }else if(initial&&focusRegion&&selected&&(!coverRegion||entryMap)){
         drillFocus=selected;
         await expandChildren(selected);
+        if(entryMap&&drillFocus){
+          entryOutline.setAttribute('d',drillFocus.getAttribute('d'));
+          showPeers(drillFocus);
+        }
       }
       if(request!==divisionRequest||controller.signal.aborted)return;
       if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
@@ -1027,24 +1038,35 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       // level, even when several neighbouring branches are expanded.
       let branch=level;
       while(branch.owner&&branch.owner!==base)branch=branch.owner;
-      const related=level!==base&&branch.owner===base;
+      const related=!entryMap&&level!==base&&branch.owner===base;
       const parentTint=related?divisionTint(branch.parent.dataset.region,base.paths.indexOf(branch.parent)):null;
       level.paths.forEach((path,index)=>{
-        const color=level===base?tint(...divisionTint(path.dataset.region,index)):
+        const color=entryMap||level===base?tint(...divisionTint(path.dataset.region,index)):
           related?relatedColor(parentTint,index,level.rank-base.rank):'#d5eae2';
         const muted=recorded&&level===levels[0]&&!recorded.has(path.dataset.region);
         if(muted){path.removeAttribute('tabindex');path.removeAttribute('role');path.style.pointerEvents='none';}
         const inside=entryMap&&(path.dataset.region===coverRegion||level.insideEntry);
         if(entryMap)path.classList.toggle('av-context',!inside);
-        const contextual=entryMap&&!inside;
-        const contextColor=['#dce9e5','#d3e4df','#cbded9','#e0ece9'][index%4];
-        const homeColor=entryMap&&inside&&color==='#d5eae2'?tint(...divisionTint(path.dataset.region,index)):color;
-        path.style.setProperty('--area-fill',contextual?contextColor:muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':homeColor);
+        path.style.setProperty('--area-fill',muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':color);
       });
     }
     if(changed&&legendSlot){
       legendSlot.scrollTop=0;
       renderDivisionLegend();
+    }
+  }
+  // A county at a prefectural boundary can have peers in a different file.
+  // Fetch only nearby parents, without holding up the entry's own map.
+  function showPeers(path){
+    const level=levels.find(item=>item.group===path.parentNode);
+    if(!level?.owner)return;
+    const b=path.getBBox();
+    for(const parent of level.owner.paths){
+      if(parent===level.parent||!hasChildren(parent.dataset.region))continue;
+      const p=parent.getBBox();
+      if(p.x>b.x+b.width*1.3||p.y>b.y+b.height*1.3||
+         p.x+p.width<b.x-b.width*.3||p.y+p.height<b.y-b.height*.3)continue;
+      expandChildren(parent,true);
     }
   }
   async function expandChildren(path,restoring=false){
@@ -1101,6 +1123,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       drillFocus=path;
       focusPath(path);
       if(!recorded)expandChildren(path);
+      if(entryMap)showPeers(path);
     }
     if(!cover&&path.dataset.division==='china'&&!chinaEthno&&!theme){
       if(focus)onRegion(path.dataset.region,true);
@@ -1174,8 +1197,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     lastTap=double?null:{time,path};
     // Unlabelled land outside the active layer is also background. Give the
     // second tap priority so neighbouring areas can still be explored.
-    if(!double&&drillFocus&&country==='china'&&!theme&&!chinaEthno&&!recorded&&
-        (path.classList.contains('av-context')||!((colorFocus||levels[0])?.paths.includes(path)))&&
+    if(!double&&!entryMap&&drillFocus&&country==='china'&&!theme&&!chinaEthno&&!recorded&&
+        !(colorFocus||levels[0])?.paths.includes(path)&&
         path!==drillFocus){
       regionTimer=setTimeout(()=>{lastTap=null;drillUp();},500);
       return;

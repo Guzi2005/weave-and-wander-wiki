@@ -1,5 +1,6 @@
 import {readPalette,initial} from './atlas-style.js';
 export {readPalette,paletteKey,neutral} from './atlas-style.js';
+import neighbors from './atlas-neighbors.json' with {type:'json'};
 import slots from './atlas-color-index.json' with {type:'json'};
 
 // Sampled from the prefecture map, with coral and pale lemon replacing pink and gold.
@@ -56,14 +57,72 @@ export function setPalette({inks,tune,sea=null,lines=initial.lines,labels=initia
   spread=tune.jitter/100;
   families=Object.keys(inks);
   active={};
+  resolved.clear();samples.clear();
   for(const key of families)active[key]=adjustedInk(inks[key],tune);
   return {...active};
+}
+// Compare the actual ink after its paper wash, in perceptual OKLab coordinates.
+export function paperLab(ink,wash){
+  const [r,g,b]=[250,249,242].map((paper,i)=>{
+    const channel=parseInt(ink.slice(1+2*i,3+2*i),16);
+    const c=(paper+(channel-paper)*wash/100)/255;
+    return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+  });
+  const l=Math.cbrt(.41222147*r+.53633254*g+.05144599*b);
+  const m=Math.cbrt(.21190350*r+.68069955*g+.10739696*b);
+  const s=Math.cbrt(.08830246*r+.28171884*g+.62997870*b);
+  return [.21045426*l+.79361779*m-.00407205*s,1.9779985*l-2.4285922*m+.4505937*s,.02590404*l+.78277177*m-.80867577*s];
+}
+const prior=new Map(neighbors.map(([id,...ids])=>[id,ids]));
+const resolved=new Map(),samples=new Map();
+function peerTint(id){
+  if(resolved.has(id))return resolved.get(id);
+  const peers=prior.get(id).map(peerTint);
+  // New township files may precede a refresh of the global swatch index.
+  const slot=slots[id]??(Number(id.slice(-3))||0);
+  let best,score=-Infinity;
+  for(let i=0;i<families.length;i++){
+    const family=families[(slot+i)%families.length];
+    if(peers.some(p=>p.family===family))continue;
+    // Try the original wash first. Closely spaced palettes can also use
+    // a lighter or undiluted version of the same ink.
+    for(const wash of [washes[slot%washes.length],100,68]){
+      const key=family+':'+slot+':'+wash;
+      if(!samples.has(key)){
+        const pair=[variantInk(family,slot),wash];
+        samples.set(key,{family,pair,lab:paperLab(...pair)});
+      }
+      const sample=samples.get(key);
+      const [l,a,b]=sample.lab;
+      const gap=Math.min(...peers.map(p=>Math.hypot(l-p.lab[0],a-p.lab[1],b-p.lab[2])));
+      if(gap>score){score=gap;best=sample;}
+      if(gap>=.105)break;
+    }
+    if(score>=.105)break;
+  }
+  // Only where every regular swatch is too close, deepen an unused
+  // family. Keep its hue and stop at the first legible value.
+  if(score<.075){
+    for(const factor of [.88,.76,.64,.50,.36]){
+      for(const family of families){
+        if(peers.some(p=>p.family===family))continue;
+        const ink=variantInk(family,slot).replace(/[0-9a-f]{2}/gi,h=>Math.round(parseInt(h,16)*factor).toString(16).padStart(2,'0'));
+        const coords=paperLab(ink,100);
+        const gap=Math.min(...peers.map(p=>Math.hypot(...coords.map((c,i)=>c-p.lab[i]))));
+        if(gap>score){score=gap;best={family,pair:[ink,100],lab:coords};}
+      }
+      if(score>=.075)break;
+    }
+  }
+  resolved.set(id,best);
+  return best;
 }
 setPalette(readPalette());
 export function variantInk(family,rank){
   return jitter(active[family],rank,(ranges[family]??12)*spread);
 }
 export function divisionTint(id,index){
+  if(prior.has(id))return peerTint(id).pair;
   const slot=slots[id]??index;
   const rank=Math.floor(slot/families.length);
   return [variantInk(families[slot%families.length],rank),washes[rank%washes.length]];

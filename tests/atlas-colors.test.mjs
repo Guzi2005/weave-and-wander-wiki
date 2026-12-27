@@ -1,11 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ceramic,fir,medieval,initial,normalize,defaults,publishDefault,loadDefault} from '../public/library/atlas-style.js';
-import {paletteRows,currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
+import neighbors from '../public/library/atlas-neighbors.json' with {type:'json'};
+import {paperLab,paletteRows,currentStyle,atlasInks,neutral,adjustedInk,setPalette,tint,divisionTint,relatedColor,focusScore,overviewColor} from '../public/library/atlas-colors.js';
 import {chinaChildren} from '../public/library/china-prefectures.js';
 import {readFile} from 'node:fs/promises';
 import {PALETTE} from '../public/library/ethno-regions.js';
 import {findLabelBand,labelName} from '../public/library/atlas-lettering.js';
+
+test('同级区划在跨市界及切换调色台后仍按实际纸面色差避色',t=>{
+  t.after(()=>setPalette(ceramic));
+  assert.ok(neighbors.some(row=>row.includes('330281')&&row.includes('330604')&&['330281','330604'].includes(row[0])));
+  for(const style of [ceramic,fir,medieval]){
+    setPalette(style);
+    const seen=new Map();
+    for(const [id,...peers] of neighbors){
+      const color=paperLab(...divisionTint(id,0));
+      for(const peer of peers){
+        const other=seen.get(peer);
+        assert.ok(Math.hypot(...color.map((c,i)=>c-other[i]))>=.075,id+' / '+peer);
+      }
+      seen.set(id,color);
+    }
+  }
+});
 
 test('地图语言优先级覆盖国名、州省、市州和民族志区域，缺少译名保留可读地名',()=>{
   const labels=data=>['zh','en','native'].map(language=>labelName(data,language));
