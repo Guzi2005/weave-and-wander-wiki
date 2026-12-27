@@ -64,10 +64,11 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
     explanation:'「'+e.title+'」在国家级非遗名录中的申报地区为'+e.area+'。'+(e.protectionUnit?'保护单位为'+e.protectionUnit+'。':'')
   })),['这个','国家级非遗项目','的','申报地区','是哪里？']);
   for(const q of approved){
-    if(q.status!=='approved'||q.needs_review||!q.options?.[q.correct_index])continue;
+    if(q.status!=='approved'||q.needs_review||(q.ordering?!q.options?.length:!q.options?.[q.correct_index]))continue;
     deck.push({id:'approved:'+q.id,kind:'approved',prompt:q.prompt,answers:q.options,image:q.image,title:q.theme||(q.image?'档案插图':'服饰文化'),
       aiChecked:q.ai_checked||q.reviewed_by==='Codex（AI 核对）',
-      answer:q.options[q.correct_index],adopted:!!q.game_versions?.length,
+      category:q.category,ordering:q.ordering,comparison:q.comparison,
+      answer:q.ordering?JSON.stringify(q.options):q.options[q.correct_index],adopted:!!q.game_versions?.length,
       explanation:q.explanation,detail:q.evidence_note,href:q.source_href||'#/record/'+encodeURIComponent(q.record_id)});
   }
   return deck;
@@ -118,6 +119,11 @@ export function makeRound(pool,mixed=false){
       const motifs=shuffle([...shuffle(q.yes).slice(0,count),...shuffle(q.no).slice(0,9-count)]);
       const options=motifs.map(r=>r.id),picks=motifs.map(r=>sampleVariant(r));
       return {id:q.id,options,picks,correct:gridAnswer(q,options)};
+    }
+    if(q.ordering){
+      const options=shuffle(q.answers);
+      if(JSON.stringify(options)===q.answer)options.push(options.shift());
+      return {id:q.id,options,correct:q.answer,order:[]};
     }
     // Avoid overlapping place names in a single question.
     const choices=q.answers.filter(a=>a!==q.answer&&!(q.kind==='stamp'&&a.startsWith('中国')&&q.answer.startsWith('中国')));

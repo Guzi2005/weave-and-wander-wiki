@@ -236,7 +236,8 @@ export async function renderQuestions(params, helpers) {
             tag(EVIDENCE_KINDS.find(([v]) => v === q.evidence_kind)?.[1] || q.evidence_kind),
           ]),
         ]),
-        el('ol', { class: 'q-options', start: '0' },
+        ...(q.ordering ? [el('p',{text:'工艺排序 · 正确顺序'})] : []),
+        el('ol', { class: 'q-options', start: q.ordering?'1':'0' },
           q.options.map((opt, i) => el('li', i === q.correct_index
             ? { class: 'correct', text: `${opt}（正确答案）` }
             : { text: opt }))),

@@ -188,11 +188,11 @@ test('内置图题按档案修订复核，本地编辑覆盖同编号题且不�
   const {siteQuestions}=await import('../lib/site-questions.mjs');
   const db=JSON.parse(readFileSync(SEED_FILE,'utf8'));
   const rows=siteQuestions(db).filter(q=>q.id.startsWith('WW-Q-ICH-')||q.id==='WW-Q-MOS-RED-LINE');
-  assert.equal(rows.length,21);
-  assert.equal(new Set(rows.map(q=>q.id)).size,21);
+  assert.equal(rows.length,49);
+  assert.equal(new Set(rows.map(q=>q.id)).size,49);
   for(const q of rows){
     assert.equal(new Set(q.options).size,4);
-    assert.ok(q.options[q.correct_index] && q.explanation && q.evidence_note);
+    assert.ok((q.ordering || q.options[q.correct_index]) && q.explanation && q.evidence_note);
     if(q.image)assert.ok(readFileSync(path.join(path.dirname(SEED_FILE),'../public',q.image)).length);
     else assert.match(q.source_href,/^#\/research\/techniques\/china\/\d+$/);
   }
@@ -208,4 +208,29 @@ test('内置图题按档案修订复核，本地编辑覆盖同编号题且不�
   const list=await (await fetch(base+'/api/questions')).json();
   assert.deepEqual(list.questions.filter(q=>q.id===id).map(q=>q.status),['draft']);
   assert.ok(!(await (await change('')).json()).question.image);
+});
+
+test('五类文化题的三种互动玩法支持乱序工序和双出处',async()=>{
+  const {siteQuestions}=await import('../lib/site-questions.mjs');
+  const {exercises,makeRound}=await import('../public/library/practice-deck.js');
+  const approved=siteQuestions(JSON.parse(readFileSync(SEED_FILE,'utf8')));
+  const deck=exercises({approved});
+  for(const category of ['工艺排序','情境选择','文化对照']){
+    const pool=deck.filter(q=>q.category===category);
+    assert.equal(pool.length,4);
+    for(const q of pool){
+      const [r]=makeRound([q]);
+      if(category==='工艺排序'){
+        assert.ok(q.ordering);
+        assert.deepEqual(JSON.parse(r.correct),q.answers);
+        assert.notDeepEqual(r.options,q.answers);
+        assert.deepEqual(new Set(r.options),new Set(q.answers));
+        assert.deepEqual(r.order,[]);
+      }else assert.ok(r.options.includes(r.correct));
+      if(category==='文化对照'){
+        assert.match(q.comparison,/^#\/(record|research)\//);
+        assert.notEqual(q.href,q.comparison);
+      }
+    }
+  }
 });

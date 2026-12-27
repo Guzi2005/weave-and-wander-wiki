@@ -139,3 +139,10 @@ html.pr-embedded body{padding-top:0}
   @keyframes pr-reveal{from{opacity:0;transform:translateY(4px)}}
   @keyframes pr-mark{from{opacity:0;transform:scale(.72)}}
 }
+.pr-tools{flex-wrap:wrap;padding-block:6px}
+.pr-tools select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:6px;min-height:36px}
+.pr-instruction{font-size:14px;color:var(--ink-soft);line-height:1.6}
+.pr-options button[aria-pressed=true]:enabled{background:color-mix(in srgb,var(--sage) 10%,transparent)}
+.pr-options button[aria-pressed=true] span:first-child{color:inherit;font-weight:700}
+.pr-options+.pr-next{margin-top:12px}
+.pr-feedback>div{flex-wrap:wrap}

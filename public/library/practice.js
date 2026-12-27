@@ -45,6 +45,11 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         if(!r.picks)r.picks=r.options.map(id=>sampleVariant(byId.get(id),r.picked==null?Math.random:()=>0));
         return r.options.every((id,i)=>gridVariant(byId.get(id),r.picks[i]));
       }
+      if(q.ordering){
+        const valid=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(v=>q.answers.includes(v));
+        return r.correct===q.answer&&valid(r.options)&&r.options.length===q.answers.length&&valid(r.order)&&
+          (r.picked==null||(r.order.length===q.answers.length&&JSON.stringify(r.order)===r.picked));
+      }
       return r.correct===q.answer&&r.options.includes(r.correct)&&r.options.every(a=>q.answers.includes(a));
     }))state=null;
   const btn=(text,action,cls='')=>{
@@ -55,6 +60,18 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   const host=el('div',{class:'pr-host'});
   const filter=el('input',{type:'checkbox',id:'adopted-only'});
   filter.checked=!!state?.adopted;
+  const types=['工艺排序','情境选择','文化对照'];
+  const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习'];
+  const selector=(label,values)=>el('select',{'aria-label':label},[el('option',{value:'',text:label}),...values.map(text=>el('option',{value:text,text}))]);
+  const topic=selector('全部主题',topics),type=selector('全部互动题型',types);
+  if(topics.includes(state?.topic))topic.value=state.topic;
+  if(types.includes(state?.type))type.value=state.type;
+  topic.onchange=()=>{type.value='';start('approved')};
+  type.onchange=()=>start('approved');
+  function matches(q){
+    return (!filter.checked||q.adopted)&&(!topic.value||(topic.value==='互动练习'?
+      (type.value?q.category===type.value:types.includes(q.category)):q.category===topic.value));
+  }
   const adopted=el('label',{},[filter,' 只看游戏采用的题目']);
   const tools=el('div',{class:'pr-tools'});
   page.append(nav,tools,host);
@@ -62,12 +79,12 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   else status.textContent='部分资料暂未加载，刷新后可重试。';
   function pool(mode){
     return deck.filter(q=>mode==='wrong'?wrong.has(q.id):mode==='mix'?q.kind!=='approved':
-      q.kind===mode&&(mode!=='approved'||!filter.checked||q.adopted));
+      q.kind===mode&&(mode!=='approved'||matches(q)));
   }
   function start(mode,rows=pool(mode)){
     const intro=mode==='approved'&&state?.mode!=='approved'&&rows.find(q=>q.id==='approved:WW-Q-MOS-RED-LINE');
     const round=intro?[...makeRound([intro]),...makeRound(rows.filter(q=>q!==intro)).slice(0,9)]:makeRound(rows,mode==='mix');
-    state={mode,adopted:filter.checked,index:0,round};
+    state={mode,topic:topic.value,type:type.value,adopted:filter.checked,index:0,round};
     draw();
   }
   filter.onchange=()=>start('approved');
@@ -118,8 +135,8 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     dialog.showModal();
     close.focus({preventScroll:true});
   }
-  function source(q){
-    const button=btn('查看出处',()=>preview(q.href,'查看出处'),'pr-source');
+  function source(q,label='查看出处'){
+    const button=btn(label,()=>preview(q.href,label),'pr-source');
     button.setAttribute('aria-haspopup','dialog');
     return button;
   }
@@ -182,7 +199,11 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     save('sessionStorage',sessionKey,state);
     tabs();
     tools.replaceChildren();
-    if(mode==='approved')tools.append(el('span',{text:'共 '+pool(mode).length+' 题'}),adopted);
+    if(mode==='approved'){
+      tools.append(topic);
+      if(topic.value==='互动练习')tools.append(type);
+      tools.append(el('span',{text:'共 '+pool(mode).length+' 题'}),adopted);
+    }
     else tools.append(el('span',{text:mode==='wrong'?'在此设备复习':'据本站条目生成 · '+pool(mode).length+' 题'}));
     if(pool(mode).length)tools.append(btn('换一组',()=>start(mode)));
     if(canEdit)nav.append(el('a',{class:'pr-manage',text:'题目管理',href:mode==='approved'?'#/questions':'#/questions?mode=stamp'+(q?.kind==='stamp'?'&id='+encodeURIComponent(q.id.slice(6)):'')}));
@@ -223,7 +244,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     for(const [i,text] of (q.parts||[q.prompt]).entries()){
       heading.append(i%2?el('strong',{class:'pr-keyword',text}):text);
     }
-    const counter=el('div',{class:'pr-counter'},[modes[q.kind]+'　'+(index+1)+' / '+round.length,el('span',{text:'答对 '+score})]);
+    const counter=el('div',{class:'pr-counter'},[(q.category||modes[q.kind])+'　'+(index+1)+' / '+round.length,el('span',{text:'答对 '+score})]);
     const options=el('div',{class:'pr-options',role:'group','aria-label':'答案'});
     const feedback=el('div',{class:'pr-feedback',role:'status'});
     panel.append(counter,heading,options,feedback);
@@ -247,6 +268,30 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     const selected=new Set(item.picked?.split(',')||[]);
     const submit=btn('提交',()=>choose(item.options.filter(id=>selected.has(id)).join(',')),'pr-next');
     if(grid){submit.disabled=true;options.append(submit)}
+    function paintOrder(){
+      for(const [i,value] of item.options.entries()){
+        const rank=item.order.indexOf(value),b=options.children[i];
+        b.firstChild.textContent=rank<0?'·':String(rank+1);
+        b.setAttribute('aria-pressed',String(rank>=0));
+        if(item.picked!=null){
+          b.disabled=true;
+          b.className=q.answers[rank]===value?'hit':'miss';
+        }
+      }
+      submit.disabled=item.order.length!==item.options.length;
+      submit.textContent='提交顺序（'+item.order.length+' / '+item.options.length+'）';
+    }
+    function rankStep(value){
+      const i=item.order.indexOf(value);
+      if(i<0)item.order.push(value);else item.order.splice(i,1);
+      save('sessionStorage',sessionKey,state);
+      paintOrder();
+    }
+    if(q.ordering){
+      heading.after(el('p',{class:'pr-instruction',text:'按先后顺序点选步骤，再点一次可取消。'}));
+      submit.onclick=()=>choose(JSON.stringify(item.order));
+      options.after(submit);
+    }
     item.options.forEach((value,i)=>{
       if(grid){
         const tile=btn('',()=>{
@@ -261,15 +306,20 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         tile.append(el('span',{class:'pr-crop'},[sheet]));
         visual.append(tile);
       }else{
-        const b=btn('',()=>choose(value));
+        const b=btn('',()=>q.ordering?rankStep(value):choose(value));
         b.append(el('span',{text:'ABCD'[i]||String(i+1)}),el('span',{text:value}));
         options.append(b);
       }
     });
+    if(q.ordering)paintOrder();
     function reveal(){
       stage.onkeydown=null;
       submit.remove();
-      item.options.forEach((value,i)=>{
+      if(q.ordering){
+        paintOrder();
+        panel.querySelector('.pr-instruction').textContent=correct(item)?'顺序正确':'顺序有误，数字是你的作答顺序。';
+        feedback.append(el('strong',{text:'正确顺序'}),el('p',{text:q.answers.join(' → ')}));
+      }else item.options.forEach((value,i)=>{
         if(grid){
           const motif=byId.get(value);
           const button=visual.children[i];
@@ -309,7 +359,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         }
       }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
-      feedback.append(el('div',{},grid?[next]:[source(q),next]));
+      feedback.append(el('div',{},grid?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');
         if(img)img.alt=q.title;
