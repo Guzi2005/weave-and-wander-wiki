@@ -1,4 +1,4 @@
-import {heritageBooks} from './heritage-books.js';
+import {heritageBooks,enrichOldBooks} from './heritage-books.js';
 import {paperDollBooks} from './paper-doll-books.js';
 import {citedWorks} from './cited-works.js';
 import {kizhiBook} from './kizhi-book.js';
@@ -57,4 +57,5 @@ export function includePrintBook(db){
       existing.aiSections??=book.aiSections;
     }
   }
+  enrichOldBooks(db.records);
 }

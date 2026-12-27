@@ -1,3 +1,4 @@
+import scans from './magazine-scans.json' with {type:'json'};
 export const ivesGallery='https://susannaives.com/wordpress/2017/11/beautiful-paper-dolls-from-the-1910s/';
 export const ivesImage=n=>'https://i0.wp.com/susannaives.com/wordpress/wp-content/uploads/2017/11/pd'+n+'.jpg';
 
@@ -66,9 +67,9 @@ function journalPlates(ip,rows){
 export const magazinePlates=[
   ...journalPlates('lettie',lane),
   ...journalPlates('betty',bonnets),
-  {ip:'dolly',artist:'Grace G. Drayton',date:'1930-08',page:53,leaf:54,original:'Dolly Dingle',title:'多莉的夏日衣装',
+  {ip:'dolly',artist:'Grace G. Drayton',date:'1930-08',volume:31,number:11,page:53,leaf:54,original:'Dolly Dingle',title:'多莉的夏日衣装',
     item:'pictorial-review-v-31-n-11-1930-08-missing-pp-17-18'},
-  {ip:'perkins',artist:'Gertrude A. Kay',date:'1933-06',page:49,leaf:50,original:'Adventures of Polly and Peter Perkins',
+  {ip:'perkins',artist:'Gertrude A. Kay',date:'1933-06',volume:34,number:9,page:49,leaf:50,original:'Adventures of Polly and Peter Perkins',
     title:'波莉在婚礼上当花童',item:'pictorial-review-v-34-n-09-1933-06'}
 ].map(row=>{
   const {date,ip,item,leaf}=row;
@@ -76,10 +77,12 @@ export const magazinePlates=[
   const key=(home?'LHJ-':'PR-')+date.replaceAll('-','');
   const url='https://archive.org/details/'+item;
   const magazine=home?'The Ladies’ Home Journal':'Pictorial Review';
-  return {...row,home,magazine,key,id:'WW-BIB-'+key,url,scan:url+'/page/n'+leaf+'/mode/1up'};
+  // Only checked scans have a PDF. The printed page and PDF position are independent.
+  const [pages,pdfPage,file]=scans[key]||[];
+  return {...row,home,magazine,key,pages,pdfPage,file,id:'WW-BIB-'+key,url,scan:url+'/page/n'+leaf+'/mode/1up'};
 });
 
-function makeIssue({id,key,home,magazine,volume,number,artist,date,original,page,url,scan}){
+function makeIssue({id,key,home,magazine,volume,number,artist,date,original,page,url,scan,pages}){
   const year=date.slice(0,4),stamp=date.replaceAll('-','');
   const title=magazine+' · '+date;
   const publisher=home?'The Curtis Publishing Company':'The Pictorial Review Company';
@@ -93,7 +96,8 @@ function makeIssue({id,key,home,magazine,volume,number,artist,date,original,page
     catalogUrl:url,coverSource,readingLinks:[['原刊第 '+page+' 页 · '+original,scan]],
     media:[{role:'source',label:'封面',path:'/library/book-covers/'+key.toLowerCase()+'.webp'}],
     aiSections:['catalog','contents'],contents:[original+' · '+artist+'　'+page],
-    notes:['出版者：'+publisher,'出版日期：'+date,...(home?['卷期：第 '+volume+' 卷第 '+number+' 期']:[]),'语言：英语','图版绘者：'+artist].join('\n')
+    notes:['出版社：'+publisher,'出版日期：'+date,'册次：第 '+volume+' 卷第 '+number+' 期',
+      ...(pages?['页数：扫描件 '+pages+' 页（PDF）']:[]),'语言：英语','图版绘者：'+artist].join('\n')
   };
 }
 export const magazineIssues=ip=>magazinePlates.filter(row=>row.ip===ip).map(makeIssue);

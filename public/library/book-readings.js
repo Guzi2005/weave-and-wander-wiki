@@ -4,9 +4,10 @@ import {canonicalBookId} from './book-identifiers.js';
 // 2026-12-27 核对。按书号和卷期关联，不用书名猜版本。跳页号均从 PDF 第 1 页起算。
 // 这里只收可直接读的扫描本。出版社试读、书目、单幅图版仍用原有的 readingLinks。
 const readings=new Map();
-for(const {id,url,ip,home} of magazinePlates){
-  const label=ip==='dolly'?'整期扫描（缺原刊第 17–18 页）':home?'原刊黑白扫描':'原刊彩色扫描';
-  readings.set(id,[[label,url+'/page/n0/mode/1up']]);
+for(const {id,key,item,url,ip,home,page,pages,pdfPage,file} of magazinePlates){
+  const label=ip==='dolly'?'原刊扫描（缺原刊第 17–18 页）':home?'原刊黑白扫描':'原刊彩色扫描';
+  if(pages)archive(key,item,label+'（PDF）',[['纸偶图版 · 原刊第 '+page+' 页 · PDF 第 '+pdfPage+' 页',pdfPage]],file);
+  else readings.set(id,[[label,url+'/page/n0/mode/1up']]);
 }
 function archive(id,item,label,targets,file=item+'.pdf'){
   const pdf='https://archive.org/download/'+item+'/'+encodeURIComponent(file).replaceAll("'","%27");
@@ -17,7 +18,7 @@ function archive(id,item,label,targets,file=item+'.pdf'){
   ]);
 }
 
-archive('ZSDFL-ZG','chineseornament00jone','1867 年英文原版（PDF）',[
+archive('ZSDFL-ZG','chineseornament00jone','1867 年英文原版（PDF）· Examples of Chinese Ornament · London · S. & T. Gilbert',[
   ['第一幅彩版 · PDF 第 29 页',29]
 ]);
 archive('ENGC','englishcostumepa00calt','1907 年英文合订本（PDF）',[

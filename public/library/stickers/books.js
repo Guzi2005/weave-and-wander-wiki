@@ -124,7 +124,7 @@ const swissIssue={
   catalogUrl:issue,coverSource:issue+'/page/n0/mode/1up',
   media:[{role:'source',label:'封面',path:'/library/book-covers/lhj-19101215.jpg'}],
   aiSections:['catalog','contents'],contents:[lane.original+' · Two Little Swiss Girls'],
-  notes:['出版者：The Curtis Publishing Company','出版日期：1910-12-15','语言：英语',
+  notes:['出版社：The Curtis Publishing Company','出版日期：1910-12-15','册次：第 27 卷第 17 期','页数：扫描件 48 页（PDF）','语言：英语',
     '图版绘者：Sheila Young'].join('\n')
 };
 // Keep printed page numbers distinct from the leaf indices of the scans.
@@ -142,7 +142,8 @@ function journal(id,date,identifier,number,contents){
     catalogUrl:url,coverSource:url+'/page/n0/mode/1up',
     media:[{role:'source',label:'封面',path:'/library/book-covers/'+(home?'lhj':'pr')+'-'+date.replaceAll('-','')+'.jpg'}],
     aiSections:['catalog','contents'],contents,
-    notes:['出版者：'+publisher,'出版日期：'+date,'卷期：'+number,'语言：英语','图版绘者：'+artist].join('\n')
+    notes:['出版社：'+publisher,'出版日期：'+date,'册次：'+number,'语言：英语','图版绘者：'+artist,
+      '页数：扫描件 '+(home?64:id===firstIssue?88:98)+' 页（PDF）'].join('\n')
   };
 }
 export const dollyEditions=[

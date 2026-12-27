@@ -101,3 +101,24 @@ test('只有书目地址和试读链接的书不算可在线阅读',()=>{
   assert.equal(entry.readable,false);
   assert.equal(bookIndexMatches(entry,{readable:true}),false);
 });
+
+test('新增原刊逐期保留翻页器与 PDF，图版按扫描序定位并标记缺页',async()=>{
+  const {magazinePlates}=await import('../public/library/paper-issues.js');
+  const {bookReadings}=await import('../public/library/book-readings.js');
+  const checked=magazinePlates.filter(i=>i.pages);
+  assert.ok(checked.length>=50);
+  const urls=new Set();
+  for(const item of checked){
+    const links=bookReadings(item.id);
+    const pdf=links[0][1];
+    assert.ok(pdf.startsWith('https://archive.org/download/'+item.item+'/'));
+    assert.ok(pdf.endsWith('.pdf'));
+    assert.ok(links.some(([,u])=>u===item.url+'/page/n0/mode/1up'));
+    assert.ok(item.pdfPage>0&&item.pdfPage<=item.pages);
+    assert.equal(links[1][1],pdf+'#page='+item.pdfPage);
+    urls.add(pdf);
+  }
+  assert.equal(urls.size,checked.length);
+  assert.match(bookReadings('WW-BIB-PR-193008')[0][0],/缺原刊第 17–18 页/);
+  assert.match(bookReadings('WW-BIB-PR-193306')[1][1],/#page=51$/);
+});
