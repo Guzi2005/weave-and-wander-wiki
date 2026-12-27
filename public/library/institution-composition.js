@@ -16,7 +16,7 @@ function validMask(mask){
     Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=100));
 }
 export function compositionValues(row,entry={}){
-  const state={processed:[null,null],layers:[[0,0,100],[0,0,100]],masks:[null,entry.coverMask||null],ratios:[null,entry.coverAspect||null],front:false};
+  const state={processed:[null,null],layers:[[0,0,100],[0,0,100]],masks:[null,structuredClone(entry.coverMask||null)],ratios:[null,entry.coverAspect||null],front:false};
   let changes;
   try{changes=JSON.parse(row?.changes||'[]')}catch{return state}
   if(!Array.isArray(changes))return state;
@@ -51,6 +51,8 @@ export function compositionChanges(state,entry){
 export function maskStyle(points){
   return validMask(points)?'polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')':'';
 }
+// Editor order runs from foreground to background. In SVG the foreground is painted last.
+export const layerOrder=state=>state.front?[0,1]:[1,0];
 export function applyComposition(svg,state){
   const layers=[...svg.querySelectorAll('image')].sort((a,b)=>Number(a.dataset.layer)-Number(b.dataset.layer));
   layers.forEach((image,i)=>{
@@ -59,7 +61,8 @@ export function applyComposition(svg,state){
     image.dataset.crop=JSON.stringify([state.masks[i],state.layers[i]]);
     const clip=maskStyle(state.masks[i]);image.style.clipPath=clip?clip+' fill-box':'';
   });
-  svg.append(layers[state.front?0:1]);
+  const [top]=layerOrder(state);
+  svg.append(layers[top]);
   fitScene(svg,layers);
 }
 

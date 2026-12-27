@@ -1,4 +1,5 @@
 import {compositionValues,institutionScene,limits,maskStyle,svgNode} from './institution-composition.js';
+import {compositionLayers} from './institution-layers.js';
 
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const round=x=>Math.round(x*1000)/1000;
@@ -9,8 +10,7 @@ export function editComposition(el,entry,row,save){
   const bar=el('div',{class:'composition-tools'}),actions=bar.cloneNode();
   const canvas=el('div',{class:'composition-canvas'});
   const hint=el('small',{'aria-live':'polite'});
-  dialog.append(bar,canvas,hint,actions);
-  document.body.append(dialog);
+  const names=['标志',entry.nonArchitectural?'主图':'建筑'];
   const files=new Map();
   dialog.onclose=()=>{
     for(const url of files.keys())URL.revokeObjectURL(url);
@@ -37,7 +37,20 @@ export function editComposition(el,entry,row,save){
     return b;
   }
   const modes=['排版','描轮廓'].map((text,i)=>button(bar,text,()=>{cut=!!i;resetView()}));
-  const layers=['标志',entry.nonArchitectural?'主图':'建筑'].map((text,i)=>button(bar,text,()=>{layer=i;resetView()}));
+  const layers=compositionLayers(el,names,sources,i=>chooseLayer(i,false),i=>chooseLayer(i,true));
+  function chooseLayer(i,reorder){
+    if(busy||pointers.size)return;
+    if(i===layer&&!reorder)return;
+    if(i!==layer){layer=i;resetView()}
+    if(reorder){
+      remember();
+      state.front=!state.front;
+    }
+    draw();
+  }
+  const workspace=el('div',{class:'composition-workspace'},[canvas,layers.panel]);
+  dialog.append(bar,workspace,hint,actions);
+  document.body.append(dialog);
   const tools=button(bar,'编辑图片',async()=>{
     const {editImage}=await import('./image-tools.js');
     const i=layer;
@@ -49,7 +62,6 @@ export function editComposition(el,entry,row,save){
       state.masks[i]=null;cut=false;resetView();draw();
     },hint);
   });
-  const order=button(bar,'置顶',()=>{remember();state.front=!state.front});
   const redraw=button(bar,'重画',()=>{remember();state.masks[layer]=[];selected=-1});
   const clear=button(bar,'用原图',()=>{remember();state.masks[layer]=null;state.processed[layer]=null;state.ratios[layer]=originalRatios[layer];selected=-1});
   const remove=button(bar,'删点',()=>{remember();state.masks[layer].splice(selected,1);selected=-1});
@@ -58,8 +70,10 @@ export function editComposition(el,entry,row,save){
   button(actions,'恢复预设',()=>{remember();state=compositionValues(null,entry);resetView()});
   button(actions,'−',()=>scale(.85));
   button(actions,'＋',()=>scale(1/.85));
-  button(actions,'取消',()=>dialog.close());
-  const commit=button(actions,'保存',()=>{});
+  const confirm=el('div',{class:'composition-confirm'});
+  actions.append(confirm);
+  button(confirm,'取消',()=>dialog.close());
+  const commit=button(confirm,'保存',()=>{});
   function ratio(i){return state.processed[i]?state.ratios[i]:originalRatios[i];}
   commit.onclick=async()=>{
     busy=true;dialog.inert=true;
@@ -78,19 +92,17 @@ export function editComposition(el,entry,row,save){
     const mask=state.masks[layer]||[];
     tools.disabled=!sources[layer];
     modes.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===cut));
-    layers.forEach((b,i)=>b.setAttribute('aria-pressed',i===layer));
-    order.hidden=cut;order.textContent=state.front===!layer?'置底':'置顶';
+    layers.update(state,layer);
     redraw.hidden=remove.hidden=!cut;clear.hidden=!cut&&!state.processed[layer];
     remove.disabled=selected<0;
     undo.disabled=!past.length;redo.disabled=!future.length;
     commit.disabled=state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
-    canvas.classList.toggle('is-layout',!cut);
     if(!cut){
       const frozen=pointers.size&&svg?.getAttribute('viewBox');
       svg=institutionScene(entry,row,{}, {...state,ratios});
       if(frozen){svg.dataset.dragging='true';svg.setAttribute('viewBox',frozen)}
-      svg.classList.add('composition-frame');
-      hint.textContent='拖动所选图层，滚轮或双指缩放。松手后画框自动贴合内容。';
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+      hint.textContent='拖动'+names[layer]+'调整位置，滚轮或双指缩放。';
     }else{
       const h=1000/(ratio(layer)||1);
       svg=svgNode('svg',{viewBox:[(cx-50/zoom)*10,(cy-50/zoom)*h/100,1000/zoom,h/zoom].join(' ')});
@@ -104,7 +116,7 @@ export function editComposition(el,entry,row,save){
       const unit=Math.max(1000/canvas.clientWidth,h/canvas.clientHeight)/zoom;
       if(pts.length)svg.append(svgNode('polygon',{points:pts.join(' '),fill:'none',stroke:'#008777','stroke-width':unit*2}));
       pts.forEach(([x,y],i)=>svg.append(svgNode('circle',{cx:x,cy:y,r:unit*(i===selected?6:4),fill:i===selected?'#f98c36':'#fff',stroke:'#006354','stroke-width':unit*1.5,'data-point':i})));
-      hint.textContent='沿边点选描轮廓，点线段插点，拖节点修边。拖空白平移，滚轮或双指放大。共 '+pts.length+' 点';
+      hint.textContent=names[layer]+'轮廓 · '+pts.length+' 点。沿边点选，点线段插点，拖节点修边。拖空白平移，滚轮或双指放大。';
     }
     canvas.replaceChildren(svg);
   }

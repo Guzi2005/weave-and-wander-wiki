@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {compositionValues,compositionChanges,compositionKey} from '../public/library/institution-composition.js';
+import {compositionValues,compositionChanges,compositionKey,layerOrder} from '../public/library/institution-composition.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
 import {validSection} from '../cloud/accounts.mjs';
 
@@ -47,4 +47,35 @@ test('东华大学旧排版沿用建筑剪影，新保存可明确选择原照',
   state.masks[1]=null;
   const row={changes:JSON.stringify(compositionChanges(state,org))};
   assert.equal(compositionValues(row,org).masks[1],null);
+});
+
+test('图层按前后顺序展示，换位与保存都不调换素材、坐标和轮廓',()=>{
+  const org=orgs.find(r=>r.id==='nmp-taiwan');
+  const state=compositionValues({changes:'[[0,"x","71"],[4,"y","-24"]]'},org);
+  assert.deepEqual(layerOrder(state),[1,0]);
+  state.processed=['/media/mark.png','/media/facade.webp'];
+  state.masks[0]=[[0,0],[100,0],[60,80]];
+  state.ratios[0]=4;
+  const original=compositionChanges(state,org);
+  state.front=true;
+  const changes=compositionChanges(state,org);
+  assert.deepEqual(changes.slice(0,8),original.slice(0,8));
+  assert.ok(validSection({id:compositionKey(org.id),revision:2,changes}));
+  const loaded=compositionValues({changes:JSON.stringify(changes)},org);
+  assert.deepEqual(layerOrder(loaded),[0,1]);
+  assert.deepEqual(loaded,state);
+  loaded.front=false;
+  assert.deepEqual(compositionChanges(loaded,org),original);
+});
+
+test('图层编辑不会改写默认的馆舍轮廓，恢复预设时建筑在上',()=>{
+  const org=orgs.find(r=>r.id==='nmp-taiwan');
+  const preset=structuredClone(org.coverMask);
+  const draft=compositionValues(null,org);
+  draft.front=true;
+  draft.masks[1][0][1]+=1;
+  draft.masks[1].splice(1,1);
+  const restored=compositionValues(null,org);
+  assert.deepEqual(restored.masks[1],preset);
+  assert.deepEqual(layerOrder(restored),[1,0]);
 });
