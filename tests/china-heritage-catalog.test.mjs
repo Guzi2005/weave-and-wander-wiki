@@ -59,6 +59,8 @@ test('国家级非遗按子项标引，重建标签一致，避免同号介绍�
   assert.deepEqual(byId(13994).ethnicIds,[]);
   assert.deepEqual(byId(13983).ethnicIds,[]);
   assert.deepEqual(byId(14199).provinceIds,['650000']);
+  assert.deepEqual(byId(14478).regionIds,['330000','330200','330281']);
+  assert.equal(catalog.tagNames['330281'],'余姚市');
   assert.deepEqual(byId(13992).regionIds,['520000','522700','522732']);
   assert.deepEqual(byId(13992).ethnicIds,['ethnic-25']);
   assert.deepEqual(byId(14303).ethnicIds,[]);

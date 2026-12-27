@@ -219,8 +219,9 @@ export function createArticleToc(resources,compositions){
     for(const map of rail.querySelectorAll('[data-distribution-map]')){
       import('./source-map.js').then(m=>m.mountSourceMaps(map.parentElement));
     }
-    const locator=rail.querySelector('[data-weave-locator]');
-    if(locator)import('./weave-locator.js').then(m=>m.drawWeaveLocator(locator));
+    for(const locator of rail.querySelectorAll('[data-weave-locator]')){
+      import('./weave-locator.js').then(m=>m.drawWeaveLocator(locator));
+    }
     rail.querySelectorAll('.ich-reference[data-ich]').forEach(illustrateHeritage);
     const photos=rail.querySelector('[data-photo-label]');
     if(photos&&rail.querySelector('.rm-toc-site:not(.node-photos),.rm-toc-book,.rm-region-sites')){
@@ -315,9 +316,24 @@ export function createArticleToc(resources,compositions){
       fitColumn(toc,media.matches);
       fitColumn(sidebar,innerWidth>720);
     }
+    // Keep the original map nodes and their listeners across orientation changes.
+    const maps=[...rail.children].filter(node=>node===parentMap||
+      node.matches('.lt-map-location,[data-weave-locator],.ap-source-map')||node.querySelector('[data-distribution-map]'));
+    const mapHead=document.createElement('div');
+    mapHead.className='rm-toc-body rm-toc-maps';
     const place=()=>{
       shell.classList.toggle('has-article-toc',media.matches);
       toc.classList.toggle('is-floating',!media.matches);
+      if(maps.length){
+        if(media.matches){
+          mapHead.append(...maps);
+          details.before(mapHead);
+        }else{
+          rail.prepend(...maps);
+          mapHead.remove();
+        }
+        details.hidden=media.matches&&!rail.childElementCount;
+      }
       shell.append(toc);
       details.open=media.matches;
       fitColumns();

@@ -42,13 +42,24 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   page.append(breadcrumb(el,...trail,...(parts[3]==='china'?[[CHINA_CATALOG_TITLE,CHINA_INDEX]]:[]),title),el('h1',{class:'page-title',text:title}));
   document.title=title+' · W&W Wiki';
   const community=row=>culturalGroups.find(g=>g.project===row.id);
-  const tags=row=>el('div',{class:'mp-asset-links'},[
-    ...projectPlaces(row.id).map(place=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+place.id,text:place.name})),
-    ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('a',{class:'ap-bookmark-tag',href:g.href,text:'族群 · '+g.name})),
-    ...[...row.ethnicIds,...row.regionIds].map(id=>{
-    const ethnic=id.startsWith('ethnic-');
-    return el('a',{class:'ap-bookmark-tag'+(ethnic?' ap-community-tag':''),href:(ethnic?'#/ethnic/':'#/region/')+id,text:catalog.tagNames[id]});
-  })]);
+  function tags(row){
+    const places=projectPlaces(row.id);
+    const links=places.map(place=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+place.id,text:place.name}));
+    // The protection unit has its own address, distinct from the declaring area.
+    const address=places.length===2&&places[1].parent===places[0].id&&
+      row.protectionUnit?.includes(places[0].name+places[1].name);
+    const group=el('div',{class:'mp-asset-links'},[
+      ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('a',{class:'ap-bookmark-tag',href:g.href,text:'族群 · '+g.name})),
+      ...[...row.ethnicIds,...row.regionIds].map(id=>{
+        const ethnic=id.startsWith('ethnic-');
+        return el('a',{class:'ap-bookmark-tag'+(ethnic?' ap-community-tag':''),href:(ethnic?'#/ethnic/':'#/region/')+id,text:catalog.tagNames[id]});
+      })
+    ]);
+    if(address){
+      group.append(el('span',{role:'group','aria-label':'保护单位所在地'},[el('span',{class:'ap-bookmark-chain'},links)]));
+    }else group.prepend(...links);
+    return group;
+  }
   if(selected){
     const row=selected;
     const facts=el('dl',{class:'ich-facts'});

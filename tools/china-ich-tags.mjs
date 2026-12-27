@@ -1,6 +1,7 @@
 import ethnicA from '../public/library/research/ethnic-a.json' with {type:'json'};
 import ethnicB from '../public/library/research/ethnic-b.json' with {type:'json'};
 import provinces from '../public/library/research/provinces.json' with {type:'json'};
+import ningbo from '../public/library/china-divisions/ningbo.json' with {type:'json'};
 import directory from '../public/library/china-divisions/directory.json' with {type:'json'};
 import sichuan from '../public/library/sichuan/directory.json' with {type:'json'};
 import guizhou from '../public/library/guizhou/directory.json' with {type:'json'};
@@ -10,7 +11,7 @@ import areaParents from './china-ich-areas.json' with {type:'json'};
 // 县名未设词条时，按统计区划回溯到已有的地市。旧地名保留原文，另列今属地。
 // https://github.com/modood/Administrative-divisions-of-China/blob/master/dist/pca-code.json
 const people=[...ethnicA,...ethnicB,...ethnicBranches];
-const regions=new Map([...provinces,...directory].map(r=>[r.id,r]));
+const regions=new Map([...provinces,...directory,...ningbo].map(r=>[r.id,r]));
 for(const tree of [sichuan,guizhou]){
   for(const [parent,children] of Object.entries(tree)){
     for(const [id,name] of children)regions.set(id,{id,name,parent});
