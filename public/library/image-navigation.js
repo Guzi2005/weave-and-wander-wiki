@@ -7,14 +7,15 @@ export const dollTopics=[
   {id:'dolls',name:'人偶',href:dollsHref}
 ];
 export const stampsHref=imageLibraryHref+'&topic=stamps';
-export const samplersHref=imageLibraryHref+'&topic=samplers';
 export const textileSamplesHref=imageLibraryHref+'&topic=textile-samples';
+export const patternModelsHref=textileSamplesHref+'&purpose=model';
 export const samplerTopics=[
-  {id:'samplers',name:'母花',href:samplersHref},
   {id:'textile-samples',name:'绣织样本',href:textileSamplesHref}
 ];
-export const samplerTopic=record=>samplerTopics.find(t=>t.id===record?.museumObject?.topic);
-export const isSampler=record=>!!samplerTopic(record);
+// Earlier local edits may still use the former topic. Keep their original records intact.
+export const isSampler=record=>['textile-samples','samplers'].includes(record?.museumObject?.topic);
+export const isPatternModel=record=>record?.museumObject?.patternModel===true||record?.museumObject?.topic==='samplers';
+export const samplerTopic=record=>isSampler(record)?samplerTopics[0]:undefined;
 export const isDoll=record=>record?.museumObject?.topic==='dolls';
 
 export function imageNavigation(active=imageLibraryHref){

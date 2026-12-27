@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {addSamplerRecords} from '../lib/samplers.mjs';
 import {withResearchPresets} from '../public/library/research-presets.js';
-import {samplersHref,textileSamplesHref} from '../public/library/image-navigation.js';
+import {patternModelsHref,textileSamplesHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
 import {samplerReadings} from '../public/library/sampler-readings.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
@@ -14,8 +14,9 @@ const db={records:[]};
 addSamplerRecords(db);
 const {records}=db;
 const nmp=records.filter(r=>r.source.site_id==='nmp-taiwan');
-const mother=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samplers'+query)).html;
 const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=textile-samples'+query)).html;
+const mother=query=>gallery('&purpose=model'+query);
+const other=query=>gallery('&purpose=other'+query);
 const lookup=id=>records.find(row=>row.id===id);
 const documented=new Map([
   ['WW-KKU-86106-2','เก็บรักษาแม่ลาย'],
@@ -55,9 +56,28 @@ test('母花与绣织样本按馆藏号收录，分片和局部归入原件，�
   assert.equal(lookup('WW-MET-228077').museumObject.maker,'Treijntje van der Kamp');
 });
 
-test('母花只收有存样取用依据的记录，翻面和民族筛选不串栏',()=>{
+test('所有样本在同一目录只出现一次，旧母花链接沿用用途和民族筛选',()=>{
+  const html=gallery('');
+  assert.match(html,/144 件馆藏 · 15 则文献图例/);
+  assert.match(html,/母花 34/);
+  assert.match(html,/其他样本 125/);
+  assert.doesNotMatch(html,/topic=samplers|undefined/);
+  for(const r of records){
+    assert.equal(r.museumObject.topic,'textile-samples');
+    assert.equal(html.split('href="#/asset/'+r.id+'"').length,2,r.id);
+  }
+  const old=new URLSearchParams('type=images&topic=samplers&group=miao&side=back');
+  assert.equal(imageLibrary(db,old).html,mother('&group=miao&side=back'));
+  assert.equal(old.get('topic'),'samplers');
+  const edited=structuredClone(lookup('WW-CNACS-GEYI'));
+  edited.museumObject.topic='samplers';
+  delete edited.museumObject.patternModel;
+  assert.ok(imageLibrary({records:[edited]},old).html.includes(edited.id));
+});
+
+test('母花只收有存样取用依据的记录，翻面和民族筛选可以组合',()=>{
   const all=mother(''),miao=mother('&group=miao'),back=mother('&group=miao&side=back');
-  const samples=gallery(''),samplesBack=gallery('&side=back'),miaoSamples=gallery('&group=miao&side=back');
+  const samples=other(''),samplesBack=other('&side=back'),miaoSamples=other('&group=miao&side=back');
   const european=gallery('&group=darning&side=back');
   assert.ok(all.includes('data-ai-section="samplers:shidong"><h2>'));
   assert.doesNotMatch(samples,/samplers:shidong/);
@@ -66,7 +86,7 @@ test('母花只收有存样取用依据的记录，翻面和民族筛选不串�
   assert.match(maya,/Muestrario Extragrande/);
   assert.equal(maya.match(/href="#\/asset\/WW-/g).length,1);
   assert.match(miao,/老母花/);
-  assert.ok(miao.includes(samplersHref+'&group=miao&side=back'));
+  assert.ok(miao.includes(patternModelsHref+'&group=miao&side=back'));
   assert.match(european,/DP363100.jpg/);
   assert.equal(european.match(/仅全貌/g).length,9);
   assert.equal(miao.match(/馆方看图 ↗/g).length,3);
@@ -102,7 +122,7 @@ test('题头只用原名，著录行位于正文，图例和实物都不再另�
     }
     assert.ok(page.indexOf(facts[0])>page.indexOf('ap-main-image'));
     assert.ok(page.indexOf(facts[0])<page.indexOf(id+':description'));
-    assert.ok(page.includes((expectedMother(r)?samplersHref:textileSamplesHref).replaceAll('&','&amp;')));
+    assert.ok(page.includes(textileSamplesHref.replaceAll('&','&amp;')));
     if(!expectedMother(r))assert.doesNotMatch(page,/母花/);
   }
 });
@@ -133,7 +153,7 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
       paths.add(m.path);
     }
   }
-  assert.equal(paths.size,212);
+  assert.equal(paths.size,229);
 });
 
 test('跨地区母花均有存样或取样的原文，核对族群、地区、馆录原题和图页',()=>{
@@ -147,15 +167,16 @@ test('跨地区母花均有存样或取样的原文，核对族群、地区、�
     assert.ok(html.includes(words)&&html.includes(evidence.url),id);
     assert.ok(html.includes('data-ai-section="'+id+':description"><h2>'),id);
     assert.ok(!html.includes('data-asset-metadata'),id);
-    if(o.figure)assert.ok(!o.accession&&!r.media.length&&html.includes(r.source.url),id);
+    if(o.figure)assert.ok(!o.accession&&r.media.length&&html.includes(r.source.url),id);
   }
   const thai=mother('&group=pu-thai&area=泰国'),lao=mother('&group=pu-thai&area=老挝');
   assert.match(thai,/ผ้าแส่ว: ต้นแบบแห่งลวดลายบนผืนผ้า/);
   assert.match(thai,/ผ้าแพรแส่ว/);
-  assert.match(thai,/78670#page=8/);
+  assert.match(thai,/kku-86106-2.png/);
+  assert.match(preview.render('asset:WW-KKU-86106-2'),/78670#page=8/);
   assert.doesNotMatch(thai,/WW-SNRU-/);
-  assert.match(lao,/ch4.pdf#page=4/);
-  assert.match(lao,/ch4.pdf#page=6/);
+  assert.match(preview.render('asset:WW-SNRU-58425117110-19'),/ch4.pdf#page=4/);
+  assert.match(preview.render('asset:WW-SNRU-58425117110-21'),/ch4.pdf#page=6/);
   assert.doesNotMatch(lao,/WW-KKU-|WW-QSDS-/);
   const model=lookup('WW-MET-14055');
   assert.equal(model.title,'Amish sampler with lettering and motifs');
@@ -171,9 +192,8 @@ test('图谱只回链到所属专题，保留馆藏和地域的双向关联',()=
   const links=(a,b)=>graph.get(a).edges.some(edge=>edge.href===b);
   for(const r of records){
     const entry='#/asset/'+r.id;
-    const [topic,other]=expectedMother(r)?[samplersHref,textileSamplesHref]:[textileSamplesHref,samplersHref];
-    const refs=[topic];
-    assert.ok(!links(entry,other)&&!links(other,entry),r.id);
+    const refs=[textileSamplesHref];
+    assert.ok(!links(entry,patternModelsHref)&&!graph.has(patternModelsHref),r.id);
     if(r.source.site_id)refs.push('#/research/item/'+r.source.site_id);
     if(r.source.regionHref)refs.push(r.source.regionHref);
     for(const target of refs)assert.ok(links(entry,target)&&links(target,entry),r.id+' '+target);
@@ -181,10 +201,10 @@ test('图谱只回链到所属专题，保留馆藏和地域的双向关联',()=
 });
 
 test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不替代',()=>{
-  const all=mother('')+gallery('');
+  const all=gallery('');
   assert.doesNotMatch(all,/research\/institutions|sampler-collection|菱心彩绣|彩格与冠饰|花瓶与飞鸟织补/);
   assert.match(mother(''),/23 件馆藏 · 11 则文献图例/);
-  assert.match(gallery(''),/121 件馆藏 · 4 则文献图例/);
+  assert.match(other(''),/121 件馆藏 · 4 则文献图例/);
   assert.ok(records.every(r=>r.title===r.museumObject.original));
   assert.ok(nmp.every(r=>r.title==='刺繡樣本'));
   assert.equal(lookup('WW-FJU-0079340000').title,'刺繡花樣本');
@@ -216,7 +236,7 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
 test('新增母花保留原图题、同名异件、馆方族称与不确定地区',()=>{
   const figures=mother('&kind=figures&group=miao');
   assert.match(figures,/施洞母花本（女英雄务么席）/);
-  assert.match(figures,/27a08ba4652f591eb9b7a0b048b0fb9d.jpg/);
+  assert.match(figures,/cnacs-shidong-9.jpg/);
   assert.doesNotMatch(figures,/WW-CMA-|WW-CNACS-CHENGGONG/);
   assert.deepEqual(records.filter(r=>r.title==='Muka Sampler').map(r=>r.museumObject.accession).sort(),['ME024281','ME024282']);
   const maya=gallery('&group=maya');
@@ -228,14 +248,15 @@ test('新增母花保留原图题、同名异件、馆方族称与不确定地�
   assert.match(gallery('&group=unspecified&area=中国'),/1981-28-19/);
   assert.equal(lookup('WW-VAM-O475755').title,'Goldwork Sampler');
   assert.equal(lookup('WW-VAM-O70576').date_text,'1840-10-15');
-  assert.equal(records.flatMap(r=>r.media).length,246);
+  assert.equal(records.flatMap(r=>r.media).length,263);
 });
 
-test('局部与具体馆方照片绑定，有说明的样本可按民族和地域交叉筛选',async()=>{
+test('局部与具体原图绑定，有说明的样本可按民族和地域交叉筛选',async()=>{
   const preview=createAssetPreview({...data,...db});
   const items=records.filter(r=>samplerReadings(r).length);
-  assert.equal(items.length,28);
-  assert.equal(items.flatMap(samplerReadings).length,56);
+  assert.equal(items.length,29);
+  assert.equal(items.flatMap(samplerReadings).length,58);
+  assert.match(preview.render('asset:WW-CNACS-SHIDONG-6'),/红框 1.*红框 3.*核对原文/s);
   for(const r of items){
     const m=r.media[0],page=preview.render('asset:'+r.id);
     assert.ok(page.includes('data-ai-section="'+r.id+':details"'));
@@ -254,7 +275,8 @@ test('局部与具体馆方照片绑定，有说明的样本可按民族和地�
   }
   const selected=gallery('&group=miao&area=中国&detail=1');
   const models=mother('&group=miao&area=贵州&detail=1');
-  assert.equal(models.match(/class="sampler-piece"/g).length,3);
+  assert.equal(models.match(/class="sampler-piece"/g).length,4);
+  assert.match(models,/WW-CNACS-SHIDONG-6/);
   for(const n of [20,26,30])assert.ok(models.includes('WW-NMP-200708000'+n));
   assert.doesNotMatch(models,/WW-MIA-|WW-SMM-/);
   assert.equal(selected.match(/class="sampler-piece"/g).length,13);
@@ -264,7 +286,7 @@ test('局部与具体馆方照片绑定，有说明的样本可按民族和地�
   assert.doesNotMatch(preview.render('asset:WW-MIA-97594'),/97594:details/);
 });
 
-test('沿用原题，区别民族、文化与地点，未开放的图例仅链接原站',()=>{
+test('沿用原题，区别民族、文化与地点，文献图例随原文出处入库',()=>{
   assert.equal(lookup('WW-MIA-128118').title,'Sampler textile');
   assert.equal(lookup('WW-NMAFA-EJ10702').title,'Wrapper');
   assert.match(gallery('&group=ewe'),/Anfoega/);
@@ -274,7 +296,19 @@ test('沿用原题，区别民族、文化与地点，未开放的图例仅链�
   assert.match(gallery('&group=unspecified&area=乌克兰'),/Зразок вишивки/);
   assert.match(gallery('&group=unspecified&area=泰国'),/96\.158\.6/);
   assert.equal(lookup('WW-KH-TK-5610').source.license,'CC BY 4.0');
-  assert.equal(lookup('WW-HUTSUL-98080-92').media.length,0);
+  const figures=records.filter(r=>r.museumObject.figure);
+  assert.equal(figures.length,15);
+  assert.equal(figures.flatMap(r=>r.media).length,17);
+  const html=gallery('&kind=figures');
+  assert.equal(html.match(/class="sampler-piece"/g).length,15);
+  assert.doesNotMatch(html,/sampler-register|未标背面/);
+  for(const r of figures){
+    assert.ok(r.media.length&&r.media.every(m=>m.path.startsWith('/assets/research/samplers/')&&m.originalUrl),r.id);
+    assert.ok(r.museumObject.photographer||r.museumObject.imageCredit,r.id);
+    assert.equal(r.source.license,'未注明开放许可');
+  }
+  assert.deepEqual(lookup('WW-QSDS-KK-PRAESAEW').media.map(m=>m.label),['第 1 页，上图','第 1 页，下图']);
+  assert.equal(lookup('WW-PHT-0411').media.length,2);
   assert.equal(lookup('WW-PHT-0411').date_text,undefined);
 });
 

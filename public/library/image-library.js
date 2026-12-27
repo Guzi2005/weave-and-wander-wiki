@@ -150,6 +150,11 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
+  if(params.get('topic')==='samplers'){
+    params=new URLSearchParams(params);
+    params.set('topic','textile-samples');
+    params.set('purpose','model');
+  }
   const samples=samplerTopics.find(row=>row.id===params.get('topic'));
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import data from './fixtures/library-data.mjs';
 import {addSamplerRecords} from '../lib/mek-samplers.mjs';
-import {samplersHref,textileSamplesHref,imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
+import {patternModelsHref,textileSamplesHref,imageLibraryHref,stampsHref,dollsHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {buildRelations} from '../public/library/relations.js';
@@ -32,12 +32,12 @@ test('柏林织补样布按实物入库，保留入藏编号、对象编号及�
 });
 
 test('织补样布只在绣织样本分栏，整页翻面保留对应藏品，每件只列一次',()=>{
-  for(const href of [imageLibraryHref,stampsHref,dollsHref,samplersHref,textileSamplesHref]){
+  for(const href of [imageLibraryHref,stampsHref,dollsHref,patternModelsHref,textileSamplesHref]){
     const page=gallery(href);
-    assert.ok(page.includes('href="'+samplersHref+'"'));
+    assert.doesNotMatch(page,/href="[^"]*topic=samplers"|>母花<\/a>/);
     assert.ok(page.includes('href="'+textileSamplesHref+'"'));
   }
-  assert.doesNotMatch(gallery(samplersHref),/WW-MEK-/);
+  assert.doesNotMatch(gallery(patternModelsHref),/WW-MEK-/);
   assert.ok(!gallery(imageLibraryHref).includes('/mek-berlin/samplers/'));
   assert.equal(home.match(/class="sampler-piece"/g).length,9);
   assert.equal(home.match(/>馆方看图 ↗<\/a>/g).length,5);

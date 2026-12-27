@@ -1,7 +1,10 @@
-// Each key names the exact museum photograph, not a general accession or
+// Each key names the exact source image, not a general accession or
 // a carousel index. Coordinates use the width of the reference view in px.
 // Only a viewport changes. Neither a crop nor a locator is stored as an object.
 const readings={
+  'cnacs-shidong-6':[801,
+    [6,36,230,364,'狮背上的人物（红框 1）','谭晓宁在图 6 中用绿框标出狮子，用红框标出三个人物。红框 1 中的人侧躺在椅子上。沿椅子下沿看，椅子正放在狮背中段。'],
+    [3,378,232,378,'狮头旁的人物（红框 3）','从绿框内的狮头移向红框 3，可以对照狮子的眼睛和人物伸开的双臂。谭晓宁将人物手里的绳索解释为引导狮子行进的线索。']],
   'met/DP255522':[492,
     [18,35,213,121,'姓名首字母','馆方列出的用途之一是给家用织物绣姓名首字母。这里把上下几排字母放在一起，便于对照同一个字母在不同大小的格数里怎样落针。'],
     [153,465,176,83,'家用织物的装饰纹样','馆方记录了 73 个纹样，并在藏品索引中列出鸟和花。先看两只鸟之间的图案，再和左右相邻的纹样比较，看每组花样各占多少格。']],

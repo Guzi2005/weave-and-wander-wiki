@@ -1,7 +1,7 @@
 import {beskidResources} from './beskid.js';
 import {tartanSites} from './tartan-sources.js';
 import {textileSources} from './japan-textiles.js';
-import {samplersHref} from './image-navigation.js';
+import {textileSamplesHref,patternModelsHref} from './image-navigation.js';
 import {mek,mekSite} from './mek-berlin.js';
 import {searchCultureResources} from './searchculture.js';
 import {eyewearResources} from './eyewear-resources.js';
@@ -109,7 +109,7 @@ const presets=[
       [91.8,30.6],[93.5,34],[93.5,47.3],[94.6,50],[94.6,67.2],[96.5,67.2],[96.5,96],[0,96]],
     curated:true,summaryOrigin:'original-edited',
     summary:'博物馆的筹建缘起于台东卑南遗址的抢救发掘，2002-08-17 正式开馆。民族学藏品中有一批贵州苗族刺绣样本，馆方分别拍下布面、背面和部分纹样的细节。',
-    relatedLinks:[{href:samplersHref+'&group=miao',label:'苗族刺绣样本',category:'母花',cover:'/assets/research/samplers/nmp/20070800030-1.jpg'}],
+    relatedLinks:[{href:textileSamplesHref+'&group=miao',label:'苗族刺绣样本',category:'绣织样本',cover:'/assets/research/samplers/nmp/20070800030-1.jpg'}],
     sources:[
       ['关于我们','https://collections.culture.tw/nmp_collectionsweb/Index'],
       ['典藏介绍','https://collections.culture.tw/nmp_collectionsweb/Introduce'],
@@ -782,7 +782,7 @@ const presets=[
   },
   {
     id: 'fju-chinese-costume-culture-center',
-    relatedLinks:[{href:samplersHref+'&group=miao',label:'施洞刺绣花样本',category:'母花'}],
+    relatedLinks:[{href:patternModelsHref+'&group=miao',label:'施洞刺绣花样本',category:'绣织样本'}],
     kind: 'institutions',
     institutionType: '研究机构',
     title: '辅仁大学织品服装学系中华服饰文化中心',
