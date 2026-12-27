@@ -1,11 +1,11 @@
 import {breadcrumbHTML} from './breadcrumb.js';
-import {imageLibraryHref,imageNavigation,isSampler,samplersHref} from './image-navigation.js';
+import {imageLibraryHref,imageNavigation,isSampler,samplersHref,samplerPeople,samplerPlace} from './image-navigation.js';
 import {mediaIdentity} from './media-identity.js';
 import {esc} from './region-entry-cards.js';
 import {recordHref} from './geography.js';
-import {researchEntryHref} from './research-routes.js';
 
 const licenses={
+  'SMM Open Access':'https://smm.org/collections/policy/',
   'CC0 1.0':'https://creativecommons.org/publicdomain/zero/1.0/',
   'CC BY-SA 4.0':'https://creativecommons.org/licenses/by-sa/4.0/',
   'CC BY-NC':'https://creativecommons.org/licenses/by-nc/3.0/tw/'
@@ -20,33 +20,38 @@ export function samplerCredit(record){
     (record.source.site_id==='nmp-taiwan'?'（署名、非商业性使用）　馆藏描述　'+external('https://creativecommons.org/licenses/by/3.0/tw/','CC BY'):'');
 }
 
+function provenance(record){
+  const culture=record.place&&record.culture?.text;
+  return [samplerPeople(record),culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
+}
+
 function picture(record,back){
   const reverse=record.media.find(m=>m.label==='背面');
   const view=back&&reverse||record.media[0];
   const href=recordHref(record.id)+(view===record.media[0]?'':'?media='+encodeURIComponent(mediaIdentity(view.path)));
-  const summary=record.date_text||record.museumObject.accession;
+  const object=record.museumObject;
+  const summary=[object.type,record.date_text,record.title!==object.accession&&object.accession,back&&!reverse&&(view.label==='全貌'?'仅全貌':'未标背面')];
   return '<a class="sampler-piece" href="'+esc(href)+'">'+
-    '<img loading="lazy" decoding="async" src="'+esc(view.path)+'" alt="'+esc(view.label)+'" width="'+Number(view.width)+'" height="'+Number(view.height)+'">'+
-    '<strong>'+esc(record.title)+'</strong><small>'+esc(summary)+(back&&!reverse?' · 仅全貌':'')+'</small></a>';
+    '<img loading="lazy" decoding="async" src="'+esc(view.path)+'" alt="'+esc(record.title+' · '+object.accession+' · '+view.label)+'" width="'+Number(view.width)+'" height="'+Number(view.height)+'">'+
+    '<strong>'+esc(record.title)+'</strong><span>'+provenance(record)+'</span><small>'+summary.filter(Boolean).map(esc).join(' · ')+'</small></a>';
 }
 
 function register(record){
-  return '<li><span>'+esc(record.date_text||record.museumObject.dimensions||'')+'</span><a href="'+esc(recordHref(record.id))+'">'+esc(record.title)+'</a>'+
-    '<small>'+esc(record.museumObject.accession)+'</small>'+
-    '<a href="'+esc(record.source.url)+'" target="_blank" rel="noreferrer" aria-label="'+esc(record.title)+'，馆方看图">馆方看图 ↗</a></li>';
+  const o=record.museumObject;
+  const label=o.figure?'原文图例':o.sourceLabel||'馆方看图';
+  const url=o.sourceLabel==='查看原图'?record.citations[0].url:record.source.url;
+  const info=[o.figure||o.type,record.date_text,record.title!==o.accession&&o.accession].filter(Boolean).join(' · ');
+  return '<li><a href="'+esc(recordHref(record.id))+'">'+esc(record.title)+'</a>'+
+    '<span>'+provenance(record)+'</span><small>'+esc(info)+'</small>'+
+    '<a href="'+esc(url)+'" target="_blank" rel="noreferrer" aria-label="'+esc(record.title+' '+info+'，'+label)+'">'+label+' ↗</a></li>';
 }
 
-const shelves=[
-  ['miao-samplers','苗族绣样','miao'],
-  ['mek-samplers','柏林欧洲文化博物馆','darning'],
-  ['met-samplers','大都会艺术博物馆','darning']
-];
 const study='https://www.cnacs.net.cn/14/';
 function guide(){
   return '<section class="sampler-guide" data-ai-section="samplers:shidong"><h2>施洞苗族的母花本</h2>'+
     '<p>在贵州<a href="#/region/522630">台江县</a>施洞，绣娘把花样挑绣在布上，留下可反复查用的母花本，也叫老母花。织锦时，她先数绣样里一针跨过几根经线，再在织机上挑起相应的经线。彩色小花常用在衣领、衣襟，素色大花常用在围腰。</p>'+
     '<details><summary>从柱子花到衣袖，从母花本到围腰</summary>'+
-    '<p>下列苗族绣样包括记录衣饰花纹的刺绣样本和教人织花的绣片。馆方推测的采集地已在各条目标明。织补样布另列，可对照各地练习针法的方式。</p>'+
+    '<p>这里收录的苗族绣样包括记录衣饰花纹的刺绣样本和教人织花的绣片。馆方推测的采集地已在各条目标明。</p>'+
     '<p>谭晓宁《纹的秩序与人的秩序》　'+external(study+'202303/4712.html','图 1、2 · 素色和彩色母花本 ↗')+'</p>'+
     '<p>谭晓宁、徐东升《施洞苗族母花纹样的生成与转化研究》　'+
     external(study+'202401/5644.html','上篇图 6–8 · 柱子花与衣袖 ↗')+'　'+
@@ -56,51 +61,87 @@ function guide(){
     '<p>国家级非遗名录　<a href="#/research/techniques/china/13991">台江苗绣</a>　<a href="#/research/techniques/china/14494">苗族织锦技艺</a></p></details></section>';
 }
 
-function collection(title,records,back){
-  const pictured=records.filter(r=>r.media?.length),others=records.filter(r=>!r.media?.length);
-  const credits=[...new Set(pictured.map(samplerCredit).filter(Boolean))];
-  return '<section class="sampler-collection"><div class="sampler-heading"><h2>'+title+'</h2><small>'+records.length+' 项</small></div>'+
-    (pictured.length?'<div class="sampler-grid">'+pictured.map(row=>picture(row,back)).join('')+'</div>':'')+
-    credits.map(credit=>'<p class="sampler-credit">'+credit+'</p>').join('')+
-    (others.length?'<ul class="sampler-register">'+others.map(register).join('')+'</ul>':'')+'</section>';
+const peoples=new Map([
+  ['苗族','miao'],['阿伊努人','ainu'],['毛利人（Māori）','maori'],['玛雅人（Tzotzil Maya）','maya'],['民族未注明','unspecified']
+]);
+function area(r){
+  const o=r.museumObject;
+  if(r.source.regionHref?.startsWith('#/region/52'))return '贵州';
+  if(r.source.regionHref?.startsWith('#/region/53'))return '云南';
+  return r.source.regionLabel||o.acquisitionPlace||o.usePlace||r.place||'地域未注明';
 }
-
-function museum(id,title){
-  return '<a href="'+researchEntryHref({kind:'institutions',id})+'">'+esc(title)+'</a>';
-}
-function miaoShelves(records,back){
-  const groups=Map.groupBy(records,r=>r.source.site_id);
-  return guide()+[...groups].map(([id,rows])=>{
-    const name=({'fju-chinese-costume-culture-center':'辅仁大学中华服饰文化中心','nmp-taiwan':'国立台湾史前文化博物馆'})[id]||rows[0].source.site;
-    return collection(id?museum(id,name):esc(rows[0].museumObject.repository),rows,back);
-  }).join('');
-}
+const kind=r=>r.museumObject.figure?'figures':r.museumObject.comparison||'samples';
+const tab=(url,label,selected)=>'<a href="'+url+'"'+(selected?' aria-current="page"':'')+'>'+esc(label)+'</a>';
 
 export function samplerDirectory(records,params){
   const rows=records.filter(isSampler);
-  const group=params.get('group'),back=params.get('side')==='back';
-  const active=['miao','darning'].includes(group)?group:'';
-  const href=(key,reverse)=>samplersHref+(key?'&group='+key:'')+(reverse?'&side=back':'');
-  const tab=(url,label,selected)=>'<a href="'+url+'"'+(selected?' aria-current="page"':'')+'>'+label+'</a>';
-  const groups=Map.groupBy(rows,r=>r.collection_id);
-  const miao=groups.get('miao-samplers')?.length||0;
-  const filters=miao?'<nav class="sampler-filters" aria-label="样布用途">'+
-    tab(href('',back),'全部 '+rows.length,!active)+tab(href('miao',back),'苗族绣样 '+miao,active==='miao')+
-    tab(href('darning',back),'织补样布 '+(rows.length-miao),active==='darning')+'</nav>':'';
-  const content=shelves.map(([key,title,kind])=>{
-    const items=groups.get(key);
-    if(!items?.length||active&&kind!==active)return '';
-    if(kind==='miao')return miaoShelves(items,back);
-    const label=(key==='met-samplers'?'荷兰织补样布':'织补样布')+'　'+museum(items[0].source.site_id,title);
-    return collection(label,items,back);
+  const back=params.get('side')==='back';
+  const group=r=>peoples.get(samplerPeople(r))||samplerPeople(r);
+  const choices=[
+    ['group','民族',group,new Map(rows.map(r=>[group(r),samplerPeople(r)]))],
+    ['area','地域',area,new Map([...new Set(rows.map(area))].map(label=>[label,label]))],
+    ['kind','类别',kind,new Map([['samples','绣织样本'],['figures','文献图例'],['darning','织补样布']])]
+  ];
+  const selected=new Map(choices.map(([key,,,labels])=>{
+    const value=key==='kind'&&params.get('group')==='darning'?'darning':params.get(key);
+    return [key,labels.has(value)?value:''];
+  }));
+  function href(key,value){
+    const query=new URLSearchParams();
+    for(const [field,current] of [...selected,['side',back?'back':'']]){
+      const next=key===field?value:current;
+      if(next)query.set(field,next);
+    }
+    return samplersHref+(query.size?'&'+query:'');
+  }
+  const matches=(r,skip)=>choices.every(([key,,read])=>key===skip||!selected.get(key)||selected.get(key)===read(r));
+  const filters=choices.map(([key,title,read,labels])=>{
+    const candidates=rows.filter(r=>matches(r,key));
+    const counts=Map.groupBy(candidates,read);
+    const value=selected.get(key);
+    if(!value&&counts.size<2)return '';
+    if(key==='area'){
+      const options=[['','全部'],...labels].filter(([id])=>!id||counts.has(id)||id===value);
+      return '<label class="sampler-area">地域<select data-sampler-area>'+options.map(([id,label])=>
+        '<option value="'+esc(href(key,id))+'"'+(id===value?' selected':'')+'>'+esc(label)+
+        ' '+(id?(counts.get(id)?.length||0):candidates.length)+'</option>').join('')+'</select></label>';
+    }
+    const tabs=[tab(href(key,''),'全部 '+candidates.length,!value)];
+    for(const [id,label] of labels){
+      const count=counts.get(id)?.length||0;
+      if(count||id===value)tabs.push(tab(href(key,id),label+' '+count,id===value));
+    }
+    return '<nav class="sampler-filters" aria-label="'+title+'"><b>'+title+'</b>'+tabs.join('')+'</nav>';
   }).join('');
+  const items=rows.filter(r=>matches(r));
+  // Interleave regions so a single large holding cannot fill the first screen.
+  const regions=Map.groupBy(items.filter(r=>r.media?.length),area);
+  const illustrated=[];
+  const longest=Math.max(0,...[...regions.values()].map(entries=>entries.length));
+  for(let i=0;i<longest;i++){
+    for(const entries of regions.values())if(entries[i])illustrated.push(entries[i]);
+  }
+  const others=items.filter(r=>!r.media?.length&&!r.museumObject.figure);
+  const figures=items.filter(r=>r.museumObject.figure);
+  const credits=[...new Set(illustrated.map(samplerCredit).filter(Boolean))];
+  const sides=illustrated.some(r=>r.media.some(m=>m.label==='背面'))||back?
+    '<nav class="sampler-sides" aria-label="查看样布正反面">'+tab(href('side',''),'正面',!back)+tab(href('side','back'),'背面',back)+'</nav>':'';
+  const list=entries=>'<ul class="sampler-register">'+entries.map(register).join('')+'</ul>';
+  const pages=figures.length?list(figures):'';
+  const grid=illustrated.length?'<div class="sampler-grid">'+illustrated.map(row=>picture(row,back)).join('')+'</div>':'';
+  const notes=credits.length?'<details class="sampler-credit"><summary>图像署名与许可</summary>'+
+    credits.map(credit=>'<p>'+credit+'</p>').join('')+'</details>':'';
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/sampler-directory.css">'+
       '<article class="ap-image-library sampler-directory">'+breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],'母花')+
-      '<h1 class="image-heading">母花</h1><div class="image-toolbar">'+imageNavigation(samplersHref)+
-      '<small>'+rows.length+' 项馆藏</small></div>'+
-      '<div class="sampler-heading">'+filters+'<nav class="sampler-sides" aria-label="查看样布正反面">'+
-      tab(href(active,false),'正面',!back)+tab(href(active,true),'背面',back)+'</nav></div>'+content+'</article>',
-    mount(){}
+      '<h1 class="image-heading">母花</h1><div class="image-toolbar">'+imageNavigation(samplersHref)+'</div>'+
+      '<div class="sampler-controls">'+filters+'</div><div class="sampler-heading"><small>'+[items.length-figures.length+' 件馆藏',figures.length&&figures.length+' 则文献图例'].filter(Boolean).join(' · ')+'</small>'+
+      (items.length<rows.length?tab(samplersHref,'清除筛选',false):'')+sides+'</div>'+
+      pages+grid+(others.length?list(others):'')+notes+
+      (items.some(r=>r.museumObject.people==='苗族'&&!r.museumObject.figure)?guide():'')+'</article>',
+    mount(root,signal){
+      const area=root.querySelector('[data-sampler-area]');
+      area?.addEventListener('change',()=>{location.hash=area.value},{signal});
+    }
   };
 }

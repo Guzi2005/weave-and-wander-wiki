@@ -16,3 +16,15 @@ export function imageNavigation(active=imageLibraryHref){
     '<a href="'+href+'"'+(active===href?' aria-current="page"':'')+'>'+label+'</a>'
   ).join('')+'</nav>';
 }
+
+export function samplerPeople(record){
+  return record.museumObject.people||'民族未注明';
+}
+
+export function samplerPlace(record){
+  const object=record.museumObject;
+  if(object.acquisitionPlace)return '采集地 '+object.acquisitionPlace;
+  if(object.usePlace)return '使用地 '+object.usePlace;
+  if(record.place)return (object.placeRole||'制作地')+' '+record.place;
+  return record.culture?.text?'文化归属 '+record.culture.text+' · 地域未注明':'地域未注明';
+}

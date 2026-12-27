@@ -91,17 +91,23 @@ const presets=[
     names:[{lang:'zh-Hant',text:'國立臺灣史前文化博物館'},{lang:'en',text:'National Museum of Prehistory'}],
     regionId:'710000',place:'中国台湾 · 台东市',address:'台东市丰田里博物馆路 1 号',nodeRefs:['#/atlas/region/710000'],
     url:'https://www.nmp.gov.tw/',logo:'/assets/research/samplers/nmp.png',
-    cover:'/assets/research/samplers/nmp/20070800030-1.jpg',nonArchitectural:true,
-    buildingName:'黄泡苗寨刺绣样本 · 國立臺灣史前文化博物館 20070800030 · CC BY-NC',
+    coordinates:{lat:22.76069,lng:121.09136,label:'国立台湾史前文化博物馆 · 康乐本馆'},
+    cover:'/assets/research/samplers/nmp-kangle.jpg',buildingSticker:true,
+    buildingName:'台东康乐本馆 · 台东县政府交通及观光发展处',coverAspect:1024/683,facadeWidth:1531,
+    logoBox:[425,0,1050,193],coverBox:[0,192,1671,1115],
+    coverMask:[[0,2.5],[25.8,16.6],[29.3,8.6],[55.2,26.3],[55.2,33.1],[59.5,35.6],[78.5,25.4],[84.8,32.7],
+      [91.8,30.6],[93.5,34],[93.5,47.3],[94.6,50],[94.6,67.2],[96.5,67.2],[96.5,96],[0,96]],
     curated:true,summaryOrigin:'original-edited',
     summary:'博物馆的筹建缘起于台东卑南遗址的抢救发掘，2002-08-17 正式开馆。民族学藏品中有一批贵州苗族刺绣样本，馆方分别拍下布面、背面和部分纹样的细节。',
     relatedLinks:[{href:samplersHref+'&group=miao',label:'苗族刺绣样本',category:'母花',cover:'/assets/research/samplers/nmp/20070800030-1.jpg'}],
     sources:[
       ['关于我们','https://collections.culture.tw/nmp_collectionsweb/Index'],
       ['典藏介绍','https://collections.culture.tw/nmp_collectionsweb/Introduce'],
-      ['刺繡樣本 · 20070800030（图像 CC BY-NC）','https://collections.culture.tw/nmp_collectionsweb/Collection?GID=MSM60EMB'],
-      ['官网标志','https://www.nmp.gov.tw/Images/major_logo.png?1675135379']
-    ].map(([title,url])=>({title,url,author:'國立臺灣史前文化博物館',accessed:'2026-12-27'}))
+      ['官网标志','https://www.nmp.gov.tw/Images/major_logo.png?1675135379'],
+      ['康乐本馆 · 馆舍及位置','https://tour.taitung.gov.tw/zh-tw/attraction/details/309','臺東縣政府交通及觀光發展處'],
+      ['康乐本馆 · 馆舍外观原照','https://tour.taitung.gov.tw/image/33941/1024x768','臺東縣政府交通及觀光發展處'],
+      ['康乐本馆 · 建筑轮廓','https://www.openstreetmap.org/way/755282211','OpenStreetMap contributors']
+    ].map(([title,url,author='國立臺灣史前文化博物館'])=>({title,url,author,accessed:'2026-12-27'}))
   },
   {
     id:'national-museum-of-lithuania',kind:'institutions',institutionType:'博物馆',

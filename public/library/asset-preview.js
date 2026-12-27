@@ -38,7 +38,7 @@ import {additionalNames,namedTitle,referenceUrl,webReference} from './web-refere
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
-import {isSampler,samplersHref,isDoll} from './image-navigation.js';
+import {isSampler,samplersHref,isDoll,samplerPeople,samplerPlace} from './image-navigation.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
 import {samplerCredit} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
@@ -740,11 +740,17 @@ export function createAssetPreview(data,options={}){
         const group=peopleById.get(id);
         field('民族',group?group.name+'（'+group.native+'）':ethnicHeading(id),'#/ethnic/'+encodeURIComponent(id));
       }
+      if(isSampler(record)){
+        if(!record.ethnicities?.length)field('民族',samplerPeople(record));
+        if(!object.acquisitionPlace&&!object.usePlace&&!record.place)field('地域','未注明');
+        field('文献位置',object.figure);
+        field('技法',object.technique);
+      }
       if(isDoll(record))field('所属文化区',record.culture?.text||'未注明');
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
       field('流行年代',object.popularity);
-      field(isDoll(record)?object.placeRole||'来源地':'产地',record.place);
+      field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
       if(isDoll(record)){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
@@ -772,7 +778,7 @@ export function createAssetPreview(data,options={}){
       field('材质',object.material);
       field('尺寸',object.dimensions);
       if(isSampler(record)||isDoll(record)||record.collection_id==='japan-textiles'){
-        field('馆方题名',object.original);
+        field(object.figure?'原图注名称':'馆方题名',object.original);
         if(record.collection_id==='japan-textiles'){
           field('图像编号',object.imageNumber);
           field('拍摄日期',object.photographed);
@@ -780,7 +786,7 @@ export function createAssetPreview(data,options={}){
         }
         field('馆方分类',object.nativeType);
         field('使用地',object.usePlace);
-        field('征集地',object.acquisitionPlace);
+        field(isSampler(record)?'采集地':'征集地',object.acquisitionPlace);
       }
       if(record.collection_id==='sylianka'||isSampler(record)||isDoll(record)){
         field('制作者',object.maker);
@@ -1050,6 +1056,9 @@ export function createAssetPreview(data,options={}){
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
+    const samplerMeta=isSampler(item.record)?'<p class="ap-caption">'+
+      [samplerPeople(item.record),samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
+        .filter(Boolean).map(escape).join(' · ')+'</p>':'';
     const attribute=isSampler(item.record)?`<a class="ap-bookmark-tag" data-primary-tag href="${samplersHref}">母花</a>`:
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
@@ -1066,7 +1075,7 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${entryArchiveMetadata(item,variantCode)}${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div>${samplerMeta}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -1102,7 +1111,7 @@ export function createAssetPreview(data,options={}){
     const mediaLayout=item.kind==='books'?`<div class="ap-book-overview" data-book-id="${escape(item.id)}" data-toc-title="著录项">${selectedFile(item)?bookImages:paperFace(item)}${bookCatalog(item)}</div>${bookContents(item)}${bookIntroduction(item)}${scanButton(item.id)}`:mediaFigure;
     return `${assetMetadataTemplate(item)}${trail}
       <header class="ap-detail-heading${diagram ? ' has-pattern-diagram' : ''}">
-        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div></div>
+        <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div><div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div>${samplerMeta}</div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${entryArchiveMetadata(item)}
@@ -1270,7 +1279,8 @@ export function createAssetPreview(data,options={}){
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
-      : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">在馆方图录查看样布 ↗</a></p>'):'';
+      : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">'+
+        (record.museumObject.figure?'查看原文图例':record.museumObject.sourceLabel?'查看馆方著录':'在馆方图录查看样布')+' ↗</a></p>'):'';
     return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')

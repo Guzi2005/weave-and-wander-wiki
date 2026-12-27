@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {addSamplerRecords} from '../lib/samplers.mjs';
+import {withResearchPresets} from '../public/library/research-presets.js';
 import {samplersHref} from '../public/library/image-navigation.js';
 import {imageLibrary} from '../public/library/image-library.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
@@ -16,15 +17,18 @@ const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samp
 const lookup=id=>records.find(row=>row.id===id);
 
 test('母花按馆藏号收录，分片和局部归入原件，保留本地校订',()=>{
-  assert.equal(records.length,48);
-  assert.equal(new Set(records.map(r=>r.museumObject.accession)).size,48);
+  assert.equal(records.length,72);
+  const objects=records.filter(r=>!r.museumObject.figure);
+  assert.equal(objects.length,70);
+  assert.equal(new Set(objects.map(r=>r.museumObject.accession)).size,70);
+  assert.ok(objects.every(r=>r.museumObject.accession));
   assert.equal(nmp.length,20);
   assert.equal(nmp.flatMap(r=>r.media).length,96);
   const saved={id:nmp[0].id,title:'校订',revision:7};
   const target={records:[saved]};
   addSamplerRecords(target);
   addSamplerRecords(target);
-  assert.equal(target.records.length,48);
+  assert.equal(target.records.length,72);
   assert.equal(target.records[0],saved);
   for(const r of nmp){
     assert.ok(!r.museumObject.maker&&!r.date_text&&!r.place);
@@ -51,11 +55,12 @@ test('两类样布分开筛选，翻面保留筛选，单图不误标背面',()=
   assert.equal(back.match(/仅全貌/g).length,1);
   for(const r of records){
     const path='#/asset/'+r.id;
-    assert.equal(all.split(path).length,2,r.id);
-    const isMiao=r.collection_id==='miao-samplers';
+    assert.equal(all.split('href="'+path+'"').length,2,r.id);
+    const isMiao=r.museumObject.people==='苗族';
     assert.equal(miao.includes(path),isMiao);
-    assert.equal(european.includes(path),!isMiao);
-    if(r.media[1])assert.ok((isMiao?back:european).includes(path+'?media='+encodeURIComponent(r.media[1].path)));
+    assert.equal(european.includes(path),r.museumObject.comparison==='darning');
+    const reverse=r.media.find(view=>view.label==='背面');
+    if(reverse)assert.ok((isMiao?back:gallery('&side=back')).includes(path+'?media='+encodeURIComponent(reverse.path)));
   }
 });
 
@@ -65,9 +70,10 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
   for(const r of records.filter(r=>r.collection_id!=='mek-samplers')){
     const page=preview.render('asset:'+r.id);
     assert.ok(page.includes('data-ai-section="'+r.id+':description"><h2>'));
-    assert.ok(page.includes(r.museumObject.accession),r.id);
+    assert.ok(page.includes(r.museumObject.accession||r.museumObject.figure),r.id);
+    assert.ok(page.includes(r.museumObject.people||'民族未注明'),r.id);
     if(!r.media.length){
-      assert.equal(r.source.site_id,'fju-chinese-costume-culture-center');
+      assert.ok(page.includes(r.source.url.replaceAll('&','&amp;')),r.id);
       assert.doesNotMatch(page,/ap-main-image|CC BY/);
       continue;
     }
@@ -84,7 +90,7 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
       paths.add(m.path);
     }
   }
-  assert.equal(paths.size,108);
+  assert.equal(paths.size,143);
 });
 
 test('母花图谱回链至专题、馆藏和台江县',()=>{
@@ -97,4 +103,48 @@ test('母花图谱回链至专题、馆藏和台江县',()=>{
     if(r.source.regionHref)refs.push(r.source.regionHref);
     for(const target of refs)assert.ok(links(entry,target)&&links(target,entry),r.id+' '+target);
   }
+});
+
+test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不替代',()=>{
+  const all=gallery('');
+  assert.doesNotMatch(all,/research\/institutions|sampler-collection|菱心彩绣|彩格与冠饰|花瓶与飞鸟织补/);
+  assert.match(all,/70 件馆藏 · 2 则文献图例/);
+  assert.ok(records.every(r=>r.title===r.museumObject.original));
+  assert.ok(nmp.every(r=>r.title==='刺繡樣本'));
+  assert.equal(lookup('WW-FJU-0079340000').title,'刺繡花樣本');
+  assert.equal(lookup('WW-MEK-540069').title,'MZ ANNO 1728');
+  assert.equal(lookup('WW-MEK-540043').title,'A (18 C 4)');
+  assert.equal(lookup('WW-MET-228077').title,'Darning sampler');
+  assert.equal(lookup('WW-MET-313093').culture.text,'纳斯卡（Nasca）');
+  assert.equal(lookup('WW-CNACS-CHENGGONG').museumObject.accession,undefined);
+  assert.match(gallery('&kind=figures'),/民族未注明 · 文献所记地区 云南省呈贡地区/);
+  assert.match(gallery('&group=maori'),/Whakarewarewa/);
+  assert.match(gallery('&group=ainu'),/刺繍構図見本/);
+  assert.match(gallery('&group=miao'),/采集地 贵州一带（馆方推测）/);
+  const maya=gallery('&group=maya&area=墨西哥');
+  assert.equal(maya.match(/#\/asset\/WW-SMM-/g).length,11);
+  assert.doesNotMatch(maya,/WW-NMP/);
+  const mayaBack=gallery('&group=maya&side=back');
+  assert.equal(mayaBack.match(/未标背面/g).length,10);
+  assert.match(mayaBack,/smm-a79-1-12-2.jpg/);
+  assert.match(mayaBack,/smm-a79-1-21-1.jpg/);
+  assert.match(maya,/Courtesy of the Science Museum of Minnesota/);
+  assert.match(maya,/smm.org\/collections\/policy/);
+  assert.match(maya,/Tzotzil Maya.*恰帕斯州/);
+  const back=gallery('&area=秘鲁&side=back');
+  assert.match(back,/1979\.206\.889_back.jpg/);
+  assert.match(back,/文化归属 纳斯卡/);
+  assert.doesNotMatch(back,/WW-NMP|WW-MEK/);
+});
+
+test('史前馆用康乐本馆建筑和官网标志构成机构图，保留可追溯的原照',async()=>{
+  const entry=withResearchPresets().find(r=>r.id==='nmp-taiwan');
+  assert.ok(entry.buildingSticker&&!entry.nonArchitectural);
+  assert.match(entry.buildingName,/康乐本馆/);
+  assert.equal(entry.cover,'/assets/research/samplers/nmp-kangle.jpg');
+  assert.ok(!records.flatMap(r=>r.media).some(m=>m.path===entry.cover));
+  assert.ok(entry.sources.some(s=>s.url==='https://tour.taitung.gov.tw/image/33941/1024x768'));
+  const photo=await sharp('public'+entry.cover).metadata();
+  assert.equal(entry.coverAspect,photo.width/photo.height);
+  assert.equal(entry.coordinates.lat,22.76069);
 });
