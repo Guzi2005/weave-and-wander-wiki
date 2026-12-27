@@ -1,6 +1,7 @@
 import {paintCharts} from './catalog.js';
 import {esc} from '../region-entry-cards.js';
 import {lineIcon} from '../line-icons.js';
+import {imageInfo} from '../image-attribution.js';
 import {mountImageView} from '../image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from '../lightbox-motion.js';
 
@@ -228,6 +229,7 @@ export function mountPaintBrowser(root,signal){
   dialog.querySelector('[data-save-image]').hidden=true;
   dialog.querySelector('[data-lightbox-controls]').hidden=true;
   stage.tabIndex=0;
+  stage.autofocus=true;
   stage.setAttribute('aria-label','放大后可拖拽或用方向键移动');
   let release;
   display.addEventListener('click',e=>{
@@ -238,6 +240,10 @@ export function mountPaintBrowser(root,signal){
     img.loading='eager';
     stage.replaceChildren(img);
     dialog.setAttribute('aria-label',img.alt);
+    const {imageSource,source,brand}=active.card;
+    dialog.querySelector('[data-image-info]').innerHTML=imageInfo({
+      title:img.alt,sourceHref:imageSource||source,sourceLabel:imageSource?'图像出处':brand+' 官网'
+    });
     openDialog(dialog);
     document.documentElement.classList.add('has-media-lightbox');
     release=mountImageView(stage,img,dialog.querySelector('.ap-image-controls'));

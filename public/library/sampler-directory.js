@@ -16,8 +16,10 @@ export function samplerCredit(record){
   if(!photographer&&!imageCredit)return '';
   const rights=record.source.license;
   const license=licenses[rights]?external(licenses[rights],rights):esc(rights);
-  return (photographer?'摄影　':'图像　')+esc(photographer||imageCredit)+'　'+license+
-    (record.source.site_id==='nmp-taiwan'?'（署名、非商业性使用）　馆藏描述　'+external('https://creativecommons.org/licenses/by/3.0/tw/','CC BY'):'');
+  const credit=(photographer?'摄影　':'图像　')+esc(photographer||imageCredit);
+  if(record.source.site_id!=='nmp-taiwan')return credit+'　'+license;
+  const description=external('https://creativecommons.org/licenses/by/3.0/tw/','CC BY');
+  return credit+'　<span>'+license+'（署名、非商业性使用）</span>　<span>馆藏描述　'+description+'</span>';
 }
 
 function provenance(record){

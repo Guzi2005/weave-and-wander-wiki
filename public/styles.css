@@ -2265,6 +2265,11 @@ body {
 @media(prefers-reduced-motion:reduce){#view{transition:none}}
 
 
+dialog[open] > .wiki-control-hint {
+  background: #202428;
+  color: #fff;
+  box-shadow: 0 0 0 1px #ffffff50, 0 2px 8px #0004;
+}
 .wiki-control-hint {
   position: fixed;
   z-index: 10000;

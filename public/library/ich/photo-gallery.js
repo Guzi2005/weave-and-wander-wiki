@@ -119,10 +119,14 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       const settled=transition(index,images,direction);
       shown=index;
       expand.disabled=false;
-      if(lightboxImage){lightboxImage.src=main.src;lightboxImage.alt=main.alt;}
       credit.textContent=photo.credit;
       counter.textContent=(index+1)+' / '+photos.length;
       original.href='https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(photo.id);
+      if(lightboxImage){
+        lightboxImage.src=main.src;
+        lightboxImage.alt=main.alt;
+        updateInfo(lightboxImage.closest('dialog').querySelector('.ap-image-info'));
+      }
       for(const [i,button] of [...rail.children].entries())button.setAttribute('aria-pressed',String(i===index));
       if(scroll){
         const button=rail.children[index];
@@ -136,6 +140,10 @@ export async function mountPhotoGallery(container,entry,el,photoId){
       full.style.aspectRatio=main.naturalWidth+' / '+main.naturalHeight;
       place(index,full);
       if(lightboxImage)lightboxImage.src=main.src;
+    }
+    function updateInfo(info){
+      info.replaceChildren(el('strong',{class:'ap-image-title',text:main.alt}),
+        el('div',{class:'ap-image-rights'},[el('span',{text:credit.textContent}),original.cloneNode(true)]));
     }
     for(const [index] of photos.entries()){
       const button=el('button',{type:'button','aria-label':'查看第 '+(index+1)+' 张照片'});
@@ -162,9 +170,11 @@ export async function mountPhotoGallery(container,entry,el,photoId){
           ([key,text,label])=>el('button',{type:'button','data-image-zoom':key,'aria-label':label,text})
         )
       ]);
-      const hint=el('p',{class:'ap-image-hint',text:'滚轮缩放 · 拖拽移动'});
+      const info=el('div',{class:'ap-image-info'});
+      updateInfo(info);
+      viewport.autofocus=true;
       const dialog=el('dialog',{class:'ap-lightbox','data-mode':'image','aria-label':'媒体全屏查看'},[
-        el('div',{class:'ap-lightbox-shell'},[close,viewport,hint,controls])
+        el('div',{class:'ap-lightbox-shell'},[close,viewport,info,controls])
       ]);
       container.append(dialog);
       openDialog(dialog);

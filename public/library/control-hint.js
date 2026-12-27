@@ -17,6 +17,7 @@ function hide() {
   else active.removeAttribute('aria-describedby');
   active = null;
   tip.hidden = true;
+  if (tip.parentNode !== document.body) document.body.append(tip);
 }
 
 function show(event) {
@@ -30,6 +31,9 @@ function show(event) {
   tip.textContent = originalTitle;
   control.removeAttribute('title');
   control.setAttribute('aria-describedby', [control.getAttribute('aria-describedby'), tip.id].filter(Boolean).join(' '));
+  // A modal dialog is in the browser's top layer, above every body z-index.
+  const dialog = control.closest('dialog[open]');
+  if (dialog) dialog.append(tip);
   tip.hidden = false;
   const box = control.getBoundingClientRect();
   const width = document.documentElement.clientWidth;
@@ -39,6 +43,7 @@ function show(event) {
   tip.style.top = top + 'px';
 }
 
+document.addEventListener('close', event => { if (event.target === tip.parentNode) hide(); }, true);
 document.addEventListener('pointerover', show);
 document.addEventListener('focusin', show);
 for (const type of ['pointerout', 'focusout']) {

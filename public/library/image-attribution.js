@@ -1,0 +1,52 @@
+import {esc} from './region-entry-cards.js';
+import {isSampler,samplerPeople,samplerPlace} from './image-navigation.js';
+import {samplerCredit} from './sampler-directory.js';
+
+const unique=parts=>[...new Set(parts.filter(Boolean))];
+const link=(url,text)=>/^(?:https?:\/\/|#\/asset\/)/i.test(url||'')
+  ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+'</a>' : '';
+
+function licenseLink(license){
+  if(license==='CC0 1.0')return 'https://creativecommons.org/publicdomain/zero/1.0/';
+  if(license==='Public Domain Mark 1.0')return 'https://creativecommons.org/publicdomain/mark/1.0/';
+  const cc=/^CC (BY(?:-NC)?(?:-SA|-ND)?) (2\.0|2\.5|3\.0|4\.0)$/.exec(license);
+  return cc&&'https://creativecommons.org/licenses/'+cc[1].toLowerCase()+'/'+cc[2]+'/';
+}
+
+function rightsLine(record,entry){
+  const object=record.museumObject||{}, source=record.source||{};
+  if(isSampler(record)&&record.source&&!entry.credit&&!entry.license&&!entry.photographer){
+    const credit=samplerCredit(record);
+    if(credit)return credit;
+  }
+  const by=entry.credit||entry.photographer||object.photographer||object.imageCredit;
+  const license=entry.license||source.license;
+  const citation=license&&record.citations?.find(c=>c.title===license||c.title?.startsWith(license+' · '));
+  const credit=by?'图像　'+esc(by):'';
+  const terms=license&&(link(entry.licenseUrl||citation?.url||licenseLink(license),citation?.title||license)||esc(license));
+  return [credit,terms].filter(Boolean).join('　');
+}
+
+// A figure can have its own catalogue record and licence independent of the page containing it.
+export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLabel}){
+  const object=record.museumObject||{}, source=record.source||{};
+  const name=record.title||title||entry.title;
+  const view=entry.label||entry.title||'';
+  const short=view.length<=24&&!/[。！？]/u.test(view);
+  const heading=view.startsWith(name+' · ')?view:unique([name,short&&view]).join(' · ');
+  const note=unique([view,caption,entry.description]).filter(text=>!heading.includes(text));
+  const locality=isSampler(record)?[samplerPeople(record),samplerPlace(record)]:[object.people,record.place];
+  const facts=unique([...note,object.maker,record.date_text,...locality,object.technique,object.stitch,
+    object.material,object.dimensions,object.photographed&&'拍摄于 '+object.photographed]);
+  const number=object.figure||(object.accession&&object.accession!==name?'馆藏号 '+object.accession:source.figure);
+  const credit=rightsLine(record,entry);
+  const origin=object.repository||source.site||source.author||source.title;
+  const url=sourceHref||source.url;
+  const label=sourceLabel||(origin&&!credit.includes(esc(origin))?origin:'来源');
+  const links=[link(url,label+' ↗')||(label===origin&&esc(origin)),
+    entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
+  return '<div class="ap-image-title"><strong>'+esc(heading)+'</strong>'+
+    (number&&number!==name?'<span>'+esc(number)+'</span>':'')+'</div>'+
+    (facts.length?'<div class="ap-image-description">'+facts.map(esc).join(' · ')+'</div>':'')+
+    (credit||links.some(Boolean)?'<div class="ap-image-rights">'+[credit,...links].filter(Boolean).join('　')+'</div>':'');
+}
