@@ -2,6 +2,9 @@
 // a carousel index. Coordinates use the width of the reference view in px.
 // Only a viewport changes. Neither a crop nor a locator is stored as an object.
 const readings={
+  'met/DP255522':[492,
+    [18,35,213,121,'姓名首字母','馆方列出的用途之一是给家用织物绣姓名首字母。这里把上下几排字母放在一起，便于对照同一个字母在不同大小的格数里怎样落针。'],
+    [153,465,176,83,'家用织物的装饰纹样','馆方记录了 73 个纹样，并在藏品索引中列出鸟和花。先看两只鸟之间的图案，再和左右相邻的纹样比较，看每组花样各占多少格。']],
   'nmp/20070800020-1':[1024,
     [472,146,410,134,'蝴蝶纹饰','馆录用“蝶翼人身”和“人首蝶身”说明这件绣样怎样把人像和蝴蝶合在一起。对照中间的人身和向两侧展开的蝶翼。'],
     [223,282,396,122,'数纱绣','史前馆把这件的针法记为数纱绣。下排两组花样以深蓝线为主，红线和绿线用在细部，便于对照不同色线的落针位置。']],
@@ -87,7 +90,7 @@ const readings={
 
 export function samplerReadings(record){
   const view=record.media?.[0];
-  const key=view?.path?.match(/^\/assets\/research\/samplers\/((?:nmp\/)?[\w-]+)\.jpg$/)?.[1];
+  const key=view?.path?.match(/^\/assets\/research\/samplers\/((?:(?:nmp|met)\/)?[\w-]+)\.jpg$/)?.[1];
   const data=readings[key];
   if(!Array.isArray(data))return [];
   const [width,...areas]=data,scale=view.width/width;

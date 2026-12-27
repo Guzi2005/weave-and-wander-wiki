@@ -86,6 +86,7 @@ function guide(){
 }
 
 const peoples=new Map([
+  ['普泰人（ผู้ไท）','pu-thai'],['宾夕法尼亚德裔（阿米什社群）','amish'],
   ['纳瓦霍人（Diné）','dine'],['胡楚尔人（Гуцули）','hutsul'],['埃维人（Ewe）','ewe'],['巴勒斯坦人','palestinian'],
   ['玛雅人（馆录 Tzotal Maya）','maya'],['宾夕法尼亚德裔（Pennsylvania Dutch）','pennsylvania-dutch'],
   ['苗族','miao'],['阿伊努人','ainu'],['毛利人（Māori）','maori'],['玛雅人（Tzotzil Maya）','maya'],['民族未注明','unspecified']
