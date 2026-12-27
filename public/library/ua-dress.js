@@ -96,6 +96,8 @@ function fringe(root,style,w,color){
 }
 
 function belt(root,p,stage){
+ // The avatar's generic lag pass must never clone the live cloth buffer.
+ root.userData.ownsClothMotion=true;
  const mode=+p.uaTie,flat=mode===2,book=mode===3,thin=mode===0||mode===4;
  const w=(thin?.089:flat?.159:.128)*p.uaWidth,color=['#63222b','#661d37','#ebdcad','#284568','#63222b'][mode];
  const ends=[],cols=24;

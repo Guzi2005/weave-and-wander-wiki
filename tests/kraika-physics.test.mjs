@@ -67,3 +67,13 @@ test('腰前松手沿外侧上提、内穿、从下缘引出，撤回能中断�
  assert.ok(samples.at(-1).y<1.32&&samples.at(-1).z>.31);
  assert.equal(c.pins.size,0);assert.equal(c.hint(),'');
 });
+
+test('小人加载时通用服装惯性不替换织腰带的实时顶点',async()=>{
+ const {createWearableLag}=await import('../public/library/wearable-lag.js');
+ const {Group}=await import('../public/vendor/three/build/three.module.js');
+ const root=new Group(),skirt=new Group(),band=uaDress('kraika');
+ skirt.name='LongSkirt';root.add(skirt,band);
+ const mesh=band.userData.cloth.band,geo=mesh.geometry;
+ createWearableLag(root);
+ assert.equal(mesh.geometry,geo);
+});
