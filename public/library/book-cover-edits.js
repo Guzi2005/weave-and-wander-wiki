@@ -28,6 +28,14 @@ export function applyBookCovers(records, rows) {
   for (const book of records) {
     const saved = edits.get(coverKey(book.id));
     if (!isBookRecord(book)) continue;
+    // Both original cover keys keep their own revisions, crops and source files.
+    if(book.media?.some(m=>m.coverId)){
+      book.media=book.media.map(image=>{
+        const edit=image.coverId&&edits.get(coverKey(image.coverId));
+        return edit?{...image,path:edit.path,rawPath:image.rawPath||image.path,original:edit.original,
+          label:edit.note||image.label}:image;
+      });
+    }
     if (!saved) {
       const path=bookCoverPath(book);
       if(path && path!==book.media[0].path)book._previewCover=book.thumbnail=path;
@@ -35,7 +43,9 @@ export function applyBookCovers(records, rows) {
     }
     book._previewCover = saved.path;
     book.thumbnail = saved.path;
-    book.media = [{path:saved.path, role:'source', label:'封面'}, ...(book.media || []).slice(1)];
+    const first={path:saved.path, role:'source', label:'封面'};
+    if(book.media?.some(m=>m.coverId))Object.assign(first,{rawPath:book.media[0].rawPath||book.media[0].path,original:saved.original});
+    book.media = [first, ...(book.media || []).slice(1)];
     book.editedCover = true;
     book.coverNote = saved.note || '';
     delete book.coverSource;

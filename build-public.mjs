@@ -10,7 +10,7 @@ import {buildRobotsTxt, buildSitemapXml, renderEntryHtml} from './lib/seo-entry.
 import {withResearchPresets} from './public/library/research-presets.js';
 import {contributionList} from './lib/contributions.mjs';
 import {normalizeImportedBookIds} from './lib/book-identifiers.mjs';
-import {canonicalBookId} from './public/library/book-identifiers.js';
+import {canonicalBookId,LEGACY_BOOK_IDS,BOOK_ALIASES} from './public/library/book-identifiers.js';
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
@@ -282,7 +282,7 @@ const publicRecords = sourceRecords.map(r => ({
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
 const publicQuestions = siteQuestions(db).filter(q => q.status === 'approved' &&
@@ -343,7 +343,7 @@ await writeFile(path.join(output, 'sitemap.xml'), buildSitemapXml(
 ));
 const seoEntrySource = (await readFile(path.join(root, 'lib', 'seo-entry.mjs'), 'utf8'))
   .replace(/^export (?=(?:async )?function |const |class )/gm, '');
-const worker = `${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst researchAPI = (() => {\n${accountHandler}\nreturn accountAPI;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
+const worker = `const LEGACY_BOOK_IDS=${JSON.stringify(LEGACY_BOOK_IDS)}, BOOK_ALIASES=${JSON.stringify(BOOK_ALIASES)};\n${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst researchAPI = (() => {\n${accountHandler}\nreturn accountAPI;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 let cachedDataPromise;
 function loadWorkerData(env, url) {
   return cachedDataPromise ??= env.ASSETS.fetch(new Request(new URL(WORKER_DATA_ASSET, url)))

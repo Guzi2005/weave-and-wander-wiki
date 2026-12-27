@@ -13942,16 +13942,81 @@
     "780586845X",
     "PDF 第 4 页"
    ],
-   ["出版地","昆明","版权页 · PDF 第 4 页"],
-   ["出版社","云南美术出版社","版权页 · PDF 第 4 页"],
-   ["出版日期","2002-02","版权页 · PDF 第 4 页"],
-   ["版次","第1版","版权页 · PDF 第 4 页"],
-   ["版印记录","2002-02 第1版，2002-02 第1次印刷","版权页 · PDF 第 4 页"],
-   ["开本","889×1194毫米 16开","版权页 · PDF 第 4 页"],
-   ["印张","10","版权页 · PDF 第 4 页"],
-   ["印数","1–3000册","版权页 · PDF 第 4 页"],
-   ["定价","148.00元","版权页 · PDF 第 4 页"],
-   ["印刷","深圳华新彩印制版有限公司","版权页 · PDF 第 4 页"]
+   [
+    "出版地",
+    "昆明",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "出版社",
+    "云南美术出版社",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "版次",
+    "第1版",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "开本",
+    "889×1194毫米 16开",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "印张",
+    "10",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "印数",
+    "1–3000册",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "定价",
+    "148.00元",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "印刷",
+    "深圳华新彩印制版有限公司",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "出版日期",
+    "2002-02",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "版印记录",
+    "2002-02 第1版，2002-02 第1次印刷",
+    "版权页 · PDF 第 4 页"
+   ],
+   [
+    "页数",
+    "152",
+    "PDF 第 158 页（印刷页 152），CiNii Books BA60536079"
+   ],
+   [
+    "语言",
+    "zho",
+    "CiNii Books BA60536079"
+   ],
+   [
+    "书影出处",
+    "飞书「图书」表采集 · 封面经四锚点轮廓裁切（reczz28ifCRqDWa4）",
+    "飞书图书表"
+   ],
+   [
+    "英文题名",
+    "Minority Nationalities' Costumes and Ornaments in Yunnan",
+    "扉页 · PDF 第 3 页"
+   ],
+   [
+    "主编依据",
+    "李昆声、周文林主编，副题名见扉页。",
+    "PDF 第 3–4 页"
+   ]
   ],
   "toc": [
    {
@@ -14082,6 +14147,39 @@
   "aiSections": [
    "contents",
    "catalog"
+  ],
+  "contributors": [
+   {
+    "role": "主编",
+    "name": "李昆声"
+   },
+   {
+    "role": "主编",
+    "name": "周文林"
+   }
+  ],
+  "editions": [
+   {
+    "year": "2002",
+    "publisher": "云南美术出版社",
+    "isbn": [
+     "780586845X",
+     "9787805868455"
+    ],
+    "source": "版权页 · PDF 第 4 页，2002-02 第1次印刷",
+    "place": "昆明",
+    "statement": "第1版"
+   }
+  ],
+  "catalogLinks": [
+   [
+    "CiNii Books · 馆藏书目",
+    "https://ci.nii.ac.jp/ncid/BA60536079?l=en"
+   ],
+   [
+    "Google 图书 · 书号与页数",
+    "https://books.google.com/books?id=gbgMAAAAYAAJ"
+   ]
   ]
  },
  "WW-BIB-YNSSMZ-FSJQ-2004": {
@@ -14293,45 +14391,222 @@
  },
  "WW-BIB-GZMZFQTJ": {
   "facts": [
-   ["语言", "zho、eng、jpn", "书名所注明的中英日文本及图书采集记录"],
    [
     "电子文件",
     "225 页",
     "PDF"
    ],
    [
-    "版印记录",
-    "2002年0月第1版",
-    "PDF 第 223 页"
-   ],
-   [
     "ISBN",
     "7221059748",
     "PDF 第 223 页"
    ],
-   ["出版地","贵阳","版权页 · PDF 第 223 页"],
-   ["出版社","贵州人民出版社","版权页 · PDF 第 223 页"],
-   ["版次","第1版","版权页 · PDF 第 223 页"],
-   ["开本","889×1194毫米 16开","版权页 · PDF 第 223 页"],
-   ["印张","14.5","版权页 · PDF 第 223 页"],
-   ["印数","3000册","版权页 · PDF 第 223 页"],
-   ["定价","280.00元","版权页 · PDF 第 223 页"],
-   ["印刷","深圳市彩帝毕升实业有限公司","版权页 · PDF 第 223 页"]
-  ],
-  "toc": [],
-  "extracts": [
    [
-    "印刷目录识读",
-    "PDF 第 5 页",
-    "0\n0\nAhahu 阿哈湖\nAhahu (Lake Aha 〕\n阿哈湖 ( 7 7 )\nAmaiqituowu 阿头戚托舞\nAmaiqituowu (AmaiqitL10 Dance)\n阿買戚托舞 ( 0 卜夕 0 . 法 )\nAn10ng Zhaodi 安龙招堤\nAnlong Zhaodi (Zhaodi Causeway 1 n An long)\n安帝招堤 〔 冫 . 口冫 ' 才 )\nAnshun Huachang 安刖丿笏\nAnshun Huachang (Anshun Huachang)\n安順花場 ( 7 冫 7 , 7 7 冫 )\nAnshun wemiao 安顺文庙\nAnshun Wenmiao (Confucian Temple in Anshun City)\n安順文廟 ( 了丿 。 冫冫弋才 )\nAomao 熬卯\nAornao (Aomao)\n熬卯 ( 7 才 § 弋才 )\nAquzu 阿曲阻\nNo u “ (Roast ing Chicken)\n阿曲阻 ( 了亻 。 )\n003\n003\n( 旧 3\n巧\n005\n( 7\n007\n009\nBaicaoping Saimajie 白草坪赛马节\nBaicaoping Saimajie (Baicaoping Horse Race Festival)\n百草坪競馬祭\nBai 1 idujuan 百里杆鹃\nBai [ idujuan (Hundred Mi 1 e Azaleas)\n百里力十卜卜关\nBandengwu 板凳舞\nBandengwu (stool Dance)\n板凳舞 ( 八冫亍 . 冫夕 : 冫苤 )\nBangxiong 榜雄\nBangxiong (Firecracker Man)\n榜雄 ( “ 冫 “ 冫 = 冫 ' )\nBannianj ie 半年节\nBannianjie (Half-Year' s Festival)\n半年節 0 ' 冫 . 二冫 ' )\nBaobuIa 保不腊\nBaobula (Baobula)\n保不腊 ( 不才 7 )\nBapu Tiaohuajie 八堡跳花节\nBapu Tiaohuaj ie (Bapu Tiaohua Fest ival)\n八堡跳花祭 0 ( “ “ 才 7 才 7 。 了祭 , 0\nBarenqiu 八人秋\nBarenqiu (Eight-Person Swing)\n八人秋 @0、 冫千皿 )\nBi anquan 扁圈\n[3ianqudLi (Bianquan Necklace)\n扁 ( 亻手 7 冫 )\nBianxiu 辫绣\nBianxiu (Knitting F11i 〕 roidery)\n辮 ( 冫冫二 0 )\nBuluofujia 不落夫家\nBu1uofujia (Separation of Newly Married Couple)\n不落夫家 0 . 口 7 冫 , 弋 )\nBuyi Dixi 布依地戏\nBuyi Dixi (Buyi Ground ()pera)\n亻族地劇 ( 7 . 亻亻氵 0\nBuyi Sezhibu 布依色织布\nBuyi Sezhihu (Buyi ColouT cloth)\n吵亻族色付布 ( 70 七文 )\n011\n011\n011\n013\n013\n0 巧\n0 巧\n0 巧\n017"
+    "出版地",
+    "贵阳",
+    "版权页 · PDF 第 223 页"
    ],
    [
-    "内容简介（据原书编写）",
-    "PDF 第 5–14 页",
-    "按拼音顺序编排贵州民俗词条，中、英、日三种文字对照。词条兼收服饰与织绣、节庆、舞蹈、建筑和地方风物。"
+    "出版社",
+    "贵州人民出版社",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "版次",
+    "第1版",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "开本",
+    "889×1194毫米 16开",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "印张",
+    "14.5",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "印数",
+    "3000册",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "定价",
+    "280.00元",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "印刷",
+    "深圳市彩帝毕升实业有限公司",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "出版日期",
+    "2002-12",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "版印记录",
+    "2002-12 第1版，2002-12 第1次印刷",
+    "版权页 · PDF 第 223 页"
+   ],
+   [
+    "页数",
+    "209",
+    "PDF 第 224 页（印刷页 209，主要参考书目）"
+   ],
+   [
+    "语言",
+    "zho、eng、jpn",
+    "原书序言及目录 · PDF 第 3–5 页"
+   ],
+   [
+    "书影出处",
+    "飞书「图书」表采集 · 封面经四锚点轮廓裁切（reczz28ifkz2DV5G）",
+    "飞书图书表"
+   ],
+   [
+    "英文题名",
+    "Illustrated Guizhou Ethnic Cultures",
+    "封面 · PDF 第 1 页"
+   ],
+   [
+    "服饰品类",
+    "婚俗礼服、节日服饰、歌舞服饰",
+    "飞书图书表"
+   ],
+   [
+    "责任说明",
+    "版权页列戴文年、杨民生、冒国安为著者，摄影曾宪阳据封面。",
+    "PDF 第 1、223 页"
+   ],
+   [
+    "页码说明",
+    "正文至第 207 页，第 208 页为版权页，第 209 页为主要参考书目。",
+    "PDF 第 222–224 页"
    ]
   ],
-  "tocSource": "PDF 书签",
+  "toc": [
+   {
+    "title": "阿哈湖",
+    "locator": "p3",
+    "level": 1
+   },
+   {
+    "title": "阿买戚托舞",
+    "locator": "p3",
+    "level": 1
+   },
+   {
+    "title": "安龙招堤",
+    "locator": "p3",
+    "level": 1
+   },
+   {
+    "title": "安顺花场",
+    "locator": "p5",
+    "level": 1
+   },
+   {
+    "title": "安顺文庙",
+    "locator": "p5",
+    "level": 1
+   },
+   {
+    "title": "熬卯",
+    "locator": "p7",
+    "level": 1
+   },
+   {
+    "title": "阿曲阻",
+    "locator": "p7",
+    "level": 1
+   },
+   {
+    "title": "白草坪赛马节",
+    "locator": "p9",
+    "level": 1
+   },
+   {
+    "title": "百里杜鹃",
+    "locator": "p9",
+    "level": 1
+   },
+   {
+    "title": "板凳舞",
+    "locator": "p9",
+    "level": 1
+   },
+   {
+    "title": "榜雄",
+    "locator": "p11",
+    "level": 1
+   },
+   {
+    "title": "半年节",
+    "locator": "p11",
+    "level": 1
+   },
+   {
+    "title": "保不腊",
+    "locator": "p11",
+    "level": 1
+   },
+   {
+    "title": "八堡跳花节",
+    "locator": "p13",
+    "level": 1
+   },
+   {
+    "title": "八人秋",
+    "locator": "p13",
+    "level": 1
+   },
+   {
+    "title": "扁圈",
+    "locator": "p15",
+    "level": 1
+   },
+   {
+    "title": "辫绣",
+    "locator": "p15",
+    "level": 1
+   },
+   {
+    "title": "不落夫家",
+    "locator": "p15",
+    "level": 1
+   },
+   {
+    "title": "布依地戏",
+    "locator": "p17",
+    "level": 1
+   },
+   {
+    "title": "布依色织布",
+    "locator": "p17",
+    "level": 1
+   },
+   {
+    "title": "祖娘节",
+    "locator": "p207",
+    "level": 1
+   },
+   {
+    "title": "主要参考书目",
+    "locator": "p209",
+    "level": 1
+   }
+  ],
+  "extracts": [
+   [
+    "内容简介（据原书编写）",
+    "PDF 第 3–5、222–224 页",
+    "书中按汉语拼音排列贵州各地的民俗与风物，每个词条用中文、英文和日文对照介绍。从第 15 页的扁圈、辫绣到第 17 页的布依色织布，读者可以按名称查找服饰与织绣，也可以查阅节庆、舞蹈和地方建筑。"
+   ]
+  ],
+  "tocSource": "目录节选 · PDF 第 5 页，末条与参考书目据 PDF 第 222、224 页",
   "imprints": [
    {
     "page": 223,
@@ -14348,6 +14623,47 @@
    "contents",
    "intro",
    "catalog"
+  ],
+  "contributors": [
+   {
+    "role": "著",
+    "name": "戴文年"
+   },
+   {
+    "role": "著",
+    "name": "杨民生"
+   },
+   {
+    "role": "著",
+    "name": "冒国安"
+   },
+   {
+    "role": "摄影",
+    "name": "曾宪阳"
+   }
+  ],
+  "editions": [
+   {
+    "year": "2002",
+    "place": "贵阳",
+    "publisher": "贵州人民出版社",
+    "isbn": [
+     "7221059748",
+     "9787221059741"
+    ],
+    "source": "版权页 · PDF 第 223 页，2002-12 第1次印刷",
+    "statement": "第1版"
+   }
+  ],
+  "catalogLinks": [
+   [
+    "论文参考文献第 7 条 · 著者与出版项",
+    "https://pdf.hanspub.org/ml20240100000_14807808.pdf#page=7"
+   ],
+   [
+    "孔夫子旧书网 · 实物书影",
+    "https://www.kongfz.com/topic/67108/"
+   ]
   ]
  },
  "WW-BIB-GZSSMZFSYS-2013": {
@@ -17123,29 +17439,6 @@
    ]
   ]
  },
- "WW-BIB-YNSSMZFS-2002": {
-  "contributors": [
-   {
-    "role": "主编",
-    "name": "李昆声"
-   },
-   {
-    "role": "主编",
-    "name": "周文林"
-   }
-  ],
-  "editions": [
-   {
-    "year": "2002",
-    "publisher": "云南美术出版社",
-    "isbn": [
-     "9787805868455"
-    ],
-    "source": "国家图书馆中阿电子图书馆 / 搜狗百科"
-   }
-  ],
-  "coverNote": "飞书「图书」表采集 · 封面经四锚点轮廓裁切（reczz28ifCRqDWa4）"
- },
  "WW-BIB-MGMZWTD-2008": {
   "contributors": [
    {
@@ -17573,45 +17866,6 @@
     "著录备注",
     "飞书页数 411，检索到的各馆著录均为 401 页",
     "大都会艺术博物馆图书馆 / 北京服装学院图书馆"
-   ]
-  ]
- },
- "WW-BIB-GZMZFQTJ-2002": {
-  "contributors": [
-   {
-    "role": "著",
-    "name": "戴文年"
-   },
-   {
-    "role": "著",
-    "name": "杨民生"
-   },
-   {
-    "role": "著",
-    "name": "冒国安"
-   },
-   {
-    "role": "摄影",
-    "name": "曹宪阳"
-   }
-  ],
-  "editions": [
-   {
-    "year": "2002",
-    "place": "贵阳",
-    "publisher": "贵州人民出版社",
-    "isbn": [
-     "9787221059741"
-    ],
-    "source": "封面（ILLUSTRATED GUIZHOU ETHNIC CULTURES / 戴文年 杨民生 冒国安 著 / 摄影 曹宪阳 / 贵州人民出版社）/ 百度百科 / 中文百科知识网 / 彝学研究网引文"
-   }
-  ],
-  "coverNote": "飞书「图书」表采集 · 封面经四锚点轮廓裁切（reczz28ifkz2DV5G）",
-  "facts": [
-   [
-    "著录备注",
-    "**已据封面纠错**：封面署「戴文年 杨民生 冒国安 / 著」「摄影 / 曹宪阳」，此前著录的四位作者有误，实为三位著者加一位摄影。页数各源一致作 206（此前著录 209 有误）；大 16 开盒装，定价 280 元。飞书页数 244 与著录 206 差 38 页，疑为盒装含附加册或录入误差，须以实物版权页核定。体例：以图文并茂、百科全书式编排，目录按拼音首字母分 A–Z 条目；覆盖贵州汉、苗、布依、侗、水、仡佬等十七个民族与喀斯特高原人地生态系统。彝学研究网引文另见「《贵州民族风情图鉴:中英日文本》，95 页」，疑为另一简本，未采用。",
-    "封面（ILLUSTRATED GUIZHOU ETHNIC CULTURES / 戴文年 杨民生 冒国安 著 / 摄影 曹宪阳 / 贵州人民出版社）/ 百度百科 / 中文百科知识网 / 彝学研究网引文"
    ]
   ]
  },

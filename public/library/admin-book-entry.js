@@ -5,6 +5,7 @@ import { transformCover, coverDimensions, moveCoverEdge } from './book-cover-tra
 import {mountDesign} from './book-cover-design.js';
 import {chooseCover} from './cover-upload.js';
 import { savedCover, coverKey } from './book-cover-edits.js';
+import {canonicalBookId,MERGED_BOOKS} from './book-identifiers.js';
 import { includeMapBooks } from './map-sources.js';
 import { includePrintBook } from './uyghur-print-book.js';
 import { isBookRecord } from './book-subjects.js';
@@ -12,7 +13,9 @@ import { hasPermission } from './account-permissions.js';
 import {lineIcon} from './line-icons.js';
 import {authorities} from './authority.js';
 
-const bookId = new URLSearchParams(location.search).get('book');
+const requestedId = new URLSearchParams(location.search).get('book');
+const bookId = canonicalBookId(requestedId);
+const coverId = MERGED_BOOKS.some(pair=>pair.copy===requestedId)?requestedId:bookId;
 const modal=window.parent!==window && new URLSearchParams(location.search).has('modal');
 const uploading=modal && new URLSearchParams(location.search).has('upload');
 let designer,historyControls,bookMatch;
@@ -639,7 +642,7 @@ $('#entry').onsubmit = async event => {
         }
       }
       const changes = [[0,'cover',JSON.stringify(value)]];
-      await api('/api/admin/section-edits','PUT',{id:coverKey(bookId),revision,changes});
+      await api('/api/admin/section-edits','PUT',{id:coverKey(coverId),revision,changes});
       if(modal){parent.postMessage('cover-saved',location.origin);return;}
       location.replace('/#/asset/'+encodeURIComponent(bookId));
       return;
@@ -723,7 +726,7 @@ try {
   } else {
     notice('');
     if(bookId){
-      const [bootstrap,rows]=await Promise.all([api('/api/library/bootstrap'),api('/api/section-edits?id='+encodeURIComponent(coverKey(bookId)))]);
+      const [bootstrap,rows]=await Promise.all([api('/api/library/bootstrap'),api('/api/section-edits?id='+encodeURIComponent(coverKey(coverId)))]);
       includeMapBooks(bootstrap.data);
       includePrintBook(bootstrap.data);
       const book=bootstrap.data.records.find(r=>r.id===bookId);
@@ -732,13 +735,16 @@ try {
       document.title=$('.page-title').textContent='编辑封面 · '+book.title;
       $('#submit').textContent='保存封面';
       $('#entry .bk-actions a').href='/#/asset/'+encodeURIComponent(bookId);
-      const row=rows.find(r=>r.id===coverKey(bookId));
+      const row=rows.find(r=>r.id===coverKey(coverId));
       const saved=savedCover(row);
       revision=row?.revision||0;
       $('#entry').elements.coverNote.value=saved?.note??book.coverNote??'';
-      const path=saved?.cutout || saved?.original || book.media?.[0]?.path;
+      const alternate=coverId!==bookId;
+      const photo=alternate?book.media?.find(m=>m.coverId===coverId):book.media?.[0];
+      const path=saved?.cutout || saved?.original || photo?.path;
+      if(alternate&&!path)throw new Error('未找到原书影，请核对书目。');
       const generated=saved?Boolean(saved.design):book.coverNote==='本站题签'||!path;
-      mountCoverWorkspace(book.title);
+      mountCoverWorkspace(book.title+(alternate?' · 实物封面':''));
       if(modal){
         const cancel=()=>parent.postMessage('cover-cancel',location.origin);
         $('#entry .bk-actions a').onclick=e=>{e.preventDefault();cancel();};

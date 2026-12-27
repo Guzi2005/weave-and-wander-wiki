@@ -2,6 +2,7 @@ import assigned from './archive-assignments.json' with {type:'json'};
 import sources from './book-isbn-sources.json' with {type:'json'};
 
 import {validISBN} from './isbn-normalize.js';
+import {BOOK_ALIASES} from './book-identifiers.js';
 export {validISBN};
 
 // 书目键在首次著录时确定。保留分卷及同名书的区别，不随展示标题重算。
@@ -48,6 +49,12 @@ for(const [id,previous] of Object.entries(assigned)){
   register(id,isbn,previous);
 }
 for(const [id,{isbn}] of Object.entries(sources))register(id,isbn,id.replace('BIB-','BIB-LOCAL-'));
+for(const [alias,id] of Object.entries(BOOK_ALIASES)){
+  const entry=byCode.get(id);
+  if(!entry||byCode.has(alias)&&byCode.get(alias)!==entry)throw Error('书目旧编号冲突 '+alias);
+  byCode.set(alias,entry);
+  if(alias!==entry.previous&&alias!==entry.code)(entry.aliases??=[]).push(alias);
+}
 
 export function bookIdentity(input){
   const id=input.replace(/^WW-BIB-LOCAL-/,'WW-BIB-');

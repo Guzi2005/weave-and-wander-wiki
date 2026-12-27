@@ -61,7 +61,7 @@ export function codeIndex(items){
     item.code=primaryCode(old);
     const book=old.startsWith('WW-BIB-')&&bookIdentity(old);
     const previous=book?book.previous:assigned[old]||item.code.replace(/^WW-(GEO-(?=TW-)|RES-)/,'WW-$1LOCAL-');
-    item.aliases=[...new Set([old,book?.id,previous,...(item.aliases||[]),item.sourceId,item.legacy].filter(x=>x&&x!==item.code))];
+    item.aliases=[...new Set([old,book?.id,previous,...(book?.aliases||[]),...(item.aliases||[]),item.sourceId,item.legacy].filter(x=>x&&x!==item.code))];
     item.search+=' '+[item.code,...item.aliases].join(' ').toLowerCase();
     if(item.sub?.endsWith(old))item.sub=item.sub.slice(0,-old.length).replace(/ · $/,'');
   }

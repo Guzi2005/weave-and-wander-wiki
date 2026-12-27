@@ -84,8 +84,22 @@ export const LEGACY_BOOK_IDS = Object.freeze({
   'NJSKSH93': 'WW-BIB-LSYZWWTP-2026',
 });
 
+// Only copies checked against the imprint belong here. A shared ISBN by itself
+// is not a reason to collapse editions or volumes. Keep cover revision keys raw.
+export const MERGED_BOOKS = Object.freeze([
+  {id:'WW-BIB-YNSSMZFS-YNB',copy:'WW-BIB-YNSSMZFS-2002',ten:'780586845X',thirteen:'9787805868455'},
+  {id:'WW-BIB-GZMZFQTJ',copy:'WW-BIB-GZMZFQTJ-2002',ten:'7221059748',thirteen:'9787221059741'}
+]);
+export const BOOK_ALIASES = Object.freeze(Object.fromEntries(MERGED_BOOKS.flatMap(({id,copy,ten,thirteen})=>{
+  const stem=copy.slice(0,-5);
+  return [copy,copy.replace('BIB-','BIB-LOCAL-'),id.replace('BIB-','BIB-LOCAL-'),
+    'WW-BIB-ISBN10-'+ten,'WW-BIB-ISBN13-'+thirteen,stem+'-ISBN10-'+ten,stem+'-ISBN13-'+thirteen]
+    .map(alias=>[alias,id]);
+})));
+
 export function canonicalBookId(value) {
   if (typeof value !== 'string') return value;
+  if (Object.hasOwn(BOOK_ALIASES,value)) return BOOK_ALIASES[value];
   const match = value.match(/^WW-(?:BIB-)?(?:ZOT-)?([A-Z0-9]{8})$/);
   if (match && Object.hasOwn(LEGACY_BOOK_IDS, match[1])) {
     return LEGACY_BOOK_IDS[match[1]];
@@ -96,10 +110,7 @@ export function canonicalBookId(value) {
 export function canonicalBookRoute(value) {
   if (typeof value !== 'string') return value;
   return value.replace(
-    /(?<=[/=?&#]|images-|drawing-)WW-(?:BIB-)?(?:ZOT-)?([A-Z0-9]+)(?=$|[/#?&#])/g,
-    (full, key) => {
-      if (Object.hasOwn(LEGACY_BOOK_IDS, key)) return LEGACY_BOOK_IDS[key];
-      return full.includes('ZOT-') ? 'WW-BIB-' + key : full;
-    }
+    /(?<=[/=?&#]|images-|drawing-)WW-[A-Z0-9]+(?:-[A-Z0-9]+)*(?=$|[/#?&#])/g,
+    canonicalBookId
   );
 }

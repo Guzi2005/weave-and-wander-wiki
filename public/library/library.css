@@ -851,6 +851,17 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .ap-book-overview{display:grid;grid-template-columns:minmax(0,min(30%,15rem)) minmax(0,1fr);align-items:start;gap:clamp(.7rem,2vw,1.6rem)}
 .ap-book-overview>.ap-detail-media{margin:0;padding:0}
+.ap-book-overview .has-thumbnails:has([data-cover-id]) .ap-image-gallery{grid-template-columns:minmax(0,1fr);gap:.6rem}
+.ap-book-overview .ap-thumbnails:has([data-cover-id]){flex-direction:row}
+.ap-book-overview .ap-thumbnails:has([data-cover-id]) button{width:min(4rem,45%);aspect-ratio:3/4}
+.ap-book-overview .ap-thumbnails:has([data-cover-id]) img{object-fit:contain}
+.ap-book-overview .has-thumbnails:has([data-cover-id])>.ap-caption{margin-inline-end:0}
+@media(max-width:600px){
+  .ap-book-overview:has([data-cover-id]){grid-template-columns:minmax(0,1fr)}
+  .ap-book-overview .has-thumbnails:has([data-cover-id]) .ap-image-gallery{grid-template-columns:minmax(0,1fr) 3.75rem;max-width:16rem}
+  .ap-book-overview .ap-thumbnails:has([data-cover-id]){flex-direction:column}
+  .ap-book-overview .ap-thumbnails:has([data-cover-id]) button{width:100%}
+}
 .ap-book-pages{display:grid;gap:1rem;min-width:0}
 .ap-book-pages figure{margin:0;min-width:0}
 .ap-book-pages .ap-main-image img{display:block;width:100%;height:auto}

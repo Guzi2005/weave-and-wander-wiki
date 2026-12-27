@@ -131,6 +131,7 @@
 <tr><th scope="row">本站媒体<code>media[].path</code></th><td>已入库文件路径。预置图版可位于研究资产子目录。</td><td>/assets/research/4dculture/lt-17.png</td></tr>
 <tr><th scope="row">文件指纹<code>media[].sha256</code></th><td>发布时按文件内容自动生成，用于核对已关联图版的副本。改名不改变指纹，重新压缩可能改变指纹。档案编号独立保留。</td><td>4514e8dfce477c73163448d0fa89fc73570380f14e69cf9b2e214933ecaa30a5</td></tr>
 <tr><th scope="row">媒体角色<code>media[].role</code></th><td>source 为来源影像；generated_concept 为生成示意。</td><td>source</td></tr>
+<tr><th scope="row">封面原编号<code>media[].coverId</code></th><td>同版书目合并后，附加封面沿用原编号读取和保存各自的编辑历史。</td><td>WW-BIB-YNSSMZFS-2002</td></tr>
 <tr><th scope="row">图题<code>media[].title</code></th><td>据画面和可核出处拟题。</td><td>Kupiškio民族志博物馆藏两双树皮编鞋</td></tr>
 <tr><th scope="row">图注<code>media[].label</code></th><td>对应分图、对象、馆藏号与摄影署名。裁切或去底等处理可在此说明。</td><td>图 17 · 树皮编鞋。1 · KEM GEK 6623。2 · KEM GEK 6624。</td></tr>
 <tr><th scope="row">原图地址<code>media[].originalUrl</code></th><td>保存来源站点上的图像文件地址。</td><td>https://platform.4dculture.eu/wp-content/uploads/2023/07/17.p…</td></tr>
@@ -156,6 +157,7 @@
 <tr><th scope="row">单页<code>toc[].page</code></th><td>目录来源以单页形式提供时采用。</td><td>—</td></tr>
 <tr><th scope="row">页段<code>toc[].pages</code></th><td>目录来源给出多个页码或范围时采用。</td><td>—</td></tr>
 <tr><th scope="row">目录依据<code>tocSource</code></th><td>注明来自纸本目录、书签、书影或识读结果。</td><td>印刷目录 · PDF 第 11 页</td></tr>
+<tr><th scope="row">著录参照<code>catalogLinks</code></th><td>分列书目、实物书影和引文的名称与网址，说明各自可核对的项目。</td><td>CiNii Books · 馆藏书目</td></tr>
 <tr><th scope="row">目录书影页<code>contentsImages[].page</code></th><td>与扫描文件的页序核对。</td><td>11</td></tr>
 <tr><th scope="row">目录书影<code>contentsImages[].image</code></th><td>填写该页的图像路径。</td><td>/assets/research/book-contents/m2n8k5uc-11.webp</td></tr>
 <tr><th scope="row">版权页书影页<code>imprints[].page</code></th><td>记录文件中载有出版信息的页。</td><td>3</td></tr>

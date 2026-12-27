@@ -3,14 +3,15 @@ import {chooseCover} from './cover-upload.js';
 
 // The selected File stays in memory until the administrator confirms the preview.
 export function mountCoverActions(book,bar,zoom){
-  const url='/admin-book.html?book='+encodeURIComponent(book.dataset.bookId);
+  const url=(thumb=book.querySelector('[data-cover-id][aria-pressed="true"]'))=>
+    '/admin-book.html?book='+encodeURIComponent(thumb?.dataset.coverId||book.dataset.bookId);
   const area=zoom?.closest('.ap-stage')||book;
   const open=file=>{
     const dialog=document.createElement('dialog');
     dialog.className='book-cover-modal';
     const frame=document.createElement('iframe');
     frame.title=dialog.ariaLabel=file?'上传封面':'编辑封面';
-    frame.src=url+'&modal=1'+(file?'&upload=1':'');
+    frame.src=url()+'&modal=1'+(file?'&upload=1':'');
     const events=new AbortController();
     window.addEventListener('message',event=>{
       if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
@@ -27,7 +28,13 @@ export function mountCoverActions(book,bar,zoom){
   for(const upload of [true,false]){
     const link=document.createElement(upload?'button':'a');
     if(upload)link.type='button';
-    else link.href=url;
+    else {
+      link.href=url();
+      book.querySelector('.ap-thumbnails')?.addEventListener('click',event=>{
+        const thumb=event.target.closest('[data-media-index]');
+        if(thumb)link.href=url(thumb);
+      });
+    }
     link.className=zoom?'ap-expand '+(upload?'ap-upload-cover':'ap-edit-cover'):'ap-download-icon';
     link.title=link.ariaLabel=upload?'上传封面':'编辑封面';
     link.innerHTML=lineIcon(upload?'upload':'scissors');

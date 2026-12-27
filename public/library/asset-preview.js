@@ -537,6 +537,16 @@ export function createAssetPreview(data,options={}){
       if(anchors.length)rows.push('<dt>'+title+'</dt><dd>'+anchors.join('<br>')+'</dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
+    readingRow('著录参照',entry?.catalogLinks);
+    if(item.record.media?.some(m=>m.coverId)){
+      const originals=item.record.media.flatMap((m,i)=>{
+        const title=i?'实物封面':'扫描封面';
+        return [[title,m.rawPath||m.path],[title+'上传原图',m.original]].filter(([,path])=>
+          /^\/(?:assets|library\/book-covers|media)\/[\w.-]+$/.test(path||''));
+      });
+      rows.push('<dt>原始书影</dt><dd>'+originals.map(([label,path])=>
+        '<a href="'+escape(path)+'" target="_blank" rel="noopener">'+label+'</a>').join(' · ')+'</dd>');
+    }
     const linked=new Set(credited.values());
     for(const org of institutions){
       const explicit=[catalog?.org?.id,item.record.source?.site_id].includes(org.id);
@@ -1040,7 +1050,10 @@ export function createAssetPreview(data,options={}){
     const chineseBook=item.kind==='books' && isChineseEdition(item);
     const alias=sakuraIndex && variant && items.find(other=>other.record?.collection_id==='jp_sakura' && other.record.blackSilkNumber===variant[0]);
     const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(item.title):item.title;
-    const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.names;
+    // Retain earlier catalog titles in the search index, without repeating
+    // the heading for a subtitle or a language note already in the catalog.
+    const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.media?.some(m=>m.coverId)
+      ? item.record.names?.filter(n=>!n.text?.startsWith(item.title)):item.record?.names;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
     const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,titleNames);
     const names=additionalNames(title,titleNames,{inline:true});
@@ -1089,7 +1102,8 @@ export function createAssetPreview(data,options={}){
     const thumbnails = hasThumbnails ? `<div class="ap-thumbnails" role="group" aria-label="切换图片">${images.map((entry, index) => {
       const description = mediaCaption(item, entry);
       const name = `查看第 ${index + 1} 张图片${description ? ' · ' + description : ''}`;
-      return `<button type="button" data-media-index="${index}" aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(entry.path, '')}</button>`;
+      const coverId=entry.coverId?` data-cover-id="${escape(entry.coverId)}"`:'';
+      return `<button type="button" data-media-index="${index}"${coverId} aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(entry.path, '')}</button>`;
     }).join('')}</div>` : '';
 
     const diagram = item.record?.category === '纹样'
