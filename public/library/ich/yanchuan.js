@@ -1,4 +1,5 @@
 import {ashleyBook} from '../ashley-book.js';
+import {ornaments} from '../knot-patterns.js';
 import {knotAtlas,knotCitation,knotReferenceCard} from './knot-atlas.js';
 import {ribbonPage} from './ribbon-page.js';
 import {breadcrumb} from '../breadcrumb.js';
@@ -57,10 +58,16 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
       el('div',{class:'ich-craft-windows'},techniques.filter(t=>t.parent===row.id).map(t=>el('a',{class:'ich-craft-window',href:t.href},[
         el('span',{class:'ich-craft-aperture'},[el('img',{src:t.cover,alt:'',width:256,height:256})]),el('span',{text:t.title})
       ]))),
-      link('#/experience/knots','打开结艺编辑器'),
-      section('models','绳路实验',el('p',{text:'转动图样，观察交叉处哪股绳在上、哪股在下。这里的装饰结是几何重建练习，未作传统结名认定。'}),link('#/asset/node-knots','查看装饰结模型'))
+      el('nav',{class:'ich-knot-routes','aria-label':'装饰结绳路'},ornaments.map(({id,label})=>
+        el('a',{href:'#/asset/node-knot-'+id,title:label},[
+          el('img',{src:'/assets/node-styles/knot-'+id+'.webp',alt:label,width:128,height:128})
+        ])))
     ];
-    const page=el('article',{class:'research-page ich-page'},[breadcrumb(el,...trail,row.title),el('h1',{class:'page-title',text:row.title}),...body]);
+    const heading=el('h1',{class:'page-title',text:row.title});
+    if(!row.parent)heading.append(el('a',{class:'ich-knot-tool',href:'#/experience/knots',title:'结艺编辑器'},[
+      el('img',{src:'/experience/icons/folk-knots.webp',alt:'结艺编辑器',width:36,height:36})
+    ]));
+    const page=el('article',{class:'research-page ich-page'},[breadcrumb(el,...trail,row.title),heading,...body]);
     if(row.parent){
       view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
       refreshFootnotes(page);

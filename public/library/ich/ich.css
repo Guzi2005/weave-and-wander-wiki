@@ -69,6 +69,16 @@
 .ich-photo-paging button:disabled{opacity:.4;cursor:default}
 @media(max-width:680px){.ich-photo-gallery.ap-detail-media.has-thumbnails{--gallery-height:clamp(15rem,64vw,22rem)}.ich-photo-gallery>.ap-caption{margin-inline-end:0}}
 
+.ich-page .ich-knot-tool{float:right;line-height:1}
+.ich-knot-tool img{display:block;width:36px;height:36px}
+.ich-knot-routes{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(4rem,10vw,7.5rem)),1fr));
+  gap:clamp(.4rem,1vw,1rem);margin-block:1.75rem;
+}
+.ich-knot-routes a{display:block;min-width:0}
+.ich-knot-routes img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.ich-knot-routes a:hover img{transform:scale(1.05)}
+.ich-knot-routes a:focus-visible,.ich-knot-tool:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 .ich-craft-windows{
   display:flex;flex-wrap:wrap;gap:1.5rem;
 }
