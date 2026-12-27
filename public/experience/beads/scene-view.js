@@ -66,6 +66,7 @@ export function sceneView(stage,signal){
     if(!queued||busy||!worker)return;
     busy=true;
     const {frame,board}=queued;
+    clearTimeout(timer);
     queued=null;
     worker.postMessage({id,frame,board:submitted===board?undefined:board});
     submitted=board;
@@ -74,25 +75,28 @@ export function sceneView(stage,signal){
     busy=false;
     if(data.id===id&&lastFrame){
       const {width,height}=lastFrame;
-      canvas.width=width;canvas.height=height;
+      if(canvas.width!==width)canvas.width=width;
+      if(canvas.height!==height)canvas.height=height;
       canvas.getContext('2d').putImageData(new ImageData(data.rgba,width,height),0,0);
       stage.setAttribute('data-refined','');
     }
     send();
   };
-  return ({state,view,ring,base,focused,moving,stock,tracks,other,board})=>{
+  const request=({state,view,ring,base,focused,moving,stock,tracks,other,board})=>{
     const tray=!!view.track;
     if(!worker||moving||state.environment==='flat'||(tray&&(!board||base.querySelector('[data-falling]')))){
       reset();return;
     }
     const ref=(tray?base:ring).viewBox.baseVal;
-    const density=Math.min(2.25,Math.sqrt(2400000/(stage.clientWidth*stage.clientHeight)));
+    // Keep a full two samples per CSS axis on ordinary screens. Cap the
+    // depth and shadow buffers together on high DPI or 4K displays.
+    const density=Math.min(2,Math.sqrt(3600000/(stage.clientWidth*stage.clientHeight)));
     const width=Math.round(stage.clientWidth*density),height=Math.round(stage.clientHeight*density);
     if(!width||!height||!ref.width||!ref.height)return;
     const unit=width/ref.width,cx=-ref.x*unit,cy=-ref.y*unit;
     const key=[state.layers,state.index,state.mode,state.environment,state.pinApex,view.pitch,view.yaw,
       focused,cx,cy,unit,width,height,stock,board];
-    if(lastFrame&&key.every((value,i)=>value===lastFrame.key[i]))return;
+    if(lastFrame&&key.every((value,i)=>value===lastFrame.key[i]))return true;
     reset();
     const layers=[];
     for(const [i,strand] of state.layers.entries()){
@@ -101,9 +105,13 @@ export function sceneView(stage,signal){
       const scale=ref.width/local.width;
       layers.push({strand,scale,dx:ref.x-local.x*scale,dy:ref.y-local.y*scale,track:tray?tracks[i]:null});
     }
+    if(!tray&&layers.length>1)layers.push(layers.splice(state.index,1)[0]);
     lastFrame={key,width,height};
-    queued={board:tray?board:null,frame:{layers,stock:tray?stock:[],pitch:view.pitch,mode:state.mode,
+    queued={board:tray?board:null,frame:{smooth:true,layers,stock:tray?stock:[],pitch:view.pitch,mode:state.mode,
       view:{yaw:view.yaw,pinApex:state.pinApex},environment:state.environment,width,height,unit,cx,cy}};
     timer=setTimeout(send,60);
+    return true;
   };
+  request.available=()=>Boolean(worker);
+  return request;
 }

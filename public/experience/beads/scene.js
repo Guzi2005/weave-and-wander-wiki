@@ -54,6 +54,27 @@ export function sweepStrand(layer,view,layout,raster){
 
 // The colour buffer is transparent over the already shaded board. Depth is
 // expressed in camera pixels for every strand, the loose stock and the tray.
+// Resolve mixed silhouette pixels before depth composition. Only the exterior
+// gets colour from a neighbour, never the facets or the texture inside a bead.
+export function smoothOutline(colors,front,width,height){
+  const mix=(k,j,amount)=>{
+    const offset=4*k,source=4*j;
+    colors[offset]=colors[source];colors[offset+1]=colors[source+1];colors[offset+2]=colors[source+2];
+    colors[offset+3]=amount;
+    front[k]=front[j];
+  };
+  // Keep the original mask immutable so coverage cannot spread on subsequent rows.
+  const coverage=new Uint8Array(width*height);
+  for(let i=0;i<coverage.length;i++)coverage[i]=colors[4*i+3];
+  for(let y=1;y<height-1;y++)for(let x=1,i=y*width+1;x<width-1;x++,i++){
+    const left=coverage[i-1],right=coverage[i+1],up=coverage[i-width],down=coverage[i+width];
+    if(left===right||up===down)continue;
+    const total=left+right+up+down;
+    if(coverage[i])colors[4*i+3]=Math.round((coverage[i]*8+total)/12);
+    else if(total)mix(i,left?i-1:right?i+1:up?i-width:i+width,Math.floor(total/12));
+  }
+}
+
 export function renderScene(frame,board){
   const {width:w,height:h,layers,pitch,mode,environment,stock,view}=frame;
   const depth=new Float32Array(w*h).fill(-Infinity);
@@ -71,17 +92,22 @@ export function renderScene(frame,board){
       }
     }
   }
-  function put(i,z,src,k,opacity=1){
-    if(z<=depth[i])return;
+  // Floating layers are independent strands. Preserve their painter order
+  // across layers while resolving actual bead/cord intersections within each.
+  // The tray instead has one continuous physical depth field.
+  const owners=!board&&layers.length>1?new Uint8Array(w*h):null;
+  function put(i,z,src,k,opacity=1,rank=0){
+    if(owners&&owners[i]!==rank?owners[i]>rank:z<=depth[i])return;
     const a=src[k+3]/255*opacity;
     if(a<=0)return;
     const j=i*4,b=rgba[j+3]/255*(1-a),alpha=a+b;
     for(let c=0;c<3;c++)rgba[j+c]=(src[k+c]*a+rgba[j+c]*b)/alpha;
     rgba[j+3]=alpha*255;
     depth[i]=z;
+    if(owners)owners[i]=rank;
   }
   const objects=[];
-  for(const layer of layers){
+  for(const [rank,layer] of layers.entries()){
     const {track,scale,dx,dy,strand}=layer;
     const pose={...view,mode,pitch,track};
     const layout=strandLayout(strand,pose);
@@ -92,7 +118,7 @@ export function renderScene(frame,board){
     if(cord.opacity>0){
       const tile=cordRaster(w,h,cord.material,environment==='strong');
       sweepStrand(strand,pose,layout,{...tile,unit:unit*scale,cx:cx+dx*unit,cy:cy+dy*unit});
-      for(let i=0;i<depth.length;i++)if(tile.depth[i]>depth[i])put(i,tile.depth[i],tile.rgba,4*i,cord.opacity);
+      for(let i=0;i<depth.length;i++)if(tile.depth[i]!==-Infinity)put(i,tile.depth[i],tile.rgba,4*i,cord.opacity,rank);
     }
     for(const [i,p] of layout.positions.entries()){
       const bead=strand.beads[i];
@@ -100,24 +126,24 @@ export function renderScene(frame,board){
       const size=p.scale*scale;
       floor=Math.max(floor,beadSupport(bead)*bead.size*layout.pixelsPerMm*scale/2);
       const x=dx+p.x*scale,y=dy+p.y*scale;
-      objects.push({bead,x,y,z,size,angle:p.angle});
+      objects.push({bead,x,y,z,size,angle:p.angle,rank});
       if(!bead.knot)continue;
       const mm=size*18/bead.size;
       const pixel=a=>({x:cx+(x+a.x)*unit,y:cy+(y+a.y)*unit,z:(z+a.z)*unit});
       for(const part of projectKnot(bead,p,pitch,mm)){
         if(part.from)knots.segment(pixel(part.from),pixel(part.to),mm*.53*unit);
-        else objects.push({bead:part.bead,x:x+part.x,y:y+part.y,z:z+part.z,size:part.bead.size*mm/18,angle:part.angle});
+        else objects.push({rank,bead:part.bead,x:x+part.x,y:y+part.y,z:z+part.z,size:part.bead.size*mm/18,angle:part.angle});
       }
     }
-    if(knots)for(let i=0;i<depth.length;i++)if(knots.depth[i]>depth[i])put(i,knots.depth[i],knots.rgba,4*i);
+    if(knots)for(let i=0;i<depth.length;i++)if(knots.depth[i]!==-Infinity)put(i,knots.depth[i],knots.rgba,4*i,1,rank);
   }
   for(const p of stock){
     const sin=Math.sin(pitch),cos=Math.cos(pitch),m=1/(1-.18*p.y*sin/150);
     objects.push({bead:p.bead,x:p.x*m,y:(p.y*cos-(p.height-9)*sin)*m,
       z:p.y*sin+(p.height-9)*cos,size:p.scale*m,angle:p.angle});
   }
-  objects.sort((a,b)=>a.z-b.z);
-  for(const {bead,x,y,z,size,angle} of objects){
+  objects.sort((a,b)=>(owners?a.rank-b.rank:0)||a.z-b.z);
+  for(const {bead,x,y,z,size,angle,rank} of objects){
     const scale=unit*size,X=cx+x*unit,Y=cy+y*unit;
     const radius=scale*11.5*Math.max(1,beadWidth(bead),bead.form?.depth??1);
     const left=Math.max(0,Math.floor(X-radius)),top=Math.max(0,Math.floor(Y-radius));
@@ -126,9 +152,10 @@ export function renderScene(frame,board){
     const capture={},n=18*scale;
     const colors=renderPixels(bead,angle,pitch,environment,n,18,{width,height,capture,
       panX:(X-left-width/2)/n,panY:(Y-top-height/2)/n,perspective:Math.min(.009,size/835)});
+    if(frame.smooth)smoothOutline(colors,capture.front,width,height);
     for(let v=0;v<height;v++)for(let u=0;u<width;u++){
       const k=v*width+u,i=(v+top)*w+u+left;
-      if(colors[4*k+3])put(i,z*unit+capture.front[k]*scale,colors,k*4);
+      if(colors[4*k+3])put(i,z*unit+capture.front[k]*scale,colors,k*4,1,rank);
     }
   }
   lightPass(rgba,depth,frame,board,floor*unit,reach*unit);

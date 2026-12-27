@@ -4,7 +4,7 @@ import {cordGeometry,cordRaster} from '../public/experience/beads/cord-volume.js
 import {cordMaterials} from '../public/experience/beads/cord.js';
 import {beadSupport} from '../public/experience/beads/render.js';
 import {makePreset,strandLayout} from '../public/experience/beads/model.js';
-import {renderScene,renderThumbnail} from '../public/experience/beads/scene.js';
+import {renderScene,renderThumbnail,smoothOutline} from '../public/experience/beads/scene.js';
 import {galleryStrand,presetWall} from '../public/experience/beads/gallery.js';
 
 test('银链相邻两环的截面互相垂直，绞股沿绳轴旋转',()=>{
@@ -107,4 +107,31 @@ test('同一深度场裁切托盘、珠体和绳线，完全透明的绳线不�
   assert.ok(ink>500);
   frame.layers[0].strand={length:18,beads:[],cord:{material:'silk',diameter:2,opacity:0}};
   assert.ok(!renderScene(frame).some(Boolean));
+});
+
+test('珠串轮廓只混合斜边覆盖率，保留珠面颜色与遮挡深度',()=>{
+  const rgba=new Uint8ClampedArray(7*7*4),front=new Float32Array(49).fill(-Infinity);
+  for(let y=0;y<7;y++)for(let x=0;x<=y;x++){
+    const i=y*7+x;rgba.set([175,43,9,255],i*4);front[i]=2;
+  }
+  smoothOutline(rgba,front,7,7);
+  const alpha=i=>rgba[4*i+3];
+  assert.equal(alpha(23),255);
+  assert.ok(alpha(24)>128&&alpha(24)<255);
+  assert.equal(alpha(24)+alpha(25),255);
+  assert.deepEqual([...rgba.slice(100,103)],[175,43,9]);
+  assert.equal(front[25],2);
+  assert.equal(alpha(26),0);
+  assert.equal(front[26],-Infinity);
+});
+
+test('浮动珠串叠放时选中层遮住同位置较大的珠子',()=>{
+  const layer=(color,size)=>({dx:0,dy:0,scale:1,strand:{length:19,beads:[
+    {color,size,shape:'round',material:'ceramic'}]}});
+  const red=layer('#ef2010',12),blue=layer('#1020ef',8);
+  const frame={width:200,height:200,cx:100,cy:100,unit:.5,pitch:0,view:{},mode:'bracelet',stock:[],environment:'studio'};
+  const image=renderScene({...frame,layers:[red,blue]});
+  const position=strandLayout(blue.strand,{pitch:0}).positions[0];
+  const i=(Math.round(100+position.y*.5)*200+Math.round(100+position.x*.5))*4;
+  assert.ok(image[i+2]>image[i]);
 });

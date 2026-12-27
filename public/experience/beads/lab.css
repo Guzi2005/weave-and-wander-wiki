@@ -1,9 +1,11 @@
 .xp-app-shell[data-app=beads]{
   --frost:rgba(255,255,252,.59);--depth:0 12px 44px #29483a12,0 2px 7px #27453208;
   --wash:#d8e7de;--accent:#266650;--ink:#253f36;color:var(--ink);
-  background:radial-gradient(ellipse at 93% 4%,#bed9d0 0,transparent 38%),
-    radial-gradient(ellipse at 70% 98%,#e5d9c2 0,transparent 42%),linear-gradient(115deg,#efefe8,#e2e8df);
+  background:#e9e6df;
 }
+[data-app=material-lab] .xp-hud .ml-strand-link{display:grid;place-items:center;width:40px;height:40px}
+[data-app=material-lab] .xp-hud .ml-strand-link img{display:block;width:32px;height:32px;border-radius:0}
+.ml-strand-link:is(:hover,:focus-visible){background:#44362a12}
 body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-hud img{display:none}
 :is([data-app=material-lab],[data-app=beads]) .xp-hud{background:transparent;color:inherit;border:0;height:46px;padding:0 22px}
 :is([data-app=material-lab],[data-app=beads]) .xp-hud .xp-back{border:none}
@@ -40,7 +42,7 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-table.dark :is(.ml-modes,.ml-ground,[data-drawer]){background:#ffffff24}
 .ml-table.dark :is(.ml-ground,.ml-modes) button[aria-pressed=true]{color:var(--ink)}
 .ml-table.dark .ml-zoom{background:#f6faf0c9}
-.ml-editor,.bead-studio .bead-panel,.bead-studio .bead-rail,.ng-picker{
+.ml-editor,.ng-picker{
   background:var(--frost);backdrop-filter:blur(28px) saturate(142%);-webkit-backdrop-filter:blur(28px) saturate(142%);box-shadow:var(--depth);border-radius:22px;
 }
 .ml-editor{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:16px;gap:12px}
@@ -73,9 +75,6 @@ body:has([data-app=material-lab]) .rm-page-history,[data-app=material-lab] .xp-h
 .ml-inline button,.ml-admin button{background:#dfebe3}
 .ml .ml-save{flex-wrap:wrap;font-size:12px;gap:6px}
 .ml footer{flex-wrap:wrap;justify-content:space-between}
-.ml footer a{display:grid;place-items:center;width:34px;height:34px;padding:0;color:var(--accent)}
-.ml footer a img{width:30px;height:30px;border-radius:7px}
-.ml footer a:is(:hover,:focus-visible){background:#44362a12}
 .ml-admin{flex-basis:100%;flex-wrap:wrap}
 .ml .ml-shape-name{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;margin:0}
 .ml .ml-shape-name input:not([type=color]):not([type=file]){flex:1;min-width:0;padding:4px 7px;min-height:28px;background:#fff9;border:1px solid #44362a25;color:inherit;font:inherit;border-radius:3px}

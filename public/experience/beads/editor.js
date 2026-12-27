@@ -7,6 +7,7 @@ import {updatePose} from './recess.js';
 import {boardRenderer,boardSpec,movedSamples,presetSamples,sampleLayout,sampleTarget,strandSamples,takeSample,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
+import {orbitPreview} from './orbit.js';
 import {sceneView,previewGallery} from './scene-view.js';
 import {arrangeGallery} from './gallery.js';
 import {frostPanel,frostMode,frostInput,syncFrost} from './frost-panel.js';
@@ -107,7 +108,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   frame(studioMarkup());
   const ui=root.querySelector('.bead-studio'),get=s=>ui.querySelector(s);
   const ring=get('[data-ring]'),stage=get('.bead-board-center'),sizeInput=get('[data-bead-field=size]');
-  const refineScene=sceneView(stage,signal);
+  const refineScene=sceneView(stage,signal),orbitCanvas=orbitPreview(stage);
   const action=key=>get(`[data-bead-action="${key}"]`);
   const menu=get('.bead-context'),resetMenu=get('[data-context-reset]');
   function dismissMenu(){menu.hidden=true;}
@@ -200,7 +201,9 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     get('.bead-panel-scroll').scrollTop=0;
   }
   const viewKey=v=>`${Number(v.yaw).toFixed(5)}:${Number(v.pitch).toFixed(5)}:${v.mode}:${v.environment}:${Boolean(v.pinApex)}:${v.track?.scale}:${v.track?.dy}:${v.track?.surface.k}`;
-  const ringKey=()=>viewKey(view)+':'+focused+':'+(view.zoom>=2);
+  // The depth worker shades the exact zoomed crop. Avoid rebuilding all
+  // SVG images at the 2x threshold except on the vector-only fallback.
+  const ringKey=()=>viewKey(view)+':'+focused+':'+((state.environment==='flat'||!refineScene.available?.())&&view.zoom>=2);
   const boardKey=()=>[state.mode,state.environment,view.pitch,state.board,renderBoard.surface()?.k].join(':');
   const ringOptions=()=>({prefix:'bead-ring',interactive:true,selected:placed()?state.selected:-1,focused,...view});
   let refineFrame=0;
@@ -232,9 +235,16 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   function finishOrbit(){
     if(!moving)return;
     cancelAnimationFrame(ringFrame);ringFrame=0;
+    orbitCanvas.clear();
     drawRing(); // Apply the final pointer position before the first batch.
     moving=false;
-    if(!view.track)queueScene();
+    if(!view.track&&state.environment!=='flat'&&queueScene()){
+      renderedViewKey=ringKey();
+      for(const [i,layer] of state.layers.entries()){
+        if(i!==state.index&&layerCache.has(layer))layerCache.get(layer).viewKey=viewKey(view);
+      }
+      return;
+    }
     const steps=refineView();
     function batch(){
       if(!stage.classList.contains('bead-dragging')){
@@ -248,7 +258,20 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     refineFrame=requestAnimationFrame(batch);
   }
   function scheduleRing(){
-    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{ringFrame=0;drawRing();});
+    if(!ringFrame)ringFrame=requestAnimationFrame(()=>{
+      ringFrame=0;
+      if(moving&&!view.track&&focused<0&&renderedStrand===current()){
+        cancelAnimationFrame(refineFrame);refineFrame=0;
+        const layers=state.layers.map((strand,i)=>({strand,svg:i===state.index?ring:layerCache.get(strand)?.node}));
+        layers.push(layers.splice(state.index,1)[0]);
+        if(layers.every(l=>l.svg)&&orbitCanvas.paint(layers,view)){
+          queueScene();
+          return;
+        }
+      }
+      orbitCanvas.clear();
+      drawRing();
+    });
   }
   function zoomedViewBox(baseBox){
     const [bx,by,bw,bh]=baseBox.split(' ').map(Number);
@@ -318,7 +341,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   }
   const stopDrops=new Set();
   function queueScene(){
-    refineScene({state,view,ring,base,focused,moving,stock:samples,tracks:boardSpecNow?.tracks,
+    return refineScene({state,view,ring,base,focused,moving,stock:samples,tracks:boardSpecNow?.tracks,
       other:i=>layerCache.get(state.layers[i]).node,board:surface.querySelector('canvas').boardDepth});
   }
   // Keep the original transforms in each layer's local coordinate system.

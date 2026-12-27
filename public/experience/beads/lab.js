@@ -67,7 +67,7 @@ function template(){
     <aside class="ml-editor">
       <nav data-tabs></nav><div class="ml-scroll"></div>
       <section class="ml-browser"><nav>${options('group',groups,'studio')}</nav><div class="ml-swatches"></div></section>
-      <footer><div class="ml-save"></div><a href="#/experience/beads" title="珠串编辑器" aria-label="珠串编辑器">${appIcon('beads')}</a></footer>
+      <footer><div class="ml-save"></div></footer>
     </aside></div>`;
 }
 
@@ -75,6 +75,8 @@ export function mountMaterialLab({root,frame,preset,shelf,drawing,signal,notice}
   if(preset==='button'||drawing&&shelf.list().find(s=>s.id===drawing)?.payload?.schema==='ww-button')
     return import('./button.js').then(m=>{if(!signal.aborted)return m.mountButton({root,frame,shelf,drawing,signal,notice})});
   frame(template());
+  root.querySelector('.xp-hud-shelf')?.insertAdjacentHTML('beforebegin',
+    `<a class="ml-strand-link" href="#/experience/beads" title="珠串编辑器" aria-label="珠串编辑器">${appIcon('beads')}</a>`);
   const ui=root.querySelector('.ml'),get=s=>ui.querySelector(s);
   const canvas=get('canvas'),panel=get('.ml-scroll');
   watchVersion(get('.ml-table>header'),signal);

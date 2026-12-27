@@ -61,7 +61,24 @@ export function mountBeadDrag({ui,ring,stage,signal,notice,context,select,edit,o
     ghost.setAttribute('hidden','');ghost.replaceChildren();
   }
 
+  // Coalesce high-frequency stylus and mouse events. Orbit/pan already
+  // schedule their own frame. Always apply the final drop synchronously.
+  let moveFrame=0,pendingMove;
+  function cancelMove(){
+    cancelAnimationFrame(moveFrame);moveFrame=0;pendingMove=null;
+  }
+  function move(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    if((!drag.source&&!drag.sampleDrag)||drag.mode==='pan'||drag.mode==='zoom')return update(event);
+    pendingMove=event;
+    if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
+      const last=pendingMove;
+      pendingMove=null;moveFrame=0;
+      update(last);
+    });
+  }
   function clear(redraw){
+    cancelMove();
     clearDiscard();
     if(!drag)return;
     const current=drag;drag=null;
@@ -293,9 +310,9 @@ export function mountBeadDrag({ui,ring,stage,signal,notice,context,select,edit,o
     drag.snapped=!!target && drag.leftOrigin && gapDistance<=snap+(drag.snapped?2:0);
     const centre=drag.snapped?new DOMPoint(pose.x,pose.y).matrixTransform(matrix):screen;
     const p=centre.matrixTransform(ghost.getScreenCTM().inverse());
-    if(drag.snapped&&pose.angle!==drag.stampAngle){
+    if(drag.snapped&&Math.abs(pose.angle-drag.stampAngle)>.025){
       drag.stampAngle=pose.angle;
-      ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'bead-in-hand',drag.view.pitch,drag.view.environment);
+      ghost.firstElementChild.innerHTML=beadStamp(drag.source,pose.angle,'moving-bead-in-hand',drag.view.pitch,drag.view.environment);
     }
     ghost.toggleAttribute('data-snapped',drag.snapped);
     const scale=drag.snapped?units*pose.scale:drag.stockScale??units*drag.scale;
@@ -304,6 +321,7 @@ export function mountBeadDrag({ui,ring,stage,signal,notice,context,select,edit,o
   }
   function finish(event){
     if(drag?.id!==event.pointerId)return;
+    cancelMove();
     update(event);
     if(!drag)return;
     const {from,slot,plan,moved,previewView,previewAngle,source,mode,onFree,stock}=drag;
@@ -358,7 +376,7 @@ export function mountBeadDrag({ui,ring,stage,signal,notice,context,select,edit,o
   }
   for(const surface of [stage,freeButton,currentList]){
     surface.addEventListener('pointerdown',start,{signal});
-    surface.addEventListener('pointermove',update,{signal});
+    surface.addEventListener('pointermove',move,{signal});
     surface.addEventListener('pointerup',finish,{signal});
     if(surface!==currentList)surface.addEventListener('wheel',wheel,{signal,passive:false});
     surface.addEventListener('auxclick',event=>{if(event.button===1)event.preventDefault();},{signal});
