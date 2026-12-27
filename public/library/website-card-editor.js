@@ -4,7 +4,7 @@ import {lineIcon} from './line-icons.js';
 
 function preset(item){
   const contain=item.fit==='contain';
-  return {src:item.src,fit:contain?'contain':'cover',caption:false,
+  return {src:item.src,fit:contain?'contain':'cover',caption:true,
     position:[50,item.kind==='home'?0:50],
     background:validBackground(item.background)?item.background:contain?'#f4f1e8':'#ffffff'};
 }
@@ -67,7 +67,7 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   }
   const settings=el('div',{class:'site-card-settings'},[
     group('图片显示',option('铺满','fit','cover'),option('完整显示','fit','contain')),
-    group('封面样式',option('纯图','caption',false),option('叠加站名','caption',true)),
+    group('网站名',option('隐藏','caption',false),option('悬停上拉','caption',true)),
     group('背景色',paint),
     el('div',{class:'site-card-files'},[replace,adjust])
   ]);

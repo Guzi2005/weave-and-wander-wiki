@@ -685,7 +685,7 @@ export function createAssetPreview(data,options={}){
         field('民族',group?group.name+'（'+group.native+'）':ethnicHeading(id),'#/ethnic/'+encodeURIComponent(id));
       }
       if(isSampler(record)){
-        if(!record.ethnicities?.length&&record.museumObject.people)field('民族',samplerPeople(record));
+        if(!record.ethnicities?.length)field('民族',samplerPeople(record));
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
@@ -1057,7 +1057,7 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const samplerMeta=isSampler(item.record)?'<p class="ap-caption">'+
-      [item.record.museumObject.people,samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
+      [samplerPeople(item.record),samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
         .filter(Boolean).map(escape).join(' · ')+'</p>':'';
     const attribute=isSampler(item.record)?`<a class="ap-bookmark-tag" data-primary-tag href="${samplersHref}">母花</a>`:
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');

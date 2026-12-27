@@ -54,7 +54,7 @@ body:has(.research-books) .site-header{background:var(--paper)}
 .research-books :focus-visible{outline:2px solid #dfefdf}
 .research-page.research-books{max-width:none}
 
-.research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr))}
+.research-grid-websites{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,.55vw,8px)}
 @media (orientation:landscape) and (min-width:768px){
  #main:has(.research-grid-websites),.research-page:has(>.research-grid-websites){max-width:none}
  #main:has(.research-grid-websites)>.wiki-section-nav{max-width:calc(var(--wrap-width) - 2 * var(--wrap-gutter));margin-inline:auto}
@@ -68,20 +68,28 @@ body:has(.research-books) .site-header{background:var(--paper)}
 .research-card-humanities .research-caption{padding:.7rem 1rem .9rem;background:#fffdf7}
 .research-card-humanities .research-caption h3{font-size:1.08rem;margin:0}
 .research-card-humanities-museum .research-cover{background:#283535}
-.research-card-website{position:relative;aspect-ratio:2.15/1;max-width:none;overflow:hidden;background:#41666a;border:0;color:#fff}
-.research-card-website .research-cover{position:absolute;inset:0;aspect-ratio:auto;background:#41666a}
-.research-card-website .research-cover:before{content:"";position:absolute;inset:0;z-index:1;background:#315b5f;opacity:.72;mix-blend-mode:multiply}
-.research-card-website .research-cover img{object-fit:cover;opacity:.72;filter:saturate(.65)}
-.research-card-website .research-cover small{display:none}
-.research-card-website .research-caption{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;text-align:right;padding:1.2rem clamp(1rem,4vw,2.4rem);color:#fff}
-.research-card-website .research-caption h3{max-width:12em;margin:0;font-size:clamp(1.2rem,2.7vw,2rem);color:inherit;text-shadow:0 1px 12px #19363888}
-.research-card-website:hover .research-cover img{transform:scale(1.04)}
+.research-card-website{position:relative;aspect-ratio:2.15/1;max-width:none;overflow:hidden;background:var(--paper);border:0;container-type:inline-size}
+.research-card-website .research-cover{position:absolute;inset:0;aspect-ratio:auto;background:var(--paper)}
+.research-card-website .research-cover:before,.research-card-website .research-cover small,.research-card-website .research-caption{display:none}
+.research-card-website .research-cover img{object-fit:cover;filter:none;transform:none}
+.research-card-website.site-title-cover .research-caption{
+  display:block;position:absolute;inset:auto 0 0;z-index:2;box-sizing:border-box;pointer-events:none;
+  padding:clamp(1.5rem,10cqi,3rem) 4% clamp(.5rem,3cqi,1rem);
+  background:linear-gradient(transparent,#0c191d9c 48%,#0c191de8);color:white;
+  transform:translateY(101%);transition:transform .3s cubic-bezier(.2,.75,.22,1)
+}
+.research-card-website .research-caption h3{margin:0;font:400 clamp(.85rem,4.6cqi,1.4rem)/1.35 var(--sans);color:inherit;overflow-wrap:anywhere;text-shadow:0 1px 4px #0009}
+.research-card-website:is(:hover,:focus-visible) .research-caption{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.research-card-website.site-title-cover .research-caption{transition:none}}
+@media(hover:none){
+  .research-card-website{aspect-ratio:auto}
+  .research-card-website .research-cover{position:relative;aspect-ratio:2.15}
+  .research-card-website.site-title-cover .research-caption{position:static;transform:none;padding:.32rem .2rem;background:var(--paper);color:var(--ink)}
+  .research-card-website .research-caption h3{font-size:.84rem;text-shadow:none}
+}
 .research-card-site-logo{background:#f4f1e8;color:var(--ink)}
 .research-card-site-logo .research-cover{background:#f4f1e8}
-.research-card-site-logo .research-cover:before{display:none}
 .research-card-site-logo .research-cover img{object-fit:contain;box-sizing:border-box;padding:1rem;opacity:1;filter:none}
-.research-card-site-logo .research-caption h3{text-shadow:none}
-.research-card-site-logo .research-caption{display:none}
 .research-card-site-logo .research-cover img[src$="/black-silk/wordmark.png"]{filter:brightness(0)}
 .region-site-wordmark{display:block;width:9rem;max-width:100%;height:auto}
 .research-brand-heading{margin:1rem 0}
@@ -90,7 +98,9 @@ body:has(.research-books) .site-header{background:var(--paper)}
 .region-site-wordmark[src$="/black-silk/wordmark.png"],
 .rm-site-brand img[src$="/black-silk/wordmark.png"]{filter:brightness(0);background:transparent}
 
-@media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}.research-card-website{aspect-ratio:1.35/1}.research-card-website .research-caption{padding:.8rem}.research-card-website .research-caption h3{font-size:1.05rem}}
+@media(max-width:560px){.research-card-humanities{min-height:175px}.research-card-humanities .research-cover{min-height:125px}}
+@media(max-width:560px) and (hover:hover){.research-card-website{aspect-ratio:1.35}}
+@media(max-width:560px) and (hover:none){.research-card-website .research-cover{aspect-ratio:1.35}}
 @media(max-width:680px){.research-grid-humanities{grid-template-columns:1fr}}
 .research-page.research-overview{max-width:none;margin:.45rem 0 2rem}
 .research-wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1.15fr .85fr;gap:3px;height:max(22rem,calc(100svh - var(--wall-top,10rem) - .6rem));margin-bottom:1rem}
@@ -547,11 +557,8 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   .site-card-choices button{width:5.35rem}
   .site-card-editor .site-card-empty{min-height:9rem}
 }
-.site-custom-cover .research-cover:before,.site-custom-cover .research-caption,.wall-item.site-custom-cover::after{content:none;display:none}
-.site-custom-cover .research-cover img{opacity:1;filter:none}
+.wall-item.site-custom-cover::after{content:none;display:none}
 .research-card-site-logo.site-custom-cover .research-cover img,.site-custom-cover .research-cover img[src$="/minghuaji/minghuaji.png"]{filter:none;background:transparent}
-.site-custom-cover.site-title-cover .research-caption{display:flex;background:linear-gradient(100deg,#152b3033,#152b30cc)}
-.site-custom-cover.site-title-cover .research-caption h3{color:white;text-shadow:0 1px 6px #0006}
 .site-collage-frame{position:relative}
 
 @media (hover:hover) and (pointer:fine) {

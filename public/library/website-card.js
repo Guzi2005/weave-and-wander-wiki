@@ -57,7 +57,7 @@ export function websiteCardSources(entry,saved,extra=[]){
 }
 
 export const cardPosition=config=>config.fit==='cover'&&config.position?config.position.join('% ')+'%':'';
-export const cardCaption=config=>config.caption??(config.fit==='cover'&&!validBackground(config.background));
+export const cardCaption=config=>config.caption??true;
 
 // Use exactly the same image, cropping and title treatment in the editor and grid.
 export function websiteCardFace(el,entry,card,preview=false){

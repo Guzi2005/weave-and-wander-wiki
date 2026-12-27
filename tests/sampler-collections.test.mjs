@@ -17,10 +17,10 @@ const gallery=query=>imageLibrary(db,new URLSearchParams('type=images&topic=samp
 const lookup=id=>records.find(row=>row.id===id);
 
 test('母花按馆藏号收录，分片和局部归入原件，保留本地校订',()=>{
-  assert.equal(records.length,72);
+  assert.equal(records.length,117);
   const objects=records.filter(r=>!r.museumObject.figure);
-  assert.equal(objects.length,70);
-  assert.equal(new Set(objects.map(r=>r.museumObject.accession)).size,70);
+  assert.equal(objects.length,111);
+  assert.equal(new Set(objects.map(r=>r.museumObject.accession)).size,111);
   assert.ok(objects.every(r=>r.museumObject.accession));
   assert.equal(nmp.length,20);
   assert.equal(nmp.flatMap(r=>r.media).length,96);
@@ -28,7 +28,7 @@ test('母花按馆藏号收录，分片和局部归入原件，保留本地校�
   const target={records:[saved]};
   addSamplerRecords(target);
   addSamplerRecords(target);
-  assert.equal(target.records.length,72);
+  assert.equal(target.records.length,117);
   assert.equal(target.records[0],saved);
   for(const r of nmp){
     assert.ok(!r.museumObject.maker&&!r.date_text&&!r.place);
@@ -90,7 +90,7 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
       paths.add(m.path);
     }
   }
-  assert.equal(paths.size,143);
+  assert.equal(paths.size,178);
 });
 
 test('母花图谱回链至专题、馆藏和台江县',()=>{
@@ -108,7 +108,7 @@ test('母花图谱回链至专题、馆藏和台江县',()=>{
 test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不替代',()=>{
   const all=gallery('');
   assert.doesNotMatch(all,/research\/institutions|sampler-collection|菱心彩绣|彩格与冠饰|花瓶与飞鸟织补/);
-  assert.match(all,/70 件馆藏 · 2 则文献图例/);
+  assert.match(all,/111 件馆藏 · 6 则文献图例/);
   assert.ok(records.every(r=>r.title===r.museumObject.original));
   assert.ok(nmp.every(r=>r.title==='刺繡樣本'));
   assert.equal(lookup('WW-FJU-0079340000').title,'刺繡花樣本');
@@ -122,10 +122,10 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
   assert.match(gallery('&group=ainu'),/刺繍構図見本/);
   assert.match(gallery('&group=miao'),/采集地 贵州一带（馆方推测）/);
   const maya=gallery('&group=maya&area=墨西哥');
-  assert.equal(maya.match(/#\/asset\/WW-SMM-/g).length,11);
+  assert.equal(maya.match(/#\/asset\/WW-SMM-/g).length,16);
   assert.doesNotMatch(maya,/WW-NMP/);
   const mayaBack=gallery('&group=maya&side=back');
-  assert.equal(mayaBack.match(/未标背面/g).length,10);
+  assert.equal(mayaBack.match(/未标背面/g).length,15);
   assert.match(mayaBack,/smm-a79-1-12-2.jpg/);
   assert.match(mayaBack,/smm-a79-1-21-1.jpg/);
   assert.match(maya,/Courtesy of the Science Museum of Minnesota/);
@@ -135,6 +135,24 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
   assert.match(back,/1979\.206\.889_back.jpg/);
   assert.match(back,/文化归属 纳斯卡/);
   assert.doesNotMatch(back,/WW-NMP|WW-MEK/);
+});
+
+test('新增母花保留原图题、同名异件、馆方族称与不确定地区',()=>{
+  const figures=gallery('&kind=figures&group=miao');
+  assert.match(figures,/施洞母花本（女英雄务么席）/);
+  assert.match(figures,/27a08ba4652f591eb9b7a0b048b0fb9d.jpg/);
+  assert.doesNotMatch(figures,/WW-CMA-|WW-CNACS-CHENGGONG/);
+  assert.deepEqual(records.filter(r=>r.title==='Muka Sampler').map(r=>r.museumObject.accession).sort(),['ME024281','ME024282']);
+  const maya=gallery('&group=maya');
+  assert.match(maya,/Tzotal Maya/);
+  assert.match(maya,/Tzotzil Maya/);
+  assert.equal(lookup('WW-SMM-A79-1-52').title,'Bag, Carrying');
+  assert.match(gallery('&group=pennsylvania-dutch'),/1943\.105/);
+  assert.match(gallery('&group=unspecified&area=瑞典'),/馆方存疑/);
+  assert.match(gallery('&group=unspecified&area=中国'),/1981-28-19/);
+  assert.equal(lookup('WW-VAM-O475755').title,'Goldwork Sampler');
+  assert.equal(lookup('WW-VAM-O70576').date_text,'1840-10-15');
+  assert.equal(records.flatMap(r=>r.media).length,212);
 });
 
 test('史前馆用康乐本馆建筑和官网标志构成机构图，保留可追溯的原照',async()=>{

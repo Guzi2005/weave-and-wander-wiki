@@ -81,9 +81,12 @@ test('切换标志后仍保留上传的首页截图，可继续选用预设截�
   assert.ok(!items.some(item=>item.src.startsWith('https:')));
   assert.equal(cardPosition(saved),'');
   assert.equal(cardPosition({...saved,fit:'cover'}),'15% 25%');
+  assert.equal(cardCaption(saved),false);
   assert.equal(cardCaption({...saved,caption:true}),true);
   assert.equal(cardCaption({fit:'cover'}),true);
-  assert.equal(cardCaption({fit:'cover',background:'transparent'}),false);
+  assert.equal(cardCaption({fit:'contain'}),true);
+  assert.equal(cardCaption({fit:'cover',background:'transparent'}),true);
+  assert.equal(cardCaption({fit:'contain',background:'transparent'}),true);
 });
 
 test('站点卡片拒绝越界取景、外部截图、行内图片与跨站预设路径',()=>{

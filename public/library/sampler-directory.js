@@ -26,7 +26,7 @@ export function samplerCredit(record){
 
 function provenance(record){
   const culture=record.place&&record.culture?.text;
-  return [record.museumObject.people,culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
+  return [samplerPeople(record),culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
 }
 
 function picture(record,back){
@@ -42,7 +42,7 @@ function picture(record,back){
 
 function register(record){
   const o=record.museumObject;
-  const label=o.figure?'原文图例':o.sourceLabel||'馆方看图';
+  const label=o.sourceLabel||(o.figure?'原文图例':'馆方看图');
   const url=o.sourceLabel==='查看原图'?record.citations[0].url:record.source.url;
   const info=[o.figure||o.type,record.date_text,record.title!==o.accession&&o.accession].filter(Boolean).join(' · ');
   return '<li><a href="'+esc(recordHref(record.id))+'">'+esc(record.title)+'</a>'+
@@ -64,6 +64,7 @@ function guide(){
 }
 
 const peoples=new Map([
+  ['玛雅人（馆录 Tzotal Maya）','maya'],['宾夕法尼亚德裔（Pennsylvania Dutch）','pennsylvania-dutch'],
   ['苗族','miao'],['阿伊努人','ainu'],['毛利人（Māori）','maori'],['玛雅人（Tzotzil Maya）','maya'],['民族未注明','unspecified']
 ]);
 function area(r){
@@ -80,7 +81,7 @@ export function samplerDirectory(records,params){
   const back=params.get('side')==='back';
   const group=r=>peoples.get(samplerPeople(r))||samplerPeople(r);
   const choices=[
-    ['group','民族',group,new Map(rows.map(r=>[group(r),samplerPeople(r)]))],
+    ['group','民族',group,new Map(rows.map(r=>[group(r),group(r)==='maya'?'玛雅人（Maya）':samplerPeople(r)]))],
     ['area','地域',area,new Map([...new Set(rows.map(area))].map(label=>[label,label]))],
     ['kind','类别',kind,new Map([['samples','绣织样本'],['figures','文献图例'],['darning','织补样布']])]
   ];
@@ -139,7 +140,7 @@ export function samplerDirectory(records,params){
       '<h1 class="image-heading">母花</h1><div class="image-toolbar">'+imageNavigation(samplersHref)+'</div>'+
       '<div class="sampler-controls">'+filters+'</div><div class="sampler-heading"><small>'+[items.length-figures.length+' 件馆藏',figures.length&&figures.length+' 则文献图例'].filter(Boolean).join(' · ')+'</small>'+
       (items.length<rows.length?tab(samplersHref,'清除筛选',false):'')+sides+'</div>'+
-      pages+grid+(others.length?list(others):'')+notes+
+      grid+pages+(others.length?list(others):'')+notes+
       (items.some(r=>r.museumObject.people==='苗族'&&!r.museumObject.figure)?guide():'')+'</article>',
     mount(root,signal){
       const area=root.querySelector('[data-sampler-area]');
