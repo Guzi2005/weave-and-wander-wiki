@@ -51,6 +51,14 @@
 .doll-photos:where(:has(>:last-child:nth-child(4))){grid-template-columns:repeat(4,minmax(0,1fr))}
 .doll-photos a{text-align:center;font:400 1.1rem/1.5 var(--doll-type);text-wrap:balance}
 .doll-photos img{display:block;width:100%;height:min(21cqi,16rem);object-fit:contain;margin-bottom:.4rem}
+.doll-photos a{min-width:0;overflow-wrap:anywhere}
+.doll-photos small,.doll-heading>span,.doll-directory .image-filters>a{font:400 .85rem/1.5 var(--sans);color:var(--ink-soft)}
+.doll-photos small{display:block;margin-top:.25rem}
+.doll-directory .image-filters{max-width:100%}
+.doll-directory .image-filters label{min-width:0}
+.doll-directory .image-filters select{max-width:min(12rem,44cqi)}
+.doll-heading>span{overflow-wrap:anywhere}
+.doll-empty{padding-block:2rem}
 .doll-covers{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:clamp(1.6rem,3cqi,3rem) 1cqi;margin:1.6rem 0}
 #view .doll-covers .doll-cover{min-width:0;font:500 clamp(1.12rem,2.2cqi,1.55rem)/1.35 var(--doll-type);text-align:center}
 #view .doll-cover a,#view .doll-single a{display:block;text-decoration:none;color:var(--ink)}

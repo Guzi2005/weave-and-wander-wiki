@@ -41,6 +41,7 @@ import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,med
 import {isSampler,samplersHref,isDoll,samplerPeople,samplerPlace} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
+import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
 import {samplerCredit} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
@@ -754,7 +755,7 @@ export function createAssetPreview(data,options={}){
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
-      if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text);
+      if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
       field('流行年代',object.popularity);
@@ -762,6 +763,17 @@ export function createAssetPreview(data,options={}){
       field('类别',object.type);
       if(isDoll(record)){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
+        const catalog=object.catalog;
+        if(catalog){
+          field('目录',source.site,filterHref({catalog:catalog.id}));
+          field('目录国别',catalog.country,filterHref({country:catalog.country}));
+          field('原目录栏目',catalog.series);
+          field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
+          field('商品编号',object.model);
+          field('本体生产商',object.bodyMaker);
+          field('关节',object.joints);
+          field('眼睛',object.eyes);
+        }
         field('国家归属',object.country);
         field('数量',object.quantity);
         field('配件',object.accessories);
@@ -934,6 +946,20 @@ export function createAssetPreview(data,options={}){
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;
     let siteCard='';
+    const catalog=item.record?.museumObject?.catalog;
+    if(catalog){
+      const link=(url,label)=>url?.startsWith('https://')?`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a>`:'';
+      siteCard=`<template data-source-site><div class="rm-toc-site node-object">
+        <small>目录来源 · ${escape(catalog.country)}</small>
+        <a href="${escape(filterHref({catalog:catalog.id}))}">${escape(source.site)}</a>
+        ${catalog.ip?'<a href="'+escape(filterHref({ip:catalog.ip}))+'">'+escape(catalog.ipName)+'</a>':''}
+        ${link(source.url,catalog.id==='irena'?'作者原页':'商品原页')}
+        ${catalog.url!==source.url?link(catalog.url,catalog.series):''}
+        ${link(item.record.media?.[0]?.originalUrl,'查看原图')}
+        ${(item.record.citations||[]).map(c=>link(c.url,c.title)).join('')}
+        <small>查阅于 ${escape(source.accessed)}</small>
+      </div></template>`;
+    }
     if(site){
       const entry=media(item)[mediaIndex];
       const articleUrl=originalHref(source,item,entry?.passage||source.passage);

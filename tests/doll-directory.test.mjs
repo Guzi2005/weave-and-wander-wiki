@@ -21,7 +21,8 @@ const db={records:[...stickerBooks]};
 includeTextileBooks(db);
 const books=db.records.map(record=>({record,id:record.id,title:record.title,cover:record.media[0].path}));
 addDollRecords(db);
-const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),books).html;
+const render=href=>plain(imageLibrary(db,new URLSearchParams(href.split('?')[1]),books).html);
+const products=db.records.filter(r=>r.collection_id==='doll-catalogs');
 const dollIds=[549322,549323,549324,549325,516627,516628,2004161,1512117,3247455,1515933,549062,538517,548756,1611581,1578689,572073].map(id=>'WW-MEK-'+id);
 const others=['WW-DOLL-JP-FURISODE','WW-DOLL-JP-HAORI','WW-DOLL-PH-SIQUIJOR','WW-AM-2001-25-960'];
 const plain=html=>html.replaceAll('&amp;','&');
@@ -31,7 +32,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
@@ -98,9 +99,9 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
     ['dalim','amul','beppo','hans','juan','zouave','hansie','mary','peggy','santa']);
 });
 
-test('旅行纪念品跨来源，三个人偶分类和四个馆藏纸偶 IP 各自归档',()=>{
+test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9,costume:5,gifts:2};
+  const counts={souvenir:9+63,costume:5+13,gifts:2,creative:58};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -116,7 +117,42 @@ test('旅行纪念品跨来源，三个人偶分类和四个馆藏纸偶 IP 各�
       seen.add(id);
     }
   }
-  assert.deepEqual(seen,new Set([...dollIds,...others]));
+  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id)]));
+});
+
+test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
+  assert.equal(products.length,134);
+  const preview=createAssetPreview({...data,records:db.records});
+  const graph=buildRelations({data:structuredClone(db)});
+  const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids('country=美国&culture=中国'),['WW-CAT-US-W3323']);
+  assert.equal(ids('ip=miffy&catalog=usaburo').length,10);
+  assert.equal(ids('ip=barbie&country=日本').length,0);
+  assert.equal(ids('country=日本&kind=souvenir').length,17);
+  assert.equal(ids('catalog=arctic-doll').length,25);
+  assert.equal(ids('catalog=beskid').length,5);
+  assert.equal(ids('catalog=suvenirny-promysel&culture=布里亚特人').length,1);
+  assert.doesNotMatch(render(paperDollsHref),/WW-CAT-|Arctic Doll/);
+  assert.equal(new Set(products.map(r=>r.id)).size,products.length);
+  for(const record of products){
+    const {id,media:[photo],museumObject:{catalog,model},source}=record;
+    const page=plain(preview.render('asset:'+id));
+    for(const value of [source.site,source.url,photo.originalUrl,catalog.country,model].filter(Boolean))
+      assert.ok(page.includes(value),id+' 缺 '+value);
+    assert.equal(record.title,source.title);
+    assert.doesNotMatch(page,/馆藏机构|入藏编号|馆方题名/);
+    const {width,height}=await sharp('public'+photo.path).metadata();
+    assert.deepEqual([width,height],[photo.width,photo.height]);
+    for(const key of ['catalog='+catalog.id,...(catalog.ip?['ip='+catalog.ip]:[])]){
+      const group=dollsHref+'&'+key,asset='#/asset/'+id;
+      assert.ok(graph.get(group).edges.some(e=>e.href===asset));
+      assert.ok(graph.get(asset).edges.some(e=>e.href===group));
+    }
+  }
+  const polish=preview.render('asset:WW-CAT-PL-938');
+  assert.match(polish,/固定眼/);
+  assert.doesNotMatch(polish,/KRAWAL/);
+  assert.doesNotMatch(preview.render('asset:WW-CAT-PL-971'),/固定眼/);
 });
 
 test('实物各成一图并返回各自目录，柏林馆藏归属与编号进入侧栏',async()=>{

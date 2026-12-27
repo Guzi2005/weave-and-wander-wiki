@@ -4,6 +4,7 @@ import {recordHref} from './geography.js';
 import {world,early,lane,daisy,dollyEditions,lettieBooks,flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
+import {filterDolls,filterHref} from './doll-filters.js';
 
 // The paper directory has one entry per IP, regardless of how many editions it has.
 export const dollGroups=[
@@ -15,6 +16,7 @@ export const dollGroups=[
 export const dollKinds=[
   {id:'souvenir',name:'旅行纪念品'},
   {id:'costume',name:'地方服饰人偶'},
+  {id:'creative',name:'创作人偶'},
   {id:'gifts',name:'礼赠与日用'}
 ];
 const oldPaperKind={id:'paper',paper:true,name:'纸偶'};
@@ -33,16 +35,40 @@ export function dollKind(record){
     dollKinds.find(kind=>kind.id===(type==='萨米服饰人偶'?'souvenir':'costume'));
 }
 
-function photoSection(group,dolls){
-  const cards=dolls.filter(record=>dollKind(record)===group).map(record=>{
+function photoSection(name,href,dolls,series){
+  const cards=dolls.map(record=>{
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
+    const {model,catalog,dimensions}=record.museumObject;
+    const caption=catalog&&[model&&!record.title.includes(model)&&model,
+      catalog.id==='arctic-doll'?null:record.culture?.text||dimensions].filter(Boolean).join(' · ');
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
-      esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span></a>';
+      esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
   }).filter(Boolean);
   if(!cards.length)return '';
-  return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+dollHref(group)+'">'+
-    group.name+'</a></h2><small>'+cards.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
+  return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+esc(href)+'">'+
+    esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+cards.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
+}
+
+function physicalDirectory(params,dolls,series,items){
+  const {filters,visible,volumes,empty}=filterDolls(params,dolls.filter(d=>!dollKind(d).paper),series,dollKind);
+  const collections=new Map(),others=[];
+  for(const record of visible){
+    const catalog=record.museumObject.catalog;
+    if(!catalog){others.push(record);continue}
+    const key=catalog.id+'/'+catalog.series;
+    if(!collections.has(key))collections.set(key,[]);
+    collections.get(key).push(record);
+  }
+  const catalogs=[...collections.values()].map(rows=>{
+    const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows,c.country+' · '+source.site+' · '+c.series);
+    if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
+    return photoSection(source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
+  });
+  const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
+  const content=[...catalogs,...photos,...volumes.map(g=>groupSection(g,items))].join('');
+  return {filters,content:content||empty};
 }
 
 function paperIndex(groups){
@@ -96,20 +122,18 @@ export function dollDirectory(params,items,records,requested){
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
   const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
-  const sections=current?[current]:[...kinds,...series];
-  const content=paper&&!current?paperIndex(series):sections.map(group=>
-    group.sheet?museumSection(group.sheet):group.books?groupSection(group,items):photoSection(group,dolls)
-  ).join('');
+  const {filters,content}=paper?{
+    filters:'<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>',
+    content:!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items)
+  }:physicalDirectory(params,dolls,series,items);
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
       '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+topic.name+'</h1>'+
-      '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters"><label>'+(paper?'IP':'分类')+
-      '<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(kinds)+
-      (paper?options(series):'<optgroup label="IP">'+options(series)+'</optgroup>')+'</select></label></div></div>'+
+      '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
       content+'</section>',
     async mount(root,signal){
-      const picker=root.querySelector('[data-doll-filter]');
-      picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
+      for(const picker of root.querySelectorAll('[data-doll-filter]'))
+        picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
       const shelves=root.querySelectorAll('[data-doll-album]');
       const figures=root.querySelectorAll('canvas[data-dress]');
       const covers=root.querySelectorAll('.doll-cover');

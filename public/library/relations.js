@@ -3,6 +3,7 @@ import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
 import {isSampler,samplersHref,isDoll} from './image-navigation.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
+import {catalogFacets,filterHref} from './doll-filters.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
 import {stampLinksFor} from './stamps/heritage.js';
@@ -262,6 +263,16 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         reference(shelf,topic.href,'所属专题',topic.name+'分类');
       }
       reference(href,shelf,'所属分类',record.museumObject.type);
+      const facets=catalogFacets(record);
+      for(const key of ['catalog','ip']){
+        if(!facets[key])continue;
+        const [id,name]=facets[key],url=filterHref({[key]:id});
+        if(!nodes.has(url)){
+          add(url,name,'topic');
+          reference(url,topic.href,'所属专题',topic.name);
+        }
+        reference(href,url,key==='ip'?'所属 IP':'所属目录',record.museumObject.type);
+      }
     }
   }
   for(const group of dollGroups){

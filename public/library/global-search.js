@@ -136,6 +136,8 @@ export function loadSiteIndex() {
           ...(isSampler(r)?[r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,
             r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),
           ...(isDoll(r)?[dollKind(r).name,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.country,
+            r.source?.site,r.museumObject.model,r.museumObject.bodyMaker,r.museumObject.dimensions,
+            r.museumObject.catalog?.ipName,r.museumObject.catalog?.series,r.museumObject.catalog?.country,
             r.museumObject.localName,r.museumObject.costume,r.museumObject.similarTo,r.museumObject.technique,r.museumObject.accessories,
             r.museumObject.photographedAt,r.museumObject.collector,r.museumObject.donor]:[]),
           ...(isStickerBook(r.id)?['贴纸书',r.bookTitles?.chinese,r.notes,...albums.filter(a=>a.bookId===r.id).map(a=>a.title+' 换装')]:[])].filter(Boolean).join(' ')),
