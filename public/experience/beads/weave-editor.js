@@ -3,8 +3,7 @@ import {rocailles} from './rocailles.js';
 import {canShiftRow} from './weave-model.js';
 import {weaveTitleHTML} from '../../library/word-gloss.js';
 import {readingPasses,rulers} from './weave-read.js';
-import {drawMaterial} from './render.js';
-import {camera,weaveScene,beadAppearance} from './weave-scene.js';
+import {camera,weaveScene,drawSwatch} from './weave-scene.js';
 import {iconButton,icon} from './weave-icons.js';
 import {parseColorSet} from '../swatches.js';
 import {applyPalette,museumIndex,syliankaIndex,patterns,makeWeave,parseWeave,trimFringe,paintSites,resizeWeave,pieces,grids,forms,finishes,slots} from './weave-model.js';
@@ -304,7 +303,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       d.palette.forEach((c,i)=>{
         const swatch=btn('ink-'+i);
         swatch.setAttribute('aria-label','珠色 '+String.fromCharCode(65+i)+' '+c);
-        drawMaterial(swatch.firstChild,beadAppearance(d,c,i),0,.18,dark?'strong':'studio',76,d.form==='round'?20:25);
+        drawSwatch(swatch.firstChild,d,c,i,dark?'strong':'studio',76);
       });
     }
     d.palette.forEach((_,i)=>pressed('ink-'+i,ink===i));
@@ -596,7 +595,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       const strip=document.createElement('span');
       for(const [i,color] of colors.slice(0,16).entries()){
         const bead=document.createElement('canvas');
-        drawMaterial(bead,beadAppearance(d,color,i),0,.18,dark?'strong':'studio',64,d.form==='round'?20:25);
+        drawSwatch(bead,d,color,i,dark?'strong':'studio',64);
         strip.append(bead);
       }
       card.append(strip);

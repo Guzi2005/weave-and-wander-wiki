@@ -1,6 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
-<rect x="8" y="8" width="128" height="128" rx="22" fill="#f6e5be"/>
-<g fill="#b73929">
-<path id="petal" d="M72 72Q44 41 72 15Q100 41 72 72M72 72Q27 76 26 26Q76 27 72 72"/>
-<use href="#petal" transform="rotate(90 72 72)"/><use href="#petal" transform="rotate(180 72 72)"/><use href="#petal" transform="rotate(270 72 72)"/>
-</g><path fill="#193d46" d="M72 44 100 72 72 100 44 72Z"/><path fill="#f6e5be" d="M72 58 86 72 72 86 58 72Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>纹样编辑器 · 双鸟花树</title>
+  <path fill="#fdecc2" d="M0 0H160V160H0Z"/>
+  <path fill="#38675d" d="M77 36h6v60h-6z"/>
+  <path fill="#bc422f" d="M80 4q10 9 10 21l14-11q0 28-24 33-24-5-24-33l14 11Q70 13 80 4Z"/>
+  <path fill="#ffbc4c" d="M80 22q14 12 0 19-14-7 0-19"/>
+  <g id="half">
+    <path fill="#38675d" d="M80 75Q53 68 56 46q21 4 24 29M80 91Q51 94 46 72q24-1 34 19"/>
+    <path fill="#bd422e" d="M6 28q23 37 26 77Q8 94 6 28M4 76q2 0 24 24Q2 98 4 76"/>
+    <path fill="#245663" d="M54 35 44 39q-18 8-7 25 17 26 27 30-29 20-47-8Q9 74 6 48l17 19Q15 40 28 29q10-8 16 2Z"/>
+    <circle cx="36" cy="35" r="3.4" fill="#fdecc2"/>
+    <path fill="#e9a934" d="M24 65q24 2 30 26Q29 94 24 65"/>
+    <path fill="#245663" d="M29 72q8 12 20 16Z"/>
+    <path fill="#38675d" d="M69 119Q44 95 9 106q10 31 60 13M57 128q-26-8-39 8 23 13 39-8M69 133q-23-1-24 20 22 1 24-20"/>
+    <path fill="#fdecc2" d="M19 110q25 9 40 7-15-6-40-7"/>
+    <circle cx="13" cy="17" r="8" fill="#bc422f"/>
+    <circle cx="11" cy="122" r="5" fill="#e9a934"/>
+  </g>
+  <use href="#half" transform="translate(160) scale(-1 1)"/>
+  <path fill="#bc422f" d="m80 78 10 10v9h9l10 10-10 10h-9v9l-10 10-10-10v-9h-9l-10-10 10-10h9v-9Z"/>
+  <path fill="#fdecc2" d="m80 90 17 17-17 17-17-17Z"/>
+  <path fill="#245663" d="m80 98 9 9-9 9-9-9Z"/>
+  <path fill="#bc422f" d="m80 138 9 9-9 9-9-9Z"/>
+</svg>

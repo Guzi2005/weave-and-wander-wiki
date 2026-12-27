@@ -2,7 +2,8 @@
 .xp[data-app=pattern] .xp-workarea{padding:0;overflow:hidden}
 .xp[data-app=pattern] .xp-hud{background:var(--paper);border-bottom:1px solid var(--line)}
 .xp.xp-app-shell[data-app=pattern] .xp-hud h1{position:static;clip-path:none;width:auto;height:auto;font:600 18px var(--serif)}
-.xp[data-app=pattern] .xp-hud-icon,.xp[data-app=pattern] .xp-hud-shelf span{display:none}
+.xp[data-app=pattern] .xp-hud-icon{display:block}
+.xp[data-app=pattern] .xp-hud-shelf span{display:none}
 .mu-actions,.mu-row,.mu-colors,.mu-dims,.mu-row label{display:flex;align-items:center;gap:6px}
 .mu-actions{margin-left:auto}
 .xp[data-app=pattern] :is(.mu,.mu-actions) button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;font:inherit;font-size:13px;padding:6px 10px;background:transparent;color:inherit;cursor:pointer;border:1px solid transparent;border-radius:0;white-space:nowrap}

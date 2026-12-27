@@ -1,8 +1,15 @@
+import {tubeSpan,tubeRatio} from './weave-tube.js';
 import {backTie,drape,grainGeometry,tieKnot} from './weave-drape.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {beadLayout} from './weave-layout.js';
 import {accessoryMotion} from '../../library/accessory-motion.js';
 import {isRocaille,rocailleMesh} from './rocailles.js';
+
+// Closed lathed sleeve, open bore, local X follows the thread.
+function tubeGeometry(){
+  const profile=[[.5,-.49],[.5,.49],[.49,.5],[.21,.5],[.2,.49],[.2,-.49],[.21,-.5],[.49,-.5],[.5,-.49]];
+  return new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),20).rotateZ(-Math.PI/2);
+}
 
 function wovenGrain(shape){
   const {vertices,faces}=rocailleMesh(shape,16);
@@ -24,13 +31,8 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
   const collar=d.kind==='collar';
   const unit=radius*fit*size*(collar?1.22:1);
   const items=g.beads.concat(g.insets);
-  for(const link of g.links)if(link.tube){
-    const {a,b}=link;
-    link.via=[{x:(a.x+b.x)/2,y:(a.y+b.y)/2,scale:.52,slot:d.link,angle:0}];
-    items.push(...link.via);
-  }
   const top=items.reduce((best,p)=>!best||p.y<best.y||p.y===best.y&&Math.abs(p.x)<Math.abs(best.x)?p:best,null);
-  const mesh=new T.InstancedMesh(isRocaille(d.form)?wovenGrain(d.form):
+  const mesh=new T.InstancedMesh(d.form==='tube'?tubeGeometry():isRocaille(d.form)?wovenGrain(d.form):
     d.form==='square'?new T.BoxGeometry(.89,.89,.89):collar?grainGeometry(d.form==='seed'):new T.SphereGeometry(.5,12,9),
     new T.MeshPhysicalMaterial({clearcoat:d.finish==='glass'?.48:0,roughness:d.finish==='glass'?.26:.52,metalness:d.finish==='metal'?.82:.09}),items.length);
   if(d.form==='cornelian'){
@@ -72,16 +74,23 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
       weight:collar?(p.row===top.row?0:loose?1:.12+.48*weight):weight};
   });
   const index=new Map(items.map((p,i)=>[p,i]));
+  const links=g.links.filter(l=>l.tube).map(({a,b})=>[index.get(a),index.get(b)]);
+  const tubes=links.length?new T.InstancedMesh(tubeGeometry(),new T.MeshPhysicalMaterial({
+    color:d.palette[d.link],roughness:mesh.material.roughness,metalness:d.metallic?.includes(d.link) ? .82 : mesh.material.metalness,
+    clearcoat:mesh.material.clearcoat}),links.length):null;
+  if(tubes){tubes.name='BugleLinks';tubes.frustumCulled=false;root.add(tubes)}
+  const axis=new T.Vector3(1,0,0),delta=new T.Vector3();
   const positions=new T.BufferAttribute(new Float32Array(items.length*3),3);
   // Keep thread segments as constraints only. Include intermediate beads
   // when measuring local spacing after projecting the fabric onto the body.
   const edges=[],spacing=samples.map(()=>[]);
-  for(const {a,b,via=[]} of g.links){
+  for(const {a,b,via=[],tube} of g.links){
     let i=index.get(a);
     for(const next of [...via,b]){
       const j=index.get(next),u=samples[i],v=samples[j];
       const rest=Math.hypot(u.x-v.x,u.y-v.y,u.z-v.z);
       edges.push({i,j,rest});
+      if(tube){i=j;continue}
       const ratio=2*rest/(u.diam+v.diam);
       spacing[i].push(ratio);spacing[j].push(ratio);
       i=j;
@@ -122,8 +131,23 @@ export function wearable(d,{radius=.105,profile,ar=false}={}){
       tmp.position.fromBufferAttribute(positions,i);
       tmp.rotation.set(0,net?Math.atan2(tmp.position.x,tmp.position.z):rotation,-p.angle,'YXZ');
       tmp.scale.set(d.form==='seed'?(d.aspect??78)/100:1,1,1).multiplyScalar(diam);
+      if(d.form==='tube')tmp.scale.set(diam,diam*tubeRatio,diam*tubeRatio);
       tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix);
     });
+    if(tubes){
+      links.forEach(([i,j],k)=>{
+        tmp.position.fromBufferAttribute(positions,i);
+        delta.fromBufferAttribute(positions,j).sub(tmp.position);
+        const dist=delta.length();
+        const {length,diameter,offset}=tubeSpan(dist,unit,samples[i].diam,samples[j].diam);
+        delta.normalize();
+        tmp.position.addScaledVector(delta,dist/2+offset);
+        tmp.quaternion.setFromUnitVectors(axis,delta);
+        tmp.scale.set(length,diameter,diameter);
+        tmp.updateMatrix();tubes.setMatrixAt(k,tmp.matrix);
+      });
+      tubes.instanceMatrix.needsUpdate=true;
+    }
     mesh.instanceMatrix.needsUpdate=true;positions.needsUpdate=true;
   }
   arrange(0,0);

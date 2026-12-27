@@ -53,8 +53,8 @@
 .bw-card span{display:grid;grid-template-columns:repeat(8,1fr)}
 .bw-card canvas{width:100%;display:block}
 .bw-fields select{appearance:none;padding-right:25px}
-.bw-fields label:has(select){position:relative}
-.bw-fields label>svg{position:absolute;right:7px;bottom:10px;pointer-events:none}
+.bw-fields label:has(select){position:relative;grid-template-columns:5em minmax(0,1fr)}
+.bw-fields label>svg{position:absolute;right:7px;top:50%;transform:translateY(-50%);pointer-events:none}
 @supports (appearance:base-select){
  .bw-fields select,.bw-fields select::picker(select){appearance:base-select}
  .bw-fields select::picker-icon,.bw-fields option::checkmark{display:none}
@@ -71,14 +71,27 @@
 .bw [data-hex]{margin-left:auto;font:12px monospace}
 .bw input[type=color]{padding:0;width:30px;height:30px;overflow:hidden}
 .bw [data-repeat]{width:50px}
-.bw-colors{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:14px 0}
+.bw-colors{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
 .bw-colors button{padding:2px;aspect-ratio:1;border-radius:50%;border:1px solid transparent}
 .bw-colors button[aria-pressed=true]{background:none;border-color:color-mix(in srgb,var(--fg) 42%,transparent)}
 .bw-colors canvas{display:block;width:100%}
-.bw-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
-.bw-fields[data-surface]{border-block:1px solid var(--rule);padding:16px 0;margin:14px 0}
-.bw-fields label{display:grid;gap:6px;font-size:12px;color:var(--sub)}
-.bw-fields :is(select,input){width:100%;box-sizing:border-box;height:36px;color:var(--fg);font-size:14px}
+.bw-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;align-items:center}
+.bw-fields label:has(select),.bw-fields [data-bw=tube],.bw-fields label:has(input[type=color]){grid-column:1/-1}
+.bw-fields label:has([data-field=aspect]),.bw-fields label:has([data-field=size]){grid-column:1/-1}
+.bw-fields label:has(input[type=number]) input{text-align:right;font-variant-numeric:tabular-nums;padding:3px;appearance:textfield}
+.bw-fields input::-webkit-inner-spin-button{appearance:none}
+.bw-fields select{text-align:right;min-width:0}
+.bw-fields[data-surface]{border-block:1px solid var(--rule);padding:8px 0;margin:8px 0}
+.bw-fields label{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px;white-space:nowrap;font-size:12px;color:var(--sub)}
+.xp[data-app=beads] .bw-fields label :is(select,input[data-field]){
+  width:100%;box-sizing:border-box;min-width:0;min-height:28px;height:28px;padding:3px 6px;
+  background:var(--field);border:0;font:13px var(--sans);color:var(--fg);font-variant-numeric:tabular-nums
+}
+.xp[data-app=beads] .bw-fields label select[data-field],.xp[data-app=beads] .bw-fields label select[data-outfit]{padding-right:24px}
+.bw .bw-line label{display:flex;align-items:center;margin:0;gap:4px;white-space:nowrap}
+.bw .bw-fields[data-surface] label{grid-template-columns:8em minmax(0,1fr)}
+.bw .bw-fields label:has(input[type=color]){grid-template-columns:1fr 35px}
+.bw-fields [data-bw=tube]{background:var(--field)}
 .bw-thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bw-thumbs button{background:var(--field);padding:6px;font-size:12px;white-space:normal}
 .bw-thumbs svg{width:100%;height:84px;display:block;margin-bottom:6px}
@@ -143,9 +156,9 @@
  .bw-reader{overflow:auto}
 }
 
-.bw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:14px 0}
+.bw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}
 .bw .bw-grid button{display:grid;gap:4px;justify-items:center;font-size:12px;border-radius:5px;padding:6px 1px}
-.bw-grid svg{width:46px;height:39px}
+.bw-grid svg{width:42px;height:31px}
 .bw-reader [data-unit]{color:var(--sub)}
 
 .xp-app-shell .bw-reader .bw-sequence button{border-radius:50%}
@@ -160,9 +173,10 @@
 .bw .bw-reader .bw-sequence button{border-radius:50%;text-shadow:none}
 .bw.reading [data-world]{opacity:.5}
 
-.bw :is(.bw-tie,.bw-scale){display:grid;grid-template-columns:1fr auto;gap:8px;margin-block:16px;color:var(--sub);font-size:12px}
+.bw :is(.bw-tie,.bw-scale){display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;margin-block:8px;color:var(--sub);font-size:12px}
 :is(.bw-tie,.bw-scale) output{font-variant-numeric:tabular-nums;color:var(--fg)}
-:is(.bw-tie,.bw-scale) input{grid-column:1/-1;margin:0}
+:is(.bw-tie,.bw-scale) input{grid-column:2;grid-row:1;margin:0}
+:is(.bw-tie,.bw-scale) output{grid-column:3;grid-row:1;text-align:right}
 
 .bw.fitting .bw-stage{right:42%}
 .bw-fit{position:absolute;inset:65px 12px 95px 59%;overflow:hidden;border-radius:12px;background:#e9efef}

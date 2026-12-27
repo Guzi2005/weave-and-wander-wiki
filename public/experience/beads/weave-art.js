@@ -1,3 +1,4 @@
+import {connector,tubeRatio} from './weave-tube.js';
 import {parseWeave} from './weave-model.js';
 import {beadLayout} from './weave-layout.js';
 import {rocailles,isRocaille} from './rocailles.js';
@@ -7,6 +8,7 @@ const pt=p=>f(p.x)+' '+f(p.y);
 const line=(a,b)=>'M'+pt(a)+'L'+pt(b);
 const turn=p=>'translate('+pt(p)+') rotate('+f(p.angle*180/Math.PI)+') scale('+f((p.scale??1)*(p.contact??1))+')';
 function beadSymbol(color,id,form,aspect=78){
+  if(form==='tube')return `<rect id="${id}" x="-.49" y="${-.49*tubeRatio}" width=".98" height="${.98*tubeRatio}" fill="${color}"/>`;
   if(isRocaille(form)){
     const {width,cut}=rocailles[form];
     return `<g id="${id}"><rect x="${-width/2}" y="-.49" width="${width}" height=".98" rx=".21" fill="${color}"/>${
@@ -22,9 +24,9 @@ export function weaveArt(d,g,{underlay=false,guide=false,chart=false,empty=false
   const wire=((g.flat||guide)?g.links.map(({a,b})=>line(a,b)).join(''):'')+g.attachments.map(([a,b])=>line(a,b)).join('');
   const metal=d.metal,link=d.palette[d.link];
   const defs=chart||underlay?'':d.palette.map((color,i)=>beadSymbol(color,prefix+i,d.form,d.aspect)).join('');
-  const tubes=g.links.filter(t=>t.tube).map(({a,b})=>{
-    const x=b.x-a.x,y=b.y-a.y,len=f(Math.hypot(x,y)-.74);
-    return `<g transform="translate(${pt(a)}) rotate(${f(Math.atan2(y,x)*180/Math.PI)})"><rect x=".37" y="-.23" rx=".075" width="${len}" height=".46" fill="${link}"/></g>`;
+  const tubes=underlay?'':g.links.filter(t=>t.tube).map(({a,b})=>{
+    const {x,y,angle,length,diameter}=connector(a,b);
+    return `<rect transform="translate(${f(x)} ${f(y)}) rotate(${f(angle*180/Math.PI)})" x="${f(-length/2)}" y="${f(-diameter/2)}" width="${f(length)}" height="${f(diameter)}" fill="${link}"/>`;
   }).join('');
   const hardware=g.hardware.map(({s,weight,strand})=>`<path d="${s}" stroke="${metal}" stroke-opacity="${strand===1?.68:1}" stroke-width="${weight}"/>`).join('');
   const beads=g.sites.concat(g.insets).map(p=>{

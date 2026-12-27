@@ -80,3 +80,30 @@ test('逐行错位保留原图的珠位、配色和相邻行',()=>{
   assert.equal(moved.sites[d.cols].x,normal.sites[d.cols].x);
   assert.throws(()=>parseWeave({...d,rowShifts:[2]}));
 });
+
+test('管珠网以中空长管连接交点，转动后仍沿两珠之间的直线',()=>{
+  const d=parseWeave({...makeWeave(0),grid:'net'}),g=beadLayout(d,true);
+  const links=g.links.filter(l=>l.tube);
+  assert.ok(links.length);
+  const root=wearable(d),nodes=root.children[0],tubes=root.getObjectByName('BugleLinks');
+  assert.equal(nodes.count,g.beads.length+g.insets.length);
+  assert.equal(tubes.count,links.length);
+  assert.equal(tubes.geometry.type,'LatheGeometry');
+  const pos=tubes.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++)assert.ok(Math.hypot(pos.getY(i),pos.getZ(i))>.19);
+  for(const dt of [0,.03]){
+    if(dt)root.userData.advance(dt,.18);
+    const v=tubes.instanceMatrix.array,m=nodes.instanceMatrix.array;
+    const indices=new Map(g.beads.map((p,i)=>[p,i]));
+    for(const [k,{a,b}] of links.entries()){
+      const i=indices.get(a)*16,j=indices.get(b)*16,n=k*16;
+      const dir=[0,1,2].map(t=>m[j+12+t]-m[i+12+t]);
+      const length=Math.hypot(...v.slice(n,n+3));
+      assert.ok(length>3.5*Math.hypot(...v.slice(n+4,n+7)));
+      for(let t=0;t<3;t++)assert.ok(Math.abs(dir[t]/Math.hypot(...dir)-v[n+t]/length)<1e-4);
+    }
+  }
+  const all=parseWeave({...d,form:'tube'});
+  assert.equal(wearable(all).children[0].geometry.type,'LatheGeometry');
+  assert.doesNotMatch(weaveArt(all,g),/<circle|<ellipse|NaN|Infinity/);
+});
