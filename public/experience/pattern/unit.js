@@ -1,3 +1,4 @@
+import {validFrame,framePath} from './frames.js';
 import {lineTemplates} from './lines.js';
 import {readTracks,positions} from './lattice.js';
 export const freshUnit=()=>({
@@ -9,6 +10,7 @@ const number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 const color=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
 export function parseUnit(data){
   check(data?.schema==='ww-motif'&&data.version===1);
+  check(data.frame===undefined||validFrame(data.frame));
   const {w,h,nx,ny,inset,colors,marks,grid}=data;
   check([w,h].every(v=>number(v,180,960))&&[nx,ny].every(v=>Number.isInteger(v)&&number(v,3,60)));
   check(typeof grid==='boolean'&&number(inset,0,80)&&Array.isArray(colors)&&colors.length===3&&Array.from(colors).every(color));
@@ -47,6 +49,7 @@ export function parseUnit(data){
     return {...flags,...(repeat?{repeat}:{}),type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
+    ...(data.frame?{frame:data.frame}:{}),
     ...(Object.hasOwn(lineTemplates,data.reference)?{reference:data.reference}:{}),
     ...(data.tracks?{tracks:readTracks(data.tracks,nx,ny)}:{}),
     ...(Number.isInteger(data.plateStep)&&data.plateStep>=1&&data.plateStep<=5?{plateStep:data.plateStep}:{}),
@@ -149,7 +152,8 @@ export function artwork(u,selected=[]){
 }
 export function unitSvg(input){
   const u=parseUnit(input);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${u.w}" height="${u.h}" viewBox="0 0 ${u.w} ${u.h}">${artwork(u)}</svg>`;
+  const body=u.frame?`<defs><clipPath id="frame"><path d="${framePath(u.frame,u.w,u.h)}"/></clipPath></defs><g clip-path="url(#frame)">${artwork(u)}</g>`:artwork(u);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${u.w}" height="${u.h}" viewBox="0 0 ${u.w} ${u.h}">${body}</svg>`;
 }
 
 // The drawn edge is the silhouette. Close it with a chord or its reflection.
@@ -187,16 +191,16 @@ function outline(m){
 export function unitLayers(u,w,h,left=0,top=0){
   const point=(x,y)=>round(left+x*w/u.w)+' '+round(top+y*h/u.h);
   const rect=(a,b,c,d)=>'M'+point(a,b)+'L'+point(c,b)+'L'+point(c,d)+'L'+point(a,d)+'Z';
-  const clip=rect(0,0,u.w,u.h),layers=[{slot:u.colors[0],path:clip}];
+  const clip=framePath(u.frame,w,h,left,top),mask=u.frame?{clip}:{},layers=[{slot:u.colors[0],path:clip}];
   if(u.grid){
     const path=gridCells(u,rect);
-    layers.push({slot:u.colors[1],path});
+    layers.push({slot:u.colors[1],path,...mask});
   }
   const mirror=u.axis&&reflector(u.axis);
   for(const mark of u.marks){
     if(mark.hidden)continue;
     if(mark.type==='checker'){
-      layers.push({slot:mark.color,path:gridCells(gridView(u,mark),rect)});
+      layers.push({...mask,slot:mark.color,path:gridCells(gridView(u,mark),rect)});
       continue;
     }
     for(const transform of mirror?[null,mirror]:[null])for(const m of instances(mark,transform)){

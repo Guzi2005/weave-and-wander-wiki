@@ -88,7 +88,7 @@ export function recipeBand(p,id,i=p.rows.indexOf(id)){
     const primary=unitColors(unit)[0];
     const marks=unit.marks.map(m=>m.color===primary?{...m,color:ink}:m);
     const art=unitLayers({...unit,marks,colors:[bg,ink,unit.colors[2]]},width,band.height);
-    return {...band,width,art,path:JSON.stringify(unit)};
+    return {...band,width,art,frameClip:unit.frame?art[0].path:null,path:JSON.stringify(unit)};
   }
   const edit=p.layers?.[i]?.grid;
   if(edit)return wovenBand({...measuredGrid(band.chart,edit),gap:gap??band.gap});
@@ -294,6 +294,10 @@ export function ribbonSvg(input,crop=false){
       const fill=cross?'url(#'+material+'x)':ink;
       const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
       let content=b.art?b.art.map(({slot,path})=>`<path fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
+      if(b.frameClip){
+        defs.set(key+'mask',`<clipPath id="${key}mask"><path d="${b.frameClip}"/></clipPath>`);
+        content=`<g clip-path="url(#${key}mask)">${content}</g>`;
+      }
       accents.forEach((color,index)=>{
         const name=key+'a'+index;
         if(cross)defs.set(name,stitchDefs(name,color,b.pitch,b.chart.pitchX));

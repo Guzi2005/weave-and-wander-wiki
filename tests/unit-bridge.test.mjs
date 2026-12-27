@@ -70,3 +70,20 @@ test('图层顺序和显隐在 SVG、三生万物、织带及回编中保持一�
   grid.nx=999;
   assert.throws(()=>parseUnit(u));
 });
+
+test('非矩形单元在图层、抽屉、三生万物与织带中保留裁切边界',()=>{
+  for(const frame of ['triangle','trapezoid','diamond','oval','slant','pentagon','hexagon','octagon']){
+    const u={...unit,frame};
+    assert.deepEqual(saveLayers(openLayers(u)),u);
+    const layers=unitLayers(u,720,450);
+    assert.ok(layers.slice(1).every(layer=>layer.clip===layers[0].path));
+    assert.ok(unitSvg(u).includes(layers[0].path));
+    const ribbon=parseRibbon(JSON.parse(JSON.stringify(unitRibbon(u))));
+    assert.equal(ribbon.layers[0].unit.frame,frame);
+    assert.ok(ribbonSvg(ribbon).includes(recipeBand(ribbon,'unit',0).frameClip));
+    const pattern=parsePattern(JSON.parse(JSON.stringify(patternFromUnit(u))));
+    assert.equal(pattern.nodes[0].unit.frame,frame);
+    assert.notEqual(patternSvg(pattern),patternSvg(patternFromUnit(unit)));
+  }
+  assert.throws(()=>parseUnit({...unit,frame:'constructor'}));
+});

@@ -163,3 +163,23 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu aside label,.mu aside .mu-colors label{margin-block:0}
 .xp[data-app=pattern] .mu .mu-label:first-of-type{margin-top:0;border:0}
 @media(max-width:760px){.mu-layers header{padding:2px 6px}}
+.mu aside .mu-title:first-child{margin-top:0;border:0;padding:0}
+.mu-frames{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:5px 0 8px}
+.xp[data-app=pattern] .mu .mu-frames button{border:none;padding:3px;color:var(--indigo)}
+.mu-frames svg{fill:none;stroke:currentColor;stroke-width:1.55}
+.xp[data-app=pattern] .mu .mu-frames button[aria-pressed=true]{color:var(--paper);background:var(--indigo)}
+.mu .mu-field{grid-template-columns:60px minmax(0,1fr) 82px;gap:5px}
+.mu .mu-repeat .mu-field{grid-template-columns:54px minmax(0,1fr) 94px}
+.mu-number{display:grid;grid-template-columns:17px minmax(0,1fr) 17px;align-items:center;min-width:0;flex:1;touch-action:none;user-select:none}
+.xp[data-app=pattern] .mu .mu-number button{padding:0;border:0;background:none;color:var(--ink-soft);min-width:0;min-height:26px}
+.mu-number button::before{content:'';border-block:4px solid transparent;border-left:5px solid currentColor}
+.mu-number button:first-child::before{transform:rotate(180deg)}
+.xp[data-app=pattern] .mu .mu-number button:hover{color:var(--indigo)}
+.mu-number:has(:disabled){opacity:.35;pointer-events:none}
+.xp[data-app=pattern] .mu aside .mu-number input[type=number]{
+  border:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;
+  width:100%;min-width:0;padding:0;text-align:center;cursor:ew-resize;font:13px var(--mono);color:var(--indigo)
+}
+.xp[data-app=pattern] .mu aside .mu-number input:focus{cursor:text;outline:1px dotted var(--indigo)}
+.xp[data-app=pattern] .mu label.mu-row select{border:0!important;background-color:transparent!important;box-shadow:none!important}
+.mu-angle>.mu-row .mu-number{max-width:150px}

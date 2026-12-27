@@ -1,3 +1,5 @@
+import {frames,framePath,frameName,frameButtons,validFrame} from './frames.js';
+import {bindNumbers} from './numbers.js';
 import {layerPanel,syncLayers,shiftLayers,toolbar} from './layers.js';
 import {packRecipe} from '../recipe-node.js';
 import {checkerLayer,openLayers,saveLayers,gridView} from './unit.js';
@@ -62,6 +64,9 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       <output class="mu-read"></output><div class="mu-help"></div>
     </div>
     <aside>
+      <div class="mu-row mu-title"><h2>单元轮廓</h2><span></span></div>
+      <div class="mu-frames">${frameButtons()}</div>
+      <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
       ${reviewTools}
       <h2 class="mu-label"></h2>
       ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="${k==='size' ? .01 : 1}">`).join('')}</div>`).join('')}
@@ -86,9 +91,6 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
         <div class="mu-row">${button('copy','复制')}${button('rotate','旋转 45°')}${button('remove','删除')}</div>
       </div>
       <h2>配色</h2><div class="mu-colors">${['底色','格色','笔色'].map((name,i)=>`<label><input aria-label="${name}" type="color" data-color="${i}">${name}</label>`).join('')}${button('swap','互换底格')}</div>
-      <div class="mu-row mu-title"><h2>单元</h2><span></span></div>
-      <div class="mu-dims">${['宽','高'].map((name,i)=>`<label>${name}<input type="number" min="180" max="960" aria-label="单元${name}" data-dim="${i?'h':'w'}"></label>`).join('')}</div>
-      <div class="mu-row">${button('square','正方形')}${button('wide','横长方形')}${button('tall','竖长方形')}</div>
       <div class="mu-row mu-start">${button('blank','新建空白')}${button('flower','花枝示例')}</div>
     </aside></main>`);
   const q=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],btn=k=>q('[data-mu="'+k+'"]');
@@ -172,15 +174,17 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(mode==='grid'&&grid()&&!grid().hidden&&!tracks.open)for(const k of ['x','y'])grid()[k].forEach((v,i)=>{
       const x=k==='x'?u.w*v:u.w/2,y=k==='x'?u.h/2:u.h*v;
       const d=k==='x'?'M'+x+' 0V'+u.h:'M0 '+y+'H'+u.w;
-      guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" class="mu-dot"/></g>`);
+      guides.push(`<g data-seam="${k}${i}" style="cursor:${k==='x'?'ew':'ns'}-resize"><path d="${d}" class="mu-guide" clip-path="url(#mu-clip)"/><path d="${d}" stroke="transparent" stroke-width="${r*3}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" class="mu-dot"/></g>`);
     });
     if(u.axis){
       const [x,y,a,b]=u.axis,t=Math.atan2(b-y,a-x),dx=2000*Math.cos(t),dy=2000*Math.sin(t);
       guides.push(`<path d="M${x-dx} ${y-dy}L${x+dx} ${y+dy}" class="mu-guide" clip-path="url(#mu-clip)" pointer-events="none"/>`);
     }
     if(mode==='grid')guides.push(`<rect class="mu-dot" data-size="both" style="cursor:nwse-resize" x="${u.w-r}" y="${u.h-r}" width="${r*2.4}" height="${r*2.4}"/>`);
-    canvas.innerHTML=`<defs><clipPath id="mu-clip"><rect width="${u.w}" height="${u.h}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,reviewing?[]:selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
-    q('.mu-title span').textContent=u.w+' × '+u.h;
+    canvas.innerHTML=`<defs><clipPath id="mu-clip"><path d="${framePath(u.frame,u.w,u.h)}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,reviewing?[]:selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
+    const key=frameName(u);
+    q('.mu-title span').textContent=frames.find(([id])=>id===key)[1];
+    for(const b of all('[data-frame]'))b.ariaPressed=String(b.dataset.frame===key);
   }
   function render(active){
     if(mode==='grid'&&!grid())mode='move';
@@ -299,9 +303,14 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(k==='blank'){u.grid=false;u.marks=[];u.axis=null;switchTool('line')}
       if(k==='flower'){sample(u);willow='symmetric';switchTool('leaf')}
       if(k==='swap')[u.colors[0],grid().color]=[grid().color,u.colors[0]];
-      if(k==='square')resize(540,540);
-      if(k==='wide')resize(720,450);
-      if(k==='tall')resize(450,720);
+      if(k.startsWith('frame-')){
+        const key=k.slice(6),ratio=frames.find(([id])=>id===key)[2];
+        if(key==='circle')u.frame='oval';
+        else if(validFrame(key))u.frame=key;
+        else delete u.frame;
+        const side=Math.max(Math.ceil(180*Math.max(ratio,1/ratio)),u.w,u.h);
+        resize(Math.round(side*Math.min(1,ratio)),Math.round(side*Math.min(1,1/ratio)));
+      }
       if(k==='visible')grid().hidden=!grid().hidden;
       if(k==='even'||k==='variant'){
         const ratio=k==='even'?1/3:.21;
@@ -365,6 +374,8 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   root.addEventListener('click',e=>{
     if(drag)return;
+    const frame=e.target.closest('[data-frame]');
+    if(frame)return action('frame-'+frame.dataset.frame);
     const item=e.target.closest('[data-pick],[data-eye]');
     if(item){
       const old=copy(u);
@@ -425,6 +436,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     };
     input.onchange=input.onblur=()=>{if(editing)remember(editing);editing=null;render()};
   }
+  bindNumbers(q('.mu aside'),signal);
   const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(canvas.getScreenCTM().inverse());
   canvas.onpointerdown=e=>{
     if(e.button!==0||drag)return;
@@ -433,10 +445,11 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       drag={pan:true,id:e.pointerId,px:e.clientX,py:e.clientY,dx:review.dx,dy:review.dy,scale:canvas.getScreenCTM().a};
       canvas.setPointerCapture(e.pointerId);return;
     }
+    const seam=e.target.closest('[data-seam]')?.dataset.seam,resize=!!e.target.closest('[data-size]');
+    if(u.frame&&!seam&&!resize&&!q('#mu-clip path').isPointInFill(new DOMPoint(x,y)))return;
     if(mode==='grid'&&grid()&&!grid().hidden&&tracks.open&&x>=0&&y>=0&&x<u.w&&y<u.h){
       cell=hitCell(view(),x,y);render();return;
     }
-    const seam=e.target.closest('[data-seam]')?.dataset.seam,resize=!!e.target.closest('[data-size]');
     if(!resize&&(x<0||y<0||x>u.w||y>u.h))return;
     const reflected=!!e.target.closest('[data-reflected]');
     if(mode==='move'){

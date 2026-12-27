@@ -40,7 +40,7 @@ export function syncLayers(panel,u,selection){
     const selected=selection.includes(i);
     return `<div class="mu-layer" data-index="${i}" aria-current="${selected}" data-hidden="${!!m.hidden}">
       <button data-pick="${i}" aria-pressed="${selected}" title="${name} ${i+1}">
-      <svg viewBox="0 0 ${u.w} ${u.h}" aria-hidden="true">${layerArt(u,m)}</svg>
+      <svg viewBox="0 0 ${u.w} ${u.h}" aria-hidden="true"><g clip-path="url(#mu-clip)">${layerArt(u,m)}</g></svg>
       <span>${name} ${i+1}<small>${note}</small></span></button>
       <button data-eye="${i}" title="${m.hidden?'显示':'隐藏'}图层" aria-label="${m.hidden?'显示':'隐藏'}${name} ${i+1}">${glyph(m.hidden?'hide':'eye')}</button>
     </div>`;
