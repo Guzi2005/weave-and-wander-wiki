@@ -221,7 +221,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:by1953|4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|tartan)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|by1953|4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|tartan)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
@@ -270,13 +270,14 @@ const publicRecords = sourceRecords.map(r => ({
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
   dc:r.dc, paper:r.paper,
   region_parent_id:r.region_parent_id, local_entry_ids:r.local_entry_ids,
-  illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})=>({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
+  illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType,website_id})=>({...(r.id.startsWith('WW-NMP-')?{website_id}:{}),text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(isPublicBookNote).join('\n') : undefined,
   pattern_text:r.pattern_text, blackSilk:r.blackSilk,blackSilkNumber:r.blackSilkNumber,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     documentType:r.source?.documentType,language:r.source?.language,site:r.source?.site,date:r.source?.date,modified:r.source?.modified,accessed:r.source?.accessed,passage:r.source?.passage,anchor:r.source?.anchor,
+    ...(r.id.startsWith('WW-NMP-')?{branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel}:{}),
     site_id:r.source?.site_id,website_id:r.source?.website_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},

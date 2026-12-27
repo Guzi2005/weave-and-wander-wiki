@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {addOceania} from '../lib/nmp-oceania.mjs';
 import {cloths,vocabulary,clothRecipe,readCloth,clothSvg} from '../public/experience/sansheng/masi.js';
 import {makeButton} from '../public/experience/beads/button.js';
@@ -10,7 +10,9 @@ test('史前馆登录号唯一，馆图与邮票剪影齐全',()=>{
  assert.equal(db.records.length,17);
  const media=db.records.flatMap(r=>r.media);
  assert.equal(media.length,120);
- for(const m of media)assert.ok(m.originalUrl.includes('FileName=')&&existsSync('public'+m.path));
+ const rule=readFileSync('build-public.mjs','utf8').match(/const publicMediaPath=\/(.+)\/;/);
+ const allowed=new RegExp(rule[1]);
+ for(const m of media)assert.ok(allowed.test(m.path)&&m.originalUrl.includes('FileName=')&&existsSync('public'+m.path));
  assert.equal(db.records.filter(r=>existsSync('public/assets/research/nmp-oceania/'+r.museumObject.accession+'.svg')).length,7);
 });
 test('七件布幅保存尺寸，拼接不引入非法纹样',()=>{
