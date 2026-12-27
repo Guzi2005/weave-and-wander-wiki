@@ -1,21 +1,59 @@
-// Ruler coordinates address the drawing. A reading pass may contain
-// several drawing rows (one complete diagonal between shared junctions).
-export function readingPasses(d,g,axis){
-  const row=axis==='row',groups=new Map();
-  for(const p of g.beads){
-    const loop=p.loop!==undefined;
-    let index=row?p.row:p.col;
-    if(d.grid==='net4'&&p.row<d.fringe)index=row?Math.ceil(index/3):Math.floor(index/2);
-    if(loop)index=(row?d.rows:d.cols)+p.loop;
+import {connector} from './weave-tube.js';
+
+// Use recipe coordinates for order. The collar projection curls both ends
+// back, so sorting by screen X would shuffle the sequence on every layout change.
+export function readingPasses(d,g,axis,reverse=false){
+  const horizontal=axis==='row',groups=new Map();
+  function add(p){
+    const site=p.parent??p;
+    const index=p.loop===undefined?(horizontal?site.row:site.col):(horizontal?d.rows:d.cols)+p.loop;
     if(!groups.has(index))groups.set(index,[]);
     groups.get(index).push(p);
   }
-  return [...groups.entries()].sort(([a],[b])=>a-b).map(([,ps],i)=>{
-    if(ps[0].loop!==undefined)return ps;
-    ps.sort((a,b)=>row?a.x-b.x||a.y-b.y:a.y-b.y||a.x-b.x);
-    return i%2?ps.reverse():ps;
+  for(const p of g.beads)add(p);
+  for(const p of g.insets)add(p);
+  for(const {a,b,tube} of g.links)if(tube)add({
+    ...connector(a,b),tube:true,slot:d.link,row:(a.row+b.row)/2,col:(a.col+b.col)/2
+  });
+  return [...groups.entries()].sort(([a],[b])=>a-b).map(([,ps])=>{
+    if(ps[0].loop===undefined)ps.sort((a,b)=>horizontal?a.col-b.col||a.row-b.row:a.row-b.row||a.col-b.col);
+    return reverse?ps.reverse():ps;
   });
 }
+
+export function colorRuns(beads){
+  const runs=[];
+  for(const [i,p] of beads.entries()){
+    const last=runs.at(-1);
+    if(last&&last.slot===p.slot&&!!last.tube===!!p.tube)last.count++;
+    else runs.push({slot:p.slot,tube:!!p.tube,start:i,count:1});
+  }
+  return runs;
+}
+
+export function passTitle(p,axis){
+  if(!p)return '暂无珠子';
+  if(p.loop!==undefined)return '回环 '+(p.loop+1);
+  const n=(p.parent??p)[axis]+1;
+  return Number.isInteger(n)?'第 '+n+(axis==='row'?' 行':' 列'):
+    Math.floor(n)+'–'+Math.ceil(n)+(axis==='row'?' 行间':' 列间');
+}
+
+export function readMarkers(beads,step,run){
+  if(!run)return '';
+  const marks=beads.map((p,i)=>{
+    const active=i>=run.start&&i<run.start+run.count;
+    const style=' vector-effect="non-scaling-stroke" stroke="'+(active?'#ef5823':'currentColor')+'" stroke-width="'+(active?2:1)+'"';
+    const width=p.length??p.scale??1,height=p.diameter??width;
+    if(p.tube)return `<rect transform="translate(${p.x} ${p.y}) rotate(${p.angle*180/Math.PI})" x="${-width/2}" y="${-height/2}" width="${width}" height="${height}"${style}/>`;
+    return `<circle cx="${p.x}" cy="${p.y}" r="${.54*width}"${style}/>`;
+  });
+  const {x,y}=beads[step];
+  return `<g fill="none">${marks.join('')}</g><g transform="translate(${x} ${y})" data-focus>
+    <circle r="11" fill="none" stroke="white" stroke-width="5"/><circle r="11" fill="none" stroke="#d73e15" stroke-width="2.5"/>
+    <path d="M-6 -23H6L0 -14Z" fill="#d73e15" stroke="white"/></g>`;
+}
+
 export function rulers(d,g,x,y,k,w,h){
   const parts=[];
   function axis(n,step,start,top){

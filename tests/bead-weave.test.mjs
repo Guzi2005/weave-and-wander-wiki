@@ -1,3 +1,4 @@
+import {readingPasses,colorRuns,passTitle} from '../public/experience/beads/weave-read.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyPalette,museumIndex,edgeLoops,makeWeave,patterns,parseWeave,resizeWeave,paintSites,trimFringe} from '../public/experience/beads/weave-model.js';
@@ -191,4 +192,32 @@ test('西良卡 · 试戴宽窄版及拆卸珠环',async()=>{
   }
   jewelry.dispose();
   assert.equal(model.getObjectByName('AvatarNecklace'),undefined);
+});
+
+test('平铺与展开读图顺序一致，行列核算包含网边补珠、管珠与回环',()=>{
+  for(const [i] of patterns.entries()){
+    const d=makeWeave(i),flat=beadLayout(d,true),laid=beadLayout(d,false);
+    for(const axis of ['row','col']){
+      const a=readingPasses(d,flat,axis),b=readingPasses(d,laid,axis);
+      const sequence=ps=>ps.map(p=>[p.slot,p.row,p.col,p.loop,p.tube]);
+      assert.deepEqual(a.map(sequence),b.map(sequence));
+      assert.deepEqual(readingPasses(d,flat,axis,true).map(sequence),a.map(ps=>sequence(ps).reverse()));
+      const counts=d.palette.map(()=>0);
+      for(const ps of a)for(const r of colorRuns(ps)){
+        counts[r.slot]+=r.count;
+        assert.ok(ps.slice(r.start,r.start+r.count).every(p=>p.slot===r.slot&&!!p.tube===r.tube));
+      }
+      assert.deepEqual(counts,flat.counts);
+    }
+  }
+});
+test('读图显示实际行号，跳过空行，同色管珠与交点珠分别计数',()=>{
+  const d=resizeWeave(makeWeave(),5,3);
+  d.grid='loom';d.cells='.....00110.....';
+  const groups=readingPasses(d,beadLayout(d,true),'row');
+  assert.equal(groups.length,1);
+  assert.equal(passTitle(groups[0][0],'row'),'第 2 行');
+  assert.deepEqual(colorRuns(groups[0]).map(r=>r.count),[2,2,1]);
+  assert.equal(colorRuns([{slot:0},{slot:0,tube:true}]).length,2);
+  assert.deepEqual(colorRuns([]),[]);
 });

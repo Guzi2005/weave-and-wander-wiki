@@ -2,7 +2,7 @@ import {mountWeaveModel} from './weave-fit.js';
 import {rocailles} from './rocailles.js';
 import {canShiftRow} from './weave-model.js';
 import {weaveTitleHTML} from '../../library/word-gloss.js';
-import {readingPasses,rulers} from './weave-read.js';
+import {readingPasses,colorRuns,readMarkers,passTitle,rulers} from './weave-read.js';
 import {camera,weaveScene,drawSwatch} from './weave-scene.js';
 import {iconButton,icon} from './weave-icons.js';
 import {parseColorSet} from '../swatches.js';
@@ -54,7 +54,8 @@ async function png(d,name,pitch,yaw,light){
 export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   const initial=museum?museumIndex:syliankaIndex;
   let d=entry?parseWeave(entry.payload):makeWeave(initial),name=entry?.name||'西良卡',id=entry?.id;
-  let g,ink=1,tool='brush',flat=false,guide=false,mirrorX=false,mirrorY=false,repeat=0;
+  let g,ink=1,tool='brush',volume=true,flat=false,guide=false,mirrorX=false,mirrorY=false,repeat=0;
+  let groups=[],runs=[],reverse=false,skipPick=false;
   let reading=false,axis="row",pass=0,step=0;
   let pitch=.16,yaw=0,dark=museum;
   let zoom=1,tx=0,ty=0,drag,region,stamp,raf,style=entry?-1:initial;
@@ -72,16 +73,21 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
         <svg xmlns="http://www.w3.org/2000/svg"><g data-world></g></svg><canvas></canvas><svg><g data-marks></g><g class="bw-rulers"></g></svg>
       </div>
       <section class="bw-fit" aria-label="模特试戴" hidden><div class="bw-person"></div><p role="status"></p></section>
-      <div class="bw-status">${button('volume','3D')}${button('flat','展开')}${button('read','读图')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
+      <div class="bw-status"><div role="group" aria-label="显示方式">${button('paper','2D 图纸')}${button('volume','3D 预览')}</div><div role="group" aria-label="排布">${button('laid','平铺')}${button('flat','展开')}</div>${button('read','读图')}${iconButton('wire','查看线迹')}${iconButton('light','切换环境')}${iconButton('minus','缩小')}${button('fit','适应')}${iconButton('plus','放大')}</div>
       <div class="bw-hint" data-help></div>
     </main>
     <aside class="bw-side">
       <div class="bw-reader" hidden>
-      <div class="bw-line">${button('row','逐行')}${button('col','逐列')}</div>
+      <div class="bw-line">${button('row','逐行')}${button('col','逐列')}${button('reverse','反向')}</div>
       <div class="bw-line">${button('prev','上一段')}<output data-pass></output>${button('next','下一段')}</div>
-      <span data-unit></span><div class="bw-sequence"></div>
+      <div class="bw-read-head"><strong data-unit></strong><span data-direction></span></div>
+      <div class="bw-current" aria-live="polite"></div>
+      <div class="bw-closeup" aria-label="局部珠序"></div>
+      <div class="bw-line bw-advance">${button('back-run','上一组')}${button('back-one','上一珠')}${button('forward-one','下一珠')}${button('forward-run','下一组')}</div>
+      <div class="bw-sequence" aria-label="连续同色组"></div>
       <div class="bw-line" data-shifts hidden>${button('shift-left','左移半珠')}${button('shift-none','原位')}${button('shift-right','右移半珠')}</div>
-      <label>逐珠核对 <output data-step></output><input type="range" min="1" data-cursor></label>
+      <label>本段进度 <output data-step></output><input type="range" min="1" data-cursor></label>
+      <div class="bw-counts" aria-label="本段各色用量"></div>
     </div><div class="bw-tabs">${button('edit','珠色')}${button('shape','结构')}${button('styles','选款')}${button('dress','换装')}</div>
       <div class="bw-scroll">
         <section data-page="styles" hidden><div class="bw-thumbs"></div></section>
@@ -183,30 +189,35 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     q('.bw-scroll').scrollTop=0;
   }
   function fit(){zoom=1;tx=ty=pitch=yaw=0}
+  const viewCamera=()=>volume?camera(pitch,yaw):camera(0,0);
+  function focusScale(){
+    const node=q('[data-focus]'),m=world.getCTM();
+    if(node&&m?.a&&m.d)node.setAttribute('transform','translate('+groups[pass][step].x+' '+groups[pass][step].y+') matrix('+[1/m.a,-m.b/(m.a*m.d),0,1/m.d,0,0].join(' ')+')');
+  }
   function position(){
     const w=stage.clientWidth,h=stage.clientHeight;
-    const cam=camera(pitch,yaw);
+    const cam=viewCamera();
     const scale=Math.min((w-(flat?68:32))/g.w,(h-(flat?54:26))/Math.max(g.h,Math.abs(cam.b)*g.w+cam.d*g.h))*zoom;
     const x=w/2+tx,y=h/2+ty;
     const m=`translate(${x} ${y}) scale(${Math.max(.05,scale)}) matrix(${cam.a} ${cam.b} 0 ${cam.d} 0 0) translate(${-g.x0-g.w/2} ${-g.y0-g.h/2})`;
-    q('.bw-stage canvas').hidden=flat;
-    if(!flat&&scale>0)render(d,g,{w,h,x,y,scale,pitch,yaw,light:dark?'strong':'studio'});
+    q('.bw-stage canvas').hidden=!volume;
+    if(volume&&scale>0)render(d,g,{w,h,x,y,scale,pitch,yaw,light:dark?'strong':'studio'});
     world.setAttribute('transform',m);q('[data-marks]').setAttribute('transform',m);
-    q('.bw-rulers').innerHTML=flat?rulers(d,g,x-(g.x0+g.w/2)*scale,y-(g.y0+g.h/2)*scale,scale,w,h):'';
+    q('.bw-rulers').innerHTML=flat&&!volume?rulers(d,g,x-(g.x0+g.w/2)*scale,y-(g.y0+g.h/2)*scale,scale,w,h):'';
+    if(reading)focusScale();
     btn('fit').textContent=Math.round(100*zoom)+'%';
   }
   function mark(){
     const box=q('[data-marks]');
-    const thread=guide&&!flat?world.lastElementChild.cloneNode(true):null;
+    const thread=guide&&volume?world.lastElementChild.cloneNode(true):null;
     box.innerHTML=region?g.sites.filter(p=>p&&p.col>=region.x&&p.col<=region.r&&p.row>=region.y&&p.row<=region.b)
       .map(p=>`<circle cx="${p.x}" cy="${p.y}" r=".56" fill="#ffffff44" stroke="#c44726" stroke-width=".09"/>`).join(''):'';
     if(thread)box.prepend(thread);
   }
   stage.addEventListener('click',event=>{
-    if(!reading||event.shiftKey)return;
+    if(!reading||event.shiftKey||skipPick)return;
     const point=nearest(event);
     if(!point||point.slot<0)return;
-    const groups=readingPasses(d,g,axis);
     const group=groups.findIndex(list=>list.includes(point));
     if(group<0)return;
     pass=group;step=groups[group].indexOf(point);read();
@@ -215,51 +226,93 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     const panel=q('.bw-reader');
     panel.hidden=!reading;host.classList.toggle('reading',reading);pressed('read',reading);
     if(!reading)return;
-    const groups=readingPasses(d,g,axis);
     pass=clamp(pass,0,Math.max(0,groups.length-1));
     const beads=groups[pass]||[];
     const loop=beads[0]?.loop;
-    const row=beads[0]?.row;
+    const row=(beads[0]?.parent??beads[0])?.row;
     const offsets=q('[data-shifts]');
     offsets.hidden=axis!=='row'||loop!==undefined||!canShiftRow(d,row);
     if(!offsets.hidden){
       offsets.dataset.row=row;
       ['left','none','right'].forEach((key,i)=>pressed('shift-'+key,(d.rowShifts?.[row]??0)===i-1));
     }
+    step=clamp(step,0,Math.max(0,beads.length-1));
     const focus=beads[step];
     if(focus){
       const matrix=world.getCTM();
       if(matrix){
-        const x=matrix.a*focus.x+matrix.e,y=matrix.d*focus.y+matrix.f;
+        const x=matrix.a*focus.x+matrix.e,y=matrix.b*focus.x+matrix.d*focus.y+matrix.f;
         const w=stage.clientWidth,h=stage.clientHeight;
-        if(w>80&&h>80&&(x<26||x>w-12||y<20||y>h-10)){
+        if(w>80&&h>80&&(x<26||x>w-20||y<32||y>h-18)){
           tx+=w/2-x;ty+=h/2-y;position();
         }
       }
     }
-    q('[data-unit]').textContent=loop!==undefined?'回环 '+(loop+1):axis==='row'?'横向核对':'纵向核对';
-    step=clamp(step,0,Math.max(0,beads.length-1));
+    q('[data-unit]').textContent=passTitle(focus,axis);
+    q('[data-direction]').textContent=loop!==undefined?(reverse?'反序':'正序'):
+      axis==='row'?(reverse?'从右到左 ←':'从左到右 →'):(reverse?'从下到上 ↑':'从上到下 ↓');
     for(const k of ['row','col'])pressed(k,k===axis);
+    pressed('reverse',reverse);
     btn('prev').disabled=!pass;btn('next').disabled=pass>=groups.length-1;
     q('[data-pass]').textContent=(groups.length?pass+1:0)+' / '+groups.length;
     q('[data-step]').textContent=(beads.length?step+1:0)+' / '+beads.length;
     q('[data-cursor]').max=beads.length||1;q('[data-cursor]').value=step+1;
-    q('.bw-sequence').innerHTML=beads.map((p,i)=>`<button data-index="${i}" aria-pressed="${i===step}">${String.fromCharCode(65+p.slot)}</button>`).join('');
-    q('.bw-sequence').querySelectorAll('button').forEach((b,i)=>{
-      const color=d.palette[beads[i].slot];
-      b.style.setProperty('--bead',color);
-      const [r,g,bv]=color.slice(1).match(/../g).map(c=>parseInt(c,16));
-      b.style.color=.3*r+.59*g+.11*bv>150?'#171718':'#fff';
-    });
+    q('[data-cursor]').disabled=!beads.length;
+    runs=colorRuns(beads);
+    const index=runs.findIndex(r=>step<r.start+r.count),run=runs[index];
+    const letter=slot=>String.fromCharCode(65+slot);
+    const chip=(slot,tube=false)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="${d.palette[slot]}" stroke="#888" stroke-width=".7">${tube||d.form==='tube'?'<rect x="1" y="9" width="22" height="6"/>':'<circle cx="12" cy="12" r="11"/>'}</svg>`;
+    const describe=r=>chip(r.slot,r.tube)+letter(r.slot)+(r.tube?' 管珠':'')+' × '+r.count;
+    const start=clamp(step-3,0,Math.max(0,beads.length-7));
+    q('.bw-closeup').innerHTML=beads.slice(start,start+7).map((p,i)=>{
+      const j=start+i;
+      return `<button data-index="${j}" aria-label="第 ${j+1} 颗，${letter(p.slot)}" aria-pressed="${step===j}">${chip(p.slot,p.tube)}<span>${j+1}</span></button>`;
+    }).join('');
+    const next=runs[index+1]??colorRuns(groups[pass+1]??[])[0];
+    q('.bw-current').innerHTML=run?`<strong>${describe(run)}</strong><span>第 ${step-run.start+1} / ${run.count} 颗</span>
+      <small>${next?(runs[index+1]?'下一组':'下一段')+'　'+describe(next):'最后一组'}</small>`:'';
+    btn('back-one').disabled=!pass&&!step;
+    btn('back-run').disabled=!pass&&index<=0;
+    btn('forward-one').disabled=pass>=groups.length-1&&step>=beads.length-1;
+    btn('forward-run').disabled=pass>=groups.length-1&&index>=runs.length-1;
+    q('.bw-sequence').innerHTML=runs.map((r,i)=>
+      `<button data-index="${r.start}" aria-pressed="${i===index}" title="第 ${r.start+1}–${r.start+r.count} 颗">${describe(r)}</button>`).join('');
+    const totals=new Map();
+    for(const r of runs){
+      const key=r.slot+':'+r.tube;
+      if(!totals.has(key))totals.set(key,{...r,count:0});
+      totals.get(key).count+=r.count;
+    }
+    q('.bw-counts').innerHTML=beads.length?'<b>本段用量</b>'+[...totals.values()].map(r=>`<span>${describe(r)}</span>`).join(''):'';
     const current=q('.bw-sequence [aria-pressed=true]');
-    current?.scrollIntoView({block:'nearest',inline:'nearest'});
-    q('[data-marks]').innerHTML=beads.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${i===step?.68:.45}" fill="${d.palette[p.slot]}" stroke="${i===step?'#ff6633':'currentColor'}" stroke-width="${i===step?.2:.045}"/>`).join('');
+    if(current){
+      const list=current.parentNode,box=list.getBoundingClientRect(),active=current.getBoundingClientRect();
+      if(active.top<box.top||active.bottom>box.bottom)list.scrollTop+=active.top-box.top;
+      if(active.left<box.left||active.right>box.right)list.scrollLeft+=active.left-box.left;
+    }
+    q('[data-marks]').innerHTML=readMarkers(beads,step,run);
+    focusScale();
+  }
+  function advance(delta,byRun){
+    const index=runs.findIndex(r=>step<r.start+r.count);
+    const target=byRun?runs[index+delta]?.start:step+delta;
+    if(target>=0&&target<groups[pass]?.length)step=target;
+    else if(groups[pass+delta]){
+      pass+=delta;
+      step=delta>0?0:byRun?colorRuns(groups[pass]).at(-1).start:groups[pass].length-1;
+    }
+    read();
   }
   q('[data-cursor]').oninput=e=>{step=+e.target.value-1;read()};
-  q('.bw-sequence').onclick=e=>{if(e.target.dataset.index!==undefined){step=+e.target.dataset.index;read()}};
+  q('.bw-closeup').onclick=q('.bw-sequence').onclick=e=>{
+    const button=e.target.closest('[data-index]');
+    if(button){step=+button.dataset.index;read()}
+  };
   function draw(){
     g=beadLayout(d,flat);
-    world.innerHTML=weaveArt(d,g,{guide,empty:!['pan','orbit'].includes(tool),underlay:!flat});
+    groups=reading?readingPasses(d,g,axis,reverse):[];
+    q('[data-marks]').replaceChildren();
+    world.innerHTML=weaveArt(d,g,{guide,empty:!['pan','orbit'].includes(tool),underlay:volume});
     position();mark();read();model?.update();
   }
   const tie=q('.bw-tie input');
@@ -283,13 +336,15 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     for(const key of Object.keys(grids))pressed('grid-'+key,key===d.grid);
     for(const k of Object.keys(tools))pressed(k,k===tool);
     for(const [k,v] of Object.entries({mx:mirrorX,my:mirrorY,wire:guide,flat}))pressed(k,v);
-    pressed('volume',!flat);pressed('light',dark);btn('orbit').disabled=flat;
+    pressed('volume',volume);pressed('paper',!volume);pressed('laid',!flat);
+    pressed('light',dark);btn('orbit').disabled=!volume;
+    btn('read').textContent=reading?'退出读图':'读图';
     if(d.kind==='pin'&&model)showModel(false);
     btn('wear').hidden=btn('dress').hidden=d.kind==='pin';
     btn('camera').disabled=!g.beads.length;
     pressed('wear',model);pressed('whole',full);pressed('detail',!full);
     scale.value=d.wearScale??100;q('.bw-scale output').value=scale.value+'%';
-    stage.dataset.tool=tool;
+    stage.dataset.tool=reading?'pan':tool;
     ink=clamp(ink,0,d.palette.length-1);
     const color=d.palette[ink];
     q('.bw-reference').hidden=style!==museumIndex;
@@ -326,13 +381,13 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     q('[data-loop-help]').hidden=d.drops!=='loops';
     btn('trim').hidden=d.fringe===d.rows||['off','loops'].includes(d.drops);
     btn('tube').hidden=d.grid!=='net';
-    q('[data-help]').textContent=reading?'上下键换段 · 左右键逐珠核对 · 拖动平移':({brush:'拖动上色，点空位补珠。右键取下，重复间隔为 0 时只画一次。',erase:'拖过要取下的珠子。选涂珠可在空位补回。',fill:'点一颗珠，沿相连的同色区域填充。',replace:'点一颗珠，替换整件作品的同色珠。',pick:'点成品上的珠子吸取颜色。',trim:'沿流苏末端拖出轮廓，空位用当前珠色补齐。可配合左右镜像。',select:'拖出一块图案，可翻转、平铺或复制。',stamp:'点选粘贴位置，以左上角为起点。',orbit:'拖动旋转珠织，点击百分数复位。',pan:'拖动画布，滚轮缩放。点百分数复位。'})[tool];
+    q('[data-help]').textContent=reading?'点珠定位 · ↑↓ 换段 · ←→ 逐珠 · Shift + ←→ 换组':({brush:'拖动上色，点空位补珠。右键取下，重复间隔为 0 时只画一次。',erase:'拖过要取下的珠子。选涂珠可在空位补回。',fill:'点一颗珠，沿相连的同色区域填充。',replace:'点一颗珠，替换整件作品的同色珠。',pick:'点成品上的珠子吸取颜色。',trim:'沿流苏末端拖出轮廓，空位用当前珠色补齐。可配合左右镜像。',select:'拖出一块图案，可翻转、平铺或复制。',stamp:'点选粘贴位置，以左上角为起点。',orbit:'拖动旋转珠织，点击百分数复位。',pan:'拖动画布，滚轮缩放。点百分数复位。'})[tool];
   }
   function refresh(){
     cancelAnimationFrame(raf);raf=0;
     draw();controls();
   }
-  function reset(){region=stamp=null;tool='brush';mirrorX=mirrorY=false;repeat=0;fit()}
+  function reset(){pass=step=0;region=stamp=null;tool='brush';mirrorX=mirrorY=false;repeat=0;fit()}
   function undo(back){
     const stack=back?past:future;
     if(!stack.length)return;
@@ -376,14 +431,27 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       if(!d.rowShifts.some(Boolean))delete d.rowShifts;
       commit(old);refresh();return;
     }
-    if(['row','col','prev','next'].includes(k)){
-      if(k==='row'||k==='col'){axis=k;pass=0}else pass+=k==='next'?1:-1;
-      step=0;read();return;
+    if(k==='reverse'||k==='row'||k==='col'){
+      const current=groups[pass]?.[step];
+      if(k==='reverse')reverse=!reverse;else axis=k;
+      groups=readingPasses(d,g,axis,reverse);
+      const same=p=>p===current||p.tube&&p.x===current?.x&&p.y===current?.y;
+      pass=groups.findIndex(list=>list.some(same));
+      step=groups[pass]?.findIndex(same)??0;
+      read();return;
+    }
+    if(k==='prev'||k==='next'){
+      pass+=k==='next'?1:-1;step=0;read();return;
+    }
+    if(['back-one','forward-one','back-run','forward-run'].includes(k)){
+      advance(k.startsWith('back')?-1:1,k.endsWith('run'));return;
     }
     if(k==='read'){
-      reading=!reading;host.classList.remove('collapsed');flat=true;fit();region=null;tool=reading?'pan':'brush';refresh();return;
+      reading=!reading;
+      if(reading){host.classList.remove('collapsed');q('.bw-reader').scrollTop=0}
+      refresh();return;
     }
-    if(['flat','volume','styles','undo','redo'].includes(k)&&reading){reading=false;tool='brush';refresh()}
+    if(['styles','undo','redo'].includes(k)&&reading){reading=false;refresh()}
     if(k==='palette')return importPalette();
     if(k==='close')return dialog.close();
     if(['edit','styles','shape'].includes(k))return page(k);
@@ -396,11 +464,18 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(k==='minus'||k==='plus')return zoomAt(zoom*(k==='minus'?.8:1.25));
     const old=snapshot();
     if(k.startsWith('grid-')){
+      if(d.grid!==k.slice(5))pass=step=0;
       d.grid=k.slice(5);region=null;fit();
       if(d.grid==='net4')delete d.edge;
     }
     if(k==='fit')fit();
-    if(k==='flat'||k==='volume'){flat=k==='flat';if(flat&&tool==='orbit')tool='brush';fit()}
+    if(k==='flat'||k==='laid'){
+      if(flat!==(k==='flat')){flat=k==='flat';zoom=1;tx=ty=0}
+    }
+    if(k==='volume'||k==='paper'){
+      volume=k==='volume';
+      if(!volume&&tool==='orbit')tool='pan';
+    }
     if(k==='panel'){host.classList.toggle('collapsed');return}
     if(k==='light'){dark=!dark;host.closest('.xp-app-shell').classList.toggle('bw-dark',dark)}
     if(k==='wire')guide=!guide;
@@ -443,6 +518,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(k)action(k).catch(e=>notice(e.message,true));
   },{signal});
   host.addEventListener('change',async e=>{
+    if(e.target.hasAttribute('data-cursor'))return;
     if(e.target.closest('[data-page=dress]')){
       const slot=e.target.dataset.outfit;
       if(slot){outfit[slot]=e.target.value;model?.update()}
@@ -459,8 +535,10 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       else if(el.hasAttribute('data-diameter')){
         d.diameters=Array.from({length:d.palette.length},(_,i)=>i===ink?+el.value:d.diameters?.[i]??100);
       }else if(key==='cols'||key==='rows'){
+        pass=step=0;
         d=resizeWeave(d,key==='cols'?+el.value:d.cols,key==='rows'?+el.value:d.rows);region=null;fit();
       }else if(key){
+        if(['fringe','drops','diamond','edge','loopSpan','loopCount','loopStep'].includes(key))pass=step=0;
         const sample=key==='form'&&rocailles[el.value];
         d=parseWeave({...d,...(sample?{size:sample.size}:{}),[key]:el.type==='number'||key==='parity'?+el.value:el.value});
         if(d.rows===d.fringe&&tool==='trim')tool='brush';
@@ -472,13 +550,14 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   },{signal});
   function nearest(e){
     const {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(world.getScreenCTM().inverse());
-    const cam=camera(pitch,yaw);
+    const cam=viewCamera();
     let best=.76,pick,depth=-Infinity;
     const consider=(p,owner)=>{
       const dist=Math.hypot(cam.a*(p.x-x),cam.b*(p.x-x)+cam.d*(p.y-y));
       const z=p.x*cam.zx+p.y*cam.zy;
       if(best<=.48&&dist<=.48?z>depth:dist<best){best=dist;depth=z;pick=owner}
     };
+    if(reading){for(const group of groups)for(const p of group)consider(p,p);return pick}
     for(const p of g.sites)if(p)consider(p,p);
     for(const p of g.insets)consider(p,p.parent);
     return pick;
@@ -523,18 +602,19 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
   }
   stage.addEventListener('pointerdown',e=>{
+    skipPick=false;
     if(e.pointerType==='touch'){
       fingers.set(e.pointerId,e);stage.setPointerCapture(e.pointerId);
       if(fingers.size>=2){
         if(drag){d=drag.old.d;drag=null;region=null;refresh()}
-        pinch={...gesture(),zoom,tx,ty};return;
+        skipPick=true;pinch={...gesture(),zoom,tx,ty};return;
       }
     }
     if(drag)return;
     e.preventDefault();stage.setPointerCapture(e.pointerId);
     const p=nearest(e);
     drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,tx,ty,old:snapshot(),first:p,pitch,yaw,
-      tool:reading?'pan':!flat&&(tool==='orbit'||e.ctrlKey)?'orbit':!p||e.button===1||e.shiftKey?'pan':e.button===2?'erase':e.altKey?'pick':tool};
+      tool:volume&&(e.ctrlKey||!reading&&tool==='orbit')?'orbit':reading?'pan':!p||e.button===1||e.shiftKey?'pan':e.button===2?'erase':e.altKey?'pick':tool};
     if(!['pan','orbit'].includes(drag.tool))apply(p);
   },{signal});
   stage.addEventListener('pointermove',e=>{
@@ -547,6 +627,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       position();return;
     }
     if(drag?.pointer!==e.pointerId)return;
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)skipPick=true;
     if(drag.tool==='orbit'){
       pitch=clamp(drag.pitch+(e.clientY-drag.y)*.008,-1.32,1.32);
       yaw=clamp(drag.yaw+(e.clientX-drag.x)*.008,-1.32,1.32);
@@ -559,6 +640,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{
     fingers.delete(e.pointerId);if(fingers.size<2)pinch=null;
     if(drag?.pointer!==e.pointerId)return;
+    if(reading){drag=null;return}
     commit(drag.old);drag=null;refresh();
   },{signal});
   stage.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
@@ -567,14 +649,15 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     zoomAt(zoom*Math.exp(-.0015*e.deltaY),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);
   },{passive:false,signal});
   window.addEventListener('keydown',e=>{
-    if(drag||e.target.closest('input,select,dialog'))return;
+    if(drag||e.target.closest('input:not([data-cursor]),select,dialog'))return;
     if(reading&&e.key.startsWith('Arrow')){
       e.preventDefault();
       if(['ArrowUp','ArrowDown'].includes(e.key))action(e.key==='ArrowUp'?'prev':'next');
-      else{step+=e.key==='ArrowRight'?1:-1;read()}
+      else advance(e.key==='ArrowRight'?1:-1,e.shiftKey)
       return;
     }
-    if(e.key==='Escape'){reading=false;q('.bw-files').hidden=true;region=null;tool='brush';refresh()}
+    if(e.key==='Escape'&&reading){reading=false;refresh();return}
+    if(e.key==='Escape'){q('.bw-files').hidden=true;region=null;tool='brush';refresh()}
     if(!e.ctrlKey&&!e.metaKey)return;
     const k=e.key.toLowerCase();
     if(['z','y','s'].includes(k)){e.preventDefault();if(k==='s')save(false);else undo(k==='z'&&!e.shiftKey)}
