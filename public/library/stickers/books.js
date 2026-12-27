@@ -145,10 +145,12 @@ export const dollyEditions=[
   ...magazineIssues('dolly'),
   ...[...dollyBooks].sort((a,b)=>Number(a.source.year)-Number(b.source.year))
 ];
-export const lettieBooks=[swissIssue,
+const lettieIssues=[...magazineIssues('lettie'),swissIssue,
   journal(daisy.bookId,daisy.stamp,'sim_ladies-home-journal_1911-03-15_28_6','第 28 卷第 6 期',
     [daisy.original+'　4'],
     '莱蒂的玩偶黛西从纸页走进了读者家中。原刊第 4 页介绍了一款 18 英寸的素烧瓷娃娃，画出了晨裙、午后裙、宴会裙、大衣和两顶帽子。随娃娃附送的纸样可用来缝制衣服。'),
+].sort((a,b)=>a.bookTitles.subtitle.localeCompare(b.bookTitles.subtitle));
+export const lettieBooks=[...lettieIssues,
   volume('WW-BIB-LLPD-1981','Lettie Lane Paper Dolls','莱蒂·莱恩纸娃娃','Full-Color Reproductions of 24 Antique Paper Dolls',1981,'0486240894','llpd-1981',{
     artist:lane.artist,catalogUrl:'https://openlibrary.org/books/OL7635605M',notes:['OCLC：8791761'],
     intro:'希拉·扬为《妇女家庭杂志》绘制的纸偶选集，彩印 24 个纸偶。封面下排是新娘、新郎和随行的花童。'

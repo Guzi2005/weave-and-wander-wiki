@@ -1,4 +1,7 @@
+import {ivesGallery} from './paper-issues.js';
+
 export const paperCollections=[
+  ['Susanna Ives','《妇女家庭杂志》纸偶选辑','2017-11-01 · 45 页，含两页童话剪景',ivesGallery],
   ['美国国会图书馆','德国彩印换装纸偶','1800–1920 年 · 54 张 · LOT 15433','https://www.loc.gov/item/2022643534/'],
   ['北得克萨斯大学','Patricia Fertel 纸偶收藏','数字图像选集','https://digital.library.unt.edu/explore/collections/PFPD/'],
   ['亨利·福特博物馆','纸偶收藏','馆藏目录 · 第 4 页收《欧洲乡村服饰》','https://findingaids.thehenryford.org/xtf/data/pdf/RC-19_ResearchCenter_PaperDollCollection.pdf#page=4'],

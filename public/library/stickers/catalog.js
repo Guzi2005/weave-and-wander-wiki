@@ -1,3 +1,4 @@
+import {ivesGallery,ivesImage} from '../paper-issues.js';
 import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
 import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,firstIssue,flightIssue} from './books.js';
 import {currentPage} from './model.js';
@@ -60,7 +61,8 @@ export function volumeContents(id,edits){
   if(id===daisy.bookId)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>会动的娃娃</h2>'+
     strip(editions(edits,daisy))+'<p><a href="'+daisy.source+'" target="_blank" rel="noreferrer">原刊第 4 页</a>中央画的是实体娃娃黛西。左右两列是服装样图，站内按黛西的身量配成可试穿的衣帽。</p></section>';
   if(id===lane.bookId)return '<section class="ap-detail-section sb-volume" data-ai-section="'+id+':contents"><h2>莱蒂·莱恩的环球派对</h2>'+
-    strip(editions(edits,lane))+'<p>瑞士篇刊于 <a href="'+lane.source+'" target="_blank" rel="noreferrer">1910-12-15 原刊第 22 页</a>。点图换装，选「读图」查看原页。两位女孩的衣帽归属按姿势和剪裁推定。</p></section>';
+    strip(editions(edits,lane))+'<p>瑞士篇刊于 <a href="'+lane.source+'" target="_blank" rel="noreferrer">1910-12-15 原刊第 22 页</a>。点图换装，选「读图」查看原页。两位女孩的衣帽归属按姿势和剪裁推定。</p>'+
+    '<p>另见 <a href="'+ivesGallery+'" target="_blank" rel="noreferrer">Susanna Ives 选辑</a>中的<a href="/assets/research/paper-dolls/ives-39.webp" target="_blank" rel="noreferrer">瑞士篇扫描图</a>（<a href="'+ivesImage(39)+'" target="_blank" rel="noreferrer">原图 PD39</a>）。</p></section>';
   if(id!==bookId)return '';
   const first=editions(edits,early),pages=editions(edits),all=[...first,...pages];
   const group=(start,end)=>contents.slice(start,end).map(part=>{

@@ -16,8 +16,8 @@
     {"title":"塔吉克斯坦 · 绣花长衣与宽裤","original":"Tajikistan","plate":14,"images":[{"key":"a34692bbccabbaa19fc18dcb14e22a07","pins":["896146025901462626"],"width":447,"height":640}]}
   ] },
   {"name":"莱蒂·莱恩的环球派对","ip":"lettie","artist":"Sheila Young", "sheets": [
-    {"title":"中国女孩和男孩","original":"Lettie Lane’s Around-the-World Party · A Chinese Girl and a Chinese Boy","images":[{"key":"75104d285a8f8b325a3ad1502b4838d7","pins":["896146025901462861"],"width":612,"height":920}],"reference":["Susanna Ives · 1910 年代纸偶选辑","https://susannaives.com/wordpress/2017/11/beautiful-paper-dolls-from-the-1910s/"]},
-    {"title":"日本女孩和男孩","original":"Lettie Lane’s Around-the-World Party · A Japanese Girl and a Japanese Boy","images":[{"key":"3aae81af88f775e8017f729550de1355","pins":["896146025901462797"],"width":574,"height":800}]}
+    {"book":"WW-BIB-LHJ-191008","title":"中国女孩和男孩","original":"Lettie Lane’s Around-the-World Party · A Chinese Girl and a Chinese Boy","images":[{"key":"75104d285a8f8b325a3ad1502b4838d7","pins":["896146025901462861"],"width":612,"height":920}]},
+    {"book":"WW-BIB-LHJ-191007","title":"日本女孩和男孩","original":"Lettie Lane’s Around-the-World Party · A Japanese Girl and a Japanese Boy","images":[{"key":"3aae81af88f775e8017f729550de1355","pins":["896146025901462797"],"width":574,"height":800}]}
   ] },
   {"name":"各国儿童与衣橱", "sheets": [
     {"title":"意大利的玛丽","original":"Marie of Italy","images":[{"key":"17380da18c699568b8bcc64258606ec9","pins":["896146025901462832"],"width":736,"height":623},{"key":"964f606bf2b6869b748d019c72cba2a5","pins":["896146025901462731"],"width":736,"height":599}]},

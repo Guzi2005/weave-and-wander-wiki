@@ -13,7 +13,7 @@ import {imageLibrary,recordImages} from '../public/library/image-library.js';
 import {dollsHref,paperDollsHref} from '../public/library/image-navigation.js';
 import {paperBooksHref} from '../public/library/paper-directory.js';
 import {paperCollections} from '../public/library/paper-collections.js';
-import {magazinePlates} from '../public/library/paper-issues.js';
+import {ivesGallery,ivesImage,magazinePlates} from '../public/library/paper-issues.js';
 import {dollHref,dollKind} from '../public/library/doll-directory.js';
 import {paperIpHref} from '../public/library/image-navigation.js';
 
@@ -25,9 +25,9 @@ const items=createAssetItems(db);
 const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),items).html.replaceAll('&amp;','&');
 
 test('图版按纸页合并，保留每个 Pin、不同图像和已校订条目',async()=>{
-  assert.equal(sheets.length,80);
+  assert.equal(sheets.length,115);
   const images=recordImages(sheets);
-  assert.equal(images.length,96);
+  assert.equal(images.length,142);
   const pins=new Set(),preview=createAssetPreview(db);
   for(const sheet of sheets){
     const html=preview.render('asset:'+sheet.id);
@@ -58,7 +58,7 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   assert.equal(render(paperDollsHref+'&shelf=sheets'),index);
   assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,57);
   assert.doesNotMatch(render(dollsHref),/WW-PD-|零散纸偶/);
-  for(const [ip,count] of [['lettie',9],['dolly',1],['betty',10],['perkins',1]]){
+  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',27],['perkins',1]]){
     const page=render(paperIpHref(ip));
     assert.equal((page.match(/href="#\/asset\/WW-PD-/g)||[]).length,count);
     for(const r of sheets.filter(r=>r.museumObject.paperIp===ip)){
@@ -85,7 +85,7 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
 test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不作全书',()=>{
   const preview=createAssetPreview(db);
   const match=r=>bookIndexMatches(bookIndexEntry(r),{subject:'纸偶'});
-  assert.equal(db.records.filter(match).length,58);
+  assert.equal(db.records.filter(match).length,95);
   assert.equal(match({id:'WW-BIB-JENNY-03-1997',title:'ジェニー',tagIds:['book-subject-dolls']}),false);
   for(const p of magazinePlates){
     const plate=sheets.find(s=>s.source.record_id===p.id);
@@ -111,4 +111,35 @@ test('纸偶资料按专著、图册、馆藏和论文分列，馆藏目录不�
     assert.equal(bookIndexEntry(b).sticker,isPaperAlbum(b.id));
   }
   for(const host of ['digital.library.unt.edu','findingaids.thehenryford.org','sirismm.si.edu','findingaids.library.nyu.edu','www.lib.uchicago.edu'])assert.ok(paperCollections.some(row=>row[3].includes(host)));
+});
+
+test('Ives 选辑 43 页服饰图按原刊合并，保留收藏编号、瑞士篇换装与不同扫描本',()=>{
+  const preview=createAssetPreview(db);
+  assert.ok(paperCollections.some(row=>row[3]===ivesGallery));
+  const gallery=sheets.filter(s=>s.citations.some(c=>c.url===ivesGallery));
+  assert.equal(gallery.length,42);
+  const byDate=date=>sheets.find(s=>s.source.record_id==='WW-BIB-LHJ-'+date);
+  assert.equal(byDate('191008').id,'WW-PD-75104D285A8F');
+  assert.equal(byDate('191007').id,'WW-PD-3AAE81AF88F7');
+  assert.ok(!gallery.includes(byDate('191007')));
+  assert.equal(byDate('191511').source.figure,'原刊第 26 页');
+  assert.match(byDate('191511').source.url,/1915-11_32_11\/page\/n27\//);
+  assert.equal(byDate('190811').date_text,'1908-11');
+  const swiss=preview.render('asset:WW-BIB-LHJ-19101215');
+  assert.ok(swiss.includes(ivesGallery)&&swiss.includes(ivesImage(39))&&swiss.includes('/ives-39.webp'));
+  assert.ok(!byDate('19101215'));
+  const reprints=sheets.filter(s=>s.id.startsWith('WW-PD-LL-'));
+  assert.equal(reprints.length,7);
+  for(const reprint of reprints){
+    assert.ok(reprint.citations.some(ref=>gallery.some(plate=>plate.source.url===ref.url)),reprint.id);
+  }
+  const images=gallery.flatMap(s=>s.media.map(m=>m.originalUrl));
+  for(let n=1;n<=45;n++){
+    const copies=images.filter(url=>url===ivesImage(n)).length;
+    assert.equal(copies,[7,9,39].includes(n)?0:1,'PD'+n);
+  }
+  assert.deepEqual(gallery.filter(s=>s.media.length===2).map(s=>s.date_text),
+    ['1910-08','1915-05','1917-03','1917-04','1917-06','1917-07','1917-09','1917-10','1917-11','1917-12','1918-04']);
+  assert.equal(new Set(sheets.map(s=>s.id)).size,sheets.length);
+  assert.ok(sheets.every(s=>s.media.length>0));
 });

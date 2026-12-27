@@ -41,8 +41,8 @@ test('Dover selections keep their own covers and ISBNs, the linked plates belong
 });
 
 test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换装',()=>{
-  assert.deepEqual([dollyEditions.length,lettieBooks.length],[10,4]);
-  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,25);
+  assert.deepEqual([dollyEditions.length,lettieBooks.length],[10,24]);
+  assert.equal(new Set(stickerBooks.map(b=>b.media[0].path)).size,62);
   for(const books of [dollyEditions,lettieBooks]){
     assert.deepEqual(books.map(b=>b.source.year),books.map(b=>b.source.year).sort());
     for(const b of books){
@@ -55,7 +55,7 @@ test('原刊、选本、贴纸和明信片按 IP 独立著录，缺页不挂换�
         assert.equal(links.includes('#/asset/'+other.id+'"'),books.includes(other),b.id+' → '+other.id);
     }
   }
-  for(const book of lettieBooks.slice(2)){
+  for(const book of lettieBooks.slice(-2)){
     assert.ok(bookIndexMatches(bookIndexEntry(book),{isbn:bookIdentity(book.id).isbn,subject:'人偶'}));
     assert.doesNotMatch(bookLinks(book.id),/sb-game-entry/);
   }
