@@ -11,7 +11,7 @@ function device(){
 let active;
 
 export async function signature(row){
-  const bytes=new TextEncoder().encode(JSON.stringify([row.kind,row.name,row.payload,row.createdAt,row.updatedAt]));
+  const bytes=new TextEncoder().encode(JSON.stringify([row.kind,row.name,row.payload,row.createdAt,row.updatedAt,...(row.sources||row.material?[row.sources,row.material]:[])]));
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
 }

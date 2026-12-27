@@ -1,3 +1,4 @@
+import {cachedPreview,storePreview} from './shelf-cache.js';
 import {weaveSlot} from './beads/weave-model.js';
 import {recipeEditor} from './recipe-node.js';
 import {workThumbnail} from './work-thumbnails.js';
@@ -40,7 +41,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     <div class="sr-view" aria-label="旋转人物"></div>
     <div class="sr-top">
       <nav aria-label="作品分类"></nav>
-      <div class="sr-files"><button type="button" data-shelf-sync hidden>同步</button><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
+      <div class="sr-files"><button data-gallery>作品库</button><button type="button" data-shelf-sync hidden>同步</button><label>＋ 导入<input data-import type="file" accept=".json,.svg,.png,.jpg,.jpeg,.webp"></label>
       <button data-action="backup" title="导出全部本机作品">备份</button></div>
     </div>
     <div class="sr-space">
@@ -62,26 +63,44 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const on=(el,name,fn,opts)=>el.addEventListener(name,fn,{...opts,signal});
   let look=structuredClone(user?.workshopLook||{}),saved=structuredClone(look),rig,viewer,selected,page=0,filter='all',lastWheel=0,drag,serial=0,feedback,perPage,shown=[],saving=false;
   const examples=samples(),thumbs=new WeakMap();
-  const stickers=new WeakMap();
-  let renderPiece,job;
+  let renderPiece,job,queue=0;
+  const requests=new WeakMap();
   function renderVisible(){
+    const pass=++queue;
     clearTimeout(job);
-    if(!renderPiece||signal.aborted)return;
-    const pending=Array.from(room.querySelectorAll('[data-piece] img'),img=>({
-      img,row:shown[img.closest('[data-piece]').dataset.piece]
-    })).filter(({row})=>row.payload.schema!=='ww-bead-weave'&&['pendant','bracelet','necklace'].includes(type(row)));
-    function next(){
-      if(signal.aborted||!pending.length)return;
+    const pending=[...room.querySelectorAll('[data-piece] > .xp-work-thumb:not([data-done])')];
+    async function next(){
+      if(pass!==queue||signal.aborted||!pending.length)return;
       if(!drag){
-        const {img,row}=pending.shift();
-        try{
-          if(!stickers.has(row))stickers.set(row,renderPiece(row.payload));
-          img.src=stickers.get(row);
-        }catch{/* Keep the original transparent drawing on unsupported GPUs. */}
+        const box=pending.shift();
+        if(!box.isConnected)return;
+        const row=shown[box.closest('[data-piece]').dataset.piece];
+        if(!requests.has(row))requests.set(row,cachedPreview(row));
+        const cached=await requests.get(row);
+        if(pass!==queue||signal.aborted||!box.isConnected)return;
+        const sticker=row.payload.schema!=='ww-bead-weave'&&['pendant','bracelet','necklace'].includes(type(row));
+        if(!cached.image&&(!sticker||renderPiece)){
+          try{
+            if(sticker)cached.image=renderPiece(row.payload);
+            else{
+              const temp=document.createElement('div');
+              temp.innerHTML=preview(row);
+              cached.image=temp.querySelector('img')?.src;
+            }
+            if(cached.image)storePreview(cached.key,cached.image);
+          }catch{/* Keep the flat drawing on unsupported GPUs. */}
+        }
+        if(cached.image){
+          const img=new Image();img.alt='';img.src=cached.image;
+          box.replaceChildren(img);box.dataset.done='';
+        }else if(!box.childNodes.length){
+          const temp=document.createElement('div');temp.innerHTML=preview(row);
+          box.replaceChildren(...temp.firstElementChild.childNodes);
+        }
       }
-      if(pending.length)job=setTimeout(next,48);
+      if(pending.length)job=setTimeout(next,drag?60:0);
     }
-    job=setTimeout(next,80);
+    next();
   }
   function preview(row){
     if(!thumbs.has(row)){
@@ -102,10 +121,10 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       `<strong>${esc(r.name)}</strong>
       ${held&&wearSlot(r.payload)!=='hand'?'<button data-wear>穿戴</button>':''}
       ${['right','left'].map((side,i)=>`<button data-hold="${side}" aria-pressed="${!!held&&(look.hand.side||'left')===side}">${i?'左':'右'}手</button>`).join('')}
-      ${!rows.includes(r)?'':`${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
+      ${!rows.includes(r)?'':`${r.material?`<button data-source>原作 · v${Number(r.material.version)}</button>`:`<button data-publish>发布</button>${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
       ${r.payload.schema==='ww-color-set'&&r.payload.colors?.length<=64?`<button data-stripes-from="${esc(r.id)}">制条带</button>`:''}
       ${recipeEditor(r.payload)?`<button data-pack="${esc(r.id)}">打包为节点</button>`:''}
-      <button data-export="${esc(r.id)}">导出</button><button data-delete="${esc(r.id)}">移除</button>`}`;
+      <button data-export="${esc(r.id)}">导出</button>`}<button data-delete="${esc(r.id)}">移除</button>`}`;
   }
   const isSelected=row=>type(row)==='recipe'?selected?.id===row.id:Object.values(look).some(item=>item.id===row.id);
   function paint(){
@@ -126,7 +145,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       const weight=({pendant:1.55,skirt:.84,necklace:1.2,bracelet:1,recipe:.85})[type(row)]||1;
       col.height+=weight;
       col.items.push(`<button class="sr-piece" data-piece="${i}" data-weight="${weight}" aria-label="${esc(row.name)}" aria-pressed="${isSelected(row)}">
-        ${preview(row)}<span class="sr-name">${esc(row.name)}</span></button>`);
+        <span class="xp-work-thumb"></span><span class="sr-name">${esc(row.name)}</span></button>`);
     });
     walls.forEach((w,i)=>w.innerHTML=columns.slice(i*n,i*n+n).filter(c=>c.items.length).map(c=>'<div class="sr-col">'+c.items.join('')+'</div>').join(''));
     for(const piece of room.querySelectorAll('[data-weight]'))piece.style.flex=piece.dataset.weight;
@@ -138,7 +157,8 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     viewer?.invalidate();
     q('.sr-worn').innerHTML=Object.entries(look).map(([k,item])=>{
       const label=k==='hand'?(item.side==='right'?'右手':'左手'):slots[k];
-      return `<button data-off="${k}" aria-label="取下${label} · ${esc(item.name)}">${preview(item)}</button>`;
+      const ready=room.querySelector('[data-piece="'+shown.findIndex(row=>row.id===item.id)+'"] [data-done] img');
+      return `<button data-off="${k}" aria-label="取下${label} · ${esc(item.name)}">${ready?`<span class="xp-work-thumb"><img alt="" src="${esc(ready.src)}"></span>`:preview(item)}</button>`;
     }).join('');
     for(const b of room.querySelectorAll('[data-piece]'))b.setAttribute('aria-pressed',String(isSelected(shown[b.dataset.piece])));
     const clean=JSON.stringify(look)===JSON.stringify(saved);
@@ -334,6 +354,19 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     wideLayout=wide;
     page=Math.floor((page*(perPage||0))/size);perPage=size;paint();
   }
+  on(room,'click',async e=>{
+    const button=e.target.closest('[data-gallery],[data-publish],[data-source]');
+    if(!button)return;
+    if(button.hasAttribute('data-gallery')){location.hash='#/experience/gallery';return;}
+    if(selected?.material){
+      const {id,version}=selected.material;
+      location.hash='#/experience/gallery?id='+encodeURIComponent(id)+'&version='+Number(version);return;
+    }
+    if(!user){say('请先登录，再从账号抽屉中发布',true);return;}
+    const row=selected;
+    try{await (await import('./gallery.js')).publish(row,user,signal)}
+    catch(err){say(err.message,true)}
+  });
   const syncButton=q('[data-shelf-sync]');
   function status(){
     syncButton.hidden=!window.wwShelfKey;
@@ -346,9 +379,8 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
   const observer=new ResizeObserver(resize);observer.observe(room);resize();update();
   Promise.all([import('../viewer.js'),import('../library/profile-wardrobe.js'),import('./shelf-sticker.js')]).then(([{mountViewer},{createProfileModelRig},{renderSticker}])=>{
     if(signal.aborted)return;
-    viewer=mountViewer(stage,{modelUrl:'/experience/shelf-avatar.glb',initialYaw:-10,portraitHeight:2.84,portraitMinWidth:1.37,
-      // On tall phones the worn strip can move the frame without resizing it.
-      framingArea,frameWatch:[q('.sr-center'),q('.sr-worn')],
+    viewer=mountViewer(stage,{modelUrl:'/experience/profile-granddaughter.glb',initialYaw:-10,portraitHeight:2.84,portraitMinWidth:1.37,
+      framingArea,frameWatch:[q('.sr-center')],
       prepareModel(model,renderer){
         renderPiece=design=>renderSticker(renderer,design);
         renderVisible();

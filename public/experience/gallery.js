@@ -1,0 +1,184 @@
+import {workThumbnail} from './work-thumbnails.js';
+import {recipeEditor} from './recipe-node.js';
+import {cachedPreview} from './shelf-cache.js';
+
+const css=document.createElement('link');
+css.rel='stylesheet';css.href='/experience/gallery.css';document.head.append(css);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const home='#/experience/gallery';
+const link=(id,v)=>home+'?id='+encodeURIComponent(id)+(v?'&version='+Number(v):'');
+const labels={view:'仅展示',use:'允许引用',adapt:'允许改编'};
+const states={blocked:'已下架',withdrawn:'已撤回',public:'已公开'};
+const formats={'ww-color-set':'色卡','ww-stripe-palette':'条带','ww-ribbon':'织带','ww-bead-weave':'珠织','ww-layered-skirt':'百褶裙','ww-bead-strand':'串珠','ww-bead-material':'珠子','ww-tessellation':'三生万物','ww-button':'纽扣','ww-cloth':'布料','ww-motif':'纹样','ww-plaid':'色织','ww-ethnic-pendant':'挂件','weave-papercut':'剪贴','ww-wiki-image':'图像','ww-drawing-file':'图像','ww-flat-cut-1':'平裁','ww-flat-cut-2':'平裁'};
+const date=t=>new Date(t).toISOString().slice(0,10);
+async function api(query={},data){
+  const r=await fetch('/api/auth/gallery?'+new URLSearchParams(query),{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+  const body=await r.json();
+  if(!r.ok)throw Error(body.error||'操作失败，请重试');
+  return body;
+}
+function policy(access,site){
+  return `<label>开放权限<select name="access">${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${access===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label class="wg-check"><input type="checkbox" name="site" ${site?'checked':''}>允许本站选用</label>`;
+}
+function sources(items){
+  return items.map(s=>{
+    const label=`${esc(s.title)} <small>${esc(s.author)} · v${Number(s.version)}</small>`;
+    return `<li>${s.relation==='adapt'?'改编':'引用'}　${s.state&&s.state!=='public'?label+' · '+states[s.state]:`<a href="${link(s.id,s.version)}">${label}</a>`}
+      ${s.pinned?' · 使用 v'+Number(s.pinned):s.latest>s.version&&s.state==='public'?`<a href="${link(s.id)}">查看新版</a>`:''}</li>`;
+  }).join('');
+}
+async function cover(row){
+  const box=document.createElement('div');
+  const cache=await cachedPreview(row);
+  if(cache.image){const img=new Image();img.src=cache.image;box.append(img)}
+  else box.innerHTML=workThumbnail(row,true);
+  const img=box.querySelector('img');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  canvas.width=canvas.height=600;
+  if(img){
+    await img.decode();
+    const k=580/Math.max(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
+    ctx.drawImage(img,(600-w)/2,(600-h)/2,w,h);
+  }else{
+    ctx.fillStyle='#24554b';ctx.font='32px sans-serif';ctx.textAlign='center';
+    ctx.fillText(formats[row.payload.schema]||row.name,300,300,530);
+  }
+  for(const q of [.92,.75,.5,.25]){
+    const url=canvas.toDataURL('image/webp',q);
+    if(url.length<=135000)return url;
+  }
+  throw Error('预览图过大，请精简后再发布');
+}
+function note(n={}){
+  return `<div class="wg-note"><select aria-label="参考类型">${['灵感','参考作品','站内词条','文献'].map(t=>`<option ${t===n.type?'selected':''}>${t}</option>`).join('')}</select><input required maxlength="160" placeholder="题名或说明" value="${esc(n.label)}"><input maxlength="500" placeholder="链接（可选）" value="${esc(n.url)}"><button type="button" aria-label="移除参考">×</button></div>`;
+}
+export async function publish(row,user,signal){
+  if(!row||row.material)return;
+  const [{post},preview]=await Promise.all([api({tab:'draft',draft:row.id}),cover(row)]);
+  if(signal.aborted)return;
+  if(post?.state==='blocked')throw Error('该作品已下架');
+  const category=post?.category||(recipeEditor(row.payload)||row.kind==='palette'?'recipe':'work');
+  const dialog=document.createElement('dialog');
+  dialog.className='wg wg-dialog';
+  dialog.innerHTML=`<form><div class="wg-row"><h2>${post?'发布新版本':'发布到公共作品库'}</h2><button type="button" data-close aria-label="关闭">×</button></div>
+    <div class="wg-pair"><img alt="发布预览" src="${preview}"><section>
+    <label>标题<input required name="title" maxlength="100" value="${esc(row.name)}"></label>
+    <label>发布为<select name="category"><option value="work">作品</option><option value="recipe" ${category==='recipe'?'selected':''}>配方</option></select></label>
+    ${policy(post?.access||(category==='recipe'?'use':'view'),post?.site)}
+    </section></div>
+    <p data-tip></p>${row.sources?.length?`<h3>自动署名</h3><ul>${sources(row.sources)}</ul>`:''}
+    <div class="wg-row"><h3>手动参考</h3><button type="button" data-add>＋ 添加参考</button></div>
+    <div data-notes>${JSON.parse(post?.notes||'[]').map(note).join('')}</div>
+    <p>发布后立即公开。后续修改只保存在私人抽屉，直到你再次发布。</p>
+    <div class="wg-row"><output role="status"></output><button class="wg-primary">发布 v${(post?.latest||0)+1}</button></div></form>`;
+  document.body.append(dialog);
+  const form=dialog.querySelector('form'),f=form.elements,notes=dialog.querySelector('[data-notes]');
+  const tip=()=>dialog.querySelector('[data-tip]').textContent=({view:'访客可浏览、收藏和分享链接。',use:'可将固定版本作为素材使用，并自动署名。',adapt:'可存入抽屉编辑，发布衍生作品时自动署名。'})[f.access.value];
+  f.category.onchange=()=>{f.access.value=f.category.value==='recipe'?'use':'view';tip()};
+  f.access.onchange=tip;tip();
+  dialog.querySelector('[data-add]').onclick=()=>{if(notes.children.length<16)notes.insertAdjacentHTML('beforeend',note())};
+  notes.onclick=e=>{if(e.target.closest('button'))e.target.closest('.wg-note').remove()};
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  signal.addEventListener('abort',()=>dialog.close(),{once:true});
+  dialog.onclose=()=>dialog.remove();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const button=form.querySelector('.wg-primary');button.disabled=true;
+    try{
+      const manual=Array.from(notes.children,div=>{const [t,l,u]=div.children;return {type:t.value,label:l.value.trim(),url:u.value.trim()}});
+      const out=await api({},{uid:user.id,action:'publish',draft:row.id,base:post?.latest||0,title:f.title.value,kind:row.kind,
+        payload:row.payload,preview,category:f.category.value,access:f.access.value,site:f.site.checked,notes:manual,sources:row.sources||[]});
+      dialog.close();if(!signal.aborted)location.hash=link(out.id,out.version);
+    }catch(err){dialog.querySelector('output').textContent=err.message;button.disabled=false}
+  };
+  dialog.showModal();
+}
+function card(row){
+  return `<a class="wg-card" href="${link(row.id)}"><img src="${row.preview}" alt=""><strong>${esc(row.title)}</strong>
+    <small>${esc(row.author)} · ${formats[row.format]||'工坊'} · ${row.state==='public'?labels[row.access]:states[row.state]}</small></a>`;
+}
+const action=(key,title,primary=false)=>`<button type="button" data-do="${key}" class="${primary?'wg-primary':''}">${title}</button>`;
+export async function mountGallery({root,frame,user,shelf,signal}){
+  frame('<main class="wg wg-main" aria-live="polite">正在读取作品…</main>');
+  const main=root.querySelector('.wg-main');
+  const params=new URLSearchParams(location.hash.split('?')[1]);
+  const id=params.get('id'),tab=params.get('tab')||'all';
+  const url=changes=>home+'?'+new URLSearchParams({...Object.fromEntries(params),...changes});
+  async function show(){
+    const data=await api(params);
+    if(signal.aborted)return;
+    if(id)return detail(data);
+    const tabs={all:'全部',...(user?{stars:'我的收藏',mine:'我的发布'}:{}),...(data.review?{reports:'举报处理'}:{})};
+    const category=params.get('category')||'',offset=Number(params.get('offset'))||0;
+    main.innerHTML=`<header class="wg-row"><nav>${Object.entries(tabs).map(([key,name])=>`<a href="${esc(url({tab:key,offset:0}))}" aria-current="${tab===key}">${name}</a>`).join('')}</nav>
+      <form><select aria-label="作品类别" name="category"><option value="">作品与配方</option><option value="work">作品</option><option value="recipe">配方</option></select>
+      <input name="q" placeholder="搜索标题或作者" value="${esc(params.get('q'))}"><button>检索</button></form></header>
+      ${data.rows.length?`<div class="wg-grid">${data.rows.map(card).join('')}</div>`:`<div class="wg-empty"><h2>${tab==='reports'?'暂无待处理的举报':'还没有符合条件的作品'}</h2><a href="#/experience/shelf">打开抽屉 →</a></div>`}
+      <nav>${offset>0?`<a href="${esc(url({offset:offset-12}))}">上一页</a>`:''}${data.more?`<a href="${esc(url({offset:offset+12}))}">下一页</a>`:''}</nav>`;
+    const form=main.querySelector('form');
+    form.elements.category.value=category;
+    form.onsubmit=e=>{e.preventDefault();location.hash=url({...Object.fromEntries(new FormData(form)),offset:0})};
+    form.elements.category.onchange=()=>form.requestSubmit();
+  }
+  function detail({row,sources:refs,uses,review,reports}){
+    const active=row.state==='public',current=row.version===row.latest;
+    const level=current?row.access:[row.access,row.original].sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b))[0];
+    main.innerHTML=`<nav><a href="${home}">← 公共作品库</a>${current?'':`<a href="${link(id)}">查看最新版本 v${row.latest}</a>`}</nav>
+    <div class="wg-detail"><img alt="${esc(row.title)}" src="${row.preview}"><section>
+    <small>${row.category==='work'?'作品':'配方'} · ${formats[row.format]||'工坊'} · v${row.version} · ${date(row.created)}</small>
+    <h2>${esc(row.title)}</h2><p>${esc(row.author)}　·　${active?labels[level]:states[row.state]}</p>
+    <nav>${active?action('share','复制原作链接'):''}${active&&user?action(row.starred?'unstar':'star',row.starred?'已收藏':'收藏'):''}
+    ${active&&user&&!row.mine&&level!=='view'?action('use','引用到抽屉',true):''}${active&&user&&!row.mine&&level==='adapt'?action('adapt','改编副本'):''}
+    ${active&&user&&!row.mine&&level!=='view'&&row.kind!=='palette'?action('sample','取色制卡'):''}
+    ${!user?'<a href="/account.html">登录后收藏或使用</a>':''}</nav><output role="status"></output>
+    ${refs.length?`<h3>采用的素材与改编来源</h3><ul>${sources(refs)}</ul>`:''}
+    ${row.notes.length?`<h3>作者补充的参考</h3><ul>${row.notes.map(n=>`<li>${esc(n.type)}　${n.url?`<a rel="noopener noreferrer" href="${esc(n.url)}">${esc(n.label)}</a>`:esc(n.label)}</li>`).join('')}</ul>`:''}
+    ${uses.length?`<h3>使用这件作品的创作</h3><ul>${sources(uses)}</ul>`:''}
+    ${row.mine&&active?`<h3>整件作品的公开设置</h3><div class="wg-policy">${policy(row.access,row.site)}</div><nav>${action('policy','保存权限')}${action('withdraw','撤回作品')}</nav>`:''}
+    ${!row.mine&&user&&active?`<details><summary>举报作品</summary><input maxlength="400" name="reason" placeholder="说明举报原因">${action('flag','提交举报')}</details>`:''}
+    ${review&&active?`<h3>审核</h3>${reports.map(r=>`<p><a href="${link(id,r.version)}">v${r.version}</a> · ${date(r.created)}　${esc(r.reason)}</p>`).join('')}<nav>${reports.length?action('dismiss','驳回举报'):''}${action('block','下架作品')}</nav>`:''}
+    </section></div>`;
+    main.onclick=async e=>{
+      const button=e.target.closest('[data-do]');
+      if(!button)return;
+      const op=button.dataset.do,output=main.querySelector('output');
+      button.disabled=true;
+      try{
+        if(op==='share'){
+          await navigator.clipboard.writeText(new URL(link(id,row.version),location.href).href);
+          output.textContent='已复制此版本的原作链接';return;
+        }
+        if(['withdraw','block'].includes(op)&&!confirm('确认'+button.textContent+'？已使用本作的作品将保留来源。'))return;
+        const reason=main.querySelector('[name=reason]')?.value.trim();
+        if(op==='flag'&&!reason)throw Error('请说明举报原因');
+        const out=await api({},{uid:user.id,id,version:row.version,action:op==='sample'?'use':op,reason,access:main.querySelector('[name=access]')?.value,site:main.querySelector('[name=site]')?.checked});
+        if(signal.aborted)return;
+        if(op==='sample'){
+          const {extractColors}=await import('./palettemaker/extract.js');
+          const canvas=document.createElement('canvas'),image=main.querySelector('.wg-detail img');
+          canvas.width=canvas.height=256;await image.decode();
+          if(signal.aborted||!window.wwShelfKey?.endsWith('.account.'+user.id))return;
+          const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,256,256);
+          const colors=extractColors(ctx.getImageData(0,0,256,256).data,8);
+          if(!colors.length)throw Error('图像中没有可提取的颜色');
+          shelf.put({name:row.title.slice(0,90)+' · 取色',kind:'palette',payload:{schema:'ww-color-set',version:1,colors},sources:[out.source]});
+          output.innerHTML='已保存带来源的色卡　<a href="#/experience/shelf">查看抽屉</a>';
+        }else if(op==='use'||op==='adapt'){
+          if(!window.wwShelfKey?.endsWith('.account.'+user.id))throw Error('请等待账号抽屉就绪');
+          if(op==='use'&&shelf.list().some(r=>r.material?.id===id&&r.material.version===row.version))throw Error('此版本已在抽屉中');
+          shelf.put({name:(row.title+(op==='use'?' · 引用 v'+row.version:' · 改编')).slice(0,100),kind:out.kind,payload:out.payload,
+            ...(op==='use'?{material:out.source}:{sources:[out.source]})});
+          output.innerHTML='已存入私人抽屉　<a href="#/experience/shelf">查看抽屉</a>'+
+            (out.kind==='palette'?'<a href="#/experience/ribbon">制作织带</a>':'');
+        }else if(op==='flag')output.textContent='举报已提交';
+        else{
+          await show();
+          if(op==='policy')main.querySelector('output').textContent='已保存权限';
+        }
+      }catch(err){output.textContent=err.message}
+      finally{button.disabled=false}
+    };
+  }
+  try{await show()}catch(err){main.innerHTML=`<a href="${home}">← 公共作品库</a><p>${esc(err.message)}</p>`}
+}

@@ -56,3 +56,35 @@ CREATE TABLE IF NOT EXISTS workshop_parts (
  uid TEXT NOT NULL REFERENCES workshop_shelves(uid) ON DELETE CASCADE,
  part INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY(uid,part)
 );
+
+CREATE TABLE IF NOT EXISTS workshop_posts (
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(id), draft TEXT NOT NULL,
+ state TEXT NOT NULL, latest INTEGER NOT NULL, access TEXT NOT NULL, site INTEGER NOT NULL,
+ UNIQUE(owner,draft)
+);
+CREATE TABLE IF NOT EXISTS workshop_versions (
+ post TEXT NOT NULL REFERENCES workshop_posts(id), version INTEGER NOT NULL, author TEXT NOT NULL,
+ title TEXT NOT NULL, kind TEXT NOT NULL, category TEXT NOT NULL, format TEXT NOT NULL,
+ preview TEXT NOT NULL, notes TEXT NOT NULL, created INTEGER NOT NULL, access TEXT NOT NULL,
+ PRIMARY KEY(post,version)
+);
+CREATE TABLE IF NOT EXISTS workshop_sources (
+ post TEXT NOT NULL, version INTEGER NOT NULL, source TEXT NOT NULL, pinned INTEGER NOT NULL, relation TEXT NOT NULL,
+ PRIMARY KEY(post,version,source,pinned,relation)
+);
+CREATE INDEX IF NOT EXISTS workshop_reverse ON workshop_sources(source);
+CREATE TABLE IF NOT EXISTS workshop_content (
+ post TEXT NOT NULL, version INTEGER NOT NULL, part INTEGER NOT NULL, body TEXT NOT NULL,
+ PRIMARY KEY(post,version,part)
+);
+CREATE TABLE IF NOT EXISTS workshop_uses (
+ uid TEXT NOT NULL, post TEXT NOT NULL, version INTEGER NOT NULL, relation TEXT NOT NULL,
+ PRIMARY KEY(uid,post,version,relation)
+);
+CREATE TABLE IF NOT EXISTS workshop_stars (
+ uid TEXT NOT NULL, post TEXT NOT NULL, PRIMARY KEY(uid,post)
+);
+CREATE TABLE IF NOT EXISTS workshop_flags (
+ uid TEXT NOT NULL, post TEXT NOT NULL, version INTEGER NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,
+ PRIMARY KEY(uid,post,version)
+);

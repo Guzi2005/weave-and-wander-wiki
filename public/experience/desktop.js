@@ -44,7 +44,8 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
   document.body.classList.toggle('workshop-app',app!=='home');
-  try{shelf=createShelf();}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
+  try{shelf=createShelf();const origin=drawing||(app==='skirt'?skirtId:app==='palette'?paletteId:null);
+    if(origin&&!shelf.begin(origin)){drawing=null;app='shelf';}}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
   const notice=(message,error=false)=>{const node=root.querySelector('.xp-status');if(node){node.textContent=message;node.classList.toggle('is-error',error);}};
   const entries=()=>{try{return shelf.list();}catch(e){notice(e.message,true);return [];}};
   const download=(name,payload,type='application/json')=>{const blob=new Blob([typeof payload==='string'?payload:JSON.stringify(payload,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -63,7 +64,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       },{signal:abort.signal});
       return;
     }
-    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
+    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a class="xp-shelf-entry" href="#/experience/gallery">公共作品库</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
   }
   function thumbnail(row) {
     if (row.payload?.schema==='ww-color-set') {
@@ -71,7 +72,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     }
     return workThumbnail(row,true);
   }
-  const editable=row=>['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema)||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut';
+  const editable=row=>!row.material&&(['ww-flat-cut-1','ww-flat-cut-2'].includes(row.payload?.schema)||!!recipeEditor(row.payload)||row.kind==='palette'||row.payload?.schema==='ww-layered-skirt'||['ww-bead-strand','ww-bead-weave'].includes(row.payload?.schema)||row.payload?.schema==='ww-ethnic-pendant'||row.payload?.format==='weave-papercut');
   function home(){
     const recent=entries().filter(editable).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,3);
     const tool=(key,title,desc,metaTitle)=>{
@@ -360,7 +361,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(file.size>6*1024*1024)throw Error('单个文件最多 6 MiB，请先导出精简文件。');
@@ -472,14 +473,15 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       if(key==='palette'){layer.querySelector('[data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);}
       paint();
     }
-    if(target.hasAttribute('data-solid-color')){skirt.layers[index].palette=parsePalette([{color:target.value,weight:1}]);clearPalettePick(layer,'palette');refreshStripes(layer,skirt.layers[index],'palette');paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',target.value);}if(target.dataset.layerField){skirt.layers[index].direction=target.value;layer.querySelector('[data-trim-controls]').hidden=target.value!=='both';paint();}if(target.dataset.layerPalette&&target.value){const row=entries().find(r=>r.id===target.value);if(row)skirt.layers[index][target.dataset.layerPalette]=parsePalette(row.payload);refreshStripes(layer,skirt.layers[index],target.dataset.layerPalette);paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);root.querySelector('[data-layer="'+index+'"] [data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;}}catch(err){notice(err.message,true);}},{signal:abort.signal});
+    if(target.hasAttribute('data-solid-color')){skirt.layers[index].palette=parsePalette([{color:target.value,weight:1}]);clearPalettePick(layer,'palette');refreshStripes(layer,skirt.layers[index],'palette');paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',target.value);}if(target.dataset.layerField){skirt.layers[index].direction=target.value;layer.querySelector('[data-trim-controls]').hidden=target.value!=='both';paint();}if(target.dataset.layerPalette&&target.value){const row=entries().find(r=>r.id===target.value);if(row){skirt.layers[index][target.dataset.layerPalette]=parsePalette(row.payload);shelf.use(row);}refreshStripes(layer,skirt.layers[index],target.dataset.layerPalette);paint();root.querySelector('[data-select-layer="'+index+'"] rect').setAttribute('fill',skirt.layers[index].palette.stripes[0].color);root.querySelector('[data-layer="'+index+'"] [data-solid-color]').value=skirt.layers[index].palette.stripes[0].color;}}catch(err){notice(err.message,true);}},{signal:abort.signal});
   root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('[data-irisloom]'))return;try{
     if(app==='skirt'&&b.matches('[data-print],[data-sync-print]')){
       const layer=skirt.layers[Number(b.closest('[data-layer]').dataset.layer)];
       if(b.hasAttribute('data-sync-print'))layer.syncPleats=!layer.syncPleats;
       else if(!b.dataset.print){delete layer.pattern;delete layer.syncPleats}
       else{
-        const pattern=parsePattern(entries().find(row=>row.id===b.dataset.print)?.payload);
+        const source=entries().find(row=>row.id===b.dataset.print);
+        const pattern=parsePattern(source?.payload);shelf.use(source);
         if(!layer.pattern)layer.repeat=8;
         layer.pattern=pattern;
       }

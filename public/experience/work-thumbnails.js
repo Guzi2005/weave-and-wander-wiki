@@ -72,7 +72,11 @@ export function workThumbnail(row,transparent=false){
   const {payload}=row;
   let src,strip=false;
   try{
-    if(payload.schema==='ww-bead-material'||payload.schema==='ww-plaid'){
+    if(payload.schema==='ww-button'){
+      const holes=payload.holes===4?[[40,40],[60,40],[40,60],[60,60]]:[[40,50],[60,50]];
+      const color=/^#[a-f0-9]{6}$/i.test(payload.color)?payload.color:'#fff9e9';
+      src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="${color}" stroke="#0002"/><circle cx="50" cy="50" r="37" fill="none" stroke="#0002" stroke-width="3"/>${holes.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#342f29"/>`).join('')}</svg>`);
+    }else if(payload.schema==='ww-bead-material'||payload.schema==='ww-plaid'){
       const {payload:recipe}=readRecipe(payload);
       const canvas=document.createElement('canvas');
       if(recipe.bead)drawMaterial(canvas,recipe.bead,0,.15,'studio',320,30);

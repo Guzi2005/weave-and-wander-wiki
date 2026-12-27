@@ -27,7 +27,7 @@ export function imagePicker({shelf,signal,onPick,onLocal,notice}){
       const btn=document.createElement('button'),img=new Image();
       img.loading='lazy';img.alt='';img.src=assetImagePath(row.payload.path);
       btn.append(img,row.name);btn.title=row.name;
-      btn.onclick=()=>{dialog.close();onPick(row)};
+      btn.onclick=()=>{dialog.close();shelf.use(row);onPick(row)};
       grid.append(btn);
     }
     if(!rows.length)grid.innerHTML='<p>抽屉里还没有图片。可以先从影像库收藏图片，或直接从本地上传。</p>';

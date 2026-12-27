@@ -47,6 +47,7 @@ $('save-drawer').addEventListener('click',()=>{
     const project=validateProject(state);
     const shelf=createShelf(),name=project.name.trim()||'格纹';
     const existing=savedId&&shelf.list().find(row=>row.id===savedId&&row.name===name&&row.payload.schema==='ww-plaid');
+    if(savedId)shelf.begin(savedId);
     savedId=shelf.put({id:existing?.id,kind:'drawing',name,payload:{schema:'ww-plaid',version:1,project}}).id;
     toast('格纹配方已存入抽屉');
   }catch(e){toast(e.message);}

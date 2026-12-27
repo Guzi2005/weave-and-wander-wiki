@@ -103,7 +103,7 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 
 .xp-launch{max-width:1180px;margin:1.25rem auto 3rem}
 .xp-launch-heading,.xp-recent header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
-.xp-launch-heading{margin-bottom:1.3rem;border-bottom:1px solid var(--line)}
+.xp-launch-heading{flex-wrap:wrap;margin-bottom:1.3rem;border-bottom:1px solid var(--line)}
 .xp-launch-heading h1{margin:0 0 .7rem}
 .xp-launch-heading a,.xp-launch .xp-shelf-entry{font-size:.88rem}
 .xp-launch .xp-status:empty{display:none}

@@ -85,7 +85,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
           </div>
         </section>
         <section data-panel="3" role="tabpanel" hidden>
-        <div class="rb-paint">${colorLabels.map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
+        <select data-shelf-colors aria-label="应用抽屉色卡" style="width:100%;padding:6px;font:inherit;color:inherit;background:transparent;border:1px solid #81968766"><option value="">应用抽屉色卡</option></select><div class="rb-paint">${colorLabels.map((label,i)=>`<label>${label}<input type="color" data-ink="${i}"><span></span></label>`).join('')}</div>
         <div class="rb-mode">${button('swap','交换颜色','交换')}${button('default','恢复原配色','恢复')}${button('all','选中全部','全选')}</div>
       </section>
       <section data-panel="1" role="tabpanel" hidden>
@@ -251,6 +251,22 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     const colors=base.rows.map((_,i)=>selected.includes(i)?fn([...colorsAt(base,i)],base.rows[i],i):colorsAt(base,i));
     return parseRibbon({...base,colors});
   }
+  const cards=q('[data-shelf-colors]');
+  function refreshCards(){
+    cards.length=1;
+    for(const row of shelf.list().filter(r=>r.kind==='palette'))cards.add(new Option(row.name,row.id));
+    cards.hidden=cards.length===1;
+  }
+  refreshCards();
+  window.addEventListener('ww-shelf-refresh',refreshCards,{signal});
+  cards.onchange=()=>{
+    const row=shelf.list().find(r=>r.id===cards.value);
+    if(!row)return;
+    const colors=row.payload.colors||row.payload.stripes?.map(s=>s.color);
+    if(!colors?.length)return;
+    apply(applyColors(recipe,pair=>pair.map((_,i)=>colors[i%colors.length])),selected);
+    shelf.use(row,selected.length===recipe.rows.length);cards.value='';
+  };
   let original;
   for(const el of root.querySelectorAll('[data-ink]')){
     el.addEventListener('input',()=>{

@@ -217,7 +217,29 @@ function nextUpdatedAt(previous) {
 export function createShelf(storage = defaultStorage()) {
   assertStorage(storage);
 
+  const credits=new Map();
+  let editing;
+  const record=source=>{
+    if(source?.id&&['use','adapt'].includes(source.relation))
+      credits.set(JSON.stringify([source.id,source.version,source.relation]),source);
+  };
   return {
+    begin(id){
+      editing=id;credits.clear();
+      const entry=this.list().find(item=>item.id===id);
+      if(entry?.material)return false;
+      for(const source of entry?.sources||[])record(source);
+      return true;
+    },
+    use(row,replace=false){
+      if(replace&&row?.material){
+        for(const [key,source] of credits){
+          if(source.id===row.material.id&&source.relation==='use')credits.delete(key);
+        }
+      }
+      if(row?.material)record(row.material);
+      else for(const source of row?.sources||[])record(source);
+    },
     restore(incoming) {
       if (!Array.isArray(incoming) || incoming.length > MAX_ENTRIES) throw new Error(INVALID_INPUT);
       let staged = readShelf(storage).raw;
@@ -240,6 +262,8 @@ export function createShelf(storage = defaultStorage()) {
         ? -1
         : entries.findIndex((entry) => entry.id === providedId);
 
+      const previous=entries[existingIndex];
+      if(previous?.material)throw Error('引用素材为固定版本，请从原作页选择改编。');
       let entry;
       if (existingIndex >= 0) {
         const existing = entries[existingIndex];
@@ -266,6 +290,14 @@ export function createShelf(storage = defaultStorage()) {
         entries.push(entry);
       }
 
+      const combined=new Map(credits);
+      if(!previous||previous.id!==editing)for(const source of previous?.sources||[]){
+        const key=JSON.stringify([source.id,source.version,source.relation]);
+        combined.set(key,source);
+      }
+      if(input.material)entry.material=input.material;
+      const refs=input.sources??[...combined.values()];
+      if(Array.isArray(refs)&&refs.length)entry.sources=structuredClone(refs);
       persist(storage, entries);
       return entry;
     },

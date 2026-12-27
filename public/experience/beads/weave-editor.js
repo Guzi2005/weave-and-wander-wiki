@@ -698,7 +698,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       if(colors.length>16)card.append('使用前 16 色');
       card.onclick=()=>{
         const old=snapshot();
-        d=applyPalette(d,colors);
+        d=applyPalette(d,colors);shelf.use(row);
         ink=0;tool='brush';dialog.close();commit(old);refresh();
       };
       cards.append(card);

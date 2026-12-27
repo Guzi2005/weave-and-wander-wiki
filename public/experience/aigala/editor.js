@@ -983,6 +983,7 @@ export function mountAigala({ root, frame, shelf, drawing, preset, signal, notic
           ? entry.payload.colors
           : parsePalette(entry.payload).stripes.map(s => s.color);
         if (colors.length >= 2) {
+          shelf.use(entry);
           const draft = cloneForMutate();
           draft.eye.rings = colors.slice(0, 8).map(c => ({ color: c, turns: 2 }));
           commit(draft, { record: true });

@@ -940,7 +940,11 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       if(privateFinishes.has(before.finish))privateFinishes.add(next.finish);
       return setBrush(next);
     }
-    if(b.dataset.classic!==undefined)return setBrush(instantiate(classics[Number(b.dataset.classic)].bead));
+    if(b.dataset.classic!==undefined){
+      const item=classics[Number(b.dataset.classic)];
+      shelf.use(shelf.list().find(r=>r.id===item.id));
+      return setBrush(instantiate(item.bead));
+    }
     if(b.dataset.form){
       const item=items.shapes.find(s=>s.id===b.dataset.form);
       const bead=applyShape(brush(),item);

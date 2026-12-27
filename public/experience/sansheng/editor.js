@@ -311,7 +311,7 @@ function inspector(n,recipe,rows,bgPage=''){
     case 'color':return `<div class="ss-palette">${n.palette.map((c,i)=>`<label><input type="color" data-tune="${n.id}" data-inkslot="${i}" value="${c}">${i?'色 '+i:'底色'}</label>`).join('')}</div>`+
       cardControls(n)+patternLibrary(n,bgPage)+heading('通用配色')+[...new Set(instances(recipe).map(({n})=>specimen(n.kind)).filter(Boolean))].map(s=>originalColors(n,s,recipe.nodes.find(a=>a.kind===s.kind))).join('')+grid(colors.map(([title,...p])=>btn('palette',p.join(','),swatches(p),p.join()===n.palette.join(),title)),'ss-palettes')+
       range(n,'cycle','循环色数',1,4)+range(n,'step','逐列移色',0,3)+btn('alternate','1','交替底色',n.alternate)+
-      (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p])=>btn('palette',p.join(','),swatches(p),false,name)),'ss-palettes'):'');
+      (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p,id])=>btn('shelf-palette',id,swatches(p),false,name)),'ss-palettes'):'');
     case 'fabric':return grid(Object.entries(fabrics).map(([k,v])=>btn('fabric',k,v,k===n.kind)))+
       (n.kind==='paper'?'':range(n,'amount','纹理强度',0,100)+range(n,'grain','纱径',1,8));
     case 'out':return '<button data-cmd="save">存入抽屉</button>';
@@ -412,6 +412,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   const current=()=>({name,payload:recipe});
   function load(row,local){
     const next=parsePattern(row.payload);
+    if(local&&!shelf.begin(row.id))throw Error('引用素材只能用作纹样来源');
+    if(!local&&row.payload.basedOn)shelf.use(saved().find(r=>r.id===row.payload.basedOn));
     slots.clear();recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
@@ -492,7 +494,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const p=r.payload;
       const values=p.schema==='ww-color-set'?p.colors:p.schema==='ww-stripe-palette'?p.stripes?.map(v=>v?.color):null;
       if(!Array.isArray(values)||!values.length||values.some(v=>typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))return [];
-      return values.length<=colorLimit?[[r.name,values]]:[];
+      return values.length<=colorLimit?[[r.name,values,r.id]]:[];
     });
   }
   let overview=false,boardFull=false,details=false,panelOverview=false;
@@ -559,7 +561,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   function shelfView(rows){
     const local=rows.filter(r=>r.payload?.schema===recipe.schema).flatMap(row=>{
-      try{parsePattern(row.payload);return [row]}catch{return []}
+      try{parsePattern(row.payload);return row.material?[]:[row]}catch{return []}
     });
     const sample=(i,title,attr)=>btn(attr,i,`<canvas width="360" height="232" data-sample="${attr}"></canvas>`,attr==='preset'&&name===title,title);
     const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
@@ -963,6 +965,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.replacePlane){
       const choice=body.querySelector('.ss-replace select').value;
       if(!choice)return flash('请先选择替换纹样');
+      if(choice.startsWith('local-'))shelf.use(saved().find(r=>r.id===choice.slice(6)));
       const drawing=choice.startsWith('local-')?saved().find(r=>r.id===choice.slice(6))?.payload:patternPreset(+choice);
       return edit(...replacePlane(recipe,tile.id,drawing));
     }
@@ -1159,6 +1162,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       Object.assign(paint,{palette:[...item.palette],cycle:1,step:0,alternate:false});
       if(n.op==='out'&&item.kind==='cat')for(const a of recipe.nodes)if(a.catIndex!==undefined&&a.scope)a.scope.local=[...catCopies[a.catIndex].local];
       for(const a of recipe.nodes)if(a.op==='motif'&&a.kind===item.kind&&(n.op==='out'||n===a)&&scopeAt(recipe,a.id).color===paint)a.ink=1;
+    }
+    if(action.shelfPalette){
+      const found=palettes().find(([,p,id])=>id===action.shelfPalette);
+      if(found){paint.palette=found[1];shelf.use(saved().find(r=>r.id===found[2]))}
     }
     if(action.palette)paint.palette=action.palette.split(',');
     if(action.bgColor){

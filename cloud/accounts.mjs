@@ -1,3 +1,4 @@
+import {galleryRequest,galleryLimit} from './gallery.mjs';
 import {parseRevision} from '../public/library/authority.js';
 import {refPrefix} from '../public/library/authority-systems.js';
 import {shelfRequest,shelfBodyLimit} from './shelf.mjs';
@@ -562,6 +563,13 @@ export async function beadLibrary(query,token,method,input){
 
 async function route(request, db, contributions) {
   const {pathname} = new URL(request.url);
+  if(pathname==='/api/auth/gallery'){
+    const user=await currentAccount(request,db);
+    const input=user&&request.method==='POST'?await readBody(request,galleryLimit):null;
+    return reply(...await galleryRequest(user,allowed(user,'reviews'),request.method,new URL(request.url).searchParams,input,
+      async(sql,args)=>(await db.prepare(sql).bind(...args).all()).results,
+      statements=>db.batch(statements.map(([sql,args])=>db.prepare(sql).bind(...args)))));
+  }
   if(pathname==='/api/auth/shelf'){
     const user=await currentAccount(request,db);
     const input=user&&request.method==='POST'?await readBody(request,shelfBodyLimit):null;
