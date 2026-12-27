@@ -43,7 +43,7 @@ export function readKnot(text,nested=false){
       return {points,closed:!!closed,radius:radius===14?14:undefined};
     });
   }
-  for(const k of ['stiffness','friction'])if(input[k]!=null){
+  for(const k of ['stiffness','friction','density','relief','lustre'])if(input[k]!=null){
     check(Number.isInteger(input[k])&&input[k]>=0&&input[k]<=100);
     s[k]=input[k];
   }

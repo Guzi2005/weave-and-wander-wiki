@@ -26,7 +26,7 @@ export function recipe(id){
   const p=catalog.find(k=>k.id===id)||catalog[0];
   return {id:p.id,w:p.w,h:p.h,ear:22,material:id==="sampin"?"satin":"silk",style:id==="sampin"?"wrapped":"braid",diameter:p.type==='double'?(id==='sampin'?12:11):p.type==='flower'?7:p.type==='button'?8:p.type==='luck'?7:p.type==='snake'?9:p.type==='pan'?6.6:p.type==='grid'?8:9,
     count:p.group===jp?(id==='awaji'?3:5):1,colors:id==='ginger'?['#ba3428','#254477','#957030']:p.group===ce?['#216957','#c59646','#213f52']:['#b32e31','#f3dcb2','#bc8a37'],
-    tension:20,flip:{},tiles:{},paths:null};
+    tension:20,density:50,relief:55,lustre:45,flip:{},tiles:{},paths:null};
 }
 const path=(points,closed=false)=>({points,closed});
 // Two halves of one folded cord. Nested U turns on opposite borders;

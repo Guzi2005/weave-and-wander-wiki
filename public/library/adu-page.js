@@ -2,6 +2,7 @@ import * as T from '../vendor/three/build/three.module.js';
 import {aduFields,aduOptions,buildAduHat,aduRadius} from './adu-hat.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
+import {divisionCredit} from './archive-date.js';
 import {regionCardGrid} from './region-entry-cards.js';
 import {wearableGLB} from './garment-patterns-model.js';
 
@@ -27,7 +28,8 @@ function page(){
     <li><a href="https://www.scsqw.cn/upload/main/contentmanage/article/file/201701162210080130.pdf#page=76">四川省情网 · 第八节“风俗习惯和语言文字”，PDF 第 76 页</a> · <a href="#/asset/WW-REF-LS-FUSHI">文献记录</a></li>
     <li><a href="https://xbsk.xcc.edu.cn/xcxyxbsk/article/pdf/20251028002">曲木铁西、叶康杰《彝语漫水湾话音系及词汇语法特点研究》，2026 年，第 78 页</a></li></ol></section>
     <section><h2>参考影像</h2><div class="ap-card-grid">${['放射褶','弧形接缝','侧面轮廓','红色系绳','帽口与宽褶'].map((name,i)=>`<a class="ap-card" href="#/asset/images-WW-ADU-00${i+1}"><span class="ap-card-image"><img src="/assets/research/adu/adu-${i+1}.png" alt="${name}"></span>${name}</a>`).join('')}</div></section>
-    <template data-source-site><div class="rm-toc-site node-regions"><small>主要地域</small>${regionCardGrid(regions.map(([id,name])=>({href:'#/region/'+id,title:name})))}</div></template></article>`;
+    <template data-source-site><div class="rm-toc-site node-regions"><small>主要分布地域</small>
+      <div class="ap-source-map" data-distribution-map><figure class="sc-division-map" data-sc-group="513400" data-sc-selected="513428 513429"><div data-sc-shapes role="status">正在读取凉山州边界…</div>${divisionCredit('513400')}</figure></div>${regionCardGrid(regions.map(([id,name])=>({href:'#/region/'+id,title:name})))}</div></template></article>`;
 }
 
 async function mount(root,signal){

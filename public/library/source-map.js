@@ -1,6 +1,7 @@
 import {localityEntries} from './liangshan-regions.js';
 import {localityMapHref,sichuanDivision,mountDivisionMap} from './sichuan-divisions.js';
 import {regionHeading} from './catalog-headings.js';
+import {installMapInfo} from './map-information.js';
 import {geometryPath} from './region-map.js';
 
 export function sourceMap(record){
@@ -24,5 +25,8 @@ export function sourceMap(record){
   }).join('')+'</section>';
 }
 export function mountSourceMaps(root){
-  for(const figure of root.querySelectorAll('.ap-source-map figure'))mountDivisionMap(figure,geometryPath);
+  for(const figure of root.querySelectorAll('.ap-source-map figure')){
+    if(figure.closest('[data-distribution-map]'))installMapInfo(figure);
+    mountDivisionMap(figure,geometryPath);
+  }
 }

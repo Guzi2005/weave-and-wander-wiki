@@ -154,3 +154,33 @@ test('抓绳尾逐帧传力，释放后保持位移和绳长',()=>{
     assert.ok(end.clearance>=s.diameter*.99,id);
   }
 });
+
+import {cordMaterial,styles} from '../public/experience/knots/cord.js';
+
+test('绳纹使用独立贴图参数，粗细变化保持整周重复，调光泽无需重建纹理',()=>{
+  for(const style of Object.keys(styles)){
+    const s={...recipe('double-button'),style};
+    const a=cordMaterial('#a73432',s,220,4),b=cordMaterial('#a73432',s,220,4);
+    const n=a.normalMap.repeat.x;
+    assert.equal(a.normalMap.image.data,b.normalMap.image.data);
+    assert.ok(Number.isInteger(n)&&n>1);
+    const rough=a.roughness;
+    a.userData.tune({...s,relief:0,density:100,lustre:90},'#a73432');
+    assert.equal(a.normalScale.x,0);
+    assert.equal(a.aoMapIntensity,0);
+    assert.ok(a.roughness<rough&&a.normalMap.repeat.x>n);
+    assert.equal(b.normalMap.repeat.x,n);
+    a.dispose();b.dispose();
+  }
+});
+
+test('绳面参数随配方保存，旧配方补齐默认值',()=>{
+  const s=recipe('double-button');
+  const roundTrip=r=>readKnot(JSON.stringify({schema:'ww-knot-1',recipe:r}));
+  const custom={...s,style:'wrapped',material:'velvet',density:84,lustre:10,relief:20};
+  assert.deepEqual(roundTrip(custom),custom);
+  for(const key of ['density','lustre','relief']){
+    assert.throws(()=>roundTrip({...s,[key]:101}));
+    assert.deepEqual(roundTrip({...s,[key]:undefined}),s);
+  }
+});

@@ -200,6 +200,9 @@ export function createArticleToc(resources,compositions){
       }
       rail.append(fragment);
     }
+    for(const map of rail.querySelectorAll('[data-distribution-map]')){
+      import('./source-map.js').then(m=>m.mountSourceMaps(map.parentElement));
+    }
     const locator=rail.querySelector('[data-weave-locator]');
     if(locator)import('./weave-locator.js').then(m=>m.drawWeaveLocator(locator));
     rail.querySelectorAll('.ich-reference').forEach(illustrateHeritage);

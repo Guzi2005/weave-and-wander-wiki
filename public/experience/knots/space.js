@@ -9,10 +9,14 @@ import {beadMesh} from '../beads/mesh.js';
 
 export function viewer(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,5000);
   const ctl=new OrbitControls(camera,canvas),group=new T.Group();
   const key=new T.DirectionalLight(0xfff5e6,2.5);key.position.set(-2,4,6);
-  scene.add(group,key,new T.HemisphereLight(0xfffafa,0xb9b0b0,1.9));
+  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=2;
+  const fill=new T.DirectionalLight(0xe6edff,.95);fill.position.set(4,2,-3);
+  scene.add(group,key,fill,new T.HemisphereLight(0xfffafa,0xc4b9b0,1.58));
   const render=()=>{
     renderer.render(scene,camera);
     for(const {tip,mark} of live?.marks||[]){
@@ -24,7 +28,7 @@ export function viewer(canvas){
   ctl.addEventListener('change',render);
   let size=0,frame=0,pendants=[];
   let live,drag,anim=0,playing=false;
-  const sections=[];
+  const sections=[],finishes=[];
   function reveal({lo,hi,dress}){
     if(!live)return;
     playing=dress<1;
@@ -87,12 +91,17 @@ export function viewer(canvas){
   }
   const obs=new ResizeObserver(resize);obs.observe(canvas);
   function clear(){
-    sections.length=0;playing=false;finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
+    finishes.length=0;sections.length=0;playing=false;finish();live?.marks.forEach(({mark})=>mark.remove());live=null;cancelAnimationFrame(frame);pendants=[];
     group.traverse(mesh=>{mesh.geometry?.dispose();mesh.material?.dispose();});
     group.clear();
   }
   return {
     pause:clear,reveal,
+    rethread(s){
+      if(!finishes.length)return false;
+      for(const apply of finishes)apply(s);
+      render();return true;
+    },
     update(g,s,reset){
       clear();resize();
       const result=simulate(g,s),ropes=result.strands,updates=[];
@@ -124,7 +133,19 @@ export function viewer(canvas){
           const curve=new T.CatmullRomCurve3(pts.map(offset),closed);
           const geo=new T.TubeGeometry(curve,pts.length*4,s.diameter*.485/s.count,18,closed);
           const mat=cordMaterial(g.lines[i].color||s.colors[s.count===1?i%2:j%3],s,curve.getLength(),geo.parameters.radius);
-          group.add(new T.Mesh(geo,mat));
+          const mesh=new T.Mesh(geo,mat);
+          mesh.castShadow=mesh.receiveShadow=true;
+          group.add(mesh);
+          let pattern=s.style,fiber=s.material;
+          finishes.push(state=>{
+            const color=g.lines[i].color||state.colors[state.count===1?i%2:j%3];
+            if(pattern!==state.style||fiber!==state.material){
+              mesh.material.dispose();
+              mesh.material=cordMaterial(color,state,curve.getLength(),geo.parameters.radius);
+              for(const cap of caps)cap.material=mesh.material;
+              pattern=state.style;fiber=state.material;
+            }else mesh.material.userData.tune(state,color);
+          });
           const {tubularSegments:segments,radialSegments:sides}=geo.parameters;
           const stride=sides*6;
           const dots=[0,1].map(end=>{
@@ -238,11 +259,17 @@ export function viewer(canvas){
       const box=new T.Box3().setFromObject(group);
       group.position.copy(box.getCenter(new T.Vector3())).negate();
       const dim=box.getSize(new T.Vector3()),extent=Math.max(dim.x/camera.aspect,dim.y);
+      const span=Math.max(dim.length()*.55,1);
+      key.position.set(-3,4,5).setLength(span*3);
+      Object.assign(key.shadow.camera,{left:-span,right:span,bottom:-span,top:span,near:span,far:span*5});
+      key.shadow.camera.updateProjectionMatrix();
+      key.shadow.normalBias=.035*s.diameter/s.count;
+      key.shadow.bias=-.00015;
       if(!size||reset||extent>size*1.3||extent<size*.65){
         size=extent*1.1;camera.position.set(0,-.45*size,2.23*size);ctl.target.set(0,0,0);ctl.update();
       }
       render();
     },
-    dispose(){events.abort();obs.disconnect();ctl.dispose();clear();renderer.dispose();}
+    dispose(){events.abort();obs.disconnect();ctl.dispose();clear();key.shadow.dispose();renderer.dispose();}
   };
 }

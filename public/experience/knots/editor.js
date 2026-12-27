@@ -17,8 +17,9 @@ export function mountKnots({root,frame,preset,signal,notice}){
         <button data-skip="-1">上一步</button><button data-play>播放</button><button data-skip="1">下一步</button>
         <input aria-label="打结进度" type="range" min="0" step=".001"></div><div class="kn-foot"><button data-undo>撤销</button><span></span><button data-clear>空白起稿</button></div></div>
     </div>
-    <aside><select aria-label="结式">${options}</select><a class="kn-source"></a>
-    <div class="kn-parts"></div><div class="kn-params"></div><p class="kn-guide"></p>
+    <aside><div class="kn-tabs" role="group" aria-label="参数面板"><button data-panel="form" aria-pressed="true">结式</button><button data-panel="cord" aria-pressed="false">绳材与样式</button></div>
+    <div class="kn-form"><select aria-label="结式">${options}</select><a class="kn-source"></a>
+    <div class="kn-parts"></div></div><div class="kn-params"></div><p class="kn-guide"></p>
     <div class="kn-free"><label><input type="checkbox" checked> 吸附网格</label><button data-add>另起一绳</button><button data-loop>首尾相接</button></div>
     <div class="kn-colors"></div>
     <div class="kn-actions"><button data-store>保存草稿</button><button data-load>读取草稿</button><button data-export>导出图纸</button><button data-json>导出绳路</button><button data-open>导入绳路</button><input type="file" hidden accept=".json"></div>
@@ -27,6 +28,7 @@ export function mountKnots({root,frame,preset,signal,notice}){
   const $=q=>root.querySelector('.kn-studio '+q),[canvas,space]=root.querySelectorAll('.kn-stage canvas');
   const setLesson=player(root,signal);
   const ctx=canvas.getContext('2d'),history=[];
+  let panel='form';
   let selected=0,pending=null,partDrag=null;
   let s=recipe(preset),g,mode='space',focus=-1,drag=null,matrix,view,loading,active=-1,seed=null,raf;
   function remember(){history.push(structuredClone(s));if(history.length>50)history.shift();}
@@ -48,7 +50,10 @@ export function mountKnots({root,frame,preset,signal,notice}){
     $('.kn-source').textContent=groups[p.group]+'图集 ↗';
     selected=Math.max(0,Math.min(selected,(s.graph?.nodes.length||1)-1));
     graphPanel($,s,selected,options);
-    params($,s,selected,mode);
+    $('.kn-form').hidden=panel!=='form';
+    $('.kn-guide').hidden=panel!=='form';
+    for(const b of root.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',b.dataset.panel===panel);
+    params($,s,selected,mode,panel);
     $('select').hidden=!!s.graph;
     $('[data-mode=edit]').hidden=!!s.graph;
     const n=s.graph?1:Math.min(3,s.count>1?s.count:Math.min(g.lines.length,2)||1);
@@ -128,11 +133,25 @@ export function mountKnots({root,frame,preset,signal,notice}){
     if(e.target.closest('[data-lesson]'))return;
     const b=e.target.closest('button');if(!b)return;
     const d=b.dataset;
+    if(d.panel){
+      panel=d.panel;
+      if(panel==='cord'&&mode!=='space'&&g.lines.some(l=>l.len)){
+        mode='space';matrix=null;focus=-1;seed=null;controls();refresh();
+      }else controls();
+      return;
+    }
+    if(d.cord){
+      if(s[d.cord]===d.value)return;
+      remember();s[d.cord]=d.value;controls();
+      $('[data-cord="'+d.cord+'"][aria-pressed=true]').focus({preventScroll:true});
+      if(!view?.rethread(s))refresh();
+      return;
+    }
     if('pack'in d){
       if(!g.lines.length)return notice('请先画出绳路');
       remember();
       const node=moduleFor(s.id,s);
-      selected=0;s={...recipe('coin'),style:s.style,material:s.material,diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
+      selected=0;s={...recipe('coin'),style:s.style,material:s.material,density:s.density,relief:s.relief,lustre:s.lustre,diameter:s.diameter,tension:s.tension,count:s.count,colors:s.colors.slice(),graph:{nodes:[node],edges:[]}};
       mode=mode==='edit'?'plan':mode;return refresh(true);
     }
     if(s.graph){
@@ -164,8 +183,8 @@ export function mountKnots({root,frame,preset,signal,notice}){
       if(k!=='count'){s.tiles={};s.flip={};}
       return refresh(true);
     }
-    if(d.mode){if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
-    if('clear'in d){remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
+    if(d.mode){if(d.mode!=='space')panel='form';if(!g.lines.some(l=>l.len)&&d.mode!=='edit'){notice('请先画出至少一段绳路');return;}mode=d.mode;matrix=null;seed=null;focus=-1;controls();}
+    if('clear'in d){panel='form';remember();s={...recipe('coin'),paths:[]};mode='edit';return refresh(true);}
     if('undo'in d){if(!history.length)return;s=history.pop();mode=s.paths?'edit':mode==='edit'?'space':mode;return refresh(true);}
     if('add'in d){active=-1;seed=null;}
     if('loop'in d){
@@ -205,14 +224,13 @@ export function mountKnots({root,frame,preset,signal,notice}){
       if(k==='angle'||k==='size'){s.graph.nodes[selected][k]=+el.value;s.flip={};}
       else s[k]=+el.value;
       el.closest('label').querySelector('output').value=el.value;
+      if(['density','relief','lustre'].includes(k)&&view?.rethread(s))return;
       if(k==='w'||k==='h'){s.flip={};s.tiles={};focus=-1;}
-    }else{if(s.graph)s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);}
+    }else{if(s.graph)s.graph.nodes[selected].color=el.value;else s.colors[color]=el.value;tint(el);if(!s.graph&&view?.rethread(s))return;}
     refresh();
   });
   studio.addEventListener('change',e=>{
     editing=null;
-    const field=e.target.dataset.cord;
-    if(field){remember();s[field]=e.target.value;refresh();return;}
     const name=e.target.dataset.key;
     if(name==='count'||name==='h'||name==='w'){
       controls();$('[data-key="'+name+'"]').focus({preventScroll:true});

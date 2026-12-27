@@ -44,3 +44,8 @@
 .kn-lesson input{min-width:0;width:100%}
 .kn-lesson button{white-space:nowrap}
 @media(max-width:700px){.kn-lesson:not([hidden]){margin:0 6px;gap:3px}.kn-lesson output{font-size:12px}}
+
+.kn-tabs{display:flex;gap:3px;margin-bottom:16px;background:#f4f3ef}
+.kn-studio .kn-tabs button{flex:1;background:transparent;font-weight:500}
+.kn-studio .kn-tabs button[aria-pressed=true]{background:#242421;color:white}
+.kn-studio .kn-steps [data-cord]{font-size:13px;padding:8px 0}
