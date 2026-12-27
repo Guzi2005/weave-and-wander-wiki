@@ -1,3 +1,4 @@
+import {workReference,citedWork} from './cited-works.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {institutionReference} from './institution-reference.js';
 import {flowCollage} from './collage-layout.js';
@@ -162,6 +163,20 @@ export function createArticleToc(resources,compositions){
       if(!groups.length)toc.querySelector('summary span').textContent='上级地图';
     }
     const templates=[...article.querySelectorAll('template[data-source-site]')];
+    const seenWorks=new Set();
+    function addReference(url){
+      const ref=citedWork(url);
+      if(!ref||ref.record.id===recordId||location.hash.split('?')[0]==='#/asset/'+ref.record.id)return;
+      const holder=document.createElement('div');
+      holder.innerHTML=workReference(url);
+      templates.push(holder.firstElementChild);
+    }
+    for(const el of article.querySelectorAll('[data-section-cite]')){
+      try{addReference(JSON.parse(el.dataset.sectionCite).url)}catch{}
+    }
+    for(const link of article.querySelectorAll('a[href]')){
+      if(citedWork(link.href))addReference(link.href);
+    }
     for(const org of all.filter(r=>r.kind==='institutions'&&r.nodeRefs?.includes(regionPath(id)))){
       const holder=document.createElement('div');
       holder.innerHTML=institutionReference(org,'关联机构');
@@ -172,6 +187,11 @@ export function createArticleToc(resources,compositions){
     for(const template of templates){
       const fragment=template.content.cloneNode(true);
       const group=fragment.querySelector('.rm-toc-site');
+      if(group?.dataset.work){
+        const workKey=group.dataset.work+':'+group.querySelector('.ref-location')?.textContent;
+        if(seenWorks.has(workKey))continue;
+        seenWorks.add(workKey);
+      }
       if(template.dataset.wikiLabel&&group){
         const actions=group.querySelector('.rm-source-actions');
         const link=actions.querySelector('a.rm-site-original');
@@ -241,7 +261,7 @@ export function createArticleToc(resources,compositions){
       name.classList.add('toc-reference-name');
       const locator=card.querySelector(':scope > small');
       card.setAttribute('aria-label',[name.textContent,locator?.textContent].filter(Boolean).join('，'));
-      if(card.matches('.rm-toc-book')&&locator&&card.querySelector('.rm-toc-cover')){
+      if(card.matches('.rm-toc-book')&&locator){
         card.after(locator);
         locator.classList.add('rm-toc-folio');
       }
@@ -334,7 +354,22 @@ export function createArticleToc(resources,compositions){
     toc.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;const entry=entries[Number(button.dataset.section)];if(entry.element.matches('details'))entry.element.open=true;if(entry.element.matches('.rm-reference-footer')){const source=entry.element.querySelector('details');if(source)source.open=true;}if(!media.matches)details.open=false;entry.element.style.scrollMarginTop='28px';entry.element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});},opts);
     details.addEventListener('toggle',()=>{toc.querySelector('summary small').textContent=details.open?'收起':'展开';},opts);
     window.addEventListener('scroll',schedule,{...opts,passive:true});window.addEventListener('resize',schedule,opts);media.addEventListener('change',place,opts);place();update();
-    dispose=()=>{observer.disconnect();abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);
+    // Fit after the rail has its final width, including when the mobile drawer opens.
+    const titleFit=new ResizeObserver(entries=>{
+      for(const {target:sheet,contentRect} of entries){
+        if(!contentRect.width)continue;
+        const title=sheet.querySelector('strong');
+        let px=contentRect.width*.155;
+        title.style.fontSize=px+'px';
+        const room=contentRect.height-sheet.firstElementChild.offsetHeight-sheet.lastElementChild.offsetHeight;
+        while(px>5 && title.scrollHeight+px*.8>room){
+          px-=.5;
+          title.style.fontSize=px+'px';
+        }
+      }
+    });
+    rail.querySelectorAll('.ap-paper-sheet').forEach(sheet=>titleFit.observe(sheet));
+    dispose=()=>{titleFit.disconnect();observer.disconnect();abort.abort();cancelAnimationFrame(raf);fitColumn(sidebar,false);
       if(parentMap&&parentMap.matches('.rm-map-wrap'))sidebar.querySelector('#rm-panel-china').prepend(parentMap);
       toc.remove();shell.classList.remove('has-article-toc');};
   }

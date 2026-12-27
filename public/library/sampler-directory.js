@@ -1,3 +1,4 @@
+import {workReference} from './cited-works.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {imageLibraryHref,imageNavigation,isSampler,samplersHref,samplerPeople,samplerPlace} from './image-navigation.js';
 import {mediaIdentity} from './media-identity.js';
@@ -24,7 +25,7 @@ export function samplerCredit(record){
 
 function provenance(record){
   const culture=record.place&&record.culture?.text;
-  return [samplerPeople(record),culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
+  return [record.museumObject.people,culture&&'文化归属 '+culture,samplerPlace(record)].filter(Boolean).map(esc).join(' · ');
 }
 
 function picture(record,back){
@@ -54,10 +55,7 @@ function guide(){
     '<p>在贵州<a href="#/region/522630">台江县</a>施洞，绣娘把花样挑绣在布上，留下可反复查用的母花本，也叫老母花。织锦时，她先数绣样里一针跨过几根经线，再在织机上挑起相应的经线。彩色小花常用在衣领、衣襟，素色大花常用在围腰。</p>'+
     '<details><summary>从柱子花到衣袖，从母花本到围腰</summary>'+
     '<p>这里收录的苗族绣样包括记录衣饰花纹的刺绣样本和教人织花的绣片。馆方推测的采集地已在各条目标明。</p>'+
-    '<p>谭晓宁《纹的秩序与人的秩序》　'+external(study+'202303/4712.html','图 1、2 · 素色和彩色母花本 ↗')+'</p>'+
-    '<p>谭晓宁、徐东升《施洞苗族母花纹样的生成与转化研究》　'+
-    external(study+'202401/5644.html','上篇图 6–8 · 柱子花与衣袖 ↗')+'　'+
-    external(study+'202401/5641.html','下篇图 10、15–16 · 围腰与挑经数纱 ↗')+'</p>'+
+    workReference(study+'202303/4712.html')+workReference(study+'202401/5644.html')+
     '<p>剑河锡绣也用「老母花」这个名称。绣娘先在黑布上用白丝线挑出底样，再沿底样缀锡片。可对照'+
     external('https://lanmama.lib.hku.hk/items/show/44','贵州兰妈妈多彩衣妆苗绣博物馆藏背饰 1574 ↗')+'。</p>'+
     '<p>国家级非遗名录　<a href="#/research/techniques/china/13991">台江苗绣</a>　<a href="#/research/techniques/china/14494">苗族织锦技艺</a></p></details></section>';

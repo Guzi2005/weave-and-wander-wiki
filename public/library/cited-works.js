@@ -1,0 +1,44 @@
+import works from './cited-works.json' with {type:'json'};
+
+// Keep the URL of the cited edition separate from its location in a particular entry.
+const second='https://www.cnacs.net.cn/14/202401/5641.html';
+const base=url=>url.split('#')[0];
+const references=new Map();
+export const citedWorks=works.map(([key,title,foreign,author,year,language,url,location,venue,pages,type,cover])=>{
+  const id='WW-BIB-'+key;
+  const original=foreign||title;
+  const notes=[pages&&!venue?'出版社：'+pages:'',year?'出版年：'+year.slice(0,4):'',
+    key==='MAE-58'?'ISBN：978-5-88431-228-9':''].filter(Boolean).join('\n');
+  const record={id,title,record_type:'object',collection_id:'costume_books',category:'其他',status:'已整理',revision:1,
+    bookTitles:{chinese:title,foreign,language},notes,source:{author,year:year.slice(0,4),language,url,title:original},
+    media:cover&&!venue?[{path:cover,role:'source',label:'封面'}]:[]};
+  if(venue){
+    const creators=author.split('；');
+    const full=url.includes('/article/download/')||url.endsWith('.pdf')||url.includes('cnacs.net.cn');
+    record.source.documentType=(type||'J')+'/OL';
+    record.tagIds=['book-format-paper'];
+    record.paper={resources:[[full?'全文':url.includes('doi.org')?'摘要':'出版页',url]],firstPage:cover,readable:full,pages};
+    if(key==='TAN-XU-2024')record.paper.resources=[['上篇',url],['下篇',second]];
+    record.dc={title:original,alternative:title,creator:creators,language,issued:year,identifier:url,isPartOf:venue,
+      subject:[],type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+({C:'c_5794',D:'c_46ec'}[type]||'c_6501')],
+      bibliographicCitation:[author,original,venue,year,pages].join('. ')+'.'};
+  }
+  references.set(base(url),{record,location,cover});
+  return record;
+});
+
+export function citedWork(url){return references.get(base(url||''))}
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+export function workReference(url){
+  const ref=citedWork(url);
+  if(!ref)return '';
+  const {record:r,cover,location}=ref;
+  const page=url.match(/#page=(\d+)/)?.[1];
+  const href='#/asset/'+r.id+(page?'?pdfPage='+page:'');
+  const title=esc(r.title);
+  const locator=location||(page?'PDF 第 '+page+' 页':'');
+  const label=/EWINS-2009|EVM-GUIDE/.test(r.id)?'查看书介':r.id.endsWith('ADV-DE')?'查看项目':url.includes('doi.org')?'查看摘要':'查看原文';
+  const face=r.paper?`<a class="ap-book ap-paper" href="${href}" aria-label="${title}"><span class="ap-book-cover">${cover?`<img class="ap-paper-scan" src="${cover}" alt="">`:''}<span class="ap-paper-sheet"><span class="ap-paper-meta">论文 <time>${r.source.year}</time></span><strong>${title}</strong><span class="ap-paper-byline">${esc(r.dc.creator[0])}${r.dc.creator.length>1?' 等':''}</span></span></span></a>`
+    :`<a href="${href}">${cover?`<img src="${cover}" alt="${title}">`:title}</a>`;
+  return `<template data-source-site><div class="rm-toc-site node-object" data-work="${r.id}"><small>${r.paper?'参考论文':'参考图书'}</small>${face}${locator?`<span class="ref-location">${esc(locator)}</span>`:''}<a class="rm-site-original" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>${r.id==='WW-BIB-TAN-XU-2024'?`<span class="ref-location">下篇图 10、15–16</span><a href="${second}" target="_blank" rel="noopener noreferrer">查看下篇</a>`:''}</div></template>`;
+}

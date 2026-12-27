@@ -1,3 +1,4 @@
+import {workReference} from './cited-works.js';
 import {jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
 import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
@@ -100,8 +101,8 @@ export function patternTree(items,folders=[]){
 function source(){
   return `<section class="by-source" data-ai-section="by-ornaments:provenance"><h2>图版出处</h2>
     <p>SYMBAL.BY 在《<span lang="be">${belarusAlbum.native}</span>》中列出这十六个题名，注明取自 Shuma 纹样库。Shuma 于 2014 年与民族志研究者合作发布该库。这些名字对应这套当代图版，同一图形在其他织物上可能另有解释。</p>
-    <p>图形沿用剪贴编辑器的数字图章，细线与原印图略有差异。题名依图版顺序译为中文。写有「Belarus with Love」的版面设计者尚未核实。</p>
-    <ol>${plateSources.map(([name,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('')}</ol></section>`;
+    <p>图形沿用剪贴编辑器的数字图章，细线与原印图略有差异。题名依图版顺序译为中文。</p>
+    ${workReference(plateSources[2][1])}<ol>${plateSources.slice(0,2).map(([name,url])=>`<li><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('')}</ol></section>`;
 }
 
 export function patternBrowser({sections=[],canEditTags=false,bookCover,settReference},card){

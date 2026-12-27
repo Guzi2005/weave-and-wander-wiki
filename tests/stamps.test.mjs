@@ -139,7 +139,9 @@ test('邮票发行档案使用站内链接和书签标签，外部资料集中�
   assert.match(page('cn-10'),/ap-bookmark-tag ap-community-tag/);
   const hk=page('hk-140');
   assert.match(hk,/entry-references" data-ai-section="stamp-hk-140:sources"><h2>资料来源/);
-  assert.equal(hk.match(/class="reference-address"/g).length,3);
+  assert.equal(hk.match(/class="reference-address"/g).length,1);
+  assert.equal(hk.match(/data-work="WW-BIB-HK-WEDDING-2013"/g).length,2);
+  assert.equal(new Set(hk.match(/WW-BIB-HK-WEDDING-2013\?pdfPage=\d+/g)).size,2);
   assert.equal(hk.match(/target="_blank" rel="noopener noreferrer"/g).length,3);
 });
 

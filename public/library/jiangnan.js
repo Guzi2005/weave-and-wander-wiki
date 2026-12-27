@@ -44,18 +44,19 @@ export function ballPage({ball},reference){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
   const weft=count(ball.weft),warp=count(ball.warp);
+  const sequence=bands=>bands.map(b=>`<span class="cloth-yarn" style="--yarn:${b.color}">${b.width}</span>`).join(' ');
   const source={record_id:'WW-BIB-'+ballPaper.key,title:ballPaper.title,url:ballPaper.fullText+'#page=4',
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
-    <div class="sett-sheet"><img src="${ball.cover}" alt="${ball.title}完整循环">
+    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.key}-ref.jpg" alt="原图 ${ball.figure}"></summary></details>
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
-      <table class="cloth-table"><thead><tr><th scope="col">据图复原</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
-      <tbody><tr><th scope="row">纱色</th><td>${ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.key==='pointed'?'红':'白'}</td></tr>
+      <table class="cloth-table"><thead><tr><th scope="col">${ball.tiles?'据图试配':'据图复原'}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
+      <tbody><tr><th scope="row">${ball.tiles?'色序（根）':'纱色'}</th><td>${ball.tiles?sequence(ball.warp):ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.tiles?sequence(ball.weft):ball.key==='pointed'?'红':'白'}</td></tr>
       <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
-      <tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr></tbody></table>
+      ${ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
       </section></div>
-    ${settReference(source,reference)}
+    ${ball.tiles?`<template data-source-site><div class="rm-toc-site"><small>中国工艺美术学会</small><a class="rm-site-original" href="https://www.cnacs.net.cn/19/202509/7463.html" target="_blank" rel="noopener">查看原文</a><span class="ref-location">图 ${ball.figure}</span></div></template>`:settReference(source,reference)}
     </article>`;
 }
 export function chongmingPage(row){

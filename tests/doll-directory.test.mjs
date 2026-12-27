@@ -139,7 +139,7 @@ test('实物各成一图并返回各自目录，柏林馆藏归属与编号进�
     for(const value of ['馆藏机构',mek.title,record.museumObject.accession,researchEntryHref(mek)])assert.ok(sidebar.includes(value),value);
     assert.ok(page.includes(record.source.site));
     assert.ok(page.includes(record.source.url));
-    assert.ok(page.includes('所属文化区</dt><dd>'+(record.culture?.text||'未注明')));
+    assert.equal(page.includes('所属文化区</dt>'),Boolean(record.culture?.text));
     assert.doesNotMatch(page,/馆藏说明|品牌考证|:description"|:attribution"/);
     const photo=record.media[0];
     assert.ok(page.includes(photo.originalUrl));
@@ -171,7 +171,7 @@ test('原题与馆方类型分开，文化区不按制作地、使用地或征�
     const record=row(id);
     assert.deepEqual(record.observations,[]);
     assert.equal(record.museumObject.study,undefined);
-    assert.ok(metadata(id).includes('所属文化区'));
+    assert.equal(metadata(id).includes('所属文化区'),Boolean(record.culture?.text));
     if(record.museumObject.original)assert.equal(record.title,record.museumObject.original);
     if(dollIds.includes(id))assert.equal(record.source.title,record.museumObject.original||record.museumObject.nativeType);
   }

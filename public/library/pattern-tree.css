@@ -98,6 +98,13 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 .sett-gallery a:hover strong{color:var(--accent);text-decoration:underline}
 .sett-gallery small{font: .84rem/1.4 var(--sans);color:var(--muted)}
 .sett-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,4vw,4rem);align-items:start;margin:2rem auto;max-width:68rem}
+.cloth-yarn{display:inline-block;min-width:1.5em;border-bottom:.42em solid var(--yarn);text-align:center}
+.cloth-proof{width:100%;max-width:26rem}
+.cloth-proof summary{display:block;position:relative;cursor:zoom-in;overflow:hidden}
+.cloth-proof summary::-webkit-details-marker{display:none}
+.cloth-proof .cloth-original{position:absolute;inset:0;width:100%;height:100%!important;object-fit:cover;opacity:0;transition:opacity .18s}
+.cloth-proof[open] .cloth-original{opacity:1}
+@media(hover:hover){.cloth-proof summary:hover .cloth-original{opacity:1}}
 .sett-sheet section{min-width:0;overflow-wrap:anywhere;line-height:1.65}
 .sett-sheet h2{margin-top:0}
 .sett-strip{display:flex;height:2.6rem}

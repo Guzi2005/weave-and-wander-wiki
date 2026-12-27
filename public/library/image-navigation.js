@@ -27,5 +27,5 @@ export function samplerPlace(record){
   if(object.acquisitionPlace)return '采集地 '+object.acquisitionPlace;
   if(object.usePlace)return '使用地 '+object.usePlace;
   if(record.place)return (object.placeRole||'制作地')+' '+record.place;
-  return record.culture?.text?'文化归属 '+record.culture.text+' · 地域未注明':'地域未注明';
+  return record.culture?.text?'文化归属 '+record.culture.text:'';
 }

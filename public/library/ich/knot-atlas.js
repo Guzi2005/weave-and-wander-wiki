@@ -1,3 +1,4 @@
+import {workReference,citedWork} from '../cited-works.js';
 import {buttonLesson} from './hat-lessons.js';
 import {catalog} from '../../experience/knots/routes.js';
 
@@ -112,6 +113,12 @@ export function knotAtlas(el,row,section){
       '　'+desc,
       knotCitation(el,{id:'chinese-knotting-hand-'+(i+1),title:name,url:href,locator:''},desc)
     ]))))]:[]),
-    knotReferenceCard(el,'图样参考',sources[row.id].slice(0,row.id==='chinese-knotting'?1:2))
+    ...sources[row.id].filter(([,url])=>citedWork(url)).map(([,url])=>{
+      const holder=el('div',{});
+      holder.innerHTML=workReference(url);
+      return holder.firstElementChild;
+    }),
+    ...sources[row.id].slice(0,row.id==='chinese-knotting'?1:2).filter(([,url])=>!citedWork(url))
+      .map(item=>knotReferenceCard(el,'图样参考',[item]))
   ];
 }

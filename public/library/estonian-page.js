@@ -57,7 +57,7 @@ function page(id){
  ${key==='skirt'||key==='island'?beltFields('kirivoo',true):''}
  <output role="status"></output></div></div>
  <details data-ai-section="node-${id}:notes"><summary>形制与出处</summary>
- <p>${notes}${id==='simuna'||id==='simuna-hat'?'蓝缎暗纹由 AI 根据照片推测复原，原织物纹样尚未核实。':''}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
+ <p>${notes}${id==='simuna'||id==='simuna-hat'?'蓝缎暗纹由 AI 据照片推演。':''}</p><a target="_blank" rel="noreferrer" href="${source}">Eesti Rahvarõivad · 形制资料</a>
  ${key==='blouse'?'<p>前端分开的翻领参考 <a href="https://rahvaroivad.ee/regioonid/pohja-eesti/iisaku/iisaku-naine">Iisaku 的 Käised</a>。收口长袖见西穆纳短上衣。敞口半袖借鉴同页 Särk 衬衫的无袖带做法，供比较试穿，尚无该地 Käised 同款实物依据。</p>':''}
  ${special?'<p>服饰制作 Maris Kõrgemäe · 摄影 Sandra Urvak</p>':key==='island'?'':`<p><a href="#/asset/WW-EST-001">舞蹈影像与出处</a></p>`}
  </details>

@@ -1,3 +1,4 @@
+import {workReference} from './cited-works.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -37,7 +38,7 @@ export function fezPage(params=new URLSearchParams(),reference='',variants={}){
     </div>
     <section class="ap-detail-section" data-ai-section="node-fez:notes"><h2>土耳其的毡帽与帽模</h2>
       <p>菲兹帽在土耳其语中叫作 <span lang="tr">fes</span>。帽顶的平面称为 <span lang="tr">tabla</span>，正中留出一截短柄 <span lang="tr">ibik</span>，用来系住黑色或深蓝色的丝穗。<a href="https://islamansiklopedisi.org.tr/fes">Hülya Tezcan 的《Fes》</a>收录了托普卡帕宫博物馆的两顶帽子（13/2149、13/2133）和一件木帽模（24/1818）。</p>
-      <p><a href="https://www.peramuzesi.org.tr/images/pdf/dijital-kitaplar/Imparatorluktan-Portreler.pdf#page=38">佩拉博物馆图录中的马哈茂德二世肖像</a>记录了服制改革后的穿戴。到了 1919 年，<a href="https://www.sakipsabancimuzesi.org/sergiler-ve-etkinlikler/sergi/57/804">萨班哲博物馆的杰拉莱丁·阿里夫肖像</a>仍以菲兹帽表现人物的社会身份。<a href="https://www.kulturportali.gov.tr/turkiye/tokat/kulturatlasi/tokat-yoresnde-gylen-erkek-kiyafetler-le-aksesuar-ve-takilari">土耳其文化门户</a>还记载了托卡特当地男子在红毡帽外缠彩色丝巾的戴法。</p>
+      <p>${workReference('https://www.peramuzesi.org.tr/images/pdf/dijital-kitaplar/Imparatorluktan-Portreler.pdf#page=38')}佩拉博物馆图录中的马哈茂德二世肖像记录了服制改革后的穿戴。到了 1919 年，<a href="https://www.sakipsabancimuzesi.org/sergiler-ve-etkinlikler/sergi/57/804">萨班哲博物馆的杰拉莱丁·阿里夫肖像</a>仍以菲兹帽表现人物的社会身份。<a href="https://www.kulturportali.gov.tr/turkiye/tokat/kulturatlasi/tokat-yoresnde-gylen-erkek-kiyafetler-le-aksesuar-ve-takilari">土耳其文化门户</a>还记载了托卡特当地男子在红毡帽外缠彩色丝巾的戴法。</p>
       <p>土耳其款的帽高 15 厘米、底径 20 厘米，取自<a href="#/asset/WW-FIT-FEZ">伦敦维多利亚与阿尔伯特博物馆藏品 T.111-1971</a>。馆方记录这件实物的黑色人造丝穗用别针固定，可能是后配。模型采用文献所述的短柄系法，收分和穗长按照片估算。</p>
     </section>
     <section class="ap-detail-section" data-ai-section="node-fez:naoussa"><h2>纳乌萨的男式菲兹帽</h2>

@@ -1,3 +1,4 @@
+import {workReference,citedWork} from './cited-works.js';
 import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion,gregLabel} from './greg.js';
 import coverage from './atlas-coverage.json' with {type:'json'};
@@ -16,7 +17,7 @@ const editions={
     costume:['Раманюк','BY-BNA-1981','米哈西·拉马纽克编著，明斯克 1981 年版。']
   },
   russia:{
-    ethnic:['Манаков','RU-MANAKOV-14','据 А. Г. Манаков 2012 年论文第 27 页图 2 概绘，展示十一个主区，原图的 IIIа、Vа 两个次区分别并入 III、V。未标明归属的范围留空。'],
+    ethnic:['Манаков','RU-MANAKOV-14','据 А. Г. Манаков 2012 年论文第 27 页图 2 概绘，展示十一个主区，原图的 IIIа、Vа 两个次区分别并入 III、V。'],
     costume:['苏联科学院','RU-IEA-1967','据苏联科学院民族志研究所 1967 年版图集，主题为十九世纪中叶至二十世纪初的俄罗斯族农民服饰。']
   }
 };
@@ -118,9 +119,9 @@ export function mapVersionSection(country,code,esc){
     for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);
   }
   const study=culturalStudies[country.key];
-  const reading=study?'<h3>文化区研究</h3><p>'+esc(study[2])+' <a href="'+esc(study[1])+'">'+esc(study[0])+'</a></p>':
+  const reading=study&&citedWork(study[1])?workReference(study[1]):study?'<h3>文化区研究</h3><p>'+esc(study[2])+' <a href="'+esc(study[1])+'">'+esc(study[0])+'</a></p>':
     country.key==='latvia'?'<p><a href="https://likumi.lv/ta/id/324253-latviesu-vesturisko-zemju-likums">《拉脱维亚历史地域法》及附件</a> · <a href="https://data.gov.lv/dati/dataset/vesturiskas-zemes">拉脱维亚中央统计局 · 历史地域边界数据</a></p>':'';
-  const refs=[...books].map(([id,title])=>'<a href="#/asset/'+id+'">《'+esc(title)+'》</a>').join('');
+  const refs=[...books].map(([id,title])=>'<template data-source-site><div class="rm-toc-site"><small>参考图书</small><a href="#/asset/'+id+'">'+esc(title)+'</a></div></template>').join('');
   return '<section class="region-entry-section edition-panel" data-ai-section="world-'+code+':map-editions"><h2>地图版本</h2><div class="edition-layers">'+layers.join('')+'</div>'+index+reading+
-    (refs?'<div class="edition-books"><strong>参考书目</strong>'+refs+'</div>':'')+'</section>';
+    refs+'</section>';
 }

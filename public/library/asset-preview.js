@@ -527,7 +527,7 @@ export function createAssetPreview(data,options={}){
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
       <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?'学生毕业研究':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
-      ${rows.map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
+      ${rows.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
       ${resources.length?`<dt>查阅</dt><dd>${resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
@@ -750,12 +750,11 @@ export function createAssetPreview(data,options={}){
         field('民族',group?group.name+'（'+group.native+'）':ethnicHeading(id),'#/ethnic/'+encodeURIComponent(id));
       }
       if(isSampler(record)){
-        if(!record.ethnicities?.length)field('民族',samplerPeople(record));
-        if(!object.acquisitionPlace&&!object.usePlace&&!record.place)field('地域','未注明');
+        if(!record.ethnicities?.length&&record.museumObject.people)field('民族',samplerPeople(record));
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
-      if(isDoll(record))field('所属文化区',record.culture?.text||'未注明');
+      if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text);
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field('年代',record.date_text);
       field('流行年代',object.popularity);
@@ -930,7 +929,7 @@ export function createAssetPreview(data,options={}){
       const pdfPage=pdfLocation(book?.record?.paper?{url:book.record.source.url,...source}:source);
       const pages=pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
-      bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文${pages?' · '+escape(pages):''}</small>${renderShelfBook(book,{pdfPage})}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${cover&&pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}${!cover&&pages?' · '+escape(pages):''}</span></a></template>`;
+      bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文</small>${renderShelfBook(book,{pdfPage})}${pages?`<span class="ref-location">${escape(pages)}</span>`:''}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a></template>`;
     }
     const institution=websites.get(source?.site_id);
     const site=websites.get(source?.website_id)||institution;
@@ -1088,7 +1087,7 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const samplerMeta=isSampler(item.record)?'<p class="ap-caption">'+
-      [samplerPeople(item.record),samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
+      [item.record.museumObject.people,samplerPlace(item.record),item.record.museumObject.figure||item.record.museumObject.accession]
         .filter(Boolean).map(escape).join(' · ')+'</p>':'';
     const attribute=isSampler(item.record)?`<a class="ap-bookmark-tag" data-primary-tag href="${samplersHref}">母花</a>`:
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');

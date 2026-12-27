@@ -488,6 +488,9 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .tuft-versions button[aria-pressed=true] { color:white; background:var(--sage) }
 #view [data-tuft-stage] + .outfit-fields label[hidden],#view .node-color-chip[hidden] {display:none}
 
+#view .rm-toc-site .ref-location{display:block;text-wrap:balance;font-size:.78rem;line-height:1.5;color:var(--muted);margin-top:.35rem;overflow-wrap:anywhere}
+#view .rm-toc-site .ap-paper-sheet strong{display:block;flex:none;overflow-wrap:anywhere;line-height:1.24}
+#view .rm-toc-site .ap-paper-sheet{font-size:clamp(9px,calc(var(--shelf-height)*.059),15px)}
 /* 节点详情右侧参考论文：复用书架论文封面，并显式限制书高以适配侧栏与浮层宽度。 */
 #view .rm-toc-site.node-object:has(> .ap-book.ap-paper) {
   container-type: inline-size;

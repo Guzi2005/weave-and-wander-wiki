@@ -71,7 +71,7 @@ test('逐图核对像素、原图、许可，分件链接在正文可读',async(
     const page=preview.render('asset:'+r.id);
     assert.ok(page.includes('data-ai-section="'+r.id+':description"><h2>'));
     assert.ok(page.includes(r.museumObject.accession||r.museumObject.figure),r.id);
-    assert.ok(page.includes(r.museumObject.people||'民族未注明'),r.id);
+    if(r.museumObject.people)assert.ok(page.includes(r.museumObject.people),r.id);
     if(!r.media.length){
       assert.ok(page.includes(r.source.url.replaceAll('&','&amp;')),r.id);
       assert.doesNotMatch(page,/ap-main-image|CC BY/);
@@ -117,7 +117,7 @@ test('目录按民族和地域筛选，图注、馆录题名与馆藏号互不�
   assert.equal(lookup('WW-MET-228077').title,'Darning sampler');
   assert.equal(lookup('WW-MET-313093').culture.text,'纳斯卡（Nasca）');
   assert.equal(lookup('WW-CNACS-CHENGGONG').museumObject.accession,undefined);
-  assert.match(gallery('&kind=figures'),/民族未注明 · 文献所记地区 云南省呈贡地区/);
+  assert.match(gallery('&kind=figures'),/文献所记地区 云南省呈贡地区/);
   assert.match(gallery('&group=maori'),/Whakarewarewa/);
   assert.match(gallery('&group=ainu'),/刺繍構図見本/);
   assert.match(gallery('&group=miao'),/采集地 贵州一带（馆方推测）/);

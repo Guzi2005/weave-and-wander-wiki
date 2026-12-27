@@ -1,3 +1,4 @@
+import {workReference,citedWork} from '../cited-works.js';
 import {refreshFootnotes} from '../section-sources.js';
 import {documentation} from '../russian-costume.js';
 import {sarafanArticle} from './sarafan-article.js';
@@ -74,8 +75,10 @@ function references(id,examples,reading){
     if(s.reference)sources.set(s.reference,{url:s.reference,title:s.referenceTitle||s.title});
   }
   if(reading)sources.set(reading.url,reading);
-  const items=[...sources.values()].map(source=>`<li>${webReference(source)}</li>`).join('');
-  return `<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
+  const cards=[...sources.values()].map(s=>workReference(s.url)).join('');
+  const items=[...sources.values()].filter(s=>!citedWork(s.url)).map(source=>`<li>${webReference(source)}</li>`).join('');
+  if(!items)return cards;
+  return cards+`<section class="ap-detail-section entry-references" data-ai-section="${id}:sources"><h2>资料来源</h2><ol>${items}</ol></section>`;
 }
 function dressPage(d){
   if(d.id==='rubakha'||d.id==='povoynik'){
@@ -145,7 +148,7 @@ function seriesPath(group){
 function seriesCard(g){
   if(g.group?.single||g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
     <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-    <strong>${g.title}</strong><small>${g.group.country} · ${g.date||'发行日期未详'}${g.number?' · '+g.number:''}</small></a>`;
+    <strong>${g.title}</strong><small>${g.group.country}${g.date?' · '+g.date:''}${g.number?' · '+g.number:''}</small></a>`;
   const rows=stamps.filter(s=>s.group===g);
   const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
   const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);
