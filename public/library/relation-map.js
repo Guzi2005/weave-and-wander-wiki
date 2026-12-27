@@ -1,7 +1,9 @@
+import {imageCatalog,galleryImages,loadHeritageImages} from './image-library.js';
+import {loadMediaAnnotations} from './image-taxonomy.js';
 import {connectCatalog} from './catalog-links.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {breadcrumb} from './breadcrumb.js';
-import {overviewGraph,styleSearchNodes} from './relation-overview.js';
+import {overviewGraph,catalogSearchNodes} from './relation-overview.js';
 import {illustrateEntries as illustrate} from './relation-art.js';
 import {graphFinder} from './relation-search.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -9,7 +11,7 @@ import {loadChinaCatalog} from './ich/china-catalog-loader.js';
 import {loadEthnoRegions} from './ethno-regions.js';
 import {connectForest} from './curved-forest.js';
 import {mountPanorama} from './relation-entry.js';
-import {buildRelations} from './relations.js';
+import {buildRelations,relationRecords} from './relations.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 
 import {kinds} from './relation-groups.js';
@@ -23,13 +25,17 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   const focus=params.get('focus');
   setNavCurrent('atlas');
   view.replaceChildren(el('p',{role:'status',text:'正在读取条目关联…'}));
-  const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions,preview]=await Promise.all([
+  const [bootstrap,catalog,knowledge,curated,heritage,china,ethnoRegions,preview,plateEdits,extra,annotations]=await Promise.all([
     api('/api/library/bootstrap'),api('/api/research'),loadKnowledgeBase(),api('/api/relations'),loadHeritageCatalog(),loadChinaCatalog(),
-    loadEthnoRegions().catch(()=>null),focus?null:import('./asset-preview.js')
+    loadEthnoRegions().catch(()=>null),focus?null:import('./asset-preview.js'),
+    api('/api/section-edits').catch(()=>[]),
+    focus?[]:loadHeritageImages().catch(()=>[]),focus?{}:loadMediaAnnotations({fresh:true})
   ]);
-  const items=focus?[]:preview.createAssetItems(bootstrap.data);
-  const plateEdits=await api('/api/section-edits').catch(()=>[]);
   if(isStale(token))return;
+  const records=relationRecords(bootstrap,plateEdits);
+  const data={...bootstrap.data,records,researchResources:catalog.resources};
+  const items=focus?[]:preview.createAssetItems(data);
+  const images=focus?[]:galleryImages(imageCatalog(data,items).rows,extra,annotations);
   let resources=catalog.resources,relations=curated.relations;
   const page=el('section',{class:'relation-map'});
   const notice=el('p',{role:'status',class:'rel-notice'});
@@ -40,15 +46,15 @@ export async function renderRelationMap({view,el,api,setNavCurrent,params,isStal
   let disconnect=()=>{};
   function paint(){
     disconnect();
-    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate);
+    const graph=buildRelations(bootstrap,resources,knowledge,relations,heritage,china,ethnoRegions,illustrate,records);
     connectAlbum(graph,plateEdits);
     connectCatalog(graph,plateEdits);
-    const index=focus?graph:overviewGraph(graph,items,bootstrap.data.graphPreviews);
+    const index=focus?graph:overviewGraph(graph,items,data.graphPreviews,{images,sections:plateEdits,records});
     const group=params.get('group');
     const node=index.get(focus||(group?'#/relations?group='+group:'#/relations'));
     const nodes=group&&node?.members?node.members:[...graph.values()];
     const destination=n=>n.landing&&!n.members?.length?n.landing:mapHref(n.href);
-    const searchRows=node?.members&&(group==='style'||node.kind==='style')?styleSearchNodes(node,graph):nodes;
+    const searchRows=focus||!node?nodes:catalogSearchNodes(node,graph,index);
     const finder=graphFinder(el,graph,searchRows,kind,destination);
     const trail=[['服饰图鉴','#/assets']];
     if(focus||group)trail.push(['知识图谱','#/relations']);

@@ -135,23 +135,30 @@ function applyAnnotations(rows,annotations){
       festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated};
   });
 }
-export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
-  if(params.get('topic')==='stamps')return stampView(params,permissions);
-  const topic=dollTopics.find(row=>row.id===params.get('topic'));
-  if(topic)return dollDirectory(params,items,data.records,topic);
-  if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
+export function imageCatalog(data,items=[]){
   const resources=withResearchPresets(data.researchResources);
   const records=new Map(data.records.map(record=>[record.id,record]));
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
+  return {resources,rows};
+}
+export function galleryImages(rows,extra=[],annotations={}){
+  return applyAnnotations(unique([...rows,...extra]),annotations);
+}
+export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='stamps')return stampView(params,permissions);
+  const topic=dollTopics.find(row=>row.id===params.get('topic'));
+  if(topic)return dollDirectory(params,items,data.records,topic);
+  if(params.get('topic')==='samplers')return samplerDirectory(data.records,params);
+  const {resources,rows}=imageCatalog(data,items);
   const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
   const kind=KIND_SET.has(params.get('kind'))?params.get('kind'):'';
   function results(extra=[],annotations={}){
-    const merged=applyAnnotations(unique([...rows,...extra]),annotations);
+    const merged=galleryImages(rows,extra,annotations);
     const matches=merged.filter(row=>(!source||row.source===source) && matchesKind(row,kind));
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));

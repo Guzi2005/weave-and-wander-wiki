@@ -4,27 +4,41 @@ import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
 import {directoryClothing} from './stamps/catalog.js';
 import {tabSections} from './navigation-sections.js';
-import {patternDirectories,groupPatterns} from './pattern-directories.js';
+import {patternTree,readFolders,treeKey} from './pattern-tree.js';
+import {bookKeywords,isPaper} from './book-subjects.js';
+import {findPaintCharts} from './paint-charts/browser.js';
+import {isSampler,samplersHref,stampsHref,dollTopics} from './image-navigation.js';
+import {dollKind,dollTopic} from './doll-directory.js';
+import {recordHref} from './geography.js';
 import {kamonCategories,kamonDirectoryHref} from './black-silk.js';
 
-// Search inside nested style families without flattening the displayed directory.
-export function styleSearchNodes(group,graph){
+// Keep directory layout intact while looking through nested cards and their presets.
+export function catalogSearchNodes(group,graph,index=graph){
   const rows=new Map();
   function visit(node){
     if(rows.has(node.href))return;
     rows.set(node.href,node);
     node.members?.forEach(visit);
+    if(node.motifFamily)for(const edge of node.edges){
+      const child=graph.get(edge.href);
+      if(child?.motifOf===node.href)visit(child);
+    }
   }
-  group.members.forEach(visit);
+  if(group.kind==='overview'){
+    for(const node of graph.values())rows.set(node.href,node);
+    for(const node of index.values())if(!node.catalog&&node.landing)rows.set(node.href,node);
+  }else group.members.forEach(visit);
   if(group.href==='#/relations?group=style'){
     for(const node of graph.values())if(node.kind==='style')visit(node);
   }
   return [...rows.values()];
 }
 
+export {catalogSearchNodes as styleSearchNodes};
+
 // The site directory and an entry's semantic graph have different edges.
 // Keep the source records intact for search and the entry view.
-export function overviewGraph(graph,items=[],previews){
+export function overviewGraph(graph,items=[],previews,{images,sections=[],records=[]}={}){
   const index=new Map(graph),all=[...graph.values()];
   function directory(key,title,members=[],landing){
     const href='#/relations?group='+key;
@@ -56,23 +70,65 @@ export function overviewGraph(graph,items=[],previews){
   }
   const kinds=(...keys)=>all.filter(n=>keys.includes(n.kind));
   const cards=key=>items.filter(i=>i.kind===key&&!i.group);
-  const motifs=cards('motifs');
-  const families=motifs.filter(i=>i.record?.blackSilk);
-  const patterns=[];
-  if(families.length){
-    const groups=kamonCategories.map((tag,i)=>{
-      const siblings=families.filter(item=>item.record.blackSilk.tags.includes(tag))
-        .map(item=>graph.get('#/asset/'+item.record.id)).filter(Boolean);
-      return directory('kamon-'+i,tag,siblings,kamonDirectoryHref+'?tag='+encodeURIComponent(tag));
-    });
-    patterns.push(directory('jp-kamon','日本家纹',groups,kamonDirectoryHref));
+  const motifs=cards('motifs').map(item=>({
+    ...item,id:item.id||'images-'+item.record.id,title:item.title||item.record?.title,
+    cover:item.cover||item.record?.media?.[0]?.path
+  }));
+  let tree;
+  try{tree=patternTree(motifs,readFolders(sections.find(row=>row.id===treeKey)))}
+  catch{tree=patternTree(motifs)}
+  function pattern(item){
+    const landing=item.record?recordHref(item.record.id):recordHref(item.id);
+    if(!item.folder)return entry(landing,item.title,item.cover,'pattern');
+    let members;
+    if(item.id==='jp-kamon'){
+      members=kamonCategories.map((tag,i)=>directory('kamon-'+i,tag,
+        item.children.filter(c=>c.record?.blackSilk?.tags.includes(tag)).map(pattern),
+        kamonDirectoryHref+'?tag='+encodeURIComponent(tag)));
+      members.push(...item.children.filter(c=>!c.record?.blackSilk?.tags.some(tag=>kamonCategories.includes(tag))).map(pattern));
+    }else members=item.children.map(pattern);
+    const folder=directory(item.id,item.title,members,landing);
+    if(item.cover)Object.assign(folder,{cover:item.cover,kind:'pattern'});
+    return folder;
   }
-  for(const dir of patternDirectories){
-    const {groups,loose}=groupPatterns(dir,motifs,i=>i.record);
-    const nodes=rows=>rows.map(i=>graph.get('#/asset/'+i.record.id)).filter(Boolean);
-    const members=groups.map(({group,members})=>directory(group.id,group.title,nodes(members),'#/asset/'+group.id));
-    members.push(...nodes(loose));
-    if(members.length)patterns.push(directory(dir.id,dir.title,members,'#/asset/'+dir.id));
+  const patterns=tree.roots.map(pattern);
+  // A photo may share its route with a record. Keep the gallery caption and
+  // original media selection local to this branch, without replacing the record.
+  function photo(row){
+    const n=entry(row.href,row.title,row.cover,'image');
+    if(n.kind==='image'&&n.label===row.title&&n.cover===row.cover)return n;
+    const image={...n,kind:'image',label:row.title,cover:row.cover,landing:row.href};
+    delete image.preview;
+    attachPreview(image,previews);
+    return image;
+  }
+  function imageGroups(){
+    if(!images)return items.length?cards('images').map(card):kinds('image','record');
+    const groups=[];
+    function group(id,name,members,landing){
+      if(members.length)groups.push(directory('images-'+id,name,members,landing));
+    }
+    group('stamps','邮票',kinds('stampSeries','stamp'),stampsHref);
+    const dolls=records.filter(dollKind);
+    for(const topic of dollTopics){
+      const members=dolls.filter(r=>dollTopic(dollKind(r))===topic).map(r=>graph.get(recordHref(r.id))).filter(Boolean);
+      if(topic.id==='paper-dolls')members.push(...kinds('paperDoll','paperToy','paperPet','paperProp','paperClothes'));
+      group(topic.id,topic.name,members,topic.href);
+    }
+    group('samplers','母花',records.filter(isSampler).map(r=>graph.get(recordHref(r.id))).filter(Boolean),samplersHref);
+    for(const [source,title] of [['exhibitions','馆方展图'],['unesco','UNESCO']]){
+      group(source,title,images.filter(r=>r.source===source).map(photo),'#/assets?type=images&source='+source);
+    }
+    return groups.concat(images.filter(r=>!['exhibitions','unesco'].includes(r.source)).map(photo));
+  }
+  const colors=[entry('#/asset/color-spectrum','国色光谱','/library/color-spectrum/qunqing.png','image')];
+  const charts=findPaintCharts('').map(({card:c})=>entry('#/assets?type=colors&paint='+encodeURIComponent(c.id),
+    [c.brand,c.model,c.title].filter(Boolean).join(' · '),c.chart||c.product,'image'));
+  if(charts.length)colors.push(directory('paint','色卡',charts,'#/assets?type=colors'));
+  const colorBooks=cards('books').filter(i=>bookKeywords(i.record).includes('民族色'));
+  for(const [paper,title] of [[false,'图书'],[true,'论文']]){
+    const members=colorBooks.filter(i=>isPaper(i.record)===paper).map(i=>graph.get(recordHref(i.id))).filter(Boolean);
+    if(members.length)colors.push(directory(paper?'color-papers':'color-books',title,members,'#/assets?type=colors'));
   }
   const models=cards('models');
   const byParent=new Map();
@@ -95,9 +151,9 @@ export function overviewGraph(graph,items=[],previews){
   const collections={
     atlas:[directory('region','地域',regions),directory('ethnic','民族',peoples)],
     models:items.length?modelCards:kinds('ensemble','component'),
-    images:items.length?cards('images').map(card):kinds('image','record'),
+    images:imageGroups(),
     motifs:patterns,
-    colors:[entry('#/asset/color-spectrum','国色光谱','/library/color-spectrum/qunqing.png','image')],
+    colors,
     nodes:items.length?cards('nodes').map(card):kinds('style'),
     books:kinds('book','books'),institutions:kinds('institutions'),exhibitions:kinds('exhibitions'),websites:kinds('websites'),
     techniques:[
@@ -112,8 +168,8 @@ export function overviewGraph(graph,items=[],previews){
     calendar:kinds('calendar')
   };
   const aliases={motifs:'pattern',models:'ensemble',nodes:'style',books:'book',techniques:'heritage'};
-  const sections=[['guide','游戏指南','#/guide'],['atlas','服饰图鉴','#/assets'],['research','研究资料','#/research'],['experience','工坊体验','#/experience']];
-  const members=sections.map(([key,title,landing])=>{
+  const navigation=[['guide','游戏指南','#/guide'],['atlas','服饰图鉴','#/assets'],['research','研究资料','#/research'],['experience','工坊体验','#/experience']];
+  const members=navigation.map(([key,title,landing])=>{
     const tabs=tabSections[key].map((tab,i)=>{
       const node=directory(aliases[tab.key]||tab.key||key+'-'+i,tab.label,collections[tab.key]||[],tab.href);
       node.tabIcon=tab.icon;

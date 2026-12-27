@@ -4,7 +4,7 @@ import {applyBookCovers} from './book-cover-edits.js';
 import {includeMapBooks} from './map-sources.js';
 import {includePrintBook} from './uyghur-print-book.js';
 import {normalizeBookTitle} from './book-titles.js';
-import {baseMedia,fileMediaId,orderMedia} from './record-media.js';
+import {applyMediaOrder,fileMediaId} from './record-media.js';
 import {activeTopics,INITIAL_TOPICS,recordsForTopic} from './library-management.js';
 import {seedUploadTrees,mergeUploadTrees,expandSelection} from './contribution-trees.js';
 export const LIBRARY_KEYS={trees:'ww-contribution-trees-v1',topics:'ww-contribution-topics-v1',records:'ww-contribution-record-edits-v1'};
@@ -41,7 +41,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
         if(/^image\//.test(file.type)||/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name))record.media.push({path:urls.get(key),role:'source',label:file.name});
       }
     }
-    for(const record of snapshot.records){const items=[...baseMedia(record,data.assets[record.id]),...(record._files||[]).filter(file=>/^image\//.test(file.type)||/\.(png|jpe?g|webp|gif|svg)$/i.test(file.name)).map(file=>({...file,label:file.name}))];const ordered=orderMedia(items,record.mediaOrder||[]);record._previewCover=ordered[0]?.path;const positions=new Map(ordered.map((item,i)=>[item.path,i]));record.media.sort((a,b)=>(positions.get(a.path)??Infinity)-(positions.get(b.path)??Infinity));}
+    for(const record of snapshot.records)applyMediaOrder(record,data.assets[record.id]);
     for(const [key,url] of urls)if(!activeURLs.has(key)){URL.revokeObjectURL(url);urls.delete(key);}
     applyEntryTags(snapshot.records,snapshot.nodes,entryTags);
     resolveIpTags(snapshot.records,snapshot.nodes);

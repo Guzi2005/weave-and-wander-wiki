@@ -1,6 +1,7 @@
 import {patternGroup} from './pattern-directories.js';
 import {variantHref,kamonImageHref} from './black-silk.js';
 import {recordHref} from './geography.js';
+import {bookCoverPath} from './book-cover-edits.js';
 import {mediaKey} from './image-library.js';
 import {braidCover} from './braid-catalog.js';
 
@@ -56,7 +57,7 @@ export function illustrate(graph,data,resources){
     if(r.record_type==='component'&&r.parent_id&&graph.get(recordHref(r.parent_id))?.kind==='ensemble')
       n.partOf=recordHref(r.parent_id);
     const asset=data.assets?.[r.id];
-    n.cover=r._previewCover||asset?.cover||r.media?.[0]?.path;
+    n.cover=r._previewCover||(n.kind==='book'?bookCoverPath(r):asset?.cover||r.media?.find(m=>m.role==='source')?.path||r.media?.[0]?.path);
     if(asset)n.art='model';
     if(n.kind==='record'&&r.category==='图像')n.groupTitle='影像';
     if(r.blackSilk||r.collection_id==='jp_sakura')n.inkPattern=true;

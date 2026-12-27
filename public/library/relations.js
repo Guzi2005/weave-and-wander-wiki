@@ -1,3 +1,7 @@
+import {tagRows} from './entry-tags.js';
+import {applyMediaOrder} from './record-media.js';
+import {applyBookCovers} from './book-cover-edits.js';
+import {normalizeBookTitle} from './book-titles.js';
 import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
@@ -37,10 +41,20 @@ function recordKind(record) {
   return 'record';
 }
 
-export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage, china, ethnoRegions,decorate) {
+// Resolve editable fields and covers once for both the semantic graph and the gallery.
+export function relationRecords(bootstrap,sections){
+  const records=atlasRecords(bootstrap,tagRows(sections)).map(normalizeBookTitle);
+  for(const record of records){
+    record.media=[...(record.media||[])];
+    applyMediaOrder(record,bootstrap.data.assets?.[record.id]);
+  }
+  applyBookCovers(records,sections);
+  return records;
+}
+
+export function buildRelations(bootstrap, resources = [], knowledge, relations = [], heritage, china, ethnoRegions,decorate,records=atlasRecords(bootstrap)) {
   resources = withResearchPresets(resources);
   const nodes = new Map();
-  const records = atlasRecords(bootstrap);
   const edits = bootstrap.state?.records || {};
   const topics = [...new Map([...INITIAL_TOPICS, ...activeTopics(bootstrap.state?.topics || [])].map(t => [t.id,t])).values()];
   const facets = atlasNodes(records, topics, knowledge, resources);
@@ -517,5 +531,5 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for (const relation of relations)
     connect(relation.from,relation.to,relation.label,'被关联 · ' + relation.label,relation);
 
-  return decorate?decorate(nodes,bootstrap.data,resources):nodes;
+  return decorate?decorate(nodes,{...bootstrap.data,records},resources):nodes;
 }

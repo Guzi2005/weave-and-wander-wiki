@@ -470,17 +470,17 @@ test('扇形和环形合并同方向的连续关系，反向边独立保留',()=
   }
 });
 
-test('纹样只展开三个总目，按家纹分类穷举题材，禁止越级、分页或带入来源',()=>{
+test('纹样展开图鉴的全部总目，按家纹分类穷举题材，禁止越级、分页或带入来源',()=>{
   const graph=new Map(),items=[];
   function add(id,record){
-    const href='#/asset/'+id;
+    const href='#/asset/'+encodeURIComponent(id);
     graph.set(href,{href,label:id,kind:'pattern',edges:[]});
-    items.push({kind:'motifs',id:'images-'+id,record:{id,category:'纹样',...record}});
+    items.push({kind:'motifs',id:'images-'+id,cover:'/test.png',record:{id,category:'纹样',...record}});
   }
   add('classic',{source:{record_id:'WW-BIB-HQS-2021'}});
   add('yi',{source:{record_id:'WW-BIB-LSYZWWTP-2026'}});
   for(let i=0;i<61;i++)add('植物'+i,{blackSilk:{tags:['植物纹']}});
-  const hub=graph.get('#/asset/植物0');
+  const hub=graph.get('#/asset/'+encodeURIComponent('植物0'));
   hub.motifFamily=true;
   hub.edges.push({href:'#/asset/yi',label:'来源地域'});
   for(let i=0;i<73;i++){
@@ -496,7 +496,7 @@ test('纹样只展开三个总目，按家纹分类穷举题材，禁止越级�
     return draw().nodes.find(n=>n.label===label).children;
   };
   assert.ok(!draw().nodes.some(n=>n.label==='日本家纹'));
-  assert.deepEqual(open('纹样').map(n=>n.label),['日本家纹','中国经典纹样图鉴','凉山彝族服饰纹样']);
+  assert.deepEqual(open('纹样').map(n=>n.label),['格纹与色织','白俄罗斯纹样','日本家纹','中国经典纹样图鉴','凉山彝族服饰纹样']);
   assert.deepEqual(open('日本家纹').map(n=>n.label),['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹']);
   assert.equal(open('植物纹').length,61);
   assert.equal(open('植物0').length,73);
