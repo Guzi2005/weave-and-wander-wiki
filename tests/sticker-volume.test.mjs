@@ -2,6 +2,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
 import {sets} from '../public/library/stickers/backdrops.js';
+import {roomLibrary} from '../public/library/stickers/scenery.js';
 import {portraitGroup} from '../public/library/stickers/portraits.js';
 import assert from 'node:assert/strict';
 import {bookId,bookHref,contents,dollyBooks,rootHref,early,lane,albumBook,albumKey,world,albumPage} from '../public/library/stickers/books.js';
@@ -121,6 +122,32 @@ test('开篇和瑞士图版的原图尺寸、版型与 66 个贴片可以复读'
   for(const s of sets){
     assert.ok(s.url.startsWith('https://')&&s.label&&existsSync('public/library/stickers/'+s.file+'.webp'));
     assert.equal(photoScene(added[0],{background:s.id}).background,s.id);
+  }
+});
+
+test('布景按需解码，同一本书共享已加载画面，失败后可重试',async t=>{
+  const original=globalThis.Image,requests=[];
+  t.after(()=>{if(original)globalThis.Image=original;else delete globalThis.Image});
+  globalThis.Image=class {
+    async decode(){
+      requests.push(this.src);
+      if(requests.length===1)throw Error('offline');
+    }
+  };
+  const room=roomLibrary();
+  await room.load('paper');await room.load('travel');
+  assert.equal(requests.length,0);
+  assert.equal(await room.load('parrot'),null);
+  const [a,b]=await Promise.all([room.load('parrot'),room.load('parrot')]);
+  assert.equal(a.src,'/library/stickers/parrot.webp');
+  assert.equal(a,b);
+  assert.equal(await room.load('parrot'),a);
+  assert.equal(requests.length,2);
+  assert.equal(new Set(sets.map(s=>s.id)).size,sets.length);
+  for(const id of ['parrot','banquet','carpet','boudoir','playroom']){
+    const set=sets.find(s=>s.id===id);
+    const meta=await sharp('public/library/stickers/'+set.file+'.webp').metadata();
+    assert.ok(meta.width>=1600&&meta.height>=960);
   }
 });
 

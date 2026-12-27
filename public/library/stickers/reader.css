@@ -137,14 +137,31 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
 @media(prefers-reduced-motion:no-preference){
   .sb-game :is(button,canvas){transition:color .14s,background-color .14s,opacity .14s}
   .sb-game .sb-rack canvas{transition:transform .18s ease-out}
-  .sb-reader .sb-rack button:hover canvas{transform:translateY(-3px) scale(1.04)}
+  .sb-reader .sb-rack button:not([data-background]):hover canvas{transform:translateY(-3px) scale(1.04)}
   .sb-game .sb-leaf:not([hidden]){animation:sb-in .16s ease-out}
   @keyframes sb-in{from{opacity:.4}}
 }
 @media(min-width:761px),(min-width:571px) and (orientation:landscape){
   .sb-game[data-background=travel] .sb-land{width:calc(100% + var(--inset))}
   .sb-reader .sb-game:has(.sb-leaf[hidden]){--inset:0%}
-  .sb-game .sb-rack:is([data-size="1"],[data-size="2"]),.sb-game[data-category=scenes] .sb-rack{grid-template-columns:1fr}
+  .sb-game .sb-rack:is([data-size="1"],[data-size="2"]){grid-template-columns:1fr}
+  .sb-game[data-category=scenes] .sb-rack{
+    grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none
+  }
+  .sb-game[data-category=scenes] .sb-rack button{
+    width:100%;height:auto;grid-template-rows:auto auto;outline-offset:-2px
+  }
+  .sb-game[data-category=scenes] .sb-rack canvas{
+    height:auto;object-fit:cover;object-position:50% 58%
+  }
+  @media (hover:hover){
+    .sb-game[data-category=scenes] .sb-rack canvas{max-height:clamp(54px,9svh,88px)}
+    .sb-game[data-category=scenes] .sb-rack button:is(:hover,:focus-visible) canvas{max-height:240px}
+    @media (prefers-reduced-motion:no-preference){
+      .sb-game[data-category=scenes] .sb-rack canvas{transition:max-height .2s ease}
+    }
+  }
   .sb-game .sb-rack[data-size="1"] button{align-self:center;height:56%}
   .sb-game:not([data-category=scenes]) .sb-rack:is([data-size="3"],[data-size="5"]) button:first-child{grid-column:span 2}
 }
@@ -189,6 +206,11 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
     gap:7px;padding:9px 2px 3px;border-top:1px solid var(--line)
   }
   .sb-reader .sb-rack button{font-size:12px;gap:3px}
+  .sb-game[data-category=scenes] .sb-rack{
+    display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;gap:12px
+  }
+  .sb-game[data-category=scenes] .sb-rack button{flex:none}
+  .sb-game[data-category=scenes] .sb-rack canvas{height:calc(var(--rack) - 38px);width:auto}
   .sb-game .sb-rack [data-background].sb-used span:before{position:absolute;top:0;right:0;font-size:15px;color:var(--sage);text-shadow:0 0 3px white}
   .sb-game .sb-prop,.sb-game .sb-lucky{position:absolute;background:var(--stock);border:0;box-shadow:var(--lift)}
   .sb-game .sb-lucky{left:var(--margin);bottom:calc(var(--row) + var(--rack) + var(--margin))}

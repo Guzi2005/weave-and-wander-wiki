@@ -135,7 +135,16 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
     for(const [id,b] of old)if(!state.cast.includes(id))b.remove();
   }
+  // Keep the expanding thumbnail inside the rack, without scrolling the book.
+  const preview=new ResizeObserver(entries=>{
+    if(rack.scrollHeight<=rack.clientHeight)return;
+    const item=entries.find(e=>e.target.matches(':hover,:focus-visible'))?.target;
+    if(!item)return;
+    const bounds=rack.getBoundingClientRect(),box=item.getBoundingClientRect();
+    rack.scrollTop+=Math.min(0,box.top-bounds.top)+Math.max(0,box.bottom-bounds.bottom);
+  });
   function drawRack({page,state,img,room,toy}){
+    preview.disconnect();
     rack.replaceChildren();
     function option(name){
       const b=document.createElement('button');
@@ -167,10 +176,20 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
     }else if(category==='scenes'){
       for(const {id,title} of [...sets,{id:'paper',title:'素纸'}]){
-        if(id!=='paper'&&!room[id])continue;
         const b=option(title);
         b.dataset.background=id;
-        backdrop(b.firstChild,page.id,id,room,true);
+        b.removeAttribute('title');
+        preview.observe(b);
+        if(id==='paper'||room.images.has(id))backdrop(b.firstChild,page.id,id,room,true);
+        else{
+          b.disabled=true;
+          room.load(id).then(image=>{
+            if(b.parentNode!==rack)return;
+            if(!image){b.remove();return}
+            backdrop(b.firstChild,page.id,id,room,true);
+            b.disabled=false;
+          });
+        }
         b.onclick=()=>{
           if(get().state.background===id)return;
           remember();get().state.background=id;render();

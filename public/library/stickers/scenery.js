@@ -20,19 +20,28 @@ const palettes={
 // Keep the travel renderer for older photographs.
 const path=set=>'/library/stickers/'+set.file+'.webp';
 export const roomSrc=path(sets.find(s=>s.id==='room'));
-export async function loadRoom(){
-  const images={};
-  await Promise.all(sets.map(async set=>{
-    const image=new Image();
-    image.src=path(set);
-    try{await image.decode();images[set.id]=image}catch{/* Omit unavailable scenes. */}
-  }));
-  return images;
+// One cache per open book. Only the selected room blocks a page turn.
+export function roomLibrary(){
+  const images=new Map(),pending=new Map();
+  function load(id){
+    const set=sets.find(s=>s.id===id);
+    if(!set||images.has(id))return Promise.resolve(images.get(id));
+    if(!pending.has(id)){
+      const image=new Image();
+      image.src=path(set);
+      pending.set(id,image.decode().then(()=>{
+        images.set(id,image);
+        return image;
+      },()=>null).finally(()=>pending.delete(id)));
+    }
+    return pending.get(id);
+  }
+  return {images,load};
 }
 export function backdrop(canvas,id,background='travel',room,thumbnail=false){
   canvas.width=1600;canvas.height=940;
   const c=canvas.getContext('2d');
-  const print=room?.[background];
+  const print=room?.images.get(background);
   if(print){
     canvas.width=thumbnail?320:print.naturalWidth;
     canvas.height=Math.round(canvas.width*print.naturalHeight/print.naturalWidth);

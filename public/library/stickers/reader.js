@@ -4,7 +4,7 @@ import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,rea
 import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
 import {gameMarkup,dressingRoom} from './game.js';
-import {backdrop,photograph,loadRoom} from './scenery.js';
+import {backdrop,photograph,roomLibrary} from './scenery.js';
 import {sets,sceneGroups} from './backdrops.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {lineIcon} from '../line-icons.js';
@@ -34,7 +34,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   const plates=albumPlates(album),bookHref=albumBook(album),storeKey=albumKey(album);
   const shelf=readShelf(storeKey);
   const base=plates.find(p=>p.id===(params.get('plate')||shelf.last))||plates[0];
-  const roomReady=loadRoom();
+  const room=roomLibrary();
   let rows=await api('/api/section-edits',{cache:'no-store'}).catch(()=>null);
   if(isStale(token))return;
   const volume=plates.map(p=>{
@@ -87,12 +87,12 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       '<dt>查阅</dt><dd><a href="'+series.record+'" target="_blank" rel="noopener">Open Library 书目</a>　'+
       '<a href="'+series.museum+'" target="_blank" rel="noopener">柏林欧洲文化博物馆藏本</a>　'+
       '<a href="'+series.archive+'" target="_blank" rel="noopener">Internet Archive 扫描本（访问受限）</a></dd>')+
-      sceneGroups.map(group=>'<dt>'+group.title+'布景</dt><dd>'+group.credit+'<br>'+
+      sceneGroups.map(group=>'<dt>'+group.title+'布景</dt><dd>'+group.credit+
+        (group.source?'　<a href="'+group.source+'" target="_blank" rel="noreferrer">馆方图解</a>':'')+'<br>'+
         group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+set.title+' · '+set.label+'</a>').join('<br>')+
         '</dd>').join('')+'</dl>');
     dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
   });
-  let room;
   const game=dressingRoom({root,action,use,focus,render,
     get:()=>({img,page,state,room,fold:shelf.fold!==false}),
     restore:next=>{
@@ -258,8 +258,12 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       const card=document.createElement('div');
       card.innerHTML='<button><canvas></canvas><strong>'+esc(entry.title)+'</strong><small>'+esc(entry.date)+'</small></button><button>移除</button>';
       const photo=new Image();
-      photo.onload=()=>{
+      const scenery=room.load(saved.background);
+      card.firstChild.disabled=true;
+      photo.onload=async()=>{
+        await scenery;
         if(!card.isConnected)return;
+        card.firstChild.disabled=false;
         const key=source.id+'-'+saved.background;
         if(!backgrounds.has(key)){
           const bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
@@ -298,11 +302,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   let turning=0;
   async function showPlate(next,query){
     const turn=++turning;
+    const nextState=scene(next,readShelf(storeKey).pages[next.id]);
     const fresh=new Image();fresh.src=next.src;
     const outdated=()=>turn!==turning||isStale(token)||!root.isConnected;
     try{
-      await fresh.decode();
-      room=await roomReady;
+      await Promise.all([fresh.decode(),room.load(nextState.background)]);
     }catch{
       if(!outdated()){
         if(img)history.replaceState(history.state,'',pageHref(page)+(mode==='read'?'&view=read':''));
@@ -317,8 +321,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(rows)tell('');
     const read=document.fullscreenElement!==root&&(params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play'));
     mode=read?'read':'play';
-    state=scene(page,readShelf(storeKey).pages[page.id]);
-    if(sets.some(set=>set.id===state.background)&&!room[state.background])state.background='paper';
+    state=nextState;
+    if(sets.some(set=>set.id===state.background)&&!room.images.has(state.background))state.background='paper';
     const requested=byId(page,params.get('piece'));
     selected=requested||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
     const companion=!read&&(requested?.toy||requested?.pet);
