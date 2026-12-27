@@ -83,7 +83,7 @@ export function mountKnots({root,frame,preset,shelf,signal,notice}){
     const p=catalog.find(r=>r.id===(s.graph?.nodes[selected]?.state?.id||s.id));
     $('.kn-ref').hidden=!!s.graph&&!s.graph.nodes[selected].state||!!s.paths;
     $('.kn-find').hidden=!!s.graph;
-    familyPanel($('.kn-family'),p.id,!!s.graph);
+    familyPanel($('.kn-family'),p.id);
     $('.kn-current').textContent=s.graph?.nodes[selected]?.name||p.title;
     search.oninput();
     $('.kn-source').href='#/research/techniques/entries/'+p.group;

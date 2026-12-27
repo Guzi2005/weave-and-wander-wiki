@@ -60,16 +60,11 @@ export function params($,s,selected,mode,panel='form'){
   $('.kn-params').innerHTML=sliders.join('');
   $('.kn-params').querySelectorAll('i').forEach((el,i)=>el.style.left=markers[i]+'%');
 }
-export function familyPanel(host,id,assembly){
+export function familyPanel(host,id){
   const family=knotFamily(id),origin=tradition(id);
   const [name,href]=traditionSource(id);
-  const other=family?.ids.filter(k=>tradition(k)!==origin)||[];
-  const links=assembly?'':other.map(k=>{
-    const p=catalog.find(r=>r.id===k);
-    return `<button data-related="${k}">${tradition(k).name} · ${p.title.split(' · ')[0]}</button>`;
-  }).join('');
   host.innerHTML=`<div class="kn-provenance"><strong>${origin.name}</strong><a href="${href}" target="_blank" rel="noopener noreferrer">${name} ↗</a></div>
-    ${links?`<div class="kn-list"><small>${family.ids.includes('coin')?'同绳路':'同系异式'}</small>${links}</div>`:''}`;
+    ${family?`<div class="kn-list"><small>译名</small><span lang="ja">${family.names[1]}</span><span lang="ko">${family.names[2]}</span></div>`:''}`;
 }
 function hangingPanel(host,s,selected){
   const graph=s.graph||{nodes:[moduleFor(s.id,s)],edges:[]};

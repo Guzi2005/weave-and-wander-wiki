@@ -1,6 +1,7 @@
 import {workReference,citedWork} from '../cited-works.js';
 import {buttonLesson} from './hat-lessons.js';
-import {catalog,knotMatches,knotFamily,knotIndex,tradition} from '../../experience/knots/routes.js';
+import {chineseKnots,knotShelf} from './chinese-knots.js';
+import {catalog,knotMatches,knotIndex,tradition} from '../../experience/knots/routes.js';
 
 const sources={
   'hat-knots':[
@@ -19,7 +20,11 @@ const sources={
     ['Carol Wang · 盘长结','https://chineseknotting.org/mystic/'],
     ['二回盘长结 · 分步走线','https://zhongguojie.5000yan.com/62866.html'],
     ['Carol Wang · 双钱结','https://chineseknotting.org/coin/howto2/'],
-    ['Carol Wang · 平结','https://chineseknotting.org/square/howto-flat/']
+    ['Carol Wang · 平结','https://chineseknotting.org/square/howto-flat/'],
+    ['Carol Wang · 中国结的构造与基本结','https://chineseknotting.org/#knots'],
+    ['Carol Wang · 酢浆草结与团锦结','https://chineseknotting.org/cloverleaf/'],
+    ['Carol Wang · 藻井结','https://chineseknotting.org/overhand/ceiling/'],
+    ['Carol Wang · 连续结','https://chineseknotting.org/sennit/']
   ],
   'celtic-knotwork':[
     ['都柏林圣三一学院图书馆 · 《杜罗书》','https://www.tcd.ie/library/exhibitions/directors-choice/durrow/'],
@@ -87,11 +92,6 @@ export function knotAtlas(el,row,section){
     list.replaceChildren(...(sections.length?sections:[el('p',{text:'没有匹配的结式'})]));
   }
   input.oninput=select.onchange=render;render();
-  const comparisons=el('div',{class:'kn-comparisons'});
-  for(const family of new Set(rows.map(p=>knotFamily(p.id)).filter(Boolean))){
-    const other=catalog.filter(p=>family.ids.includes(p.id)&&!rows.includes(p)&&rows.some(r=>family.ids.includes(r.id)&&tradition(r.id)!==tradition(p.id)));
-    for(const p of other)comparisons.append(el('a',{href:'#/experience/knots?preset='+p.id,text:tradition(p.id).name+' · '+p.title}));
-  }
   const form=el('form',{role:'search'},[el('label',{},['分类 ',select]),el('label',{},['检索 ',input])]);
   form.onsubmit=e=>e.preventDefault();
   function cited(text,...ids){
@@ -102,13 +102,16 @@ export function knotAtlas(el,row,section){
     cited('清宫黑貂便帽的红绒结周围缀有珠花。陈夏生将红绒顶结归为纽扣结。馆藏照片看不到内部穿线，双线法仅作编法对照。',5,6,8),
     cited('조바위 的帽顶敞开，串珠从额前跨到脑后。生姜形结左右成耳。《매듭장》图 116–128 中，左股穿过双圈，从右股下方挑入翻耳，再穿回双圈。第二次翻耳略小。图 129–131 依次挑第一、第三股，翻面后挑近身的一耳。收紧时先理结心，再匀七个外耳。',2,3,4)
   ]:row.id==='chinese-knotting'?[
-    cited(note,0,1,2),
+    cited('许多中国结从上方引入两股绳，在结体内交替挑压，再从下方引出两股。正反两层常彼此对称。沿一股绳看它在哪里折回，就能分清向外伸出的耳与中央交织的结心。',5),
+    cited('藻井结的绳段收在结心，没有向外伸出的耳。盘长结的绳路在边缘反复折回，横向多编一回，外缘的耳和内部的交点也跟着变化。',7,1,2),
+    cited('把一个结或一组结按相同顺序反复编下去，就能从单个结饰延伸成一条绳链或编带。',8),
     cited('双钱结的绳路在结心交叠。双向平结则用左右两端交替绕过中间的芯线。',3,4)
   ]:row.id==='mizuhiki'?[cited(note,0,2),cited('在走线图中点击交叉处，可互换上下两股。',1)]:[cited(note,0,1)];
   return [
     ...(!hats?[el('a',{href:'#/region/'+row.regions[0],text:place})]:[]),
-    el('div',{class:'kamon-directory'},[form,...(comparisons.childElementCount?[el('details',{},[el('summary',{text:'其他传统的同系结式'}),comparisons])]:[]),list]),
-    section('construction','读图',...reading,el('p',{text:hats?'播放按图号标注动作。被手指和绳股遮住的背面走线由模型补足，交点号仅供对照本站走线图。':'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})),
+    ...(handRows.length?[chineseKnots(el,section,cited),el('h2',{text:'可编辑绳路'})]:[]),
+    el('div',{class:'kamon-directory'},[form,list]),
+    section('construction',handRows.length?'结心与结耳':'读图',...reading,...(handRows.length?[]:[el('p',{text:hats?'播放按图号标注动作。被手指和绳股遮住的背面走线由模型补足，交点号仅供对照本站走线图。':'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})])),
     ...(hats||handRows.length?[section('steps',hats?'сампин · 包芯与收结':'双线纽扣结 · 两端回穿',
       hats?cited('教材图 2.5、2.6 画出包芯和成扣。下图按 E. Bolor 的蒙古袍扣示范绘制。图 8 红端从蓝线下穿过，图 9–10 穿上环，图 11–13 红、蓝两端先后从中央方孔穿出。不同帽顶的固定方式需另考。',0,7):el('p',{text:'红蓝代表同一根绳的两端，绿点标出线头。最后两次回穿共用中央孔，点图可转动结体、拖动绳头。'}),
       buttonLesson(el,hats?'sampin':'double-button'))]:[]),
@@ -120,7 +123,7 @@ export function knotAtlas(el,row,section){
       '　'+desc,
       knotCitation(el,{id:'chinese-knotting-hand-'+(i+1),title:name,url:href,locator:''},desc)
     ]))))]:[]),
-    ...(rows.some(p=>knotFamily(p.id))?[knotReferenceCard(el,'结名索引',[['Carol Wang · Chinese Knotting',knotIndex]])]:[]),
+    ...(handRows.length?[knotShelf(el,section),knotReferenceCard(el,'图例与书目',[['Carol Wang · Chinese Knotting',knotIndex],['Chinese Knotting Bibliography',knotIndex+'book/#chen1']])]:[]),
     ...sources[row.id].filter(([,url])=>citedWork(url)).map(([,url])=>{
       const holder=el('div',{});
       holder.innerHTML=workReference(url);

@@ -5,6 +5,23 @@ import {recipe,catalog,groups,knotFamily,knotMatches} from '../public/experience
 import {weave} from '../public/experience/knots/weave.js';
 import {relax} from '../public/experience/knots/space.js';
 import {authority} from '../public/library/authority.js';
+import {knotBooks} from '../public/library/knot-books.js';
+import {includePrintBook} from '../public/library/uyghur-print-book.js';
+test('结艺书目可重复加载，原本与译本分册，排除手环和仅有编号的 DIY 3',()=>{
+  const db={records:[]};
+  includePrintBook(db);
+  includePrintBook(db);
+  const ids=db.records.map(r=>r.id);
+  for(const b of knotBooks){
+    assert.equal(ids.filter(id=>id===b.id).length,1);
+    assert.match(b.catalogUrl,/^https:\/\/chineseknotting\.org\/book\/#/);
+    accessSync('public'+b.media[0].path);
+    assert.ok(!/自己做幸運手環/.test(b.title));
+  }
+  for(const key of ['CHEN1','CHEN2','CHEN2E','CHEN3','CHEN3E','ASHLEY'])assert.ok(ids.includes('WW-BIB-CK-'+key));
+  assert.ok(!ids.includes('WW-BIB-CK-DIY10')&&!ids.includes('WW-BIB-CK-DIY3'));
+  assert.ok(ids.includes('WW-BIB-GB-ABOK-1993'));
+});
 test('catalog covers and independent technique identifiers',()=>{
   for(const key of Object.keys(groups))assert.ok(authority(key).code);
   for(const {id} of catalog){
@@ -189,11 +206,13 @@ test('跨语种结名可检索，日语菊結び与韩语국화매듭分属两�
   const matches=q=>catalog.filter(p=>knotMatches(p,q)).map(p=>p.id);
   assert.deepEqual(matches('菊結び'),['luck']);
   assert.ok(matches('국화 매듭').includes('pan2'));
-  assert.ok(matches('玉房結び').includes('gukhwa'));
+  assert.deepEqual(matches('玉房結び'),['pan2','pan3','pan4','long']);
   assert.notEqual(knotFamily('gukhwa'),knotFamily('luck'));
-  assert.deepEqual(matches('双钱结'),['coin','awaji','awaji5']);
+  assert.deepEqual(matches('双钱结'),['coin']);
+  assert.deepEqual(matches('날개매듭'),['coin']);
   assert.deepEqual(weave(recipe('coin')).paths,weave(recipe('awaji5')).paths);
-  assert.deepEqual(matches('酢浆草结'),['ginger']);
+  assert.deepEqual(matches('酢浆草结'),[]);
+  assert.deepEqual(matches('생쪽매듭'),['ginger']);
 });
 
 test('左右接珠后串穗，接满或闭环不覆盖现有接线，存档可重开',()=>{
@@ -237,7 +256,10 @@ test('按实例的资料来源归类，外语别名不让同系结式进入另�
   assert.deepEqual(ids('jp'),['awaji','awaji5']);
   assert.deepEqual(ids('mn'),['sampin']);
   assert.deepEqual(ids('jp','菊結び'),[]);
-  assert.deepEqual(ids('kr','盘长结'),['gukhwa']);
+  assert.deepEqual(ids('kr','盘长结'),[]);
+  assert.deepEqual(ids('kr','菊花结'),['gukhwa']);
+  assert.deepEqual(ids('cn','淡路結び'),['coin']);
+  assert.deepEqual(ids('jp','双钱结'),[]);
   assert.equal(ids('cn').length,10);
   assert.equal(ids('ce').length,4);
   assert.equal((knotTiles('','',true).match(/data-hang=/g)||[]).length,catalog.length);

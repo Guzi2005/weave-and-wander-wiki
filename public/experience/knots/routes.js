@@ -51,14 +51,13 @@ export function traditionSource(id){
   if(type==='ce')return ['交织纹推演 · Kaplan & Cohen','https://diglib.eg.org/items/4318434a-0c0e-4ea9-b017-a9d84a526e2c'];
   return ['盘长结 · 结构推演','https://chineseknotting.org/mystic/'];
 }
-// Names identify a family. Only variants backed by the same route generator
-// share a centre line. Similar flower names alone are not an equivalence.
+// Carol Wang's translation index belongs to the Chinese entries only.
+// Independent models retain their own names and sources.
 export const knotIndex='https://chineseknotting.org/';
 export const families=[
-  {ids:['pan2','pan3','pan4','long','gukhwa'],names:['盘长结','玉房結び','국화매듭'],terms:'盤長結 菊花结 菊花結',source:knotIndex+'mystic/'},
-  {ids:['coin','awaji','awaji5'],names:['双钱结','淡路結び','날개매듭'],terms:'雙錢結 あわじ結び あわび結び 鮑結び',source:knotIndex+'coin/'},
+  {ids:['pan2','pan3','pan4','long'],names:['盘长结','玉房結び','국화매듭'],terms:'盤長結',source:knotIndex+'mystic/'},
+  {ids:['coin'],names:['双钱结','淡路結び','날개매듭'],terms:'雙錢結 あわじ結び あわび結び 鮑結び',source:knotIndex+'coin/'},
   {ids:['luck'],names:['吉祥结','菊結び','동심결매듭'],terms:'吉祥結 きくむすび',source:knotIndex+'luck/'},
-  {ids:['ginger'],names:['酢浆草结','几帳結び','생쪽매듭'],terms:'酢漿草結 生姜形结',source:knotIndex},
   {ids:['button','double-button'],names:['纽扣结','玉結び','연봉매듭'],terms:'紐扣結 鈕扣結',source:knotIndex},
   {ids:['square'],names:['平结','平結び','평매듭'],terms:'平結',source:knotIndex}
 ];
