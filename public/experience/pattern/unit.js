@@ -1,3 +1,4 @@
+import {lineTemplates} from './lines.js';
 import {readTracks,positions} from './lattice.js';
 export const freshUnit=()=>({
   schema:'ww-motif',version:1,w:540,h:540,nx:18,ny:18,grid:true,
@@ -30,10 +31,16 @@ export function parseUnit(data){
       return {type:m.type,mode:m.mode,color:m.color,group:m.group,points:[...m.points]};
     }
     check(['line','leaf'].includes(m.type)&&number(m.size,1,150)&&number(m.bend,-100,100));
-    return {type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
+    let repeat;
+    if(m.repeat!=null){
+      const {count,dx,dy}=m.repeat;
+      check(m.type==='line'&&Number.isInteger(count)&&number(count,2,32)&&number(dx,-10000,10000)&&number(dy,-10000,10000));
+      repeat={count,dx,dy};
+    }
+    return {...(repeat?{repeat}:{}),type:m.type,color:m.color,size:m.size,bend:m.bend,group:m.group,points:segment(m.points)};
   });
   return {schema:'ww-motif',version:1,w,h,nx,ny,inset,grid,colors:[...colors],x:bounds(data.x),y:bounds(data.y),
-    ...(['bys_tree_01','bys_field_12'].includes(data.reference)?{reference:data.reference}:{}),
+    ...(Object.hasOwn(lineTemplates,data.reference)?{reference:data.reference}:{}),
     ...(data.tracks?{tracks:readTracks(data.tracks,nx,ny)}:{}),
     ...(Number.isInteger(data.plateStep)&&data.plateStep>=1&&data.plateStep<=5?{plateStep:data.plateStep}:{}),
     marks:strokes,axis:data.axis===null?null:segment(data.axis)};
@@ -90,10 +97,21 @@ export function stroke(m){
   };
   return `<path fill="${m.color}" d="M${x} ${y}C${control(1)} ${control(1)} ${a} ${b}C${control(-1)} ${control(-1)} ${x} ${y}Z"/>`;
 }
+function instances(m,mirror){
+  const {count,dx,dy}=m.repeat??{count:1,dx:0,dy:0};
+  const strokes=[];
+  for(let j=0;j<count;j++){
+    const points=j?m.points.map((v,i)=>v+j*(i%2?dy:dx)):m.points;
+    if(mirror&&m.type==='line'&&[0,2].every(i=>
+      mirror(points[i],points[i+1]).every((v,k)=>Math.abs(v-points[i+k])<1e-7)))continue;
+    strokes.push(j?{...m,points}:m);
+  }
+  return strokes;
+}
 export function artwork(u,selected=[]){
-  const marks=u.marks.map((m,i)=>`<g data-mark="${i}"${selected.includes(i)?' class="mu-picked"':''}>${stroke(m)}</g>`).join('');
-  return `<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>${checker(u)}${marks}`+
-    (u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${marks}</g>`:'');
+  const marks=mirror=>u.marks.map((m,i)=>`<g data-mark="${i}"${selected.includes(i)?' class="mu-picked"':''}>${instances(m,mirror).map(stroke).join('')}</g>`).join('');
+  return `<rect width="${u.w}" height="${u.h}" fill="${u.colors[0]}"/>${checker(u)}${marks()}`+
+    (u.axis?`<g data-reflected transform="matrix(${reflection(u.axis)})">${marks(reflector(u.axis))}</g>`:'');
 }
 export function unitSvg(input){
   const u=parseUnit(input);
@@ -141,7 +159,7 @@ export function unitLayers(u,w,h,left=0,top=0){
     layers.push({slot:u.colors[1],path});
   }
   const mirror=u.axis&&reflector(u.axis);
-  for(const transform of mirror?[null,mirror]:[null])for(const m of u.marks){
+  for(const transform of mirror?[null,mirror]:[null])for(const mark of u.marks)for(const m of instances(mark,transform)){
     const path=outline(m).replace(/([-+.\deE]+)[, ]+([-+.\deE]+)/g,(_,x,y)=>
       transform?point(...transform(+x,+y)):point(+x,+y));
     layers.push({path,slot:m.color,clip});

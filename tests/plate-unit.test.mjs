@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {plateUnit,lineUnit} from '../public/experience/pattern/templates.js';
-import {gridCells,parseUnit,unitLayers,gridAxes} from '../public/experience/pattern/unit.js';
+import {plateUnit,lineUnit,lineTemplates} from '../public/experience/pattern/templates.js';
+import {artwork,gridCells,parseUnit,unitLayers,gridAxes} from '../public/experience/pattern/unit.js';
 import {tuneTrack} from '../public/experience/pattern/review.js';
 import {plate16} from '../public/experience/ribbon/measured.js';
 import {ribbonPreset,editableUnit,replaceUnit,editGrid,recipeBand,ribbonSvg,parseRibbon} from '../public/experience/ribbon/model.js';
@@ -52,4 +52,24 @@ test('线条试例全部由可编辑的直线组成',()=>{
     assert.ok(!u.grid&&u.marks.every(m=>m.type==='line'));
     assert.equal(unitLayers(u,720,720).length,6);
   }
+});
+
+test('直线母稿镜像与等距复制在画布及三生万物中一致',()=>{
+  for(const key of Object.keys(lineTemplates)){
+    const u=lineUnit(key);
+    assert.deepEqual(parseUnit(u),u);
+    assert.deepEqual(parsePattern(patternFromUnit(u)).nodes[0].unit,u);
+    assert.equal(artwork(u).match(/<path /g).length,unitLayers(u,720,720).length-1);
+  }
+  const tree=lineUnit('bys_tree_01');
+  assert.deepEqual(tree.axis,[360,0,360,720]);
+  assert.equal(tree.marks.length,3);
+  const lines=lineUnit('bys_field_12');
+  assert.equal(lines.marks.length,1);
+  const r=lines.marks[0].repeat;
+  assert.deepEqual(r,{count:5,dx:125.55,dy:0});
+  r.count=7;
+  assert.equal(unitLayers(lines,720,720).length,8);
+  r.count=33;
+  assert.throws(()=>parseUnit(lines));
 });

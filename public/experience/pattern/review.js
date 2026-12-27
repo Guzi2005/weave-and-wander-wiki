@@ -1,10 +1,11 @@
+import {lineTemplates} from './lines.js';
 import {steps,stepNotes} from './templates.js';
 import {gridAxes,checker,unitLayers} from './unit.js';
 import {opening,setOpening} from './measurements.js';
 
 export const reviewTools=`<div class="mu-review" hidden>
   <div class="mu-row">${steps.map((s,i)=>`<button data-phase="${i+1}">${s}</button>`).join('')}</div>
-  <p></p>
+  <select class="mu-samples" aria-label="切换审核纹样"></select><p></p>
   <div class="mu-row"><button data-mix="0">数字稿</button><button data-mix="50">叠合</button><button data-mix="100">原图</button><button data-mix="edge">轮廓</button></div>
   <div class="mu-field">原图占比<input aria-label="原图占比" type="range" min="0" max="100"><input aria-label="原图占比数值" type="number" min="0" max="100"></div>
   <div class="mu-row"><button data-magnify="1">全图</button><button data-magnify="2">2×</button><button data-magnify="4">4×</button></div>
@@ -19,13 +20,13 @@ export function reviewLayer(u,state){
   const {mix,outline}=state;
   if(!mix&&!outline)return '';
   if(u.reference){
-    const tree=u.reference==='bys_tree_01';
-    const [cx,cy,r]=tree?[191,1080,105]:[1352,2399,160];
-    const k=324/r;
+    const [cx,cy,r,half=r*1.1,wide=r*1.1]=lineTemplates[u.reference].crop;
+    const top=Math.max(0,360-324*half/r);
+    const k=324/r,left=Math.max(0,360-wide*k);
     const edge=outline?unitLayers(u,u.w,u.h).slice(1).map(layer=>
       `<path d="${layer.path}" fill="none" stroke="#008fa4" stroke-width="2"/>`).join(''):'';
     return `<svg width="720" height="720" overflow="hidden" pointer-events="none">
-      <svg y="${tree?0:218}" width="720" height="${tree?720:284}" overflow="hidden"><image href="/assets/patterns/belarus/symbols.webp" x="${360-cx*k}" y="${360-cy*k-(tree?0:218)}" width="${1812*k}" height="${2560*k}" opacity="${outline?1:mix/100}"/></svg>${edge}</svg>`;
+      <svg x="${left}" y="${top}" width="${720-2*left}" height="${720-2*top}" overflow="hidden"><image href="/assets/patterns/belarus/symbols.webp" x="${360-cx*k-left}" y="${360-cy*k-(top)}" width="${1812*k}" height="${2560*k}" opacity="${outline?1:mix/100}"/></svg>${edge}</svg>`;
   }
   if(!u.plateStep)return '';
   // The reference remains at the scan scale even if the draft changes aspect.
@@ -39,8 +40,12 @@ export function syncReview(q,u,state,active){
   view.hidden=!u.plateStep&&!u.reference;
   if(view.hidden)return;
   view.firstElementChild.hidden=!u.plateStep;
-  view.querySelector('p').textContent=u.reference?
-    (u.reference==='bys_tree_01'?'生命之树 · 08':'土地与田地 · 34')+'　选中直线可修改或沿用方向角。':stepNotes[u.plateStep-1];
+  const samples=view.querySelector('.mu-samples');
+  samples.hidden=!u.reference;
+  if(u.reference)samples.value=u.reference;
+  const note=view.querySelector('p');
+  note.hidden=!!u.reference;
+  if(!u.reference)note.textContent=stepNotes[u.plateStep-1];
   for(const b of view.querySelectorAll('[data-phase]'))b.ariaPressed=String(+b.dataset.phase===u.plateStep);
   for(const b of view.querySelectorAll('[data-mix]'))b.ariaPressed=String(state.outline?b.dataset.mix==='edge':+b.dataset.mix===state.mix);
   for(const b of view.querySelectorAll('[data-magnify]'))b.ariaPressed=String(+b.dataset.magnify===state.zoom);

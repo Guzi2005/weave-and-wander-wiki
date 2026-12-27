@@ -44,15 +44,16 @@ export function plateUnit(step=5,legacy,gap=0){
   return u;
 }
 
-// Catalogue line endpoints in the original local coordinate system.
-export const lineTemplates={
-  bys_tree_01:[105,[[0,-2,0,103],[-67,-67,34,33],[67,-67,-34,33],[-34,-99,67,1],[34,-99,-67,1]],10],
-  bys_field_12:[160,Array.from({length:5},(_,i)=>[-154+62*i,33,-92+62*i,-33]),12]
-};
+import {lineTemplates} from './lines.js';
+export {lineTemplates};
 export function lineUnit(key){
-  const [radius,segments,pen]=lineTemplates[key],k=324/radius;
+  const {crop,lines,axis}=lineTemplates[key],k=324/crop[2];
   const u={...freshUnit(),w:720,h:720,reference:key,grid:false,colors:['#ffffff','#111111','#111111']};
-  u.marks=segments.map(points=>({type:'line',points:points.map(v=>360+k*v),size:k*pen,bend:0,color:'#111111',group:0}));
+  if(axis)u.axis=axis==='x'?[360,0,360,720]:[0,360,720,360];
+  u.marks=lines.map(([x,y,a,b,pen,count,dx,dy])=>({
+    type:'line',points:[x,y,a,b].map(v=>360+k*v),size:k*pen,bend:0,color:'#111111',group:0,
+    ...(count?{repeat:{count,dx:k*dx,dy:k*dy}}:{})
+  }));
   return u;
 }
 export function templateUnit(key){

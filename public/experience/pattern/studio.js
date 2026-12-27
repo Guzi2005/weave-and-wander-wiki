@@ -50,7 +50,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   const review={mix:!finish&&params.has('review')?50:0,outline:false,zoom:1,dx:0,dy:0};
   let cell=0,locked=null;
   if(!finish&&!drawing&&u.plateStep&&/^[1-5]$/.test(params.get('step')))u=plateUnit(+params.get('step'));
-  let mode=u.grid?'grid':u.marks.some(m=>m.type==='line')?'move':'leaf',selection=[],size=26,bend=12,step=15,drag,editing,multi=false,willow='chord';
+  let mode=u.grid?'grid':u.marks.some(m=>m.type==='line')?'move':'leaf',selection=u.reference&&u.marks.length?[0]:[],size=u.reference?u.marks[0]?.size??26:26,bend=12,step=15,drag,editing,multi=false,willow='chord';
   frame(`<main class="mu">
     <nav aria-label="绘制工具">${tools.map(([k,label,d])=>`<button type="button" data-tool="${k}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('')}</nav>
     <div class="mu-desk">
@@ -61,15 +61,21 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       ${reviewTools}
       <div class="mu-row mu-start">${button('checker','棋盘格')}${button('blank','空白')}${button('flower','花枝示例')}</div>
       <h2 class="mu-label"></h2>
-      ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="1">`).join('')}</div>`).join('')}
+      ${fields.map(([k,name,min,max])=>`<div class="mu-field" data-field="${k}">${name}${['range','number'].map(t=>`<input type="${t}" aria-label="${name}${t==='number'?'数值':''}" min="${min}" max="${max}" step="${k==='size' ? .01 : 1}">`).join('')}</div>`).join('')}
       <div class="mu-row" data-tools="grid">${button('even','均分')}${button('variant','中心放大')}${button('visible','隐藏棋盘')}</div>
       ${trackTools}
       <div class="mu-row mu-willow" data-tools="leaf">${button('chord','单弧成叶')}${button('symmetric','对称双弧')}</div>
       <label class="mu-row" data-tools="line axis">角度吸附<select aria-label="角度吸附">${[0,5,15,30,45,90].map(v=>`<option value="${v}">${v?v+'°':'自由'}</option>`).join('')}</select></label>
-      <div class="mu-row" data-tools="axis leaf line">${button('vertical','竖轴')}${button('horizontal','横轴')}${button('off','去掉轴')}</div>
+      <div class="mu-row" data-tools="axis leaf line move">${button('vertical','竖轴')}${button('horizontal','横轴')}${button('off','去掉轴')}</div>
       <div class="mu-angle" hidden>
         <label class="mu-row">方向角 °<input aria-label="方向角" type="number" min="-360" max="360" step="any"></label>
-        ${button('parallel','沿此方向画线')}
+        <div class="mu-row">${button('parallel','沿此方向画线')}${button('array','等距平行复制')}</div>
+        <div class="mu-repeat">
+          <div class="mu-field">总条数<input data-repeat="count" aria-label="总条数" type="range" min="2" max="32"><input data-repeat="count" aria-label="总条数数值" type="number" min="2" max="32"></div>
+          <div class="mu-field">间距 px<input data-repeat="pitch" aria-label="复制间距" type="range" min="1" max="720" step=".1"><input data-repeat="pitch" aria-label="复制间距数值" type="number" min=".01" max="10000" step="any"></div>
+          <div class="mu-dims">${['dx','dy'].map((k,i)=>`<label>${i?'纵移':'横移'}<input data-repeat="${k}" aria-label="${i?'纵移':'横移'}" type="number" min="-10000" max="10000" step="any"></label>`).join('')}</div>
+          <div class="mu-row">${button('across','水平')}${button('down','竖直')}${button('normal','垂直于线')}${button('reverse','反向')}</div>
+        </div>
       </div>
       <div class="mu-row" data-tools="line"><span class="mu-direction"></span>${button('unlock','解除定向')}</div>
       <div data-tools="move" class="mu-arrange">
@@ -91,6 +97,22 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   const tracks=q('.mu-tracks');
   const link=q('[data-link-holes]');
   link.onclick=()=>{link.ariaPressed=String(link.ariaPressed!=='true');render()};
+  const samples=q('.mu-samples');
+  samples.innerHTML=Object.entries(lineTemplates).map(([key,t])=>`<option value="${key}">${t.label}</option>`).join('');
+  if(finish||drawing)samples.disabled=true;
+  const drafts=new Map();
+  samples.onchange=()=>{
+    drafts.set(u.reference,{u,saved,past:past.splice(0),future:future.splice(0)});
+    const draft=drafts.get(samples.value);
+    u=draft?.u??templateUnit(samples.value);
+    saved=draft?.saved;
+    const query=new URLSearchParams({preset:samples.value});
+    if(params.has('review'))query.set('review','1');
+    history.replaceState(null,'','#/experience/pattern?'+query);
+    if(draft){past.push(...draft.past);future.push(...draft.future)}
+    selection=u.marks.length?[0]:[];mode='move';multi=false;locked=null;
+    Object.assign(review,{dx:0,dy:0,zoom:1});render();
+  };
   tracks.ontoggle=()=>paint();
   const chosen=()=>selection.map(i=>u.marks[i]).filter(Boolean);
   function remember(old){
@@ -99,7 +121,10 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
   }
   function resize(w,h){
     const scale=p=>p.map((v,i)=>v*(i%2?h/u.h:w/u.w));
-    for(const m of u.marks)m.points=scale(m.points);
+    for(const m of u.marks){
+      m.points=scale(m.points);
+      if(m.repeat)[m.repeat.dx,m.repeat.dy]=scale([m.repeat.dx,m.repeat.dy]);
+    }
     if(u.axis)u.axis=scale(u.axis);
     u.w=w;u.h=h;
   }
@@ -131,7 +156,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       guides.push(`<path d="M${x-dx} ${y-dy}L${x+dx} ${y+dy}" class="mu-guide" clip-path="url(#mu-clip)" pointer-events="none"/>`);
     }
     if(mode==='grid')guides.push(`<rect class="mu-dot" data-size="both" style="cursor:nwse-resize" x="${u.w-r}" y="${u.h-r}" width="${r*2.4}" height="${r*2.4}"/>`);
-    canvas.innerHTML=`<defs><clipPath id="mu-clip"><rect width="${u.w}" height="${u.h}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
+    canvas.innerHTML=`<defs><clipPath id="mu-clip"><rect width="${u.w}" height="${u.h}"/></clipPath></defs><g clip-path="url(#mu-clip)">${artwork(u,reviewing?[]:selection)}</g>${reviewLayer(u,review)}${reviewing&&!tracks.open?'':guides.join('')}`;
     q('.mu-title span').textContent=u.w+' × '+u.h;
   }
   function render(active){
@@ -141,6 +166,16 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(!tracks.hidden)syncTracks(tracks,u,cell,active);
     const line=selection.length===1&&chosen()[0]?.type==='line'?chosen()[0]:null;
     q('.mu-angle').hidden=!line;
+    const repeat=line?.repeat;
+    q('.mu-repeat').hidden=!repeat;
+    btn('array').ariaPressed=String(!!repeat);
+    btn('array').textContent=repeat?'取消平行复制':'等距平行复制';
+    if(repeat)for(const el of all('[data-repeat]'))if(active!==el)el.value=+(el.dataset.repeat==='pitch'?
+      Math.hypot(repeat.dx,repeat.dy):repeat[el.dataset.repeat]).toFixed(3);
+    for(const id of ['vertical','horizontal']){
+      const j=id==='vertical'?0:1;
+      btn(id).ariaPressed=String(!!u.axis&&u.axis[j]===u.axis[j+2]);
+    }
     if(line&&active!==q('.mu-angle input')){
       const [a,b,c,d]=line.points;
       q('.mu-angle input').value=+(Math.atan2(b-d,c-a)*180/Math.PI).toFixed(3);
@@ -161,9 +196,9 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       const k=el.dataset.field;
       el.hidden=k==='size'?mode!=='line'&&!chosen().some(m=>m.type!=='willow'):
         k==='bend'?!chosen().some(m=>m.type==='leaf'):mode!=='grid'||!u.grid;
-      for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?size:k==='bend'?bend:u[k];
+      for(const input of el.querySelectorAll('input'))if(input!==active)input.value=k==='size'?+(line?.size??size).toFixed(2):k==='bend'?bend:u[k];
     }
-    q('.mu select').value=step;
+    q('select[aria-label=角度吸附]').value=step;
     btn('visible').textContent=u.grid?'隐藏棋盘':'显示棋盘';
     btn('undo').disabled=!past.length;btn('redo').disabled=!future.length;
     btn('off').disabled=!u.axis;btn('multi').ariaPressed=String(multi);
@@ -225,6 +260,20 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(k==='vertical')u.axis=[u.w/2,0,u.w/2,u.h];
       if(k==='horizontal')u.axis=[0,u.h/2,u.w,u.h/2];
       if(k==='off')u.axis=null;
+      if(k==='array'){
+        const m=chosen()[0];
+        if(m.repeat)delete m.repeat;
+        else{
+          const [x,y,a,b]=m.points;
+          m.repeat={count:3,dx:Math.abs(b-y)>=Math.abs(a-x)?48:0,dy:Math.abs(b-y)<Math.abs(a-x)?48:0};
+        }
+      }
+      if(['across','down','normal','reverse'].includes(k)){
+        const {points:[x,y,a,b],repeat:r}=chosen()[0];
+        const pitch=Math.hypot(r.dx,r.dy)||48,length=Math.hypot(a-x,b-y)||1;
+        [r.dx,r.dy]=k==='across'?[pitch,0]:k==='down'?[0,pitch]:k==='reverse'?[-r.dx,-r.dy]:
+          [(y-b)*pitch/length,(a-x)*pitch/length];
+      }
       if(k==='multi')multi=!multi;
       const nextGroup=()=>Math.max(0,...u.marks.map(m=>m.group))+1;
       if(k==='group'||k==='split'){
@@ -234,10 +283,11 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       if(k==='remove'){u.marks=u.marks.filter((_,i)=>!selection.includes(i));selection=[]}
       if(k==='copy'&&u.marks.length+selection.length<=1000){
         const group=nextGroup();
-        selection=chosen().map(m=>u.marks.push({...m,points:m.points.map(v=>v+14),group})-1);
+        selection=chosen().map(m=>u.marks.push({...copy(m),points:m.points.map(v=>v+14),group})-1);
       }
       if(k==='rotate'){
         const list=chosen(),points=list.flatMap(m=>m.points);
+        for(const {repeat:r} of list)if(r)[r.dx,r.dy]=[(r.dx-r.dy)*Math.SQRT1_2,(r.dx+r.dy)*Math.SQRT1_2];
         const mid=a=>{const vs=points.filter((_,i)=>i%2===a);return (Math.min(...vs)+Math.max(...vs))/2};
         const x=mid(0),y=mid(1);
         for(const m of list)for(let i=0;i<m.points.length;i+=2){
@@ -274,7 +324,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     if(b?.dataset.tool){switchTool(b.dataset.tool);render()}
     if(b?.dataset.mu)action(b.dataset.mu);
   },{signal});
-  q('.mu select').onchange=e=>step=+e.target.value;
+  q('select[aria-label=角度吸附]').onchange=e=>step=+e.target.value;
   for(const input of all('.mu input')){
     input.oninput=()=>{
       if(!input.validity.valid||!input.value)return;
@@ -283,7 +333,11 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
       }
       editing??=copy(u);
       const k=input.closest('[data-field]')?.dataset.field,n=input.valueAsNumber;
-      if(input.closest('.mu-angle')){
+      if(input.dataset.repeat==='pitch'){
+        const r=chosen()[0].repeat,len=Math.hypot(r.dx,r.dy);
+        [r.dx,r.dy]=len?[r.dx*n/len,r.dy*n/len]:[n,0];
+      }else if(input.dataset.repeat)chosen()[0].repeat[input.dataset.repeat]=n;
+      else if(input.closest('.mu-angle')){
         const m=chosen()[0],[x,y,a,b]=m.points,r=Math.hypot(a-x,b-y),t=n*Math.PI/180;
         m.points=[x,y,x+r*Math.cos(t),y-r*Math.sin(t)];
       }else if(input.dataset.track!=null){
