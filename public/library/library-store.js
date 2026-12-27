@@ -16,11 +16,11 @@ export function deriveLibrary(base,tags,read,saved=[]){
   const nodes=mergeUploadTrees(seeds,stored);
   const source=[...base.records];for(const item of saved)if(item.status==='autosaved'&&item.record&&!source.some(r=>r.id===item.record.id))source.push(item.record);
   const records=source.map(record=>{const edit=edits[record.id]||{},explicit=Object.hasOwn(edit,'tagIds'),tagIds=expandSelection(nodes,explicit?edit.tagIds.filter(id=>id!=='tree-entries'&&!id.startsWith('entry:')):nodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id));if(record.record_type==='ensemble'&&!tagIds.includes('structure-ensemble')){tagIds.push('structure-ensemble','tree-structure');}if((record.collection_id==='mosuo_video_002'||record.record_type==='supplementary')&&!tagIds.includes('type-supplementary-media'))tagIds.push('type-supplementary-media','tree-structure');const category=nodes.find(n=>n.dimension==='object-kind'&&tagIds.includes(n.id))?.label||record.category;return normalizeBookTitle({...record,...edit,category,source:{...record.source,...edit.source,author:edit.source?.author||record.source?.author},media:[...(record.media||[])],_tagIds:tagIds,_explicitTags:explicit});});
-  // Saved edits can predate the IP tree. Keep the catalogue assignment alongside those tags.
-  const ipNodes=nodes.filter(n=>n.parentId==='tree-ip');
+  // Saved edits can predate catalogue tags. Preserve their own selections as well.
+  const catalogNodes=nodes.filter(n=>n.parentId==='tree-ip'||n.dimension==='doll');
   for(const record of records){
     if(!record._explicitTags)continue;
-    const assigned=ipNodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id);
+    const assigned=catalogNodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id);
     if(assigned.length)record._tagIds=expandSelection(nodes,[...record._tagIds,...assigned]);
   }
   return {topics,nodes,records,edits};

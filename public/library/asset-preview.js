@@ -691,7 +691,7 @@ export function createAssetPreview(data,options={}){
       }
       if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
-      field('年代',record.date_text);
+      field(object.catalog?.year?'发行年':'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
       field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
@@ -699,9 +699,18 @@ export function createAssetPreview(data,options={}){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
         const catalog=object.catalog;
         if(catalog){
-          field('目录',source.site,filterHref({catalog:catalog.id}));
+          field('目录',catalog.publisher||source.site,filterHref({catalog:catalog.id}));
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
-          field('原目录栏目',catalog.series);
+          field('原目录栏目',catalog.series,filterHref({line:catalog.series}));
+          field('子系列',catalog.line,filterHref({line:catalog.line}));
+          for(const region of catalog.regions||[])field('服饰国家或地区',region,filterHref({region}));
+          for(const tag of catalog.tags||[])field('服饰与节庆',tag,filterHref({tag}));
+          field('美泰目录题名',object.listTitle);
+          field('美泰客服页年份',object.serviceYear);
+          field('BarbiePedia 题名',object.collectorTitle);
+          field('BarbiePedia 年份',object.otherYear);
+          field('BarbiePedia 编号',object.otherNumber);
+          field('款式',object.variant);
           field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
           field('商品编号',object.model);
           field('本体生产商',object.bodyMaker);
@@ -885,9 +894,9 @@ export function createAssetPreview(data,options={}){
       const link=(url,label)=>url?.startsWith('https://')?`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a>`:'';
       siteCard=`<template data-source-site><div class="rm-toc-site node-object">
         <small>目录来源 · ${escape(catalog.country)}</small>
-        <a href="${escape(filterHref({catalog:catalog.id}))}">${escape(source.site)}</a>
+        <a href="${escape(filterHref({catalog:catalog.id}))}">${escape(catalog.publisher||source.site)}</a>
         ${catalog.ip?'<a href="'+escape(filterHref({ip:catalog.ip}))+'">'+escape(catalog.ipName)+'</a>':''}
-        ${link(source.url,catalog.id==='irena'?'作者原页':'商品原页')}
+        ${link(source.url,source.site==='BarbiePedia'?'BarbiePedia · 图录与配图':catalog.id==='irena'?'作者原页':'商品原页')}
         ${catalog.url!==source.url?link(catalog.url,catalog.series):''}
         ${link(item.record.media?.[0]?.originalUrl,'查看原图')}
         ${(item.record.citations||[]).map(c=>link(c.url,c.title)).join('')}
@@ -1267,7 +1276,9 @@ export function createAssetPreview(data,options={}){
     }
     const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
-      return target ? `<li><a href="${assetHref(id)}">${catalogText(target.title,target.record?.names)}</a></li>` : '';
+      const obj=target?.record?.museumObject;
+      const edition=obj?.catalog?.year?escape([obj.catalog.year,obj.model].join(' · '))+'　':'';
+      return target ? `<li><a href="${assetHref(id)}">${edition}${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'

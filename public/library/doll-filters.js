@@ -1,10 +1,11 @@
 import {dollsHref} from './image-navigation.js';
 import {esc} from './region-entry-cards.js';
+import {dollFields,dollValues} from './doll-tags.js';
 
 export function catalogFacets(record){
   const c=record.museumObject.catalog;
   return {
-    catalog:c&&[c.id,record.source.site],
+    catalog:c&&[c.id,c.publisher||record.source.site],
     ip:c?.ip&&[c.ip,c.ipName],
     country:c&&[c.country,c.country],
     culture:record.culture?.text&&[record.culture.text,record.culture.text]
@@ -18,19 +19,22 @@ export function filterHref(values){
 export function filterDolls(params,records,books,kindOf){
   const entries=records.map(record=>{
     const kind=kindOf(record);
-    return {record,values:{kind:[kind.id,kind.name],...catalogFacets(record)}};
+    const values={kind:[[kind.id,kind.name]]};
+    for(const [key,pair] of Object.entries(catalogFacets(record)))if(pair)values[key]=[pair];
+    for(const [key,labels] of Object.entries(dollValues(record)))values[key]=labels.map(label=>[label,label]);
+    return {record,values};
   });
-  const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',culture:'所属文化区'};
+  const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',...dollFields};
   const selected={},options={};
   for(const key of Object.keys(choices)){
-    const list=new Map(entries.map(e=>e.values[key]).filter(Boolean));
+    const list=new Map(entries.flatMap(e=>e.values[key]||[]));
     if(key==='ip')for(const group of books)list.set(group.id,group.name);
     options[key]=[...list].sort((a,b)=>a[1].localeCompare(b[1],'zh'));
     if(list.has(params.get(key)))selected[key]=params.get(key);
   }
-  const match=(values,except)=>Object.entries(selected).every(([key,id])=>key===except||values[key]?.[0]===id);
+  const match=values=>Object.entries(selected).every(([key,id])=>values[key]?.some(pair=>pair[0]===id));
   const visible=entries.filter(e=>match(e.values)).map(e=>e.record);
-  const volumes=books.filter(group=>match({ip:[group.id]}));
+  const volumes=books.filter(group=>match({ip:[[group.id]]}));
   const filters=Object.entries(choices).map(([key,label])=>{
     if(!options[key].length)return '';
     const rest={...selected};

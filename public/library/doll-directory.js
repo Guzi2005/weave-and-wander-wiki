@@ -37,6 +37,15 @@ function photoSection(name,href,dolls,series){
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
     const {model,catalog,dimensions}=record.museumObject;
+    if(catalog?.year){
+      const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
+      const meta=[catalog.year,model].join(' · ');
+      const title=record.title+' · '+meta;
+      return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(title)+'">'+
+        '<img loading="lazy" decoding="async" '+(record.museumObject.wide?'class="doll-wide" ':'')+
+        'src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
+        '<small>'+esc(meta)+'</small></a>';
+    }
     const caption=catalog&&[model&&!record.title.includes(model)&&model,
       catalog.id==='arctic-doll'?null:record.culture?.text||dimensions].filter(Boolean).join(' · ');
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
@@ -59,9 +68,9 @@ function physicalDirectory(params,dolls,series,items){
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
-    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows,c.country+' · '+source.site+' · '+c.series);
+    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows,c.country+' · '+(c.publisher||source.site)+' · '+c.series);
     if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
-    return photoSection(source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
+    return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
   });
   const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
   const content=[...catalogs,...photos,...volumes.map(g=>groupSection(g,items))].join('');

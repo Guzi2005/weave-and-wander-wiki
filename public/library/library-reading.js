@@ -6,6 +6,7 @@ import {sameMedia} from './media-identity.js';
 import {ethnicResearchHTML} from './ethnic-research.js';
 import {withResearchPresets} from './research-presets.js';
 import {ipBookmarkHref} from './ip-tags.js';
+import {dollTagHref} from './doll-tags.js';
 import {bookSubjects,isBookRecord} from './book-subjects.js';
 import {bookReadingNote} from './book-metadata.js';
 import {bookLinkTitle} from './book-link-title.js';
@@ -78,7 +79,7 @@ export function createLibraryReading(store,knowledge){
       for(const node of recordTags(record)){
         const name=node.label.trim();
         if(!name||primary.has(name)||badges.has(name))continue;
-        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):'';
+        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):dollTagHref(node);
         const tag=href?'a':'span';
         badges.set(name,`<${tag} class="ap-bookmark-tag" data-tag-id="${esc(node.id)}"${href?' href="'+esc(href)+'"':''}>${esc(name)}</${tag}>`);
       }

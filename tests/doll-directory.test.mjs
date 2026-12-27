@@ -6,6 +6,9 @@ import {mek} from '../public/library/mek-berlin.js';
 import {researchEntryHref} from '../public/library/research-routes.js';
 import data from './fixtures/library-data.mjs';
 import {addDollRecords} from '../lib/mek-dolls.mjs';
+import {dollTagHref} from '../public/library/doll-tags.js';
+import {deriveLibrary,LIBRARY_KEYS} from '../public/library/library-store.js';
+import {LIBRARY_TAGS} from '../public/library/tag-vocabulary.js';
 import {imageLibrary,recordImages} from '../public/library/image-library.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {imageLibraryHref,stampsHref,dollsHref,paperDollsHref} from '../public/library/image-navigation.js';
@@ -101,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+63,costume:5+13,gifts:2,creative:58};
+  const counts={souvenir:9+63,costume:5+4+128,gifts:2,creative:58};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -121,11 +124,11 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,134);
+  assert.equal(products.length,253);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(ids('country=美国&culture=中国'),['WW-CAT-US-W3323']);
+  assert.deepEqual(ids('country=美国&culture=中国&year=2012'),['WW-CAT-US-W3323']);
   assert.equal(ids('ip=miffy&catalog=usaburo').length,10);
   assert.equal(ids('ip=barbie&country=日本').length,0);
   assert.equal(ids('country=日本&kind=souvenir').length,17);
@@ -153,6 +156,39 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
   assert.match(polish,/固定眼/);
   assert.doesNotMatch(polish,/KRAWAL/);
   assert.doesNotMatch(preview.render('asset:WW-CAT-PL-971'),/固定眼/);
+});
+
+test('芭比历年目录保留原厂年份、藏家异录、同国异版与可回查标签',async()=>{
+  const rows=products.filter(r=>r.museumObject.catalog.ip==='barbie');
+  assert.equal(rows.length,128);
+  assert.equal(new Set(rows.map(r=>r.museumObject.model)).size,127);
+  assert.equal(rows.filter(r=>r.museumObject.listTitle).length,80);
+  assert.equal(rows[0].date_text,'1980');
+  assert.equal(rows.at(-1).date_text,'2014');
+  const filter=q=>[...render(dollsHref+'&ip=barbie&'+q).matchAll(/href="#\/asset\/WW-CAT-US-([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(filter('region=挪威&year=1996'),['14450','14450-BLUE','15283']);
+  assert.deepEqual(filter('culture=加泰罗尼亚'),['4963']);
+  assert.deepEqual(filter('tag=弗拉门戈'),['L9583','X8421']);
+  assert.deepEqual(filter('region=中国'),['11180','12043','53368','J0928','W3323']);
+  const old=rows.find(r=>r.id==='WW-CAT-US-W3323');
+  assert.equal(old.museumObject.otherYear,'2011');
+  const {records,nodes}=deriveLibrary({records:rows},LIBRARY_TAGS,(k,d)=>
+    k===LIBRARY_KEYS.trees?[]:k===LIBRARY_KEYS.records?{[old.id]:{tagIds:['representation-2']}}:d);
+  const updated=records.find(r=>r.id===old.id);
+  assert.ok(updated._tagIds.includes('ip-barbie'));
+  for(const r of records){
+    const labels=nodes.filter(n=>n.dimension==='doll'&&r._tagIds.includes(n.id));
+    assert.ok(labels.some(n=>n.label===r.date_text));
+    assert.ok(labels.some(n=>n.label===r.culture.text));
+    assert.ok(labels.every(n=>dollTagHref(n).startsWith(dollsHref+'&')));
+  }
+  const images=rows.flatMap(r=>r.media);
+  assert.equal(new Set(images.map(i=>i.path)).size,233);
+  for(const photo of images){
+    assert.match(photo.originalUrl,/\/800\//);
+    const {width,height}=await sharp('public'+photo.path).metadata();
+    assert.deepEqual([width,height],[800,800]);
+  }
 });
 
 test('实物各成一图并返回各自目录，柏林馆藏归属与编号进入侧栏',async()=>{
