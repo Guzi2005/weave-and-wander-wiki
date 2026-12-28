@@ -353,6 +353,10 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     const key=e.target.value;
     const next=structuredClone(g);
     const before=g.source.variant,params=cutParams(g.source);
+    if(before==='stripe'||key==='stripe'){
+      // A curved hem changes edge count and the matching waistband seams.
+      replace(start(uaPreset+'-'+key));return;
+    }
     const recipe=uaTuckedSkirtRecipe({...params,variant:key});
     if(next.name===uaTuckedSkirtRecipe(before).name)next.name=recipe.name;
     Object.assign(next.source,recipe.source);

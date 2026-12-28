@@ -21,25 +21,30 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
     solve(9.81,1.12,display=>{
       display.forEach((p,i)=>{(output[i]??=new Vector3()).copy(p)});
     },(i,p)=>{
-      if(i>=count||points[i].rest.y>1.80)return false;
-      const q=Math.hypot(p.x/(rx-.05*smoothstep(p.y,1.56,1.69)),p.z/rz);
+      if(i>=count||points[i].rest.y>1.86)return false;
+      // Carry the linen down from the yoke rather than pulling it in under
+      // the bust. Blend into the shoulder contact surface without a step.
+      const upper=smoothstep(p.y,1.48,1.75);
+      const hip=smoothstep(1.39-p.y,0,.46);
+      const ease=smoothstep(p.y,1.27,1.70);
+      const q=Math.hypot(p.x/(rx+.011*upper+.059*hip),p.z/(rz+.037*ease+.055*hip));
       if(q<1&&q>0){p.x/=q;p.z/=q}
       return true;
     });
     for(let i=0;i<12;i++)root.userData.advance(1/60);
   }
-  settle(samples,.2,.156);
+  settle(samples,.237,.163);
   // Anchor a row under the woven band and settle again. Compression is
   // transmitted through the warp, leaving the blouse free to puff above it.
   for(const piece of [front,back])for(let col=0;col<=W;col++){
     const a=PI*(col/W-.5);
-    for(let j=waist-3;j<=waist;j++){
+    for(let j=waist-1;j<=waist;j++){
       const point=points[piece.at(col,j)];
       point.rest.set(.195*sin(a),1.49+.021*(waist-j),(piece===front?1:-1)*.16*cos(a));
       point.fixed=true;
     }
   }
-  settle(belted,.196,.148);
+  settle(belted,.207,.157);
   // Recheck the filtered surface against the same forearm profile as the mannequin.
   for(const {sleeve,sign} of arms)for(const id of new Set(sleeve.ids)){
     for(const state of [samples,belted]){
@@ -50,6 +55,32 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
       const margin=.008+.014*smoothstep(p.y,1.25,1.32);
       const r=Math.hypot(dx/(rx+margin),dz/(rz+margin));
       if(r>0&&r<1){p.x+=dx*(1/r-1);p.z+=dz*(1/r-1)}
+    }
+  }
+  // Preserve fullness from the gusset to the start of the cuff gathers.
+  for(const state of [samples,belted])for(const {sleeve} of arms){
+    for(let j=G;j<S;j++){
+      const ring=Array.from({length:2*A},(_,i)=>state[sleeve.at(i,j)]);
+      const cx=ring.reduce((s,p)=>s+p.x,0)/ring.length;
+      const cz=ring.reduce((s,p)=>s+p.z,0)/ring.length;
+      const free=smoothstep(j,G,G+5)*(1-smoothstep(j,S-4,S));
+      const fullness=width/(2*PI)*.81;
+      for(const p of ring){
+        const dx=p.x-cx,dz=p.z-cz,r=Math.hypot(dx,dz);
+        if(r<1e-6||r>=fullness)continue;
+        const lift=(fullness/r-1)*free*.82;
+        p.x+=dx*lift;p.z+=dz*lift;
+      }
+    }
+  }
+  // Distribute sharp warp kinks above the cuff over adjacent rows.
+  for(const {sleeve} of arms)for(const state of [samples,belted]){
+    for(let pass=0;pass<4;pass++)for(let i=0;i<2*A;i++){
+      const row=Array.from({length:S+1},(_,j)=>state[sleeve.at(i,j)].clone());
+      for(let j=G+1;j<S;j++){
+        const midpoint=row[j-1].clone().lerp(row[j+1],.5);
+        state[sleeve.at(i,j)].lerp(midpoint,.46*smoothstep(j,G,S-7));
+      }
     }
   }
   const vertices=[],indices=[];

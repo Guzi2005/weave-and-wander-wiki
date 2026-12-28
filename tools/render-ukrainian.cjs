@@ -14,7 +14,8 @@ const {applyAvatarFlat}=await import('/library/avatar-flat.js');
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
 const images={};
 for(const id of ['ensemble','overskirt_001','apron_001','undershirt_001','sash_001','beads_001']){
-const gltf=await new GLTFLoader().loadAsync('/assets/models/ukrainian_'+id+'.glb');
+const dressed=id==='overskirt_001'||id==='undershirt_001';
+const gltf=await new GLTFLoader().loadAsync('/assets/models/ukrainian_'+(dressed?'ensemble':id)+'.glb');
 const model=gltf.scene;
 applyAvatarFlat(model);
 const scene=new T.Scene();
@@ -22,7 +23,9 @@ scene.add(model);
 model.updateMatrixWorld(true);
 function capture(name,angle,focus,visible,pad=1.1,ratio=.8){
 const box=new T.Box3();
-model.traverse(n=>{if(!n.isMesh)return;n.visible=!visible||visible.test(n.name);if(n.visible&&(!focus||focus.test(n.name)))box.expandByObject(n,true)});
+model.traverse(n=>{if(!n.isMesh)return;n.visible=!visible||visible.test(n.name);
+if(dressed&&(/^PreviewThigh/.test(n.name)||/^Ukr/.test(n.name)&&!/^Ukr(Shirt|NeckBow|Cuffs)$/.test(n.name)&&!(id==='overskirt_001'&&n.name==='UkrOverskirtWoven')))n.visible=false;
+if(n.visible&&(!focus||focus.test(n.name)))box.expandByObject(n,true)});
 const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
 const h=Math.max(size.y,size.x/ratio)*pad/2,w=h*ratio;
 const camera=new T.OrthographicCamera(-w,w,h,-h,.01,30);
@@ -41,6 +44,12 @@ scene.background=new T.Color('#f7f4e9');
 capture('motifs/tassel-sash-drawing.webp',0,null,/^Ukr(Sash|Tassel)/,1.24,704/600);
 }
 }
+const {drawMotifPreview}=await import('/motif-preview.js');
+const canvas=document.createElement('canvas');
+const e=(await (await fetch('/assets/motifs/manifest.json')).json()).entries.find(item=>item.id==='stripe-overskirt');
+drawMotifPreview(canvas,e.id,e.parameters);
+images['motifs/stripe-overskirt-drawing.webp']=canvas.toDataURL('image/webp',.96).split(',')[1];
+images['motifs/stripe-overskirt.png']=canvas.toDataURL().split(',')[1];
 renderer.dispose();return images;
 });
 for(const [id,b64] of Object.entries(images))fs.writeFileSync('public/assets/'+id,Buffer.from(b64,'base64'));

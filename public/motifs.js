@@ -15,6 +15,11 @@ export function safeMotifAsset(path, kind) {
 export function formatMotifParameter(key, value) {
   if (key === 'sequence' && Array.isArray(value)) {
     const width=value[0]?.u1;
+    if(value.map(s=>s.role).join('/')==='green/purple/green/yellow'){
+      const total=value.at(-1).u1;
+      if(total>0&&value.every((s,i)=>Math.abs(s.u0-(value[i-1]?.u1??0))<1e-9))
+        return '墨绿、灰紫、墨绿、暗金 · '+value.map(s=>+((s.u1-s.u0)*10/total).toFixed(2)).join(' ∶ ');
+    }
     if(width>0&&value.every((s,i)=>Math.abs(s.u0-i*width)<1e-9&&Math.abs(s.u1-(i+1)*width)<1e-9)){
       return value.map(s=>({yellow:'黄',purple:'紫',green:'绿'}[s.role]||s.role)).join('、')+' · 等宽';
     }

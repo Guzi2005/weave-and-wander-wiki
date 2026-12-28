@@ -1,5 +1,5 @@
 import {skirt,radius,settings,warpTexture} from "../../library/ua-dress.js";
-import {skirtMarks,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
+import {skirtMarks,arcSteps,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
 import {assembleToga} from './toga.js';
 import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -255,16 +255,28 @@ function armContact(avatar,form,side,joints){
 }
 
 // Gather the two top edges onto the waist facings before draping. Only
-// use the closed-ring solver while all six original seams still exist.
+// use the closed-ring solver while the original seams still exist.
 function gathered(g,avatar){
  const key=g.source.variant;
- if(!['green','black','stripe'].includes(key)||g.pieces.length!==4||g.seams.length!==6)return;
+ if(!['green','black','stripe'].includes(key)||g.pieces.length!==4)return;
  const recipe=uaTuckedSkirtRecipe(key);
- if(!recipe.seams.every(s=>g.seams.some(t=>s.flip===t.flip&&String(s.a)===String(t.a)&&String(s.b)===String(t.b))))return;
+ if(recipe.seams.length!==g.seams.length||!recipe.seams.every(s=>g.seams.some(t=>s.flip===t.flip&&String(s.a)===String(t.a)&&String(s.b)===String(t.b))))return;
  const [sx,sy]=g.cutScale||[1,1];
  const dims=[];
  for(const [i,p] of g.pieces.entries()){
   const b=bounds(p.points);
+  if(key==='stripe'){
+   const ref=recipe.pieces[i],box=bounds(ref.points);
+   if(p.place!==ref.place||p.points.length!==ref.points.length||p.points.some(([x,y],j)=>
+    Math.abs((x-b.x)/b.w-(ref.points[j][0]-box.x)/box.w)>.0001||
+    Math.abs((y-b.y)/b.h-(ref.points[j][1]-box.y)/box.h)>.0001))return;
+   if(i<2){
+    const edge=k=>Math.hypot((p.points[k][0]-p.points[k+1][0])/sx,(p.points[k][1]-p.points[k+1][1])/sy);
+    const hem=Array.from({length:arcSteps},(_,j)=>edge(arcSteps+1+j)).reduce((a,b)=>a+b);
+    dims.push([82*hem/116,edge(arcSteps)-2]);
+   }else dims.push([b.w/sx-2,b.h/sy-2]);
+   continue;
+  }
   if(p.place!==recipe.pieces[i].place||p.points.length!==4||p.points.some(([x,y],j)=>
    Math.abs(x-b.x-(j===1||j===2?b.w:0))>.001||Math.abs(y-b.y-(j>=2?b.h:0))>.001))return;
   dims.push([b.w/sx-2,b.h/sy-2]);

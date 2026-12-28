@@ -84,6 +84,15 @@ test('长衬衫共用一片连续衣身，胸前留开口，解带后腰线随�
     }
     return radius;
   };
+  // Check centre-front clearance both above and below the old collider step.
+  for(const h of [1.69,1.76,1.8]){
+    let front=0;
+    for(let i=0;i<node.extras.bodyCount*3;i+=3){
+      if(Math.abs(pos[i+1]+delta[i+1]-h)<.017&&Math.abs(pos[i]+delta[i])<.055)
+        front=Math.max(front,pos[i+2]+delta[i+2]);
+    }
+    assert.ok(front>.18,'前胸余量 '+h);
+  }
   assert.ok(width(.34)>.25);
   assert.ok(Math.abs(width(1.49)-width(1.65))<.025);
   assert.ok(Math.abs(width(1.49)-width(1.22))<.025);

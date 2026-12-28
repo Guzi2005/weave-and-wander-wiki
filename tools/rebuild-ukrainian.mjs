@@ -128,7 +128,7 @@ make('UkrOverskirtWoven',grid=>{
   if(parameters.repeat_count!==repeats||parameters.sequence.length!==warp.length)throw Error('条纹罩裙配方不一致');
   for(let i=0;i<repeats;i++){
     for(const {u0,u1,color} of parameters.sequence){
-      grid(3,rows.length-1,(u,row)=>{
+      grid(Math.round((u1-u0)*repeats*10),rows.length-1,(u,row)=>{
         const [v,fold,tone]=rows[Math.round(row*(rows.length-1))];
         const s=i/repeats+lerp(u0,u1,u),a=s*tau;
         return [...stripePoint(a,v,fold),'#'+color.slice(0,6),tone*1.08,hemWeights(a,v),s,v];
@@ -190,14 +190,14 @@ make('UkrCuffs',grid=>{
 
 const bowPositions=make('UkrNeckBow',(grid,tube,oval)=>{
   for(const s of [-1,1]){
-    tube([[0,1.88,.156],[s*.058,1.897,.161],[s*.071,1.866,.165],[s*.043,1.857,.174],[0,1.88,.174]],.008,wine);
-    tube([[s*.006,1.88,.168],[s*.017,1.81,.189],[s*.024,1.76,.178],[s*.029,1.73,.183],[s*.032,1.69,.198],[s*.034,1.637+s*.024,.202]],.009,wine);
+    tube([[0,1.88,.156],[s*.058,1.897,.161],[s*.071,1.866,.182],[s*.043,1.857,.202],[0,1.88,.174]],.008,wine);
+    tube([[s*.006,1.88,.168],[s*.017,1.81,.207],[s*.024,1.76,.216],[s*.029,1.73,.216],[s*.032,1.69,.22],[s*.034,1.637+s*.024,.218]],.009,wine);
   }
   oval(0,1.88,.177,.017,.015,.012,wine);
 });
-// The ribbon tails follow the flatter chest when the sash is released.
+// Leave space between the ribbon tails and the unbelted shirt.
 const bow=doc.meshes[doc.nodes.find(n=>n.name==='UkrNeckBow').mesh];
-unbeltedTarget(bow,bowPositions.map((_,i)=>i%3===2?-.033*(1-smooth(bowPositions[i-1],1.66,1.76)):0));
+unbeltedTarget(bow,bowPositions.map((_,i)=>i%3===2?.004*(1-smooth(bowPositions[i-1],1.66,1.76)):0));
 make('UkrBeads',(grid,tube,oval)=>{
   for(let row=0;row<3;row++){
     const r=.115+.014*row;

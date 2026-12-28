@@ -1,4 +1,4 @@
-import {stripeRows,stripePoint,stripeLength,warp,repeats} from '../experience/flat-cut/ua-cut.js';
+import {stripeRows,stripePoint,stripeLength,warp,warpWidths,repeats} from '../experience/flat-cut/ua-cut.js';
 import {drawings,paintBand,wovenId,openBelt} from './woven-belt.js';
 import {layBand,simulate} from './kraika-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -99,12 +99,13 @@ function skirtMotion(root,length){
  Object.assign(root.userData,{ownsClothMotion:true,advance,reset:()=>advance(0,0,true),stiffness:n=>{rigidity=clamp(n,0,1)},angle,flare});
 }
 export function warpTexture(green){
- const bytes=new Uint8Array(warp.length*4);
- warp.forEach((ink,i)=>{
-  const hex=new T.Color(i===2?green:ink).getHex();
+ const inks=warp.flatMap((ink,i)=>Array(warpWidths[i]).fill(ink===warp[0]?green:ink));
+ const bytes=new Uint8Array(inks.length*4);
+ inks.forEach((ink,i)=>{
+  const hex=new T.Color(ink).getHex();
   bytes.set([hex>>16,(hex>>8)&255,hex&255,255],4*i);
  });
- const tex=new T.DataTexture(bytes,warp.length,1);
+ const tex=new T.DataTexture(bytes,inks.length,1);
  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;
  return tex;
 }

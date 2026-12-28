@@ -50,7 +50,7 @@ test('motif manifest validates local recipes, nested parameters and expected IDs
   assert.equal(safeMotifAsset('/assets/motifs/../secret.png', 'image'), null);
   assert.equal(safeMotifAsset('https://example.com/x.png', 'image'), null);
   const sequence = formatMotifParameter('sequence', manifest.entries[0].parameters.sequence);
-  assert.equal(sequence, '黄、紫、绿 · 等宽');
+  assert.equal(sequence, '墨绿、灰紫、墨绿、暗金 · 3 ∶ 2 ∶ 3 ∶ 2');
   assert.equal(formatMotifParameter('sequence',[{role:'yellow',color:'a28444ff',u0:.005,u1:.011}]),'yellow a28444ff · u 0.005–0.011');
   assert.equal(formatMotifParameter('colors', ['#fff', '#000']), '#fff / #000');
 });

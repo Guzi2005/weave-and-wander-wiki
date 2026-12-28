@@ -123,15 +123,22 @@ test('平裁读取裙节点参数，按指定折数留布，完整缝合才启�
  assert.equal(assemble(g).userData.gathered,undefined);
 });
 
-test('黄紫绿罩裙的纸样、试穿与入库配方共用六道折和等宽经条',()=>{
+test('罩裙弧形裁片等长扩摆，试穿与入库配方共用六道折和绿紫绿黄经条',()=>{
  const g=start(uaPreset+'-stripe'),s=assemble(g);
- assert.equal(g.seams.length,6);
+ assert.equal(g.seams.length,32);
+ assert.deepEqual(readGraph(g),g);
+ assert.ok(s.userData.gathered);
+ for(const {points:v} of g.pieces.slice(0,2)){
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  assert.ok(dist(v[15],v[29])>2*dist(v[0],v[14]));
+  for(let i=0;i<=14;i++)assert.ok(Math.abs(dist(v[i],v[29-i])-dist(v[0],v[29]))<1e-6);
+ }
  assert.equal(g.source.variant,'stripe');
  const marks=skirtMarks('stripe',100);
  assert.equal(marks.length,6);
  assert.ok(marks.every(m=>!m.color));
  const motif=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8')).entries[0].parameters;
- assert.equal(motif.sequence.length,3);
+ assert.deepEqual(motif.sequence.map(s=>s.role),['green','purple','green','yellow']);
  assert.equal(motif.repeat_count,28);
  for(const panel of s.children.slice(0,2)){
   assert.equal(panel.children.length,0);
@@ -139,10 +146,11 @@ test('黄紫绿罩裙的纸样、试穿与入库配方共用六道折和等宽�
   assert.equal(Math.abs(tex.repeat.x),14);
   const bytes=Buffer.from(tex.image.data);
   motif.sequence.forEach(({color,u0,u1},i)=>{
-   assert.equal(bytes.subarray(i*4,i*4+4).toString('hex'),color);
-   assert.equal(u0,i/84);assert.equal(u1,(i+1)/84);
+   assert.equal(u0,[0,3,5,8][i]/280);assert.equal(u1,[3,5,8,10][i]/280);
+   for(let k=Math.round(u0*280);k<Math.round(u1*280);k++)assert.equal(bytes.subarray(k*4,k*4+4).toString('hex'),color);
   });
   const a=panel.geometry.attributes.position,step=169;
+  for(let i=a.count-step;i<a.count;i++)assert.equal(a.getY(i),a.getY(a.count-1));
   let returns=0;
   for(let i=step;i<a.count;i+=step)if(a.getY(i)>a.getY(i-step))returns++;
   assert.equal(returns,6);
