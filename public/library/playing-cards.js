@@ -48,6 +48,8 @@ function deckCover(set){
     `<span>${cardPicture(set.faces.find(p=>p.id===id))}</span>`).join('')}</div>`;
 }
 
+const caption=pic=>pic.title+(pic.sheet?` · 图版 ${pic.sheet} 第 ${pic.slot} 位`:'');
+
 export function cardView(params){
   const set=cardSets.find(s=>s.id===params.get('set'));
   const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
@@ -59,8 +61,10 @@ export function cardView(params){
   const html=set?`
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/${set.region}">${set.place}</a></div>
     <div class="deck-view">
-      <figure class="deck-stage"><button class="deck-main" aria-label="放大${current.title}">${cardPicture(current)}</button>
-        <figcaption>${current.title}${current.sheet?` · 图版 ${current.sheet} 第 ${current.slot} 位`:''}</figcaption>
+      <figure class="deck-stage"><button class="deck-main" aria-label="放大${current.title}">
+        ${set.images.map(pic=>`<span class="deck-layer" aria-hidden="${pic!==current}">${cardPicture(pic)}</span>`).join('')}
+      </button>
+        <figcaption>${caption(current)}</figcaption>
       </figure>
       <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
       <div>
@@ -74,10 +78,44 @@ export function cardView(params){
     </div>`:`<div class="deck-list">${cardSets.map(s=>`<a href="${s.href}">${deckCover(s)}<strong>${s.title}</strong><small>${s.place} · ${s.year}</small></a>`).join('')}</div>`;
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css">
     <article class="ap-image-library ich-page">${heading}<h1 class="image-heading">${set?.title||'卡牌'}</h1>
-    <div class="image-toolbar">${imageNavigation(cardsHref)}</div>${html}</article>`,mount(root,signal){
+    ${set?'':`<div class="image-toolbar">${imageNavigation(cardsHref)}</div>`}${html}</article>`,mount(root,signal){
       const dialog=root.querySelector('.deck-zoom');
       if(!dialog)return;
-      root.querySelector('.deck-main').addEventListener('click',()=>dialog.showModal(),{signal});
+      const view=root.querySelector('.deck-view');
+      const main=view.querySelector('.deck-main');
+      const label=view.querySelector('figcaption');
+      const thumbs=[...view.querySelectorAll('.deck-strip a')];
+      const layers=main.querySelectorAll('.deck-layer');
+      let pending;
+      // Keep the previous plate painted until the requested scan is decoded.
+      view.addEventListener('click',async event=>{
+        const link=event.target.closest('a');
+        if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        const pic=set.images.find(item=>item.href===link.getAttribute('href'));
+        if(!pic)return;
+        event.preventDefault();
+        pending=pic;
+        const thumb=thumbs.find(item=>item.hash===pic.href);
+        if(thumb.hasAttribute('aria-current'))return;
+        const scan=new Image();
+        scan.src=pic.cover;
+        try{await scan.decode();}catch{return;}
+        if(signal.aborted||pending!==pic)return;
+        const picture=thumb.querySelector('.deck-thumb').firstElementChild;
+        layers.forEach((layer,i)=>layer.setAttribute('aria-hidden',String(set.images[i]!==pic)));
+        main.setAttribute('aria-label','放大'+pic.title);
+        label.textContent=caption(pic);
+        dialog.lastElementChild.replaceWith(picture.cloneNode(true));
+        dialog.setAttribute('aria-label',pic.title);
+        for(const item of thumbs)item.removeAttribute('aria-current');
+        thumb.setAttribute('aria-current','true');
+        const url=new URL(location.href);
+        const params=new URLSearchParams(url.hash.split('?')[1]);
+        params.set('plate',pic.id);
+        url.hash='/assets?'+params;
+        history.replaceState(history.state,'',url);
+      },{signal});
+      main.addEventListener('click',()=>dialog.showModal(),{signal});
       dialog.addEventListener('click',()=>dialog.close(),{signal});
     }};
 }

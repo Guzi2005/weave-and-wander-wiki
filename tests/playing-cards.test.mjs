@@ -13,9 +13,11 @@ test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>
     assert.ok(x>=0&&y>=0&&x+w<=1200&&y+h<=pic.height);
     const {html}=cardView(new URLSearchParams(pic.href.split('?')[1]));
     assert.ok(html.includes('放大'+pic.title));
+    assert.doesNotMatch(html,/image-tabs|image-toolbar/);
   }
   const old=cardView(new URLSearchParams('set=golly-misfitz&plate=4'));
   assert.ok(old.html.includes('放大布洛涅女孩'));
   const {html}=cardView(new URLSearchParams());
+  assert.match(html,/image-tabs/);
   assert.ok(html.includes('box.jpg')&&html.includes('<svg'));
 });
