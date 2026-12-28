@@ -1,3 +1,5 @@
+import {sheets} from './family-art.js';
+import {unpackPath} from './ink-coordinates.js';
 import {issueAlbums} from './books.js';
 import {china,russia} from './lane-party.js';
 
@@ -56,7 +58,16 @@ export function issuePlates(api){
     sheet(api,'lane-france','法国',1020,1545,680,'playroom',party.france),
     sheet(api,'lane-netherlands','荷兰',1020,1538,680,'chalet',party.netherlands),
     sheet(api,'lane-britain','苏格兰与爱尔兰',1020,1532,680,'valley',party.britain),
-    sheet(api,'lane-america','美国',1020,1532,680,'nursery',party.america)
+    sheet(api,'lane-america','美国',1020,1532,680,'nursery',party.america),
+    ...sheets.map(({id,width,height,background,instructionNote,notice,noticeLabel,pieces})=>{
+      const album=issueAlbums.find(a=>a.key===id);
+      const {title,original,src,source,stamp,entries,scanCredit}=album;
+      const parts=pieces.map(({ink,...piece})=>({...piece,path:unpackPath(ink)}));
+      return api.plate(id,title.split(' · ').at(-1),original,height,parts,{
+        width,src,source,background,instructionNote,notice,noticeLabel,inkSettings:{ink:20,gap:0,smooth:0},
+        credit:stamp+' 原刊 · 第 '+entries[0].number+' 页'+(scanCredit?' · '+scanCredit:'')
+      });
+    })
   ];
 }
 

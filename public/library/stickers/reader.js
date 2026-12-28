@@ -69,14 +69,14 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     '<nav class="sb-nav" aria-label="翻阅图版">'+plates.map(p=>'<a href="'+pageHref(p)+'&view=read" '+(page.id===p.id?'aria-current="page"':'')+'>'+plateLabel(p)+'</a>').join('')+'</nav>'+
     '<div class="sb-main" hidden><div class="sb-book">'+
     '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div>'+
-    '<figure class="sb-page-note" hidden><figcaption>整页剪贴说明</figcaption>'+
-    '<button type="button" aria-label="放大整页剪贴说明" title="放大整页剪贴说明"><canvas></canvas></button></figure></div>'+
+    '<figure class="sb-page-note" hidden><figcaption></figcaption><button type="button"><canvas></canvas></button></figure>'+
+    (page.notice?'<figure class="sb-page-note sb-notice" hidden><figcaption></figcaption><button type="button"><canvas></canvas></button></figure>':'')+'</div>'+
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
     '<div class="sb-graph" hidden></div><div class="sb-bottom"><span></span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.dataset.mode='loading';view.replaceChildren(root);
   startVisit(root,album);
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
-  const pageNote=q('.sb-page-note'),pageNoteCanvas=pageNote.querySelector('canvas');
+  const pageNote=q('.sb-page-note'),notice=q('.sb-notice');
   let state,mode,img,selected;
   const tell=text=>{q('output').textContent=text};
   if(!rows)tell('未能读取最新校订，显示随站图版。');
@@ -94,23 +94,28 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   }
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
   function drawPageNote(){
-    const strip=mode==='read'?pageInstructionStrip(page):null;
-    if(!strip){
-      pageNote.hidden=true;delete pageNote.dataset.page;
-      if(pageNoteCanvas.width||pageNoteCanvas.height){pageNoteCanvas.width=0;pageNoteCanvas.height=0}
+    drawStrip(pageNote,pageInstructionStrip(page));
+    if(notice)drawStrip(notice,{label:page.noticeLabel,boxes:[page.notice]});
+  }
+  function drawStrip(figure,strip){
+    const canvas=figure.querySelector('canvas'),button=figure.querySelector('button');
+    if(mode!=='read'||!strip){
+      figure.hidden=true;delete figure.dataset.page;
+      canvas.width=canvas.height=0;
+      button.onclick=null;
       return;
     }
-    pageNote.hidden=false;pageNote.dataset.page=page.id;
-    drawCaption(pageNoteCanvas,img,strip.boxes,{minHeight:40,minWidth:420,max:3});
+    const {boxes,label}=strip;
+    figure.hidden=false;figure.dataset.page=page.id;
+    figure.querySelector('figcaption').textContent=label;
+    button.title='放大'+label;button.setAttribute('aria-label',button.title);
+    drawCaption(canvas,img,boxes,{minHeight:40,minWidth:420,max:3});
+    button.onclick=()=>{
+      openDialog(label,'<div class="sb-zoom sb-page-note-zoom"><canvas aria-label="'+esc(label)+'"></canvas></div>');
+      const {height}=noteSize(boxes);
+      drawCaption(q('.sb-page-note-zoom canvas'),img,boxes,{scale:Math.max(2,Math.min(4,140/Math.max(height,1)))});
+    };
   }
-  pageNote.querySelector('button').onclick=()=>{
-    const strip=pageInstructionStrip(page);
-    if(!strip||!img)return;
-    openDialog('整页剪贴说明','<div class="sb-zoom sb-page-note-zoom"><canvas aria-label="整页剪贴说明"></canvas></div>');
-    const canvas=q('.sb-page-note-zoom canvas');
-    const {height}=noteSize(strip.boxes);
-    drawCaption(canvas,img,strip.boxes,{scale:Math.max(2,Math.min(4,140/Math.max(height,1)))});
-  };
   action('index',()=>{
     const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+' · '+albumPage(album,p)+'</a>').join('')+'</div>';
     const source=album.museum?

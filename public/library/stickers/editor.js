@@ -36,6 +36,10 @@ export function editPlate(base,source,selected,api,saved,look){
   const button=id=>q('[data-do="'+id+'"]');
   const action=(id,fn)=>{button(id).onclick=fn};
   const control=id=>q('[data-control="'+id+'"]');
+  for(const [key,v] of Object.entries(page.inkSettings||{})){
+    const input=control(key);
+    input.value=v;input.nextElementSibling.value=v;
+  }
   const value=id=>Number(control(id).value);
   const press=(id,on)=>button(id).setAttribute('aria-pressed',String(!!on));
   const save=q('.sb-primary'),status=q('[role=status]');

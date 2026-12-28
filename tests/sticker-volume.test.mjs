@@ -1,3 +1,5 @@
+import {magazinePlates} from '../public/library/paper-issues.js';
+import {sheets} from '../public/library/stickers/family-art.js';
 import fixture from './fixtures/library-data.mjs';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import bibliography from '../public/library/research/book-bibliography.json' with {type:'json'};
@@ -192,7 +194,7 @@ test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',asy
   const printed=[
     ['WW-BIB-LHJ-191503',22,'betty',16],['WW-BIB-LHJ-191505',20,'billy',15],['WW-BIB-PR-193008',53,'dolly',8]
   ];
-  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length+duoIssues.length+partyIssues.length);
+  assert.equal(new Set(issueAlbums.map(albumKey)).size,magazinePlates.length);
   for(const [bookId,number,actor,count] of printed){
     const album=issueAlbums.find(a=>a.bookId===bookId),[p]=albumPlates(album);
     assert.equal(p.number,number);
@@ -217,7 +219,41 @@ test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',asy
     }
     if(actor==='dolly')assert.deepEqual([s.looks.dolly.leftShoe,s.looks.dolly.rightShoe],['left-shoe','right-shoe']);
   }
-  assert.equal(bookLinks('WW-BIB-LHJ-191710'),'');
+  assert.match(bookLinks('WW-BIB-LHJ-191710'),/betty\/halloween/);
+});
+
+test('补录的原刊换装逐件保留墨线、穿戴定位和原图注，整页说明及活动附记单列',async()=>{
+  assert.equal(sheets.length,35);
+  assert.deepEqual(new Set(issueAlbums.map(a=>a.bookId)),new Set(magazinePlates.map(p=>p.id)));
+  const totals={person:0,clothes:0,prop:0};
+  const notes=[];
+  for(const {id} of sheets){
+    const album=issueAlbums.find(a=>a.key===id);
+    const [p]=albumPlates(album);
+    checkedPage(p,structuredClone(p));
+    await checkIssueLinks(album,p);
+    assert.deepEqual(p.inkSettings,{ink:20,gap:0,smooth:0});
+    const boxes=pageInstructionStrip(p)?.boxes||[];
+    assert.equal(boxes.length,id==='polly'?0:1);
+    assert.equal(!!p.notice,['country','bob'].includes(id));
+    if(p.notice)boxes.push(p.notice);
+    for(const t of p.pieces){
+      assert.match(t.path,/^M[\d MZ]+Z$/);
+      totals[wearable(t)?'clothes':t.kind]++;
+      assert.equal(!!t.caption,!!t.note);
+      if(t.note)notes.push(id+'/'+t.id);
+      for(const strip of pieceNoteStrips(t))boxes.push(...strip.boxes);
+      if(!wearable(t))continue;
+      assert.deepEqual(wearers(p,t).map(d=>d.id),[t.owner]);
+      const s=scene(p,{actor:t.owner});
+      playPiece(p,s,t);
+      assert.equal(scene(p,s).looks[t.owner][slot(t)],t.id);
+    }
+    for(const [x,y,w,h] of boxes)
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.width&&y+h<=p.height,id);
+  }
+  assert.deepEqual(totals,{person:89,clothes:480,prop:59});
+  assert.deepEqual(notes,['homecoming/lettie','polly/polly','polly/hat','polly/veil','polly/bouquet']);
 });
 
 const partyIssues=[

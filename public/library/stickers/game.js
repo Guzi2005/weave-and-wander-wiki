@@ -393,7 +393,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const props=q('[data-cmd=props]');
     props.disabled=!page.pieces.some(movable);
     if(props.disabled&&category==='props')category='clothes';
-    if(clothes.disabled&&category==='clothes')category='props';
+    if(clothes.disabled&&category==='clothes')category=props.disabled?'people':'props';
     // Keep the one-piece hanger for Cherry. A larger wardrobe opens beside
     // the selected toy, and touching the props tab returns to the whole tray.
     const companion=category==='props'&&byId(page,active);

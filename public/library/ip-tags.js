@@ -15,7 +15,7 @@ export const dollGroups=[
   {id:'dolly',paper:true,name:world.ip,books:dollyEditions.map(book=>book.id),albums:[world,early,...issueAlbums.filter(a=>a.ipId==='dolly')]},
   {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[...issueAlbums.filter(a=>a.ipId==='lettie'),lane,daisy].sort((a,b)=>a.stamp.localeCompare(b.stamp))},
   {id:'betty',paper:true,name:'Betty Bonnet',alias:'贝蒂·邦内特',books:bettyBooks.map(b=>b.id),albums:issueAlbums.filter(a=>a.ipId==='betty')},
-  {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),portrait:{file:'pr-193306',height:668,box:'377 88 97 375'}},
+  {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),albums:issueAlbums.filter(a=>a.ipId==='perkins')},
   ...museumGroups.values(),
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];

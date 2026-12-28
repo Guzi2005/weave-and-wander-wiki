@@ -1,3 +1,4 @@
+import {sheets} from './family-art.js';
 import {albums,world,lane} from './books.js';
 import {paperGroupId} from '../image-navigation.js';
 import {berlin} from './berlin.js';
@@ -8,6 +9,7 @@ import {stage,tile} from './paint.js';
 
 // Curated combinations by plate. Do not read or overwrite a visitor's saved outfit.
 const looks={
+  ...Object.fromEntries(sheets.map(({id,looks})=>[id,looks])),
   'inge-maria':['satin','plumes'],
   elfchen:['flowers','bow'],
   'hans-lutz':['sailor'],
@@ -107,7 +109,7 @@ export function showCovers(covers,edits,signal){
   frame.getContext('2d',{willReadFrequently:true});
   for(const cover of covers){
     const ip=cover.dataset.ip;
-    const choices=ip===world.ipId?[world]:ip===lane.ipId?[lane]:albums.filter(a=>a.ipId===ip);
+    const choices=ip===world.ipId?[world]:ip===lane.ipId?[lane]:albums.filter(a=>a.ipId===ip&&(ip!=='betty'||a.key==='betty'||a.key==='billy'));
     const pages=(choices.length?choices:[berlin]).flatMap(album=>{
       if(!groups.has(album))groups.set(album,editions(edits,album));
       return groups.get(album).filter(p=>!album.museum||paperGroupId(p.id)===ip);
