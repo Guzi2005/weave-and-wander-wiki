@@ -24,6 +24,7 @@ import {addAduRecords} from './lib/adu.mjs';
 import {addBrooklynMuseumRecords} from './lib/brooklyn-museum.mjs';
 import {addSearchCultureRecords} from './lib/searchculture.mjs';
 import {addTextileObjects} from './lib/japan-textiles.mjs';
+import {addKoreanPatternRecords} from './lib/korean-patterns.mjs';
 import {addDollRecords} from './lib/mek-dolls.mjs';
 import {addOceania} from './lib/nmp-oceania.mjs';
 import {addSamplerRecords} from './lib/samplers.mjs';
@@ -48,7 +49,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addDollRecords(db); addTextileObjects(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -221,7 +222,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|by1953|4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/(?:textiles\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|by1953|4dculture|limis|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
@@ -282,7 +283,7 @@ const publicRecords = sourceRecords.map(r => ({
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
 const publicQuestions = siteQuestions(db).filter(q => q.status === 'approved' &&
