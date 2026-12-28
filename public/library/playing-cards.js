@@ -3,7 +3,7 @@ import {breadcrumbHTML} from './breadcrumb.js';
 
 export const cardSets=[{
   id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',place:'英国',city:'伦敦',region:'world-826',
-  publisher:'C. W. Faulkner & Co., Ltd.',author:'Rex Pitts',updated:'2022-11-17',
+  publisher:'C. W. Faulkner & Co., Ltd.',
   source:'https://www.wopc.co.uk/uk/faulkner/golly-misfitz',
   description:'先出人物的头部，再依次接上相配的躯干和双腿。放下双腿的玩家收走这三张牌，记作一墩。',
   locator:'Rules §2',
@@ -17,7 +17,7 @@ export const cardSets=[{
     [2,4,'布列塔尼农妇',0,862,408,863],
     [2,5,'缅甸',411,863,395,862],
     [2,6,'中国',809,864,391,861],
-    [3,5,'日本题材',399,849,397,840],
+    [3,5,'日本',399,849,397,840],
     [3,6,'北美原住民题材',801,854,399,835],
     [4,2,'布洛涅女孩',400,0,394,853],
     [4,4,'挪威',0,854,394,852]
@@ -66,7 +66,6 @@ export function cardView(params){
     <dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">
       <dt>发行</dt><dd>${set.publisher}</dd><dt>发行地</dt><dd>${set.city}</dd>
       <dt>年代</dt><dd>${set.year}</dd><dt>图文来源</dt><dd>The World of Playing Cards <a class="deck-source" href="${set.source}" target="_blank" rel="noopener" title="打开来源网页" aria-label="打开来源网页"><img src="/library/icons/tabler/world.svg" width="16" height="16" alt=""></a></dd>
-      <dt>来源作者</dt><dd>${set.author}</dd><dt>来源更新</dt><dd>${set.updated}</dd>
     </dl>
     <div class="deck-view">
       <figure class="deck-stage"><button class="deck-main" aria-label="放大${current.title}">
@@ -76,8 +75,7 @@ export function cardView(params){
       </figure>
       <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
       <div>
-        <nav class="deck-strip" aria-label="服饰牌面">${strip(set.faces)}</nav>
-        <nav class="deck-strip deck-extras" aria-label="随附资料">${strip(set.extras)}</nav>
+        <nav class="deck-strip" aria-label="服饰牌面与随附资料">${strip(set.images)}</nav>
         <section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2><p>${set.description}</p><small><a href="${set.images.find(pic=>pic.id==='rules').href}">${set.locator}</a></small></section>
       </div>
     </div>`:`<div class="deck-list">${cardSets.map(s=>`<a href="${s.href}">${deckCover(s)}<strong>${s.title}</strong><small>${s.place} · ${s.year}</small></a>`).join('')}</div>`;
