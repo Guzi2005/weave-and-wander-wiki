@@ -1,3 +1,4 @@
+import {settings as skirtSettings} from '../../library/ua-dress.js';
 import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
 import {seediqRecipe} from './seediq.js';
@@ -157,6 +158,10 @@ export function referenceSleeves(){
 }
 export const wearDefaults={L:0,R:0,spread:0,drop:0};
 export function readGraph(raw){
+  if(raw?.schema==='ww-node-recipe-v1'&&raw.id==='ua-tucked-skirt'&&raw.parameters){
+    const p=skirtSettings(raw.parameters);
+    return atayalBlock(uaTuckedSkirtRecipe({...p,variant:p.uaBlack}));
+  }
   if(raw?.schema==='ww-node-recipe-v1'&&raw.id==='toga'&&raw.parameters)return togaBlock(raw.parameters);
   if(raw?.schema==='ww-flat-cut-1')return readGraph(fromBlock(parseDraft(raw)));
   const fail=()=>{throw Error('无效的平裁配方')};
@@ -218,7 +223,7 @@ export function fitGraph(graph,target){
   const source=graph.form||'doll';
   if(graph.toga||source===target)return graph;
   const [length,width,arm]=fitSizes[target].map((n,i)=>n/fitSizes[source][i]);
-  return {...graph,pieces:graph.pieces.map(p=>{
+  return {...graph,...(graph.source?.preset==='ua-tucked-skirt'?{cutScale:[width,length]}:{}),pieces:graph.pieces.map(p=>{
     if(p.place==='flat')return p;
     const sleeve=p.place==='L'||p.place==='R',sy=sleeve?arm:length;
     const {x,y,w,h}=bounds(p.points);

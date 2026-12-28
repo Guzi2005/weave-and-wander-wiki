@@ -1,8 +1,9 @@
+import {drawings,paintBand,wovenId,openBelt} from './woven-belt.js';
 import {layBand,simulate} from './kraika-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
 const {sin,cos,PI,exp,sqrt}=Math,tau=2*PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const skirtId='ua-tucked-skirt', beltId='kraika';
-export const styles=['条纹 · 散穗','酒红 · 束穗','米白 · 毛球','教材 · 两侧留垂','自由打结'];
+export const styles=['偏交叉 · 散穗','中央收拢 · 束穗','平覆 · 毛球','教材 · 两侧留垂','自由打结'];
 export const fields={
  uaLength:['裙长',.86,1.14,.01,1],uaFull:['摆宽',.8,1.2,.01,1],uaGather:['腰褶数',24,68,1,48],
  uaLevel:['饰带位置',.55,.8,.01,.7],uaAbove:['上排横折',0,3,1,2],uaBelow:['下排横折',0,3,1,2],
@@ -11,7 +12,7 @@ export const fields={
  uaSpread:['两端间距',.8,1.12,.01,1],uaSwing:['摆动',0,1.6,.01,1]
 };
 export function settings(d={}){
- const p={uaBlack:d.uaBlack==='black'?'black':'green',uaTie:String(clamp(Math.round(+d.uaTie||0),0,4))};
+ const p={uaWeave:/^[a-z0-9]{1,32}$/i.test(d.uaWeave||'')?d.uaWeave:'auto',uaBlack:d.uaBlack==='black'?'black':'green',uaTie:String(clamp(Math.round(+d.uaTie||0),0,4))};
  for(const [k,[,a,b,step,v]] of Object.entries(fields)){
   const x=clamp(Number.isFinite(+d[k])?+d[k]:v,a,b);
   p[k]=step===1?Math.round(x):x;
@@ -30,13 +31,72 @@ function surface(parent,name,color,n,m,at){
  mesh.name=name;parent.add(mesh);return mesh;
 }
 const waist=1.52;
-function radius(p,a,t){
+export function radius(p,a,t){
  const q=p.uaGather*a+.48*sin(7*a)+.21*sin(13*a),w=13*a+.7*sin(5*a)+.37*cos(9*a+t*3);
  return .256+p.uaFull*(.23*t+.112*(1-exp(-7*t)))+(.014*sin(q)+.004*cos(2*q))*exp(-4*t)
  +(.026*sin(w)+.009*sin(2*w+.4)+.013*cos(8*a+t))*Math.min(1,t*5);
 }
-function skirt(root,p){
- const dark=p.uaBlack==='black',fabric=dark?'#262329':'#296257',length=1.09*p.uaLength;
+// Each ring carries angular inertia and radial stretch. The waist is
+// fixed. Adjacent rings transmit twist and share a damped restoring force.
+function skirtMotion(root,length){
+ const N=18,field=()=>new Float64Array(N+1);
+ const angle=field(),speed=field(),flare=field(),out=field(),cs=field(),sn=field();
+ const meshes=[];
+ root.traverse(o=>{
+  if(!o.isMesh||o.name==='Waist facing')return;
+  const g=o.geometry,attr=g.attributes.position,base=attr.array.slice(),ring=new Float32Array(attr.count);
+  for(let j=0;j<ring.length;j++)ring[j]=attr.getY(j)>=waist-1e-6?0:clamp((waist-attr.getY(j))/length,0,1)*N;
+  attr.setUsage(T.DynamicDrawUsage);
+  meshes.push({g,attr,base,ring});
+ });
+ let live=0,rigidity=.45,elapsed=0,pending=0;
+ function advance(dt=1/60,turn=0,reset=false){
+  if(reset){
+   for(const a of [angle,speed,flare,out])a.fill(0);
+   elapsed=pending=live=0;
+  }else{
+   if(turn)live=2.6;
+   if(live<=0||dt<=0)return false;
+   const step=1/120;
+   elapsed+=Math.min(dt,.066);pending+=turn;
+   const ticks=Math.floor(elapsed/step);
+   if(!ticks)return true;
+   const yaw=clamp(pending/ticks,-.08,.08);
+   pending=0;elapsed-=ticks*step;
+   for(let k=0;k<ticks;k++){
+    for(let i=1;i<=N;i++){
+     const u=i/N,j=Math.min(i+1,N);
+     const lap=a=>a[i-1]+a[j]-2*a[i];
+     speed[i]+=step*((620+rigidity*1600)*lap(angle)-(32+65*rigidity)*angle[i]-6*speed[i]);
+     const spin=clamp(speed[i]+yaw/step*(1-u),-7,7);
+     out[i]+=step*(980*lap(flare)+.32*spin*spin*u-96*flare[i]-10*out[i]);
+    }
+    for(let i=1;i<=N;i++){
+     angle[i]=clamp(angle[i]+speed[i]*step-yaw*(i/N)**.74,-.65,.65);
+     flare[i]=clamp(flare[i]+out[i]*step,0,.115*i/N);
+    }
+   }
+   live-=ticks*step;
+   if(live<=0)return advance(0,0,true);
+  }
+  for(let i=0;i<=N;i++){cs[i]=cos(angle[i])*(1+flare[i]);sn[i]=sin(angle[i])*(1+flare[i])}
+  for(const {g,attr,base,ring} of meshes){
+   const v=attr.array;
+   for(let i=0,j=0;i<v.length;i+=3,j++){
+    const k=Math.min(N-1,ring[j]|0),t=ring[j]-k;
+    const c=cs[k]+(cs[k+1]-cs[k])*t,s=sn[k]+(sn[k+1]-sn[k])*t;
+    v[i]=base[i]*c+base[i+2]*s/.82;
+    v[i+2]=base[i+2]*c-base[i]*s*.82;
+    v[i+1]=base[i+1]+.18*(flare[k]+(flare[k+1]-flare[k])*t);
+   }
+   attr.needsUpdate=true;g.computeVertexNormals();
+  }
+  return true;
+ }
+ Object.assign(root.userData,{ownsClothMotion:true,advance,reset:()=>advance(0,0,true),stiffness:n=>{rigidity=clamp(n,0,1)},angle,flare});
+}
+export function skirt(root,p,cut){
+ const dark=p.uaBlack==='black',fabric=dark?'#262329':'#296257',length=cut?.length??1.09*p.uaLength;
  const bands=dark?[-.019,.019]:[0],width=dark?.017:.024,rows=[[0,0]],axis=p.uaLevel*length;
  // Traverse the cloth in material order. Each tuck returns to its stitch line.
  for(const side of [-1,1]){
@@ -49,7 +109,7 @@ function skirt(root,p){
  }
  rows.push([length,0],[length+.002,-.004],[length-.035,-.007]);
  const point=(u,y,offset)=>{
-  const a=tau*u,t=y/length,r=radius(p,a,t)+offset;
+  const a=tau*u,t=y/length,r=(cut?.radius?.(a,t)??radius(p,a,t))+offset;
   return [r*sin(a),waist-y+t*(.013*sin(a*6)+.007*cos(a*13)+.009*cos(3*a)),.82*r*cos(a)];
  };
  const samples=[];
@@ -58,12 +118,25 @@ function skirt(root,p){
   if(prev)for(let y=prev[0]+.019;y<row[0]-.004;y+=.019)samples.push([y,0]);
   samples.push(row);
  }
- surface(root,'Gathered panels',fabric,336,samples.length-1,(u,v,i)=>point(u,...samples[i]));
- for(const b of bands){
-  const ribbon=surface(root,'Applied ribbon',dark?'#d01632':'#98133e',336,4,(u,v)=>point(u,axis+b+(v-.5)*width,.003+.002*sin(PI*v)));
-  ribbon.material.roughness=.38;
+ for(const side of cut?[0,1]:[0]){
+  const angle=u=>cut?(side?.75-u*.5:u*.5-.25):u;
+  const cols=cut?168:336;
+  const panel=surface(root,'Gathered panels',cut?.colors[side]??fabric,cols,samples.length-1,(u,v,i)=>point(angle(u),...samples[i]));
+  panel.userData.index=side;
+  for(const b of bands){
+   const ribbon=surface(cut?panel:root,'Applied ribbon',dark?'#d01632':'#98133e',cols,4,(u,v)=>point(angle(u),axis+b+(v-.5)*width,.003+.002*sin(PI*v)));
+   ribbon.material.roughness=.38;
+  }
  }
- surface(root,'Waist facing',fabric,96,2,(u,v)=>[.276*sin(tau*u),waist+.023-.058*v,.229*cos(tau*u)]);
+ for(const side of cut?[0,1]:[0]){
+  const facing=surface(root,'Waist facing',cut?.colors[side+2]??fabric,96,2,(u,v)=>{
+   const a=tau*(cut?(side?.75-u*.5:u*.5-.25):u);
+   const r=cut?.waist??.276;
+   return [r*sin(a),waist+(cut?.height??.023)*(1-v)-(cut?.003:.035)*v,.83*r*cos(a)];
+  });
+  facing.userData.index=side+2;
+ }
+ skirtMotion(root,length);
 }
 function fringe(root,style,w,color){
  const balls=style===2,loose=style===0,n=loose?43:5;
@@ -95,7 +168,7 @@ function fringe(root,style,w,color){
  }
 }
 
-function belt(root,p,stage){
+function belt(root,p,stage,recipe){
  // The avatar's generic lag pass must never clone the live cloth buffer.
  root.userData.ownsClothMotion=true;
  const mode=+p.uaTie,flat=mode===2,book=mode===3,thin=mode===0||mode===4;
@@ -106,13 +179,16 @@ function belt(root,p,stage){
  // radii in cylindrical coordinates to keep trigonometry out of iterations.
  const table=new Float32Array(256*65);
  for(let i=0;i<65;i++)for(let j=0;j<256;j++)table[i*256+j]=radius(p,tau*j/256,i/64);
- let skirtOn=true;
+ let skirtOn=true,skirtMotionState;
+ function setSkirt(on,motion){skirtOn=on;skirtMotionState=motion;cloth.wake()}
  function body(v,old){
-  const a=(Math.atan2(v.x,v.z/.82)/tau+1)*256,idx=Math.floor(a),r=Math.sqrt(v.x*v.x+v.z*v.z/.6724);
+  const r=Math.sqrt(v.x*v.x+v.z*v.z/.6724);
   const t=clamp((waist-v.y)/(1.09*p.uaLength),0,1)*64,k=Math.min(63,Math.floor(t)),f=t-k;
+  const row=Math.round(t*18/64),rotation=skirtMotionState?.angle?.[row]||0;
+  const a=((Math.atan2(v.x,v.z/.82)-rotation)/tau+1)*256,idx=Math.floor(a);
   const i=k*256+(idx&255),j=k*256+((idx+1)&255);
   const b=table[i]*(1-f)+table[i+256]*f,c=table[j]*(1-f)+table[j+256]*f;
-  const limit=skirtOn?Math.max(.278,b+(c-b)*(a-idx))+.014:Math.max(.12,.273-.19*t/64);
+  const limit=skirtOn?Math.max(.278,(b+(c-b)*(a-idx))*(1+(skirtMotionState?.flare?.[row]||0)))+.014:Math.max(.12,.273-.19*t/64);
   if(r>=limit||r<1e-7)return;
   v.x*=limit/r;v.z*=limit/r;
   old?.lerp(v,.26);
@@ -126,17 +202,7 @@ function belt(root,p,stage){
  const tmp=new T.Vector3();
  const band=surface(root,'Continuous kraika',color,cols,rows.length-1,(u,v,i)=>vertex(i,u,tmp).toArray());
  const geo=band.geometry,pos=geo.attributes.position;
- // Woven selvages follow the transverse coordinate even at the tucked ends.
- if(thin||flat||book){
-  const colors=[];
-  for(let i=0;i<rows.length;i++)for(let j=0;j<=cols;j++){
-   const k=Math.min(j,cols-j);
-   const c=thin?['#451524','#982831','#bb8762','#69152a','#46212a','#ac6046'][k%6]:
-    (k===2||k===4)&&(i%3!==0||flat)?(flat?'#282029':'#c09947'):color;
-   colors.push(...new T.Color(c).toArray());
-  }
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));band.material.vertexColors=true;band.material.color.set(0xffffff);
- }
+ paintBand(band,p,mode,recipe);
  for(const i of [0,rows.length-1]){
   const g=new T.Group();root.add(g);fringe(g,mode===4?0:mode,w,color);ends.push(g);
  }
@@ -171,10 +237,23 @@ function belt(root,p,stage){
   return true;
  }
  move(0,0,true);root.userData.advance=move;
- root.userData.cloth={...cloth,band,setSkirt:on=>{skirtOn=on;cloth.wake()},setSwing:x=>{p.uaSwing=x},index:i=>Math.floor(i/(cols+1))*stride+Math.round(i%(cols+1)*(stride-1)/cols)};
+ root.userData.cloth={...cloth,band,setSkirt,setSwing:x=>{p.uaSwing=x},index:i=>Math.floor(i/(cols+1))*stride+Math.round(i%(cols+1)*(stride-1)/cols)};
 }
 export function uaDress(id,d={},stage=4){
  const group=new T.Group(),p=settings(d);group.name=id;
- if(id===skirtId)skirt(group,p);else belt(group,p,stage);
+ if(id===skirtId)skirt(group,p);
+ else {
+  const recipe=d.ribbon??(p.uaWeave==='auto'?null:drawings().find(r=>r.key===p.uaWeave)?.payload);
+  if(id===wovenId){
+   if(stage!=='wrapped')return openBelt(p,recipe);
+   const band=surface(group,'Woven belt','#ffffff',24,192,(u,v)=>{
+    const a=tau*v+PI,y=(.5-u)*.106*p.uaWidth;
+    const r=.305+Math.max(0,-y)*.65;
+    return [r*sin(a),waist+y,r*.83*cos(a)];
+   });
+   paintBand(band,p,0,recipe);return group;
+  }
+  belt(group,p,stage,recipe);
+ }
  return group;
 }

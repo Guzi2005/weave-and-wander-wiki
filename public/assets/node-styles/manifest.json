@@ -580,15 +580,22 @@
     {
       "id": "ua-tucked-skirt",
       "group": "skirts",
-      "label": "横折抽褶裙 · Спідниця",
+      "label": "横折抽褶裙",
       "record_id": "WW-UA-149477",
       "image": "/assets/node-styles/ua-tucked-skirt.webp",
       "parameters": {"横折": 4}
     },
     {
+      "id": "woven-belt",
+      "group": "waist-presets",
+      "label": "织纹腰带",
+      "image": "/assets/node-styles/woven-belt.webp",
+      "parameters": {"带宽": 1}
+    },
+    {
       "id": "kraika",
       "group": "waist-presets",
-      "label": "织腰带 · Крайка",
+      "label": "乌克兰腰带系法",
       "image": "/assets/node-styles/kraika.webp",
       "parameters": {"留垂长度": 1}
     },

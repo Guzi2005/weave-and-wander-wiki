@@ -25,6 +25,7 @@ const sameSize=(a,b)=>a.length===b.length&&ribbonHeight(a)===ribbonHeight(b)&&a.
 
 export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,notice}){
   const q=s=>root.querySelector(s);
+  const belt=new URLSearchParams(location.hash.split('?')[1]).get('belt')==='1';
   let recipe=ribbonPreset(),index=0,mode='replace',saved,warning='',timer;
   try{
     if(drawing){
@@ -112,6 +113,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   q('.xp-hud-caption').outerHTML=`<div class="rb-actions">
     ${button('undo','撤销',toolIcon('RotateCcw'))}${button('redo','重做',toolIcon('RotateCcw'))}
     ${button('export','下载 SVG',toolIcon('Download'))}
+    ${belt?button('belt','用作腰带','用作腰带'):''}
     ${button('save','存入抽屉',toolIcon('Save')+'<span>存入抽屉</span>')}
   </div>`;
   const shelfLink=q('.xp-hud-shelf');
@@ -459,10 +461,14 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   },{signal});
   for(const type of ['pointercancel','blur'])window.addEventListener(type,()=>endDrag(false),{signal});
   signal.addEventListener('abort',()=>{drag?.ghost?.remove();drag=null},{once:true});
-  function save(){
+  function save(apply=false){
     nameDrawing(root,signal,saved?.name||'白俄罗斯织带 '+recipe.rows.join('·').slice(0,88),name=>{
       saved=shelf.put({id:saved?.name===name?saved.id:undefined,name,kind:'drawing',payload:parseRibbon(recipe)});
-      window.history.replaceState(null,'','#/experience/ribbon?drawing='+encodeURIComponent(saved.id));
+      if(apply){
+        location.hash='#/asset/node-woven-belt?weave='+encodeURIComponent(saved.id.replace(/^shelf-/,'').replace(/-/g,'').slice(0,32));
+        return;
+      }
+      window.history.replaceState(null,'','#/experience/ribbon?'+(belt?'belt=1&':'')+'drawing='+encodeURIComponent(saved.id));
       message('已存入抽屉');
     });
   }
@@ -534,6 +540,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     if(rb==='undo'||rb==='redo')history(rb==='redo');
     if(rb==='in'||rb==='out')stage.magnify(rb==='in'?1.5:1/1.5);
     if(rb==='fit')stage.fit();
+    if(rb==='belt')save(true);
     if(rb==='save')save();
     if(rb==='export')download((saved?.name||'白俄罗斯织带')+'.svg',ribbonSvg(recipe),'image/svg+xml');
   },{signal});

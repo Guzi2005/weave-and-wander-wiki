@@ -83,7 +83,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   function check(show,skeleton){
     inspect=show;bones=skeleton;
     if(garment)garment.visible=!show;
-    if(lining)lining.visible=!show&&!garment?.userData.fit;
+    if(lining)lining.visible=!show&&!garment?.userData.fit&&!garment?.userData.gathered;
     if(helper)helper.visible=bones;
     shade(relief);pose(angles);
   }
@@ -187,7 +187,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   }
   function update(p){
     const next=assemble(p,avatar);next.visible=!inspect;
-    if(lining)lining.visible=!inspect&&!p.toga;
+    if(lining)lining.visible=!inspect&&!p.toga&&!next.userData.gathered;
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }

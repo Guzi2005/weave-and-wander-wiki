@@ -1,4 +1,5 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {wovenId,chosenWeave,weaveOptions,drawings} from './woven-belt.js';
 import {bindBand} from './kraika-grab.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js';
@@ -15,44 +16,63 @@ const guide=[
 ];
 const select=(key,label,options)=>'<label>'+label+'<select name="'+key+'">'+options.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>';
 function editor(id){
- const belt=id===beltId,title=belt?'织腰带 · Крайка':'横折抽褶裙 · Спідниця';
- const keys=Object.keys(fields).filter(k=>belt===['uaWidth','uaTail','uaBias','uaSpread','uaSwing'].includes(k));
+ const belt=id===beltId,woven=id===wovenId,title=woven?'织纹腰带':belt?'乌克兰腰带系法':'横折抽褶裙';
+ const keys=Object.keys(fields).filter(k=>woven?k==="uaWidth":belt===['uaWidth','uaTail','uaBias','uaSpread','uaSwing'].includes(k));
  function page(){
-  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],belt?['腰带','#/asset/node-waist-band']:['半身裙','#/asset/node-skirts'],title)}
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],belt||woven?['腰带','#/asset/node-waist-band']:['半身裙','#/asset/node-skirts'],title)}
    <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads('data-ua-download')}</header>
-   <div class="mp-asset-links"><a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>
-   </div>
+   ${woven?'':'<div class="mp-asset-links"><a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a></div>'}
    <template data-source-site><div class="rm-toc-site node-object"><small>关联节点样式</small>
-    <a href="#/asset/node-${belt?skirtId:beltId}"><img src="/assets/node-styles/${belt?skirtId:beltId}.webp" alt=""><span>${belt?'横折抽褶裙 · Спідниця':'织腰带 · Крайка'}</span></a>
+    <a href="#/asset/node-${belt?skirtId:beltId}"><img src="/assets/node-styles/${belt?skirtId:beltId}.webp" alt=""><span>${belt?'横折抽褶裙':'乌克兰腰带系法'}</span></a>
    </div></template>
-   ${belt?`<template data-source-site><div class="rm-toc-site"><small>系法与实物</small>
+   ${woven||belt?`<template data-source-site><div class="rm-toc-site node-object"><small>${woven?'工坊体验':'带身'}</small>
+    <a data-weave-link href="${woven?'#/experience/ribbon':'#/asset/node-woven-belt'}"><img src="/assets/node-styles/woven-belt.webp" alt=""><span>${woven?'织带生成器':'织纹腰带'}</span></a></div></template>`:''}
+   ${woven?'':belt?`<template data-source-site><div class="rm-toc-site"><small>系法与实物</small>
     <a href="https://disted.edu.vn.ua/media/doc/9_form/Trudove/9_kl_trudove_tereschuk2_2017.pdf#page=187" target="_blank" rel="noopener">穿带图解 · 第 187 页</a>
     <a href="https://www.instagram.com/p/DSZVjgNDGX6/" target="_blank" rel="noopener">毛球款 · 原帖线索</a></div></template>`:
     '<template data-source-site><div class="rm-toc-site node-object"><small>工坊体验</small><a data-cut href="#/experience/flat-cut?preset=ua-tucked-skirt-green"><img src="/assets/node-styles/ua-tucked-skirt.webp" alt=""><span>平裁版型</span></a></div></template>'}
    <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-ua-stage></div><div class="outfit-fields">
     <div class="modern-acc-actions"><button type="button" data-restore class="node-reset-icon" aria-label="还原">${lineIcon('arrow-back-up')}</button></div>
-    ${belt?select('uaTie','穿法',styles.map((s,i)=>[i,s]))+select('stage','步骤',steps.map((s,i)=>[i+1,(i+1)+' · '+s])):select('uaBlack','裙款',[['green','绿裙 · 单带'],['black','黑裙 · 双带']])}
+    ${belt||woven?select('uaWeave','织纹',[...(belt?[['auto','随示例']]:[]),...weaveOptions()])+'<output data-weave-status></output>':''}
+    ${woven?'':belt?select('uaTie','穿法',styles.map((s,i)=>[i,s]))+select('stage','步骤',steps.map((s,i)=>[i+1,(i+1)+' · '+s])):select('uaBlack','裙款',[['green','绿裙 · 单带'],['black','黑裙 · 双带']])}
     ${belt?`<div data-hand><label>松手时固定<input type="checkbox" name="hold"></label>
     <button type="button" class="ap-bookmark-tag" data-unpin disabled>解除固定</button>
     <button type="button" class="ap-bookmark-tag" data-undo disabled>撤回上一步</button>
     <button type="button" class="ap-bookmark-tag" data-open-knot>导入结形</button>
     <input type="file" data-knot-file hidden accept=".json"><output data-knot-status role="status"></output>
     <p>把带尾拖到腰前松手，演示穿带。拖动中滚轮调前后。按住 Shift 松手固定，拖空白处转身。改穿法或尺寸会重新起结。</p></div>`:''}
-    <label>${belt?'显示模特':'搭配织腰带'}<input type="checkbox" name="pair"></label>
+    ${woven?'':`<label>${belt?'显示模特':'搭配织腰带'}<input type="checkbox" name="pair"></label>`}
     ${keys.map(k=>{const [label,min,max,step,v]=fields[k];return '<label>'+label+'<input type="range" name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output>'+v+'</output></label>'}).join('')}
    </div></div>
-   <section data-ai-section="node-${id}:construction"><h2>${belt?'腰圈与留垂':'腰褶与横折'}</h2>
-   ${belt?`<p data-guide>${guide[0]}</p><p>前三款依穿着照片估算，折耳后方的走带路径为推演。第四款据乌克兰九年级劳动技术教材第二种系法，示范两端分列的情形。</p>
+   <section data-ai-section="node-${id}:construction"><h2>${woven?'带身与织纹':belt?'腰圈与留垂':'腰褶与横折'}</h2>
+   ${woven?'<p>在织带生成器中设计条带，存入抽屉后即可在织纹中选用。带面沿长度展开，宽度随带身缩放。</p>':belt?`<p data-guide>${guide[0]}</p><p>Крайка 是织腰带的名称。下列步骤演示腰带的系法。前三款依穿着照片估算，折耳后方的走带路径为推演。第四款据乌克兰九年级劳动技术教材第二种系法，示范两端分列的情形。</p>
 `:
     '<p>两幅裙片在腰头收拢，细密的纵褶向下逐渐展开。横折由裙布折回后缝住，彩带另行缝上。绿裙和黑裙按穿着照片估算。</p><p>迪坎卡地方史博物馆的褐色棉裙可对照腰褶与平行横折。馆方登记为 68 × 82 厘米，未说明腰围，平裁示例另设尺寸。</p>'}
-   </section></article>`;
+   </section>
+   ${belt||woven?'':`<section data-ai-section="node-ua-tucked-skirt:types"><h2>裙类与横折</h2>
+   <p>乌克兰语 Спідниця 指半身裙。波迪利亚服饰研究按裁制方式将它归入缝合成筒的下装。腰部怎样收拢、裙身怎样装饰，还要看实物。</p>
+   <p>奥博迪夫卡馆藏 122115 号的说明写到深蓝棉布和系带收腰，未提及横折。迪坎卡馆藏 149477 号则明确记有腰部细褶与下部平行横折。本站按这两处结构将后一种款式称为横折抽褶裙。</p></section>
+   <template data-source-site><div class="rm-toc-site"><small>裙类形制对照</small>
+   <a href="https://museum.mincult.gov.ua/collections/spidnytsya-122115">奥博迪夫卡馆藏 · 122115</a>
+   <a href="https://www.etnolog.org.ua/pdf/stories/monografiji/2021/ivanevych_mon.pdf#page=92">波迪利亚服饰研究 · 下装分类</a></div></template>`}
+   </article>`;
  }
  async function mount(root,signal){
   const {mountViewer}=await import('../viewer.js');if(signal.aborted)return;
   const stage=root.querySelector('[data-ua-stage]'),holder=new T.Group(),panel=root.querySelector('.outfit-fields');
   const wardrobe=belt?await import('./profile-wardrobe.js'):null;
   if(signal.aborted)return;
-  let p=settings(),step=4,pair=belt,viewer,rig,model,skirtColor;
+  const defaults=()=>{
+   const p=settings();
+   if(woven||belt){
+    p.uaWeave=chosenWeave();
+    const width=Number(new URLSearchParams(location.hash.split('?')[1]).get('width'));
+    if(width>=.75&&width<=1.22)p.uaWidth=width;
+   }
+   if(woven&&p.uaWeave==='auto')p.uaWeave='stripe';
+   return p;
+  };
+  let p=defaults(),step=4,pair=belt,viewer,rig,model,skirtColor;
   const target=()=>new T.Vector3(0,pair&&belt?1.42:1,0);
   function frame(){
    if(model)model.visible=pair;
@@ -69,7 +89,27 @@ function editor(id){
    if(belt)panel.querySelector("[data-knot-status]").textContent="";
    history.length=0;
    release();holder.add(uaDress(id,p,step));
-   if(pair&&!belt)holder.add(uaDress(beltId,p));
+   if(pair&&!belt){
+    const sash=uaDress(beltId,p);holder.add(sash);
+    sash.userData.cloth.setSkirt(true,holder.children[0].userData);
+   }
+   if(belt||woven){
+    const choice=drawings().find(r=>r.key===p.uaWeave);
+    const weave='?weave='+encodeURIComponent(p.uaWeave)+'&width='+p.uaWidth;
+    const link=document.querySelector('[data-weave-link]');
+    if(link)link.href=woven?'#/experience/ribbon?belt=1'+(choice?'&drawing='+encodeURIComponent(choice.id):''):'#/asset/node-woven-belt'+weave;
+    if(woven){
+     const tie=document.querySelector('.rm-toc-site a[href^="#/asset/node-kraika"]');
+     if(tie)tie.href='#/asset/node-kraika'+weave;
+    }
+    const mesh=holder.children[0].children[0],out=panel.querySelector('[data-weave-status]');
+    out.textContent=mesh.ready?'正在铺设织纹':'';
+    mesh.ready?.then(()=>{
+     if(signal.aborted||mesh!==holder.children[0]?.children[0])return;
+     out.textContent=mesh.userData.failed?'无法读取织纹，请重新选择':'';
+     viewer?.invalidate();
+    });
+   }
    dress();
    for(const el of panel.querySelectorAll('[name]')){
     if(el.name==='hold')continue;
@@ -78,14 +118,17 @@ function editor(id){
     else {el.value=p[el.name];if(el.type==='range')el.nextElementSibling.value=el.value}
    }
    if(belt){
-    holder.children[0].userData.cloth.setSkirt(pair);
+    holder.children[0].userData.cloth.setSkirt(pair,rig?.layerParts().bottom?.userData);
     root.querySelector('[data-guide]').textContent=guide[p.uaTie];
     panel.querySelector('[data-hand]').hidden=step!==4;
     panel.querySelector('[data-unpin]').disabled=true;
     panel.querySelector('[data-undo]').disabled=true;
     panel.querySelector('[name=stage]').closest('label').hidden=p.uaTie==='4';
    }
-   else for(const a of document.querySelectorAll('[data-cut][href*=ua-tucked-skirt]'))a.href='#/experience/flat-cut?preset=ua-tucked-skirt-'+p.uaBlack;
+   else if(!woven)for(const a of document.querySelectorAll('[data-cut][href*=ua-tucked-skirt]')){
+    a.href='#/experience/flat-cut?preset=ua-tucked-skirt-'+p.uaBlack;
+    a.onclick=()=>{try{sessionStorage.setItem('ww-cut-ua-tucked-skirt-'+p.uaBlack,JSON.stringify(p))}catch{}};
+   }
    viewer?.invalidate();
   }
   update();
@@ -102,7 +145,7 @@ function editor(id){
    if(belt){
     model=new T.Group();model.add(...m.children.slice());m.add(model);model.visible=pair;
     rig=wardrobe.createProfileModelRig(model,{invalidate:()=>viewer?.invalidate()});
-    dress();
+    dress();holder.children[0].userData.cloth.setSkirt(pair,rig.layerParts().bottom?.userData);
    }
    const light=new T.DirectionalLight(0xfff7ed,2.25);light.position.set(-3,3,3);
    if(belt)light.intensity=1.25;
@@ -110,7 +153,7 @@ function editor(id){
   },allowStatic:true,staticPose:true,portraitHeight:belt?3.04:1.52,portraitMinWidth:1.65,target:target(),
   onFrame:(dt,yaw,turn,motion)=>{
    const moved=rig?.tickIdle(dt,true,turn,motion.reset);
-   const active=holder.children.some(o=>o.userData.advance?.(dt,turn,motion.reset));
+   let active=false;for(const o of holder.children)active=o.userData.advance?.(dt,turn,motion.reset)||active;
    const hint=belt&&current()?current().hint():undefined;
    if(hint!==undefined&&hint!==stage.dataset.hint){
     stage.dataset.hint=hint;panel.querySelector('[data-knot-status]').textContent=hint;
@@ -145,20 +188,22 @@ function editor(id){
    if(t.name==='pair'){
     pair=t.checked;
     if(belt){
-     holder.children[0].userData.cloth.setSkirt(pair);
+     holder.children[0].userData.cloth.setSkirt(pair,rig?.layerParts().bottom?.userData);
      frame();
      viewer.invalidate();return;
     }
    }
    else if(t.name==='stage')step=+t.value;
    else {
+    const previous=t.name==='uaWeave'&&belt&&current()?.checkpoint();
     p[t.name]=t.type==='range'?+t.value:t.value;
     if(t.name==='uaTie'){step=4;p.uaBias=t.value==='2'?-.09:t.value==='1'?.19:.14;p.uaBlack=t.value==='1'?'black':'green'}
+    if(previous){update();current().restore(previous);panel.querySelector('[data-unpin]').disabled=!current().pins.size;return}
     if(t.name==='uaBlack')p.uaTie=t.value==='black'?'1':'0';
    }
    update();
   };
-  panel.querySelector('[data-restore]').onclick=()=>{p=settings();step=4;pair=belt;if(belt)frame();update()};
+  panel.querySelector('[data-restore]').onclick=()=>{p=defaults();step=4;pair=belt;if(belt)frame();update()};
   for(const b of root.querySelectorAll('[data-ua-download]'))b.onclick=e=>{
    e.preventDefault();const ext=b.dataset.uaDownload,a=document.createElement('a');
    const data=ext==='glb'?wearableGLB(holder.children[0],id,p):JSON.stringify({schema:'ww-node-recipe-v1',id,parameters:p,...(belt&&current()?{cloth:current().checkpoint()}: {})},null,2);
@@ -168,4 +213,4 @@ function editor(id){
  }
  return [id,{page,mount}];
 }
-export const uaEditors=[editor(skirtId),editor(beltId)];
+export const uaEditors=[editor(skirtId),editor(beltId),editor(wovenId)];

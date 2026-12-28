@@ -107,3 +107,18 @@ test('平裁编辑器为预设提供中文入口、配色切换与纸样选项',
   assert.match(editor,/uaCutVariants/);
   for(const {label} of Object.values(uaCutVariants))assert.match(label,han);
 });
+
+test('平裁读取裙节点参数，按指定折数留布，完整缝合才启用裙装求解',()=>{
+ const g=readGraph({schema:'ww-node-recipe-v1',id:uaPreset,parameters:{
+  uaBlack:'black',uaLength:1.1,uaFull:1.1,uaDepth:.015,uaAbove:1,uaBelow:0
+ }});
+ assert.equal(sheet(g).match(/stroke-dasharray="2 1"/g).length,2);
+ assert.ok(Math.abs(bounds(g.pieces[0].points).h-(76*1.1+2+.03*76/1.09))<1e-6);
+ assert.deepEqual(readGraph(JSON.parse(JSON.stringify(g))),g);
+ const a=assemble(g);
+ assert.equal(a.userData.gathered,true);
+ assert.equal(a.children[0].children.length,2);
+ assert.equal(a.userData.advance(1/60,.05),true);
+ g.seams.pop();
+ assert.equal(assemble(g).userData.gathered,undefined);
+});

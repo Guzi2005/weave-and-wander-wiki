@@ -6,7 +6,7 @@ import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
 import {bodyFields} from './mannequin.js';
 import {atayalInfo} from './atayal.js';
-import {uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants} from './ua-cut.js';
+import {uaCutColors,uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants} from './ua-cut.js';
 
 const storage='workshop.flat-cut.v1';
 const button=(key,title,icon)=>`<button type="button" data-fc="${key}" title="${title}" aria-label="${title}">${icon?`<img width="18" src="/library/icons/tabler/${icon}.svg" alt="">`:title}</button>`;
@@ -24,7 +24,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(incoming){
       const key='ww-cut-'+preset,source=sessionStorage.getItem(key),fixed=preset==='atayal'||preset==='seediq'||!!uaPresetVariant(preset);
       if(!source&&!fixed)saved=JSON.parse(localStorage.getItem(storage+'.'+preset));
-      if(!saved)saved=preset==='seediq'?start('seediq'):preset==='atayal'?start('atayal'):uaPresetVariant(preset)?start(preset):russianBlock(preset,source?JSON.parse(source):{museum:true});
+      if(!saved)saved=preset==='seediq'?start('seediq'):preset==='atayal'?start('atayal'):uaPresetVariant(preset)?(source?{schema:'ww-node-recipe-v1',id:uaPreset,parameters:{...JSON.parse(source),uaBlack:uaPresetVariant(preset)}}:start(preset)):russianBlock(preset,source?JSON.parse(source):{museum:true});
       if(!fixed)localStorage.setItem(storage+'.'+preset,JSON.stringify(saved));
       sessionStorage.removeItem(key);
     }else if(!saved)saved=preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage));
@@ -349,7 +349,13 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
   listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
-  listen(q('#fc-ua-variant'),'change',e=>replace(start(uaPreset+'-'+e.target.value)));
+  listen(q('#fc-ua-variant'),'change',e=>{
+    const key=e.target.value,style=uaCutVariants[key];
+    const next=structuredClone(g);
+    Object.assign(next.source,{variant:key,fabric:style.fabric,trim:style.ribbons.map(r=>r.name).join('、')});
+    for(const p of next.pieces)p.color=uaCutColors[key].cloth;
+    replace(next);
+  });
   listen(q('#fc-json'),'change',async e=>{
     try{const next=readGraph(JSON.parse(await e.target.files[0].text()));if(!signal.aborted)replace(next)}
     catch{notice('无法读取这份平裁配方',true)}

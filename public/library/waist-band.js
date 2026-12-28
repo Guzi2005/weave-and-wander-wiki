@@ -129,13 +129,14 @@ export function waistBandPage(params){
   const woven=params?.get('preset')==='kirivoo';
   return `<article data-waist-editor class="shell-band-page">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绑带：头带，发带，腰带等','#/asset/node-headbands'],'腰带')}
+    ${[['woven-belt','织纹腰带'],['kraika','乌克兰腰带系法']].map(([key,title])=>`<template data-source-site><div class="rm-toc-site node-object"><small>腰带</small><a href="#/asset/node-${key}"><img src="/assets/node-styles/${key}.webp" alt=""><span>${title}</span></a></div></template>`).join('')}
     <header class="ap-detail-heading"><h1>腰带</h1>${nodeDownloads('data-belt-download')}</header>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-waist-view></div>
       <div class="outfit-fields">
         <div class="modern-acc-actions"><button data-wear-belt type="button" aria-pressed="false">穿着</button><button data-turn-belt type="button">转身</button><button type="button" data-fit-belt>复位</button></div>
         ${beltFields(woven?'kirivoo':params?.get('preset')==='wrap'?'wrap':'tied')}
 
-        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C04">摩梭白色腰带</a>'} · <a href="#/asset/node-kraika">织腰带 · Крайка</a> · <a href="#/asset/node-bark-belt">树皮腰带</a></p>
+        <p>${woven?'<a href="#/asset/node-kiutkuub">Kihelkonna 压褶裙</a> · <a href="#/asset/node-estonian-skirt">Pikitriibuline seelik</a>':'<a href="#/asset/WW-MOS-001-C04">摩梭白色腰带</a>'} · <a href="#/asset/node-bark-belt">树皮腰带</a></p>
       </div>
     </div>
     ${woven?`<details data-ai-section="node-kirivoo:notes"><summary>形制与出处</summary>

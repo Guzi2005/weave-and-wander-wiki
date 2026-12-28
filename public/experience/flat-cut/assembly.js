@@ -1,4 +1,5 @@
-import {skirtMarks,uaPreset} from './ua-cut.js';
+import {skirt,radius,settings} from "../../library/ua-dress.js";
+import {skirtMarks,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
 import {assembleToga} from './toga.js';
 import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -253,7 +254,56 @@ function armContact(avatar,form,side,joints){
   return segments;
 }
 
+// Gather the two top edges onto the waist facings before draping. Only
+// use the closed-ring solver while all six original seams still exist.
+function gathered(g,avatar){
+ const key=g.source.variant;
+ if(!['green','black'].includes(key)||g.pieces.length!==4||g.seams.length!==6)return;
+ const recipe=uaTuckedSkirtRecipe(key);
+ if(!recipe.seams.every(s=>g.seams.some(t=>s.flip===t.flip&&String(s.a)===String(t.a)&&String(s.b)===String(t.b))))return;
+ const [sx,sy]=g.cutScale||[1,1];
+ const dims=[];
+ for(const [i,p] of g.pieces.entries()){
+  const b=bounds(p.points);
+  if(p.place!==recipe.pieces[i].place||p.points.length!==4||p.points.some(([x,y],j)=>
+   Math.abs(x-b.x-(j===1||j===2?b.w:0))>.001||Math.abs(y-b.y-(j>=2?b.h:0))>.001))return;
+  dims.push([b.w/sx-2,b.h/sy-2]);
+ }
+ const p=settings({...cutParams(g.source),uaBlack:key});
+ if(!g.source.cut)p.uaDepth=1.09/76;
+ const plan=tuckPlan(key,p);
+ const length=((dims[0][1]+dims[1][1])*.5-(plan.height-plan.length-2))*1.09/76;
+ if(length<.2||dims.some(([w,h])=>w<=0||h<=0))return;
+ const root=new T.Group();
+ const waist=.2*(dims[2][0]+dims[3][0])/68;
+ const height=.078*(dims[2][1]+dims[3][1])/12;
+ const mean=(dims[0][0]+dims[1][0])/164;
+ p.uaFull=mean;
+ skirt(root,p,{length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
+  const diff=(dims[0][0]-dims[1][0])/164*Math.cos(a);
+  const blend=1-Math.exp(-7*t);
+  return (waist-.004)*(1-blend)+(radius(p,a,t)+diff*t*.3)*blend;
+ }});
+ root.userData.bindCloth=(body,reset)=>{
+  const form=body?.userData.form;
+  if(form){
+   const sample=key=>Math.max(...form.tape.waist.map(v=>Math.abs(v[key])));
+   const x=Math.max(.49,(sample('x')+.007)/.2),z=Math.max(.43,(sample('z')+.008)/.166);
+   root.scale.set(x,form.H/2.45,z);
+   root.position.set(0,form.H*.611-1.52*root.scale.y,form.profile[61].z);
+  }else{root.scale.setScalar(1);root.position.setScalar(0)}
+  if(reset)root.userData.reset();
+ };
+ root.userData.bindCloth(avatar,true);
+ root.userData.stiffness(g.rigidity??.45);
+ root.userData.gathered=true;
+ return root;
+}
 export function assemble(g,initialAvatar){
+ if(g.source?.preset===uaPreset){
+  const fitted=gathered(g,initialAvatar);
+  if(fitted)return fitted;
+ }
   if(g.toga)return assembleToga(g.toga,initialAvatar);
   const root=new T.Group(),nodes=[],links=[],panels=[],N=g.pieces.reduce((s,p)=>s+p.points.length,0)>220?4:9;
   const diagonals=new Map(),bodyWarp=[],warp=[],weft=[],circuits=[];
@@ -283,7 +333,7 @@ export function assemble(g,initialAvatar){
     geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(ids.length*3),3));
     const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,roughness:.95}));
     if(g.source?.preset===uaPreset&&p.name.endsWith('裙片')){
-      const marks=skirtMarks(g.source.variant,box.h),pixels=new Uint8Array(512*4);
+      const marks=skirtMarks(g.source.variant,box.h,cutParams(g.source)),pixels=new Uint8Array(512*4);
       for(let i=0;i<512;i++){
         const y=i*box.h/512,mark=marks.find(m=>y>=m.y&&y<m.y+m.h);
         const col=new T.Color(mark?.color||p.color);

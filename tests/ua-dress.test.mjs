@@ -37,3 +37,30 @@ test('馆藏记录幂等与独立穿戴',()=>{
  const {order}=wearPlan({bottom:skirtId,kraika:beltId});
  assert.ok(order.includes('bottom')&&order.includes('kraika'));
 });
+
+test('裙腰固定、下摆滞后，饰带和横折一起复位',()=>{
+ const skirt=uaDress(skirtId),{advance}=skirt.userData;
+ const snapshot=()=>skirt.children.map(o=>o.geometry.attributes.position.array.slice());
+ const before=snapshot();
+ for(let i=0;i<15;i++)advance(1/60,.03);
+ const after=snapshot();
+ assert.deepEqual(after[0].slice(0,337*3),before[0].slice(0,337*3));
+ assert.deepEqual(after.at(-1),before.at(-1));
+ for(let i=0;i<before.length-1;i++)assert.notDeepEqual(after[i],before[i]);
+ advance(1/60,0);
+ assert.notDeepEqual(after[1],snapshot()[1]);
+ advance(0,0,true);assert.deepEqual(before,snapshot());
+});
+test('带身织纹与系法可独立选择',()=>{
+ const a=uaDress('kraika',{uaTie:'1',uaWeave:'stripe'}).children[0].geometry.attributes;
+ const b=uaDress('kraika',{uaTie:'1',uaWeave:'ivory'}).children[0].geometry.attributes;
+ assert.deepEqual(a.position.array,b.position.array);
+ assert.notDeepEqual(a.color.array,b.color.array);
+ const unrolled=uaDress('woven-belt',{uaWeave:'stripe'});
+ assert.equal(unrolled.children.length,1);
+ assert.equal(unrolled.userData.cloth,undefined);
+ const wrapped=uaDress('woven-belt',{uaWeave:'stripe'},'wrapped');
+ const pos=wrapped.children[0].geometry.attributes.position;
+ assert.ok(Math.abs(pos.getZ(0)-pos.getZ(pos.count-25))<1e-6);
+ assert.ok(pos.getY(0)>1.5);
+});

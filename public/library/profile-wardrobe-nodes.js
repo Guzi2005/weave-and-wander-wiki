@@ -120,7 +120,8 @@ export const PROFILE_NODE_CATALOG = [
   { id:'simuna-braid',tab:'ensemble',field:'simunaBraid',label:'单麻花辫' },
   {id:'nmp-seeds',tab:'jewelry',field:'necklacePreset',label:'种子项饰'},
   {id:'ua-tucked-skirt',tab:'bottom',field:'bottom',label:'横折抽褶裙'},
-  {id:'kraika',tab:'bottom',field:'kraika',label:'织腰带'},
+  {id:'woven-belt',tab:'bottom',field:'kraika',label:'织纹腰带'},
+  {id:'kraika',tab:'bottom',field:'kraika',label:'乌克兰腰带系法'},
   {id:'bark-skirt',tab:'bottom',field:'bottom',label:'树皮裙'},
   {id:'bark-belt',tab:'bottom',field:'barkBelt',label:'树皮腰带'},
   {id:'seediq-shirt',tab:'top',field:'top',label:'赛德克族女子短上衣'},
@@ -1205,17 +1206,19 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   const museumWear=new Map();
   function updateNmp(d){
-    for(const [slot,id] of [['top',d.top==='seediq-shirt'?'seediq-shirt':'atayal-coat'],['bottom',d.bottom===skirtId?skirtId:'bark-skirt'],['kraika',beltId],['barkBelt','bark-belt']]){
+    for(const [slot,id] of [['top',d.top==='seediq-shirt'?'seediq-shirt':'atayal-coat'],['bottom',d.bottom===skirtId?skirtId:'bark-skirt'],['kraika',d.kraika==='woven-belt'?'woven-belt':beltId],['barkBelt','bark-belt']]){
       const existing=museumWear.get(slot);
       const val=(k,min,max,base=1)=>Number.isFinite(+d[k])?Math.max(min,Math.min(max,+d[k])):base;
-      const ua=id===skirtId||id===beltId;
+      const ua=id===skirtId||slot==='kraika';
       const params=ua?settingsUA(d):slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
         :slot==='bottom'?{length:val('barkLength',.75,1.25),width:val('barkWidth',.88,1.25),folds:Math.round(val('barkFolds',10,28,18))}
         :{longBelt:d.barkSource==='153',length:val('barkTail',.75,1.25),width:val('barkWrap',.88,1.25),drop:val('barkDrop',.6,1.6)};
       const key=id+JSON.stringify(params)+(id==='seediq-shirt'?d.skinColor||'':'');
       if(d[slot]===id&&existing?.userData.nmpKey!==key){
         if(existing)disposeSubtree(existing);
-        const piece=ua?uaDress(id,params):buildNmp(id,params);piece.userData.nmpKey=key;
+        const piece=ua?uaDress(id,params,id==='woven-belt'?'wrapped':4):buildNmp(id,params);
+        piece.userData.nmpKey=key;
+        if(slot==='kraika')piece.children[0].ready?.then(invalidate);
         if(id==='seediq-shirt')addWaistCore(piece,model,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}),true);
         if(slot==='top')skinStaticArmMeshesToHost(piece,model);
         wardrobeGroup.add(piece);museumWear.set(slot,piece);
@@ -1223,6 +1226,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
         disposeSubtree(existing);museumWear.delete(slot);
       }
     }
+    museumWear.get('kraika')?.userData.cloth?.setSkirt(true,museumWear.get('bottom')?.userData);
   }
   function update(desired = {}) {
     if (disposed) return;
@@ -1375,7 +1379,6 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(flower?.userData.advance?.(dt,turn,reset))moved=true;
     if(simunaHead?.userData.advance?.(dt,turn,reset,hairEnvironment))moved=true;
     if(simunaNeck?.userData.advance(dt,turn,reset))moved=true;
-    if(museumWear.get("kraika")?.userData.advance?.(dt,turn,reset))moved=true;
     if(museumWear.get("top")?.userData.advance?.(dt,turn,reset))moved=true;
     if(advanceFold(dt,turn,reset))moved=true;
     return moved;
@@ -1441,7 +1444,10 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     // Update the supporting garment before sampling its surface, including
     // the stationary detail viewer where only secondary motion runs.
     const fringeMoved=hero?.userData.advance?.(dt,turn,reset);
-    return Boolean(hatMoved||scarfMoved||outfitMoved||fringeMoved);
+    const skirt= museumWear.get('bottom');
+    const skirtMoved=skirt?.name===skirtId&&skirt.userData.advance(dt,turn,reset);
+    const beltMoved=museumWear.get('kraika')?.userData.advance?.(dt,turn,reset);
+    return Boolean(hatMoved||scarfMoved||outfitMoved||fringeMoved||skirtMoved||beltMoved);
   }
   function layerParts(){
     const parts={hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,

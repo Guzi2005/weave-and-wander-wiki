@@ -1,4 +1,4 @@
-import {skirtMarks,uaPreset} from './ua-cut.js';
+import {skirtMarks,uaPreset,cutParams} from './ua-cut.js';
 import {measurements,cutDepth} from '../../library/toga-pattern.js';
 import {bounds,same,findSeam} from './graph.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -48,7 +48,7 @@ export function sheet(g,state,fit){
     const crop=lining?[158,6,655,359]:name.includes('袖')?(short?[696,237,265,108]:[663,99,237,94]):
       short?[347,230,110,235]:[366,84,141,486];
     const plate=short?'20060300008-1':lining?'20051700036-18':'20051700036-4';
-    const marks=g.source?.preset===uaPreset&&name.endsWith('裙片')?skirtMarks(g.source.variant,b.h).map(m=>
+    const marks=g.source?.preset===uaPreset&&name.endsWith('裙片')?skirtMarks(g.source.variant,b.h,cutParams(g.source)).map(m=>
       m.color?`<rect x="${b.x}" y="${b.y+m.y}" width="${b.w}" height="${m.h}" fill="${m.color}"/>`:
       [0,.5,1].map(f=>`<path d="M${b.x} ${b.y+m.y+f*m.h}h${b.w}" stroke="#fff" stroke-width="${.55*unit}" stroke-dasharray="${f===.5?'2 1':'none'}"/>`).join('')).join(''):'';
     const image=museum&&(pattern||lining)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="${crop.join(' ')}" preserveAspectRatio="none"><image width="1024" height="685" href="/assets/research/nmp-oceania/${plate}.jpg" preserveAspectRatio="none"/></svg></g>`:'';

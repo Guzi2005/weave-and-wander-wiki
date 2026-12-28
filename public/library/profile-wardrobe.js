@@ -9,6 +9,7 @@ import {flowers,flowerControls} from './flower-model.js';
 import {aduFields,aduOptions} from './adu-hat.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
 import {createBraidMotion} from './braid-motion.js';
+import {weaveOptions} from './woven-belt.js';
 import {fields as uaFields,styles as uaStyles} from './ua-dress.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
 import {ties as pastladTies} from './pastlad.js';
@@ -102,7 +103,7 @@ export const OUTFIT_CHOICES = {
     ['default', '默认长裙'],
     ['mosuo', '摩梭百褶裙'],
     ['ukrainian', '乌克兰裙装'],
-    ['ua-tucked-skirt','横折抽褶裙 · Спідниця'],
+    ['ua-tucked-skirt','横折抽褶裙'],
     ['bark-skirt','树皮裙'],
     ['estonian', '织纹裙 · Pikitriibuline seelik'],
     ['kiutkuub','Kihelkonna · Kiutkuub'],
@@ -958,7 +959,9 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='top'&&['seediq-shirt','atayal-coat'].includes(state.top)?rangeHTML('atayalLength','衣长比例',.75,1.25,.01,1)+rangeHTML('atayalWidth','衣宽比例',.88,1.25,.01,1)+rangeHTML('atayalSleeve','袖宽比例',.8,1.3,.01,1)+(state.top==='atayal-coat'?rangeHTML('atayalDrop','珠穗垂长',.6,1.6,.01,1)+rangeHTML('atayalSwing','珠穗摆动',0,2,.01,1):''):'')
       + (slot==='bottom'&&state.bottom==='ua-tucked-skirt'?choicesHTML('uaBlack','裙款',[['green','绿裙单带'],['black','黑裙双带']],'green')+Object.keys(uaFields).slice(0,8).map(k=>rangeHTML(k,...uaFields[k])).join(''):'')
-      + (slot==='bottom'?choicesHTML('kraika','Крайка',[['off','无'],['kraika','织腰带']],'off'):'')
+      + (slot==='bottom'?choicesHTML('kraika','织纹腰带',[['off','无'],['woven-belt','平绕'],['kraika','乌克兰系法']],'off'):'')
+      + (slot==='bottom'&&['woven-belt','kraika'].includes(state.kraika)?choicesHTML('uaWeave','织纹',[['auto','随示例'],...weaveOptions()],'auto'):'')
+      + (slot==='bottom'&&state.kraika==='woven-belt'?rangeHTML('uaWidth',...uaFields.uaWidth):'')
       + (slot==='bottom'&&state.kraika==='kraika'?choicesHTML('uaTie','系法',uaStyles.map((name,i)=>[String(i),name]),'0')+Object.keys(uaFields).slice(8).map(k=>rangeHTML(k,...uaFields[k])).join(''):'')
       + (slot==='bottom'&&state.bottom==='bark-skirt'?rangeHTML('barkLength','裙长比例',.75,1.25,.01,1)+rangeHTML('barkWidth','裙宽比例',.88,1.25,.01,1)+rangeHTML('barkFolds','折裥数',10,28,1,18):'')
       + (slot==='bottom'?choicesHTML('barkBelt','树皮腰带',[['off','无'],['bark-belt','佩戴']],'off'):'')
