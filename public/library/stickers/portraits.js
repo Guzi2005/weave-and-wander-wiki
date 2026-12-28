@@ -1,4 +1,5 @@
 import {albums,world,lane} from './books.js';
+import {paperGroupId} from '../image-navigation.js';
 import {berlin} from './berlin.js';
 import {editions} from './catalog.js';
 import {byId,slot,fitting,pageHref,wearable} from './plates.js';
@@ -99,7 +100,7 @@ export function showCovers(covers,edits,signal){
     const choices=ip===world.ipId?[world]:ip===lane.ipId?[lane]:albums.filter(a=>a.ipId===ip);
     const pages=(choices.length?choices:[berlin]).flatMap(album=>{
       if(!groups.has(album))groups.set(album,editions(edits,album));
-      return groups.get(album).filter(p=>!album.museum||p.id===ip);
+      return groups.get(album).filter(p=>!album.museum||paperGroupId(p.id)===ip);
     });
     const row=cover.querySelector('.doll-cast');
     for(const {page,doll} of coverCast(ip,pages)){

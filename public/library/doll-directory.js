@@ -1,6 +1,6 @@
 import {paperBooksHref,paperPlates} from './paper-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
-import {imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
+import {paperGroupId,imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
 import {flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
@@ -28,7 +28,7 @@ export function dollKind(record){
   if(!isDoll(record))return;
   if(record.collection_id==='paper-sheets')return dollGroups.find(g=>g.paper&&g.id===record.museumObject.paperIp)||oldPaperKind;
   const {dollKind:id,type}=record.museumObject;
-  if(id==='paper'||type==='换装纸偶')return dollGroups.find(g=>g.sheet&&g.sheet.recordId===record.id)||oldPaperKind;
+  if(id==='paper'||type==='换装纸偶')return dollGroups.find(g=>g.sheets?.some(s=>s.recordId===record.id))||oldPaperKind;
   return dollKinds.find(kind=>kind.id===id||kind.name===type)||
     dollKinds.find(kind=>kind.id===(type==='萨米服饰人偶'?'souvenir':'costume'));
 }
@@ -115,8 +115,8 @@ function paperIndex(groups){
   ).join('')+'</div>';
 }
 
-function museumSection(sheet){
-  return '<section class="doll-single"><figure class="doll-play"><a href="'+dressHref(sheet)+'" title="为 '+sheet.title+' 换装">'+
+function museumSection(sheet,paired){
+  return (paired?'<h2>'+esc(sheet.title)+'</h2>':'')+'<section class="doll-single"><figure class="doll-play"><a href="'+dressHref(sheet)+'" title="为 '+sheet.title+' 换装">'+
     '<img src="'+sheet.src+'" alt=""><canvas hidden data-dress="'+sheet.plate+'"></canvas><span>换装</span></a></figure>'+
     '<a href="'+recordHref(sheet.recordId)+'"><img src="'+sheet.src+'" alt="'+sheet.title+'"><span>馆藏图像</span></a></section>';
 }
@@ -165,14 +165,14 @@ function groupSection(group,items){
 
 export function dollDirectory(params,items,records,requested){
   const dolls=records.filter(isDoll);
-  const ip=dollGroups.find(group=>group.id===params.get('ip'));
+  const ip=dollGroups.find(group=>group.id===paperGroupId(params.get('ip')));
   const kind=params.get('kind');
   // Old paper bookmarks used both topic=dolls and kind=paper.
   const paper=ip?.paper||kind==='paper'||requested.href===paperDollsHref;
   const topic=paper?dollTopic(oldPaperKind):requested;
   const kinds=paper?[]:dollKinds.filter(group=>dolls.some(record=>dollKind(record)===group));
   const series=dollGroups.filter(group=>dollTopic(group)===topic&&
-    (!group.sheet||dolls.some(record=>record.id===group.sheet.recordId)));
+    (!group.sheets||group.sheets.some(s=>dolls.some(r=>r.id===s.recordId))));
   const current=series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
@@ -180,7 +180,7 @@ export function dollDirectory(params,items,records,requested){
   const {filters,content}=paper?{
     filters:'<a href="'+paperBooksHref+'">图书与文献</a>'+
       '<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>',
-    content:(!current?paperIndex(series):current.sheet?museumSection(current.sheet):groupSection(current,items))+
+    content:(!current?paperIndex(series):current.sheets?current.sheets.filter(s=>dolls.some(r=>r.id===s.recordId)).map(s=>museumSection(s,current.sheets.length>1)).join(''):groupSection(current,items))+
       paperPlates(dolls,current?.id)
   }:physicalDirectory(params,dolls,series,items);
   return {

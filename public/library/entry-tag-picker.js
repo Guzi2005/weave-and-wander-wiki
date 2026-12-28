@@ -1,3 +1,4 @@
+import {findTags} from './place-tags.js';
 import {expandSelection} from './contribution-trees.js';
 import {saveEntryTags} from './entry-tags.js';
 
@@ -9,9 +10,9 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
   const selected=new Set(original.ids);
   const nodes=store.snapshot.nodes.filter(n=>!n.topicId||topics.some(t=>t.id===n.topicId));
   for(const [group,label,items,route] of [
-    ['people','民族',knowledge.ethnicities,'ethnic'],['places','地域',knowledge.provinces,'region']
+    ['people','民族',knowledge.ethnicities,'ethnic'],['world-156','中国',knowledge.provinces,'region']
   ]){
-    nodes.push({id:group,dimension:'group',label});
+    if(!nodes.some(n=>n.id===group))nodes.push({id:group,dimension:'group',label});
     for(const item of items||[])nodes.push({id:item.id,label:item.name,parentId:group,href:'#/'+route+'/'+encodeURIComponent(item.id)});
   }
   const labels=new Set([...row.children].map(el=>el.textContent.trim()));
@@ -33,7 +34,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
   trigger.title='添加标签';trigger.setAttribute('aria-label',trigger.title);
   panel.className='et-picker';panel.popover='auto';panel.setAttribute('role','dialog');
   panel.setAttribute('aria-label','编辑标签');trigger.popoverTargetElement=panel;
-  panel.innerHTML=`<input type="search" placeholder="查找标签" aria-label="查找标签">
+  panel.innerHTML=`<input type="search" placeholder="查找标签、国家或地区" aria-label="查找标签">
     <div class="et-options"></div>
     <footer><span role="status"></span><button type="button" disabled>保存</button></footer>`;
   row.append(trigger,panel);
@@ -58,7 +59,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
     const active=new Set(expandSelection(nodes,[...selected]));
     for(const el of list.querySelectorAll('button[data-tag]')){
       const key=el.dataset.tag;
-      const locked=fixed.has(key)||(labels.has(byId.get(key)?.label)&&!added.has(key));
+      const locked=fixed.has(key)||(byId.get(key)?.dimension!=='country'&&labels.has(byId.get(key)?.label)&&!added.has(key));
       el.disabled=locked||active.has(key)&&!selected.has(key);
       el.setAttribute('aria-pressed',String(locked||active.has(key)));
     }
@@ -82,7 +83,11 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
       tag.textContent=node.label;el.append(tag);
       if(term&&node.parentId){
         const hint=document.createElement('small');
-        hint.textContent=byId.get(node.parentId)?.label||'';el.append(hint);
+        const path=[],seen=new Set();
+        for(let p=byId.get(node.parentId);p&&!seen.has(p.id);p=byId.get(p.parentId)){
+          seen.add(p.id);path.unshift(p.label);
+        }
+        hint.textContent=path.join(' › ');el.append(hint);
       }
       if(branch){
         el.setAttribute('aria-expanded','false');
@@ -135,7 +140,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
     clearTimeout(timer);
     const term=search.value.trim().toLowerCase();
     list.replaceChildren();
-    column(null,term?nodes.filter(n=>n.label.toLowerCase().includes(term)):children.get(null)||[],term);
+    column(null,term?findTags(nodes,term):children.get(null)||[],term);
     place();
   }
   search.oninput=render;

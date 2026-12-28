@@ -1,7 +1,9 @@
 export const imageLibraryHref='#/assets?type=images';
 export const dollsHref=imageLibraryHref+'&topic=dolls';
 export const paperDollsHref=imageLibraryHref+'&topic=paper-dolls';
-export const paperIpHref=id=>paperDollsHref+'&ip='+id;
+// Site grouping only. Individual plate identifiers still address the two readers.
+export const paperGroupId=id=>['elfchen','hans-lutz'].includes(id)?'elfchen-hans-lutz':id;
+export const paperIpHref=id=>paperDollsHref+'&ip='+paperGroupId(id);
 export const dollTopics=[
   {id:'paper-dolls',name:'纸偶',href:paperDollsHref},
   {id:'dolls',name:'人偶',href:dollsHref}

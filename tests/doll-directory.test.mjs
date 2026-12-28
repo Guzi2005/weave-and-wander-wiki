@@ -8,6 +8,9 @@ import data from './fixtures/library-data.mjs';
 import {addDollRecords} from '../lib/mek-dolls.mjs';
 import {dollTagHref} from '../public/library/doll-tags.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
+import {placeTags,findTags} from '../public/library/place-tags.js';
+import {applyEntryTags} from '../public/library/entry-tags.js';
+import {paperSheets} from '../lib/paper-sheets.mjs';
 import {deriveLibrary,LIBRARY_KEYS} from '../public/library/library-store.js';
 import {LIBRARY_TAGS} from '../public/library/tag-vocabulary.js';
 import {imageLibrary,recordImages} from '../public/library/image-library.js';
@@ -68,7 +71,7 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
   assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
   assert.doesNotMatch(paper,/旅行纪念品|Jenny|换装纸偶|data-doll-album|#\/asset\/WW-BIB-|&kind=paper/);
   assert.deepEqual([...paper.matchAll(/<h2 class="doll-cover" data-ip="([^"]+)"/g)].map(m=>m[1]),
-    ['dolly','lettie','betty','perkins','inge-maria','elfchen','hans-lutz','hildegard']);
+    ['dolly','lettie','betty','perkins','inge-maria','elfchen-hans-lutz','hildegard']);
   assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
   assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
   assert.equal(render(dollsHref+'&kind=unknown'),dolls);
@@ -84,7 +87,7 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
     assert.equal(page.includes('data-doll-album'),!!group.albums);
     assert.doesNotMatch(page,/search\.smb\.museum|换装纸偶/);
     assert.ok(page.includes('value="'+dollHref(group)+'" selected'));
-    for(const id of dollIds.slice(0,4))assert.equal(page.includes('#/asset/'+id),id===group.sheet?.recordId);
+    for(const id of dollIds.slice(0,4))assert.equal(page.includes('#/asset/'+id),!!group.sheets?.some(s=>s.recordId===id));
     if(!group.paper)for(const id of group.books)assert.ok(index.includes('#/asset/'+id));
     for(const id of dollGroups.flatMap(row=>row.books))
       assert.equal(page.includes('#/asset/'+id),group.books.includes(id));
@@ -106,12 +109,12 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
   const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36,gifts:2,creative:9};
-  for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
+  for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
     assert.doesNotMatch(page,/data-doll-album|class="doll-books"/);
     const ids=[...page.matchAll(/href="#\/asset\/([^"]+)"/g)].map(m=>m[1]);
-    if(kind.sheet)assert.deepEqual(ids,[kind.sheet.recordId]);
+    if(kind.sheets)assert.deepEqual(ids,kind.sheets.map(s=>s.recordId));
     else assert.equal(ids.length,counts[kind.id]);
     if(kind.id==='souvenir'){
       for(const id of ['WW-MEK-516627','WW-MEK-516628','WW-MEK-2004161',...others])assert.ok(ids.includes(id));
@@ -544,12 +547,15 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
   const memberships=dollGroups.flatMap(group=>group.books.map(id=>({id,group})));
   connectAlbum(graph);connectAlbum(graph);
   assert.ok(!graph.has(paperDollsHref+'&kind=paper'));
-  for(const group of dollGroups.filter(g=>g.sheet)){
+  for(const group of dollGroups.filter(g=>g.sheets)){
     const ip=dollHref(group);
     linked(ip,paperDollsHref);
-    const url='#/research/books/stickers/berlin/dolls?plate='+group.id;
-    linked(ip,url);
-    assert.equal(graph.get(ip).edges.filter(edge=>edge.href===url).length,1);
+    for(const sheet of group.sheets){
+      assert.equal(render(paperDollsHref+'&ip='+sheet.plate),render(ip));
+      const url='#/research/books/stickers/berlin/dolls?plate='+sheet.plate;
+      linked(ip,url);
+      assert.equal(graph.get(ip).edges.filter(edge=>edge.href===url).length,1);
+    }
   }
   assert.equal(memberships.length,stickerBooks.length+2);
   assert.equal(new Set(memberships.map(m=>m.id)).size,memberships.length);
@@ -673,4 +679,20 @@ test('同角色出版物在简介后按网格排列，采用最新书影，单�
       }
     }
   }
+});
+
+test('国家检索、旧标签树和四国图版共用世界地图编号',()=>{
+  for(const q of ['匈牙利','HU','hun','Hungary','Magyarország','magyarorszag']){
+    assert.equal(findTags(placeTags,q)[0].id,'world-348');
+  }
+  const nodesById=new Map(placeTags.map(n=>[n.id,n]));
+  assert.equal(nodesById.size,placeTags.length);
+  for(const n of placeTags)if(n.parentId)assert.ok(nodesById.has(n.parentId));
+  const sheet=paperSheets().find(r=>r.id==='WW-PD-6F2542F25AFD');
+  const {records,nodes}=deriveLibrary({records:[sheet]},LIBRARY_TAGS,(key,fallback)=>key===LIBRARY_KEYS.trees?[]:fallback);
+  assert.deepEqual(nodes.filter(n=>n.dimension==='country'&&records[0]._tagIds.includes(n.id)).map(n=>n.label).sort(),
+    ['匈牙利','罗马尼亚','希腊','奥地利'].sort());
+  const extra={id:'extra',_tagIds:[]};
+  applyEntryTags([extra],nodes,new Map([['extra',{ids:['world-348']}]]));
+  assert.deepEqual(extra._tagIds.map(id=>nodesById.get(id).label),['匈牙利','东欧','欧洲','地域']);
 });

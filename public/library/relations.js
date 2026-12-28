@@ -296,14 +296,14 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
   for(const group of dollGroups){
     const sheets=group.paper?records.filter(r=>r.museumObject?.paperIp===group.id).map(r=>r.id):[];
-    const members=[...(group.sheet?[group.sheet.recordId]:group.books),...sheets].filter(id=>nodes.has(assetPage(id)));
+    const members=[...(group.sheets?.map(s=>s.recordId)??group.books),...sheets].filter(id=>nodes.has(assetPage(id)));
     if(!members.length)continue;
     const topic=dollTopic(group);
     add(topic.href,topic.name,'topic');
     const ip=dollHref(group);
     add(ip,group.name,'topic');
     reference(ip,topic.href,'所属专题',topic.name+' IP');
-    for(const id of members)reference(assetPage(id),ip,'所属 IP',group.sheet?'馆藏图像':group.books.includes(id)?'相关图书':'纸偶图版');
+    for(const id of members)reference(assetPage(id),ip,'所属 IP',group.sheets?'馆藏图像':group.books.includes(id)?'相关图书':'纸偶图版');
   }
 
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。

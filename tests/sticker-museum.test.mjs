@@ -78,7 +78,8 @@ test('按 IP 直达衣橱，名字指向原图，侧栏和图谱往返同一件�
     assert.equal(pageHref(page),url);
     const params=new URLSearchParams(paperDollsHref.split('?')[1]+'&ip='+row.plate);
     const html=imageLibrary(db,params,[]).html;
-    assert.equal(html.match(/data-dress=/g).length,1);
+    const members=['elfchen','hans-lutz'].includes(row.plate)?['elfchen','hans-lutz']:[row.plate];
+    assert.deepEqual([...html.matchAll(/data-dress="([^"]+)"/g)].map(m=>m[1]),members);
     for(const href of [url,asset])assert.ok(html.includes('href="'+href+'"'));
     const card=preview.render('asset:'+row.recordId);
     assert.ok(card.includes(dressCover(row))&&card.includes(url));

@@ -1,14 +1,22 @@
 import {world,early,lane,daisy,issueAlbums,dollyEditions,lettieBooks,bettyBooks,perkinsBooks} from './stickers/books.js';
 import {berlin} from './stickers/berlin.js';
-import {dollsHref,paperDollsHref,paperIpHref} from './image-navigation.js';
+import {paperGroupId,dollsHref,paperDollsHref,paperIpHref} from './image-navigation.js';
 
 // The paper directory has one entry per IP, regardless of how many editions it has.
+const museumGroups=new Map();
+for(const sheet of berlin.entries){
+  const id=paperGroupId(sheet.plate);
+  if(!museumGroups.has(id))museumGroups.set(id,{id,paper:true,books:[],sheets:[]});
+  const group=museumGroups.get(id);
+  group.sheets.push(sheet);
+  group.name=group.sheets.map(s=>s.title).join(' 与 ');
+}
 export const dollGroups=[
   {id:'dolly',paper:true,name:world.ip,books:dollyEditions.map(book=>book.id),albums:[world,early,...issueAlbums.filter(a=>a.ipId==='dolly')]},
   {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[...issueAlbums.filter(a=>a.ipId==='lettie'),lane,daisy]},
   {id:'betty',paper:true,name:'Betty Bonnet',alias:'贝蒂·邦内特',books:bettyBooks.map(b=>b.id),albums:issueAlbums.filter(a=>a.ipId==='betty')},
   {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),portrait:{file:'pr-193306',height:668,box:'377 88 97 375'}},
-  ...berlin.entries.map(sheet=>({id:sheet.plate,paper:true,name:sheet.title,sheet,books:[]})),
+  ...museumGroups.values(),
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];
 const ipNode=(id,label)=>({id:'ip-'+id,label,dimension:'ip',parentId:'tree-ip'});
@@ -19,7 +27,7 @@ export const ipTags=[
 const byRecord=new Map();
 for(const group of dollGroups){
   for(const id of group.books)byRecord.set(id,'ip-'+group.id);
-  if(group.sheet)byRecord.set(group.sheet.recordId,'ip-'+group.id);
+  for(const sheet of group.sheets||[])byRecord.set(sheet.recordId,'ip-'+group.id);
 }
 
 // An introduction or a title can mention another character. Only use assigned identities.

@@ -1,3 +1,4 @@
+import {placeTags} from './place-tags.js';
 import {resolveIpTags} from './ip-tags.js';
 import {applyEntryTags} from './entry-tags.js';
 import {applyBookCovers} from './book-cover-edits.js';
@@ -14,11 +15,20 @@ export const routeTopic=id=>id==='culture:mosuo'?'culture-mosuo':id.startsWith('
 export function deriveLibrary(base,tags,read,saved=[]){
   const topics=activeTopics(read(LIBRARY_KEYS.topics,INITIAL_TOPICS)||[]).map(t=>({...INITIAL_TOPICS.find(x=>x.id===t.id),...t}));for(const seed of INITIAL_TOPICS)if(!topics.some(t=>t.id===seed.id))topics.push({...seed});
   const edits=read(LIBRARY_KEYS.records,{}),seeds=seedUploadTrees(tags,base),stored=read(LIBRARY_KEYS.trees,null);
-  const nodes=mergeUploadTrees(seeds,stored);
+  // Refresh catalogue geography even when a saved editor tree predates world tags.
+  const places=new Set(placeTags.map(n=>n.id));
+  const nodes=mergeUploadTrees(seeds,stored).filter(n=>!places.has(n.id));
+  const links=new Map();
+  for(const r of base.records)for(const key of r.tagIds||[]){
+    if(!places.has(key))continue;
+    if(!links.has(key))links.set(key,[]);
+    links.get(key).push(r.id);
+  }
+  nodes.push(...placeTags.map(n=>({...n,recordIds:links.get(n.id)||[]})));
   const source=[...base.records];for(const item of saved)if(item.status==='autosaved'&&item.record&&!source.some(r=>r.id===item.record.id))source.push(item.record);
   const records=source.map(record=>{const edit=edits[record.id]||{},explicit=Object.hasOwn(edit,'tagIds'),tagIds=expandSelection(nodes,explicit?edit.tagIds.filter(id=>id!=='tree-entries'&&!id.startsWith('entry:')):nodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id));if(record.record_type==='ensemble'&&!tagIds.includes('structure-ensemble')){tagIds.push('structure-ensemble','tree-structure');}if((record.collection_id==='mosuo_video_002'||record.record_type==='supplementary')&&!tagIds.includes('type-supplementary-media'))tagIds.push('type-supplementary-media','tree-structure');const category=nodes.find(n=>n.dimension==='object-kind'&&tagIds.includes(n.id))?.label||record.category;return normalizeBookTitle({...record,...edit,category,source:{...record.source,...edit.source,author:edit.source?.author||record.source?.author},media:[...(record.media||[])],_tagIds:tagIds,_explicitTags:explicit});});
   // Saved edits can predate catalogue tags. Preserve their own selections as well.
-  const catalogNodes=nodes.filter(n=>n.parentId==='tree-ip'||n.dimension==='doll');
+  const catalogNodes=nodes.filter(n=>n.parentId==='tree-ip'||n.dimension==='doll'||n.dimension==='country');
   for(const record of records){
     if(!record._explicitTags)continue;
     const assigned=catalogNodes.filter(n=>n.recordIds.includes(record.id)).map(n=>n.id);

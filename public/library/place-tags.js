@@ -1,0 +1,28 @@
+import world from './world-m49.json' with {type:'json'};
+import names from './country-names.json' with {type:'json'};
+
+const area=code=>code?'area-'+code:'places';
+const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordIds:[]});
+export const placeTags=[
+  branch('places','地域',null),
+  ...world.regions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,'places')),
+  ...world.subRegions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,area(r.regionCode))),
+  ...world.countries.map(c=>{
+    const id='world-'+c.m49Code,lang=names[c.isoAlpha2];
+    return {id,label:c.isoAlpha2==='CN'?'中国':c.name,parentId:area(c.subRegionCode||c.regionCode),
+      dimension:'country',recordIds:[],href:'#/region/'+id,
+      aliases:[c.name,c.isoAlpha2,c.isoAlpha3,lang?.en,...Object.values(lang?.local||{})].filter(Boolean)};
+  })
+];
+
+const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+export function findTags(nodes,term){
+  const q=normalize(term.trim());
+  const ranked=[];
+  for(const node of nodes){
+    const labels=[node.label,...(node.aliases||[])].map(normalize);
+    const rank=labels.includes(q)?0:labels.some(s=>s.startsWith(q))?1:labels.some(s=>s.includes(q))?2:3;
+    if(rank<3)ranked.push({node,rank});
+  }
+  return ranked.sort((a,b)=>a.rank-b.rank||Number(b.node.dimension==='country')-Number(a.node.dimension==='country')).map(r=>r.node);
+}
