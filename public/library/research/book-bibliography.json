@@ -18822,5 +18822,167 @@
    }
   ],
   "coverNote": "商务印书馆"
+ },
+ "WW-BIB-CK-CHEN1": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "A beginner's book with both individual knot instructions as well as assembly ideas.",
+   "language": "en",
+   "source": "Chinese Knotting Bibliography · Chinese Knotting 书评首句（原文节选）",
+   "url": "https://chineseknotting.org/book/#chen1"
+  }
+ },
+ "WW-BIB-CK-CHEN2E": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "the contents are identical down to the illustrations ('80's fashions!).",
+   "language": "en",
+   "source": "Chinese Knotting Bibliography · 与《中國結 2》对照的书评首句（原文节选）",
+   "url": "https://chineseknotting.org/book/#chen2e"
+  }
+ },
+ "WW-BIB-CK-CHEN3": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "《中國結3》的內容分為「技法篇」與「賞析篇」。",
+   "language": "zh-Hant",
+   "source": "漢聲巷 · 《中國結》全集合訂本 · 第三册介绍首段（原文节选）",
+   "url": "https://hanshenggifts.com/product/mag103-104/"
+  }
+ },
+ "WW-BIB-CK-CHEN3E": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "This book takes the basic 11 knots and expands them to 14 (the constellation knot!) and then explores the possible variations of them.",
+   "language": "en",
+   "source": "Chinese Knotting Bibliography · 英译本书评 In brief 第 2 句（原文节选）",
+   "url": "https://chineseknotting.org/book/complete-ck3.html"
+  }
+ },
+ "WW-BIB-CK-OWEN": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "The Book of Decorative Knots illustrates over 60 beautiful - and functional - knots for a wide variety of purposes.",
+   "language": "en",
+   "source": "AbeBooks · From the Back Cover 所引封底首句（原文节选）",
+   "url": "https://www.abebooks.com/9781558213043/Book-Decorative-Knots-Peter-Owen-155821304X/plp"
+  }
+ },
+ "WW-BIB-CK-HENSEL1": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "A perfect introduction to the art of ornamental ropework, this book is clear, precise, and practical.",
+   "language": "en",
+   "source": "Google Books · 1990 年版提要首句（原文节选）",
+   "url": "https://books.google.com/books/about/The_Book_of_Ornamental_Knots.html?id=m7_ZAAAAMAAJ"
+  }
+ },
+ "WW-BIB-CK-DECORATIVEBUD": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "A handy guidebook that includes eighty ornamental and useful knots with easy-to-follow; with step-by-step illustrations.",
+   "language": "en",
+   "source": "Simon & Schuster · About The Book 首句（原文节选）",
+   "url": "https://www.simonandschuster.com/books/Complete-Book-of-Decorative-Knots/Geoffrey-Budworth/9781558217911"
+  }
+ },
+ "WW-BIB-CK-DIY17": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "本書使用的大都是基本結法，簡單易學",
+   "language": "zh-Hant",
+   "source": "金石堂 · 內容簡介末段开头（原文节选）",
+   "url": "https://www.kingstone.com.tw/basic/2014260065769/"
+  }
+ },
+ "WW-BIB-CK-DIY21": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "編織各種花朵創意十足，展現中國結的另一種美。",
+   "language": "zh-Hant",
+   "source": "FindBook 转引博客來 · 內容簡介首段末句（原文节选）",
+   "url": "https://findbook.com.tw/9789577791023"
+  }
+ },
+ "WW-BIB-CK-HIPPIE": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "An illustrated guide to creating jewelry using hemp, for both beginning and seasoned crafters.",
+   "language": "en",
+   "source": "Google Books · 1998 年版提要首句（原文节选）",
+   "url": "https://books.google.com/books/about/Hemp_Masters.html?hl=en&id=-tyf4CBpKcEC&output=html_text"
+  }
+ },
+ "WW-BIB-CK-BAO": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "an orderly display of bao knots increasing in complexity, with colour variations and ear sequencing modifications",
+   "language": "en",
+   "source": "Chinese Knotting · The Treasure Knot Book 书评第 3 段（原文节选）",
+   "url": "https://chineseknotting.org/book/bao-jie/"
+  }
+ },
+ "WW-BIB-CK-ASHLEY": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "The definitive book on knots—including approximately 3,900 different kinds of knots",
+   "language": "en",
+   "source": "Penguin Random House · 美国版图书介绍首句（原文节选）",
+   "url": "https://www.penguinrandomhouse.com/books/5478/ashley-book-of-knots-by-clifford-ashley/"
+  }
+ },
+ "WW-BIB-CK-COMPLETEBUD": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "The Complete Book of Knots provides easy-to-follow instructions for selecting and tying more than 100 of the most useful knots.",
+   "language": "en",
+   "source": "Google Books · 1997 年版提要首句（原文节选）",
+   "url": "https://books.google.com/books/about/The_Complete_Book_of_Knots.html?hl=en&id=ulsrvgAACAAJ&output=html_text"
+  }
+ },
+ "WW-BIB-CK-ULTIMATEGB": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "Over 200 tying techniques with step-by-step photographs. Includes knots, bends, hitches, loops and whippings.",
+   "language": "en",
+   "source": "AbeBooks · Prospero Books 2001 年版 Synopsis 前两句（原文节选）",
+   "url": "https://www.abebooks.com/9781552679869/Ultimate-Encyclopedia-Knots-Ropework-Budworth-1552679861/plp"
+  }
+ },
+ "WW-BIB-CK-MORROW": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "this compact, practical guide takes full advantage of color photography to teach readers how to tie 70 of the most useful knots",
+   "language": "en",
+   "source": "Bookdelivery · Synopsis 首句（原文节选）",
+   "url": "https://www.bookdelivery.com/gb-en/book-the-morrow-guide-to-knots/9780688012267/p/1526834"
+  }
+ },
+ "WW-BIB-CK-CHAPMAN": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "Well-known rigger Brion Toss covers more than 100 knots, describing for each its uses, advantages, and disadvantages",
+   "language": "en",
+   "source": "eBay · ISBN 9780688094157 商品资料 Synopsis 第 2 句（原文节选）",
+   "url": "https://www.ebay.com/p/1608519"
+  }
+ },
+ "WW-BIB-CK-FANCY": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "Truly comprehensive in scope, this encyclopedia begins with a history of knots and rope making",
+   "language": "en",
+   "source": "Schiffer Publishing · 图书介绍第 2 句（原文节选）",
+   "url": "https://schifferbooks.com/products/ency-of-knots-fancy-rope-wk"
+  }
+ },
+ "WW-BIB-CK-SCIENCE": {
+  "aiSections": ["intro"],
+  "introduction": {
+   "text": "This book brings together twenty essays on diverse topics in the history and science of knots.",
+   "language": "en",
+   "source": "Miami University Campus Store · 图书提要首句（原文节选）",
+   "url": "https://campusstore.miamioh.edu/history-science-knots-turner-j-c-griend-p/bk/9789810224691"
+  }
  }
 }

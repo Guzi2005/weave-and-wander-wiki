@@ -7,6 +7,29 @@ import {relax} from '../public/experience/knots/space.js';
 import {authority} from '../public/library/authority.js';
 import {knotBooks} from '../public/library/knot-books.js';
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
+import {createAssetPreview} from '../public/library/asset-preview.js';
+import bibliography from '../public/library/research/book-bibliography.json' with {type:'json'};
+import knotEntries from '../public/library/knot-books.json' with {type:'json'};
+
+test('结艺书目仅展示有出处和位置的原文，无摘录时隐藏简介',()=>{
+  assert.equal(knotEntries.length,54);
+  assert.ok(knotEntries.every(b=>!('intro' in b)));
+  const preview=createAssetPreview({records:knotBooks,assets:{},nodes:[]});
+  for(const {id,notes} of knotBooks){
+    assert.doesNotMatch(notes,/^简介[：:]/mu);
+    const intro=bibliography[id]?.introduction;
+    const html=preview.render('asset:'+id);
+    assert.ok(html.includes('基本信息'),id);
+    assert.equal(html.includes('<h2>内容简介</h2>'),!!intro,id);
+    assert.equal(html.includes('data-ai-section="'+id+':intro"'),!!intro,id);
+    if(!intro)continue;
+    assert.ok(intro.text.trim()&&intro.language,id);
+    assert.match(intro.source,/·.+原文节选/u);
+    assert.match(intro.url,/^https:\/\//);
+    assert.ok(html.includes(intro.source.replaceAll('&','&amp;')),id);
+  }
+  assert.equal(bibliography['WW-BIB-CK-CHEN3'].introduction.text,'《中國結3》的內容分為「技法篇」與「賞析篇」。');
+});
 test('结艺书目可重复加载，原本与译本分册，排除手环和仅有编号的 DIY 3',()=>{
   const db={records:[]};
   includePrintBook(db);
