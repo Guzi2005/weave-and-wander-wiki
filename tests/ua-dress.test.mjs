@@ -14,7 +14,7 @@ test('裙片各有四道真实回折，单双饰带可独立切换',()=>{
  }
  assert.equal(settings({uaBelow:-2}).uaBelow,0);
 });
-test('四种穿法从留尾到绕腰、翻折、放下，转动后两端摆动，腰圈保持固定',()=>{
+test('四种穿法从留尾到绕腰、翻折、放下，转动后两端摆动，后腰保持固定，平覆款前腰可受力移动',()=>{
  for(let uaTie=0;uaTie<4;uaTie++){
   let last=0;
   for(let i=1;i<=4;i++){
@@ -26,7 +26,16 @@ test('四种穿法从留尾到绕腰、翻折、放下，转动后两端摆动�
    for(let j=0;j<12;j++)g.userData.advance(.016,.045,false);
    assert.ok(a.every(Number.isFinite));
    assert.notEqual(a[0],b[0]);assert.notEqual(a.at(-3),b.at(-3));
-   assert.equal(a[Math.floor(a.length/2)],b[Math.floor(b.length/2)]);
+   const middle=Math.floor(a.length/2);
+   if(uaTie===2){
+    const {x,stride}=g.userData.cloth;
+    const rear=x.findIndex((v,i)=>i%stride===2&&v.z<-.21);
+    assert.ok(rear>=0);
+    const offset=(Math.floor(rear/stride)*25+12)*3;
+    assert.deepEqual(a.slice(offset,offset+3),b.slice(offset,offset+3));
+    assert.notEqual(a[middle],b[middle]);
+    assert.ok(Math.abs(a[middle]-b[middle])<.08);
+   }else assert.equal(a[middle],b[middle]);
    g.userData.advance(0,0,true);assert.deepEqual(a,b);
   }
  }
