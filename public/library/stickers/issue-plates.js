@@ -1,13 +1,24 @@
 import {issueAlbums} from './books.js';
 import {china,russia} from './lane-party.js';
 
+import * as party from './lane-world.js';
+
+// One instruction printed across the foot of the sheet, in scan pixels.
+const instructions={
+  betty:[223,2029,1161,24],billy:[97,1499,882,18],
+  'lane-japan':[143,766,300,15],'lane-china':[49,1502,928,24],'lane-russia':[48,1482,930,26],
+  'lane-norway':[69,1491,930,23],'lane-germany':[58,1492,946,22],'lane-austria':[42,1496,947,19],
+  'lane-italy':[34,1531,962,19],'lane-spain':[54,1510,945,18],'lane-france':[48,1496,950,16],
+  'lane-netherlands':[46,1476,943,23],'lane-britain':[62,1473,938,24],'lane-america':[61,1462,935,29]
+};
+
 // Coordinates below refer to the tracing widths. Expand outlines, hinges,
 // caption targets and body masks together into the archive image coordinates.
 function sheet({plate,part,person,prop},key,title,width,height,referenceWidth,background,draw){
   const album=issueAlbums.find(a=>a.key===key);
   const scale=width/referenceWidth;
   const xy=a=>a&&a.map(n=>n*scale);
-  const path=d=>scale===1?d:d.replace(/[0-9.]+/g,n=>String(Number(n)*scale));
+  const path=d=>scale===1?d:d.replace(/[0-9.]+/g,n=>String(Math.round(Number(n)*scale*100)/100));
   const pieces=[];
   function doll(id,name,caption,box,d,neck,legs,extra={}){
     if(extra.layers)extra.layers=extra.layers.map(([name,d])=>({name,path:path(d),wear:{}}));
@@ -17,15 +28,16 @@ function sheet({plate,part,person,prop},key,title,width,height,referenceWidth,ba
   function wear(id,name,box,d,kind,at,options={}){
     const {owner=pieces[0].id,caption='',note=null,tabs=[],...extra}=options;
     for(const k of ['front','over','keep'])if(extra[k])extra[k]=path(extra[k]);
+    if(extra.noteParts)extra.noteParts=extra.noteParts.map(xy);
     if(extra.holes)extra.holes=extra.holes.map(path);
     pieces.push(part(id,name,caption,xy(note),xy(box),path(d),owner,kind,[...xy(at),1,1],{...extra,tabs:tabs.map(xy)}));
   }
-  function object(id,name,box,d,holes=[]){
-    pieces.push(prop(id,name,'',null,xy(box),path(d),null,{holes:holes.map(path)}));
+  function object(id,name,box,d,holes=[],caption='',note=null){
+    pieces.push(prop(id,name,caption,xy(note),xy(box),path(d),null,{holes:holes.map(path)}));
   }
   draw(doll,wear,object);
   const {src,source,original,stamp,entries}=album;
-  return plate(key,title,original,height,pieces,{width,src,source,background,credit:stamp+' 原刊 · 第 '+entries[0].number+' 页'+(album.scanCredit?' · '+album.scanCredit:'')});
+  return plate(key,title,original,height,pieces,{width,src,source,background,instructionNote:instructions[key],credit:stamp+' 原刊 · 第 '+entries[0].number+' 页'+(album.scanCredit?' · '+album.scanCredit:'')});
 }
 
 export function issuePlates(api){
@@ -34,7 +46,17 @@ export function issuePlates(api){
     sheet(api,'billy','比利',1020,1550,680,'playroom',billy),
     sheet(api,'summer','夏日',720,945,720,'valley',summer),
     sheet(api,'lane-china','中国',1020,1533,1020,'room',china),
-    sheet(api,'lane-russia','俄罗斯',1020,1533,1020,'chalet',russia)
+    sheet(api,'lane-russia','俄罗斯',1020,1533,1020,'chalet',russia),
+    sheet(api,'lane-japan','日本',574,800,574,'room',party.japan),
+    sheet(api,'lane-norway','挪威',1020,1530,680,'chalet',party.norway),
+    sheet(api,'lane-germany','德国',1020,1530,680,'dining',party.germany),
+    sheet(api,'lane-austria','奥地利',1020,1532,680,'parlour',party.austria),
+    sheet(api,'lane-italy','意大利',1020,1578,680,'valley',party.italy),
+    sheet(api,'lane-spain','西班牙',1020,1548,680,'banquet',party.spain),
+    sheet(api,'lane-france','法国',1020,1545,680,'playroom',party.france),
+    sheet(api,'lane-netherlands','荷兰',1020,1538,680,'chalet',party.netherlands),
+    sheet(api,'lane-britain','苏格兰与爱尔兰',1020,1532,680,'valley',party.britain),
+    sheet(api,'lane-america','美国',1020,1532,680,'nursery',party.america)
   ];
 }
 

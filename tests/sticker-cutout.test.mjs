@@ -146,7 +146,7 @@ test('人物、衣橱、道具和布景是同级标签，人物不再常驻衣�
   }
   assert.doesNotMatch(html,/class="sb-people"/);
   assert.match(html,/class="sb-leaf"[\s\S]*class="sb-rack"/);
-  assert.match(html,/class="sb-board"[^>]*><\/canvas><\/div>/);
+  assert.match(html,/class="sb-board"[^>]*><\/canvas><div class="sb-note-preview"[^>]* hidden><\/div><\/div>/);
 });
 
 test('the versioned public library includes the complete dressing room stylesheet',async()=>{

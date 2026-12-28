@@ -5,6 +5,7 @@ import {ipPublications} from '../public/library/doll-directory.js';
 import test from 'node:test';
 import sharp from 'sharp';
 import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
+import {pieceNoteStrips,pageInstructionStrip,noteSize} from '../public/library/stickers/caption.js';
 import {sets} from '../public/library/stickers/backdrops.js';
 import {albumCitation} from '../public/library/stickers/reader.js';
 import {roomLibrary} from '../public/library/stickers/scenery.js';
@@ -191,7 +192,7 @@ test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',asy
   const printed=[
     ['WW-BIB-LHJ-191503',22,'betty',16],['WW-BIB-LHJ-191505',20,'billy',15],['WW-BIB-PR-193008',53,'dolly',8]
   ];
-  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length+duoIssues.length);
+  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length+duoIssues.length+partyIssues.length);
   for(const [bookId,number,actor,count] of printed){
     const album=issueAlbums.find(a=>a.bookId===bookId),[p]=albumPlates(album);
     assert.equal(p.number,number);
@@ -217,6 +218,59 @@ test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',asy
     if(actor==='dolly')assert.deepEqual([s.looks.dolly.leftShoe,s.looks.dolly.rightShoe],['left-shoe','right-shoe']);
   }
   assert.equal(bookLinks('WW-BIB-LHJ-191710'),'');
+});
+
+const partyIssues=[
+  ['japan',2,8,4,0],['norway',3,13,0,9],['germany',1,14,1,11],['austria',2,15,0,15],
+  ['italy',2,14,1,15],['spain',2,12,0,12],['france',1,13,10,23],['netherlands',2,15,0,15],
+  ['britain',2,12,0,12],['america',1,17,0,17]
+];
+
+test('环球派对各期保留原页尺寸、双向链接、衣装归属与原刊字条',async()=>{
+  const keys=new Set();
+  for(const [key,cast,count,props,notes] of partyIssues){
+    const album=issueAlbums.find(a=>a.key==='lane-'+key);
+    const [base]=albumPlates(album),p=checkedPage(base,structuredClone(base));
+    await checkIssueLinks(album,p);
+    keys.add(editKey(p));
+    assert.equal(new Set(p.pieces.map(t=>t.id)).size,p.pieces.length);
+    assert.equal(players(p).length,cast);
+    assert.equal(p.pieces.filter(wearable).length,count);
+    assert.equal(p.pieces.filter(t=>t.kind==='prop').length,props);
+    assert.equal(p.pieces.filter(t=>t.note).length,notes);
+    const strips=[pageInstructionStrip(p)];
+    for(const t of p.pieces){
+      assert.equal(!!t.caption,!!t.note,key+' '+t.id);
+      strips.push(...pieceNoteStrips(t));
+      if(!wearable(t))continue;
+      assert.deepEqual(wearers(p,t).map(d=>d.id),[t.owner]);
+      assert.deepEqual(t.fit.slice(2),[1,1]);
+      const s=scene(p,{actor:t.owner});
+      playPiece(p,s,t);
+      assert.equal(scene(p,s).looks[t.owner][slot(t)],t.id);
+    }
+    for(const strip of strips)for(const [x,y,w,h] of strip.boxes)
+      assert.ok(x>=0&&y>=0&&x+w<=p.width&&y+h<=p.height,key);
+  }
+  assert.equal(keys.size,partyIssues.length);
+  const party=allPlates.filter(p=>p.id==='swiss'||p.id.startsWith('lane-'));
+  assert.equal(party.length,13);
+  assert.ok(party.every(p=>pageInstructionStrip(p)));
+});
+
+test('图注与剪贴说明分别取自原页，管理员更改图注框后不再拼接旧框',()=>{
+  const p=allPlates.find(p=>p.id==='lane-russia'),t=p.pieces.find(t=>t.noteParts);
+  const [strip]=pieceNoteStrips(t);
+  assert.equal(strip.boxes.length,2);
+  assert.equal(noteSize(strip.boxes).width,strip.boxes[0][2]+strip.boxes[1][2]);
+  const edited=structuredClone(p);
+  const box=[1,2,80,20];
+  byId(edited,t.id).note=box;
+  const item=byId(checkedPage(p,edited),t.id);
+  assert.deepEqual(pieceNoteStrips(item)[0].boxes,[box]);
+  assert.deepEqual(pieceNoteStrips({caption:'无原图'}),[]);
+  assert.equal(pieceNoteStrips({note:box,instructionNote:box}).length,1);
+  assert.deepEqual(pieceNoteStrips({note:box,instructionNote:[50,80,60,20]}).map(s=>s.kind),['note','instruction']);
 });
 
 for(const [bookId,imageId,number,scan,counts,hats] of duoIssues){

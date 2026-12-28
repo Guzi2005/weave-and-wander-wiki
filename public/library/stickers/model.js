@@ -35,6 +35,7 @@ export function checkedPage(base,edited){
     // Keep the storage tuple compatible but discard old per-piece stretching and shear.
     const fit=wearable(p)?[p.fit[0],p.fit[1],1,1]:null;
     const piece={...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
+    if(original.noteParts&&original.note.some((v,i)=>v!==note?.[i]))delete piece.noteParts;
     if(p.layers!==undefined)piece.layers=checkedLayers(base,p,path);
     if(p.kind==='head'||movable(original)){
       if(p.angle!==undefined&&!angle(p.angle))throw Error('贴片角度无效');

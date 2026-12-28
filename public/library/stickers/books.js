@@ -54,14 +54,26 @@ export const issueAlbums=[
   ['LHJ-191503','betty','Betty Bonnet','贝蒂·邦内特'],
   ['LHJ-191505','billy','Betty Bonnet','比利·邦内特',true],
   ['PR-193008','summer','Dolly Dingle','多莉·丁格尔'],
+  ['LHJ-191007','lane-japan',lane.ip,null,false,'WW-PD-3AAE81AF88F7'],
   ['LHJ-191008','lane-china',lane.ip,'中国女孩和男孩',true,'WW-PD-75104D285A8F'],
-  ['LHJ-19100901','lane-russia',lane.ip,'俄罗斯女孩和男孩',true]
+  ['LHJ-19100901','lane-russia',lane.ip,'俄罗斯女孩和男孩',true],
+  ['LHJ-19101001','lane-norway',lane.ip,null,true],
+  ['LHJ-19101101','lane-germany',lane.ip,null,true],
+  ['LHJ-19101201','lane-austria',lane.ip,null,true],
+  ['LHJ-19110101','lane-italy',lane.ip,null,true],
+  ['LHJ-19110201','lane-spain',lane.ip,null,true],
+  ['LHJ-19110301','lane-france',lane.ip,null,true],
+  ['LHJ-19110401','lane-netherlands',lane.ip,null,true],
+  ['LHJ-19110501','lane-britain',lane.ip,null,true],
+  ['LHJ-191106','lane-america',lane.ip,null,true]
 ].map(([issue,key,ip,model,useIves,imageId='WW-PD-'+issue])=>{
   const row=magazinePlates.find(p=>p.key===issue);
   const {ip:ipId,title,original,artist,id:bookId,date:stamp,scan:source,page,ives}=row;
   const book=row.magazine+' · '+stamp;
-  const file=useIves?'ives-'+String(ives).padStart(2,'0'):issue.toLowerCase();
-  return {key,ip,ipId,title,original,artist,bookId,book,stamp,year:Number(stamp.slice(0,4)),source,model,
+  const japan=key==='lane-japan';
+  const file=japan?'3aae81af88f7':useIves?'ives-'+String(ives).padStart(2,'0'):issue.toLowerCase();
+  return {key,ip,ipId,title,original,artist,bookId,book,stamp,year:Number(stamp.slice(0,4)),source,model:model||title,
+    ...(japan?{scanCredit:'收藏图版 · 日本篇',scanUrl:'https://www.pinterest.com/pin/896146025901462797/'}:{}),
     imageId,src:'/assets/research/paper-dolls/'+file+'.webp',
     ...(useIves?{scanCredit:'Susanna Ives 选辑 · PD'+ives,scanUrl:ivesImage(ives)}:{}),
     href:'#/research/books/stickers/'+ipId+'/'+key,historical:true,unit:'页',

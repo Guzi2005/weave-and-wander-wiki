@@ -4,6 +4,7 @@ import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKi
 import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
+import {pieceNoteStrips,pageInstructionStrip,renderCaptions,drawCaption,noteSize} from './caption.js';
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,roomLibrary} from './scenery.js';
 import {sets,sceneGroups} from './backdrops.js';
@@ -67,12 +68,15 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     gameMarkup(page,btn)+
     '<nav class="sb-nav" aria-label="翻阅图版">'+plates.map(p=>'<a href="'+pageHref(p)+'&view=read" '+(page.id===p.id?'aria-current="page"':'')+'>'+plateLabel(p)+'</a>').join('')+'</nav>'+
     '<div class="sb-main" hidden><div class="sb-book">'+
-    '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div></div>'+
+    '<div class="sb-scan"><canvas aria-label="点击贴纸或图注，查看释读"></canvas><div class="sb-targets"></div></div>'+
+    '<figure class="sb-page-note" hidden><figcaption>整页剪贴说明</figcaption>'+
+    '<button type="button" aria-label="放大整页剪贴说明" title="放大整页剪贴说明"><canvas></canvas></button></figure></div>'+
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
     '<div class="sb-graph" hidden></div><div class="sb-bottom"><span></span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.dataset.mode='loading';view.replaceChildren(root);
   startVisit(root,album);
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
+  const pageNote=q('.sb-page-note'),pageNoteCanvas=pageNote.querySelector('canvas');
   let state,mode,img,selected;
   const tell=text=>{q('output').textContent=text};
   if(!rows)tell('未能读取最新校订，显示随站图版。');
@@ -89,6 +93,24 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     dialog.onclose=()=>dialog.replaceChildren();dialog.showModal();
   }
   const action=(name,fn)=>{q('[data-cmd="'+name+'"]').onclick=fn};
+  function drawPageNote(){
+    const strip=mode==='read'?pageInstructionStrip(page):null;
+    if(!strip){
+      pageNote.hidden=true;delete pageNote.dataset.page;
+      if(pageNoteCanvas.width||pageNoteCanvas.height){pageNoteCanvas.width=0;pageNoteCanvas.height=0}
+      return;
+    }
+    pageNote.hidden=false;pageNote.dataset.page=page.id;
+    drawCaption(pageNoteCanvas,img,strip.boxes,{minHeight:40,minWidth:420,max:3});
+  }
+  pageNote.querySelector('button').onclick=()=>{
+    const strip=pageInstructionStrip(page);
+    if(!strip||!img)return;
+    openDialog('整页剪贴说明','<div class="sb-zoom sb-page-note-zoom"><canvas aria-label="整页剪贴说明"></canvas></div>');
+    const canvas=q('.sb-page-note-zoom canvas');
+    const {height}=noteSize(strip.boxes);
+    drawCaption(canvas,img,strip.boxes,{scale:Math.max(2,Math.min(4,140/Math.max(height,1)))});
+  };
   action('index',()=>{
     const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+' · '+albumPage(album,p)+'</a>').join('')+'</div>';
     const source=album.museum?
@@ -141,18 +163,15 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const label=movable(p)?(used?'收回'+(p.toy||p.pet?pieceKind(p):'道具'):'加入布景'):used?'放回图版':p.kind==='faceplate'?'换头像':p.kind==='head'?'戴上':'穿上';
     const usable=movable(p)||wearable(p);
     const raw=[...new Set([p.caption,p.instruction].filter(Boolean))].join(' · ');
-    const box=p.instructionNote||p.note;
+    const box=p.instructionNote||p.note,strips=pieceNoteStrips(p);
     info.innerHTML='<button type="button" data-close aria-label="关闭图注">'+lineIcon('x')+'</button>'+
       '<div class="sb-kicker">'+pieceKind(p)+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
       (wearable(p)&&(p.fits||p.skipOwner)?'<small>可穿戴　'+wearers(page,p).map(d=>esc(d.name)).join('、')+'</small>':'')+
-      '<h2>'+esc(p.name)+'</h2>'+(box?'<canvas aria-label="原图注"></canvas>':'')+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
+      '<h2>'+esc(p.name)+'</h2>'+(strips.length?'<div class="sb-captions"></div>':'')+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
       (p.translation?'<p>'+esc(p.translation)+'</p>':'')+
       '<div class="sb-commands">'+(usable?btn('use',label):'')+btn('zoom','放大图版')+
       (p.tabs.length?'<label class="sb-fold"><input data-fold type="checkbox" '+(shelf.fold===false?'':'checked')+'> 折耳动画</label>':'')+'</div>';
-    if(box){
-      const c=info.querySelector('canvas');
-      c.width=box[2];c.height=box[3];c.getContext('2d').drawImage(img,...box,0,0,c.width,c.height);
-    }
+    if(strips.length)renderCaptions(info.querySelector('.sb-captions'),img,strips);
     if(usable)action('use',()=>game.wear(p));
     if(q('[data-fold]'))q('[data-fold]').onchange=e=>{shelf.fold=e.target.checked;save()};
     action('zoom',()=>{
@@ -218,9 +237,9 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       }
     });
     lines.observe(orbit);
-    const p=selected,box=p.instructionNote||p.note,info=q('.sb-evidence');
-    info.innerHTML=(box?'<canvas aria-label="原图注"></canvas>':'')+'<div><strong>'+esc(p.name)+' · '+pieceKind(p)+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
-    if(box){const c=info.firstChild;c.width=box[2];c.height=box[3];c.getContext('2d').drawImage(img,...box,0,0,c.width,c.height)}
+    const p=selected,strips=pieceNoteStrips(p),info=q('.sb-evidence');
+    info.innerHTML=(strips.length?'<div class="sb-captions"></div>':'')+'<div><strong>'+esc(p.name)+' · '+pieceKind(p)+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
+    if(strips.length)renderCaptions(info.querySelector('.sb-captions'),img,strips);
     action('locate',()=>{mode='read';render();bubble.reveal(selected)});
   }
 
@@ -238,6 +257,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     q('.sb-game').hidden=mode!=='play';
     q('.sb-main').hidden=mode!=='read';q('.sb-nav').hidden=mode!=='read';
     q('.sb-graph').hidden=mode!=='graph';
+    drawPageNote();
     if(mode!=='play')game.dismiss();
     if(mode==='play'){enterPlay(page,state);game.draw()}
     if(mode==='graph')graph();

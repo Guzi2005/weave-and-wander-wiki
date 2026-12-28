@@ -4,6 +4,7 @@ import {placed,clamp,surprise,scene,castFrames,moveActor,leaveStage,worn,stageVi
 import {tile,propAt,actorAt,stage,avatar} from './paint.js';
 import {backdrop} from './scenery.js';
 import {sets} from './backdrops.js';
+import {pieceNoteStrips,renderCaptions} from './caption.js';
 import {lineIcon} from '../line-icons.js';
 
 const tabs=[
@@ -22,7 +23,8 @@ export function gameMarkup(page,btn){
   const tool=(cmd,label,icon)=>'<button type="button" data-cmd="'+cmd+'" aria-label="'+label+'" title="'+label+'">'+lineIcon(icon)+'</button>';
   return '<section class="sb-game" aria-label="换装小游戏">'+
     '<div class="sb-scene"><canvas class="sb-land" aria-hidden="true"></canvas>'+
-    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动人物和道具，左右拖动帽子调整角度，方向键微调"></canvas></div>'+
+    '<canvas class="sb-board" aria-label="纸偶舞台，可拖动人物和道具，左右拖动帽子调整角度，方向键微调"></canvas>'+
+    '<div class="sb-note-preview" role="tooltip" hidden></div></div>'+
     '<div class="sb-cast" role="group" aria-label="在场角色，点头像切换衣橱"></div>'+
     '<div class="sb-closet">'+
       '<div class="sb-tabs" role="group" aria-label="打开或收起人物、衣橱、道具和布景">'+
@@ -45,8 +47,10 @@ export function gameMarkup(page,btn){
 export function dressingRoom({root,action,use,focus,get,restore,render}){
   const q=s=>root.querySelector(s);
   const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack');
+  const sceneBox=q('.sb-scene'),caption=q('.sb-note-preview');
   const past=[];
   let category='clothes',lastPage,lastActor,lastCategory,lastToy,drag,active,anim;
+  let noteHover=null,noteFocus=null,noteTouch=null,noteBrief=null,noteTimer=0,noteRenderedPiece=null,noteRenderedImg=null;
   const remember=()=>{
     past.push(structuredClone(get().state));
     if(past.length>40)past.shift();
@@ -68,7 +72,124 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   const paint=(fold,state=get().state)=>{
     if(state&&board.clientWidth&&board.clientHeight)stage(board,get().img,get().page,state,{fold,view:windowView()});
   };
-  const observer=new ResizeObserver(()=>{if(board.isConnected)paint();else observer.disconnect()});
+  function clearCaptions(){
+    clearTimeout(noteTimer);noteTimer=0;
+    noteHover=noteFocus=noteTouch=noteBrief=null;
+    noteRenderedPiece=noteRenderedImg=null;
+    caption.hidden=true;caption.replaceChildren();delete caption.dataset.piece;
+    caption.style.removeProperty('left');caption.style.removeProperty('top');
+  }
+  function figureBoxes(){
+    const {page,state}=get();
+    if(!page||!state||!board.clientWidth||!board.clientHeight)return [];
+    const view=windowView(),r=board.getBoundingClientRect();
+    if(!view.width||!view.height||!r.width||!r.height)return [];
+    const sx=r.width/view.width,sy=r.height/view.height;
+    return castFrames(page,state,view).map(f=>{
+      const doll=byId(page,f.id),look=state.looks[f.id]||{};
+      const boxes=[doll.box];
+      for(const id of [look.outfit,look.expression,look.leftShoe,look.rightShoe,look.hat]){
+        const p=byId(page,id),fit=p&&fitting(p,f.id);
+        if(!fit?.fit)continue;
+        const extra=((p.printScale??1)-1)/2,dx=p.box[2]*extra,dy=p.box[3]*extra;
+        boxes.push([fit.fit[0]-dx,fit.fit[1]-dy,p.box[2]+2*dx,p.box[3]+2*dy]);
+      }
+      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      for(const [x,y,w,h] of boxes){
+        minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+w);maxY=Math.max(maxY,y+h);
+      }
+      const X=px=>r.left+(view.x+f.x+(px-f.center)*f.scale)*sx;
+      const Y=py=>r.top+(view.y+f.y+(py-f.baseline)*f.scale)*sy;
+      return {left:X(minX),top:Y(minY),right:X(maxX),bottom:Y(maxY)};
+    });
+  }
+  function placeCaption(target){
+    const host=sceneBox.getBoundingClientRect();
+    const cw=caption.offsetWidth,ch=caption.offsetHeight;
+    if(!cw||!ch||!host.width||!host.height)return;
+    const pad=8;
+    const leftEdge=host.left+pad,topEdge=host.top+pad;
+    const maxLeft=Math.max(leftEdge,host.right-cw-pad);
+    const maxTop=Math.max(topEdge,host.bottom-ch-pad);
+    const clampX=x=>Math.max(leftEdge,Math.min(maxLeft,x));
+    const clampY=y=>Math.max(topEdge,Math.min(maxTop,y));
+    const obstacles=[];
+    for(const sel of ['.sb-closet','.sb-cast','.sb-tools','.sb-prop','.sb-lucky']){
+      for(const el of game.querySelectorAll(sel)){
+        if(el.hidden)continue;
+        const r=el.getBoundingClientRect();
+        if(r.width&&r.height)obstacles.push(r);
+      }
+    }
+    obstacles.push(...figureBoxes());
+    const targetRect=target?.getBoundingClientRect();
+    if(targetRect?.width&&targetRect?.height)obstacles.push(targetRect);
+    const xs=[leftEdge,maxLeft,(host.left+host.right-cw)/2];
+    const ys=[topEdge,maxTop,(host.top+host.bottom-ch)/2];
+    if(targetRect?.width){
+      xs.push(targetRect.right+10,targetRect.left-cw-10,targetRect.left,targetRect.right-cw,(targetRect.left+targetRect.right-cw)/2);
+      ys.push(targetRect.top-ch-10,targetRect.bottom+10,targetRect.top,targetRect.bottom-ch,(targetRect.top+targetRect.bottom-ch)/2);
+    }
+    const closet=game.querySelector('.sb-closet')?.getBoundingClientRect();
+    if(closet?.width)xs.push(closet.right+12);
+    const cast=game.querySelector('.sb-cast')?.getBoundingClientRect();
+    if(cast?.width)ys.push(cast.bottom+10);
+    const tools=game.querySelector('.sb-tools')?.getBoundingClientRect();
+    if(tools?.height)ys.push(tools.top-ch-10);
+    const cx=targetRect?.width?targetRect.left+targetRect.width/2:host.left+host.width/2;
+    const cy=targetRect?.height?targetRect.top+targetRect.height/2:host.top+host.height/2;
+    let best=null,bestScore=Infinity;
+    for(const x0 of xs)for(const y0 of ys){
+      const left=clampX(x0),top=clampY(y0),rect={left,right:left+cw,top,bottom:top+ch};
+      let collision=0;
+      for(const o of obstacles){
+        const w=Math.min(rect.right,o.right)-Math.max(rect.left,o.left);
+        const h=Math.min(rect.bottom,o.bottom)-Math.max(rect.top,o.top);
+        if(w>0&&h>0)collision+=w*h;
+      }
+      const value=collision*10000+Math.hypot(left+cw/2-cx,top+ch/2-cy);
+      if(value<bestScore){bestScore=value;best={left,top}}
+    }
+    if(!best)return;
+    caption.style.left=(best.left-host.left)+'px';
+    caption.style.top=(best.top-host.top)+'px';
+  }
+  function syncCaption(){
+    const activeTarget=[noteTouch,noteHover,noteFocus].find(el=>el?.isConnected);
+    let targetEl=activeTarget||null,piece=targetEl?byId(get().page,targetEl.dataset.item||targetEl.dataset.person):null;
+    if(!activeTarget&&noteBrief){
+      piece=byId(get().page,noteBrief.piece.id)||noteBrief.piece;
+      targetEl=noteBrief.target?.isConnected?noteBrief.target:null;
+    }
+    const strips=piece?pieceNoteStrips(piece):[];
+    const img=get().img;
+    if(!piece||!strips.length||!img){
+      noteRenderedPiece=noteRenderedImg=null;
+      caption.hidden=true;caption.replaceChildren();delete caption.dataset.piece;
+      return;
+    }
+    if(noteRenderedPiece!==piece||noteRenderedImg!==img){
+      renderCaptions(caption,img,strips);
+      noteRenderedPiece=piece;noteRenderedImg=img;
+      caption.dataset.piece=piece.id;
+    }
+    caption.hidden=false;
+    placeCaption(targetEl);
+  }
+  function briefCaption(piece,target=null){
+    if(!piece)return;
+    clearTimeout(noteTimer);noteTimer=0;
+    if(!pieceNoteStrips(piece).length){
+      noteBrief=null;syncCaption();return;
+    }
+    noteBrief={piece,target};
+    syncCaption();
+    noteTimer=setTimeout(()=>{
+      if(noteBrief?.piece!==piece)return;
+      noteBrief=null;noteTimer=0;syncCaption();
+    },2600);
+  }
+  const observer=new ResizeObserver(()=>{if(board.isConnected){clearCaptions();paint()}else observer.disconnect()});
   observer.observe(board);
   function wear(p,position,target){
     const {page,state}=get();
@@ -81,6 +202,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     active=toy?target:movable(p)||p.kind==='head'?p.id:null;
     category=movable(p)||toy?'props':'clothes';
     use(p,position,target);
+    briefCaption(p,rack.querySelector('[data-item="'+p.id+'"]'));
     if(!worn(get().state,p,target)||reduced())return;
     if(p.tabs.length&&get().fold){
       const start=performance.now();
@@ -98,6 +220,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   q('[data-cmd=save]').title='拍照';
   expand.hidden=!document.fullscreenEnabled;
   root.onfullscreenchange=()=>{
+    clearCaptions();
     const full=document.fullscreenElement===root;
     expand.title=full?'退出全屏':'全屏';
     expand.setAttribute('aria-label',expand.title);
@@ -112,6 +235,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
 
   const cast=q('.sb-cast');
   function chooseActor(actor){
+    clearCaptions();
     active=null;leaf.hidden=false;category='clothes';focus(actor);
   }
   function drawCast(page,state,img){
@@ -142,8 +266,30 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     const bounds=rack.getBoundingClientRect(),box=item.getBoundingClientRect();
     rack.scrollTop+=Math.min(0,box.top-bounds.top)+Math.max(0,box.bottom-bounds.bottom);
   });
+  function bindNote(b,p){
+    if(pieceNoteStrips(p).length){
+      b.removeAttribute('title');
+      b.addEventListener('pointerenter',e=>{
+        if(e.pointerType!=='mouse')return;
+        noteHover=b;syncCaption();
+      });
+      b.addEventListener('pointerleave',e=>{
+        if(e.pointerType!=='mouse'||noteHover!==b)return;
+        noteHover=null;syncCaption();
+      });
+      b.addEventListener('focus',()=>{
+        if(!b.matches(':focus-visible'))return;
+        noteFocus=b;syncCaption();
+      });
+      b.addEventListener('blur',()=>{
+        if(noteFocus!==b)return;
+        noteFocus=null;syncCaption();
+      });
+    }
+  }
   function drawRack({page,state,img,room,toy}){
     preview.disconnect();
+    clearCaptions();
     rack.replaceChildren();
     function option(name){
       const b=document.createElement('button');
@@ -177,6 +323,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       for(const actor of players(page)){
         const b=option(actor.name);
         b.dataset.person=actor.id;
+        bindNote(b,actor);
         tile(b.firstChild,img,actor,0);
         b.onclick=e=>{
           const current=get().state;
@@ -186,6 +333,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
           }else{
             if(!current.cast.includes(actor.id))remember();
             chooseActor(actor);
+            briefCaption(actor);
           }
           if(e.detail===0)q('[data-cmd='+category+']').focus({preventScroll:true});
         };
@@ -219,6 +367,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         const b=option(p.name);
         b.dataset.item=p.id;
         tile(b.firstChild,img,p);
+        bindNote(b,p);
         b.onclick=e=>{if(e.detail===0)wear(p,undefined,toy)};
         bindDrag(b,p,toy);
       }
@@ -230,6 +379,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   function draw(){
     cancelAnimationFrame(anim);
     const {page,state,img,room}=get();
+    if(lastPage!==page||lastActor!==state.actor)clearCaptions();
     drawCast(page,state,img);
     if((lastPage!==page&&state.background==='travel')||lastBackground!==state.background){
       backdrop(q('.sb-land'),page.id,state.background,room);
@@ -291,6 +441,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     paint();
   }
   for(const [tab] of tabs)action(tab,()=>{
+    clearCaptions();
     leaf.hidden=category===tab&&!leaf.hidden&&!lastToy;
     category=tab;active=null;draw();
   });
@@ -384,6 +535,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   function bindDrag(target,piece,toy){
     target.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0||drag)return;
+      if(e.pointerType==='touch'&&noteBrief){
+        clearTimeout(noteTimer);noteTimer=0;noteBrief=null;syncCaption();
+      }
       const {state,page}=get(),[x,y]=point(e);
       const ctx=board.getContext('2d');
       const object=piece||propAt(ctx,page,state,x,y,windowView());
@@ -396,15 +550,26 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       drag={id:e.pointerId,p,person:!!hit&&!hit.hat,start:[x,y],x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
       target.setPointerCapture(e.pointerId);
       if(piece&&e.pointerType==='touch'){
-        drag.hold=setTimeout(()=>target.classList.add('sb-peek'),400);
+        drag.hold=setTimeout(()=>{
+          if(!drag||drag.id!==e.pointerId||drag.moved)return;
+          drag.previewed=true;
+          if(pieceNoteStrips(piece).length){
+            noteTouch=target;syncCaption();
+          }else target.classList.add('sb-peek');
+        },400);
       }
     };
     target.onpointermove=e=>{
       if(!drag||drag.id!==e.pointerId)return;
       if(!drag.moved){
         if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
-        clearTimeout(drag.hold);target.classList.remove('sb-peek');
-        drag.moved=true;cancelAnimationFrame(anim);
+        clearTimeout(drag.hold);
+        if(drag.previewed){
+          drag.previewed=false;
+          if(noteTouch===target){noteTouch=null;syncCaption()}
+        }
+        target.classList.remove('sb-peek');
+        drag.moved=true;cancelAnimationFrame(anim);clearCaptions();
         if(piece){
           const {img,page,state}=get();
           const copy=drag.copy=document.createElement('canvas');tile(copy,img,piece,0);
@@ -438,8 +603,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{
       if(!drag||drag.id!==e.pointerId)return;
       clearTimeout(drag.hold);
-      const peek=target.classList.contains('sb-peek');
+      const peek=target.classList.contains('sb-peek')||drag.previewed;
       target.classList.remove('sb-peek');
+      if(noteTouch===target){noteTouch=null;syncCaption()}
       const {copy,moved,p,dx,dy,tilt:delta,person,start}=drag;drag=null;copy?.remove();
       if(peek)return;
       if(e.type!=='pointerup'){paint();return}
@@ -481,6 +647,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   }
   bindDrag(board);
   function dismiss(){
+    clearCaptions();
     active=null;category='clothes';leaf.hidden=false;
     cancelAnimationFrame(anim);
   }
@@ -494,6 +661,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     active=p.id;category='props';render();
   }
   function turnPage(page){
+    clearCaptions();
     cancelAnimationFrame(anim);
     if(drag){clearTimeout(drag.hold);drag.copy?.remove();drag=null}
     past.length=0;active=null;
