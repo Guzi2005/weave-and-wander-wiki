@@ -1,6 +1,6 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
-import {cardView,cardSets} from './playing-cards.js';
+import {cardView,cardSets,cardPicture} from './playing-cards.js';
 import {stampView} from './stamps/pages.js';
 import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -99,8 +99,9 @@ export function loadHeritageImages(){
 function unique(rows){
   const seen=new Set();
   return rows.filter(row=>{
-    if(seen.has(mediaIdentity(row.cover)))return false;
-    seen.add(mediaIdentity(row.cover));return true;
+    const key=row.card?row.href:mediaIdentity(row.cover);
+    if(seen.has(key))return false;
+    seen.add(key);return true;
   });
 }
 const KIND_FILTERS=[
@@ -145,7 +146,7 @@ export function imageCatalog(data,items=[]){
   for(const set of cardSets)for(const pic of set.images){
     const title=set.title+' · '+pic.title;
     const meta=classifyImage({source:'cards',path:pic.cover,title});
-    rows.push({...meta,title,source:'cards',cover:pic.cover,href:pic.href});
+    rows.push({...meta,title,source:'cards',card:pic,cover:pic.cover,href:pic.href});
   }
   return {resources,rows};
 }
@@ -175,10 +176,10 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const matches=merged.filter(row=>(!source||row.source===source) && matchesKind(row,kind));
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));
-    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height,imageKind,photoTone})=>{
+    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height,imageKind,photoTone,card})=>{
       const badge=imageKindBadge(imageKind,photoTone);
       const badgeHtml=badge?`<em class="ap-img-badge is-${esc(imageKind)}${photoTone?' is-'+esc(photoTone):''}">${esc(badge)}</em>`:'';
-      return `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image"><img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}></div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div></a>`;
+      return `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div></a>`;
     }).join('');
     const link=(target,text)=>`<a href="${esc(galleryHref(source,kind,target))}">${text}</a>`;
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';

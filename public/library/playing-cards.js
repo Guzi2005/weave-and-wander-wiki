@@ -7,32 +7,77 @@ export const cardSets=[{
   source:'https://www.wopc.co.uk/uk/faulkner/golly-misfitz',
   description:'先出人物的头部，再依次接上相配的躯干和双腿。放下双腿的玩家收走这三张牌，记作一墩。',
   locator:'Rules §2',
-  plates:[['box','牌盒'],['1','牌面 1'],['2','牌面 2'],['3','牌面 3'],['4','牌面 4'],['back','牌背'],['rules','规则']]
+  // Coordinates in the unscaled scans, measured per figure to account for skew.
+  sheets:[1725,1725,1689,1706],
+  faces:[
+    [1,3,'苏格兰男孩',795,0,405,855],
+    [1,5,'瑞士',401,856,391,869],
+    [1,6,'土耳其',797,857,403,868],
+    [2,3,'荷兰',801,0,399,861],
+    [2,4,'布列塔尼农妇',0,862,408,863],
+    [2,5,'缅甸',411,863,395,862],
+    [2,6,'中国',809,864,391,861],
+    [3,5,'日本题材',399,849,397,840],
+    [3,6,'北美原住民题材',801,854,399,835],
+    [4,2,'布洛涅女孩',400,0,394,853],
+    [4,4,'挪威',0,854,394,852]
+  ],
+  featured:['1-3','4-4','2-4'],
+  plates:[['box','牌盒'],['back','牌背'],['rules','规则']]
 }].map(set=>{
   const href=cardsHref+'&set='+set.id;
-  return {...set,href,images:set.plates.map(([id,title])=>({
-    id,title,cover:'/assets/research/cards/'+set.id+'/'+id+'.jpg',href:href+'&plate='+id
-  }))};
+  const image=(id,title,file=id)=>({
+    id,title,cover:'/assets/research/cards/'+set.id+'/'+file+'.jpg',href:href+'&plate='+id
+  });
+  const faces=set.faces.map(([sheet,slot,title,x,y,w,h])=>({
+    ...image(sheet+'-'+slot,title,sheet),sheet,slot,rect:[x,y,w,h],height:set.sheets[sheet-1]
+  }));
+  const extras=set.plates.map(([id,title])=>image(id,title));
+  return {...set,href,faces,extras,images:[...faces,...extras]};
 });
+
+// Keep the archive scans intact. Every view, including the image index, uses the same pixel window.
+export function cardPicture(pic,preview=false){
+  if(!pic.rect)return `<img src="${pic.cover}" alt="${pic.title}">`;
+  const [x,y,w,h]=pic.rect;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${preview?360:'100%'}" role="img" aria-label="${pic.title}">
+    <svg width="${w}" height="${h}" overflow="hidden"><image x="-${x}" y="-${y}" href="${pic.cover}" width="1200" height="${pic.height}"/></svg></svg>`;
+}
+function deckCover(set){
+  return `<div class="deck-cover">${cardPicture(set.extras.find(p=>p.id==='box'))}${set.featured.map(id=>
+    `<span>${cardPicture(set.faces.find(p=>p.id===id))}</span>`).join('')}</div>`;
+}
 
 export function cardView(params){
   const set=cardSets.find(s=>s.id===params.get('set'));
   const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   const heading=set?breadcrumbHTML(...trail,['卡牌',cardsHref],set.title):breadcrumbHTML(...trail,'卡牌');
-  const plate=set?.images.find(pic=>pic.id===params.get('plate'));
+  const requested=params.get('plate');
+  const plate=set?.images.find(pic=>pic.id===requested)||set?.faces.find(pic=>String(pic.sheet)===requested);
+  const strip=images=>images.map(pic=>`<a href="${pic.href}" ${pic===current?'aria-current="true"':''}><span class="deck-thumb">${cardPicture(pic)}</span><span>${pic.title}</span></a>`).join('');
   const current=plate||set?.images[0];
   const html=set?`
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/${set.region}">${set.place}</a></div>
     <div class="deck-view">
-      <a class="deck-main" href="${current.cover}" target="_blank" rel="noopener"><img src="${current.cover}" alt="${current.title}"></a>
+      <figure class="deck-stage"><button class="deck-main" aria-label="放大${current.title}">${cardPicture(current)}</button>
+        <figcaption>${current.title}${current.sheet?` · 图版 ${current.sheet} 第 ${current.slot} 位`:''}</figcaption>
+      </figure>
+      <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
       <div>
         <dl class="ich-facts"><dt>发行</dt><dd>${set.publisher}</dd><dt>年代</dt><dd>${set.year}</dd></dl>
-        <nav class="deck-strip" aria-label="套内图版">${set.images.map(pic=>`<a href="${pic.href}" ${pic===current?'aria-current="true"':''}><img src="${pic.cover}" alt=""><span>${pic.title}</span></a>`).join('')}</nav>
+        <nav class="deck-strip" aria-label="服饰牌面">${strip(set.faces)}</nav>
+        <small class="deck-note">历史插画选录。原牌题名与画中形象带有时代偏见，不代表服饰考证结论。</small>
+        <nav class="deck-strip deck-extras" aria-label="随附资料">${strip(set.extras)}</nav>
         <section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2><p>${set.description}</p><small><a href="${set.images.find(pic=>pic.id==='rules').href}">${set.locator}</a></small></section>
         <footer>图文来源　<a href="${set.source}" target="_blank" rel="noopener">${set.author} · The World of Playing Cards</a><br>更新于 ${set.updated}</footer>
       </div>
-    </div>`:`<div class="deck-list">${cardSets.map(s=>`<a href="${s.href}"><img src="${s.images[0].cover}" alt=""><strong>${s.title}</strong><small>${s.place} · ${s.year}</small></a>`).join('')}</div>`;
+    </div>`:`<div class="deck-list">${cardSets.map(s=>`<a href="${s.href}">${deckCover(s)}<strong>${s.title}</strong><small>${s.place} · ${s.year}</small></a>`).join('')}</div>`;
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css">
     <article class="ap-image-library ich-page">${heading}<h1 class="image-heading">${set?.title||'卡牌'}</h1>
-    <div class="image-toolbar">${imageNavigation(cardsHref)}</div>${html}</article>`,mount(){}};
+    <div class="image-toolbar">${imageNavigation(cardsHref)}</div>${html}</article>`,mount(root,signal){
+      const dialog=root.querySelector('.deck-zoom');
+      if(!dialog)return;
+      root.querySelector('.deck-main').addEventListener('click',()=>dialog.showModal(),{signal});
+      dialog.addEventListener('click',()=>dialog.close(),{signal});
+    }};
 }
