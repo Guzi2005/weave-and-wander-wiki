@@ -14,6 +14,7 @@ export function weaveOptions(){
  return [...swatches,...drawings().map(r=>[r.key,escapeName(r.name)])];
 }
 export function chosenWeave(){
+ if(typeof location==='undefined')return 'auto';
  const key=new URLSearchParams(location.hash.split('?')[1]).get('weave');
  return weaveOptions().some(([k])=>k===key)?key:'auto';
 }

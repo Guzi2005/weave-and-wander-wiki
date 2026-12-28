@@ -19,14 +19,19 @@ function editor(id){
  const belt=id===beltId,woven=id===wovenId,title=woven?'织纹腰带':belt?'乌克兰腰带系法':'横折抽褶裙';
  const keys=Object.keys(fields).filter(k=>woven?k==="uaWidth":belt===['uaWidth','uaTail','uaBias','uaSpread','uaSwing'].includes(k));
  function page(){
+  // The sidebar becomes clickable before the asynchronous viewer mounts.
+  const selected=woven||belt?chosenWeave():'auto';
+  const drawing=woven?drawings().find(r=>r.key===selected):null;
+  const transfer=selected==='auto'?'':'?weave='+encodeURIComponent(selected);
+  const source=woven?'#/experience/ribbon?belt=1'+(drawing?'&drawing='+encodeURIComponent(drawing.id):''):'#/asset/node-woven-belt'+transfer;
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],belt||woven?['腰带','#/asset/node-waist-band']:['半身裙','#/asset/node-skirts'],title)}
    <header class="ap-detail-heading"><h1>${title}</h1>${nodeDownloads('data-ua-download')}</header>
    ${woven?'':'<div class="mp-asset-links"><a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a></div>'}
    <template data-source-site><div class="rm-toc-site node-object"><small>关联节点样式</small>
-    <a href="#/asset/node-${belt?skirtId:beltId}"><img src="/assets/node-styles/${belt?skirtId:beltId}.webp" alt=""><span>${belt?'横折抽褶裙':'乌克兰腰带系法'}</span></a>
+    <a href="#/asset/node-${belt?skirtId:beltId}${woven?transfer:''}"><img src="/assets/node-styles/${belt?skirtId:beltId}.webp" alt=""><span>${belt?'横折抽褶裙':'乌克兰腰带系法'}</span></a>
    </div></template>
    ${woven||belt?`<template data-source-site><div class="rm-toc-site node-object"><small>${woven?'工坊体验':'带身'}</small>
-    <a data-weave-link href="${woven?'#/experience/ribbon':'#/asset/node-woven-belt'}"><img src="/assets/node-styles/woven-belt.webp" alt=""><span>${woven?'织带生成器':'织纹腰带'}</span></a></div></template>`:''}
+    <a data-weave-link href="${source}"><img src="/assets/node-styles/woven-belt.webp" alt=""><span>${woven?'织带生成器':'织纹腰带'}</span></a></div></template>`:''}
    ${woven?'':belt?`<template data-source-site><div class="rm-toc-site"><small>系法与实物</small>
     <a href="https://disted.edu.vn.ua/media/doc/9_form/Trudove/9_kl_trudove_tereschuk2_2017.pdf#page=187" target="_blank" rel="noopener">穿带图解 · 第 187 页</a>
     <a href="https://www.instagram.com/p/DSZVjgNDGX6/" target="_blank" rel="noopener">毛球款 · 原帖线索</a></div></template>`:
