@@ -44,7 +44,7 @@ function photoSection(name,href,dolls,series){
       const caption=[subject!==record.title&&subject,details].filter(Boolean).map(esc).join(okinawa?'<br>':' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
         '<img class="doll-wide'+(okinawa||['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
-        '<span lang="ja">'+esc(record.title)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
+        '<span lang="'+esc(record.source.language||'ja')+'">'+esc(record.title)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
       const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');

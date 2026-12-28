@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,312);
+  assert.equal(products.length,337);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -145,7 +145,7 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
     if(/^WW-CAT-(FI|RU|US)-/.test(id)){
       assert.ok(record.title&&source.title.includes(record.title));
       assert.ok(page.includes(source.title));
-    }else if(id.startsWith('WW-CAT-OKI-'))assert.ok(page.includes(source.title),id);
+    }else if(/^WW-CAT-(OKI|SET)-/.test(id))assert.ok(page.includes(source.title),id);
     else assert.equal(record.title,source.title);
     assert.doesNotMatch(page,/馆藏机构|入藏编号|馆方题名/);
     const {width,height}=await sharp('public'+photo.path).metadata();
@@ -165,7 +165,7 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
 test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物也可按文化区回查',async()=>{
   const rows=products.filter(r=>['sanrio','kewpie','peko'].includes(r.museumObject.catalog.ip));
   const matches=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
-  assert.equal(matches('ip=sanrio').length,41);
+  assert.equal(matches('ip=sanrio').length,44);
   assert.equal(matches('ip=kewpie').length,47);
   assert.equal(matches('ip=peko').length,14);
   assert.equal(render(dollsHref+'&ip=peko').match(/class="doll-sources"/g).length,1);
@@ -208,16 +208,16 @@ test('按服饰选收创作人偶，实体目录和馆藏的标签都能回查',
 test('冲绳题材和限定范围分别筛选，按年份和款式区分琉舞、エイサー',async()=>{
   const ids=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
   const all=ids('region=冲绳'),limited=ids('tag=冲绳限定');
-  assert.equal(all.length,33);
-  assert.equal(limited.length,24);
+  assert.equal(all.length,38);
+  assert.equal(limited.length,29);
   assert.ok(limited.every(id=>all.includes(id)));
-  assert.equal(ids('culture=冲绳·琉球&ip=sanrio').length,11);
+  assert.equal(ids('culture=冲绳·琉球&ip=sanrio').length,12);
   assert.equal(ids('tag=冲绳限定&ip=mochi').length,4);
   assert.equal(ids('tag=エイサー&ip=mochi').length,4);
   assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2017').length,2);
   assert.equal(ids('region=冲绳&ip=pikachu&year=2022').length,4);
   assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2022').length,0);
-  assert.equal(ids('region=冲绳&tag=红型').length,1);
+  assert.equal(ids('region=冲绳&tag=红型').length,2);
   const rows=products.filter(r=>r.id.startsWith('WW-CAT-OKI-'));
   assert.equal(new Set(rows.map(r=>r.media[0].originalUrl)).size,32);
   const photos=rows.flatMap(r=>r.media);
@@ -230,6 +230,22 @@ test('冲绳题材和限定范围分别筛选，按年份和款式区分琉舞�
       assert.match(m.originalUrl,/^https:\/\//);
       const {width,height}=await sharp('public'+m.path).metadata();
       assert.deepEqual([m.width,m.height],[width,height]);
+    }
+  }
+});
+
+test('按套和文化区核对人偶明信片、民族套装与地方服饰',async()=>{
+  const ids=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-SET-[^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids('line=Куклы+в+национальных+костюмах&year=1967').length,16);
+  assert.equal(ids('tag=苏联15个加盟共和国&region=格鲁吉亚').length,1);
+  assert.equal(ids('tag=中国56民族').length,1);
+  assert.equal(ids('ip=licca&tag=冲绳限定').length,2);
+  assert.deepEqual(ids('tag=壶装束'),['WW-CAT-SET-MATARO-8116']);
+  for(const r of products.filter(r=>r.id.startsWith('WW-CAT-SET-'))){
+    for(const m of r.media){
+      const info=await sharp('public'+m.path).metadata();
+      assert.deepEqual([info.width,info.height],[m.width,m.height]);
+      if(m.path.endsWith('-cut.webp'))assert.ok(info.hasAlpha);
     }
   }
 });
