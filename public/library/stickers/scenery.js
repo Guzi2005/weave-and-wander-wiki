@@ -18,30 +18,32 @@ const palettes={
   christmas:['#8fa6bd','#e9dfd1','#e6e4e0','#99a8b9','#6e8378','#3a514b','#8aa7b2']
 };
 // Keep the travel renderer for older photographs.
-const path=set=>'/library/stickers/'+set.file+'.webp';
+const path=(set,preview=false)=>'/library/stickers/'+(preview?'previews/':'')+set.file+'.webp';
 export const roomSrc=path(sets.find(s=>s.id==='room'));
 // One cache per open book. Only the selected room blocks a page turn.
 export function roomLibrary(){
-  const images=new Map(),pending=new Map();
-  function load(id){
+  const images=new Map(),previews=new Map(),pending=new Map();
+  function load(id,preview=false){
     const set=sets.find(s=>s.id===id);
-    if(!set||images.has(id))return Promise.resolve(images.get(id));
-    if(!pending.has(id)){
+    const cache=preview?previews:images;
+    if(!set||cache.has(id))return Promise.resolve(cache.get(id));
+    const src=path(set,preview);
+    if(!pending.has(src)){
       const image=new Image();
-      image.src=path(set);
-      pending.set(id,image.decode().then(()=>{
-        images.set(id,image);
+      image.src=src;
+      pending.set(src,image.decode().then(()=>{
+        cache.set(id,image);
         return image;
-      },()=>null).finally(()=>pending.delete(id)));
+      },()=>null).finally(()=>pending.delete(src)));
     }
-    return pending.get(id);
+    return pending.get(src);
   }
-  return {images,load};
+  return {images,previews,load};
 }
 export function backdrop(canvas,id,background='travel',room,thumbnail=false){
   canvas.width=1600;canvas.height=940;
   const c=canvas.getContext('2d');
-  const print=room?.images.get(background);
+  const print=room?.images.get(background)||(thumbnail&&room?.previews.get(background));
   if(print){
     canvas.width=thumbnail?320:print.naturalWidth;
     canvas.height=Math.round(canvas.width*print.naturalHeight/print.naturalWidth);

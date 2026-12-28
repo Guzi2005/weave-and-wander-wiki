@@ -49,6 +49,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack');
   const sceneBox=q('.sb-scene'),caption=q('.sb-note-preview');
   const past=[];
+  let sceneRequest=0;
   let category='clothes',lastPage,lastActor,lastCategory,lastToy,drag,active,anim;
   let noteHover=null,noteFocus=null,noteTouch=null,noteBrief=null,noteTimer=0,noteRenderedPiece=null,noteRenderedImg=null;
   const remember=()=>{
@@ -346,17 +347,29 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         preview.observe(b);
         if(id==='paper'||room.images.has(id))backdrop(b.firstChild,page.id,id,room,true);
         else{
-          b.disabled=true;
-          room.load(id).then(image=>{
-            if(b.parentNode!==rack)return;
-            if(!image){b.remove();return}
-            backdrop(b.firstChild,page.id,id,room,true);
-            b.disabled=false;
+          room.load(id,true).then(image=>{
+            if(image&&b.parentNode===rack)backdrop(b.firstChild,page.id,id,room,true);
           });
         }
-        b.onclick=()=>{
-          if(get().state.background===id)return;
-          remember();get().state.background=id;render();
+        b.onclick=async()=>{
+          const request=++sceneRequest;
+          const current=get().state;
+          const status=q('.sb-bottom output'),error='布景未能加载，请重新选择。';
+          if(status.textContent===error)status.textContent='';
+          if(current.background===id)return;
+          if(id!=='paper'&&!room.images.has(id)){
+            b.setAttribute('aria-busy','true');
+            const image=await room.load(id);
+            b.removeAttribute('aria-busy');
+            // A later choice, page turn or undo takes precedence over a slow download.
+            if(request!==sceneRequest||get().state!==current||!b.isConnected)return;
+            if(!image){
+              status.textContent=error;
+              return;
+            }
+            backdrop(b.firstChild,page.id,id,room,true);
+          }
+          remember();current.background=id;render();
         };
       }
     }else{
@@ -377,6 +390,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   }
   let lastBackground;
   function draw(){
+    sceneRequest++;
     cancelAnimationFrame(anim);
     const {page,state,img,room}=get();
     if(lastPage!==page||lastActor!==state.actor)clearCaptions();
@@ -647,6 +661,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   }
   bindDrag(board);
   function dismiss(){
+    sceneRequest++;
     clearCaptions();
     active=null;category='clothes';leaf.hidden=false;
     cancelAnimationFrame(anim);

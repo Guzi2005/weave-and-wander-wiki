@@ -416,6 +416,19 @@ test('开篇和瑞士图版的原图尺寸、版型与 66 个贴片可以复读'
   }
 });
 
+test('纸房子布景的预览与原画比例一致，保留独立来源',async()=>{
+  assert.equal(new Set(sets.map(s=>s.file)).size,sets.length);
+  assert.equal(new Set(sets.map(s=>s.url)).size,sets.length);
+  const base='public/library/stickers/';
+  for(const {id,file} of sets){
+    const large=await sharp(base+file+'.webp').metadata();
+    const small=await sharp(base+'previews/'+file+'.webp').metadata();
+    assert.equal(small.width,320,id);
+    assert.equal(small.height,Math.round(320*large.height/large.width),id);
+    assert.ok(large.width>=1150&&large.height>=860,id);
+  }
+});
+
 test('布景按需解码，同一本书共享已加载画面，失败后可重试',async t=>{
   const original=globalThis.Image,requests=[];
   t.after(()=>{if(original)globalThis.Image=original;else delete globalThis.Image});
@@ -434,6 +447,13 @@ test('布景按需解码，同一本书共享已加载画面，失败后可重�
   assert.equal(a,b);
   assert.equal(await room.load('parrot'),a);
   assert.equal(requests.length,2);
+  const [thumb,preview]=await Promise.all([room.load('toyshop',true),room.load('toyshop',true)]);
+  assert.equal(thumb,preview);
+  assert.equal(thumb.src,'/library/stickers/previews/scene-toyshop.webp');
+  assert.equal(room.images.has('toyshop'),false);
+  assert.equal((await room.load('toyshop')).src,'/library/stickers/scene-toyshop.webp');
+  assert.equal(await room.load('toyshop',true),thumb);
+  assert.equal(requests.length,4);
   assert.equal(new Set(sets.map(s=>s.id)).size,sets.length);
   for(const id of ['parrot','banquet','carpet','boudoir','playroom']){
     const set=sets.find(s=>s.id===id);
