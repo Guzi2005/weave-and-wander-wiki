@@ -718,7 +718,9 @@ export function createAssetPreview(data,options={}){
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
-      if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
+      if(isDoll(record)&&object.cultures?.length){
+        rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(culture=>'<a href="'+escape(filterHref({culture}))+'">'+escape(culture)+'</a>').join('、')+'</dd>');
+      }else if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
@@ -796,6 +798,7 @@ export function createAssetPreview(data,options={}){
       }
       if(['sylianka','ua-skirt'].includes(record.collection_id)||isSampler(record)||isDoll(record)){
         field('制作者',object.maker);
+        field('服饰制作',object.costumeCredit);
         field('馆方对象编号',object.objectId);
       }
       field('入藏来源',object.credit);

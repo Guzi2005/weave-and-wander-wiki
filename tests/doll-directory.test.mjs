@@ -29,7 +29,7 @@ const render=href=>plain(imageLibrary(db,new URLSearchParams(href.split('?')[1])
 const products=db.records.filter(r=>r.collection_id==='doll-catalogs');
 const dollIds=[549322,549323,549324,549325,516627,516628,2004161,1512117,3247455,1515933,549062,538517,548756,1611581,1578689,572073].map(id=>'WW-MEK-'+id);
 const others=['WW-DOLL-JP-FURISODE','WW-DOLL-JP-HAORI','WW-DOLL-PH-SIQUIJOR','WW-AM-2001-25-960'];
-const plain=html=>html.replaceAll('&amp;','&');
+const plain=html=>html.replaceAll('&quot;','"').replaceAll('&amp;','&');
 
 test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const saved={id:dollIds[0],revision:2,title:'校订题名'};
@@ -105,7 +105,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -125,7 +125,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,418);
+  assert.equal(products.length,454);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -267,8 +267,8 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   assert.equal(count('tag=面部十字纹'),3);
   assert.equal(count('tag=面部十字纹&culture=乌克兰·扎波罗热'),0);
   const folk=products.filter(r=>r.museumObject.catalog.family);
-  assert.equal(folk.length,48);
-  assert.equal(folk.flatMap(r=>r.media).length,79);
+  assert.equal(folk.length,51);
+  assert.equal(folk.flatMap(r=>r.media).length,84);
   for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
 });
 
@@ -296,7 +296,7 @@ test('唐娃娃按款式区分尺寸，波罗的海人偶保留各地选项和�
 
 test('同系列关联框保留单款缩略图和文字链接，组图不替代地区款',()=>{
   const preview=createAssetPreview({...data,records:db.records});
-  for(const [key,total] of [['SU-13',15],['MORE-TANG-HUAXI',17],['BS-9213',14],['MORE-LT-10436',15]]){
+  for(const [key,total] of [['SU-13',15],['MORE-TANG-HUAXI',19],['BS-9213',14],['MORE-LT-10436',15]]){
     const id='WW-CAT-SET-'+key;
     const related=plain(preview.render('asset:'+id)).split('<h2>关联条目</h2>')[1].split('</section>')[0];
     assert.equal(related.match(/class="ap-related-thumb"><img src="\/assets\//g)?.length,total,id);
@@ -310,6 +310,22 @@ test('同系列关联框保留单款缩略图和文字链接，组图不替代�
   const wen=preview.render('asset:WW-CAT-SET-MORE-TANG-WENLV');
   assert.match(wen,/平塘苗族男孩/);
   assert.match(wen,/黔南布依族女孩/);
+});
+
+test('舟溪苗按题签著录，立陶宛同框四地服饰平行嵌套，馆藏和服饰织造分栏',()=>{
+  const count=q=>(render(dollsHref+'&'+q).match(/href="#\/asset\/WW-CAT-SET-DEC-/g)||[]).length;
+  assert.equal(count('ip=tangdoll&region=贵州&tag=苗族服饰'),1);
+  assert.equal(count('ip=tangdoll&tag=中国56民族'),0);
+  assert.equal(count('catalog=tev&region=拉脱维亚'),27);
+  assert.equal(count('catalog=balzekas&culture=Vilnija'),1);
+  const {nodes}=deriveLibrary({records:products},LIBRARY_TAGS,(k,d)=>d);
+  const country=nodes.find(n=>n.filter==='region'&&n.label==='立陶宛');
+  for(const label of ['Aukštaitija','Klaipėdos Kraštas','Vilnija','Dzūkija']){
+    assert.equal(nodes.find(n=>n.filter==='culture'&&n.label===label).parentId,country.id);
+  }
+  const html=createAssetPreview({...data,records:db.records}).render('asset:WW-CAT-SET-DEC-BAL-0');
+  assert.match(html,/收藏机构<\/dt><dd>Balzekas Museum/);
+  assert.match(html,/服饰制作<\/dt><dd>Aldona/);
 });
 
 test('人偶书签保留 IP 款式选项和真实地域层级，旧树与别名可回查',()=>{

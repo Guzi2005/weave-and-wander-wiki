@@ -22,7 +22,7 @@ export function dollValues(record){
     variant:c&&record.museumObject.variant?[record.museumObject.variant]:[],
     year:c?.year?[c.year]:[],
     region:c?.regions||[],
-    culture:record.culture?.text?[record.culture.text]:[],
+    culture:record.museumObject?.cultures|| (record.culture?.text?[record.culture.text]:[]),
     tag:dollSubjects([...(c?.tags||[]),...(record.museumObject?.dressTags||[])])
   };
 }
