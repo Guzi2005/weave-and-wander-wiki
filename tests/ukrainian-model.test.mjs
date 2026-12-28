@@ -35,11 +35,15 @@ test('乌克兰套装、分件共用四处流苏和收褶袖，保留动作及�
 test('条纹罩裙同一经线有两组三道实体折返，分件和整套一致',()=>{
   const pos=points(ensemble,'UkrOverskirtWoven');
   assert.deepEqual(pos,points(load('overskirt_001'),'UkrOverskirtWoven'));
+  // The centre warp can now drift sideways. Follow its material U,
+  // and count the actual reversals of the cloth instead of Z maxima.
+  const {json,bin}=ensemble;
+  const node=json.nodes.find(n=>n.name==='UkrOverskirtWoven');
+  const a=json.accessors[json.meshes[node.mesh].primitives[0].attributes.TEXCOORD_0];
+  const uv=new Float32Array(bin.buffer,bin.byteOffset+json.bufferViews[a.bufferView].byteOffset,a.count*2);
   const front=[];
-  for(let i=0;i<pos.length;i+=3){
-    if(pos[i]===0&&pos[i+2]>0)front.push([pos[i+1],pos[i+2]]);
-  }
-  const crests=front.filter(([,z],i)=>z>front[i-1]?.[1]&&z>front[i+1]?.[1]);
+  for(let i=0;i<a.count;i++)if(uv[i*2]===0)front.push([pos[i*3+1],pos[i*3+2]]);
+  const crests=front.filter(([y],i)=>y>front[i-1]?.[0]&&y>=front[i+1]?.[0]);
   assert.equal(crests.length,6);
   for(let i=1;i<6;i++)assert.equal(crests[i-1][0]-crests[i][0]>.06,i===3);
 });

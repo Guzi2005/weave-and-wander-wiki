@@ -15,23 +15,11 @@ export const uaCutInfo={
 };
 // WW-UKR-001-C02. Measurements are normalised to the archived model.
 export const warp=['#07313b','#302e40','#07313b','#998451'],repeats=28;
-export const warpWidths=[3,2,3,2],arcSteps=14;
-// Flared panel reconstruction, not a documented cut of the photographed skirt.
-// Equal radii along both seams and across the centre keep the hem level.
-// Compare Khodzytska et al., Трудове навчання, grade 8 (2016), fig. 4.7.
-export function skirtSector(h,top=54,bottom=116){
- const sweep=(bottom-top)/h,inner=top/sweep;
- const arc=(r,i)=>[r*Math.sin(sweep*(i/arcSteps-.5)),r*Math.cos(sweep*(i/arcSteps-.5))];
- return [...Array.from({length:arcSteps+1},(_,i)=>arc(inner,i)),
-  ...Array.from({length:arcSteps+1},(_,i)=>arc(inner+h,arcSteps-i))];
-}
-export function sectorAt(v,u,t){
- const n=arcSteps,i=Math.min(n-1,Math.floor(n*u)),s=n*u-i;
- const between=(a,b)=>a.map((x,j)=>x+(b[j]-x)*t);
- const at=k=>between(v[k],v[2*n+1-k]);
- const a=at(i),b=at(i+1);
- return a.map((x,j)=>x+(b[j]-x)*s);
-}
+export const warpWidths=[3,2,3,2];
+// Four straight widths, broad front gathers and finer back gathers.
+// Kyiv, Актуальні проблеми сучасного дизайну (2023), vol. 1 p.239.
+// Width is estimated for this reconstruction, not an object measurement.
+export const stripeWidth=68;
 const creases=[.655,.678,.701,.787,.810,.833];
 export const stripeLength=1.109,returnDepth=.005;
 export function stripeRows(){
@@ -48,14 +36,6 @@ export function stripeRows(){
  }
  while(i<=64)station(i++/64);
  return rows;
-}
-export function stripePoint(a,v,fold,full=1,length=stripeLength,waist=1){
- const {sin,cos}=Math;
- const smooth=t=>t>=1?1:t*t*(3-2*t);
- const spread=v**.736*smooth(v/.097)*full;
- const wave=sin(19*a+.38*v)+.34*sin(37*a-.3*v);
- const r=(.008+.012*(1-v))*wave*smooth(v/.089)+fold;
- return [(.207*waist+.414*spread+r)*sin(a),1.5-length*v,(.176*waist+.245*spread+r)*cos(a)];
 }
 export const uaCutColors={
   stripe:{cloth:warp[0]},
@@ -152,23 +132,23 @@ export function uaTuckedSkirtRecipe(value='green'){
   const waistCutW=uaWaistSize.finishedLength/2+2*seamAllowance;
   const waistCutH=uaWaistSize.finishedHeight+2*seamAllowance;
   const cloth=uaCutColors[key].cloth;
-  const striped=key==='stripe',panel=striped?skirtSector(cutH):rect(cutW,cutH);
-  const front=add('前裙片',panel,'front',0,waistDrop,cloth);
-  const back=add('后裙片',panel,'back',0,waistDrop,cloth);
-  // Two waistband halves are joined at the sides and gathered to the skirt top.
-  const band=striped?[[0,0],[waistCutW,0],...Array.from({length:arcSteps+1},(_,i)=>[waistCutW*(1-i/arcSteps),waistCutH])]:rect(waistCutW,waistCutH);
-  const frontWaist=add('前腰头',band,'front',0,waistDrop-waistCutH,cloth);
-  const backWaist=add('后腰头',band,'back',0,waistDrop-waistCutH,cloth);
-  const n=striped?arcSteps:1;
-  join(front,n,back,n);
-  join(front,2*n+1,back,2*n+1);
-  // Skirt top edge (left to right) meets the reversed waistband lower edge.
-  for(let k=0;k<n;k++){
-    join(front,k,frontWaist,n+1-k,true);
-    join(back,k,backWaist,n+1-k,true);
+  const striped=key==='stripe',count=striped?4:2;
+  const panel=rect(striped?stripeWidth*(params.uaFull??1)+2*seamAllowance:cutW,cutH);
+  const names=striped?['左前','右前','左后','右后']:['前','后'];
+  names.forEach((label,i)=>add(label+'裙片',panel,i<count/2?'front':'back',0,waistDrop,cloth));
+  const band=rect(waistCutW,waistCutH);
+  if(striped)band.splice(3,0,[waistCutW/2,waistCutH]);
+  add('前腰头',band,'front',0,waistDrop-waistCutH,cloth);
+  add('后腰头',band,'back',0,waistDrop-waistCutH,cloth);
+  const half=count/2;
+  for(let i=0;i<count;i++){
+    join(i,0,count+Math.floor(i/half),1+half-i%half,true);
+    if(i%half)join(i-1,1,i,3,true);
   }
-  join(frontWaist,1,backWaist,1);
-  join(frontWaist,n+2,backWaist,n+2);
+  join(0,3,half,3);
+  join(half-1,1,count-1,1);
+  join(count,1,count+1,1);
+  join(count,half+2,count+1,half+2);
   return {
     name:key==='stripe'?'黄紫绿条纹罩裙':uaCutInfo.name,
     source:{
@@ -179,7 +159,7 @@ export function uaTuckedSkirtRecipe(value='green'){
       trim:variant.ribbons.map(r=>r.name).join('、'),
       tucks:key==='stripe'?'两组各三道横折':`上 ${params.uaAbove??2} 折，下 ${params.uaBelow??2} 折，虚线对折、实线相缝，每折用布 ${+plan.allowance.toFixed(2)} cm`,
       seamAllowance:seamAllowance+' cm 缝份已计入裁片',
-      ...(striped?{note:'前后两幅弧形扩摆，腰口抽褶。按照片推演，非实测。'}:params.uaLength?{cut:['uaLength','uaFull','uaGather','uaLevel','uaAbove','uaBelow','uaDepth','uaGap'].map(k=>params[k]).join(',')}:{note:uaCutInfo.note})
+      ...(striped?{note:'四幅直布拼接，腰口抽褶，前疏后密。按照片推演，非实测。'}:params.uaLength?{cut:['uaLength','uaFull','uaGather','uaLevel','uaAbove','uaBelow','uaDepth','uaGap'].map(k=>params[k]).join(',')}:{note:uaCutInfo.note})
     },
     pieces,
     seams

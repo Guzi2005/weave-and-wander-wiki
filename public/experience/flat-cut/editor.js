@@ -354,7 +354,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     const next=structuredClone(g);
     const before=g.source.variant,params=cutParams(g.source);
     if(before==='stripe'||key==='stripe'){
-      // A curved hem changes edge count and the matching waistband seams.
+      // Four straight widths require different waistband seams.
       replace(start(uaPreset+'-'+key));return;
     }
     const recipe=uaTuckedSkirtRecipe({...params,variant:key});

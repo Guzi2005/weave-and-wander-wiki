@@ -1,4 +1,4 @@
-import {stripeRows,stripePoint,stripeLength,warp,warpWidths,repeats} from '../experience/flat-cut/ua-cut.js';
+import {stripeRows,stripeLength,warp,warpWidths,repeats} from '../experience/flat-cut/ua-cut.js';
 import {drawings,paintBand,wovenId,openBelt} from './woven-belt.js';
 import {layBand,simulate} from './kraika-cloth.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -109,6 +109,7 @@ export function warpTexture(green){
  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;
  return tex;
 }
+import {drapeWidths} from '../experience/flat-cut/gathered-cloth.js';
 export function skirt(root,p,cut){
  const striped=cut?.variant==='stripe';
  const dark=p.uaBlack==='black',fabric=dark?'#262329':'#296257',length=cut?.length??1.09*p.uaLength;
@@ -133,19 +134,21 @@ export function skirt(root,p,cut){
   if(prev)for(let y=prev[0]+.019;y<row[0]-.004;y+=.019)samples.push([y,0]);
   samples.push(row);
  }
- for(const side of cut?[0,1]:[0]){
-  const angle=u=>cut?(side?.75-u*.5:u*.5-.25):u;
-  const cols=cut?168:336;
+ const drape=striped?drapeWidths(cut.widths,length*stripeLength/1.09,cut.waist/.2):null;
+ for(const side of striped?[0,1,2,3]:cut?[0,1]:[0]){
+  const back=side>=2;
+  const angle=u=>striped?(back?.75-(u+side-2)/4:(u+side-1)/4):cut?(side?.75-u*.5:u*.5-.25):u;
+  const cols=striped?84:cut?168:336;
   const panel=surface(root,'Gathered panels',cut?.colors[side]??fabric,cols,samples.length-1,(u,v,i)=>{
    if(!striped)return point(angle(u),...samples[i]);
    const [t,fold]=samples[i],a=tau*angle(u);
-   const xyz=stripePoint(a,t,fold,cut.full[side],length*stripeLength/1.09,cut.waist/.2);
+   const xyz=drape(a,t,fold);
    xyz[1]+=.02;
    return xyz;
   });
   if(striped){
    const tex=warpTexture(cut.colors[side]);
-   tex.repeat.x=(side?-1:1)*repeats/2;
+   tex.repeat.x=(back?-1:1)*repeats/4;
    panel.material.color.set(0xffffff);panel.material.map=tex;
   }
   panel.userData.index=side;
@@ -155,12 +158,12 @@ export function skirt(root,p,cut){
   }
  }
  for(const side of cut?[0,1]:[0]){
-  const facing=surface(root,'Waist facing',cut?.colors[side+2]??fabric,96,2,(u,v)=>{
+  const facing=surface(root,'Waist facing',cut?.colors[side+(striped?4:2)]??fabric,96,2,(u,v)=>{
    const a=tau*(cut?(side?.75-u*.5:u*.5-.25):u);
    const r=striped?cut.waist*.207/.2:cut?.waist??.276;
    return [r*sin(a),waist+(cut?.height??.023)*(1-v)-(cut?.003:.035)*v,(striped?.176/.207:.83)*r*cos(a)];
   });
-  facing.userData.index=side+2;
+  facing.userData.index=side+(striped?4:2);
  }
  skirtMotion(root,length);
 }

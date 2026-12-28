@@ -1,7 +1,8 @@
 // Run with Node from the Wiki root after importing the rigged game export.
 // Retain the mannequin, bind matrices, facial animation and locomotion clips.
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
-import {stripeRows,stripePoint,repeats,warp} from '../public/experience/flat-cut/ua-cut.js';
+import {drapeWidths} from '../public/experience/flat-cut/gathered-cloth.js';
+import {stripeRows,repeats,warp} from '../public/experience/flat-cut/ua-cut.js';
 import {raisedSleeves} from './ukrainian-lift.mjs';
 import {drapeLinen} from './ukrainian-linen.mjs';
 import * as T from '../public/vendor/three/build/three.module.js';
@@ -124,14 +125,14 @@ function hemWeights(a,v){
 }
 make('UkrOverskirtWoven',grid=>{
   const {parameters}=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8')).entries.find(e=>e.id==='stripe-overskirt');
-  const rows=stripeRows();
+  const rows=stripeRows(),drape=drapeWidths();
   if(parameters.repeat_count!==repeats||parameters.sequence.length!==warp.length)throw Error('条纹罩裙配方不一致');
   for(let i=0;i<repeats;i++){
     for(const {u0,u1,color} of parameters.sequence){
       grid(Math.round((u1-u0)*repeats*10),rows.length-1,(u,row)=>{
         const [v,fold,tone]=rows[Math.round(row*(rows.length-1))];
         const s=i/repeats+lerp(u0,u1,u),a=s*tau;
-        return [...stripePoint(a,v,fold),'#'+color.slice(0,6),tone*1.08,hemWeights(a,v),s,v];
+        return [...drape(a,v,fold),'#'+color.slice(0,6),tone*1.08,hemWeights(a,v),s,v];
       });
     }
   }

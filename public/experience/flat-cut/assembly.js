@@ -1,5 +1,5 @@
 import {skirt,radius,settings,warpTexture} from "../../library/ua-dress.js";
-import {skirtMarks,arcSteps,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
+import {skirtMarks,stripeWidth,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
 import {assembleToga} from './toga.js';
 import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -258,7 +258,7 @@ function armContact(avatar,form,side,joints){
 // use the closed-ring solver while the original seams still exist.
 function gathered(g,avatar){
  const key=g.source.variant;
- if(!['green','black','stripe'].includes(key)||g.pieces.length!==4)return;
+ if(!['green','black','stripe'].includes(key)||g.pieces.length!==(key==="stripe"?6:4))return;
  const recipe=uaTuckedSkirtRecipe(key);
  if(recipe.seams.length!==g.seams.length||!recipe.seams.every(s=>g.seams.some(t=>s.flip===t.flip&&String(s.a)===String(t.a)&&String(s.b)===String(t.b))))return;
  const [sx,sy]=g.cutScale||[1,1];
@@ -270,11 +270,7 @@ function gathered(g,avatar){
    if(p.place!==ref.place||p.points.length!==ref.points.length||p.points.some(([x,y],j)=>
     Math.abs((x-b.x)/b.w-(ref.points[j][0]-box.x)/box.w)>.0001||
     Math.abs((y-b.y)/b.h-(ref.points[j][1]-box.y)/box.h)>.0001))return;
-   if(i<2){
-    const edge=k=>Math.hypot((p.points[k][0]-p.points[k+1][0])/sx,(p.points[k][1]-p.points[k+1][1])/sy);
-    const hem=Array.from({length:arcSteps},(_,j)=>edge(arcSteps+1+j)).reduce((a,b)=>a+b);
-    dims.push([82*hem/116,edge(arcSteps)-2]);
-   }else dims.push([b.w/sx-2,b.h/sy-2]);
+   dims.push([b.w/sx-2,b.h/sy-2]);
    continue;
   }
   if(p.place!==recipe.pieces[i].place||p.points.length!==4||p.points.some(([x,y],j)=>
@@ -284,14 +280,16 @@ function gathered(g,avatar){
  const p=settings({...cutParams(g.source),uaBlack:key});
  if(!g.source.cut)p.uaDepth=1.09/76;
  const plan=tuckPlan(key,p);
- const length=((dims[0][1]+dims[1][1])*.5-(plan.height-plan.length-2))*1.09/76;
+ const count=dims.length-2;
+ const widths=dims.slice(0,count).map(d=>d[0]);
+ const length=(dims.slice(0,count).reduce((sum,d)=>sum+d[1],0)/count-(plan.height-plan.length-2))*1.09/76;
  if(length<.2||dims.some(([w,h])=>w<=0||h<=0))return;
  const root=new T.Group();
- const waist=.2*(dims[2][0]+dims[3][0])/68;
- const height=.078*(dims[2][1]+dims[3][1])/12;
- const mean=(dims[0][0]+dims[1][0])/164;
+ const waist=.2*(dims[count][0]+dims[count+1][0])/68;
+ const height=.078*(dims[count][1]+dims[count+1][1])/12;
+ const mean=widths.reduce((a,b)=>a+b)/(count===4?4*stripeWidth:164);
  p.uaFull=mean;
- skirt(root,p,{variant:key,full:dims.slice(0,2).map(([w])=>w/82),length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
+ skirt(root,p,{variant:key,widths,length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
   const diff=(dims[0][0]-dims[1][0])/164*Math.cos(a);
   const blend=1-Math.exp(-7*t);
   return (waist-.004)*(1-blend)+(radius(p,a,t)+diff*t*.3)*blend;
@@ -348,8 +346,8 @@ export function assemble(g,initialAvatar){
       if(g.source.variant==='stripe'){
        mesh.material.color.set(0xffffff);
        mesh.material.map=warpTexture(p.color);
-       mesh.material.map.repeat.x=(p.place==='back'?-1:1)*repeats/2;
-       geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[q.u/box.w,q.v/box.h]),2));
+       mesh.material.map.repeat.x=(p.place==='back'?-1:1)*repeats/(g.pieces.filter(o=>o.name.endsWith('裙片')).length===4?4:2);
+       geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[q.u/box.w+.5,q.v/box.h]),2));
       }else{
         const marks=skirtMarks(g.source.variant,box.h,cutParams(g.source)),pixels=new Uint8Array(512*4);
         for(let i=0;i<512;i++){

@@ -1,4 +1,4 @@
-import {skirtMarks,uaPreset,cutParams,warp,warpWidths,repeats,sectorAt,arcSteps} from './ua-cut.js';
+import {skirtMarks,uaPreset,cutParams,warp,warpWidths,repeats} from './ua-cut.js';
 import {measurements,cutDepth} from '../../library/toga-pattern.js';
 import {bounds,same,findSeam} from './graph.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -49,20 +49,22 @@ export function sheet(g,state,fit){
       short?[347,230,110,235]:[366,84,141,486];
     const plate=short?'20060300008-1':lining?'20051700036-18':'20051700036-4';
     const stripe=g.source?.preset===uaPreset&&g.source.variant==='stripe'&&name.endsWith('裙片');
-    const sector=stripe&&v.length===2*(arcSteps+1);
+    const widths=g.pieces.filter(p=>p.name.endsWith("裙片")).length;
     let stripeFill='';
     if(stripe){
       const edges=[0];
       for(const width of warpWidths)edges.push(edges.at(-1)+width);
-      const cols=repeats/2;
-      const at=(u,t)=>sector?sectorAt(v,u,t):[b.x+b.w*u,b.y+b.h*t];
+      const cols=repeats/(widths===4?4:2);
+      const at=(u,t)=>[b.x+b.w*u,b.y+b.h*t];
       const orient=u=>g.pieces[i].place==='back'?1-u:u;
       for(let j=0;j<cols;j++)for(let k=0;k<warp.length;k++){
         const u=orient((j+edges[k]/10)/cols),end=orient((j+edges[k+1]/10)/cols);
         stripeFill+=`<polygon points="${path([at(u,0),at(end,0),at(end,1),at(u,1)])}" fill="${warp[k]===warp[0]?esc(color):warp[k]}"/>`;
       }
     }
-    const markLine=y=>sector?'M'+path(Array.from({length:arcSteps+1},(_,j)=>sectorAt(v,j/arcSteps,y/b.h))):`M${b.x} ${b.y+y}h${b.w}`;
+    const clip='fc-warp-'+i;
+    if(stripe)stripeFill=`<clipPath id="${clip}"><polygon points="${path(v)}"/></clipPath><g clip-path="url(#${clip})">${stripeFill}</g>`;
+    const markLine=y=>`M${b.x} ${b.y+y}h${b.w}`;
     const marks=g.source?.preset===uaPreset&&name.endsWith('裙片')?skirtMarks(g.source.variant,b.h,cutParams(g.source)).map(m=>
       m.color?`<rect x="${b.x}" y="${b.y+m.y}" width="${b.w}" height="${m.h}" fill="${m.color}"/>`:
       [0,.5,1].map(f=>`<path d="${markLine(m.y+f*m.h)}" fill="none" stroke="#fff" stroke-width="${.55*unit}" stroke-dasharray="${f===.5?'2 1':'none'}"/>`).join('')).join(''):'';

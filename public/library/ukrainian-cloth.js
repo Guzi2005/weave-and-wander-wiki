@@ -84,7 +84,24 @@ export function ukrainianCloth(root){
     systems.push(panel);
     return panel;
   }
-  const field=add(28,22,(u,v)=>{
+  // Recover the settled rest surface by cloth coordinates, including
+  // the front/back difference in gathering. No re-solve on model load.
+  const cols=56,rows=22,samples=[];
+  if(skirt){
+    const {position,uv}=skirt.geometry.attributes;
+    for(let i=0;i<uv.count;i++){
+      const u=uv.getX(i)*cols,v=(1-uv.getY(i))*rows;
+      const key=Math.round(u)%cols+Math.round(v)*cols;
+      const error=(u-Math.round(u))**2+(v-Math.round(v))**2;
+      if(!samples[key]||samples[key].error>error)samples[key]={error,i};
+    }
+  }
+  const field=add(cols,rows,(u,v)=>{
+    const sample=samples[Math.round(u*cols)+Math.round(v*rows)*cols];
+    if(sample){
+      const p=skirt.geometry.attributes.position,i=sample.i;
+      return [p.getX(i),p.getY(i),p.getZ(i),smoothstep(v,.04,.36)];
+    }
     const a=u*2*PI;
     return [(.207+.414*v**.736)*sin(a),1.5-1.109*v,(.176+.245*v**.736)*cos(a),smoothstep(v,.04,.36)];
   });

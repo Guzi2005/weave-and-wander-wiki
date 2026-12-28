@@ -123,15 +123,20 @@ test('平裁读取裙节点参数，按指定折数留布，完整缝合才启�
  assert.equal(assemble(g).userData.gathered,undefined);
 });
 
-test('罩裙弧形裁片等长扩摆，试穿与入库配方共用六道折和绿紫绿黄经条',()=>{
+test('罩裙四幅直布平行经线、腰头抽褶，试穿与入库配方共用六道折和绿紫绿黄经条',()=>{
  const g=start(uaPreset+'-stripe'),s=assemble(g);
- assert.equal(g.seams.length,32);
+ assert.equal(g.seams.length,10);
  assert.deepEqual(readGraph(g),g);
  assert.ok(s.userData.gathered);
- for(const {points:v} of g.pieces.slice(0,2)){
-  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  assert.ok(dist(v[15],v[29])>2*dist(v[0],v[14]));
-  for(let i=0;i<=14;i++)assert.ok(Math.abs(dist(v[i],v[29-i])-dist(v[0],v[29]))<1e-6);
+ assert.equal(g.pieces.length,6);
+ const panels=g.pieces.slice(0,4);
+ assert.ok(panels.every(rectangle));
+ assert.equal(panels.reduce((n,p)=>n+bounds(p.points).w-2,0),272);
+ const stripes=[...sheet(g).matchAll(/<polygon points="([^"]+)" fill="#(?:07313b|302e40|998451)"\/>/gi)];
+ assert.equal(stripes.length,28*4);
+ for(const [,points] of stripes){
+  const [a,b,c,d]=points.split(' ').map(p=>p.split(',').map(Number));
+  assert.equal(a[0],d[0]);assert.equal(b[0],c[0]);
  }
  assert.equal(g.source.variant,'stripe');
  const marks=skirtMarks('stripe',100);
@@ -140,17 +145,22 @@ test('罩裙弧形裁片等长扩摆，试穿与入库配方共用六道折和�
  const motif=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8')).entries[0].parameters;
  assert.deepEqual(motif.sequence.map(s=>s.role),['green','purple','green','yellow']);
  assert.equal(motif.repeat_count,28);
- for(const panel of s.children.slice(0,2)){
+ for(const panel of s.children.slice(0,4)){
   assert.equal(panel.children.length,0);
   const tex=panel.material.map;
-  assert.equal(Math.abs(tex.repeat.x),14);
+  assert.equal(Math.abs(tex.repeat.x),7);
   const bytes=Buffer.from(tex.image.data);
   motif.sequence.forEach(({color,u0,u1},i)=>{
    assert.equal(u0,[0,3,5,8][i]/280);assert.equal(u1,[3,5,8,10][i]/280);
    for(let k=Math.round(u0*280);k<Math.round(u1*280);k++)assert.equal(bytes.subarray(k*4,k*4+4).toString('hex'),color);
   });
-  const a=panel.geometry.attributes.position,step=169;
-  for(let i=a.count-step;i<a.count;i++)assert.equal(a.getY(i),a.getY(a.count-1));
+  const a=panel.geometry.attributes.position,step=85;
+  const ring=j=>Array.from({length:step},(_,i)=>a.getY(j+i));
+  const hem=ring(a.count-step);
+  assert.ok(Math.max(...hem)-Math.min(...hem)<.1);
+  const span=j=>ring(j).slice(1).reduce((total,_,i)=>total+Math.hypot(
+    a.getX(j+i+1)-a.getX(j+i),a.getZ(j+i+1)-a.getZ(j+i)),0);
+  assert.ok(span(a.count-step)>2.7*span(0));
   let returns=0;
   for(let i=step;i<a.count;i+=step)if(a.getY(i)>a.getY(i-step))returns++;
   assert.equal(returns,6);
