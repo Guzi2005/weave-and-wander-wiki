@@ -9,7 +9,9 @@ export const fields={
  uaLevel:['饰带位置',.55,.8,.01,.7],uaAbove:['上排横折',0,3,1,2],uaBelow:['下排横折',0,3,1,2],
  uaDepth:['折深',.005,.021,.001,.013],uaGap:['折距',.026,.045,.001,.034],
  uaWidth:['带宽',.75,1.22,.01,1],uaTail:['留垂长度',.6,1.13,.01,1],uaBias:['左右长差',-.24,.24,.01,.14],
- uaSpread:['两端间距',.8,1.12,.01,1],uaSwing:['摆动',0,1.6,.01,1]
+ uaSpread:['两端间距',.8,1.12,.01,1],uaSwing:['摆动',0,1.6,.01,1],
+ uaBend:['弯曲硬度',0,1,.01,.56],uaElastic:['拉伸弹性',0,1,.01,.18],
+ uaThickness:['带厚',.005,.016,.001,.009],uaFriction:['摩擦系数',.05,1,.01,.67]
 };
 export function settings(d={}){
  const p={uaWeave:/^[a-z0-9]{1,32}$/i.test(d.uaWeave||'')?d.uaWeave:'auto',uaBlack:d.uaBlack==='black'?'black':'green',uaTie:String(clamp(Math.round(+d.uaTie||0),0,4))};
@@ -168,6 +170,46 @@ function fringe(root,style,w,color){
  }
 }
 
+// Offset both faces from the neutral cloth surface. Keep picking
+// indices on the original face and separate the selvage normals.
+function thicknessShell(band,cols,end,depth){
+ const geo=band.geometry,{position:pos,normal:norm,uv,color}=geo.attributes;
+ const back=geo.clone(),wall=new T.BufferGeometry(),chain=[],pitch=cols+1;
+ const inside=back.attributes.position;
+ for(let i=0;i<back.index.count;i+=3){
+  const a=back.index.array;
+  [a[i],a[i+1]]=[a[i+1],a[i]];
+ }
+ for(let j=0;j<cols;j++)chain.push(j);
+ for(let i=0;i<end;i++)chain.push(i*pitch+cols);
+ for(let j=cols;j>0;j--)chain.push(end*pitch+j);
+ for(let i=end;i>0;i--)chain.push(i*pitch);
+ const sides=[],edge=new T.BufferAttribute(new Float32Array(chain.length*6),3);
+ const tex=new T.BufferAttribute(new Float32Array(chain.length*4),2),ink=edge.clone();
+ for(let k=0;k<chain.length;k++){
+  const i=k*2,j=(i+2)%(chain.length*2),v=chain[k];
+  sides.push(i,j,i+1,j,j+1,i+1);
+  tex.copyAt(i,uv,v);tex.copyAt(i+1,uv,v);
+  ink.copyAt(i,color,v);ink.copyAt(i+1,color,v);
+ }
+ wall.setIndex(sides);wall.setAttribute('position',edge);
+ wall.setAttribute('uv',tex);wall.setAttribute('color',ink);
+ for(const g of [back,wall]){
+  const part=new T.Mesh(g,band.material);part.frustumCulled=false;band.add(part);
+ }
+ return ()=>{
+  for(let i=0;i<pos.array.length;i++){
+   const delta=norm.array[i]*depth*.5;
+   inside.array[i]=pos.array[i]-delta;pos.array[i]+=delta;
+   back.attributes.normal.array[i]=-norm.array[i];
+  }
+  for(let k=0;k<chain.length;k++){
+   edge.copyAt(2*k,pos,chain[k]);edge.copyAt(2*k+1,inside,chain[k]);
+  }
+  inside.needsUpdate=back.attributes.normal.needsUpdate=edge.needsUpdate=true;
+  wall.computeVertexNormals();
+ };
+}
 function belt(root,p,stage,recipe){
  // The avatar's generic lag pass must never clone the live cloth buffer.
  root.userData.ownsClothMotion=true;
@@ -184,14 +226,19 @@ function belt(root,p,stage,recipe){
  function body(v,old){
   const r=Math.sqrt(v.x*v.x+v.z*v.z/.6724);
   const t=clamp((waist-v.y)/(1.09*p.uaLength),0,1)*64,k=Math.min(63,Math.floor(t)),f=t-k;
-  const row=Math.round(t*18/64),rotation=skirtMotionState?.angle?.[row]||0;
+  const row=Math.min(17,Math.floor(t*18/64)),mix=t*18/64-row;
+  const rot=skirtMotionState?.angle,flare=skirtMotionState?.flare;
+  const rotation=rot?rot[row]*(1-mix)+rot[row+1]*mix:0;
   const a=((Math.atan2(v.x,v.z/.82)-rotation)/tau+1)*256,idx=Math.floor(a);
   const i=k*256+(idx&255),j=k*256+((idx+1)&255);
   const b=table[i]*(1-f)+table[i+256]*f,c=table[j]*(1-f)+table[j+256]*f;
-  const limit=skirtOn?Math.max(.278,(b+(c-b)*(a-idx))*(1+(skirtMotionState?.flare?.[row]||0)))+.014:Math.max(.12,.273-.19*t/64);
+  const limit=skirtOn?Math.max(.278,(b+(c-b)*(a-idx))*(1+(flare?flare[row]*(1-mix)+flare[row+1]*mix:0)))+.011+.58*p.uaThickness:Math.max(.12,.273-.19*t/64);
   if(r>=limit||r<1e-7)return;
+  if(old){
+   const slip=Math.hypot(v.x-old.x,v.y-old.y,v.z-old.z);
+   old.lerp(v,Math.min(.93,p.uaFriction*(limit-r)/Math.max(.00001,slip)));
+  }
   v.x*=limit/r;v.z*=limit/r;
-  old?.lerp(v,.26);
  }
  const cloth=simulate(rows,p,body),{x,stride}=cloth;
  const vertex=(i,u,out)=>{
@@ -208,12 +255,23 @@ function belt(root,p,stage,recipe){
  }
  const end=[tailRows,tailRows+arcRows,rows.length-1-Math.ceil(tailRows*.5),rows.length-1][stage-1]??rows.length-1;
  geo.setDrawRange(0,end*cols*6);ends[1].visible=stage===4;
+ const thicken=thicknessShell(band,cols,end,p.uaThickness);
  const velocities=ends.map(g=>g.children.map(()=>({d:new T.Vector3(),prev:new T.Vector3(),v:new T.Vector3()})));
  function move(dt,turn,reset){
   if(!cloth.advance(dt,turn,reset))return false;
   for(let i=0;i<rows.length;i++)for(let j=0;j<=cols;j++)
    vertex(i,j/cols,tmp).toArray(pos.array,(i*(cols+1)+j)*3);
-  pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+  // Relax only along the warp, preserving the terminal fringe anchors.
+  const pitch=(cols+1)*3;
+  for(let j=0;j<pitch;j++){
+   let prev=pos.array[j];
+   for(let i=j+pitch;i<pos.array.length-pitch;i+=pitch){
+    const v=pos.array[i];
+    pos.array[i]=v+.18*(prev+pos.array[i+pitch]-2*v);
+    prev=v;
+   }
+  }
+  pos.needsUpdate=true;geo.computeVertexNormals();thicken();geo.computeBoundingSphere();
   ends.forEach((g,j)=>{
    const row=j?rows.length-1:0;
    vertex(row,.5,g.position);

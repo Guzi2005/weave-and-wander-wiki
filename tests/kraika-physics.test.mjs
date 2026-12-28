@@ -77,3 +77,30 @@ test('小人加载时通用服装惯性不替换织腰带的实时顶点',async(
  createWearableLag(root);
  assert.equal(mesh.geometry,geo);
 });
+
+test('薄带快速跨过接触层后退回原侧，摩擦抑制切向滑移',()=>{
+ function slip(uaFriction){
+  const x=Array.from({length:16},(_,i)=>new Vector3(i,1,1));
+  x[0].set(-.04,0,-.04);x[1].set(.04,0,-.04);x[2].set(0,0,.04);
+  x[15].set(0,.006,0);
+  const old=x.map(v=>v.clone()),c=contacts(x,old,5,[[0,1,2]],{uaThickness:.005,uaFriction});
+  x[15].set(.006,-.008,0);
+  assert.equal(c.detect(),1);
+  const m=x.map((v,i)=>i===15?1:0);
+  for(let i=0;i<5;i++)c.project(m);
+  assert.ok(x[15].y>.0049);
+  return x[15].x;
+ }
+ assert.ok(slip(.85)<slip(.05));
+});
+test('五种系法正反面间距与带厚一致，折返和急停时保持有限坐标',()=>{
+ for(let uaTie=0;uaTie<5;uaTie++){
+  const depth=uaTie%2?.005:.016;
+  const o=uaDress('kraika',{uaTie,uaThickness:depth,uaWidth:1.22});
+  for(let i=0;i<22;i++)o.userData.advance(1/60,i<9?.07:i<16?-.07:0);
+  const band=o.children[0],a=band.geometry.attributes.position,b=band.children[0].geometry.attributes.position;
+  assert.ok(band.children[1].geometry.attributes.position.array.every(Number.isFinite));
+  const v=new Vector3(),w=new Vector3();
+  for(let i=0;i<a.count;i++)assert.ok(Math.abs(v.fromBufferAttribute(a,i).distanceTo(w.fromBufferAttribute(b,i))-depth)<1e-5);
+ }
+});

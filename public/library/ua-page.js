@@ -17,7 +17,7 @@ const guide=[
 const select=(key,label,options)=>'<label>'+label+'<select name="'+key+'">'+options.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>';
 function editor(id){
  const belt=id===beltId,woven=id===wovenId,title=woven?'织纹腰带':belt?'乌克兰腰带系法':'横折抽褶裙';
- const keys=Object.keys(fields).filter(k=>woven?k==="uaWidth":belt===['uaWidth','uaTail','uaBias','uaSpread','uaSwing'].includes(k));
+ const keys=Object.keys(fields).filter(k=>woven?k==="uaWidth":belt===['uaWidth','uaTail','uaBias','uaSpread','uaSwing','uaBend','uaElastic','uaThickness','uaFriction'].includes(k));
  function page(){
   // The sidebar becomes clickable before the asynchronous viewer mounts.
   const selected=woven||belt?chosenWeave():'auto';
@@ -200,7 +200,7 @@ function editor(id){
    }
    else if(t.name==='stage')step=+t.value;
    else {
-    const previous=t.name==='uaWeave'&&belt&&current()?.checkpoint();
+    const previous=['uaWeave','uaBend','uaElastic','uaFriction'].includes(t.name)&&belt&&current()?.checkpoint();
     p[t.name]=t.type==='range'?+t.value:t.value;
     if(t.name==='uaTie'){step=4;p.uaBias=t.value==='2'?-.09:t.value==='1'?.19:.14;p.uaBlack=t.value==='1'?'black':'green'}
     if(previous){update();current().restore(previous);panel.querySelector('[data-unpin]').disabled=!current().pins.size;return}
