@@ -1,3 +1,4 @@
+import {orderSteps} from './practice-order.js';
 import {lineIcon} from './line-icons.js';
 import {breadcrumb} from './breadcrumb.js';
 import {stamps} from './stamps/catalog.js';
@@ -275,31 +276,14 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     const selected=new Set(item.picked?.split(',')||[]);
     const submit=btn('提交',()=>choose(item.options.filter(id=>selected.has(id)).join(',')),'pr-next');
     if(grid){submit.disabled=true;options.append(submit)}
-    function paintOrder(){
-      for(const [i,value] of item.options.entries()){
-        const rank=item.order.indexOf(value),b=options.children[i];
-        b.firstChild.textContent=rank<0?'·':String(rank+1);
-        b.setAttribute('aria-pressed',String(rank>=0));
-        if(item.picked!=null){
-          b.disabled=true;
-          b.className=q.answers[rank]===value?'hit':'miss';
-        }
-      }
-      submit.disabled=item.order.length!==item.options.length;
-      submit.textContent='提交顺序（'+item.order.length+' / '+item.options.length+'）';
-    }
-    function rankStep(value){
-      const i=item.order.indexOf(value);
-      if(i<0)item.order.push(value);else item.order.splice(i,1);
-      save('sessionStorage',sessionKey,state);
-      paintOrder();
-    }
+    let lockOrder;
     if(q.ordering){
-      heading.after(el('p',{class:'pr-instruction',text:'按先后顺序点选步骤，再点一次可取消。'}));
+      heading.after(el('p',{class:'pr-instruction',text:'拖动右侧手柄排列步骤，也可聚焦步骤后按 ↑ ↓ 调整。'}));
+      submit.textContent='提交顺序';
       submit.onclick=()=>choose(JSON.stringify(item.order));
       options.after(submit);
-    }
-    item.options.forEach((value,i)=>{
+      lockOrder=orderSteps(options,item,submit,()=>save('sessionStorage',sessionKey,state));
+    }else item.options.forEach((value,i)=>{
       if(grid){
         const tile=btn('',()=>{
           if(selected.has(value))selected.delete(value);else selected.add(value);
@@ -313,17 +297,16 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         tile.append(el('span',{class:'pr-crop'},[sheet]));
         visual.append(tile);
       }else{
-        const b=btn('',()=>q.ordering?rankStep(value):choose(value));
+        const b=btn('',()=>choose(value));
         b.append(el('span',{text:'ABCD'[i]||String(i+1)}),el('span',{text:value}));
         options.append(b);
       }
     });
-    if(q.ordering)paintOrder();
     function reveal(){
       stage.onkeydown=null;
       submit.remove();
       if(q.ordering){
-        paintOrder();
+        lockOrder(q.answers);
         panel.querySelector('.pr-instruction').textContent=correct(item)?'顺序正确':'顺序有误，数字是你的作答顺序。';
         feedback.append(el('strong',{text:'正确顺序'}),el('p',{text:q.answers.join(' → ')}));
       }else item.options.forEach((value,i)=>{
@@ -374,7 +357,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       }
     }
     if(answered){reveal();return ready;}
-    stage.onkeydown=e=>{
+    if(!q.ordering)stage.onkeydown=e=>{
       if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||item.picked!=null)return;
       const choice=(grid?visual:options).children[Number(e.key)-1];
       if(choice){e.preventDefault();choice.click()}
