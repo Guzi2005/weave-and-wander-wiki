@@ -105,7 +105,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -125,7 +125,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,388);
+  assert.equal(products.length,418);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -267,8 +267,8 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   assert.equal(count('tag=面部十字纹'),3);
   assert.equal(count('tag=面部十字纹&culture=乌克兰·扎波罗热'),0);
   const folk=products.filter(r=>r.museumObject.catalog.family);
-  assert.equal(folk.length,37);
-  assert.equal(folk.flatMap(r=>r.media).length,65);
+  assert.equal(folk.length,48);
+  assert.equal(folk.flatMap(r=>r.media).length,79);
   for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
 });
 
@@ -292,6 +292,24 @@ test('唐娃娃按款式区分尺寸，波罗的海人偶保留各地选项和�
       node=tags.find(t=>t.id===node.parentId);
     }
   }
+});
+
+test('同系列关联框保留单款缩略图和文字链接，组图不替代地区款',()=>{
+  const preview=createAssetPreview({...data,records:db.records});
+  for(const [key,total] of [['SU-13',15],['MORE-TANG-HUAXI',17],['BS-9213',14],['MORE-LT-10436',15]]){
+    const id='WW-CAT-SET-'+key;
+    const related=plain(preview.render('asset:'+id)).split('<h2>关联条目</h2>')[1].split('</section>')[0];
+    assert.equal(related.match(/class="ap-related-thumb"><img src="\/assets\//g)?.length,total,id);
+    assert.equal(related.match(/class="ap-related-title"/g)?.length,total);
+    assert.ok(!related.includes('#/asset/'+id+'"'));
+  }
+  const fresh=products.filter(r=>r.id.startsWith('WW-CAT-SET-MORE-'));
+  assert.equal(fresh.length,30);
+  assert.ok(fresh.every(r=>r.museumObject.catalog.tags.includes('民族服饰')));
+  assert.ok(fresh.every(r=>!r.museumObject.catalog.tags.includes('中国56民族')));
+  const wen=preview.render('asset:WW-CAT-SET-MORE-TANG-WENLV');
+  assert.match(wen,/平塘苗族男孩/);
+  assert.match(wen,/黔南布依族女孩/);
 });
 
 test('人偶书签保留 IP 款式选项和真实地域层级，旧树与别名可回查',()=>{

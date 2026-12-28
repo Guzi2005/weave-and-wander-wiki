@@ -745,6 +745,7 @@ export function createAssetPreview(data,options={}){
           field('版次',object.edition);
           field('发售范围',object.distribution);
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
+          field('文化区依据',object.cultureBasis);
           if(source.title!==record.title)field(catalog.id==='mercari'?'实拍页题名':'来源题名',source.title);
           field('美泰目录题名',object.listTitle);
           field('美泰客服页年份',object.serviceYear);
@@ -1329,11 +1330,15 @@ export function createAssetPreview(data,options={}){
       regional=regionSection(record.id,'subregions','下一级地区',regionCardGrid(children,images))+
         regionSection(record.id,'local-entries','本地区收录条目',regionCardGrid(entries,images)+pictures);
     }
-    const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
+    const illustratedPaths=new Set((item.pictures||[]).map(pic=>mediaIdentity(pic.entry.path)));
+    const relatedLinks = [...new Set(record?.related_ids || [])].filter(id=>id!==record.id&&!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
-      const obj=target?.record?.museumObject;
+      if(!target) return '';
+      const obj=target.record?.museumObject;
       const edition=obj?.catalog?[target.record.date_text,obj.variant].filter(Boolean).map(escape).map(text=>text+'　').join(''):'';
-      return target ? `<li><a href="${assetHref(id)}">${edition}${catalogText(target.title,target.record?.names)}</a></li>` : '';
+      const local=[target.cover,...(target.record?.media||[]).map(entry=>entry.path)]
+        .find(path=>typeof path==='string'&&/^\/(?!\/)/.test(path)&&!illustratedPaths.has(mediaIdentity(path)));
+      return `<li><a class="ap-related-link${local?'':' ap-related-link-text'}" href="${assetHref(id)}">${local?`<span class="ap-related-thumb">${image(local,'')}</span>`:''}<span class="ap-related-copy">${edition?`<span class="ap-related-edition">${edition}</span>`:''}<span class="ap-related-title">${catalogText(target.title,target.record?.names)}</span></span></a></li>`;
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
@@ -1342,7 +1347,7 @@ export function createAssetPreview(data,options={}){
     return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
-      + (relatedLinks ? `<section class="ap-detail-section"><h2>关联条目</h2><ul>${relatedLinks}</ul></section>` : '');
+      + (relatedLinks ? `<section class="ap-detail-section ap-related-section"><h2>关联条目</h2><ul class="ap-related-links">${relatedLinks}</ul></section>` : '');
   }
   function mountActionMenu(root,signal){
     bindBeadRecipes(root,signal);
