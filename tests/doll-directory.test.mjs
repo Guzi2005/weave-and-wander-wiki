@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,349);
+  assert.equal(products.length,366);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -261,14 +261,32 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   assert.equal(page('ip=sanrio').match(/class="doll-sources"/g).length,1);
   assert.equal(count('line=绢人&style=清宫格格'),2);
   assert.equal(count('line=文化人形&tag=和服'),2);
-  assert.equal(count('line=套娃'),2);
+  assert.equal(count('line=套娃'),15);
   assert.equal(count('tag=复活节'),2);
   assert.equal(count('tag=面部十字纹'),3);
   assert.equal(count('tag=面部十字纹&culture=乌克兰·扎波罗热'),0);
   const folk=products.filter(r=>r.museumObject.catalog.family);
-  assert.equal(folk.length,12);
-  assert.equal(folk.flatMap(r=>r.media).length,34);
+  assert.equal(folk.length,29);
+  assert.equal(folk.flatMap(r=>r.media).length,57);
   for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
+});
+
+test('唐娃娃以实拍页的族属著录，套娃区分文化区、同款尺寸和多角度照片',()=>{
+  const find=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-SET-FOLK2-[^"]+)"/g)].map(m=>m[1]);
+  const tang=products.find(r=>r.id==='WW-CAT-SET-FOLK2-TANG-MIAO');
+  assert.deepEqual(find('ip=tangdoll&tag=苗族服饰&region=贵州'),[tang.id]);
+  assert.ok(tang.media[0].width>=5000);
+  assert.equal(tang.museumObject.maker,'唐人坊');
+  assert.ok(!tang.museumObject.catalog.tags.includes('中国56民族'));
+  assert.equal(find('line=绢人').length,4);
+  assert.equal(find('line=套娃&tag=乌德穆尔特服饰').length,3);
+  assert.equal(find('line=套娃&culture=南乌德穆尔特&tag=新娘服').length,1);
+  assert.equal(find('line=套娃&style=Ukrainian+Folk+Scene').length,2);
+  assert.equal(find('line=套娃&culture=白俄罗斯').length,2);
+  for(const r of products.filter(r=>r.id.startsWith('WW-CAT-SET-FOLK2-'))){
+    assert.equal(r.museumObject.type,r.museumObject.catalog.series);
+    assert.ok(r.source.url&&r.media.every(m=>m.originalUrl.startsWith('https://')));
+  }
 });
 
 test('十六茶按包装顺序逐款核对，原题、文化区与编码分栏',()=>{
