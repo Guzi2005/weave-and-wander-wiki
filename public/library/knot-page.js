@@ -7,7 +7,7 @@ function page(o){
     <div class="knot-desk">
       <div data-knot-stage><canvas aria-label="等径装饰结，拖动旋转，滚轮缩放"></canvas></div>
       <section class="knot-options" aria-label="编结参数">
-        <label>图样<select data-pattern>${ornaments.map(p=>`<option value="${p.id}" ${p===o?'selected':''}>${p.label} · ${p.id}</option>`).join('')}</select></label>
+        <label>图样<select data-pattern>${ornaments.map(p=>`<option value="${p.id}" ${p===o?'selected':''}>${p.id}</option>`).join('')}</select></label>
         <label>绳色<input type="color" value="${o.color}"></label>
         <label>绳径 <output></output><input type="range" min="${(cordDiameter.min*100).toFixed(1)}" max="${cordDiameter.max*100}" step=".1" value="${(cordDiameter.initial*100).toFixed(1)}"></label>
         <label>收紧 <output></output><input type="range" min="0" max="100" value="72"></label>
@@ -20,7 +20,7 @@ function page(o){
       </section>
       <aside><h2>参考图</h2><a href="${base+o.id}.html" target="_blank" rel="noopener noreferrer"><img loading="lazy" referrerpolicy="no-referrer" src="${base+o.id}.jpg" alt="${o.id}"><br>KnotPlot · ${o.id} ↗</a><p><a href="https://www.knotplot.com/deco/" target="_blank" rel="noopener noreferrer">图样总览 ↗</a></p><p>Rob Scharein · 2006</p></aside>
     </div>
-    <section data-ai-section="node-knot-${o.id}:notes"><h2>绳路重建</h2><p>图样按正面轮廓与旋转对称关系重建。绳径以图样半径 100 毫米为基准。遮挡处的挑压、淡出段的闭合走向由模型推定，中文名称为本站形态描述。</p></section>`;
+    <section data-ai-section="node-knot-${o.id}:notes"><h2>绳路重建</h2><p>图样按正面轮廓与旋转对称关系重建。绳径以图样半径 100 毫米为基准。遮挡处的挑压、淡出段的闭合走向由模型推定，图号沿用 KnotPlot 原编号。</p></section>`;
 }
 export function knotScene(T){
   const scene=new T.Scene();

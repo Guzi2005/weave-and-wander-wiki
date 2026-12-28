@@ -62,7 +62,7 @@ export function knotReferenceCard(el,label,items){
 }
 export function knotAtlas(el,row,section){
   const hats=row.id==='hat-knots',rows=catalog.filter(p=>p.group===row.id||hats&&p.id==='double-button');
-  const [place,note]=notes[row.id],tags=[...new Set(rows.map(p=>p.category))];
+  const [,note]=notes[row.id],tags=[...new Set(rows.map(p=>p.category))];
   const routeSources=sources[row.id].map(([title,url],i)=>({
     id:row.id+'-route-'+(i+1),title,url,locator:''
   }));
@@ -108,7 +108,6 @@ export function knotAtlas(el,row,section){
     cited('双钱结的绳路在结心交叠。双向平结则用左右两端交替绕过中间的芯线。',3,4)
   ]:row.id==='mizuhiki'?[cited(note,0,2),cited('在走线图中点击交叉处，可互换上下两股。',1)]:[cited(note,0,1)];
   return [
-    ...(!hats?[el('a',{href:'#/region/'+row.regions[0],text:place})]:[]),
     ...(handRows.length?[chineseKnots(el,section,cited),el('h2',{text:'可编辑绳路'})]:[]),
     el('div',{class:'kamon-directory'},[form,list]),
     section('construction',handRows.length?'结心与结耳':'读图',...reading,...(handRows.length?[]:[el('p',{text:hats?'播放按图号标注动作。被手指和绳股遮住的背面走线由模型补足，交点号仅供对照本站走线图。':'分类按本站的图形与编结方式整理。图样为结构推演，点选可编辑。走线表按绳上的交点排序，未验证手工打结步骤。'})])),

@@ -1,3 +1,4 @@
+import {knotDetail} from './chinese-knots.js';
 import {ashleyBook} from '../ashley-book.js';
 import {ornaments} from '../knot-patterns.js';
 import {knotAtlas,knotCitation,knotReferenceCard} from './knot-atlas.js';
@@ -23,7 +24,7 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
     view.replaceChildren(ribbonPage(el,row));
     return;
   }
-  if(row.id==='knotting'||row.parent==='knotting'){
+  if(row.id==='knotting'||row.parent==='knotting'||row.parent==='chinese-knotting'){
     const root=techniques.find(t=>t.id==='knotting');
     const trail=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
     if(row.parent)trail.push([root.title,root.href]);
@@ -42,7 +43,15 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
     const sourcesSection=el('section',{'data-ai-section':'technique-'+row.id+':sources',class:'rm-reference-footer','data-generated-notes':''},[
       el('details',{class:'rm-sources'},[el('summary',{text:'参考资料与注释'}),el('ol',{id:'knot-sources'})])
     ]);
-    const body=row.parent?[
+    const parent=techniques.find(t=>t.id===row.parent);
+    const tags=el('nav',{class:'mp-asset-links','aria-label':'条目标签'},[
+      ...(parent?[el('a',{class:'ap-bookmark-tag',href:parent.href,text:parent.title})]:[]),
+      ...row.regions.map(id=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+id,text:regionHeading(id)})),
+      ...row.ethnicities.map(id=>el('a',{class:'ap-bookmark-tag ap-community-tag',href:'#/ethnic/'+id,text:ethnicHeading(id)}))
+    ]);
+    const detail=row.parent==='chinese-knotting';
+    if(detail)trail.push([parent.title,parent.href]);
+    const body=detail?knotDetail(el,row,section):row.parent?[
       ...knotAtlas(el,row,section),
       ...(row.id==='hat-knots'?[sourcesSection]:[]),
       ...(row.id==='chinese-knotting'?[
@@ -67,7 +76,7 @@ export function renderTechnique({view,el,setNavCurrent,pathPart}){
     if(!row.parent)heading.append(el('a',{class:'ich-knot-tool',href:'#/experience/knots',title:'结艺编辑器'},[
       el('img',{src:'/experience/icons/folk-knots.webp',alt:'结艺编辑器',width:36,height:36})
     ]));
-    const page=el('article',{class:'research-page ich-page'},[breadcrumb(el,...trail,row.title),heading,...body]);
+    const page=el('article',{class:'research-page ich-page'},[breadcrumb(el,...trail,row.title),heading,...(parent?[tags]:[]),...body]);
     if(row.parent){
       view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
       refreshFootnotes(page);

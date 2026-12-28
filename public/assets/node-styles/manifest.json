@@ -887,7 +887,7 @@
     {
       "id": "knot-10sep03a",
       "group": "knots",
-      "label": "装饰结 · 双层回轮",
+      "label": "装饰结 · 10sep03a",
       "image": "/assets/node-styles/knot-10sep03a.webp",
       "recipe": "/assets/node-styles/knot-10sep03a.json",
       "parameters": {
@@ -902,7 +902,7 @@
     {
       "id": "knot-10sep03b",
       "group": "knots",
-      "label": "装饰结 · 五叶连环",
+      "label": "装饰结 · 10sep03b",
       "image": "/assets/node-styles/knot-10sep03b.webp",
       "recipe": "/assets/node-styles/knot-10sep03b.json",
       "parameters": {
@@ -917,7 +917,7 @@
     {
       "id": "knot-10sep03c",
       "group": "knots",
-      "label": "装饰结 · 六环相扣",
+      "label": "装饰结 · 10sep03c",
       "image": "/assets/node-styles/knot-10sep03c.webp",
       "recipe": "/assets/node-styles/knot-10sep03c.json",
       "parameters": {
@@ -932,7 +932,7 @@
     {
       "id": "knot-10sep03d",
       "group": "knots",
-      "label": "装饰结 · 三向心环",
+      "label": "装饰结 · 10sep03d",
       "image": "/assets/node-styles/knot-10sep03d.webp",
       "recipe": "/assets/node-styles/knot-10sep03d.json",
       "parameters": {
@@ -947,7 +947,7 @@
     {
       "id": "knot-10sep03e",
       "group": "knots",
-      "label": "装饰结 · 四瓣尖花",
+      "label": "装饰结 · 10sep03e",
       "image": "/assets/node-styles/knot-10sep03e.webp",
       "recipe": "/assets/node-styles/knot-10sep03e.json",
       "parameters": {
@@ -962,7 +962,7 @@
     {
       "id": "knot-11sep03a",
       "group": "knots",
-      "label": "装饰结 · 六枚眼形",
+      "label": "装饰结 · 11sep03a",
       "image": "/assets/node-styles/knot-11sep03a.webp",
       "recipe": "/assets/node-styles/knot-11sep03a.json",
       "parameters": {
@@ -977,7 +977,7 @@
     {
       "id": "knot-11sep03b",
       "group": "knots",
-      "label": "装饰结 · 八重花弧",
+      "label": "装饰结 · 11sep03b",
       "image": "/assets/node-styles/knot-11sep03b.webp",
       "recipe": "/assets/node-styles/knot-11sep03b.json",
       "parameters": {
@@ -992,7 +992,7 @@
     {
       "id": "knot-11sep03c",
       "group": "knots",
-      "label": "装饰结 · 七旋卷草",
+      "label": "装饰结 · 11sep03c",
       "image": "/assets/node-styles/knot-11sep03c.webp",
       "recipe": "/assets/node-styles/knot-11sep03c.json",
       "parameters": {
@@ -1007,7 +1007,7 @@
     {
       "id": "knot-11sep03d",
       "group": "knots",
-      "label": "装饰结 · 三折圆角",
+      "label": "装饰结 · 11sep03d",
       "image": "/assets/node-styles/knot-11sep03d.webp",
       "recipe": "/assets/node-styles/knot-11sep03d.json",
       "parameters": {
@@ -1022,7 +1022,7 @@
     {
       "id": "knot-11sep03e",
       "group": "knots",
-      "label": "装饰结 · 三叶套环",
+      "label": "装饰结 · 11sep03e",
       "image": "/assets/node-styles/knot-11sep03e.webp",
       "recipe": "/assets/node-styles/knot-11sep03e.json",
       "parameters": {
@@ -1037,7 +1037,7 @@
     {
       "id": "knot-15sep03a",
       "group": "knots",
-      "label": "装饰结 · 七瓣回风",
+      "label": "装饰结 · 15sep03a",
       "image": "/assets/node-styles/knot-15sep03a.webp",
       "recipe": "/assets/node-styles/knot-15sep03a.json",
       "parameters": {
@@ -1052,7 +1052,7 @@
     {
       "id": "knot-15sep03b",
       "group": "knots",
-      "label": "装饰结 · 三股回旋",
+      "label": "装饰结 · 15sep03b",
       "image": "/assets/node-styles/knot-15sep03b.webp",
       "recipe": "/assets/node-styles/knot-15sep03b.json",
       "parameters": {
@@ -1067,7 +1067,7 @@
     {
       "id": "knot-15sep03c",
       "group": "knots",
-      "label": "装饰结 · 六耳连珠",
+      "label": "装饰结 · 15sep03c",
       "image": "/assets/node-styles/knot-15sep03c.webp",
       "recipe": "/assets/node-styles/knot-15sep03c.json",
       "parameters": {
@@ -1082,7 +1082,7 @@
     {
       "id": "knot-15sep03d",
       "group": "knots",
-      "label": "装饰结 · 六瓣滴形",
+      "label": "装饰结 · 15sep03d",
       "image": "/assets/node-styles/knot-15sep03d.webp",
       "recipe": "/assets/node-styles/knot-15sep03d.json",
       "parameters": {
@@ -1097,7 +1097,7 @@
     {
       "id": "knot-15sep03e",
       "group": "knots",
-      "label": "装饰结 · 八角星轮",
+      "label": "装饰结 · 15sep03e",
       "image": "/assets/node-styles/knot-15sep03e.webp",
       "recipe": "/assets/node-styles/knot-15sep03e.json",
       "parameters": {
@@ -1112,7 +1112,7 @@
     {
       "id": "knot-29aug03a",
       "group": "knots",
-      "label": "装饰结 · 三向菱格",
+      "label": "装饰结 · 29aug03a",
       "image": "/assets/node-styles/knot-29aug03a.webp",
       "recipe": "/assets/node-styles/knot-29aug03a.json",
       "parameters": {
@@ -1127,7 +1127,7 @@
     {
       "id": "knot-29aug03b",
       "group": "knots",
-      "label": "装饰结 · 六叶盘绕",
+      "label": "装饰结 · 29aug03b",
       "image": "/assets/node-styles/knot-29aug03b.webp",
       "recipe": "/assets/node-styles/knot-29aug03b.json",
       "parameters": {
@@ -1142,7 +1142,7 @@
     {
       "id": "knot-29aug03c",
       "group": "knots",
-      "label": "装饰结 · 五角花星",
+      "label": "装饰结 · 29aug03c",
       "image": "/assets/node-styles/knot-29aug03c.webp",
       "recipe": "/assets/node-styles/knot-29aug03c.json",
       "parameters": {
@@ -1157,7 +1157,7 @@
     {
       "id": "knot-3sep03a",
       "group": "knots",
-      "label": "装饰结 · 三角云头",
+      "label": "装饰结 · 3sep03a",
       "image": "/assets/node-styles/knot-3sep03a.webp",
       "recipe": "/assets/node-styles/knot-3sep03a.json",
       "parameters": {
@@ -1172,7 +1172,7 @@
     {
       "id": "knot-3sep03b",
       "group": "knots",
-      "label": "装饰结 · 三重尖叶",
+      "label": "装饰结 · 3sep03b",
       "image": "/assets/node-styles/knot-3sep03b.webp",
       "recipe": "/assets/node-styles/knot-3sep03b.json",
       "parameters": {
@@ -1187,7 +1187,7 @@
     {
       "id": "knot-3sep03c",
       "group": "knots",
-      "label": "装饰结 · 十六瓣花轮",
+      "label": "装饰结 · 3sep03c",
       "image": "/assets/node-styles/knot-3sep03c.webp",
       "recipe": "/assets/node-styles/knot-3sep03c.json",
       "parameters": {
@@ -1202,7 +1202,7 @@
     {
       "id": "knot-3sep03d",
       "group": "knots",
-      "label": "装饰结 · 三曲折枝",
+      "label": "装饰结 · 3sep03d",
       "image": "/assets/node-styles/knot-3sep03d.webp",
       "recipe": "/assets/node-styles/knot-3sep03d.json",
       "parameters": {
@@ -1217,7 +1217,7 @@
     {
       "id": "knot-3sep03e",
       "group": "knots",
-      "label": "装饰结 · 八耳如意",
+      "label": "装饰结 · 3sep03e",
       "image": "/assets/node-styles/knot-3sep03e.webp",
       "recipe": "/assets/node-styles/knot-3sep03e.json",
       "parameters": {
@@ -1232,7 +1232,7 @@
     {
       "id": "knot-3sep03f",
       "group": "knots",
-      "label": "装饰结 · 八尖雪花",
+      "label": "装饰结 · 3sep03f",
       "image": "/assets/node-styles/knot-3sep03f.webp",
       "recipe": "/assets/node-styles/knot-3sep03f.json",
       "parameters": {
@@ -1247,7 +1247,7 @@
     {
       "id": "knot-3sep03g",
       "group": "knots",
-      "label": "装饰结 · 四角星环",
+      "label": "装饰结 · 3sep03g",
       "image": "/assets/node-styles/knot-3sep03g.webp",
       "recipe": "/assets/node-styles/knot-3sep03g.json",
       "parameters": {
@@ -1262,7 +1262,7 @@
     {
       "id": "knot-3sep03h",
       "group": "knots",
-      "label": "装饰结 · 六角芙蓉",
+      "label": "装饰结 · 3sep03h",
       "image": "/assets/node-styles/knot-3sep03h.webp",
       "recipe": "/assets/node-styles/knot-3sep03h.json",
       "parameters": {
@@ -1277,7 +1277,7 @@
     {
       "id": "knot-3sep03i",
       "group": "knots",
-      "label": "装饰结 · 四叶尖梢",
+      "label": "装饰结 · 3sep03i",
       "image": "/assets/node-styles/knot-3sep03i.webp",
       "recipe": "/assets/node-styles/knot-3sep03i.json",
       "parameters": {
@@ -1292,7 +1292,7 @@
     {
       "id": "knot-3sep03k",
       "group": "knots",
-      "label": "装饰结 · 七瓣风轮",
+      "label": "装饰结 · 3sep03k",
       "image": "/assets/node-styles/knot-3sep03k.webp",
       "recipe": "/assets/node-styles/knot-3sep03k.json",
       "parameters": {
@@ -1307,7 +1307,7 @@
     {
       "id": "knot-3sep03l",
       "group": "knots",
-      "label": "装饰结 · 五角双星",
+      "label": "装饰结 · 3sep03l",
       "image": "/assets/node-styles/knot-3sep03l.webp",
       "recipe": "/assets/node-styles/knot-3sep03l.json",
       "parameters": {
@@ -1322,7 +1322,7 @@
     {
       "id": "knot-3sep03m",
       "group": "knots",
-      "label": "装饰结 · 六臂旋结",
+      "label": "装饰结 · 3sep03m",
       "image": "/assets/node-styles/knot-3sep03m.webp",
       "recipe": "/assets/node-styles/knot-3sep03m.json",
       "parameters": {
@@ -1337,7 +1337,7 @@
     {
       "id": "knot-8sep03a",
       "group": "knots",
-      "label": "装饰结 · 十耳团花",
+      "label": "装饰结 · 8sep03a",
       "image": "/assets/node-styles/knot-8sep03a.webp",
       "recipe": "/assets/node-styles/knot-8sep03a.json",
       "parameters": {
@@ -1352,7 +1352,7 @@
     {
       "id": "knot-8sep03b",
       "group": "knots",
-      "label": "装饰结 · 八心团花",
+      "label": "装饰结 · 8sep03b",
       "image": "/assets/node-styles/knot-8sep03b.webp",
       "recipe": "/assets/node-styles/knot-8sep03b.json",
       "parameters": {
@@ -1367,7 +1367,7 @@
     {
       "id": "knot-8sep03c",
       "group": "knots",
-      "label": "装饰结 · 七瓣菱花",
+      "label": "装饰结 · 8sep03c",
       "image": "/assets/node-styles/knot-8sep03c.webp",
       "recipe": "/assets/node-styles/knot-8sep03c.json",
       "parameters": {
@@ -1382,7 +1382,7 @@
     {
       "id": "knot-8sep03d",
       "group": "knots",
-      "label": "装饰结 · 五叶花眼",
+      "label": "装饰结 · 8sep03d",
       "image": "/assets/node-styles/knot-8sep03d.webp",
       "recipe": "/assets/node-styles/knot-8sep03d.json",
       "parameters": {
@@ -1397,7 +1397,7 @@
     {
       "id": "knot-8sep03e",
       "group": "knots",
-      "label": "装饰结 · 三旋飞环",
+      "label": "装饰结 · 8sep03e",
       "image": "/assets/node-styles/knot-8sep03e.webp",
       "recipe": "/assets/node-styles/knot-8sep03e.json",
       "parameters": {

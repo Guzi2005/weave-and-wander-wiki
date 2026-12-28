@@ -255,3 +255,7 @@
  .national-list a>span:nth-child(2){grid-column:1/-1;grid-row:2}
  .digital-swatches{grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr))}
 }
+
+.ck-detail{display:flex;align-items:center;gap:clamp(1rem,5vw,4rem);flex-wrap:wrap;margin-block:1rem}
+.ck-detail img{object-fit:contain;max-width:100%;mix-blend-mode:multiply}
+.ck-detail dl{flex:1 1 15rem}

@@ -1,5 +1,6 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
+import {cardView,cardSets} from './playing-cards.js';
 import {stampView} from './stamps/pages.js';
 import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -141,12 +142,18 @@ export function imageCatalog(data,items=[]){
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
+  for(const set of cardSets)for(const pic of set.images){
+    const title=set.title+' · '+pic.title;
+    const meta=classifyImage({source:'cards',path:pic.cover,title});
+    rows.push({...meta,title,source:'cards',cover:pic.cover,href:pic.href});
+  }
   return {resources,rows};
 }
 export function galleryImages(rows,extra=[],annotations={}){
   return applyAnnotations(unique([...rows,...extra]),annotations);
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='cards')return cardView(params);
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
@@ -158,7 +165,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const samples=samplerTopics.find(row=>row.id===params.get('topic'));
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
-  const sources=new Map([['','全部'],['records','馆藏与资料'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡牌'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';

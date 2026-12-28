@@ -6,6 +6,7 @@ export const dollTopics=[
   {id:'paper-dolls',name:'纸偶',href:paperDollsHref},
   {id:'dolls',name:'人偶',href:dollsHref}
 ];
+export const cardsHref=imageLibraryHref+'&topic=cards';
 export const stampsHref=imageLibraryHref+'&topic=stamps';
 export const textileSamplesHref=imageLibraryHref+'&topic=textile-samples';
 export const patternModelsHref=textileSamplesHref+'&purpose=model';
@@ -19,7 +20,7 @@ export const samplerTopic=record=>isSampler(record)?samplerTopics[0]:undefined;
 export const isDoll=record=>record?.museumObject?.topic==='dolls';
 
 export function imageNavigation(active=imageLibraryHref){
-  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
+  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],[cardsHref,'卡牌'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
   return '<nav class="image-tabs" aria-label="影像栏目">'+tabs.map(([href,label])=>
     '<a href="'+href+'"'+(active===href?' aria-current="page"':'')+'>'+label+'</a>'
   ).join('')+'</nav>';

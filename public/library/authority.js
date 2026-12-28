@@ -69,6 +69,7 @@ function semanticCode({id,refs}){
   if(value('GB'))return 'WW-ETH-GBT3304-'+value('GB')+'-'+value('GBalpha');
   if(id==='lang-buriat-cn')return !value('ISO')||!value('Glottolog')?'WW-LNG-BURIAT-CN': 'WW-LNG-ISO6393-'+value('ISO').toUpperCase()+'-GLOT-'+value('Glottolog').toUpperCase();
   if(id==='knotting')return !value('AAT')?'WW-TEC-KNOTTING': 'WW-TEC-AAT-'+value('AAT');
+  if(/^ck-\d+$/.test(id))return 'WW-TEC-'+id.toUpperCase();
   const branch=/^ethnic-07-liangshan-branch-([a-z]+)$/.exec(id);
   const stem=branch?'BR-YI-LIANGSHAN-'+branch[1].toUpperCase():stems[id];
   if(!stem)throw Error('缺少档案助记名 '+id);
@@ -83,7 +84,7 @@ export const authorities=[
   ...[...ethnicBranches,...localBranches.map(r=>({...r,parent:liangshanId}))].map(r=>
     people(r,legacyCode('BR',branchNumbers[r.id]),'支系')),
   ...culturalGroups.map(r=>({...r,id:'culture-'+r.id,kind:'族群',legacy:legacyCode('GRP',groupNumbers[r.id])})),
-  ...techniques.map(r=>({...r,name:r.title,kind:'技艺',legacy:legacyCode('TEC',craftNumbers[r.id])})),
+  ...techniques.map(r=>({...r,name:r.title,kind:'技艺',legacy:legacyCode('TEC',r.parent==='chinese-knotting'?100+r.number:craftNumbers[r.id])})),
   {id:'lang-buriat-cn',name:'布里亚特语（中国）',native:'China Buriat',kind:'语言',legacy:legacyCode('LNG',1),
     href:'#/language/lang-buriat-cn',related:['ethnic-buryat']}
 ].map(row=>{

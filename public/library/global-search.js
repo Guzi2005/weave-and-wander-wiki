@@ -12,6 +12,7 @@ import {badgeHTML} from './archive-badge.js';
 import {codeIndex} from './archive-identity.js';
 import {authorities,authority,mappedEntry,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
+import {cardSets} from './playing-cards.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
@@ -116,6 +117,11 @@ export function loadSiteIndex() {
       }
     }
     items.push({group:'研究资料',title:'WNS 邮票编号系统',sub:'编码方案',href:'#/research/standards/wns',search:fold('WNS WADP Numbering System 邮票编号系统 万国邮政联盟 编码方案')});
+    for(const set of cardSets){
+      const sub='卡牌 · '+set.place+' · '+set.year;
+      items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:set.images[0].cover,
+        search:fold([set.title,sub,set.publisher,'拼人纸牌'].join(' '))});
+    }
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0]?.group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':row.setKey?'套票':'邮票系列',issuer.country,row.date,row.value,row.number,row.motif].filter(Boolean).join(' · ');

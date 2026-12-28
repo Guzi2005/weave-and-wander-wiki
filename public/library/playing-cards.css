@@ -1,0 +1,11 @@
+.deck-list,.deck-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:1rem}
+.deck-strip{grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.6rem}
+#view :is(.deck-list,.deck-strip) a{display:grid;gap:.4rem;text-align:center;text-decoration:none;color:var(--ink)}
+.deck-list img,.deck-strip img,.deck-main img{width:100%;object-fit:contain;height:17rem}
+.deck-list small,.deck-view footer,.deck-strip span{color:var(--ink-soft);font:400 .84rem/1.6 var(--sans)}
+.deck-strip img{height:6rem}
+.deck-strip [aria-current] img,.deck-strip a:hover img{outline:2px solid var(--sage);outline-offset:2px}
+.deck-view{display:grid;grid-template-columns:1.15fr 1fr;gap:2rem;margin-block:1rem}
+.deck-main img{height:min(68vh,44rem);cursor:zoom-in}
+.deck-view footer{margin-top:1.6rem}
+@media(max-width:740px){.deck-view{grid-template-columns:1fr;gap:.6rem}.deck-main img{height:42vh}}

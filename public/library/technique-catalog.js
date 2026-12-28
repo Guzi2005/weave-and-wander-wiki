@@ -6,7 +6,9 @@ export const divisions = [
   {id:'610622', name:'延川县', parent:'610600', local:true}
 ];
 
+import {knotTypes} from './knot-types.js';
 export const techniques = [
+  ...knotTypes,
   {id:'ribbons',title:'织带',regions:[],ethnicities:[],cover:'/experience/ribbon/ribbons.webp'},
   {id:'belarus-ribbons',title:'白俄罗斯织带',parent:'ribbons',regions:['world-112'],ethnicities:[],
    cover:'/experience/ribbon/belarus.webp',tools:[{href:'#/experience/ribbon',name:'织带生成器'}]},
