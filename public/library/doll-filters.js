@@ -27,7 +27,8 @@ export function filterDolls(params,records,books,kindOf){
   const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',...dollFields};
   const selected={},options={};
   for(const key of Object.keys(choices)){
-    const list=new Map(entries.flatMap(e=>e.values[key]||[]));
+    const available=key==='style'&&selected.ip?entries.filter(e=>e.values.ip?.[0][0]===selected.ip):entries;
+    const list=new Map(available.flatMap(e=>e.values[key]||[]));
     if(key==='ip')for(const group of books)list.set(group.id,group.name);
     options[key]=[...list].sort((a,b)=>a[1].localeCompare(b[1],'zh'));
     if(list.has(params.get(key)))selected[key]=params.get(key);
@@ -39,6 +40,7 @@ export function filterDolls(params,records,books,kindOf){
     if(!options[key].length)return '';
     const rest={...selected};
     delete rest[key];
+    if(key==='ip')delete rest.style;
     const option=([id,name])=>{
       const href=filterHref({...rest,[key]:id});
       return '<option value="'+esc(href)+'"'+(selected[key]===id?' selected':'')+'>'+esc(name)+'</option>';

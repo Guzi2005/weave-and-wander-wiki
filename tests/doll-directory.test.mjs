@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,337);
+  assert.equal(products.length,349);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -248,6 +248,27 @@ test('按套和文化区核对人偶明信片、民族套装与地方服饰',asy
       if(m.path.endsWith('-cut.webp'))assert.ok(info.hasAlpha);
     }
   }
+});
+
+test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详情页',()=>{
+  const page=q=>render(dollsHref+'&'+q);
+  const count=q=>(page(q).match(/href="#\/asset\/WW-CAT-/g)||[]).length;
+  const pika=page('ip=pikachu');
+  assert.equal(pika.match(/class="doll-style"/g).length,2);
+  assert.equal(count('ip=pikachu&style=琉舞ピカチュウ'),4);
+  assert.equal(count('ip=pikachu&style=琉舞ピカチュウ&year=2017'),2);
+  assert.equal(count('ip=sanrio&style=琉装'),9);
+  assert.equal(page('ip=sanrio').match(/class="doll-sources"/g).length,1);
+  assert.equal(count('line=绢人&style=清宫格格'),2);
+  assert.equal(count('line=文化人形&tag=和服'),2);
+  assert.equal(count('line=套娃'),2);
+  assert.equal(count('tag=复活节'),2);
+  assert.equal(count('tag=面部十字纹'),3);
+  assert.equal(count('tag=面部十字纹&culture=乌克兰·扎波罗热'),0);
+  const folk=products.filter(r=>r.museumObject.catalog.family);
+  assert.equal(folk.length,12);
+  assert.equal(folk.flatMap(r=>r.media).length,34);
+  for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
 });
 
 test('十六茶按包装顺序逐款核对，原题、文化区与编码分栏',()=>{

@@ -1,11 +1,24 @@
 import {dollsHref} from './image-navigation.js';
 
-export const dollFields={line:'系列',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
+export function dollStyle(record){
+  const c=record.museumObject?.catalog;
+  if(!c)return '';
+  if(c.style)return c.style;
+  if(c.id==='asahi'&&c.line)return c.line;
+  if(c.ip==='miffy'&&c.series)return c.series;
+  if(!record.title)return '';
+  if(c.id==='usaburo')return record.title.replace(/（[^）]+）$/,'').replace(/　[男女]$/,'');
+  if(c.ip==='sanrio'&&record.culture?.text==='冲绳·琉球'&&record.title==='琉装キティ')return '琉装';
+  return record.title;
+}
+
+export const dollFields={line:'系列',style:'款式',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
 
 export function dollValues(record){
   const c=record.museumObject?.catalog;
   return {
     line:[c?.series,c?.line].filter(Boolean),
+    style:[dollStyle(record)].filter(Boolean),
     year:c?.year?[c.year]:[],
     region:c?.regions||[],
     culture:record.culture?.text?[record.culture.text]:[],

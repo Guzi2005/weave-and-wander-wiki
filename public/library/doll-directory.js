@@ -5,6 +5,7 @@ import {recordHref} from './geography.js';
 import {flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
+import {dollStyle} from './doll-tags.js';
 import {filterDolls,filterHref} from './doll-filters.js';
 
 import {dollGroups,recordIps} from './ip-tags.js';
@@ -33,18 +34,25 @@ export function dollKind(record){
 }
 
 function photoSection(name,href,dolls,series){
-  const cards=dolls.map(record=>{
+  const styles=new Map();
+  for(const record of dolls){
+    const style=dollStyle(record)||record.title;
+    if(!styles.has(style))styles.set(style,[]);
+    styles.get(style).push(record);
+  }
+  function card(record,style,grouped){
     const photo=record.media?.find(m=>m.role==='source'&&m.path);
     if(!photo)return '';
     const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
       const okinawa=catalog.regions?.includes('冲绳');
-      const subject=okinawa?catalog.ipName?.split(' ')[0]:record.culture.text;
+      const subject=record.culture.text;
       const details=[record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
-      const caption=[subject!==record.title&&subject,details].filter(Boolean).map(esc).join(okinawa?'<br>':' · ');
+      const label=grouped&&(record.title===style||record.title===style+'キティ')?details||subject:record.title;
+      const caption=[subject!==label&&subject,details!==label&&details].filter(Boolean).map(esc).join(' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
         '<img class="doll-wide'+(okinawa||['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
-        '<span lang="'+esc(record.source.language||'ja')+'">'+esc(record.title)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
+        '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
       const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
@@ -55,13 +63,21 @@ function photoSection(name,href,dolls,series){
         'src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
         '<small>'+esc(meta)+'</small></a>';
     }
+    const label=grouped&&record.title===style?record.museumObject.variant||record.title:record.title;
     const caption=catalog&&record.culture?.text;
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
-      esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
-  }).filter(Boolean);
+      esc(photo.path)+'" alt=""><span>'+esc(label)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
+  }
+  const cards=[];
+  for(const [style,rows] of styles){
+    const entries=rows.map(r=>card(r,style,rows.length>1)).filter(Boolean);
+    if(entries.length<2){cards.push(...entries);continue}
+    cards.push('<section class="doll-style" data-options="'+Math.min(7,entries.length)+'"><h3>'+esc(style)+
+      ' <small>'+entries.length+' 项</small></h3>'+entries.join('')+'</section>');
+  }
   if(!cards.length)return '';
   return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+esc(href)+'">'+
-    esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+cards.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
+    esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+styles.size+' 款 · '+dolls.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
 }
 
 function physicalDirectory(params,dolls,series,items){
@@ -70,19 +86,14 @@ function physicalDirectory(params,dolls,series,items){
   for(const record of visible){
     const catalog=record.museumObject.catalog;
     if(!catalog){others.push(record);continue}
-    const key=catalog.regions?.includes('冲绳')?'okinawa':catalog.id+'/'+(catalog.ip||catalog.series);
+    const key=catalog.ip?'ip/'+catalog.ip:catalog.family?'family/'+catalog.family:catalog.id+'/'+catalog.series;
     if(!collections.has(key))collections.set(key,[]);
     collections.get(key).push(record);
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
-    if(c.regions?.includes('冲绳'))return photoSection(rows[0].culture.text,filterHref({region:'冲绳'}),rows);
-    if(c.id==='asahi')return photoSection(c.ipName+' · '+c.line,filterHref({line:c.line}),rows,[c.country,c.publisher,c.series,c.year].join(' · '));
-    if(c.ip){
-      const lines=[...new Set(rows.map(r=>r.museumObject.catalog.series))].join('、');
-      const subtitle=[c.country,c.publisher||source.site,lines].filter(part=>!c.ipName.includes(part)).join(' · ');
-      return photoSection(c.ipName,filterHref({ip:c.ip}),rows,subtitle);
-    }
+    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows);
+    if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);
     if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
     return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
   });
