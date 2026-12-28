@@ -163,9 +163,14 @@ html.pr-embedded body{padding-top:0}
 .pr-tape-picker span{max-width:min(60vw,230px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-tape-picker a{color:var(--sage)}
 .pr-options.pr-order{position:relative}
-.pr-page .pr-options.pr-order button:enabled{cursor:grab;user-select:none;grid-template-columns:24px minmax(0,1fr) 44px;padding:4px 0 4px 12px;gap:8px}
+.pr-page .pr-options.pr-order button{grid-template-columns:24px minmax(0,1fr) 44px;padding:4px 0 4px 12px;gap:8px}
 .pr-order button i{display:grid;place-items:center;align-self:stretch;min-height:44px;touch-action:none;color:var(--sage)}
 .pr-order button i::before{content:"";width:12px;height:18px;background:radial-gradient(circle,currentColor 1.35px,transparent 1.6px) 0 0/6px 6px}
 .pr-page .pr-order button.moving:enabled{position:relative;z-index:1;cursor:grabbing;background:var(--paper);box-shadow:inset 3px 0 var(--sage),0 4px 16px #23352a22;color:var(--sage)}
 .pr-order button:focus-visible{outline:2px solid var(--sage);outline-offset:-2px}
 @media(pointer:coarse){.pr-page .pr-order button:enabled{cursor:default}}
+
+.pr-page .pr-options.pr-order button:enabled{cursor:grab;user-select:none}
+.pr-order button:disabled{cursor:default}
+.pr-order button:disabled span:first-child{color:var(--ink);font-weight:700}
+.pr-order button small{white-space:nowrap;font:13px var(--sans);font-variant-numeric:tabular-nums;text-align:center}

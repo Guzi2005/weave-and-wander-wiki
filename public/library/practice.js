@@ -270,7 +270,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       reveal();
       const next=feedback.querySelector('.pr-next');
       next.focus({preventScroll:true});
-      if(next.getBoundingClientRect().bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:reduced.matches?'instant':'smooth'});
+      if(!q.ordering&&next.getBoundingClientRect().bottom>innerHeight)next.scrollIntoView({block:'nearest',behavior:reduced.matches?'instant':'smooth'});
     }
     const variants=grid&&item.options.map((id,i)=>gridVariant(byId.get(id),item.picks[i]));
     const selected=new Set(item.picked?.split(',')||[]);
@@ -306,9 +306,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       stage.onkeydown=null;
       submit.remove();
       if(q.ordering){
-        lockOrder(q.answers);
-        panel.querySelector('.pr-instruction').textContent=correct(item)?'顺序正确':'顺序有误，数字是你的作答顺序。';
-        feedback.append(el('strong',{text:'正确顺序'}),el('p',{text:q.answers.join(' → ')}));
+        lockOrder(q.answers,panel.querySelector('.pr-instruction'));
       }else item.options.forEach((value,i)=>{
         if(grid){
           const motif=byId.get(value);

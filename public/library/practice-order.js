@@ -3,6 +3,11 @@ export function initialOrder({order,options}){
   return [...order,...options.filter(value=>!order.includes(value))];
 }
 
+// Index the existing rows without rewriting the saved submission.
+export function resultRanks(order,answers){
+  return answers.map(value=>order.indexOf(value));
+}
+
 export function orderSteps(list,item,submit,save){
   list.classList.add('pr-order');
   list.setAttribute('aria-label','步骤顺序');
@@ -94,12 +99,37 @@ export function orderSteps(list,item,submit,save){
   list.onpointerup=e=>{if(e.pointerId===drag?.id)finish(false)};
   list.onpointercancel=list.onlostpointercapture=e=>{if(e.pointerId===drag?.id)finish(true)};
   list.onkeydown=e=>{if(e.key==='Escape')finish(true)};
-  return answers=>{
-    rows().forEach((row,i)=>{
+  return (answers,instruction)=>{
+    const original=rows();
+    const animate=list.isConnected&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const before=animate?original.map(row=>row.getBoundingClientRect().top):[];
+    const ranks=resultRanks(item.order,answers);
+    instruction.textContent=(ranks.every((n,i)=>n===i)?'顺序正确':'顺序有误')+' · 左侧为正确序号，右侧为你的作答序号';
+    list.setAttribute('aria-label','按正确顺序排列的步骤');
+    ranks.forEach((from,to)=>{
+      const row=original[from];
+      row.getAnimations().forEach(a=>a.cancel());
       row.onpointerdown=row.onkeydown=null;
       row.disabled=true;
-      row.className=item.order[i]===answers[i]?'hit':'miss';
-      row.lastChild.remove();
+      row.className=from===to?'hit':'miss';
+      row.firstChild.textContent=to+1;
+      const rank=document.createElement('small');
+      rank.textContent='我排 '+(from+1);
+      row.lastChild.replaceWith(rank);
+      row.setAttribute('aria-label','第 '+(to+1)+' 步，'+row.children[1].textContent+'，你的作答为第 '+(from+1)+' 步');
+      list.append(row);
+    });
+    if(!animate)return;
+    // Measure after all rows move so wrapped steps keep their actual heights.
+    const delta=original.map((row,i)=>before[i]-row.getBoundingClientRect().top);
+    original.forEach((row,i)=>{
+      const dy=delta[i];
+      if(dy)row.animate([
+        {transform:'translateY('+dy+'px)'},
+        {transform:'translate('+Math.sign(dy)*8+'px,'+dy*.5+'px)',offset:.5},
+        {transform:'none'}
+      ],{duration:520,easing:'cubic-bezier(.35,0,.2,1)'});
+      row.lastChild.animate([{opacity:0},{opacity:1}],{duration:180,delay:dy?310:0,fill:'backwards'});
     });
   };
 }
