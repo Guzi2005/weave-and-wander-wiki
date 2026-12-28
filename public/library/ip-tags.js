@@ -5,7 +5,7 @@ import {dollsHref,paperDollsHref,paperIpHref} from './image-navigation.js';
 // The paper directory has one entry per IP, regardless of how many editions it has.
 export const dollGroups=[
   {id:'dolly',paper:true,name:world.ip,books:dollyEditions.map(book=>book.id),albums:[world,early,...issueAlbums.filter(a=>a.ipId==='dolly')]},
-  {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[lane,daisy]},
+  {id:'lettie',paper:true,name:lane.ip,books:lettieBooks.map(book=>book.id),albums:[...issueAlbums.filter(a=>a.ipId==='lettie'),lane,daisy]},
   {id:'betty',paper:true,name:'Betty Bonnet',alias:'贝蒂·邦内特',books:bettyBooks.map(b=>b.id),albums:issueAlbums.filter(a=>a.ipId==='betty')},
   {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),portrait:{file:'pr-193306',height:668,box:'377 88 97 375'}},
   ...berlin.entries.map(sheet=>({id:sheet.plate,paper:true,name:sheet.title,sheet,books:[]})),

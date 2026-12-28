@@ -201,7 +201,7 @@ applyWorldCuts(plates);
 // Storage and photo references are keyed by id. Navigation follows the print order.
 export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane}),
   ...berlinPlates({plate,person,part,prop}),daisyPlate({plate,person,part}),
-  ...issuePlates({plate,person,part})];
+  ...issuePlates({plate,person,part,prop})];
 export const albumPlates=(album=world)=>allPlates.filter(p=>p.album===album.key).sort((a,b)=>a.number-b.number);
 export const bookPlates=albumPlates();
 export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);

@@ -1,8 +1,9 @@
 import {issueAlbums} from './books.js';
+import {china,russia} from './lane-party.js';
 
-// Coordinates below refer to the three tracing widths. Expand outlines, hinges,
+// Coordinates below refer to the tracing widths. Expand outlines, hinges,
 // caption targets and body masks together into the archive image coordinates.
-function sheet({plate,part,person},key,title,width,height,referenceWidth,background,draw){
+function sheet({plate,part,person,prop},key,title,width,height,referenceWidth,background,draw){
   const album=issueAlbums.find(a=>a.key===key);
   const scale=width/referenceWidth;
   const xy=a=>a&&a.map(n=>n*scale);
@@ -10,7 +11,8 @@ function sheet({plate,part,person},key,title,width,height,referenceWidth,backgro
   const pieces=[];
   function doll(id,name,caption,box,d,neck,legs,extra={}){
     if(extra.layers)extra.layers=extra.layers.map(([name,d])=>({name,path:path(d),wear:{}}));
-    pieces.push(person(id,name,caption,null,xy(box),path(d),neck*scale,legs*scale,extra));
+    const {note,...options}=extra;
+    pieces.push(person(id,name,caption,xy(note)||null,xy(box),path(d),neck*scale,legs*scale,options));
   }
   function wear(id,name,box,d,kind,at,options={}){
     const {owner=pieces[0].id,caption='',note=null,tabs=[],...extra}=options;
@@ -18,7 +20,10 @@ function sheet({plate,part,person},key,title,width,height,referenceWidth,backgro
     if(extra.holes)extra.holes=extra.holes.map(path);
     pieces.push(part(id,name,caption,xy(note),xy(box),path(d),owner,kind,[...xy(at),1,1],{...extra,tabs:tabs.map(xy)}));
   }
-  draw(doll,wear);
+  function object(id,name,box,d,holes=[]){
+    pieces.push(prop(id,name,'',null,xy(box),path(d),null,{holes:holes.map(path)}));
+  }
+  draw(doll,wear,object);
   const {src,source,original,stamp,entries}=album;
   return plate(key,title,original,height,pieces,{width,src,source,background,credit:stamp+' 原刊 · 第 '+entries[0].number+' 页'+(album.scanCredit?' · '+album.scanCredit:'')});
 }
@@ -27,7 +32,9 @@ export function issuePlates(api){
   return [
     sheet(api,'betty','贝蒂和玩偶',1580,2224,790,'nursery',betty),
     sheet(api,'billy','比利',1020,1550,680,'playroom',billy),
-    sheet(api,'summer','夏日',720,945,720,'valley',summer)
+    sheet(api,'summer','夏日',720,945,720,'valley',summer),
+    sheet(api,'lane-china','中国',1020,1533,1020,'room',china),
+    sheet(api,'lane-russia','俄罗斯',1020,1533,1020,'chalet',russia)
   ];
 }
 

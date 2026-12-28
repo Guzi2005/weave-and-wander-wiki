@@ -52,15 +52,18 @@ export const world={...dolly,key:'world',href:rootHref,entries:journeys,year:191
 // keeps its own citation and save key even when the character reappears.
 export const issueAlbums=[
   ['LHJ-191503','betty','Betty Bonnet','贝蒂·邦内特'],
-  ['LHJ-191505','billy','Betty Bonnet','比利·邦内特'],
-  ['PR-193008','summer','Dolly Dingle','多莉·丁格尔']
-].map(([issue,key,ip,model])=>{
+  ['LHJ-191505','billy','Betty Bonnet','比利·邦内特',true],
+  ['PR-193008','summer','Dolly Dingle','多莉·丁格尔'],
+  ['LHJ-191008','lane-china',lane.ip,'中国女孩和男孩',true,'WW-PD-75104D285A8F'],
+  ['LHJ-19100901','lane-russia',lane.ip,'俄罗斯女孩和男孩',true]
+].map(([issue,key,ip,model,useIves,imageId='WW-PD-'+issue])=>{
   const row=magazinePlates.find(p=>p.key===issue);
-  const {ip:ipId,title,original,artist,id:bookId,date:stamp,scan:source,page}=row;
+  const {ip:ipId,title,original,artist,id:bookId,date:stamp,scan:source,page,ives}=row;
   const book=row.magazine+' · '+stamp;
+  const file=useIves?'ives-'+String(ives).padStart(2,'0'):issue.toLowerCase();
   return {key,ip,ipId,title,original,artist,bookId,book,stamp,year:Number(stamp.slice(0,4)),source,model,
-    imageId:'WW-PD-'+issue,src:'/assets/research/paper-dolls/'+(key==='billy'?'ives-11':issue.toLowerCase())+'.webp',
-    ...(key==='billy'?{scanCredit:'Susanna Ives 选辑 · PD11',scanUrl:ivesImage(11)}:{}),
+    imageId,src:'/assets/research/paper-dolls/'+file+'.webp',
+    ...(useIves?{scanCredit:'Susanna Ives 选辑 · PD'+ives,scanUrl:ivesImage(ives)}:{}),
     href:'#/research/books/stickers/'+ipId+'/'+key,historical:true,unit:'页',
     entries:[{number:page,plate:key,title:original}]};
 });

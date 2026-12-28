@@ -166,28 +166,38 @@ test('connecting the album twice preserves the book, its cover and other graph e
   assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy),...issueAlbums.map(albumBook)]);
 });
 
+const duoIssues=[
+  ['WW-BIB-LHJ-191008','WW-PD-75104D285A8F',19,34,[8,7],[3,2]],
+  ['WW-BIB-LHJ-19100901','WW-PD-LHJ-19100901',21,35,[8,8],[4,3]]
+];
+async function checkIssueLinks(album,p){
+  const {bookId}=album;
+  const image=await sharp('public'+p.src).metadata();
+  assert.deepEqual([p.width,p.height],[image.width,image.height]);
+  assert.ok(existsSync('public/library/stickers/'+album.key+'-room.jpg'));
+  assert.equal(bookLinks(bookId),bookLinks(album.imageId));
+  const asset='#/asset/'+album.imageId;
+  const nodes=new Map([[asset,{edges:[]}],['#/research/books',{edges:[]}]]);
+  connectAlbum(nodes);connectAlbum(nodes);
+  assert.equal(nodes.get(asset).edges.filter(e=>e.href===pageHref(p)).length,1);
+  assert.ok(nodes.get(pageHref(p)).edges.some(e=>e.href===asset));
+  assert.ok(bookLinks(bookId).includes(album.model));
+  assert.ok(volumeContents(bookId).includes(album.imageId));
+  assert.ok(albumCitation(album,p).includes(album.book.split(' · ')[0]));
+  return nodes;
+}
+
 test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',async()=>{
   const printed=[
     ['WW-BIB-LHJ-191503',22,'betty',16],['WW-BIB-LHJ-191505',20,'billy',15],['WW-BIB-PR-193008',53,'dolly',8]
   ];
-  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length);
+  assert.equal(new Set(issueAlbums.map(albumKey)).size,printed.length+duoIssues.length);
   for(const [bookId,number,actor,count] of printed){
     const album=issueAlbums.find(a=>a.bookId===bookId),[p]=albumPlates(album);
     assert.equal(p.number,number);
     assert.deepEqual(players(p).map(d=>[d.id,d.name]),[[actor,album.model]]);
     assert.equal(p.pieces.filter(t=>t.owner===actor).length,count);
-    const image=await sharp('public'+p.src).metadata();
-    assert.deepEqual([p.width,p.height],[image.width,image.height]);
-    assert.ok(existsSync('public/library/stickers/'+album.key+'-room.jpg'));
-    assert.equal(bookLinks(bookId),bookLinks(album.imageId));
-    const asset='#/asset/'+album.imageId;
-    const nodes=new Map([[asset,{edges:[]}],['#/research/books',{edges:[]}]]);
-    connectAlbum(nodes);connectAlbum(nodes);
-    assert.equal(nodes.get(asset).edges.filter(e=>e.href===pageHref(p)).length,1);
-    assert.ok(nodes.get(pageHref(p)).edges.some(e=>e.href===asset));
-    assert.ok(bookLinks(bookId).includes(album.model));
-    assert.ok(volumeContents(bookId).includes(album.imageId));
-    assert.ok(albumCitation(album,p).includes(album.book.split(' · ')[0]));
+    await checkIssueLinks(album,p);
     checkedPage(p,p);
     const s=scene(p);
     for(const t of p.pieces.filter(wearable)){
@@ -208,6 +218,56 @@ test('原刊换装保留各自的页码、扫描、模特、衣橱和存档',asy
   }
   assert.equal(bookLinks('WW-BIB-LHJ-191710'),'');
 });
+
+for(const [bookId,imageId,number,scan,counts,hats] of duoIssues){
+  test('莱蒂环球派对双人原刊的图版、分人试穿和存档 '+bookId,async()=>{
+    const album=issueAlbums.find(a=>a.bookId===bookId);
+    assert.equal(album.imageId,imageId);
+    const [base]=albumPlates(album),p=checkedPage(base,structuredClone(base));
+    assert.equal(p.number,number);
+    assert.equal(p.src,'/assets/research/paper-dolls/ives-'+scan+'.webp');
+    assert.equal(new Set(p.pieces.map(t=>t.id)).size,p.pieces.length);
+    assert.deepEqual(players(p).map(d=>d.id),['girl','boy']);
+    const nodes=await checkIssueLinks(album,p);
+    const s=scene(p);
+    for(const [i,actor] of players(p).entries()){
+      const other=actor.id==='boy'?'girl':'boy',before=structuredClone(s.looks[other]);
+      playPiece(p,s,actor);
+      const own=p.pieces.filter(t=>wearable(t)&&t.owner===actor.id);
+      assert.equal(own.length,counts[i]);
+      assert.equal(own.filter(t=>t.kind==='head').length,hats[i]);
+      const href=pageHref(p,actor);
+      for(const t of own){
+        assert.deepEqual(wearers(p,t).map(d=>d.id),[actor.id]);
+        assert.ok(nodes.get(href).edges.some(e=>e.href===pageHref(p,t)));
+        assert.ok(nodes.get(pageHref(p,t)).edges.some(e=>e.href===href));
+        assert.deepEqual(t.fit.slice(2),[1,1]);
+        // The vertical axis through the head must cross the fitted cutout.
+        const center=actor.box[0]+actor.box[2]/2;
+        assert.ok(Math.abs(t.fit[0]+t.box[2]/2-center)<t.box[2]/4,t.id);
+        if(t.kind==='head')assert.ok(t.front);
+        playPiece(p,s,t,undefined,other);
+        assert.deepEqual(s.looks[other],before);
+        playPiece(p,s,t);
+        assert.equal(s.looks[actor.id][slot(t)],t.id);
+        assert.equal(s.actor,actor.id);
+        assert.deepEqual(s.looks[other],before);
+      }
+    }
+    assert.deepEqual(s.cast,['girl','boy']);
+    if(scan===34){
+      playPiece(p,s,byId(p,'narcissus'),[175,610]);
+      assert.equal(s.props[0].id,'narcissus');
+    }else{
+      const scarf=byId(p,'scarf');
+      assert.ok(scarf.face&&scarf.holes.length===1);
+      playPiece(p,s,scarf);
+      assert.deepEqual(s.looks.girl,{outfit:'scarf'});
+      assert.ok(s.looks.boy.hat);
+    }
+    assert.deepEqual(scene(p,JSON.parse(JSON.stringify(s))),s);
+  });
+}
 
 test('贴纸书页脚引用选本图版号或原刊页码，不显示图片链接和处理说明',()=>{
   for(const album of [early,world])for(const page of albumPlates(album)){

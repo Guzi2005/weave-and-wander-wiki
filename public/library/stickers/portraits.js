@@ -18,6 +18,8 @@ const looks={
   betty:['flowers','plumes','toy-coat'],
   billy:['drum','straw'],
   summer:['birds','sunhat'],
+  'lane-china':['winter','gold','betrothal','black-cap'],
+  'lane-russia':['village','green','holiday','cap'],
   swiss:['daily','formal','wedding-hat'],
   japan:['kimono','wig','cherry-kimono'],
   china:['princess','wig'],

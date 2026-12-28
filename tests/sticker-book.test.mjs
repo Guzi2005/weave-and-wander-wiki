@@ -5,6 +5,7 @@ import {collection,series,plates,people,players,movable,wearable,byId,rootHref,p
 import {scene,photoScene,layout,applyPiece,placed,related,currentPage,checkedPage,playPiece,enterPlay,stageView,inView,turnAngle} from '../public/library/stickers/model.js';
 import {roomSrc} from '../public/library/stickers/scenery.js';
 import {connectAlbum,keywords} from '../public/library/stickers/catalog.js';
+import {albums,albumBook} from '../public/library/stickers/books.js';
 import {writePlate} from '../public/library/stickers/editor.js';
 import {validSection} from '../cloud/accounts.mjs';
 import {bubblePosition} from '../public/library/stickers/plate-bubble.js';
@@ -183,7 +184,8 @@ test('face cutouts and separate hats are exclusive, ordinary clothes respect the
 test('global graph orbits only worn pieces and retains page and scenery links',()=>{
   const nodes=new Map([['#/research/books',{edges:[]}]]);
   connectAlbum(nodes);connectAlbum(nodes);
-  assert.equal(nodes.get('#/research/books').edges.length,6);
+  const publications=new Set(albums.filter(a=>!a.museum).map(albumBook));
+  assert.deepEqual(nodes.get('#/research/books').edges.map(e=>e.href),[...publications]);
   assert.equal(nodes.get(rootHref).edges.length,13);
   for(const p of plates)for(const item of p.pieces){
     const n=nodes.get(pageHref(p,item));assert.ok(n);
