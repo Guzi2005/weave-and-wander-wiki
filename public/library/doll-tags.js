@@ -12,47 +12,90 @@ export function dollStyle(record){
   return record.title;
 }
 
-export const dollFields={line:'系列',style:'款式',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
+export const dollFields={line:'系列',style:'款式',variant:'选项',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
 
 export function dollValues(record){
   const c=record.museumObject?.catalog;
   return {
     line:[c?.series,c?.line].filter(Boolean),
     style:[dollStyle(record)].filter(Boolean),
+    variant:c&&record.museumObject.variant?[record.museumObject.variant]:[],
     year:c?.year?[c.year]:[],
     region:c?.regions||[],
     culture:record.culture?.text?[record.culture.text]:[],
-    tag:c?.tags||record.museumObject?.dressTags||[]
+    tag:dollSubjects([...(c?.tags||[]),...(record.museumObject?.dressTags||[])])
   };
 }
 
-// Stable keys do not depend on where a catalogue entry appears in the list.
+
+const aliases=new Map([['文化人型','文化人形'],['壺装束','壶装束'],['Eisa 舞','エイサー'],['Мотанка','莫坦卡']]);
+export const dollSubject=name=>aliases.get(name)||name;
+export const dollSubjects=labels=>[...new Set(labels.map(dollSubject).filter(Boolean))];
+
+// A multi-country gift set is a list, not a chain of administrative divisions.
+const localities=new Map([
+  ['日本',['冲绳','和歌山','德岛']],['中国',['贵州']],['俄罗斯',['乌德穆尔特','巴什科尔托斯坦']]
+]);
+export function dollRegionPath(regions){
+  return regions.length===2&&!!localities.get(regions[0])?.includes(regions[1]);
+}
+
+function tagId(key,label){
+  return 'doll-'+key+'-'+Array.from(label,ch=>ch.codePointAt(0).toString(36)).join('-');
+}
+
+// A style name may occur under multiple IPs. Keep those branches independent.
 export function dollTags(record){
-  const tags=[];
+  const tags=[],c=record.museumObject?.catalog,style=dollStyle(record);
+  const scope=c?.ip?{ip:c.ip}:{};
+  const styleId=tagId('style',c?.ip?c.ip+'/'+style:style);
   for(const [key,labels] of Object.entries(dollValues(record))){
-    for(const label of labels){
-      const suffix=Array.from(label,ch=>ch.codePointAt(0).toString(36)).join('-');
-      tags.push({id:'doll-'+key+'-'+suffix,label,dimension:'doll',parentId:'doll-'+key,filter:key});
+    for(const label of new Set(labels)){
+      const tag={id:tagId(key,label),label,dimension:'doll',parentId:'doll-'+key,filter:key};
+      if(key==='style'&&c.ip){
+        tag.id=styleId;
+        tag.parentId='ip-'+c.ip;
+        tag.scope=scope;
+      }
+      if(key==='variant'&&style){
+        tag.id=tagId(key,[c.ip||'',style,label].join('/'));
+        tag.parentId=styleId;
+        tag.scope={...scope,style};
+      }
+      tags.push(tag);
     }
   }
   return tags;
 }
 
 export function seedDollTags(records){
-  const nodes=new Map();
+  const nodes=new Map(),parents=new Map();
+  const group=(id,label,parentId)=>nodes.set(id,{id,label,dimension:'group',parentId,recordIds:[]});
   for(const record of records){
     if(!record.museumObject?.catalog&&!record.museumObject?.dressTags)continue;
-    for(const tag of dollTags(record)){
-      if(!nodes.has(tag.parentId))nodes.set(tag.parentId,{id:tag.parentId,label:dollFields[tag.filter],dimension:'group',parentId:null,recordIds:[]});
+    const tags=dollTags(record);
+    const regions=tags.filter(t=>t.filter==='region');
+    const nested=dollRegionPath(regions.map(t=>t.label));
+    for(const tag of tags){
+      if(!nodes.has('doll-root'))group('doll-root','人偶',null);
+      if(tag.parentId==='doll-'+tag.filter&&!nodes.has(tag.parentId))group(tag.parentId,dollFields[tag.filter],'doll-root');
       if(!nodes.has(tag.id))nodes.set(tag.id,{...tag,recordIds:[]});
       nodes.get(tag.id).recordIds.push(record.id);
+      // A shared region or culture is nested only if all records give the same path.
+      const parent=tag.filter==='region'&&nested&&tag===regions[1]?regions[0]:
+        tag.filter==='culture'&&(nested||regions.length===1)?regions.at(-1):null;
+      if(tag.filter==='region'||tag.filter==='culture'){
+        if(!parents.has(tag.id))parents.set(tag.id,parent?.id);
+        else if(parents.get(tag.id)!==parent?.id)parents.set(tag.id,null);
+      }
     }
   }
+  for(const [id,parent] of parents)if(parent)nodes.get(id).parentId=parent;
   return [...nodes.values()];
 }
 
 export function dollTagHref(node){
   if(node.dimension!=='doll')return '';
-  const key=node.parentId?.slice(5);
-  return Object.hasOwn(dollFields,key)?dollsHref+'&'+new URLSearchParams({[key]:node.label}):'';
+  const key=node.filter||node.parentId?.slice(5);
+  return Object.hasOwn(dollFields,key)?dollsHref+'&'+new URLSearchParams({...node.scope,[key]:node.label}):'';
 }

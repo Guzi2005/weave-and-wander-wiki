@@ -7,6 +7,7 @@ import {researchEntryHref} from '../public/library/research-routes.js';
 import data from './fixtures/library-data.mjs';
 import {addDollRecords} from '../lib/mek-dolls.mjs';
 import {dollTagHref} from '../public/library/doll-tags.js';
+import {bookmarkChains} from '../public/library/bookmark-tags.js';
 import {deriveLibrary,LIBRARY_KEYS} from '../public/library/library-store.js';
 import {LIBRARY_TAGS} from '../public/library/tag-vocabulary.js';
 import {imageLibrary,recordImages} from '../public/library/image-library.js';
@@ -269,6 +270,40 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   assert.equal(folk.length,29);
   assert.equal(folk.flatMap(r=>r.media).length,57);
   for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
+});
+
+test('人偶书签保留 IP 款式选项和真实地域层级，旧树与别名可回查',()=>{
+  const id='WW-CAT-OKI-PK-348834';
+  const {nodes:seeds}=deriveLibrary({records:products},LIBRARY_TAGS,(k,d)=>d);
+  const old=seeds.filter(n=>n.id!=='doll-root').map(n=>n.dimension==='doll'?{...n,parentId:'doll-'+n.filter}:n);
+  const {nodes,records}=deriveLibrary({records:products},LIBRARY_TAGS,(k,d)=>k===LIBRARY_KEYS.trees?old:d);
+  const record=records.find(r=>r.id===id);
+  const tags=nodes.filter(t=>record._tagIds.includes(t.id));
+  const chain=names=>bookmarkChains(names.map(name=>'tag:'+tags.find(t=>t.label===name).id),nodes);
+  assert.deepEqual(chain(['IP','皮卡丘 Pikachu','琉舞ピカチュウ','毛绒玩偶']),[[0,1,2,3]]);
+  assert.deepEqual(chain(['日本','冲绳','冲绳·琉球']),[[0,1,2]]);
+  const option=dollTagHref(tags.find(t=>t.filter==='variant'));
+  const ids=href=>[...render(href).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids(option+'&year=2022'),[id]);
+  assert.deepEqual(ids(dollsHref+'&tag=壺装束'),ids(dollsHref+'&tag=壶装束'));
+  assert.deepEqual(ids(dollsHref+'&tag=Eisa+舞'),ids(dollsHref+'&tag=エイサー'));
+  for(const n of nodes.filter(n=>n.dimension==='doll')){
+    assert.ok(nodes.some(p=>p.id===n.parentId),n.label);
+    assert.ok(dollTagHref(n).startsWith(dollsHref+'&'));
+  }
+});
+
+test('人偶侧栏合并主题、保留选项和原图入口，多国礼盒不串成地域上下级',()=>{
+  const preview=createAssetPreview({...data,records:db.records});
+  const page=id=>plain(preview.render('asset:'+id));
+  const meta=id=>page(id).match(/<template data-asset-metadata>[\s\S]*?<\/template>/)[0];
+  const id='WW-CAT-OKI-PK-348834',body=meta(id);
+  assert.equal(body.match(/<dt>服饰与主题<\/dt>/g).length,1);
+  assert.match(body,/日本<\/a> › <a [^>]+>冲绳/);
+  assert.match(body,/款式<\/dt>.*琉舞ピカチュウ.*选项<\/dt>.*毛绒玩偶/);
+  assert.match(body,/JAN 码<\/dt><dd>4521329348834/);
+  assert.match(page(id),/<template data-source-site>[\s\S]*?rm-source-actions[\s\S]*?data-image-original/);
+  assert.match(meta('WW-CAT-US-12043'),/中国<\/a>、<a [^>]+>荷兰/);
 });
 
 test('唐娃娃以实拍页的族属著录，套娃区分文化区、同款尺寸和多角度照片',()=>{

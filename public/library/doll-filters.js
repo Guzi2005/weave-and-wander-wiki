@@ -1,6 +1,6 @@
 import {dollsHref} from './image-navigation.js';
 import {esc} from './region-entry-cards.js';
-import {dollFields,dollValues} from './doll-tags.js';
+import {dollFields,dollValues,dollSubject} from './doll-tags.js';
 
 export function catalogFacets(record){
   const c=record.museumObject.catalog;
@@ -27,20 +27,24 @@ export function filterDolls(params,records,books,kindOf){
   const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',...dollFields};
   const selected={},options={};
   for(const key of Object.keys(choices)){
-    const available=key==='style'&&selected.ip?entries.filter(e=>e.values.ip?.[0][0]===selected.ip):entries;
+    const available=['style','variant'].includes(key)?entries.filter(({values})=>
+      (!selected.ip||values.ip?.[0][0]===selected.ip)&&
+      (key!=='variant'||!selected.style||values.style?.[0]?.[0]===selected.style)):entries;
     const list=new Map(available.flatMap(e=>e.values[key]||[]));
     if(key==='ip')for(const group of books)list.set(group.id,group.name);
     options[key]=[...list].sort((a,b)=>a[1].localeCompare(b[1],'zh'));
-    if(list.has(params.get(key)))selected[key]=params.get(key);
+    const value=key==='tag'?dollSubject(params.get(key)):params.get(key);
+    if(list.has(value))selected[key]=value;
   }
   const match=values=>Object.entries(selected).every(([key,id])=>values[key]?.some(pair=>pair[0]===id));
   const visible=entries.filter(e=>match(e.values)).map(e=>e.record);
   const volumes=books.filter(group=>match({ip:[[group.id]]}));
   const filters=Object.entries(choices).map(([key,label])=>{
-    if(!options[key].length)return '';
+    if(!options[key].length||key==='variant'&&!selected.style&&!selected.variant)return '';
     const rest={...selected};
     delete rest[key];
     if(key==='ip')delete rest.style;
+    if(key==='ip'||key==='style')delete rest.variant;
     const option=([id,name])=>{
       const href=filterHref({...rest,[key]:id});
       return '<option value="'+esc(href)+'"'+(selected[key]===id?' selected':'')+'>'+esc(name)+'</option>';

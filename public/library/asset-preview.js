@@ -43,6 +43,7 @@ import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,med
 import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
+import {dollStyle,dollValues,dollRegionPath} from './doll-tags.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
 import {samplerCredit,samplerDetails} from './sampler-directory.js';
@@ -437,7 +438,7 @@ export function createAssetPreview(data,options={}){
         [c.numberLabel||'商品编号',object.model],['系列',[c.series,c.line].filter(Boolean).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
         ['所属文化区',record.culture?.text],['尺寸',object.dimensions],
-        ['款式',object.variant],['发售范围',object.distribution],['服饰与主题',c.tags?.join('、')],['文化区依据',object.cultureBasis]
+        ['选项',object.variant],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
@@ -727,24 +728,37 @@ export function createAssetPreview(data,options={}){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
         const catalog=object.catalog;
         if(catalog){
-          field('目录',catalog.publisher||source.site,filterHref({catalog:catalog.id}));
+          const values=dollValues(record),style=dollStyle(record);
+          const scope=catalog.ip?{ip:catalog.ip}:catalog.family?{line:catalog.family}:{};
+          const links=(label,key,items,divider='、')=>{
+            if(!items.length)return;
+            const list=items.map(text=>'<a href="'+escape(filterHref({[key]:text}))+'">'+escape(text)+'</a>');
+            rows.push('<dt>'+label+'</dt><dd>'+list.join(divider)+'</dd>');
+          };
+          field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
+          links('系列','line',values.line.filter(line=>line!==object.type&&line!==style),' › ');
+          field('款式',style,filterHref({...scope,style}));
+          field('选项',object.variant,filterHref({...scope,style,variant:object.variant}));
+          links('服饰国家或地区','region',values.region,dollRegionPath(values.region)?' › ':'、');
+          links('服饰与主题','tag',values.tag.filter(tag=>tag!==object.type));
+          field(escape(catalog.numberLabel||'商品编号'),object.model);
+          field('版次',object.edition);
+          field('发售范围',object.distribution);
           field('目录国别',catalog.country,filterHref({country:catalog.country}));
-          field('原目录栏目',catalog.series,filterHref({line:catalog.series}));
-          field('子系列',catalog.line,filterHref({line:catalog.line}));
-          if(source.title!==record.title)field(catalog.id==='mercari'?'实拍页题名':'原目录题名',source.title);
-          for(const region of catalog.regions||[])field('服饰国家或地区',region,filterHref({region}));
-          for(const tag of catalog.tags||[])field('服饰与主题',tag,filterHref({tag}));
+          if(source.title!==record.title)field(catalog.id==='mercari'?'实拍页题名':'来源题名',source.title);
           field('美泰目录题名',object.listTitle);
           field('美泰客服页年份',object.serviceYear);
           field('BarbiePedia 题名',object.collectorTitle);
           field('BarbiePedia 年份',object.otherYear);
           field('BarbiePedia 编号',object.otherNumber);
-          field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
           field('本体生产商',object.bodyMaker);
           field('关节',object.joints);
           field('眼睛',object.eyes);
         }
-        for(const tag of object.dressTags||[])field('服饰与主题',tag,filterHref({tag}));
+        if(!catalog&&object.dressTags?.length){
+          const tags=dollValues(record).tag.map(tag=>'<a href="'+escape(filterHref({tag}))+'">'+escape(tag)+'</a>');
+          rows.push('<dt>服饰与主题</dt><dd>'+tags.join('、')+'</dd>');
+        }
         field('国家归属',object.country);
         field('数量',object.quantity);
         field('配件',object.accessories);
@@ -767,7 +781,7 @@ export function createAssetPreview(data,options={}){
         field('布面题记（馆录）',object.inscription);
       }
       field('材质',object.material);
-      if(!isDoll(record)||!object.catalog)field('尺寸',object.dimensions);
+      field('尺寸',object.dimensions);
       if(isSampler(record)||isDoll(record)||record.collection_id==='japan-textiles'){
         field(object.figure?'原图注名称':'馆方题名',object.original);
         if(record.collection_id==='japan-textiles'){
@@ -920,16 +934,20 @@ export function createAssetPreview(data,options={}){
     let siteCard='';
     const catalog=item.record?.museumObject?.catalog;
     if(catalog){
-      const link=(url,label)=>url?.startsWith('https://')?`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)} ↗</a>`:'';
-      siteCard=`<template data-source-site><div class="rm-toc-site node-object">
-        <small>目录来源 · ${escape(catalog.country)}</small>
-        <a href="${escape(filterHref({catalog:catalog.id}))}">${escape(catalog.publisher||source.site)}</a>
-        ${catalog.ip?'<a href="'+escape(filterHref({ip:catalog.ip}))+'">'+escape(catalog.ipName)+'</a>':''}
-        ${link(source.url,catalog.sourceLabel||(source.site==='BarbiePedia'?'BarbiePedia · 图录与配图':catalog.id==='irena'?'作者原页':'商品原页'))}
-        ${catalog.url!==source.url?link(catalog.url,catalog.series):''}
-        ${link(item.record.media?.[0]?.originalUrl,'查看原图')}
-        ${(item.record.citations||[]).map(c=>link(c.url,c.title)).join('')}
-        <small>查阅于 ${escape(source.accessed)}</small>
+      const entry=media(item)[mediaIndex],original=entry?.originalUrl;
+      const name=catalog.publisher||source.site;
+      const url=catalog.url!==source.url&&catalog.url?.startsWith('https://')?catalog.url:null;
+      const label=catalog.sourceLabel||name;
+      siteCard=`<template data-source-site><div class="rm-toc-site">
+        <div class="rm-source-identity">
+          <a class="rm-site-brand" href="${escape(filterHref({catalog:catalog.id}))}">${escape(label)}</a>
+          <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>
+          ${url?'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(catalog.series||name)+' ↗</a>':''}</div>
+        </div>
+        <div class="rm-source-actions">
+          ${/^https?:\/\//i.test(source.url)?'<a class="rm-site-original" href="'+escape(source.url)+'" target="_blank" rel="noopener noreferrer">查看原文</a>':''}
+          <a data-image-original aria-label="查看原图" title="查看原图" target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original)?'href="'+escape(original)+'"':'hidden'}>${lineIcon('images')}</a>
+        </div>
       </div></template>`;
     }
     if(site){
@@ -1312,7 +1330,7 @@ export function createAssetPreview(data,options={}){
     const relatedLinks = (record?.related_ids || []).filter(id=>!listed.has(id)).map(id => {
       const target = byId.get(id) || byId.get('images-'+id);
       const obj=target?.record?.museumObject;
-      const edition=obj?.catalog?.year?escape(target.record.date_text)+'　':'';
+      const edition=obj?.catalog?[target.record.date_text,obj.variant].filter(Boolean).map(escape).map(text=>text+'　').join(''):'';
       return target ? `<li><a href="${assetHref(id)}">${edition}${catalogText(target.title,target.record?.names)}</a></li>` : '';
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
@@ -1402,7 +1420,7 @@ export function createAssetPreview(data,options={}){
       if(!dollPictureKey(item.record,entry))return;
       const panel=document.createElement('div');
       panel.className='doll-picture-tools';
-      root.querySelector('.ap-detail-media .ap-image-gallery')?.after(panel);
+      root.querySelector('.ap-detail-media .ap-stage [data-expand-media]')?.before(panel);
       Promise.resolve(options.canEditPictures).then(async allowed=>{
         if(!allowed||pictureSignal.aborted||!panel.isConnected)return;
         const {mountDollPictureEditor}=await import('./doll-picture-editor.js');
@@ -1421,7 +1439,7 @@ export function createAssetPreview(data,options={}){
           const main=root.querySelector('.ap-main-image img');
           if(main&&entries[mediaIndex]===entry)main.src=entry.path;
         });
-      }).catch(()=>{if(panel.isConnected)panel.textContent='无法加载抠图工具';});
+      }).catch(()=>{if(panel.isConnected)panel.innerHTML='<output role="status">无法加载抠图工具</output>';});
     };
     if(isDoll(current.record))mountDollTools();
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;
@@ -1565,8 +1583,8 @@ export function createAssetPreview(data,options={}){
         const sidebar=root.closest('.rm-shell,.research-article-layout')?.querySelector('.rm-toc-site');
         const siteLink=sidebar?.querySelector('[data-site-article]');
         if(siteLink)siteLink.href=originalHref(current.record.source,current,entry.passage||current.record.source.passage);
-        const original=sidebar?.querySelector('[data-image-original]')||root.querySelector('[data-image-original]');
-        if(original){
+        const originals=new Set([...root.querySelectorAll('[data-image-original]'),...sidebar?.querySelectorAll('[data-image-original]')||[]]);
+        for(const original of originals){
           original.hidden=!/^https?:\/\//i.test(entry.originalUrl||'');
           if(original.hidden)original.removeAttribute('href');
           else {

@@ -25,8 +25,9 @@ export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
   const id=dollPictureKey(record,entry);
   if(!id)return;
   const raw=entry.rawPath||entry.path;
-  panel.innerHTML='<button type="button" data-doll-cut>'+lineIcon('scissors')+'抠图</button>'+
-    '<button type="button" data-doll-restore>恢复原图</button><output role="status"></output>';
+  panel.innerHTML='<button class="ap-expand" type="button" data-doll-restore title="恢复原图" aria-label="恢复原图">'+lineIcon('restore')+'</button>'+
+    '<button class="ap-expand" type="button" data-doll-cut title="抠图" aria-label="抠图" aria-haspopup="dialog">'+lineIcon('scissors')+'</button>'+
+    '<output role="status"></output>';
   const edit=panel.querySelector('[data-doll-cut]'),reset=panel.querySelector('[data-doll-restore]');
   const status=panel.querySelector('output');
   reset.hidden=entry.path===raw;

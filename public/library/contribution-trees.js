@@ -24,6 +24,8 @@ export function mergeUploadTrees(seeds,stored){
   const nodes=(stored||seeds).filter(n=>!n.recordId&&n.id!=='tree-entries').map(n=>{
     const seed=byId.get(n.id);
     const row={...n,recordIds:seed?.recordIds||[]};
+    if(seed&&n.id.startsWith('doll-')&&n.parentId==='doll-'+seed.filter)return {...row,...seed};
+    if(seed?.parentId==='doll-root'&&!n.parentId)row.parentId=seed.parentId;
     if(n.id==='tree-structure'&&n.label==='组合形式')row.label='资料类型';
     if(n.id==='book-subject-ethnic-color'&&seed)row.parentId=seed.parentId;
     return row;
