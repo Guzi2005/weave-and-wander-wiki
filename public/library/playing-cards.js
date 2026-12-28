@@ -2,7 +2,7 @@ import {cardsHref,imageLibraryHref,imageNavigation} from './image-navigation.js'
 import {breadcrumbHTML} from './breadcrumb.js';
 
 export const cardSets=[{
-  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',place:'英国 · 伦敦',region:'world-826',
+  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',place:'英国',city:'伦敦',region:'world-826',
   publisher:'C. W. Faulkner & Co., Ltd.',author:'Rex Pitts',updated:'2022-11-17',
   source:'https://www.wopc.co.uk/uk/faulkner/golly-misfitz',
   description:'先出人物的头部，再依次接上相配的躯干和双腿。放下双腿的玩家收走这三张牌，记作一墩。',
@@ -59,26 +59,31 @@ export function cardView(params){
   const strip=images=>images.map(pic=>`<a href="${pic.href}" ${pic===current?'aria-current="true"':''}><span class="deck-thumb">${cardPicture(pic)}</span><span>${pic.title}</span></a>`).join('');
   const current=plate||set?.images[0];
   const html=set?`
-    <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/${set.region}">${set.place}</a></div>
+    <header class="ap-detail-heading"><div class="ap-heading-copy">
+      <h1>${set.title}</h1>
+      <div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" href="#/region/${set.region}">${set.place}</a></div>
+    </div></header>
+    <dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">
+      <dt>发行</dt><dd>${set.publisher}</dd><dt>发行地</dt><dd>${set.city}</dd>
+      <dt>年代</dt><dd>${set.year}</dd><dt>图文来源</dt><dd>The World of Playing Cards <a class="deck-source" href="${set.source}" target="_blank" rel="noopener" title="打开来源网页" aria-label="打开来源网页"><img src="/library/icons/tabler/world.svg" width="16" height="16" alt=""></a></dd>
+      <dt>来源作者</dt><dd>${set.author}</dd><dt>来源更新</dt><dd>${set.updated}</dd>
+    </dl>
     <div class="deck-view">
       <figure class="deck-stage"><button class="deck-main" aria-label="放大${current.title}">
-        ${set.images.map(pic=>`<span class="deck-layer" aria-hidden="${pic!==current}">${cardPicture(pic)}</span>`).join('')}
+        ${set.images.map(pic=>`<span class="deck-layer" data-plate="${pic.id}" aria-hidden="${pic!==current}">${cardPicture(pic)}</span>`).join('')}
       </button>
         <figcaption>${caption(current)}</figcaption>
       </figure>
       <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
       <div>
-        <dl class="ich-facts"><dt>发行</dt><dd>${set.publisher}</dd><dt>年代</dt><dd>${set.year}</dd></dl>
         <nav class="deck-strip" aria-label="服饰牌面">${strip(set.faces)}</nav>
-        <small class="deck-note">历史插画选录。原牌题名与画中形象带有时代偏见，不代表服饰考证结论。</small>
         <nav class="deck-strip deck-extras" aria-label="随附资料">${strip(set.extras)}</nav>
         <section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2><p>${set.description}</p><small><a href="${set.images.find(pic=>pic.id==='rules').href}">${set.locator}</a></small></section>
-        <footer>图文来源　<a href="${set.source}" target="_blank" rel="noopener">${set.author} · The World of Playing Cards</a><br>更新于 ${set.updated}</footer>
       </div>
     </div>`:`<div class="deck-list">${cardSets.map(s=>`<a href="${s.href}">${deckCover(s)}<strong>${s.title}</strong><small>${s.place} · ${s.year}</small></a>`).join('')}</div>`;
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css">
-    <article class="ap-image-library ich-page">${heading}<h1 class="image-heading">${set?.title||'卡牌'}</h1>
-    ${set?'':`<div class="image-toolbar">${imageNavigation(cardsHref)}</div>`}${html}</article>`,mount(root,signal){
+    <article class="ap-image-library deck-page">${heading}
+    ${set?'':`<h1 class="image-heading">卡牌</h1><div class="image-toolbar">${imageNavigation(cardsHref)}</div>`}${html}</article>`,mount(root,signal){
       const dialog=root.querySelector('.deck-zoom');
       if(!dialog)return;
       const view=root.querySelector('.deck-view');

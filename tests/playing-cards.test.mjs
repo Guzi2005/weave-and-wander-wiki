@@ -21,3 +21,15 @@ test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>
   assert.match(html,/image-tabs/);
   assert.ok(html.includes('box.jpg')&&html.includes('<svg'));
 });
+
+test('套牌与规则页采用条目标题、国家标签及来源元数据',()=>{
+  for(const suffix of ['','&plate=rules','&plate=1-3']){
+    const {html}=cardView(new URLSearchParams('set=golly-misfitz'+suffix));
+    assert.match(html,/<h1>Golly Misfitz<\/h1>/);
+    assert.match(html,/href="#\/region\/world-826">英国<\/a>/);
+    assert.doesNotMatch(html,/英国 · 伦敦|deck-note|<footer>|image-heading|ich-page/);
+    const facts=html.match(/<dl [^>]*aria-label="元数据"[^>]*>([\s\S]*?)<\/dl>/)[1];
+    for(const value of ['伦敦','The World of Playing Cards','Rex Pitts','2022-11-17',cardSets[0].source])assert.ok(facts.includes(value));
+    assert.match(facts,/<a [^>]*aria-label="打开来源网页"><img [^>]*><\/a>/);
+  }
+});
