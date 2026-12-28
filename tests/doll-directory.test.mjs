@@ -105,7 +105,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -125,7 +125,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,366);
+  assert.equal(products.length,388);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -239,7 +239,7 @@ test('按套和文化区核对人偶明信片、民族套装与地方服饰',asy
   const ids=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-SET-[^"]+)"/g)].map(m=>m[1]);
   assert.equal(ids('line=Куклы+в+национальных+костюмах&year=1967').length,16);
   assert.equal(ids('tag=苏联15个加盟共和国&region=格鲁吉亚').length,1);
-  assert.equal(ids('tag=中国56民族').length,1);
+  assert.equal(ids('tag=中国56民族').length,4);
   assert.equal(ids('ip=licca&tag=冲绳限定').length,2);
   assert.deepEqual(ids('tag=壶装束'),['WW-CAT-SET-MATARO-8116']);
   for(const r of products.filter(r=>r.id.startsWith('WW-CAT-SET-'))){
@@ -262,14 +262,36 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   assert.equal(page('ip=sanrio').match(/class="doll-sources"/g).length,1);
   assert.equal(count('line=绢人&style=清宫格格'),2);
   assert.equal(count('line=文化人形&tag=和服'),2);
-  assert.equal(count('line=套娃'),15);
+  assert.equal(count('line=套娃'),17);
   assert.equal(count('tag=复活节'),2);
   assert.equal(count('tag=面部十字纹'),3);
   assert.equal(count('tag=面部十字纹&culture=乌克兰·扎波罗热'),0);
   const folk=products.filter(r=>r.museumObject.catalog.family);
-  assert.equal(folk.length,29);
-  assert.equal(folk.flatMap(r=>r.media).length,57);
+  assert.equal(folk.length,37);
+  assert.equal(folk.flatMap(r=>r.media).length,65);
   for(const r of folk)assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
+});
+
+test('唐娃娃按款式区分尺寸，波罗的海人偶保留各地选项和目录国别',()=>{
+  const {nodes,records}=deriveLibrary({records:products},LIBRARY_TAGS,(k,d)=>d);
+  const count=q=>(render(dollsHref+'&'+q).match(/href="#\/asset\/WW-CAT-SET-BS-/g)||[]).length;
+  assert.equal(count('ip=tangdoll&tag=中国56民族'),3);
+  assert.equal(count('ip=tangdoll&variant=6寸Q版&tag=中国56民族'),0);
+  assert.equal(count('ip=tangdoll&style=雅水苗'),2);
+  assert.equal(count('region=拉脱维亚&culture=Zemgale'),2);
+  assert.equal(count('region=拉脱维亚&style=Baiba'),6);
+  assert.equal(count('region=拉脱维亚&style=Jānis'),4);
+  assert.equal(count('region=立陶宛'),4);
+  assert.equal(count('line=套娃&culture=哥萨克'),2);
+  for(const [key,path] of [['TANG-10164134891983',['唐娃娃','雅水苗','9寸']],['9747',['Jānis','Zemgale']],['12129',['立陶宛','Dzūkija']]]){
+    const r=records.find(r=>r.id==='WW-CAT-SET-BS-'+key);
+    const tags=nodes.filter(n=>r._tagIds.includes(n.id));
+    let node=tags.find(t=>t.label===path.at(-1)&&t.filter===(key==='12129'?'culture':'variant'));
+    for(const label of path.reverse()){
+      assert.equal(node.label,label);
+      node=tags.find(t=>t.id===node.parentId);
+    }
+  }
 });
 
 test('人偶书签保留 IP 款式选项和真实地域层级，旧树与别名可回查',()=>{

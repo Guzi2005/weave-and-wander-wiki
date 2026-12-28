@@ -49,7 +49,7 @@ function photoSection(name,href,dolls,series){
       const subject=record.culture.text;
       const details=[record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
       const label=grouped&&(record.title===style||record.title===style+'キティ')?details||subject:record.title;
-      const caption=[subject!==label&&subject,details!==label&&details].filter(Boolean).map(esc).join(' · ');
+      const caption=[...new Set([subject,details])].filter(value=>value&&value!==label).map(esc).join(' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
         '<img class="doll-wide'+(okinawa||['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
         '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
