@@ -55,7 +55,7 @@ export function brushMask(page,piece,previous){
   return {draft,stroke,finish};
 }
 
-export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,seam}){
+export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,seam,painting}){
   const ctx=canvas.getContext('2d'),unit=1/scale;
   ctx.drawImage(image,0,0);
   ctx.save();
@@ -92,7 +92,15 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,se
     }
     if(mode==='trim'){
       const front=p.brim===undefined?p.front:p.brim;
-      if(front){
+      if(painting){
+        ctx.save();ctx.clip(shape,'evenodd');
+        ctx.fillStyle=front?'#ed851d69':'#3936a550';ctx.fill(shape,'evenodd');
+        if(front){
+          ctx.clip(new Path2D(front));
+          ctx.drawImage(image,0,0);ctx.fillStyle='#3936a550';ctx.fill(shape,'evenodd');
+        }
+        ctx.restore();
+      }else if(front){
         ctx.save();ctx.clip(shape,'evenodd');ctx.setLineDash([5*unit,3*unit]);
         line(new Path2D(front),indigo,'#3936a516');ctx.restore();
       }

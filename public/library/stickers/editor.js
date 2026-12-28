@@ -5,7 +5,7 @@ import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath,setWearer
 import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
 import {canvasView} from './editor-view.js';
 import {isOutfit} from './layers.js';
-import {layerEditor} from './editor-layers.js';
+import {layerEditor,regionBrush} from './editor-layers.js';
 import {editorHTML} from './editor-ui.js';
 
 export async function writePlate(api,page,image){
@@ -46,6 +46,8 @@ export function editPlate(base,source,selected,api,saved,look){
   let input=original,image=original,paper=plain(),p=byId(page,selected.id);
   let mode='fit',tool='erase',state=scene(page,look),frame,view,ghost=false,moving=false;
   let hover,active,mask,draft,points=[],busy=false,dirty=false,timer;
+  let brimMode='line';
+  const paintingBrim=()=>tool==='brim'&&brimMode!=='line';
   let panTool=false,snap=true;
   const togglePan=on=>{
     panTool=on;press('pan',on);
@@ -116,7 +118,7 @@ export function editPlate(base,source,selected,api,saved,look){
   action('redo',()=>historyStep('redo'));
   function drawLeft(){
     if(mode==='layers')return layers.draw(ctx);
-    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft});
+    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft,painting:paintingBrim()});
   }
   function drawRight(){
     if(mode==='notes'){
@@ -269,7 +271,9 @@ export function editPlate(base,source,selected,api,saved,look){
     right.host.classList.toggle('sb-isolated',trim||fit&&prop);
     press('ghost',ghost);
     q('.sb-source h3').textContent=layering?'底偶 · '+byId(page,state.actor).name:mode==='paper'?'扫描件':'图版';
-    const pen=tool==='add'||tool==='erase';
+    const pen=tool==='add'||tool==='erase'||paintingBrim();
+    q('[data-brim-tools]').hidden=tool!=='brim';
+    for(const side of ['line','front','back'])press('brim-'+side,brimMode===side);
     q('[data-pens]').hidden=!pen;
     q('[data-trace]').hidden=tool!=='ink';
     q('[data-drawing]').hidden=pen||tool==='ink';
@@ -285,7 +289,7 @@ export function editPlate(base,source,selected,api,saved,look){
     }
     const hint={erase:'在边缘涂抹，擦掉多余的纸边',add:'在轮廓外涂抹，补回缺失的部分',
       ink:'折耳沿折线留在外侧。调低墨线保留淡色边缘，平滑可减轻锯齿',hole:'沿镂空处点选，点回起点闭合',outline:'沿外缘点选，点回起点闭合',
-      brim:'沿帽檐依次点选两端和弯折处，右侧预览试戴。可关闭吸附',
+      brim:paintingBrim()?'蓝色在头前，橙色在头后。切换画笔可修补，每笔均可撤销。':'沿帽檐点选分界线，或用画笔涂前片、后片',
       tab:'依次点四个角，前两点定折线。拖动角点可调整'}[tool];
     q('.sb-source p').textContent={layers:'涂选手臂等局部。修改选区会同步到这位纸偶的所有衣装',fit:viewport.matches?'点选贴片试穿，双指缩放':'点击贴片，或拖到右边试穿',trim:hint,notes:'拖出图注框，拖角调整范围，拖框移动',paper:'拖动四角校正透视，保存后覆盖本页图版'}[mode];
     q('.sb-fit p').textContent={layers:'在下方换衣，单独设置每件衣装的遮挡关系',fit:prop?'设定初始角度，游戏中可自由摆放':wearable(p)?'拖动对位，方向键微调。位置按角色保存':'点选图版或下方的衣装试穿',
@@ -423,6 +427,10 @@ export function editPlate(base,source,selected,api,saved,look){
     setTool(b.dataset.do);
   };
   action('snap',()=>{snap=!snap;updateLine()});
+  for(const side of ['line','front','back'])action('brim-'+side,()=>{
+    if(points.length){tell('请先完成分片或取消描点。');return}
+    brimMode=side;togglePan(false);toolbar();drawLeft();
+  });
   function updateLine(){
     if(tool==='brim'){
       draft=null;
@@ -523,8 +531,38 @@ export function editPlate(base,source,selected,api,saved,look){
       redraw();right.reset(null);
     },cancel:drawLeft};
   }
+  function brushBrim(pt){
+    const before=snapshot(),back=brimMode==='back',size=value('size');
+    // A first back stroke subtracts from a whole hat. A first front stroke
+    // selects the visible portion of a hat behind the head.
+    const initial=brim(p)||(back?p.path:'');
+    const paint=regionBrush(p,initial,true);
+    let frame;
+    function previewStroke(){
+      frame=0;
+      const path=paint.trace();
+      // A zero-area path keeps a fully hidden front distinct from no split.
+      draft=path===initial?null:{...p,brim:path||'M0 0Z'};
+      redraw();
+    }
+    function move(at){
+      paint.stroke(toPage(page,at),size,back);
+      if(!frame)frame=requestAnimationFrame(()=>{try{previewStroke()}catch{/* report at end */}});
+    }
+    function cancel(){cancelAnimationFrame(frame);draft=null;redraw()}
+    move(pt);
+    return {move,cancel,end(at){
+      move(at);cancelAnimationFrame(frame);
+      try{
+        previewStroke();
+        if(draft){p.brim=draft.brim;record(before)}
+      }catch(error){tell(error.message)}
+      draft=null;toolbar();redraw();
+    }};
+  }
   function startTrim(pt,r){
     if(tool==='ink')return;
+    if(paintingBrim())return brushBrim(pt);
     if(['hole','outline','tab','brim'].includes(tool)){
       return {end(at){
         const pos=toPage(page,at);
@@ -545,13 +583,13 @@ export function editPlate(base,source,selected,api,saved,look){
       const hit=inside([0,0,page.width,page.height],at)&&pick(ctx,page,...pt);
       if(hover!==hit){hover=hit;drawLeft()}
       left.host.style.cursor=hit?'pointer':'grab';
-    }else if(mode==='trim'&&['add','erase'].includes(tool)){
+    }else if(mode==='trim'&&(paintingBrim()||['add','erase'].includes(tool))){
       drawLeft();
-      const mark=markAt(pt,r);
+      const mark=!paintingBrim()&&markAt(pt,r);
       left.host.style.cursor=mark?'move':'crosshair';
       if(!mark){
         ctx.save();ctx.beginPath();ctx.arc(...pt,value('size')/2,0,Math.PI*2);
-        ctx.lineWidth=1/scale;ctx.strokeStyle=tool==='erase'?'#b73640':'#087767';ctx.stroke();ctx.restore();
+        ctx.lineWidth=1/scale;ctx.strokeStyle=paintingBrim()?(brimMode==='back'?'#b85100':'#3936a5'):tool==='erase'?'#b73640':'#087767';ctx.stroke();ctx.restore();
       }
     }else if(mode==='notes'){
       const handle=noteHandle(pt,r);

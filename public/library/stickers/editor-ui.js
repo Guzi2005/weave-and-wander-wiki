@@ -16,7 +16,8 @@ const notes='<div class="sb-ed-notes"><div>'+
 const trimming='<div class="sb-ed-tools" data-for="trim">'+
   '<div class="sb-line" data-trim>'+button('erase','擦除')+button('add','补回')+button('ink','沿墨线抠图','scissors')+
   button('tab','折耳')+button('hole','镂空')+button('brim','分前后片')+button('outline','重描外轮廓')+'</div>'+
-  button('clear-brim','取消分片')+
+  '<div class="sb-line" data-brim-tools hidden>'+button('brim-line','描点')+button('brim-front','涂前片','pencil')+
+  button('brim-back','涂后片','pencil')+'</div>'+button('clear-brim','取消分片')+
   '<div class="sb-line" data-pens>'+slider('size','笔刷',2,48,12)+'</div>'+
   '<div class="sb-line" data-trace>'+slider('ink','墨线',6,90,29)+slider('gap','补断线',0,5,2)+slider('smooth','平滑',0,4,2)+button('apply-ink','采用','check')+'</div>'+
   '<div class="sb-line" data-drawing>'+button('snap','吸附墨线')+button('finish','闭合','check')+button('cancel','取消','x')+'</div>'+

@@ -22,6 +22,17 @@ test('分片线可双向描画并自动延长至帽檐两侧，校订保留材�
   hat.angle=181;assert.throws(()=>checkedPage(page,edit));
 });
 
+test('分片画笔保留不相连的前片和全后片，原裁片不变',()=>{
+  for(const action of ['brim-line','brim-front','brim-back'])assert.ok(editorHTML().includes(action));
+  const page=plates.find(p=>p.id==='japan'),edit=structuredClone(page);
+  for(const path of ['M420 710L425 717L445 716ZM510 700L515 720L525 723Z','M0 0Z']){
+    byId(edit,'hat').brim=path;
+    const hat=byId(checkedPage(page,edit),'hat');
+    assert.equal(brim(hat),path);
+    assert.equal(hat.path,byId(page,'hat').path);
+  }
+});
+
 test('分片曲线跟随间断印线并固定端点，竖排帽檐按佩戴方向剪开',()=>{
   const line=[[12,50],[110,50]];
   const light=(x,y)=>Math.round(y)===54&&x%12<9?25:220;

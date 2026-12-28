@@ -5,14 +5,16 @@ import {outline} from './cutout.js';
 
 // Paint in the original doll's coordinates. A local working bitmap is discarded
 // on pointer-up. Only the compact vector contour goes into the plate revision.
-function regionBrush(doll,path){
+export function regionBrush(doll,path,clipInitial=false){
   const [left,top,width,height]=doll.box,x=Math.floor(left)-2,y=Math.floor(top)-2;
   const buffer=document.createElement('canvas');
   const w=buffer.width=Math.ceil(width)+5,h=buffer.height=Math.ceil(height)+5;
   const ctx=buffer.getContext('2d',{willReadFrequently:true});
   ctx.translate(-x,-y);
-  if(path)ctx.fill(new Path2D(path),'evenodd');
+  const fill=()=>{if(path)ctx.fill(new Path2D(path),'evenodd')};
+  if(!clipInitial)fill();
   ctx.clip(new Path2D([doll.path,...doll.holes].join(' ')),'evenodd');
+  if(clipInitial)fill();
   ctx.lineCap=ctx.lineJoin='round';
   const prior=ctx.getImageData(0,0,w,h).data;
   let last;

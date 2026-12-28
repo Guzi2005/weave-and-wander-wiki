@@ -104,7 +104,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+23,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheet)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,303);
+  assert.equal(products.length,312);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -165,8 +165,8 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
 test('三丽鸥、丘比和不二家按服饰著录，藏家未标年的实物也可按文化区回查',async()=>{
   const rows=products.filter(r=>['sanrio','kewpie','peko'].includes(r.museumObject.catalog.ip));
   const matches=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
-  assert.equal(matches('ip=sanrio').length,34);
-  assert.equal(matches('ip=kewpie').length,45);
+  assert.equal(matches('ip=sanrio').length,41);
+  assert.equal(matches('ip=kewpie').length,47);
   assert.equal(matches('ip=peko').length,14);
   assert.equal(render(dollsHref+'&ip=peko').match(/class="doll-sources"/g).length,1);
   assert.doesNotMatch(render(dollsHref),/WW-CAT-JP-SR-/);
@@ -208,10 +208,10 @@ test('按服饰选收创作人偶，实体目录和馆藏的标签都能回查',
 test('冲绳题材和限定范围分别筛选，按年份和款式区分琉舞、エイサー',async()=>{
   const ids=q=>[...render(dollsHref+'&'+q).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
   const all=ids('region=冲绳'),limited=ids('tag=冲绳限定');
-  assert.equal(all.length,24);
-  assert.equal(limited.length,16);
+  assert.equal(all.length,33);
+  assert.equal(limited.length,24);
   assert.ok(limited.every(id=>all.includes(id)));
-  assert.equal(ids('culture=冲绳·琉球&ip=sanrio').length,4);
+  assert.equal(ids('culture=冲绳·琉球&ip=sanrio').length,11);
   assert.equal(ids('tag=冲绳限定&ip=mochi').length,4);
   assert.equal(ids('tag=エイサー&ip=mochi').length,4);
   assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2017').length,2);
@@ -219,9 +219,9 @@ test('冲绳题材和限定范围分别筛选，按年份和款式区分琉舞�
   assert.equal(ids('tag=冲绳限定&ip=pikachu&year=2022').length,0);
   assert.equal(ids('region=冲绳&tag=红型').length,1);
   const rows=products.filter(r=>r.id.startsWith('WW-CAT-OKI-'));
-  assert.equal(new Set(rows.map(r=>r.media[0].originalUrl)).size,23);
+  assert.equal(new Set(rows.map(r=>r.media[0].originalUrl)).size,32);
   const photos=rows.flatMap(r=>r.media);
-  assert.equal(photos.length,60);
+  assert.equal(photos.length,88);
   for(const r of rows){
     assert.equal(r.culture.text,'冲绳·琉球');
     assert.ok(r.museumObject.catalog.tags.includes('民族服饰'));
