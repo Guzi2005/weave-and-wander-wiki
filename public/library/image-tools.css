@@ -1,3 +1,4 @@
+@import url("./node-range.css");
 dialog.image-tools{
   --accent:#00766c;--muted:#626c70;--group:#ffffffb8;--line:#697b802b;
   box-sizing:border-box;width:min(1140px,96vw);height:min(810px,94dvh);max-width:none;max-height:none;
@@ -52,7 +53,18 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
 .image-tools .it-arrange{padding:0 10px}
 .image-tools [data-remove]{color:#c23831}
 .image-tools .it-range{display:block;font-size:14px;margin:14px 4px}
-.image-tools output{float:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+.image-tools input[type=number]{width:4.6rem;min-width:0;height:1.65rem;border:1px solid var(--line);border-radius:6px;text-align:right;color:var(--accent);background:var(--group);padding:0 .35rem;font:inherit;font-variant-numeric:tabular-nums;appearance:textfield}
+.image-tools input[type=number]::-webkit-inner-spin-button{appearance:none}
+.image-tools .it-range input[type=number]{float:right;width:3.7rem;height:1.4rem}
+.image-tools .it-box{display:grid;grid-template-columns:1fr 1fr;gap:.55rem 1rem}
+.image-tools .it-box label{display:flex;align-items:center;justify-content:space-between}
+.image-tools [data-size]{position:absolute;top:9px;left:9px;pointer-events:none;padding:.2rem .6rem;border-radius:1rem;font-size:12px;font-variant-numeric:tabular-nums;background:#162127b8;color:white}
+.image-tools .it-subject{border-bottom:1px solid var(--line);margin:0 0 .6rem}
+.image-tools .it-subject strong{font-size:15px}
+.image-tools .it-subject .it-range{margin:.4rem .25rem}
+.image-tools [data-correct]{width:100%;background:var(--accent);color:white;margin-top:8px}
+.image-tools [data-correct]:enabled:hover{background:#00645b}
+.image-tools .it-range{--axis-grip:var(--accent)}
 .image-tools input[type=range]{display:block;width:100%;height:26px;margin:4px 0;padding:0;accent-color:var(--accent);cursor:pointer}
 .image-tools .it-switch{padding:9px 12px}
 .image-tools input[type=checkbox]{appearance:none;width:42px;height:25px;margin:0;border:0;padding:3px;border-radius:15px;background:#b9c4c6;cursor:pointer}

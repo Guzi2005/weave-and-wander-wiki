@@ -5,7 +5,7 @@ import {lineIcon} from './line-icons.js';
 async function write(url,method,body){
   const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await response.json();
-  if(!response.ok)throw Error(data.error||'无法保存抠图，请重试');
+  if(!response.ok)throw Error(data.error||'无法保存图片，请重试');
   return data;
 }
 async function upload(file){
@@ -26,7 +26,7 @@ export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
   if(!id)return;
   const raw=entry.rawPath||entry.path;
   panel.innerHTML='<button class="ap-expand" type="button" data-doll-restore title="恢复原图" aria-label="恢复原图">'+lineIcon('restore')+'</button>'+
-    '<button class="ap-expand" type="button" data-doll-cut title="抠图" aria-label="抠图" aria-haspopup="dialog">'+lineIcon('scissors')+'</button>'+
+    '<button class="ap-expand" type="button" data-doll-cut title="编辑图片" aria-label="编辑图片" aria-haspopup="dialog">'+lineIcon('scissors')+'</button>'+
     '<output role="status"></output>';
   const edit=panel.querySelector('[data-doll-cut]'),reset=panel.querySelector('[data-doll-restore]');
   const status=panel.querySelector('output');
@@ -52,9 +52,9 @@ export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
   };
   edit.onclick=async()=>{
     edit.disabled=true;
-    try{await editImage(raw,save,status,{cutout:true});}
-    catch{status.textContent='无法打开抠图工具，请重新加载原图';}
+    try{await editImage(entry.path,save,status,{photo:true});}
+    catch{status.textContent='无法打开图片编辑工具，请重新加载图片';}
     finally{edit.disabled=false;}
   };
-  reset.onclick=()=>{if(confirm('恢复这张照片的原图？已保存的抠图仍保留在编辑历史中。'))save(null).catch(()=>{});};
+  reset.onclick=()=>{if(confirm('恢复这张照片的原图？已保存的图片仍保留在编辑历史中。'))save(null).catch(()=>{});};
 }

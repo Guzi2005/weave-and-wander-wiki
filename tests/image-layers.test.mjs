@@ -1,7 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bounds,layer,tonePixels} from '../public/library/image-layers.js';
-import {refineAlpha,skyMask} from '../public/library/matte.js';
+import {bounds,layer,tonePixels,correctLayers} from '../public/library/image-layers.js';
+import {refineAlpha,skyMask,shiftEdge} from '../public/library/matte.js';
+import {projection,projectPixels} from '../public/library/photo-correction.js';
+
+test('主体阈值、羽化和边缘方向可独立调整，透明像素不被填回',()=>{
+  const guide=new Uint8ClampedArray(5*5*4);
+  guide[12*4+3]=255;
+  shiftEdge(guide,5,5,1);
+  assert.equal(guide.filter(v=>v).length,9);
+  shiftEdge(guide,5,5,-1);
+  assert.equal(guide.filter(v=>v).length,1);
+  assert.equal(guide[12*4+3],255);
+  function alpha(subject){
+    const data=new Uint8ClampedArray([50,60,70,255,50,60,70,0]);
+    refineAlpha(data,new Uint8ClampedArray(8).fill(150),2,1,1,subject);
+    assert.equal(data[7],0);
+    return data[3];
+  }
+  assert.ok(alpha({threshold:20})>alpha({threshold:80}));
+  assert.ok(alpha({feather:100})<alpha({feather:0}));
+  assert.equal(alpha(),alpha({threshold:50,feather:57,edge:0}));
+});
+
+test('旋转按像素中心换轴，倾斜后的透明边不混入隐藏颜色',()=>{
+  const source={width:3,height:2,data:Uint8ClampedArray.from([1,2,3,4,5,6].flatMap(v=>[v,0,0,255]))};
+  const rotate=projection(3,2,{turn:90}),out=new Uint8ClampedArray(24);
+  assert.deepEqual([rotate.outW,rotate.outH],[2,3]);
+  projectPixels(source,out,rotate);
+  assert.deepEqual([...out.filter((_,i)=>i%4===0)],[4,1,5,2,6,3]);
+  source.data.set([0,255,0,0]);
+  const g=projection(3,2,{angle:23,horizontal:25,vertical:-15});
+  const tilted=new Uint8ClampedArray(g.outW*g.outH*4);
+  projectPixels(source,tilted,g);
+  assert.ok(tilted.some((v,i)=>i%4===3&&v>0&&v<255));
+  assert.ok(tilted.every((v,i)=>i%4!==1||v===0));
+});
+
+test('矫正保留图层、颜色、可见性和旧裁剪区域，导出与预览各自按限额计算',()=>{
+  const frame={x:10,y:20,w:2000,h:1200};
+  const l=layer({naturalWidth:2400,naturalHeight:1800},'a',frame);
+  const state={frame,layers:[l,{...l,visible:false,opacity:42,tone:{contrast:30}}],index:1};
+  const result=correctLayers(state,{turn:-90});
+  assert.deepEqual(result.frame,{x:0,y:0,w:1200,h:2000});
+  assert.equal(state.frame.x,10);
+  assert.equal(result.layers.length,2);
+  assert.equal(result.layers[1].visible,false);
+  assert.equal(result.layers[1].opacity,42);
+  assert.deepEqual(result.layers[1].tone,{contrast:30});
+  assert.equal(projection(2000,1200,{turn:-90},1280).outH,1280);
+  const large=projection(6000,5000,{horizontal:55,vertical:55});
+  assert.ok(large.outW*large.outH<=32000000);
+});
 
 test('图层按裁切后的可见区域居中，调色不改变透明度',()=>{
   const l=layer({naturalWidth:800,naturalHeight:400},'图',{x:20,y:35,w:200,h:200});

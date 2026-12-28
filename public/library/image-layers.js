@@ -1,5 +1,6 @@
 import {cutPixels} from './cutout.js';
 import {refineAlpha} from './matte.js';
+import {projection,correctCanvas} from './photo-correction.js';
 
 export function surface(width,height){
   const c=document.createElement('canvas');
@@ -28,10 +29,27 @@ export function tonePixels(p,{brightness=0,contrast=0,saturation=0,warmth=0,high
   }
 }
 
+// Retain the original layers and rebuild each corrected image at the requested
+// resolution. This avoids putting a full-size bitmap in every undo snapshot.
+export function correctLayers(state,settings){
+  const {outW:w,outH:h}=projection(state.frame.w,state.frame.h,settings);
+  const frame={x:0,y:0,w,h};
+  const layers=state.layers.map(l=>{
+    const img={naturalWidth:w,naturalHeight:h,raster(limit){
+      const c=surface(1,1);
+      const original={...l,opacity:100,visible:true,tone:{}};
+      composite(c,{frame:state.frame,layers:[original]},limit,item=>renderLayer(item,limit));
+      return correctCanvas(c,settings,limit);
+    }};
+    return {...layer(img,l.name,frame),tone:l.tone,opacity:l.opacity,visible:l.visible};
+  });
+  return {...state,layers,frame};
+}
+
 export function renderLayer(l,limit){
   const {naturalWidth:w,naturalHeight:h}=l.img,k=Math.min(1,limit/Math.max(w,h));
-  const c=surface(w*k,h*k),ctx=c.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(l.img,0,0,c.width,c.height);
+  const c=l.img.raster?l.img.raster(limit):surface(w*k,h*k),ctx=c.getContext('2d',{willReadFrequently:true});
+  if(!l.img.raster)ctx.drawImage(l.img,0,0,c.width,c.height);
   for(const op of l.ops){
     if(op.exact){
       // Keep the actual perforation contour instead of refining it as an AI matte.
@@ -44,7 +62,7 @@ export function renderLayer(l,limit){
       ctx.clearRect(0,0,c.width,c.height);
       ctx.drawImage(op.mask,0,0,c.width,c.height);
       const guide=ctx.getImageData(0,0,c.width,c.height);
-      refineAlpha(pixels.data,guide.data,c.width,c.height,Math.max(2,Math.round(Math.max(c.width,c.height)/180)));
+      refineAlpha(pixels.data,guide.data,c.width,c.height,Math.max(2,Math.round(Math.max(c.width,c.height)/180)),op.subject);
       ctx.putImageData(pixels,0,0);
     }else{
       const pixels=ctx.getImageData(0,0,c.width,c.height);

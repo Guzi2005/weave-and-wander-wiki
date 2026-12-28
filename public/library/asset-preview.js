@@ -1446,7 +1446,7 @@ export function createAssetPreview(data,options={}){
           const main=root.querySelector('.ap-main-image img');
           if(main&&entries[mediaIndex]===entry)main.src=entry.path;
         });
-      }).catch(()=>{if(panel.isConnected)panel.innerHTML='<output role="status">无法加载抠图工具</output>';});
+      }).catch(()=>{if(panel.isConnected)panel.innerHTML='<output role="status">无法加载图片编辑工具</output>';});
     };
     if(isDoll(current.record))mountDollTools();
     const umbrella=current.entry?.id==='yi-yellow-umbrella'?mountUmbrellaControls(root,events.signal):null;

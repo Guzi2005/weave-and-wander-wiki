@@ -26,9 +26,34 @@ export function skyMask({width:w,height:h,data:p}){
   return end>.003*w*h&&end<.998*w*h?alpha:null;
 }
 
+// Sliding extrema in two passes. Use the preview scale for the edge distance
+// so that the same settings survive full-resolution export.
+export function shiftEdge(mask,w,h,distance){
+  if(!distance)return;
+  const radius=Math.max(1,Math.round(Math.abs(distance)*Math.max(w,h)/1280));
+  const tmp=new Uint8ClampedArray(w*h),queue=new Int32Array(Math.max(w,h));
+  function scan(length,read,write){
+    let head=0,end=0,next=0;
+    for(let i=0;i<length;i++){
+      while(head<end&&queue[head]<i-radius)head++;
+      for(;next<length&&next<=i+radius;next++){
+        const value=read(next);
+        while(head<end&&(value-read(queue[end-1]))*distance>=0)end--;
+        queue[end++]=next;
+      }
+      write(i,read(queue[head]));
+    }
+  }
+  for(let y=0;y<h;y++)scan(w,x=>mask[4*(y*w+x)+3],(x,v)=>{tmp[y*w+x]=v;});
+  for(let x=0;x<w;x++)scan(h,y=>tmp[y*w+x],(y,v)=>{mask[4*(y*w+x)+3]=v;});
+}
+
 // Guided local linear regression, in strips with a halo so large originals don't
 // need multiple full-size floating point planes. Fit the matte to image luminance.
-export function refineAlpha(pixels,mask,w,h,radius){
+export function refineAlpha(pixels,mask,w,h,radius,{threshold=50,feather=57,edge=0}={}){
+  shiftEdge(mask,w,h,edge);
+  const middle=127+(threshold-50)*2.55;
+  const span=Math.max(1,146*feather/57);
   const stride=w+1,rows=Math.min(h,128+2*radius)+1;
   const planes=Array.from({length:4},()=>new Float64Array(rows*stride));
   const [sum,square,matte,product]=planes;
@@ -58,7 +83,7 @@ export function refineAlpha(pixels,mask,w,h,radius){
       const y0=mean(sum),lum=.299*pixels[i]+.587*pixels[i+1]+.114*pixels[i+2];
       const slope=(mean(product)-y0*m)/(mean(square)-y0*y0+36);
       const estimate=.78*(m+slope*(lum-y0))+.22*mask[i+3];
-      const a=Math.max(0,Math.min(1,(estimate-54)/146));
+      const a=Math.max(0,Math.min(1,(estimate-middle)/span+.5));
       pixels[i+3]*=a*a*(3-2*a);
     }
   }

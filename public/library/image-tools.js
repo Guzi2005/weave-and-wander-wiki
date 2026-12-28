@@ -1,13 +1,17 @@
 import {perforations} from './stamps/perforations.js';
-import {surface,layer,bounds,renderLayer,composite} from './image-layers.js';
+import {surface,layer,bounds,renderLayer,composite,correctLayers} from './image-layers.js';
+import {correctCanvas,projection} from './photo-correction.js';
 import {skyMask} from './matte.js';
 
-const tools={layers:'图层',tone:'调色',cut:'抠图',crop:'裁切'};
+const tools={layers:'图层',correct:'矫正',crop:'裁剪',tone:'调色',cut:'抠图'};
+const subjectDefaults={threshold:50,edge:0,feather:57};
+const straight={turn:0,angle:0,horizontal:0,vertical:0};
 const icons={
   layers:'M3 8 12 3 21 8 12 13Z M3 12 12 17 21 12 M3 16 12 21 21 16',
   tone:'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   cut:'M4 20 16 8l2 2L6 22Zm3-18 1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm12 12v6m-3-3h6M17 2v3m-1.5-1.5h3',
   crop:'M6 2v14q0 2 2 2h14M2 6h14q2 0 2 2v14',
+  correct:'M6 4h12l4 16H2ZM12 4v16M4 12h16',
   undo:'M9 4 3 10l6 6M3 10h11q7 0 7 6t-7 6',
   redo:'M15 4l6 6-6 6m6-6H10q-7 0-7 6t7 6',
   bg:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm0 0v18M8 5v14M5 7v10',
@@ -20,16 +24,17 @@ const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"
 const action=(k,title)=>`<button data-${k} aria-label="${title}" title="${title}">${icon(k)}</button>`;
 const tones={brightness:'亮度',contrast:'对比度',saturation:'饱和度',warmth:'色温',highlights:'高光',shadows:'阴影'};
 const methods={sample:'取色',white:'去白底',black:'去黑底',lightEdge:'清白边',darkEdge:'清黑边'};
-const range=(key,label,min,max,value)=>`<label class="it-range">${label}<output>${value}</output>
-  <input type="range" data-key="${key}" min="${min}" max="${max}" value="${value}"></label>`;
+const range=(key,label,min,max,value,step=1)=>`<div class="it-range">${label}
+  <input type="number" aria-label="${label}数值" min="${min}" max="${max}" step="${step}" value="${value}">
+  <input type="range" aria-label="${label}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
 const markup=`<header><button data-cancel>取消</button><div>${action('undo','撤销')}${action('redo','重做')}${action('bg','切换预览底色')}<button data-reset>还原</button></div><button data-done>完成</button></header>
-  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span role="status"></span></div>
+  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span><span role="status"></span></div>
   <aside><div class="it-panel">
     <section data-panel="layers">
       <div class="it-line"><strong>图层</strong><button data-add>＋ 添加图片</button><input type="file" accept="image/*" hidden></div>
       <div class="it-list"></div>
       <div class="it-line it-arrange">${action('up','上移一层')}${action('down','下移一层')}${action('copy','复制图层')}${action('remove','删除图层')}</div>
-      ${range('opacity','不透明度',0,100,100)}${range('scale','缩放',5,400,100)}
+      ${range('opacity','不透明度 %',0,100,100)}${range('scale','缩放 %',5,400,100)}
       <p>在画布上拖动选中图层。完成时合并可见图层。</p>
     </section>
     <section data-panel="tone"><div class="it-line"><strong>调色</strong><button data-neutral>重置调色</button></div>
@@ -37,17 +42,39 @@ const markup=`<header><button data-cancel>取消</button><div>${action('undo','�
     </section>
     <section data-panel="cut">
       <div class="it-auto"><button data-ai>${icon('cut')}提取主体</button><button data-sky>去天空</button></div>
-      <p>AI 在本机提取主体，去天空保留地面和建筑。</p>
+      <p>在本机识别主体，提取后可微调边缘或用画笔修补。</p>
+      <div class="it-subject" hidden>
+        <div class="it-line"><strong>主体蒙版</strong><button data-subject-reset>重置参数</button></div>
+        ${range('threshold','保留阈值',1,99,subjectDefaults.threshold)}
+        ${range('edge','收缩 − / 扩张 ＋',-16,16,0)}
+        ${range('feather','边缘羽化',0,100,subjectDefaults.feather)}
+        <p>降低阈值保留更多细节，增加羽化让边缘更柔和。</p>
+      </div>
       <div class="it-repair" hidden>
         <div class="it-modes"><button data-mode="restore">恢复</button><button data-mode="erase">擦除</button></div>
         ${range('brush','画笔大小',2,90,24)}
       </div>
       <div class="it-modes">${Object.entries(methods).map(([k,v])=>`<button data-mode="${k}">${v}</button>`).join('')}</div>
       ${range('tolerance','色差容限',0,255,28)}${range('soft','柔化',0,100,24)}
-      <label class="it-switch">全图同色<input type="checkbox"></label>
+      <label class="it-switch">全图同色<input type="checkbox" data-all-colors></label>
       <p data-hint></p><button data-step>应用抠图</button>
     </section>
-    <section data-panel="crop"><strong>裁切画布</strong><p>拖出保留范围，重新拖动可改选。</p><button data-crop>应用裁切</button></section>
+    <section data-panel="correct">
+      <div class="it-line"><strong>矫正</strong><button data-straight>重置矫正</button></div>
+      <div class="it-modes"><button data-turn="-90">左转 90°</button><button data-turn="90">右转 90°</button></div>
+      ${range('angle','拉直 °',-45,45,0,.1)}
+      ${range('horizontal','水平透视',-55,55,0)}
+      ${range('vertical','垂直透视',-55,55,0)}
+      <label class="it-switch">参考网格<input type="checkbox" data-grid checked></label>
+      <p>矫正整个画布，网格不会导出。可在矫正后裁去透明边角。</p>
+      <button data-correct>应用矫正</button>
+    </section>
+    <section data-panel="crop">
+      <div class="it-line"><strong>裁剪</strong><button data-uncrop>重选</button></div>
+      <p>拖出保留范围，在选区内拖动可移动。也可按像素输入。</p>
+      <div class="it-box">${['左','上','宽','高'].map((v,i)=>`<label>${v}<input type="number" data-box="${'xywh'[i]}" min="${i>1?1:0}" step="1"></label>`).join('')}</div>
+      <button data-crop>应用裁剪</button>
+    </section>
   </div><nav aria-label="编辑工具">${Object.entries(tools).map(([k,v])=>`<button data-tool="${k}">${icon(k)}${v}</button>`).join('')}</nav></aside>`;
 
 async function load(src){
@@ -59,7 +86,7 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status,{cutout=false,stamp=false}={}){
+export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false}={}){
   if(!src)return;
   if(!document.querySelector('link[data-image-tools]')){
     const css=document.createElement('link');
@@ -72,6 +99,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
   dialog.className='image-tools';dialog.setAttribute('aria-label','编辑图片');
   dialog.innerHTML=markup;
   if(cutout)dialog.querySelector('[data-tool=crop]').remove();
+  if(!photo)dialog.querySelector('[data-tool=correct]').remove();
   const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
   const canvas=$('canvas'),note=$('[role=status]'),file=$('[type=file]');
   if(stamp){
@@ -104,19 +132,21 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
   // Stamp brush strokes store full-resolution RGBA masks. Target 192 MB of history.
   const historyLimit=stamp?Math.max(2,Math.min(24,Math.floor(48000000/(frame.w*frame.h)))):24;
   const undo=[],redo=[],cache=new Map();
-  let state=initial,tool=cutout||stamp?'cut':'layers',mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
+  const startTool=photo||cutout||stamp?'cut':'layers';
+  let state=initial,tool=startTool,mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
   const brushing=()=>mode==='erase'||mode==='restore';
   const field=k=>$('[data-key="'+k+'"]');
-  const local=(l=active())=>l.scale/Math.min(frame.w/l.img.naturalWidth,frame.h/l.img.naturalHeight)*100;
+  const local=(l=active())=>l.scale/Math.min(state.frame.w/l.img.naturalWidth,state.frame.h/l.img.naturalHeight)*100;
   const patch=changes=>({...state,layers:state.layers.map((l,i)=>i===state.index?{...l,...changes}:l)});
   const append=op=>patch({ops:[...active().ops,op]});
   function result(){
     if(!draft)return state;
     if(tool==='crop')return {...state,frame:draft};
-    return append({...draft,tolerance:+field('tolerance').value,soft:+field('soft').value,all:$('[type=checkbox]').checked});
+    if(tool==='correct')return correctLayers(state,draft);
+    return append({...draft,tolerance:+field('tolerance').value,soft:+field('soft').value,all:$('[data-all-colors]').checked});
   }
   function record(previous){
     undo.push(previous);
@@ -138,7 +168,20 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
   function paint(){
     cancelAnimationFrame(pending);
     const zoom=$('.it-stage').classList.contains('it-zoom');
-    const ctx=composite(canvas,tool==='crop'?state:result(),zoom?3072:1280,preview);
+    const ctx=composite(canvas,tool==='crop'||tool==='correct'?state:result(),zoom?3072:1280,preview);
+    if(tool==='correct'){
+      if(draft)correctCanvas(canvas,draft,1280);
+      if($('[data-grid]').checked){
+        ctx.beginPath();
+        for(let i=1;i<6;i++){
+          const x=i*canvas.width/6,y=i*canvas.height/6;
+          ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);
+          ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);
+        }
+        ctx.lineWidth=2;ctx.strokeStyle='#0006';ctx.stroke();
+        ctx.lineWidth=1;ctx.strokeStyle='#fffc';ctx.stroke();
+      }
+    }
     canvas.style.setProperty('--aspect',canvas.width/canvas.height);
     const f=state.frame;
     if(tool==='crop'&&draft){
@@ -147,10 +190,22 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
       ctx.fillStyle='#0009';ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);ctx.rect(x,y,w,h);ctx.fill('evenodd');
       ctx.strokeStyle='white';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
     }
-    $('[data-step]').disabled=$('[data-crop]').disabled=!draft;
+    if(tool==='crop')for(const input of all('[data-box]')){
+      const k=input.dataset.box;
+      input.value=Math.round((draft||f)[k]-(['x','y'].includes(k)?f[k]:0));
+    }
+    const size=tool==='correct'&&draft?projection(f.w,f.h,draft):null;
+    const region=tool==='crop'&&draft?draft:f;
+    $('[data-size]').textContent=(size?.outW||region.w)+' × '+(size?.outH||region.h);
+    $('[data-step]').disabled=$('[data-crop]').disabled=$('[data-correct]').disabled=!draft;
     $('[data-done]').disabled=!draft&&!undo.length;
     $('[data-undo]').disabled=!draft&&!undo.length;
     $('[data-redo]').disabled=!!draft||!redo.length;
+  }
+  function setField(key,value){
+    const input=field(key);
+    input.value=value;
+    input.previousElementSibling.value=input.value;
   }
   function refresh(){
     note.textContent='';
@@ -161,15 +216,17 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
     for(const b of all('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
     for(const b of all('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
     const l=active();
+    const subject=l.ops.at(-1)?.subject;
+    $('.it-subject').hidden=!subject;
+    for(const key of Object.keys(subjectDefaults))setField(key,(subject||subjectDefaults)[key]);
+    for(const key of ['angle','horizontal','vertical'])setField(key,tool==='correct'&&draft?draft[key]:0);
     $('.it-repair').hidden=!l.ops.at(-1)?.mask;
-    $('.it-switch').hidden=mode.endsWith('Edge')||brushing();
+    $('[data-all-colors]').parentElement.hidden=mode.endsWith('Edge')||brushing();
     for(const k of ['soft','tolerance'])field(k).parentElement.hidden=!stamp&&brushing();
     $('[data-step]').hidden=brushing();
     $('[data-hint]').textContent=brushing()?'在图层上涂抹，修补识别范围。':mode==='sample'?'点选画面中要移除的颜色。':mode.endsWith('Edge')?'仅清理透明交界处的残色。':'从图层边缘向内清除。';
     for(const k of [...Object.keys(tones),'scale','opacity']){
-      const input=field(k);
-      input.value=k==='scale'?Math.round(local()):k==='opacity'?l.opacity:l.tone[k]||0;
-      input.previousElementSibling.value=input.value+(k in tones?'':'%');
+      setField(k,k==='scale'?Math.round(local()):k==='opacity'?l.opacity:l.tone[k]||0);
     }
     $('[data-up]').disabled=state.index===state.layers.length-1;
     $('[data-down]').disabled=!state.index;
@@ -204,11 +261,42 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
     draft=mode==='sample'||brushing()?null:{mode,color:Array(3).fill(['white','lightEdge'].includes(mode)?255:0)};
     refresh();
   };
-  $('[data-step]').onclick=$('[data-crop]').onclick=()=>commit(result());
+  $('[data-step]').onclick=$('[data-crop]').onclick=$('[data-correct]').onclick=()=>commit(result());
+  function adjust(changes){
+    const next={...straight,...draft,...changes};
+    draft=Object.values(next).some(Boolean)?next:null;
+  }
+  for(const button of all('[data-turn]'))button.onclick=()=>{
+    adjust({turn:((draft?.turn||0)+Number(button.dataset.turn))%360});paint();
+  };
+  $('[data-grid]').onchange=paint;
+  $('[data-straight]').onclick=$('[data-uncrop]').onclick=()=>{draft=null;refresh();};
+  function setCrop(x,y,w,h){
+    const f=state.frame;
+    w=Math.max(1,Math.min(f.w,Math.round(w)));h=Math.max(1,Math.min(f.h,Math.round(h)));
+    x=Math.max(f.x,Math.min(f.x+f.w-w,Math.round(x)));
+    y=Math.max(f.y,Math.min(f.y+f.h-h,Math.round(y)));
+    draft=w===f.w&&h===f.h?null:{x,y,w,h};
+  }
+  for(const input of all('[data-box]'))input.onchange=()=>{
+    const f=state.frame,k=input.dataset.box,box={...(draft||f)};
+    if(input.value!==''){
+      box[k]=input.valueAsNumber+(['x','y'].includes(k)?f[k]:0);
+      if(k==='x')box.w=Math.min(box.w,f.w+f.x-Math.min(box.x,f.x+f.w-1));
+      if(k==='y')box.h=Math.min(box.h,f.h+f.y-Math.min(box.y,f.y+f.h-1));
+      setCrop(box.x,box.y,box.w,box.h);
+    }
+    paint();
+  };
+  function withSubject(values){
+    const ops=active().ops,last=ops.at(-1);
+    return patch({ops:[...ops.slice(0,-1),{...last,subject:values}]});
+  }
+  $('[data-subject-reset]').onclick=()=>commit(withSubject(subjectDefaults));
   $('[data-neutral]').onclick=()=>commit(patch({tone:{}}));
   $('[data-bg]').onclick=()=>$('.it-stage').style.background=['','#232429','#fff'][++bg%3];
   $('[data-reset]').onclick=()=>{
-    tool=stamp?'cut':'layers';mode='sample';$('[type=checkbox]').checked=false;
+    tool=startTool;mode='sample';$('[data-all-colors]').checked=false;
     for(const k of stamp?['soft','tolerance','depth']:['soft','tolerance'])field(k).previousElementSibling.value=field(k).value=field(k).defaultValue;
     commit(initial);
   };
@@ -250,8 +338,13 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
     let sliding=false;
     input.oninput=()=>{
       const v=+input.value;
-      input.previousElementSibling.value=v+(['scale','opacity'].includes(k)?'%':'');
-      if(tool!=='cut'){
+      input.previousElementSibling.value=v;
+      if(tool==='correct')adjust({[k]:v});
+      else if(k in subjectDefaults){
+        if(!sliding)record(state);
+        sliding=true;
+        state=withSubject({...active().ops.at(-1).subject,[k]:v});
+      }else if(tool!=='cut'){
         if(!sliding)record(state);
         sliding=true;
         state=patch(k==='scale'?{scale:active().scale*v/local()}:k==='opacity'?{opacity:v}:{tone:{...active().tone,[k]:v}});
@@ -259,8 +352,15 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
       cancelAnimationFrame(pending);pending=requestAnimationFrame(paint);
     };
     input.onchange=()=>{sliding=false;refresh();};
+    const number=input.previousElementSibling;
+    number.onchange=()=>{
+      if(number.value!==''){
+        input.value=number.value;input.oninput();input.onchange();
+      }else number.value=input.value;
+    };
+    number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
   }
-  $('[type=checkbox]').onchange=paint;
+  $('[data-all-colors]').onchange=paint;
   function coords(e){
     const box=canvas.getBoundingClientRect(),f=state.frame;
     const clamp=x=>Math.max(0,Math.min(1,x));
@@ -295,7 +395,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
       drag={ctx,x,y};canvas.setPointerCapture(e.pointerId);stroke(x,y);return;
     }
     if(tool==='crop'||tool==='layers'){
-      drag={x,y,start:state};canvas.setPointerCapture(e.pointerId);return;
+      const moving=tool==='crop'&&draft&&x>=draft.x&&x<=draft.x+draft.w&&y>=draft.y&&y<=draft.y+draft.h;
+      drag={x,y,start:state,box:moving?draft:null};canvas.setPointerCapture(e.pointerId);return;
     }
     if(tool!=='cut'||mode!=='sample')return;
     const b=bounds(active()),point=[(x-b.x)/b.w,(y-b.y)/b.h];
@@ -320,8 +421,10 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
     if(tool==='layers'){
       if(state===drag.start)record(state);
       state=patch({x:l.x+dx,y:l.y+dy});
+    }else if(drag.box){
+      const b=drag.box;setCrop(b.x+dx,b.y+dy,b.w,b.h);
     }else if(Math.abs(dx)>=1&&Math.abs(dy)>=1){
-      draft={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(dx),h:Math.abs(dy)};
+      setCrop(Math.min(x,drag.x),Math.min(y,drag.y),Math.abs(dx),Math.abs(dy));
     }
     paint();
   };
@@ -332,14 +435,14 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
     $('[data-done]').disabled=value;
     dialog.setAttribute('aria-busy',String(value));
   }
-  function applyMask(mask,w,h){
+  function applyMask(mask,w,h,subject){
     const c=surface(w,h),context=c.getContext('2d'),alpha=context.createImageData(w,h);
     mask.forEach((a,i)=>alpha.data[i*4+3]=a);
     context.putImageData(alpha,0,0);
     const l=active(),k=1280/Math.max(l.img.naturalWidth,l.img.naturalHeight);
     const matte=surface(l.img.naturalWidth*k,l.img.naturalHeight*k);
     matte.getContext('2d').drawImage(c,0,0,matte.width,matte.height);
-    mode='restore';commit(patch({ops:[...unmasked().ops,{mask:matte}]}));
+    mode='restore';commit(patch({ops:[...unmasked().ops,{mask:matte,subject}]}));
     note.textContent='可用恢复和擦除画笔修补';
   }
   if(stamp){
@@ -386,7 +489,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false}={})
       worker.onerror=()=>fail('无法启动本地抠图模型，请重试');
       worker.onmessage=({data:{mask,error}})=>{
         if(error){fail(error);return;}
-        busy(false);applyMask(mask,320,320);
+        busy(false);applyMask(mask,320,320,subjectDefaults);
       };
       worker.postMessage(pixels,[pixels.buffer]);
     }catch{fail('当前环境无法启动本地抠图模型');}
