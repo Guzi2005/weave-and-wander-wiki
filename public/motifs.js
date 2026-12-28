@@ -13,7 +13,13 @@ export function safeMotifAsset(path, kind) {
 }
 
 export function formatMotifParameter(key, value) {
-  if (key === 'sequence' && Array.isArray(value)) return value.map((s) => `${s.role} ${s.color} · u ${s.u0}–${s.u1}`).join('；');
+  if (key === 'sequence' && Array.isArray(value)) {
+    const width=value[0]?.u1;
+    if(width>0&&value.every((s,i)=>Math.abs(s.u0-i*width)<1e-9&&Math.abs(s.u1-(i+1)*width)<1e-9)){
+      return value.map(s=>({yellow:'黄',purple:'紫',green:'绿'}[s.role]||s.role)).join('、')+' · 等宽';
+    }
+    return value.map(s=>`${s.role} ${s.color} · u ${s.u0}–${s.u1}`).join('；');
+  }
   if (Array.isArray(value)) return value.join(' / ');
   if (typeof value === 'object' && value !== null) return JSON.stringify(value);
   return String(value);
@@ -77,7 +83,12 @@ function motifCard(entry, el, tag) {
 
   if (entry.id === 'stripe-overskirt') {
     addColor('底色', () => state.base_color, (value) => { state.base_color = value; });
-    addNumber('重复单元数', () => state.repeat_count, (value) => { state.repeat_count = value; }, ...MOTIF_LIMITS.stripe.repeat_count, 1);
+    addNumber('重复单元数', () => state.repeat_count, (value) => {
+      const count=normalizeMotifParameters(entry.id,{repeat_count:value}).repeat_count;
+      const ratio=state.repeat_count/count;
+      for(const bar of state.sequence){bar.u0*=ratio;bar.u1*=ratio}
+      state.repeat_count=count;
+    }, ...MOTIF_LIMITS.stripe.repeat_count, 1);
     state.sequence.forEach((stripe, index) => {
       form.append(el('p', { class: 'motif-group-title', text: `色条 ${index + 1} · ${stripe.role}` }));
       addColor('颜色', () => state.sequence[index].color, (value) => { state.sequence[index].color = value; });

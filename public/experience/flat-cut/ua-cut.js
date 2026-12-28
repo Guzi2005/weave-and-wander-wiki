@@ -13,11 +13,40 @@ export const uaCutInfo={
   variety:'绿裙 · 单道酒红带 / 黑裙 · 双道红带',
   note:'两片矩形裙身，两侧缝，裙腰抽褶接腰头，含缝份与横向缝褶。按图比例估算，非实测。'
 };
+// WW-UKR-001-C02. Measurements are normalised to the archived model.
+export const warp=['#a28444','#442838','#163834'],repeats=28;
+const creases=[.655,.678,.701,.787,.810,.833];
+export const stripeLength=1.109,returnDepth=.005;
+export function stripeRows(){
+ const rows=[];
+ const station=v=>rows.push([v,0,1]);
+ let i=0;
+ for(const t of creases){
+  while(i/64<t-.009)station(i++/64);
+  // Material order: rise over the lip, turn under, return to the stitch.
+  rows.push([t-.008,0,1],[t-.004,.001,1.05],[t,.005,1.12],
+   [t+.001,.003,.96],[t+.001-returnDepth/stripeLength,.001,.8],
+   [t+.001-returnDepth/stripeLength,-.001,.76],[t+.003,-.002,.79],[t+.008,0,1]);
+  while(i/64<=t+.009)i++;
+ }
+ while(i<=64)station(i++/64);
+ return rows;
+}
+export function stripePoint(a,v,fold,full=1,length=stripeLength,waist=1){
+ const {sin,cos}=Math;
+ const smooth=t=>t>=1?1:t*t*(3-2*t);
+ const spread=v**.736*smooth(v/.097)*full;
+ const wave=sin(19*a+.38*v)+.34*sin(37*a-.3*v);
+ const r=(.008+.012*(1-v))*wave*smooth(v/.089)+fold;
+ return [(.207*waist+.414*spread+r)*sin(a),1.5-length*v+.012*v*cos(a*5),(.176*waist+.245*spread+r)*cos(a)];
+}
 export const uaCutColors={
+  stripe:{cloth:warp[2]},
   green:{cloth:'#296257',ribbon:'#98133e'},
   black:{cloth:'#262329',ribbon:'#d01632'}
 };
 export const uaCutVariants={
+  stripe:{key:'stripe',label:'条纹罩裙 · 黄紫绿',fabric:'黄紫绿等宽经条 · 28 组',ribbons:[],tucks:creases.map(t=>t*76)},
   green:{
     key:'green',
     label:'绿裙 · 酒红饰带',
@@ -34,6 +63,11 @@ export const uaCutVariants={
 };
 export const uaTuckHeight=2;
 export function tuckPlan(key,params={}){
+ if(key==='stripe'){
+  const length=76,allowance=2*returnDepth*length/stripeLength;
+  const marks=creases.map((v,i)=>({y:1+v*length+i*allowance,h:allowance}));
+  return {marks,length,allowance,height:length+2+marks.length*allowance};
+ }
  if(!['green','black'].includes(key))key='green';
  const black=key==='black',length=76*(params.uaLength??1),scale=76/1.09;
  const depth=(params.uaDepth??1/scale)*scale,allowance=2*depth;
@@ -67,6 +101,7 @@ export function skirtMarks(key,h,params){
 const waistDrop=52;
 
 export function uaPresetVariant(preset){
+  if(preset===uaPreset+'-stripe')return 'stripe';
   if(preset===uaPreset||preset===uaPreset+'-green')return 'green';
   if(preset===uaPreset+'-black')return 'black';
   return null;
@@ -74,6 +109,7 @@ export function uaPresetVariant(preset){
 export function uaColorway(value='green'){
   if(value&&typeof value==='object')value=value.variant??value.colorway??'green';
   const key=String(value||'green').toLowerCase();
+  if(key==='stripe'||key===uaPreset+'-stripe')return 'stripe';
   if(key==='black'||key==='red'||key===uaPreset+'-black')return 'black';
   return 'green';
 }
@@ -112,14 +148,14 @@ export function uaTuckedSkirtRecipe(value='green'){
   join(frontWaist,1,backWaist,1);
   join(frontWaist,3,backWaist,3);
   return {
-    name:uaCutInfo.name,
+    name:key==='stripe'?'黄紫绿条纹罩裙':uaCutInfo.name,
     source:{
       group:uaCutInfo.group,
       preset:uaPreset,
       variant:key,
       fabric:variant.fabric,
       trim:variant.ribbons.map(r=>r.name).join('、'),
-      tucks:`上 ${params.uaAbove??2} 折，下 ${params.uaBelow??2} 折，虚线对折、实线相缝，每折用布 ${+plan.allowance.toFixed(2)} cm`,
+      tucks:key==='stripe'?'两组各三道横折':`上 ${params.uaAbove??2} 折，下 ${params.uaBelow??2} 折，虚线对折、实线相缝，每折用布 ${+plan.allowance.toFixed(2)} cm`,
       seamAllowance:seamAllowance+' cm 缝份已计入裁片',
       ...(params.uaLength?{cut:['uaLength','uaFull','uaGather','uaLevel','uaAbove','uaBelow','uaDepth','uaGap'].map(k=>params[k]).join(',')}:{note:uaCutInfo.note})
     },

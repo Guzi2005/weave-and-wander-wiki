@@ -1,5 +1,5 @@
-import {skirt,radius,settings} from "../../library/ua-dress.js";
-import {skirtMarks,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
+import {skirt,radius,settings,warpTexture} from "../../library/ua-dress.js";
+import {skirtMarks,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
 import {assembleToga} from './toga.js';
 import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
@@ -258,7 +258,7 @@ function armContact(avatar,form,side,joints){
 // use the closed-ring solver while all six original seams still exist.
 function gathered(g,avatar){
  const key=g.source.variant;
- if(!['green','black'].includes(key)||g.pieces.length!==4||g.seams.length!==6)return;
+ if(!['green','black','stripe'].includes(key)||g.pieces.length!==4||g.seams.length!==6)return;
  const recipe=uaTuckedSkirtRecipe(key);
  if(!recipe.seams.every(s=>g.seams.some(t=>s.flip===t.flip&&String(s.a)===String(t.a)&&String(s.b)===String(t.b))))return;
  const [sx,sy]=g.cutScale||[1,1];
@@ -279,7 +279,7 @@ function gathered(g,avatar){
  const height=.078*(dims[2][1]+dims[3][1])/12;
  const mean=(dims[0][0]+dims[1][0])/164;
  p.uaFull=mean;
- skirt(root,p,{length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
+ skirt(root,p,{variant:key,full:dims.slice(0,2).map(([w])=>w/82),length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
   const diff=(dims[0][0]-dims[1][0])/164*Math.cos(a);
   const blend=1-Math.exp(-7*t);
   return (waist-.004)*(1-blend)+(radius(p,a,t)+diff*t*.3)*blend;
@@ -333,16 +333,23 @@ export function assemble(g,initialAvatar){
     geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(ids.length*3),3));
     const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,roughness:.95}));
     if(g.source?.preset===uaPreset&&p.name.endsWith('裙片')){
-      const marks=skirtMarks(g.source.variant,box.h,cutParams(g.source)),pixels=new Uint8Array(512*4);
-      for(let i=0;i<512;i++){
-        const y=i*box.h/512,mark=marks.find(m=>y>=m.y&&y<m.y+m.h);
-        const col=new T.Color(mark?.color||p.color);
-        if(mark&&!mark.color)col.multiplyScalar(.85+.28*Math.sin(6.28*(y-mark.y)/mark.h));
-        pixels.set([...col.toArray().map(v=>Math.min(255,v*255)),255],4*i);
+      if(g.source.variant==='stripe'){
+       mesh.material.color.set(0xffffff);
+       mesh.material.map=warpTexture(p.color);
+       mesh.material.map.repeat.x=(p.place==='back'?-1:1)*repeats/2;
+       geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[q.u/box.w,q.v/box.h]),2));
+      }else{
+        const marks=skirtMarks(g.source.variant,box.h,cutParams(g.source)),pixels=new Uint8Array(512*4);
+        for(let i=0;i<512;i++){
+          const y=i*box.h/512,mark=marks.find(m=>y>=m.y&&y<m.y+m.h);
+          const col=new T.Color(mark?.color||p.color);
+          if(mark&&!mark.color)col.multiplyScalar(.85+.28*Math.sin(6.28*(y-mark.y)/mark.h));
+          pixels.set([...col.toArray().map(v=>Math.min(255,v*255)),255],4*i);
+        }
+        const map=new T.DataTexture(pixels,1,512);
+        map.magFilter=T.LinearFilter;map.needsUpdate=true;mesh.material.color.set(0xffffff);mesh.material.map=map;
+        geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[.5,q.v/box.h]),2));
       }
-      const map=new T.DataTexture(pixels,1,512);
-      map.magFilter=T.LinearFilter;map.needsUpdate=true;mesh.material.color.set(0xffffff);mesh.material.map=map;
-      geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[.5,q.v/box.h]),2));
     }
     const short=g.source?.collection==='20060300008';
     if((short||g.source?.collection==='20051700036')&&!p.name.includes('包边')){

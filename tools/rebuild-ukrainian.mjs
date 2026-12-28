@@ -1,6 +1,7 @@
 // Run with Node from the Wiki root after importing the rigged game export.
 // Retain the mannequin, bind matrices, facial animation and locomotion clips.
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {stripeRows,stripePoint,repeats,warp} from '../public/experience/flat-cut/ua-cut.js';
 import {raisedSleeves} from './ukrainian-lift.mjs';
 import {drapeLinen} from './ukrainian-linen.mjs';
 import * as T from '../public/vendor/three/build/three.module.js';
@@ -116,54 +117,36 @@ function make(name,construct){
 // warp stripes. Each has a rounded fold, shadowed return and a flat gap.
 let bodyCount,sleeveRows,sleeveColumns;
 const loose=[];
-const tucks=[.655,.678,.701,.787,.810,.833];
+
 function hemWeights(a,v){
   const hem=smooth(v,.29,1),x=sin(a)**2,waist=1-smooth(v,.09,.29);
   return {Spine:waist,Hips:1-hem-waist,[cos(a)>0?'HemFront':'HemBack']:hem*(1-x),[sin(a)>0?'HemR':'HemL']:hem*x};
 }
-function skirt(a,v){
-  const spread=pow(v,.736)*smooth(v,0,.097);
-  const wave=sin(19*a+.38*v)+.34*sin(37*a-.3*v);
-  const gather=(.008+.012*(1-v))*wave;
-  let fold=0,tone=1;
-  for(const line of tucks){
-    const d=(v-line)/.004;
-    fold+=.005*exp(-d*d)-.002*exp(-((d-1)**2));
-    tone+=.22*exp(-d*d)-.29*exp(-((d-1)**2));
-  }
-  const r=gather*smooth(v,0,.089)+fold;
-  return [(.207+.414*spread+r)*sin(a),1.5-1.109*v+.012*v*cos(a*5),(.176+.245*spread+r)*cos(a),tone];
-}
 make('UkrOverskirtWoven',grid=>{
-  const motifs=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8'));
-  const {repeat_count:repeats,sequence,base_color}=motifs.entries.find(e=>e.id==='stripe-overskirt').parameters;
-  const lines=[...sequence].sort((a,b)=>a.u0-b.u0);
-  // Concentrate longitudinal samples at the six returns, keeping the
-  // unpressed cloth and its UV drawing light enough for the gallery.
-  const rows=Array.from({length:65},(_,i)=>i/64).filter(v=>tucks.every(t=>abs(v-t)>.009));
-  for(const line of tucks)for(let i=-3;i<=3;i++)rows.push(line+i*.003);
-  rows.sort((a,b)=>a-b);
-  const bands=[];
-  let last=0;
-  for(const line of lines){
-    if(line.u0>last)bands.push([last,line.u0,base_color]);
-    bands.push([line.u0,line.u1,line.color]);
-    last=line.u1;
-  }
-  bands.push([last,1/repeats,base_color]);
+  const {parameters}=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8')).entries.find(e=>e.id==='stripe-overskirt');
+  const rows=stripeRows();
+  if(parameters.repeat_count!==repeats||parameters.sequence.length!==warp.length)throw Error('条纹罩裙配方不一致');
   for(let i=0;i<repeats;i++){
-    for(const [left,right,ink] of bands){
-      const color='#'+ink.slice(0,6);
-      const steps=Math.ceil((right-left)*repeats*6);
-      grid(steps,rows.length-1,(u,row)=>{
-        const v=rows[Math.round(row*(rows.length-1))];
-        const s=i/repeats+lerp(left,right,u),a=s*tau;
-        const [x,y,z,tone]=skirt(a,v);
-        return [x,y,z,color,tone*(ink===base_color?1.28:1.08),hemWeights(a,v),s,v];
+    for(const {u0,u1,color} of parameters.sequence){
+      grid(3,rows.length-1,(u,row)=>{
+        const [v,fold,tone]=rows[Math.round(row*(rows.length-1))];
+        const s=i/repeats+lerp(u0,u1,u),a=s*tau;
+        return [...stripePoint(a,v,fold),'#'+color.slice(0,6),tone*1.08,hemWeights(a,v),s,v];
       });
     }
   }
 });
+// A skirt-only export keeps the complete original rig and every other garment.
+if(process.argv.includes('--overskirt')){
+ const dir=mkdtempSync(join(tmpdir(),'ukr-skirt-')),src=join(dir,'model.glb');
+ try{
+  doc.buffers[0].byteLength=offset;
+  writeGLB(src,doc,Buffer.concat(chunks));
+  extractSubModel(src,file('ensemble'),new Set(doc.nodes.map(n=>n.name)));
+  extractSubModel(src,file('overskirt_001'),new Set(['UkrOverskirtWoven']));
+ }finally{rmSync(src,{force:true});rmdirSync(dir)}
+ process.exit(0);
+}
 // Retire the separate white skirt from older rig exports.
 const legacy=doc.nodes.find(n=>n.name==='UkrUnderskirt');
 if(legacy){delete legacy.mesh;delete legacy.skin;legacy.name='LegacyHemAnchor'}

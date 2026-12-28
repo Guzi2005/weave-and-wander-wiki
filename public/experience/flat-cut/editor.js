@@ -6,7 +6,7 @@ import {sheet,esc,extent} from './sheet.js';
 import {preview} from './preview.js';
 import {bodyFields} from './mannequin.js';
 import {atayalInfo} from './atayal.js';
-import {uaCutColors,uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants} from './ua-cut.js';
+import {uaCutColors,uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants,uaTuckedSkirtRecipe,cutParams,tuckPlan} from './ua-cut.js';
 
 const storage='workshop.flat-cut.v1';
 const button=(key,title,icon)=>`<button type="button" data-fc="${key}" title="${title}" aria-label="${title}">${icon?`<img width="18" src="/library/icons/tabler/${icon}.svg" alt="">`:title}</button>`;
@@ -34,7 +34,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
       <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="reference">乌克兰 · 60 × 50 直袖</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="atayal">${atayalInfo.label}</option><option value="ua-tucked-skirt">${uaCutInfo.label}</option></select>${button('custom','定尺寸')}
-      <select aria-label="饰带配色" id="fc-ua-variant" hidden>${Object.values(uaCutVariants).map(v=>`<option value="${v.key}">${v.label}</option>`).join('')}</select>
+      <select aria-label="裙款与配色" id="fc-ua-variant" hidden>${Object.values(uaCutVariants).map(v=>`<option value="${v.key}">${v.label}</option>`).join('')}</select>
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>
       ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
@@ -350,9 +350,18 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-ua-variant'),'change',e=>{
-    const key=e.target.value,style=uaCutVariants[key];
+    const key=e.target.value;
     const next=structuredClone(g);
-    Object.assign(next.source,{variant:key,fabric:style.fabric,trim:style.ribbons.map(r=>r.name).join('、')});
+    const before=g.source.variant,params=cutParams(g.source);
+    const recipe=uaTuckedSkirtRecipe({...params,variant:key});
+    if(next.name===uaTuckedSkirtRecipe(before).name)next.name=recipe.name;
+    Object.assign(next.source,recipe.source);
+    // Keep the finished length and any edits while changing tuck take-up.
+    const delta=(tuckPlan(key,params).height-tuckPlan(before,params).height)*(g.cutScale?.[1]??1);
+    for(const p of next.pieces)if(p.name.endsWith('裙片')){
+      const b=bounds(p.points);
+      if(b.h+delta>2)for(const pt of p.points)pt[1]+=delta*(pt[1]-b.y)/b.h;
+    }
     for(const p of next.pieces)p.color=uaCutColors[key].cloth;
     replace(next);
   });

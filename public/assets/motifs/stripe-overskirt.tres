@@ -4,14 +4,13 @@
 
 [resource]
 script = ExtResource("1")
-base_color = Color(0.0549, 0.1529, 0.1961, 1)
+base_color = Color(0.086275, 0.219608, 0.203922, 1)
 repeat_count = 28
-sequence = Array[Dictionary]([{
-"role": "yellow", "color": Color(0.6353, 0.5176, 0.2667, 1), "u0": 0.005, "u1": 0.011
+sequence = Array[Dictionary]([
+{
+"role": "yellow", "color": Color(0.635294, 0.517647, 0.266667, 1), "u0": 0, "u1": 0.011904761904761904
 }, {
-"role": "green", "color": Color(0.0863, 0.2196, 0.2039, 1), "u0": 0.013, "u1": 0.015
+"role": "purple", "color": Color(0.266667, 0.156863, 0.219608, 1), "u0": 0.011904761904761904, "u1": 0.023809523809523808
 }, {
-"role": "purple", "color": Color(0.265, 0.157, 0.220, 1), "u0": 0.023, "u1": 0.0255
-}, {
-"role": "yellow", "color": Color(0.6353, 0.5176, 0.2667, 1), "u0": 0.015, "u1": 0.017
+"role": "green", "color": Color(0.086275, 0.219608, 0.203922, 1), "u0": 0.023809523809523808, "u1": 0.03571428571428571
 }])

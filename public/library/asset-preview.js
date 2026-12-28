@@ -975,6 +975,8 @@ export function createAssetPreview(data,options={}){
     }
     if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);
     const sheet=museumDoll(item.record?.id);
+    if(['WW-UKR-001','WW-UKR-001-C02','WW-UKR-001-M01'].includes(item.record?.id))
+      siteCard+='<template data-source-site><div class="rm-toc-site node-object"><small>平裁版型</small><a href="#/experience/flat-cut?preset=ua-tucked-skirt-stripe"><img src="/assets/motifs/stripe-overskirt-worn.webp" alt=""><span>黄紫绿条纹罩裙</span></a></div></template>';
     if(sheet)siteCard+='<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
       '<a href="'+dressHref(sheet)+'"><img src="'+dressCover(sheet)+'" alt="'+sheet.title+' 换装画面">'+
       '<span>为 '+sheet.title+' 换装</span></a></div></template>';

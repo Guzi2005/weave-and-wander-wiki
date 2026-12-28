@@ -122,3 +122,29 @@ test('平裁读取裙节点参数，按指定折数留布，完整缝合才启�
  g.seams.pop();
  assert.equal(assemble(g).userData.gathered,undefined);
 });
+
+test('黄紫绿罩裙的纸样、试穿与入库配方共用六道折和等宽经条',()=>{
+ const g=start(uaPreset+'-stripe'),s=assemble(g);
+ assert.equal(g.seams.length,6);
+ assert.equal(g.source.variant,'stripe');
+ const marks=skirtMarks('stripe',100);
+ assert.equal(marks.length,6);
+ assert.ok(marks.every(m=>!m.color));
+ const motif=JSON.parse(readFileSync('public/assets/motifs/manifest.json','utf8')).entries[0].parameters;
+ assert.equal(motif.sequence.length,3);
+ assert.equal(motif.repeat_count,28);
+ for(const panel of s.children.slice(0,2)){
+  assert.equal(panel.children.length,0);
+  const tex=panel.material.map;
+  assert.equal(Math.abs(tex.repeat.x),14);
+  const bytes=Buffer.from(tex.image.data);
+  motif.sequence.forEach(({color,u0,u1},i)=>{
+   assert.equal(bytes.subarray(i*4,i*4+4).toString('hex'),color);
+   assert.equal(u0,i/84);assert.equal(u1,(i+1)/84);
+  });
+  const a=panel.geometry.attributes.position,step=169;
+  let returns=0;
+  for(let i=step;i<a.count;i+=step)if(a.getY(i)>a.getY(i-step))returns++;
+  assert.equal(returns,6);
+ }
+});
