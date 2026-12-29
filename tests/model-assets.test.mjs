@@ -139,3 +139,57 @@ test('抽屉可逆地沿桌面纵向抽拉，前板和屉盒一起移动，拉�
   assert.equal(Math.round(1000*Math.max(...levels)),691);
   assert.match(propPage(p),/data-drawer hidden>拉开抽屉/);
 });
+test('LEM B 968 三足圆凳的馆图、著录、尺寸与资产关联',async()=>{
+  const chair=props.find(row=>row.id==='WW-LIMIS-LEM-B-968');
+  assert.ok(chair);
+  assert.equal(chair.accession,'LEM B 968');
+  assert.equal(chair.original,'Kėdė be atlošo');
+  assert.ok(propDirectory('家具').includes(chair.href));
+  assert.ok(!propDirectory('考纳斯').includes(chair.href));
+  assert.deepEqual([chair.museum,chair.site,chair.country],['lem-lithuania','limis','world-440']);
+  assert.ok(!chair.area&&!chair.areaHref);
+  for(const id of [chair.museum,chair.site,chair.country])assert.ok(relatedProps(id).some(row=>row.href===chair.href),id);
+  const doc=JSON.parse(file('/assets/guide/props/lem-b-968.json'));
+  assert.equal(doc.museum.id,805307);
+  assert.equal(doc.id,1281970955);
+  assert.deepEqual(doc.digitalObjectDataList.map(f=>f.id),[1281970980,1281970988]);
+  const html=propPage(chair);
+  const description=doc.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim();
+  for(const text of [description,...doc.measurements,'Rimgaudas Žaltauskas'])assert.ok(html.includes(text),text);
+  for(const [i,f] of doc.digitalObjectDataList.entries()){
+    const {width,height}=await sharp(file(chair.views[i].photo)).metadata();
+    assert.equal(width+'x'+height,f.media.highestQualityImage.resolution);
+  }
+  const keys=[...html.matchAll(/data-ai-section="([^"]+)"[^>]*><(?:h2|summary)>/g)].map(m=>m[1]);
+  assert.equal(keys.length,4);
+  assert.equal(new Set(keys).size,4);
+  for(const key of keys)assert.ok(key.startsWith(chair.id+':'),key);
+});
+
+test('三足圆凳 GLB 按实尺落地，三脚和横撑相隔 120°，座心低于圆边',()=>{
+  const stool=props.find(row=>row.accession==='LEM B 968');
+  assert.ok(file(stool.cover).length);
+  const bytes=file(stool.model),size=bytes.readUInt32LE(12);
+  const j=JSON.parse(bytes.toString('utf8',20,20+size));
+  assert.deepEqual(j.nodes[0].extras.referenceViews,[1281970980,1281970988]);
+  assert.equal(j.materials.length,1);
+  assert.ok(j.images[0].bufferView!=null);
+  const mesh=j.meshes[0].primitives[0],pos=j.accessors[mesh.attributes.POSITION];
+  assert.ok(j.accessors[mesh.indices].count/3<8000);
+  assert.equal(pos.min[1],0);
+  assert.ok(Math.abs(pos.max[1]-.445)<1e-6);
+  const view=j.bufferViews[pos.bufferView],offset=28+size+(view.byteOffset||0)+(pos.byteOffset||0);
+  const points=Array.from({length:pos.count},(_,i)=>{
+    const [x,y,z]=[0,1,2].map(k=>1000*bytes.readFloatLE(offset+i*(view.byteStride||12)+4*k));
+    return {height:y,r:Math.hypot(x,z),angle:Math.atan2(x,z)*180/Math.PI};
+  });
+  const seat=points.filter(q=>q.height>412);
+  assert.ok(Math.abs(Math.max(...seat.map(q=>q.r))-170)<.01);
+  const center=Math.max(...seat.filter(q=>q.r<10).map(q=>q.height));
+  assert.ok(center>432&&center<441);
+  for(const angle of [60,180,300]){
+    const near=points.filter(q=>Math.abs((q.angle-angle+540)%360-180)<7);
+    assert.ok(near.some(q=>q.height===0&&q.r>155),'脚 '+angle);
+    assert.ok(near.some(q=>q.height>55&&q.height<91&&q.r>86&&q.r<100),'横撑 '+angle);
+  }
+});

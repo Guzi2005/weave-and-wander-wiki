@@ -1,0 +1,229 @@
+{
+  "id": 1281970955,
+  "title": "Kėdė be atlošo",
+  "publicityInformation": "<p>Kėdė turi apvalią, šiek tiek įdubusią sėdimąją vietą. Tris pjaustinėtas kojas suleistas į vieną, viduryje esančią tekintą ašį. Tokio tipo kėdės be atlošo naudotos prie pianinų, fisharmonijų, kartais meistrų dirbtuvėse.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:56:40.802",
+    "updateDateTime": "2026-12-29T16:56:40.727"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821060,
+    "title": "kėdė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 968",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "~XIX a. pab.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 36520",
+  "measurements": [
+    "aukštis – 44,5 cm",
+    "skersmuo (sėdimosios dalies) – 34 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    },
+    {
+      "id": 698176,
+      "title": "tekinimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Kėdė dažyta grindiniais dažais, susidėvėjusi, turi kinivarpų pažeidimų.&nbsp;</p>",
+  "manufactureLocation": {
+    "id": 1281970953,
+    "title": "Lietuva",
+    "detailedInfo": "Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1281970980,
+      "descriptionId": 1281970978,
+      "title": "Kėdė be atlošo",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1281970981,
+          "name": "103713 LBM-36520 B-968 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1281970985,
+          "name": "103713 LBM-36520 B-968 bv1_miniatiura.jpeg",
+          "resolution": "82x110",
+          "format": "JPEG",
+          "size": "28,93x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1281970982,
+          "name": "103713 LBM-36520 B-968 bv1_auksciausia.jpeg",
+          "resolution": "1768x2372",
+          "format": "JPEG",
+          "size": "623,71x836,79 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1281970983,
+          "name": "103713 LBM-36520 B-968 bv1_auksta.jpeg",
+          "resolution": "1043x1400",
+          "format": "JPEG",
+          "size": "367,95x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1281970984,
+          "name": "103713 LBM-36520 B-968 bv1_zema.jpeg",
+          "resolution": "596x800",
+          "format": "JPEG",
+          "size": "210,26x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1281970978,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1281970988,
+      "descriptionId": 1281970987,
+      "title": "Kėdė be atlošo",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1281970989,
+          "name": "103713 LBM-36520 B-968 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1281970993,
+          "name": "103713 LBM-36520 B-968 bv2_miniatiura.jpeg",
+          "resolution": "112x110",
+          "format": "JPEG",
+          "size": "39,51x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1281970990,
+          "name": "103713 LBM-36520 B-968 bv2_auksciausia.jpeg",
+          "resolution": "2064x2032",
+          "format": "JPEG",
+          "size": "728,13x716,84 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1281970991,
+          "name": "103713 LBM-36520 B-968 bv2_auksta.jpeg",
+          "resolution": "1400x1378",
+          "format": "JPEG",
+          "size": "493,89x486,13 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1281970992,
+          "name": "103713 LBM-36520 B-968 bv2_zema.jpeg",
+          "resolution": "800x788",
+          "format": "JPEG",
+          "size": "282,22x277,99 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1281970987,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1281970984,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

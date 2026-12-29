@@ -99,11 +99,21 @@ export function mountPropViewer(host,asset,onError){
   const rim=new T.DirectionalLight(0xfff7e5,.55);
   rim.position.set(3,1,-2);
   scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,1.8));
+  if(asset.turned){
+    // A low fill brings out turned profiles shaded by an overhanging seat.
+    const fill=new T.DirectionalLight(0xfff6ef,1.04);
+    fill.position.set(-1,.45,3);
+    key.intensity=1.82;
+    key.shadow.radius=3;
+    rim.position.set(-1.14,2.2,-3);
+    rim.intensity=.60;
+    scene.add(fill);
+  }
   const floor=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.055}));
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
   scene.add(floor);
-  let drawer,stopped=false,span=0,selected=asset.initial;
+  let drawer,stopped=false,span=0,centerY=0,selected=asset.initial;
   const draw=()=>{
     if(!span||stopped)return;
     const rotation=camera.quaternion.clone();
@@ -116,7 +126,7 @@ export function mountPropViewer(host,asset,onError){
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    camera.zoom=Math.min(1,w/h*1.22);
+    camera.zoom=Math.min(1,w/h*(asset.views[selected].focusHeight==null?1.22:1));
     camera.setViewOffset(w,h,0,h*.008,w,h);
     camera.updateProjectionMatrix();
     draw();
@@ -127,10 +137,11 @@ export function mountPropViewer(host,asset,onError){
   function view(index){
     selected=index;
     if(!span)return;
-    const {azimuth,elevation}=asset.views[index];
+    const {azimuth,elevation,focusHeight}=asset.views[index];
+    orbit.target.y=focusHeight??centerY;
     camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
     orbit.update();
-    draw();
+    resize();
   }
   canvas.onkeydown=event=>{
     const direction=new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
@@ -185,6 +196,8 @@ export function mountPropViewer(host,asset,onError){
     scene.add(model);
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
     box.getCenter(orbit.target);
+    if(asset.turned)orbit.target.set(0,orbit.target.y,0);
+    centerY=orbit.target.y;
     floor.position.y=box.min.y-.001;
     span=Math.max(size.y,Math.hypot(size.x,size.z));
     Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
@@ -193,7 +206,6 @@ export function mountPropViewer(host,asset,onError){
     orbit.maxDistance=span*8;
     drawer=bindDrawer({model,clip:animations.find(a=>a.name==='OpenDrawer'),
       canvas,camera,orbit,draw,button:host.closest('figure')?.querySelector('[data-drawer]')});
-    resize();
     view(selected);
     host.dataset.ready='true';
   }).catch(error=>{

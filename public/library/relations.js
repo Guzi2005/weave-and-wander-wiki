@@ -283,7 +283,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     reference(p.href,propsHref,'所属栏目','模型资产');
     reference(p.href,researchPage(p.museum),'馆藏机构','模型资产');
     reference(p.href,researchPage(p.site),'来源站点','模型资产');
-    for(const href of [p.countryHref,p.areaHref])reference(p.href,href,'制作与使用地','模型资产');
+    for(const href of [p.countryHref,p.areaHref])if(href)reference(p.href,href,p.placeRole||'制作地','模型资产');
     for(const tag of p.tags){
       add(propFilter(tag),tag,'topic');
       reference(p.href,propFilter(tag),'标签','模型资产');
