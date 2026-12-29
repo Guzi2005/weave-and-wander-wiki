@@ -14,6 +14,7 @@ import {openImageReader} from './library/image-reader.js';
 import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
+import {editWebsiteCard} from './library/website-card-editor.js';
 import {websiteCard,websiteCardKey,websiteCardConfig,cardPosition} from './library/website-card.js';
 import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer,paintLogo} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
@@ -221,7 +222,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     return item;
   }
   function card(r){
-    if(r.kind==='websites')return websiteCard(el,r,researchEntryHref(r),compositions.get(websiteCardKey(r.id)),!readOnly&&canEditComposition,api);
+    if(r.kind==='websites')return websiteCard(el,r,researchEntryHref(r),compositions.get(websiteCardKey(r.id)),!readOnly&&canEditComposition?editWebsiteCard:null,api);
     if(r.kind==='exhibitions'&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
       el('img',{src:r.cover,alt:'',loading:'lazy'}),
       el('span',{class:'exhibition-curtain',text:exhibitionCaption(r)})

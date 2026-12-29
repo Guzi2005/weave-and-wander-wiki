@@ -27,6 +27,13 @@ async function upload(src,api){
 export function editWebsiteCard(el,edit,entry,saved,api,commit){
   const dialog=el('dialog',{class:'site-card-editor','aria-label':'编辑站点封面'});
   const status=el('span',{role:'status'});
+  const loading=el('span',{role:'status',text:'正在加载拼图配图…'});
+  const cancel=el('button',{type:'button',text:'取消'});
+  cancel.onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  dialog.append(el('footer',{},[loading,cancel]));
+  edit.parentElement.append(dialog);
+  dialog.showModal();
   const picker=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:''});
   const sample=el('div',{class:'site-card-sample',tabindex:'0','aria-label':'封面预览，铺满时可拖动或用方向键调整取景'});
   const preview=websiteCardFace(el,entry,sample,true);
@@ -74,6 +81,7 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   const save=button('保存',async()=>{
     if(busy||!draft.src)return;
     busy=dialog.inert=true;
+    status.textContent='正在保存…';
     try{
       // Never put an inline image into the shared section index.
       if(draft.src.startsWith('data:'))draft.src=await upload(draft.src,api);
@@ -132,15 +140,24 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
     choices.scrollLeft=0;
   }
   // Fetch edits only for the open card. Full collage rows can contain inline photos.
-  savedSitePictures(entry,api).then(extra=>{
-    if(!dialog.open)return;
-    for(const item of websiteCardSources(entry,saved,extra)){
-      if(item.src&&!items.some(other=>other.src===item.src)){
-        items.push(item);
-        addChoice(item);
+  function loadPictures(){
+    savedSitePictures(entry,api).then(extra=>{
+      loading.remove();
+      if(!dialog.open)return;
+      for(const item of websiteCardSources(entry,saved,extra)){
+        if(item.src&&!items.some(other=>other.src===item.src)){
+          items.push(item);
+          addChoice(item);
+        }
       }
-    }
-  }).catch(()=>{if(dialog.open)status.textContent='暂时无法读取详情页拼图';});
+    }).catch(()=>{
+      if(!dialog.open)return;
+      loading.replaceChildren('拼图配图加载失败 ',button('重试',()=>{
+        loading.textContent='正在加载拼图配图…';
+        loadPictures();
+      }));
+    });
+  }
 
   function choose(file,edited=false){
     if(!file||busy||!dialog.open)return;
@@ -195,13 +212,12 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   };
   const tools=el('div',{class:'site-card-tools'},[el('span',{text:'封面图片'}),markHome,reset]);
   const stage=el('div',{class:'site-card-stage'},[sample,empty,tools,choices]);
-  const footer=el('footer',{},[status,button('取消',()=>dialog.close()),save]);
+  const footer=el('footer',{},[loading,status,cancel,save]);
   const title=el('header',{},[el('h2',{text:'缩略图封面'}),el('span',{text:entry.title})]);
   if(/^https?:\/\//i.test(entry.url))title.append(el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:'打开站点 ↗'}));
   dialog.oncancel=e=>{if(busy)e.preventDefault();};
-  dialog.onclose=()=>dialog.remove();
-  dialog.append(title,el('div',{class:'site-card-body'},[stage,settings]),picker,footer);
-  edit.parentElement.append(dialog);
+  dialog.replaceChildren(title,el('div',{class:'site-card-body'},[stage,settings]),picker,footer);
   select(current);
-  dialog.showModal();
+  cancel.focus({preventScroll:true});
+  loadPictures();
 }

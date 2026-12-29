@@ -407,7 +407,9 @@ export function practice({view,el,api,isStale,token,canEdit,published=false}){
       }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
       if(q.original)feedback.append(el('div',{},[source(q,q.comparison?'资料一':'核对资料'),
-        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},q.id.startsWith('approved:WW-Q-PLUS-NMP-')?'馆藏原页':craftGroup(q)?'专题来源':'题库原页')]));
+        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),
+        ...(!craftGroup(q)||q.id.startsWith('approved:WW-Q-PLUS-NMP-')?
+          [source({href:q.original},craftGroup(q)?'馆藏原页':'题库原页')]:[])]));
       feedback.append(el('div',{},grid||q.original?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');

@@ -18,6 +18,7 @@ const introduction=[
   '国务院先后于2006年、2008年、2011年、2014年和2021公布了五批国家级项目名录（前三批名录名称为“国家级非物质文化遗产名录”，《中华人民共和国非物质文化遗产法》实施后，第四批名录名称改为“国家级非物质文化遗产代表性项目名录”），共计1557个国家级非物质文化遗产代表性项目（以下简称“国家级项目”），按照申报地区或单位进行逐一统计，共计3610个子项。为了对传承于不同区域或不同社区、群体持有的同一项非物质文化遗产项目进行确认和保护，从第二批国家级项目名录开始，设立了扩展项目名录。扩展项目与此前已列入国家级非物质文化遗产名录的同名项目共用一个项目编号，但项目特征、传承状况存在差异，保护单位也不同。',
   '国家级名录将非物质文化遗产分为十大门类，其中五个门类的名称在2008年有所调整，并沿用至今。十大门类分别为：民间文学，传统音乐，传统舞蹈，传统戏剧，曲艺，传统体育、游艺与杂技，传统美术，传统技艺，传统医药，民俗。每个代表性项目都有一个专属的项目编号。编号中的罗马数字代表所属门类，如传统音乐类国家级项目“侗族大歌”的项目编号为“Ⅱ-28”。'
 ];
+const siteHref='#/research/websites/entries/ihchina';
 const detailHref=id=>'#/research/techniques/china/'+id;
 async function load(){
   const [catalog,provinces]=await Promise.all([loadChinaCatalog(),fetch('/library/research/provinces.json').then(response=>{
@@ -80,7 +81,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     const aside=el('template',{'data-source-site':''});
     aside.content.append(el('div',{class:'rm-toc-site'},[
       el('small',{text:'国家级非遗名录'}),
-      el('strong',{text:'中国非物质文化遗产网'}),
+      el('strong',{},[link(siteHref,'中国非物质文化遗产网')]),
       el('a',{class:'rm-site-original',href:row.url,text:'查看原文',target:'_blank',rel:'noopener noreferrer'})
     ]));
     page.append(aside);
@@ -159,7 +160,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   }
   if(parts[3]!=='china')page.append(el('footer',{class:'ich-source-note'},[
     ...(parts[3]==='china'?[]:[el('h2',{text:'采集说明'}),el('p',{text:'从国家级名录中整理服饰与鞋帽、刺绣花边、纺织染整及饰物制作相关项目，保留不同申报地区的独立子项。'})]),
-    external(catalog.source,'中国非物质文化遗产网 · 国家级代表性项目名录'),
+    link(siteHref,'中国非遗网站点档案'), ' · ', external(catalog.source,'中国非物质文化遗产网 · 国家级代表性项目名录'),
     el('p',{text:'核对于 '+catalog.retrieved+'。扫描官方 '+catalog.selection.scanned+' 个子项，按项目名筛选收录 '+catalog.entries.length+' 个子项，涉及 '+new Set(catalog.entries.map(r=>r.projectCode)).size+' 个项目编号。'})
   ]));
   if(selected){
@@ -181,6 +182,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       await mountPhotoGallery(gallery,selected,el,params.get('photo'),{photos,captions,sources});
       if(isStale(token))return;
     }
+    page.append(el('footer',{class:'ich-source-note'},[link(siteHref,'中国非物质文化遗产网'),' · ',external(selected.url,'查看项目原文 ↗')]));
     refreshFootnotes(page);
     const toc=createArticleToc([]);
     toc.mount('ich:'+selected.id,page);

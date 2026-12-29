@@ -77,16 +77,15 @@ export function websiteCardFace(el,entry,card,preview=false){
   };
 }
 
-export function websiteCard(el,entry,href,row,editable,api){
+export function websiteCard(el,entry,href,row,editWebsiteCard,api){
   const card=el('a',{href,'aria-label':entry.title});
   const show=websiteCardFace(el,entry,card);
   let saved=websiteCardConfig(entry,row);
   show(saved);
-  if(!editable)return card;
+  if(!editWebsiteCard)return card;
   const edit=el('button',{type:'button',class:'research-action site-card-edit',title:'编辑站点封面','aria-label':'编辑封面 · '+entry.title,'aria-haspopup':'dialog'});
   edit.innerHTML=lineIcon('pencil');
-  edit.onclick=async()=>{
-    const {editWebsiteCard}=await import('./website-card-editor.js');
+  edit.onclick=()=>{
     if(!edit.isConnected||edit.parentElement.querySelector('dialog'))return;
     editWebsiteCard(el,edit,entry,saved,api,async config=>{
       const changes=[[0,'cover',JSON.stringify(config)]];
