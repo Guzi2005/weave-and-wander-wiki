@@ -1,0 +1,10 @@
+.mud-index{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3rem);line-height:1.65}
+.mud-index h2{margin:2rem 0 .5rem}
+.mud-index p{max-width:48em}
+.mud-index section>div{display:flex;gap:1em;flex-wrap:wrap;align-items:center;margin:1.5rem 0}
+.mud-index input[type=search]{font:inherit;color:inherit;padding:.45em .8em;width:min(100%,23em);background:transparent;border:1px solid currentColor}
+.mud-index ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:1.25rem;padding:0}
+.mud-index li{border-top:1px solid color-mix(in srgb,currentColor 28%,transparent);padding:1rem 0;overflow-wrap:anywhere}
+.mud-index li>a,.mud-index li span,.mud-index li small{display:block;font-size:.9rem}
+.mud-index h3{font-size:1.08rem;margin:.5em 0}
+.mud-index small{margin-top:.6em}

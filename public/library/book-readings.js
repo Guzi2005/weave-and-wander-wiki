@@ -4,7 +4,10 @@ import {canonicalBookId} from './book-identifiers.js';
 // 2026-12-27 核对。按书号和卷期关联，不用书名猜版本。跳页号均从 PDF 第 1 页起算。
 // 这里只收可直接读的扫描本。出版社试读、书目、单幅图版仍用原有的 readingLinks。
 const readings=new Map();
-readings.set('WW-BIB-TRNK-1997',[['1997 年第 3 期 · DjVu 在线阅读（第三方，可能需要浏览器验证）','https://djvu.online/file/1YcuqcU5HYiyP']]);
+readings.set('WW-BIB-RNK-PARMON-1994',[['DjVu 在线阅读 · 缺尾，止于第 255 页','https://djvu.online/file/AQUwMoqR0CQKd']]);
+readings.set('WW-BIB-RNK-GIM',[['DjVu 在线阅读 · 博物馆图册','https://djvu.online/file/SItTE6tm0MLrr']]);
+readings.set('WW-BIB-RK-MUD-2020',[['DjVu 在线阅读 · 2020 年版','https://djvu.online/file/oEWQo3yioJsZ4']]);
+readings.set('WW-BIB-TRNK-1997',[['1997 年第 3 期 · DjVu 在线阅读','https://djvu.online/file/1YcuqcU5HYiyP']]);
 readings.set('WW-BIB-RIKS-2014',[['另版 · 1945 年版翻页阅读（乌克兰国家图书馆）','https://elib.nlu.org.ua/view.html?&id=259']]);
 for(const {id,key,item,url,ip,home,page,pages,pdfPage,file} of magazinePlates){
   const label=ip==='dolly'?'原刊扫描（缺原刊第 17–18 页）':home?'原刊黑白扫描':'原刊彩色扫描';
