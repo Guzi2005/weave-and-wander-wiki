@@ -1,3 +1,4 @@
+import {cardViewport} from './card-viewport.js';
 import {joinBookmarks} from './bookmark-tags.js';
 
 let returning;
@@ -36,17 +37,6 @@ function toggle(button,panel){
   button.setAttribute('aria-expanded',String(!panel.hidden));
 }
 
-// Zoom around the chosen point, using native scrolling for touch and keyboard.
-function zoom(button,event){
-  const stage=button.parentElement;
-  if(button.classList.toggle('is-enlarged')){
-    const box=stage.getBoundingClientRect();
-    const x=event.detail?event.clientX-box.left:box.width/2;
-    const y=event.detail?event.clientY-box.top:box.height/2;
-    stage.scrollTo(x,y);
-  }else stage.scrollTo(0,0);
-}
-
 export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors}){
   density(page,signal);
   const info=page.querySelector('#deck-info');
@@ -61,13 +51,16 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   const reel=q('.deck-reel'),thumbs=[...reel.children];
   let current=Math.max(0,index),pinned=-1,fromGrid=false;
 
-  function centre(){
-    const thumb=thumbs[current];
-    reel.scrollLeft=thumb.offsetLeft-(reel.clientWidth-thumb.offsetWidth)/2;
+  const viewport=cardViewport(dialog,signal,step);
+  const expand=q('[data-action=expand]');
+  function immersive(on){
+    dialog.classList.toggle('is-immersive',on);
+    expand.setAttribute('aria-pressed',String(on));
+    expand.title=on?'恢复浏览界面':'最大化预览';
+    expand.setAttribute('aria-label',expand.title);
+    viewport.layout();
   }
-  const stripObserver=new ResizeObserver(()=>{if(dialog.open)centre();});
-  stripObserver.observe(reel);
-  function select(i){
+  function select(i,direction=0){
     current=(i+rows.length)%rows.length;
     const row=rows[current],{set,pic}=row;
     const status=stage.querySelector('output');
@@ -75,8 +68,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     stage.dataset.cardEdit=pic.key;
     const restore=stage.querySelector('[data-card-restore]');
     if(restore)restore.hidden=pic.cover===pic.original;
-    image.classList.remove('is-enlarged');
-    stage.scrollTo(0,0);
+    image.dataset.title=pic.title;
     image.setAttribute('aria-label','放大'+pic.title);
     image.innerHTML=cardPicture(pic);
     focus.querySelector('figcaption').innerHTML=caption(row);
@@ -88,13 +80,13 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     });
     if(!info)notes.innerHTML=metadata(set);
     joinBookmarks(dialog,placeTags);
-    centre();
+    viewport.select(image,thumbs[current],direction);
     history.replaceState(history.state,'',info?pic.href:set.href);
   }
   function step(direction){
     let next=(current+direction+rows.length)%rows.length;
     if(next===pinned)next+=direction;
-    select(next);
+    select(next,direction);
   }
   function unpin(){
     pair.querySelector('.deck-pin')?.remove();
@@ -109,11 +101,12 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     if(info)notes.append(...info.childNodes);
     dialog.showModal();
     select(i);
-    requestAnimationFrame(()=>{if(dialog.open)centre();});
   }
   function close(){
     if(!dialog.open)return;
+    viewport.stop();
     dialog.close();
+    immersive(false);
     unpin();
     if(info)info.append(...notes.childNodes);
     notes.hidden=true;
@@ -135,6 +128,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   },{signal});
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();},{signal});
   dialog.addEventListener('keydown',event=>{
+    if(event.defaultPrevented)return;
     if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
       event.preventDefault();
       step(event.key==='ArrowRight'?1:-1);
@@ -143,22 +137,23 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   dialog.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button)return;
-    if(button.matches('.deck-main')){
-      if(!dragged)zoom(button,event);
-      dragged=false;
+    if(button.hasAttribute('data-thumb')){
+      const next=Number(button.dataset.thumb);
+      select(next,Math.sign(next-current));
     }
-    if(button.hasAttribute('data-thumb'))select(Number(button.dataset.thumb));
     switch(button.dataset.action){
+      case 'expand':immersive(!dialog.classList.contains('is-immersive'));break;
       case 'close':close();break;
       case 'prev':step(-1);break;
       case 'next':step(1);break;
       case 'info':toggle(infoButton,notes);break;
       case 'compare':{
-        if(pinned!==-1){unpin();break;}
+        if(pinned!==-1){viewport.stop();unpin();viewport.layout();break;}
         pinned=current;
         const row=rows[pinned];
         pair.insertAdjacentHTML('afterbegin',`<figure class="deck-pin"><div class="deck-stage" data-card-edit="${row.pic.key}"><button type="button" class="deck-main" aria-label="放大${row.pic.title}">${cardPicture(row.pic)}</button></div>
           <figcaption>${caption(row)}</figcaption></figure>`);
+        pair.querySelector('.deck-pin .deck-main').dataset.title=row.pic.title;
         editors();
         compare.setAttribute('aria-pressed','true');
         step(1);
@@ -166,38 +161,6 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
       }
     }
   },{signal});
-  let drag,dragged=false;
-  pair.addEventListener('pointerdown',event=>{
-    dragged=false;
-    const button=event.target.closest('.deck-main.is-enlarged');
-    if(!button||event.pointerType!=='mouse'||event.button!==0)return;
-    const panel=button.parentElement;
-    button.setPointerCapture(event.pointerId);
-    drag={button,panel,x:event.clientX,y:event.clientY,left:panel.scrollLeft,top:panel.scrollTop};
-  },{signal});
-  pair.addEventListener('pointermove',event=>{
-    if(!drag)return;
-    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-    if(Math.abs(dx)+Math.abs(dy)<4&&!dragged)return;
-    dragged=true;
-    drag.button.classList.add('is-moving');
-    drag.panel.scrollTo(drag.left-dx,drag.top-dy);
-  },{signal});
-  pair.addEventListener('lostpointercapture',()=>{
-    drag?.button.classList.remove('is-moving');
-    drag=null;
-  },{signal});
-  let touch;
-  pair.addEventListener('touchstart',event=>{
-    touch=event.touches.length===1&&event.target.closest('.deck-main:not(.is-enlarged)')?event.touches[0]:null;
-  },{signal,passive:true});
-  pair.addEventListener('touchend',event=>{
-    if(!touch)return;
-    const end=event.changedTouches[0],dx=end.clientX-touch.clientX;
-    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(end.clientY-touch.clientY)*1.5)step(dx<0?1:-1);
-    touch=null;
-  },{signal,passive:true});
-  pair.addEventListener('touchcancel',()=>{touch=null;},{signal});
   compare.hidden=rows.length<2;
   if(index>=0)open(index,false);
   else if(returning?.gridHref===gridHref){
@@ -206,5 +169,5 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     requestAnimationFrame(()=>{if(!signal.aborted)window.scrollTo(0,scroll);});
   }
   returning=null;
-  signal.addEventListener('abort',()=>{stripObserver.disconnect();if(dialog.open)dialog.close();},{once:true});
+  signal.addEventListener('abort',()=>{if(dialog.open)dialog.close();},{once:true});
 }

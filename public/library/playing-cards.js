@@ -208,9 +208,12 @@ function lightbox(rows,index){
     <div class="deck-bar">
       <span class="deck-context">${single?'<span class="mp-asset-links">'+categoryTags(set)+'</span>':set.title}</span>
       <span class="deck-index" aria-live="polite">${index+1} / ${rows.length}</span>
-      <button type="button" data-action="compare" aria-pressed="false" title="固定当前图，与另一张并排查看">对照</button>
+      <div class="deck-actions">
+      <button type="button" data-action="compare" aria-pressed="false" title="固定当前图，与另一张对照查看">对照</button>
       <button type="button" data-action="info" aria-expanded="false" aria-controls="plate-info" title="著录与来源" aria-label="著录与来源">${lineIcon('info-circle')}</button>
-      <button type="button" data-action="close" title="关闭" aria-label="关闭" autofocus>×</button>
+      <button type="button" data-action="expand" aria-pressed="false" title="最大化预览" aria-label="最大化预览">${lineIcon('maximize')}${lineIcon('minimize')}</button>
+      <button type="button" data-action="close" title="关闭" aria-label="关闭" autofocus>${lineIcon('x')}</button>
+      </div>
     </div>
     <div class="deck-body">
       <div class="deck-pair">
