@@ -1,6 +1,6 @@
 import {patternTool} from './pattern-heading.js';
 import rows from './lt-op-grid.json' with {type:'json'};
-import {ltSheet,opSheet,opLayout,plateDir,labels} from './lt-op-sources.js';
+import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,plateDir,labels} from './lt-op-sources.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
@@ -9,9 +9,12 @@ const href=key=>'#/asset/'+proofId(key);
 const svg=key=>plateDir+key+'.svg';
 const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
+const firstBatch=new Set(['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d']);
+const approved=new Set(firstBatch);
+const sheetFor=key=>lt(key)?ltSheet:key.startsWith('op-08-')?op08Sheet:opSheet;
 function thumb(row,selected){
   const [key,box]=row;
-  const file=(lt(key)?ltSheet:opSheet).media[0];
+  const file=sheetFor(key).media[0];
   return `<a href="${href(key)}" ${key===selected?'aria-current="page"':''} title="${labels[key]}"><span class="lop-thumb">
     <img src="${svg(key)}" alt="${labels[key]}">
     <svg viewBox="${box.join(' ')}" aria-hidden="true"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>
@@ -21,24 +24,26 @@ export const albums=[
   {id:'WW-PAT-LT-10',title:'立陶宛挑织带',sheet:ltSheet},
   {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',sheet:opSheet}
 ];
-export const accepted=rows.filter(([key])=>key!=='lt-10-25').map(([key])=>{
+export const accepted=rows.filter(([key])=>approved.has(key)).map(([key])=>{
   const album=albums[lt(key)?0:1];
-  return {id:album.id+'-'+code(key),parent:album.id,title:(lt(key)?code(key)+'　':'')+labels[key],
+  return {id:album.id+'-'+(key.startsWith('op-08-')?'08-':'')+code(key),parent:album.id,title:(lt(key)?code(key)+'　':'')+labels[key],
     cover:svg(key),stamp:key,plateKey:key,tagIds:album.sheet.tagIds};
 });
 function reference(sheet){
   return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small><a href="#/asset/${sheet.id}"><img src="${sheet.media[0].path}" alt="${sheet.title}"></a></div></template>`;
 }
 export function plateReferences(sheet,sourceFooter){
-  return reference(sheet)+(sheet===opSheet?reference(opLayout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
+  return reference(sheet)+(sheet===opSheet?reference(opLayout):sheet===op08Sheet?reference(op08Layout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
 }
 export function proofPage(slug,sourceFooter,entry){
   const row=rows.find(([k])=>proofId(k)===slug);
   if(!row)return null;
   const [key,[x,y,w,h],unit,uncertain=[],bounds]=row;
-  const grid=lt(key),sheet=grid?ltSheet:opSheet,file=sheet.media[0];
+  const batch=rows.filter(([k])=>firstBatch.has(k)===firstBatch.has(key));
+  const group=batch.find(([k])=>!lt(k))[0].split('-')[1];
+  const grid=lt(key),sheet=sheetFor(key),file=sheet.media[0];
   const title=grid?'立陶宛挑织带':'奥波莱刺绣';
-  const name=(grid?'表 10　'+code(key):'wzór_06　'+code(key))+' · '+labels[key];
+  const name=(grid?'表 10　'+code(key):'wzór_'+group+'　'+code(key))+' · '+labels[key];
   const info=unit.lines?'折线':grid?unit[0].length+' 列 × '+unit.length+' 行':'原生矢量 · '+unit+' 个绘制对象';
   const marks=uncertain.map(([col,r])=>{
     const [left,top,width,height]=bounds;
@@ -49,7 +54,7 @@ export function proofPage(slug,sourceFooter,entry){
     `<link rel="stylesheet" href="/library/lt-op-proof.css">
     <article class="lop" data-pattern-browser>
       <header><h1>${entry?entry.title:title+'<small>叠合审核</small>'}</h1><div class="by-actions">${entry?patternTool('pattern',key):''}<a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></div></header>
-      ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · 06'}</b>${rows.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
+      ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · '+group}</b>${batch.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
       <div class="lop-caption"><strong>${name}</strong><span>${info}</span></div>`}
       <div class="lop-frame" data-mode="${entry?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
         <div class="lop-art">

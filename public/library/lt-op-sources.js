@@ -43,9 +43,13 @@ function plate(parent,key,id,title,pdf,page,caption,size){
 export const ltSheet=plate(paper,'lt-10','WW-IMG-LT-TUMENAS-10','立陶宛挑织带纹样类型 · 表 10',ltURL,9,'第 29 页 · 表 10（PDF 第 9 页）',[3009,4200]);
 export const opSheet=plate(book,'op-06','WW-IMG-PL-OPOLE-06','奥波莱刺绣 · wzór_06 构件与色板',opURL,19,'wzór_06 · PDF 第 19 页',[2382,3368]);
 export const opLayout=plate(book,'op-06-layout','WW-IMG-PL-OPOLE-06-LAYOUT','奥波莱刺绣 · wzór_06 组合图',opURL,20,'wzór_06 · PDF 第 20 页',[1786,2526]);
-export const ltOpRecords=[paper,book,ltSheet,opSheet,opLayout];
+export const op08Sheet=plate(book,'op-08','WW-IMG-PL-OPOLE-08','奥波莱刺绣 · wzór_08 构件与色板',opURL,23,'wzór_08 · PDF 第 23 页',[2382,3368]);
+export const op08Layout=plate(book,'op-08-layout','WW-IMG-PL-OPOLE-08-LAYOUT','奥波莱刺绣 · wzór_08 组合图',opURL,24,'wzór_08 · PDF 第 24 页',[1786,2526]);
+export const ltOpRecords=[paper,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout];
 
 export const labels={
+  'lt-10-07':'žirgeliai','lt-10-24':'žvaigždinis kryžiukas','lt-10-32':'išilginis zigzagas',
+  'op-08-a':'主花','op-08-b':'左侧花苞','op-08-c':'中间小花','op-08-d':'三叶枝',
   'lt-10-17':'penkialangis kryžiukas','lt-10-19':'grėbliukinis kryžius','lt-10-25':'žvaigždinis vėžlelis',
   'op-06-a':'主花','op-06-b':'小花枝','op-06-c':'中叶','op-06-d':'三瓣叶'
 };
