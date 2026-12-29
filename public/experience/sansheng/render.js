@@ -2,6 +2,7 @@ import {paintPixel,pixelSvg} from '../pattern/pixels.js';
 import {unitLayers} from '../pattern/unit.js';
 import {paletteInk} from './palettes.js';
 import {discLayers,overlapDiscs} from './circle-overlap.js';
+import {arrowLayers} from './arrow.js';
 import {interlace,curlLayers,centerLayers} from './interlace.js';
 import {divisions} from './corners.js';
 import {curveSites,customLayer} from './curve.js';
@@ -40,7 +41,7 @@ function star(count,r,inner){
 function round(n){return Math.round(n*100000)/100000}
 paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
-  if(['unit','custom','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
+  if(['unit','custom','arrow','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
   return paths[n.kind];
 }
 export function shapes(n,paletteSize=0){
@@ -51,7 +52,8 @@ export function shapes(n,paletteSize=0){
   }
   let layers;
   // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
-  if(n.kind==='interlace')layers=interlace(n);
+  if(n.kind==='arrow')layers=arrowLayers(n);
+  else if(n.kind==='interlace')layers=interlace(n);
   else if(n.kind==='curl')layers=curlLayers(n);
   else if(n.kind==='disc')layers=discLayers(n);
   else if(n.kind==='core')layers=centerLayers(n);

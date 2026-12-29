@@ -333,3 +333,15 @@
 .fabric-plan .ss-foot{gap:1rem;flex-wrap:wrap}
 .fabric-plan .ss-body select{padding:6px;color:inherit;background:transparent;border:0;font:inherit}
 .fabric-plan .ss-body button,.fabric-plan .ss-foot button{padding:6px 10px}
+
+.ss-compare{background:var(--paper,#faf8f0);color:inherit;width:min(94vw,38rem);border:0;padding:1rem;overflow:auto;scrollbar-width:none}
+.ss-compare::backdrop{background:#16272480}
+.ss-compare>div,.ss-compare>label{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-block:.5rem}
+.ss-compare>label input{width:70%}
+.ss-compare select{width:auto}
+.ss-compare output{text-align:right;width:5ch}
+.ss-compare input[type=range]{min-width:0;flex:1}
+.ss-compare figure{position:relative;isolation:isolate;overflow:hidden;margin:0 auto;width:fit-content}
+.ss-compare figure>img{display:block;width:100%;height:100%}
+.ss-compare figure span{position:absolute;inset:0}
+.ss-compare figure span img{width:100%;max-width:none;height:100%;transform-origin:0 0}

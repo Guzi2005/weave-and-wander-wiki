@@ -1,3 +1,5 @@
+import {sleeve} from './arrow.js';
+const sleeveColors=sleeve.samples.map(s=>s[2]);
 import {bgPatterns} from './bg-patterns.js';
 
 // Same capacity as an individual swatch set in the workshop drawer.
@@ -26,7 +28,7 @@ export function readPresets(cards){
     const card={name:c.name.trim(),palette:readPalette(c.palette)};
     // A copied or edited palette must not inherit an unverified attribution.
     if(c.source){
-      const original=c.source===karaori.source?photoColors:bgCard(c.source)?.palette;
+      const original=c.source===karaori.source?photoColors:c.source===sleeve.source?sleeveColors:bgCard(c.source)?.palette;
       if(original&&card.palette.join().toLowerCase()===original.join())card.source=c.source;
     }
     return card;
@@ -57,6 +59,7 @@ export function bgCard(source){
     palette:[...page.palettes[i]]};
 }
 export function studyColors(id){
+  if(id===sleeve.source)return [{name:sleeve.name,source:sleeve.source,palette:[...sleeveColors]}];
   if(id==='I-2027')return [{name:karaori.name,source:karaori.source,palette:[...photoColors]}];
   const page=byPage.get(String(id));
   return page?page.palettes.map((_,i)=>bgCard('bg'+page.id+'-'+i)):[];

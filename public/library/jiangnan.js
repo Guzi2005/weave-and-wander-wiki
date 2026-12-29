@@ -50,6 +50,24 @@ export function mountClothProof(root){
     img.style.objectFit='fill';
     img.style.transform=img.dataset.clothAlign;
   }
+  for(const bar of root.querySelectorAll('.cloth-check')){
+    const proof=bar.previousElementSibling,photo=proof.querySelector('.cloth-original');
+    const range=bar.querySelector('input'),value=bar.querySelector('output');
+    const mode=bar.querySelector('select');
+    function refresh(){
+      const wipe=mode.value==='wipe';
+      const pct=range.valueAsNumber;
+      photo.style.opacity=wipe?'1':String(pct/100);
+      photo.style.mixBlendMode=mode.value==='diff'?'difference':'normal';
+      photo.style.clipPath=wipe?'inset(0 '+(100-pct)+'% 0 0)':'none';
+      value.textContent=pct+'%';
+      range.setAttribute('aria-label',wipe?'原图宽度':'原图透明度');
+    }
+    mode.onchange=()=>{range.value=mode.value==='diff'?100:50;refresh()};
+    range.oninput=refresh;
+    proof.onclick=()=>{mode.value='blend';range.value=range.value==='100'?0:100;refresh()};
+    refresh();
+  }
   for(const yarn of root.querySelectorAll('.cloth-yarn[data-cloth-yarn]')){
     yarn.style.setProperty('--yarn',yarn.dataset.clothYarn);
   }
@@ -155,7 +173,9 @@ export function ballPage({ball},reference){
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
-    <div class="sett-sheet"><div><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${style}></summary></details>
+    <div class="sett-sheet"><div><button class="cloth-proof" aria-label="切换原图和织样"><img src="${ball.cover}" alt="${ball.title}织样"><span class="cloth-original"><img src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${style}></span></button>
+      <div class="cloth-check"><select aria-label="对照方式"><option value="blend">叠合</option><option value="wipe">划分</option><option value="diff">差异</option></select><input type="range" aria-label="原图透明度" min="0" max="100" value="0"><output>0%</output></div>
+      <small>拖动叠合原图，点图切换。差异图中越暗越接近。</small>
       ${nt?trialPair(ball,style):''}</div>
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
       <table class="cloth-table"><thead><tr><th scope="col">${ball.grade}　${gradeLabels[ball.grade]}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>

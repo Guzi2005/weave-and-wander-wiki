@@ -112,12 +112,14 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 .cloth-pair figure{display:flex;flex-direction:column;min-width:0;gap:.3rem}
 .cloth-pair a{position:relative;overflow:hidden;flex:1}
 .cloth-pair a img{position:absolute;inset:0;height:100%!important}
-.cloth-proof{width:100%;max-width:26rem}
-.cloth-proof summary{display:block;position:relative;cursor:zoom-in;overflow:hidden}
-.cloth-proof summary::-webkit-details-marker{display:none}
-.cloth-proof .cloth-original{position:absolute;inset:0;width:100%;height:100%!important;object-fit:cover;opacity:0;transition:opacity .18s}
-.cloth-proof[open] .cloth-original{opacity:1}
-@media(hover:hover){.cloth-proof summary:hover .cloth-original{opacity:1}}
+.cloth-proof{display:block;position:relative;overflow:hidden;isolation:isolate;width:100%;max-width:26rem;background:transparent;padding:0;border:none;cursor:pointer}
+.cloth-proof>img,.cloth-proof .cloth-original img{display:block;width:100%}
+.cloth-proof .cloth-original{position:absolute;inset:0;opacity:0}
+.cloth-proof .cloth-original img{height:100%!important;object-fit:cover}
+.cloth-check{display:flex;align-items:center;gap:.65rem;max-width:26rem;margin:.65rem 0 .2rem}
+.cloth-check input{flex:1;min-width:0;width:0}
+.cloth-check output{text-align:right;min-width:4ch;font-variant-numeric:tabular-nums}
+.cloth-check select{width:auto;max-width:6em;flex:0 0 auto;font:inherit;color:inherit;background:transparent;border:0}
 .sett-sheet section{min-width:0;overflow-wrap:anywhere;line-height:1.65}
 .sett-sheet h2{margin-top:0}
 .sett-strip{display:flex;height:2.6rem}

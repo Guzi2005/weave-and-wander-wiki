@@ -1,4 +1,5 @@
 import {parseUnit} from '../pattern/unit.js';
+import {arrowDefaults,sleeveDefaults,sleeve} from './arrow.js';
 import {bandDefaults,petalDefaults} from './interlace.js';
 import {colorLimit,readPalette,readPresets,studyColors} from './palettes.js';
 import {validCorners} from './corners.js';
@@ -15,7 +16,7 @@ export const colors=[
   ['春水','#eee8cc','#31746a','#e6a15f','#b24a33','#173c3b'],
   ['靛蓝','#182041','#48719c','#a8c9d4','#faebca','#b44b44']
 ];
-export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',interlace:'三向穿插',curl:'旋瓣',disc:'圆片',core:'圆心',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
+export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',arrow:'矢絣',interlace:'三向穿插',curl:'旋瓣',disc:'圆片',core:'圆心',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
 export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',path:'沿路径',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
 export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],path:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
@@ -36,7 +37,7 @@ export function makeNode(op,id,inputs=[]){
 }
 export function partNames(kind){
   if(atoms[kind])return [...parts[kind],...atoms[kind].map(([name])=>name)];
-  return parts[kind]||({bud:['石榴','双叶','花冠','叶脉'],leaf:['卷叶','叶脉','侧叶'],
+  return parts[kind]||({arrow:['奇列轴带','偶列轴带','左羽','右羽'],bud:['石榴','双叶','花冠','叶脉'],leaf:['卷叶','叶脉','侧叶'],
     diamond:['外菱','内菱','星芒','花心'],star:['外星','内星','星芒','花心'],
     petal:['水滴','内瓣','花心'],cross:['外框','内框','中心']})[kind];
 }
@@ -129,7 +130,7 @@ export function splitMotif(recipe,id){
   return parsePattern(copy);
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
-export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','I-2027':'籠目 · 唐织单宽带','260':'捻梅 · 错列散花'};
+export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','I-2027':'籠目 · 唐织单宽带','260':'捻梅 · 错列散花','2087':'矢絣 · 错列箭羽',[sleeve.source]:'矢絣 · 大正单衣袖纹'};
 export function deriveKaraori(parent){
   const r=parsePattern(parent);
   const {tile,out}=chain(r);
@@ -153,8 +154,11 @@ export function studyRecipe(id){
   if(study==='I-2027')return deriveKaraori(studyRecipe('1680'));
   const r={schema:'ww-tessellation',version:1,study,nodes:[]};
   const plum=study==='260',tricolor=study==='1680';
+  const cloth=study===sleeve.source,arrow=study==='2087'||cloth;
   let source;
-  if(plum){
+  if(arrow){
+    source=appendNode(r,'motif',[],{kind:'arrow',sleeve:cloth,...(cloth?sleeveDefaults:arrowDefaults)});
+  }else if(plum){
     const disc=appendNode(r,'motif',[],{kind:'disc',rim:12});
     const ring=appendNode(r,'radial',[disc.id],{copies:5,angle:-2,distance:30,size:32,overlap:1});
     const core=appendNode(r,'motif',[],{kind:'core',core:0,ink:2});
@@ -165,7 +169,7 @@ export function studyRecipe(id){
       stripes:{1:{weight:200,ink:2},2:{ink:3}}
     }:{})});
   }
-  const tile=appendNode(r,'tile',[source.id],{period:128,aspect:plum?100:222/128*100,rule:'p1',line:0,
+  const tile=appendNode(r,'tile',[source.id],{period:128,aspect:cloth?200:arrow?68.75:plum?100:222/128*100,rule:'p1',line:0,
     ...(plum?{stagger:50,settings:{p1:{...ruleDefaults,gapY:-50}}}:{})});
   const out=appendNode(r,'out',[tile.id]);
   out.scope.fabric={kind:'paper',amount:0,grain:3};
@@ -352,6 +356,13 @@ function readNode(raw){
         }
       }
       n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,colorLimit-1,true);
+      if(n.kind==='arrow'){
+        n.sleeve=bit(raw.sleeve??false);
+        const p={...(n.sleeve?sleeveDefaults:arrowDefaults),...raw};
+        n.shaft=num(p.shaft,0,80);n.spread=num(p.spread,10,100);
+        n.phase=num(p.phase,0,100);n.shift=num(p.shift,0,100);n.slant=num(p.slant,0,48);
+        if(raw.feathers)n.feathers=sparse(raw.feathers,n.sleeve?2:4,{phase:[0,100],invert:[0,1],spread:[10,100]});
+      }
       if(n.kind==='interlace'){
         const b={...bandDefaults,...raw};
         if(raw.vertical!==undefined)n.vertical=bit(raw.vertical);
