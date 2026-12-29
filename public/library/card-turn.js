@@ -14,7 +14,15 @@ export function cardTurns(page,signal,rows,picture,viewport){
       host.dataset.cardEdit=pic.key;
       const restore=host.querySelector('[data-card-restore]');
       if(restore)restore.hidden=pic.cover===pic.original;
-      media.innerHTML=picture(pic,false,media.matches('.deck-print'));
+      // Preserve the figure's frame even when an edited face replaces the scan.
+      let frame;
+      if(back?.backRows){
+        const front=media.firstElementChild;
+        frame=front.viewBox?.baseVal||{
+          width:front.naturalWidth||face.rect[2],height:front.naturalHeight||face.rect[3]
+        };
+      }
+      media.innerHTML=picture(pic,false,media.matches('.deck-print'),frame);
     }
     host.classList.toggle('is-turned',turned&&!back);
     for(const button of controls.querySelectorAll('[data-side]')){

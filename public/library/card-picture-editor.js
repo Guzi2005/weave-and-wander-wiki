@@ -45,7 +45,7 @@ export function attachCardEditors(root,signal,render){
         pic.revision=result.revision;
         if(signal.aborted)return;
         for(const image of root.querySelectorAll(`[data-card-image="${pic.key}"]`)){
-          image.outerHTML=render(pic,image.hasAttribute('data-preview'));
+          image.outerHTML=render(pic,image.hasAttribute('data-preview'),false,image.viewBox?.baseVal);
         }
         for(const button of root.querySelectorAll(`[data-card-edit="${pic.key}"] [data-card-restore]`))button.hidden=!path;
         status.textContent='';

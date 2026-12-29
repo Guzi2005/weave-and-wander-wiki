@@ -27,10 +27,11 @@ function trachtenBox(rect=[0,0,1804,1389],radius){
   return {sheet:'box',width:1804,height:1389,rect,originalUrl:trachtenImage('box'),path:radius&&roundCard(rect,radius)};
 }
 // The three Misfitz sets use the same scanned back. Keep their edit keys separate.
-const box=['box','牌盒'],back=['back','牌背',{folder:'golly-misfitz'}],rules=['rules','规则'];
+export const misfitzBack=['back','牌背',{folder:'golly-misfitz',backRows:3}];
+const box=['box','牌盒'],rules=['rules','规则'];
 export const costumeCards=[
   {...faulkner,id:'many-folk-misfitz',title:'Many Folk Misfitz',year:'约 1906 年',
-    source:wopc+'uk/faulkner/many-folk-misfitz',plates:[box,back,rules],featured:['4-1','3-2','5-2'],
+    source:wopc+'uk/faulkner/many-folk-misfitz',plates:[box,misfitzBack,rules],featured:['4-1','3-2','5-2'],
     pack:'72 张（24 组，每组 3 张）',
     excerptBy:'Rex Pitts',excerpt:'Many Folk Misfitz published by C.W. Faulkner & Co., c.1906. 72 cards. Issued later in a 54 card version.',
     shareRules:true,
@@ -38,7 +39,7 @@ export const costumeCards=[
       '非洲 加拿大 中国 希腊 法国 英格兰 拉普兰 日本 意大利 威尔士 西班牙 苏格兰 墨西哥 德国 亚述 俄罗斯 挪威 北美 爱尔兰 印度 荷兰 蒂罗尔 土耳其 摩洛哥'.split(' '),
       'area-002 124 156 300 250 826/gb-eng area-150/lapland 392 380 826/gb-wls 724 826/gb-sct 484 276 area-145/assyria 643 578 area-021 372 356 528 area-150/tyrol 792 504'.split(' '))},
   {...faulkner,id:'national-misfitz',title:'National Misfitz',year:'约 1900 年',illustrator:'George Lambert',
-    source:wopc+'uk/faulkner/national-misfitz',plates:[box,back],featured:['6-1','8-2','4-3'],
+    source:wopc+'uk/faulkner/national-misfitz',plates:[box,misfitzBack],featured:['6-1','8-2','4-3'],
     pack:'72 张（24 组，每组 3 张）',
     excerptBy:'Rex Pitts',excerpt:'National Misfitz published by C.W. Faulkner & Co with representations of people from different parts of the world illustrated by George Lambert, c.1900.',
     scansByFace:triptychs([[407,806,854],[400,801,859],[401,802,862],[400,802,870],[401,800,864],[400,802,864],[405,802,867],[400,800,859]],

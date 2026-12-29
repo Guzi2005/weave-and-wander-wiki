@@ -13,8 +13,17 @@ export {cardSets};
 
 let clipSequence=0;
 // Keep the archive scans intact. Never apply the sheet window to an edited face.
-export function cardPicture(pic,preview=false,small=false){
+export function cardPicture(pic,preview=false,small=false,frame){
   const attrs=`data-card-image="${pic.key}"${preview?' data-preview':''}`;
+  // A turned Misfitz figure has one landscape back per piece. The standalone
+  // plate and the image editor still use the single original portrait scan.
+  if(pic.backRows&&frame){
+    const {width,height}=frame,row=height/pic.backRows,id='card-back-'+(++clipSequence);
+    const copies=Array.from({length:pic.backRows},(_,i)=>
+      `<use href="#${id}" transform="translate(${width} ${row*i}) rotate(90)"/>`).join('');
+    return `<svg ${attrs} viewBox="0 0 ${width} ${height}" width="100%" height="100%" role="img" aria-label="${pic.backRows} 张牌背">
+      <defs><image id="${id}" href="${pic.cover}" width="${row}" height="${width}"/></defs>${copies}</svg>`;
+  }
   if(small&&pic.thumbnail&&pic.cover===pic.original)return `<img ${attrs} src="${pic.thumbnail}" loading="lazy" alt="${pic.title}">`;
   if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}"${small&&pic.originalUrl?' loading="lazy"':''}>`;
   const [x,y,w,h]=pic.rect;

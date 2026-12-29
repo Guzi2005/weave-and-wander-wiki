@@ -1,6 +1,6 @@
 import {postcardAlbums} from './postcard-albums.js';
 import {estonianOutline} from './estonian-card-outlines.js';
-import {costumeCards} from './costume-cards.js';
+import {costumeCards,misfitzBack} from './costume-cards.js';
 import {wopcEditions} from './wopc-editions.js';
 import {wopcAlbums} from './wopc-albums.js';
 import {wopcCards} from './wopc-cards.js';
@@ -46,7 +46,7 @@ const playing={
     '3-5':['world-392'],'3-6':['area-021'],'4-2':['world-250','city-fr-boulogne'],'4-4':['world-578']
   },
   featured:['1-3','4-4','2-4'],
-  plates:[['box','牌盒'],['back','牌背'],['rules','规则']]
+  plates:[['box','牌盒'],misfitzBack,['rules','规则']]
 };
 
 // The blue-grey scanner bed is outside the paper. Retain the handwritten margin.

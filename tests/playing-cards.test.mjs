@@ -6,7 +6,7 @@ import {cardCategories,imageNavigation} from '../public/library/image-navigation
 import {validSection,sectionPayload} from '../cloud/accounts.mjs';
 import {placeTags,findTags} from '../public/library/place-tags.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
-import {cardSets,cardView} from '../public/library/playing-cards.js';
+import {cardPicture,cardSets,cardView} from '../public/library/playing-cards.js';
 import {galleryImages,imageLibrary} from '../public/library/image-library.js';
 
 test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>{
@@ -70,6 +70,26 @@ test('牌背按套复用，三套 Misfitz 共用原图并分别保存修订',()=
     assert.equal(backs[0].cover,backs[0].original);
     assert.equal(backs[2].cover,backs[2].original);
   }finally{applyCardPictures([]);}
+});
+
+test('Misfitz 整组翻面时横置三张同源牌背，单独查看牌背仍为原片',()=>{
+  const sets=cardSets.filter(set=>set.id.endsWith('-misfitz'));
+  assert.equal(sets.flatMap(set=>set.faces).length,59);
+  const ids=new Set();
+  for(const face of sets.flatMap(set=>set.faces)){
+    const [back]=face.backs,[,,width,height]=face.rect;
+    const html=cardPicture(back,false,false,{width,height});
+    assert.ok(html.includes(`viewBox="0 0 ${width} ${height}"`));
+    assert.equal(html.split(back.cover).length-1,1);
+    const id=html.match(/<image id="([^"]+)"/)[1];
+    assert.ok(!ids.has(id));
+    ids.add(id);
+    assert.deepEqual([...html.matchAll(/<use href="#([^"]+)" transform="translate\(([\d.]+) ([\d.]+)\) rotate\(90\)"/g)]
+      .map(([,ref,x,y])=>[ref,Number(x),Number(y)]),[0,1,2].map(i=>[id,width,height/3*i]));
+    assert.match(cardPicture(back),/^<img /);
+  }
+  const simple=cardSets.find(s=>s.id==='postcard-pavlishin').faces[0].backs[0];
+  assert.equal(cardPicture(simple,false,false,{width:400,height:855}),cardPicture(simple));
 });
 
 test('卡牌和明信片的收录数位于最前一幅封面图内',()=>{
