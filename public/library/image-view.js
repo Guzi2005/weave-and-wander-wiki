@@ -1,16 +1,23 @@
-export function mountImageView(stage, image, controls) {
+export function mountImageView(stage, image, controls, focus) {
   const events = new AbortController();
   const options = {signal: events.signal};
   let zoom = 1;
   let x = 0;
   let y = 0;
   let drag = null;
+  let pending=focus;
 
   function draw() {
     const fit = Math.min(
       stage.clientWidth / (image.naturalWidth || 1),
       stage.clientHeight / (image.naturalHeight || 1),
     );
+    if(pending&&image.naturalWidth&&fit>0){
+      zoom=Math.min(6,Math.max(1,pending.zoom));
+      x=(.5-pending.x)*image.naturalWidth*fit*zoom;
+      y=(.5-pending.y)*image.naturalHeight*fit*zoom;
+      pending=null;
+    }
     const limitX = Math.max(0, (image.naturalWidth * fit * zoom - stage.clientWidth) / 2);
     const limitY = Math.max(0, (image.naturalHeight * fit * zoom - stage.clientHeight) / 2);
     x = Math.min(limitX, Math.max(-limitX, x));
@@ -20,6 +27,7 @@ export function mountImageView(stage, image, controls) {
   }
 
   function setZoom(value, originX = 0, originY = 0) {
+    pending=null;
     const next = Math.min(6, Math.max(1, value));
     const ratio = next / zoom;
     x = originX + (x - originX) * ratio;

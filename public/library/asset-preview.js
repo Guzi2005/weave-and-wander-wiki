@@ -1463,7 +1463,8 @@ export function createAssetPreview(data,options={}){
     current=withIllustrations(current,params.get('media'));
     beretParameters=current.entry?.id==='lhasa-black-hat'?{...lhasaHatDefaults}:{...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
-    if(params.has('media') && current.record){
+    if(params.get('view')==='model'&&current.asset?.modelAvailable)mode='model';
+    else if(params.has('media') && current.record){
       const index=(current.record.media||[]).findIndex(entry=>sameMedia(mediaKey(current.record,entry),params.get('media')));
       if(index!==-1){mediaIndex=index;mode='images';}
     }
@@ -1500,7 +1501,7 @@ export function createAssetPreview(data,options={}){
         if(row.category==='地区' ? !child : !child && !members.has(row.id))continue;
         listed.add(row.id);
         if(pictured.has(row.id))continue;
-        (row.category==='地区'?children:entries).push(recordCard(row));
+        (row.category==='地区'?children:entries).push(recordCard(row,data.assets));
       }
       const images=new Set((item.pictures||[]).map(pic=>pic.entry.path));
       regional=regionSection(record.id,'subregions','下一级地区',regionCardGrid(children,images))+
@@ -1710,13 +1711,13 @@ export function createAssetPreview(data,options={}){
       const sourceLabel=book&&[book.title,pageReference(source)].filter(Boolean).join(' · ');
       return imageInfo({record,entry,title:current.title,caption,sourceHref,sourceLabel});
     }
-    const openImage = (dialog,illustration) => {
+    const openImage = (dialog,illustration,focus) => {
       const file = illustration?.getAttribute('src') || selectedFile(current);
       if (!file) return;
       const stage = dialog.querySelector('[data-lightbox-stage]');
       const img = document.createElement('img');
       img.src = file;
-      img.alt = illustration?.closest('figure')?.querySelector('figcaption')?.textContent || (mode === 'images' && mediaCaption(current, media(current)[mediaIndex])) || current.title;
+      img.alt = focus?.title || illustration?.closest('figure')?.querySelector('figcaption')?.textContent || (mode === 'images' && mediaCaption(current, media(current)[mediaIndex])) || current.title;
       img.draggable = false;
       stage.replaceChildren(img);
       dialog.querySelector('[data-lightbox-controls]').hidden = true;
@@ -1731,7 +1732,7 @@ export function createAssetPreview(data,options={}){
       stage.autofocus = true;
       openDialog(dialog);
       document.documentElement.classList.add('has-media-lightbox');
-      stopImageView = mountImageView(stage, img, dialog.querySelector('.ap-image-controls'));
+      stopImageView = mountImageView(stage, img, dialog.querySelector('.ap-image-controls'),focus);
     };
     const openModel=async dialog=>{
       const stage=root.querySelector('.ap-stage'),controls=root.querySelector('.ap-viewer-controls');
@@ -1757,6 +1758,13 @@ export function createAssetPreview(data,options={}){
         thumbnail.onload=()=>{status.replaceChildren(thumbnail);button.remove();};
         thumbnail.onerror=()=>{button.disabled=false;status.textContent='暂时无法加载，请用下方馆方链接。';};
         thumbnail.src=current.record.museumObject.nmkk.thumbnail;
+        return;
+      }
+      if(button.hasAttribute('data-lem-detail')){
+        const focus=current.record.museumObject.detailViews[Number(button.dataset.lemDetail)];
+        const dialog=root.querySelector('.ap-lightbox');
+        openImage(dialog,button.querySelector('img'),focus);
+        lightboxTrigger=button;button.setAttribute('aria-expanded','true');
         return;
       }
       if(button.dataset.skirtView){

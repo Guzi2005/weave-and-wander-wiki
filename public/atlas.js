@@ -47,7 +47,8 @@ export function atlasRecords(bootstrap,extraTags=new Map()) {
     const tagIds=[...new Set([...(edit?.tagIds || record._tagIds || record.tagIds || []),...extra])];
     const atlasCategories=tagIds.map(id=>byId.get(id)).filter(tag=>tag && isGarmentCategory(tag));
     const bookFormats=tagIds.map(id=>byId.get(id)).filter(tag=>tag?.dimension==='book-format');
-    return {...record,...edit,atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,author:edit?.source?.author||record.source?.author,year:record.source?.year||record.date_text||null}};
+    const asset=bootstrap.data.assets?.[record.id];
+    return {...record,...edit,_hasModel:Boolean(asset?.modelAvailable&&asset.model),atlasCategories,_tagIds:tagIds,_bookFormatIds:bookFormats.map(tag=>tag.id),bookFormat:bookFormats[0]?.label||null,source:{...record.source,...edit?.source,author:edit?.source?.author||record.source?.author,year:record.source?.year||record.date_text||null}};
   });
   resolveIpTags(records,tree);
   return records;

@@ -976,8 +976,21 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 .region-entry-section{margin-block:1.5rem}
 .region-entry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:.65rem;margin-block:.7rem}
-.region-entry-grid>a.region-entry-card{display:flex;flex-direction:column;justify-content:center;gap:.3rem;min-width:0;padding:.75rem .85rem;background:var(--paper);border:1px solid var(--line);border-radius:2px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
-.region-entry-grid>a.region-entry-card:hover,.region-entry-grid>a.region-entry-card:focus-visible{background:var(--paper-deep);border-color:var(--sage)}
+.lem-closeups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(11rem,21%)),1fr));gap:.85rem}
+.lem-closeups button{display:block;min-width:0;border:0;background:transparent;color:var(--ink);padding:0;text-align:left;font:inherit;cursor:zoom-in}
+.lem-closeups button:hover,.lem-closeups button:focus-visible{color:var(--sage)}
+.lem-closeups button:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+.lem-closeups button span{display:block;position:relative;overflow:hidden;aspect-ratio:1.6;margin-bottom:.35rem;background:var(--paper-deep)}
+.lem-closeups button span img{position:absolute;left:50%;top:50%;max-width:none;height:auto}
+.lem-closeups small{display:inline-block;margin-inline-start:.5em;color:var(--ink-soft)}
+.region-model-card{position:relative;display:grid;min-width:0}
+.region-model-card>.region-entry-card>:last-child{padding-inline-end:1.55rem}
+.region-model-card>.region-model-link{display:grid;place-items:center;position:absolute;right:.18rem;bottom:.18rem;width:2.25rem;height:2.25rem;color:var(--sage);border-radius:3px}
+.region-model-link .ui-line-icon{width:1.26rem;height:1.26rem;stroke-width:1.8}
+.region-model-card>.region-model-link:is(:hover,:focus-visible){background:var(--sage);color:var(--paper)}
+.region-model-card>.region-model-link:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+:is(.region-entry-grid,.region-model-card)>a.region-entry-card{display:flex;flex-direction:column;justify-content:center;gap:.3rem;min-width:0;padding:.75rem .85rem;background:var(--paper);border:1px solid var(--line);border-radius:2px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+:is(.region-entry-grid,.region-model-card)>a.region-entry-card:hover,:is(.region-entry-grid,.region-model-card)>a.region-entry-card:focus-visible{background:var(--paper-deep);border-color:var(--sage)}
 .region-entry-card svg[data-card-image],.region-entry-card img{width:100%;height:7rem;object-fit:contain}
 .region-entry-card small{color:var(--ink-soft)}
 .norse-references>div{display:flex;gap:.75rem;align-items:flex-start}.norse-references a{min-width:0}.norse-references img{display:block;width:auto;height:auto;max-width:100%;max-height:22rem}
@@ -1241,7 +1254,7 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .outfit-fields [data-pattern] button{min-width:28px;padding:2px 6px}
 
 .ethnic-research .region-entry-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
-.ethnic-research .region-entry-grid>a.region-entry-card{padding:.45rem;gap:.55rem;justify-content:flex-start;font-size:.9rem;line-height:1.5}
+.ethnic-research :is(.region-entry-grid,.region-model-card)>a.region-entry-card{padding:.45rem;gap:.55rem;justify-content:flex-start;font-size:.9rem;line-height:1.5}
 .ethnic-research .region-entry-card img{height:auto;aspect-ratio:4/5;object-fit:contain;object-position:center bottom}
 .ethnic-research .region-entry-card span{text-align:center}
 .ethnic-research .region-entry-card:not(:has(img)){justify-content:center;background:var(--paper-deep)}

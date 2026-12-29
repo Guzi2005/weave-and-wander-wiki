@@ -36,7 +36,23 @@ export function limisDetails(record,escape){
   const assessment=study&&!model?'<section class="ap-detail-section" data-ai-section="'+record.id+':reconstruction"><h2>'+
     (study.modeled?'三维复原依据':'三维复原评估')+'</h2><p>难度'+study.level+'。'+study.detail+'</p>'+
     (study.dimensions?'<p>'+study.dimensions+'</p>':'')+'</section>':'';
-  return model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  const views=record.museumObject.detailViews;
+  const gallery=views?.map(({objectId,title,x,y,zoom},index)=>{
+    const i=v.digitalObjectDataList.findIndex(file=>file.id===objectId);
+    const file=v.digitalObjectDataList[i]?.media.highestQualityImage;
+    const photo=record.media.find(m=>file&&m.originalUrl?.includes('/'+file.id+'/'));
+    if(!photo)return '';
+    const halfHeight=photo.width/(3.2*zoom*photo.height);
+    const centerY=Math.max(halfHeight,Math.min(1-halfHeight,y));
+    return `<button type="button" data-lem-detail="${index}" aria-haspopup="dialog" aria-expanded="false">
+      <span><img loading="lazy" decoding="async" src="${escape(photo.path)}" alt=""
+        style="width:${zoom*100}%;transform:translate(-${100*x}%,-${100*centerY}%)"></span>
+      ${escape(title)}<small>馆图 ${i+1}</small></button>`;
+  }).join('');
+  const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
+    <div class="lem-closeups">${gallery}</div>
+    <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 1、2</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
+  return details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>'+
     photos+'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p></details>';
 }

@@ -36,7 +36,7 @@ async function build(spec){
  async function textile(name,kind,roughness){
    const size=512,bytes=Buffer.alloc(size*size*3),normal=Buffer.alloc(bytes.length);
    const period=kind==='tufts'?32:kind==='silk'?128:kind==='ochre'?96:56;
-   const base={check:[234,224,207],ochre:[232,178,116],leaf:[62,67,43],tufts:[65,94,80],silk:[20,18,20],
+   const base={check:[234,224,207],ochre:[232,178,116],leaf:[62,67,43],tufts:[71,95,80],velvet:[18,17,19],silk:[20,18,20],
      binding:[54,59,79],lining:[186,157,128],plain:[174,155,125]}[kind];
    const stripe=u=>abs(abs(fract(u)-.5)-.15)<.061;
    for(let j=0;j<size;j++){
@@ -57,8 +57,27 @@ async function build(spec){
          if(inside)color=(a+b)%2?[43,46,37]:[106,134,50];
          else color=warp?[48,53,41]:[79,83,55];
        }else if(kind==='tufts'){
-         if(abs(u-.5)<.045)color=warp?[184,168,139]:[58,49,53];
-         else if(abs(u-.5)<.09||abs(u-.2)<.025)color=[46,68,57];
+         // BV1, x=1100..1410. A light broken warp runs down each side of the dark stripe.
+         const edge=abs(u-.5);
+         if(abs(edge-.067)<.013)color=warp?[206,193,152]:[69,72,62];
+         else if(edge<.085)color=warp?[57,53,57]:[71,81,73];
+         else if(abs(edge-.28)<.026)color=warp?[44,63,57]:[64,86,71];
+       }else if(kind==='velvet'){
+         // Short nap, interrupted streaks in the direction of the pile and a
+         // mottled return along the edge. The grazing reflection is separate.
+         const nap=rand()-.5;
+         const tilt=sin(T*(2*u+v))+.34*cos(T*(3*v-u));
+         const tuft=sin(127*T*u+tilt*1.7)+cos(137*T*u+sin(11*T*v));
+         const pile=.075*tuft+.13*sin(3*T*u+tilt)+.15*cos(7*T*u+sin(T*v));
+         const fibre=(.35+rand())*bell((sin(6*T*u+tilt*.48)+.18)/.23);
+         const wear=bell((v-.976)/.044)*(.35+.65*rand())+bell((v-.03)/.016)*.29;
+         const lint=rand()>.988?41*rand():0;
+         const value=Math.max(5,16+21*nap+pile*24+wear*40+fibre*8+lint);
+         const slope=nap*.45+.16*tuft+.10*tilt;
+         bytes[k]=value+wear*6;bytes[k+1]=value;bytes[k+2]=value+2-wear*3;
+         normal[k]=128+115*slope;
+         normal[k+1]=128+92*(rand()-.5)+13*tilt;normal[k+2]=239;
+         continue;
        }else if(kind==='lining'||kind==='binding'){
          const a=abs(u-.5),b=abs(v-.5);
          const tint=kind==='lining'?[89,59,45]:[188,167,136];
@@ -88,19 +107,28 @@ async function build(spec){
    plaid?'check':honey?'ochre':flower?'leaf':'tufts',.91);
  const waist=linen?await textile('Checked waist binding','binding',.91):cloth;
  const inside=lining?await textile(flower?'Checked linen facing':'Turned hem facing',flower?'lining':'plain',.97):null;
- const ribbon=await textile(plaid?'Black satin':linen?'Black velvet':flower?'Textured black trim':'Black narrow braid','silk',plaid?.34:.87);
+ const ribbon=await textile(plaid?'Black satin':linen?'Black velvet':flower?'Textured black trim':'Black narrow braid',linen?'velvet':'silk',plaid?.34:linen?.96:.87);
+ if(linen){
+   json.extensionsUsed=['KHR_materials_sheen','KHR_materials_specular'];
+   json.materials[ribbon].extensions={
+     KHR_materials_sheen:{sheenColorFactor:[.16,.156,.164],sheenRoughnessFactor:.59},
+     KHR_materials_specular:{specularFactor:.22}
+   };
+ }
  const thread=solid('Topstitch',plaid?[.37,.315,.246]:honey?[.43,.226,.077]:flower?[.028,.036,.015]:[.025,.049,.036]);
  const trim=solid('Bound edge',[.008,.006,.006],.79);
  const N=600;
  const rows=new Set([0,B*.15,B*.53,B*.86,B,L]);
  for(let j=1;j<91;j++)rows.add(B+(L-B)*(j/91)**1.25);
  if(lining)rows.add(L-lining);
+ if(linen)for(let i=1;i<=8;i++)rows.add(B+.007*i);
  for(const [h,w] of ribbons)for(const x of [-.5,-.42,0,.42,.5])rows.add(L-h+x*w);
  const ys=[...rows].sort((a,b)=>a-b);
  // Shape independently at front, side and back. Short gathers dissolve into
  // longer folds. Solve perimeter on the folded surface, including vertical lift.
  function ring(y){
-   const t=Math.max(0,(y-B)/(L-B)),release=1-exp(-166*t),hip=(1-exp(-6*t))*(1-t);
+   const t=Math.max(0,(y-B)/(L-B)),ease=Math.min(1,t/.072);
+   const release=linen?ease*ease*(3-2*ease):1-exp(-166*t),hip=(1-exp(-6*t))*(1-t);
    const rx=W/T*1.11+(linen?.235:honey?.121:flower?.196:.18)*t+.057*hip;
    const rz=W/T*.88+(linen?.208:honey?.105:flower?.174:.145)*t+.052*hip;
    const verts=[];
@@ -216,7 +244,7 @@ async function build(spec){
    const start=flower?356:0,end=flower?844:N;
    const levels=ys.filter(y=>abs(y-(L-h))<=w*.50001);
    surface('Applied ribbon '+(r+1),ribbon,start,end,levels,(_,y)=>.001+.0011*cos((y-L+h)*PI/w),
-     (i,y)=>[(arc[i%N]+H*floor(i/N))/.038,y/.038]);
+     (i,y)=>linen?[arc[i]/H*19,(y-L+h)/w+.5]:[(arc[i%N]+H*floor(i/N))/.038,y/.038]);
    if(flower){
      // Cord coils at both ends of each interrupted braid.
      const coils=[];
@@ -251,8 +279,57 @@ async function build(spec){
    tubes('Pocket bar tacks',thread,[.089,.236].map(y=>[at(mouth-.004,y,.0008),at(mouth+.004,y,.001)]),.0009);
  }
  if(linen){
-   // Two alternating red/ivory stacks, then one short undyed float.
-   // Keep the little floats in the channels between each pair of warp lines.
+   // Flatten each bundle onto the triangular panel beneath it. The old four-sided
+   // tubes left open ends and a visible gap between the short, stacked rows.
+   function clothPoint(u,y){
+     const column=fract(u)*N,i=floor(column),s=column-i;
+     let a=0,b=ys.length-1;
+     while(b-a>1){const m=(a+b)>>1;if(ys[m]<y)a=m;else b=m}
+     const t=(y-ys[a])/(ys[b]-ys[a]),j=(i+1)%N;
+     // Panel diagonal joins top left to bottom right.
+     return rings[a][i].clone().multiplyScalar(1-Math.max(s,t))
+       .addScaledVector(rings[b][j],Math.min(s,t))
+       .addScaledVector(t>s?rings[b][i]:rings[a][j],abs(s-t));
+   }
+   const yarn=Buffer.alloc(128*64*3);
+   for(let row=0;row<64;row++)for(let col=0;col<128;col++){
+     const x=col/127*2-1,y=row/63*2-1;
+     const strands=sin(PI*9*y+sin(4*x)*.45)+.6*cos(PI*(17*y+x));
+     const tone=239-39*x*x-53*y*y+strands*11+31*(rand()-.5);
+     yarn.fill(Math.max(0,Math.min(255,tone)),(row*128+col)*3,(row*128+col+1)*3);
+   }
+   const fibres=await sharp(yarn,{raw:{width:128,height:64,channels:3}}).png().toBuffer();
+   const yarnTexture=json.textures.push({source:json.images.push({bufferView:view(fibres),mimeType:'image/png'})-1})-1;
+   function bundles(mat,floats){
+     const pos=[],idx=[],uv=[],normals=[];
+     json.materials[mat].pbrMetallicRoughness.baseColorTexture={index:yarnTexture};
+     for(const [u,y,w,h] of floats){
+       const base=pos.length/3,skew=(rand()-.5)*.00036;
+       const tangent=clothPoint(u+w,y).sub(clothPoint(u-w,y));
+       const down=clothPoint(u,y+h).sub(clothPoint(u,y-h));
+       const outward=down.cross(tangent).normalize();
+       const flip=rand()>.5?1:-1;
+       // A low cushion with a continuous face, rounded ends and a buried back.
+       for(const x of [-1,-.70,0,.70,1])for(const z of [-1,0,1]){
+         const edge=1-x*x;
+         const p=clothPoint(u+x*w,y+skew*x+z*h*(.72+.28*edge));
+         const lift=.00008+edge*(.00018+.00015*(1-z*z));
+         pos.push(...p.addScaledVector(outward,lift).toArray());
+         uv.push(.5+.49*x*flip,.5+.49*z);
+         normals.push(...outward.toArray());
+       }
+       for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+         const k=base+3*i+j;
+         idx.push(k,k+1,k+4,k,k+4,k+3);
+       }
+       const back=pos.length/3;
+       pos.push(...clothPoint(u,y).addScaledVector(outward,-.00028).toArray());
+       uv.push(.01,.01);normals.push(...outward.negate().toArray());
+       const border=[0,1,2,5,8,11,14,13,12,9,6,3];
+       for(let i=0;i<border.length;i++)idx.push(back,base+border[(i+1)%border.length],base+border[i]);
+     }
+     mesh(json.materials[mat].name,mat,pos,idx,uv,[],normals);
+   }
    const red=solid('Skaistgijos · crimson',[.38,.009,.006]),ivory=solid('Skaistgijos · ivory',[.85,.693,.44]);
    const yellow=solid('Ochre marker',[.51,.301,.026]);
    const groups=new Map([[red,[]],[ivory,[]],[yellow,[]]]);
@@ -267,19 +344,36 @@ async function build(spec){
        const u=(i+(d-dist(i))/(dist(i+1)-dist(i)))/N;
        for(let j=0;j<45;j++){
          const y=.027+j*.0198+.00033*sin(8*x);
-         const width=.00265/(N*(dist(i+1)-dist(i)));
-         const short=j%3===2;
-         const colors=short?[ivory]:j%3===0?[red,ivory,red]:[ivory,red,ivory];
+         const width=(.00262+.00017*sin(21*x+3*j))/(N*(dist(i+1)-dist(i)));
+         const short=j%3===1;
+         const colors=short?[u<.31&&u>.23?yellow:ivory]:j%3===2?[red,ivory,red]:[ivory,red,ivory];
          for(const [k,mat] of colors.entries()){
-           const yy=y+(short?0:k-1)*.00178;
-           groups.get(u<.31&&u>.23&&j<8&&mat===red?yellow:mat).push([
-             at(u-width,yy,.00039),at(u,yy,.00109),at(u+width,yy,.00039)]);
+           const yy=y+(short?0:k-1)*.00167;
+           groups.get(mat).push([u,yy,width,short?.00146:.00091]);
          }
        }
      }
    }
-   for(const [mat,lines] of groups)tubes(json.materials[mat].name,mat,lines,.00094,4);
-   tubes('Yellow pick',yellow,[path(.137,.00043).slice(138,187)],.00046);
+   for(const [mat,lines] of groups)bundles(mat,lines);
+   // At grazing angles short, irregular fibres break up the silhouette of
+   // the velvet; their tips lean in the same direction as the local nap.
+   const napPositions=[],napIndices=[],napColors=[];
+   for(let i=0;i<6600;i++){
+     const u=rand(),y=L-.0012-.047*rand();
+     const p=at(u,y,.0013+.0011*cos((y-L+.025)*PI/.048));
+     const up=at(u,y-.001).sub(at(u,y)).normalize();
+     const side=at(u+.00015,y).sub(at(u-.00015,y)).normalize();
+     const normal=side.clone().cross(up).normalize();
+     const lean=.00028*(sin(19*T*u)+rand()-.5);
+     const tip=p.clone().addScaledVector(normal,.00035+.00041*rand()).addScaledVector(side,lean);
+     const k=napPositions.length/3;
+     napPositions.push(...p.clone().addScaledVector(side,-.00016).toArray(),...p.clone().addScaledVector(side,.00016).toArray(),...tip.toArray());
+     napIndices.push(k,k+1,k+2);
+     const c=.26+.74*rand();
+     napColors.push(.1,.1,.1,.1,.1,.1,c,c,c);
+   }
+   mesh('Velvet pile',solid('Black nap',[.045,.04,.042],.98),napPositions,napIndices,[],napColors);
+   tubes('Yellow pick',solid('Yellow horizontal weft',[.51,.301,.026]),[path(.137,.00043).slice(138,187)],.00046);
  }
  const bytes=encode();
  await writeFile(new URL('../public/assets/models/lem_ad_'+n+'.glb',import.meta.url),bytes);
