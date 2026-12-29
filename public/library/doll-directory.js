@@ -57,8 +57,8 @@ function photoSection(name,href,dolls,series){
         '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
-      const label=[record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
-      const meta=catalog.year;
+      const label=[catalog.id==='knk'?record.title:record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
+      const meta=catalog.id==='knk'?record.museumObject.model+' · '+catalog.year:catalog.year;
       const title=record.title+' · '+meta;
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(title)+'">'+
         '<img loading="lazy" decoding="async" '+(record.museumObject.wide?'class="doll-wide" ':'')+
@@ -94,6 +94,11 @@ function physicalDirectory(params,dolls,series,items){
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.id==='knk'){
+      const order=r=>Number(r.id.split('-').at(-1).replace('S','10'));
+      rows.sort((a,b)=>order(a)-order(b));
+      return photoSection('民族服饰人偶 · '+c.publisher,filterHref({catalog:c.id}),rows,c.series);
+    }
     if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows);
     if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);
     if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);

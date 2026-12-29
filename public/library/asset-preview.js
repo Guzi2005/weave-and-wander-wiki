@@ -1,3 +1,4 @@
+import {issueReferences} from './mudragel-index.js';
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
 import {symbolPair} from './by-symbols.js';
@@ -1092,20 +1093,26 @@ export function createAssetPreview(data,options={}){
     const site=websites.get(source?.website_id)||institution;
     let siteCard='';
     const catalog=item.record?.museumObject?.catalog;
-    if(catalog){
-      const entry=media(item)[mediaIndex],original=entry?.originalUrl;
-      const name=catalog.publisher||source.site;
-      const url=catalog.url!==source.url&&catalog.url?.startsWith('https://')?catalog.url:null;
-      const label=catalog.sourceLabel||name;
+    const files=media(item);
+    const firstOriginal=files.find(file=>/^https?:\/\//i.test(file.originalUrl||''))?.originalUrl;
+    if(!site&&(catalog||firstOriginal||(!bookCard&&item.kind!=='books'&&referenceUrl(source)&&files.length))){
+      const entry=files[mediaIndex],original=entry?.originalUrl;
+      const articleUrl=originalHref(source||{},item,entry?.passage||source?.passage);
+      let host='';
+      try{host=new URL(articleUrl||firstOriginal).hostname.replace(/^www\./,'')}catch{}
+      const label=catalog?.sourceLabel||source?.site||catalog?.publisher||host||'图像来源';
+      const url=catalog?.url!==source?.url&&catalog?.url?.startsWith('https://')?catalog.url:null;
+      const brand='<strong>'+escape(label)+'</strong>'+(host&&host!==label?'<span>'+escape(host)+'</span>':'');
+      const href=catalog?filterHref({catalog:catalog.id}):articleUrl;
       siteCard=`<template data-source-site><div class="rm-toc-site">
         <div class="rm-source-identity">
-          <a class="rm-site-brand" href="${escape(filterHref({catalog:catalog.id}))}">${escape(label)}</a>
-          <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>
-          ${url?'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(catalog.series||name)+' ↗</a>':''}</div>
+          ${href?`<a class="rm-site-brand rm-auto-brand" href="${escape(href)}" ${catalog?'':'target="_blank" rel="noopener noreferrer"'}>${brand}</a>`:`<div class="rm-site-brand rm-auto-brand">${brand}</div>`}
+          <div class="rm-site-citations">${source?.title?'<small>'+webReference(source,{compact:true})+'</small>':''}
+          ${url?'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(catalog.series||label)+' ↗</a>':''}</div>
         </div>
         <div class="rm-source-actions">
-          ${/^https?:\/\//i.test(source.url)?'<a class="rm-site-original" href="'+escape(source.url)+'" target="_blank" rel="noopener noreferrer">查看原文</a>':''}
-          <a data-image-original aria-label="查看原图" title="查看原图" target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original)?'href="'+escape(original)+'"':'hidden'}>${lineIcon('images')}</a>
+          ${articleUrl?'<a class="rm-site-original" data-site-article href="'+escape(articleUrl)+'" target="_blank" rel="noopener noreferrer">查看原文</a>':''}
+          ${firstOriginal?`<a data-image-original aria-label="查看原图" title="查看原图" target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(original)?'href="'+escape(original)+'"':'hidden'}>${lineIcon('images')}</a>`:''}
         </div>
       </div></template>`;
     }
@@ -1325,10 +1332,7 @@ export function createAssetPreview(data,options={}){
     const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
-        ${item.record?.collection_id==='grm-costume'&&images[0]?.originalUrl?.startsWith('https://rusmuseumvrm.ru/')?`<a class="ap-image-original" href="${escape(images[0].originalUrl)}" target="_blank" rel="noopener noreferrer">查看馆方高清原图 ↗</a>`:''}
         ${plateLink}
-        ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
-        ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
@@ -1350,6 +1354,7 @@ export function createAssetPreview(data,options={}){
       ${sampler?entryArchiveMetadata(item):''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
+      ${issueReferences(item.record)}
       ${dimu?dimuDetails(item.record,escape):limis?limisDetails(item.record,escape):''}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
@@ -1796,23 +1801,13 @@ export function createAssetPreview(data,options={}){
           if(plate)plateLink.href=assetHref(plate.id);
           else plateLink.removeAttribute('href');
         }
-        const locationLink=root.querySelector('[data-image-location]');
-        if(locationLink){
-          locationLink.hidden=!entry.passage;
-          if(entry.passage)locationLink.href=referenceUrl({...current.record.source,passage:entry.passage});
-          else locationLink.removeAttribute('href');
-        }
-        const sidebar=root.closest('.rm-shell,.research-article-layout')?.querySelector('.rm-toc-site');
+        const sidebar=root.closest('.rm-shell,.research-article-layout')?.querySelector('.rm-toc-site:has([data-image-original], [data-site-article])');
         const siteLink=sidebar?.querySelector('[data-site-article]');
-        if(siteLink)siteLink.href=originalHref(current.record.source,current,entry.passage||current.record.source.passage);
-        const originals=new Set([...root.querySelectorAll('[data-image-original]'),...sidebar?.querySelectorAll('[data-image-original]')||[]]);
-        for(const original of originals){
+        if(siteLink)siteLink.href=originalHref(current.record.source,current,entry.passage||current.record.source?.passage);
+        for(const original of sidebar?.querySelectorAll('[data-image-original]')||[]){
           original.hidden=!/^https?:\/\//i.test(entry.originalUrl||'');
           if(original.hidden)original.removeAttribute('href');
-          else {
-            original.href=entry.originalUrl;
-            if(original.classList.contains('ap-image-original'))original.textContent='在来源站查看原图'+externalLinkMark(entry.originalUrl);
-          }
+          else original.href=entry.originalUrl;
         }
         return;
       }

@@ -8,3 +8,10 @@
 .mud-index li>a,.mud-index li span,.mud-index li small{display:block;font-size:.9rem}
 .mud-index h3{font-size:1.08rem;margin:.5em 0}
 .mud-index small{margin-top:.6em}
+
+.mud-index select{font:inherit;padding:.48em .7em;background:transparent;color:inherit;border:1px solid currentColor}
+.mud-index .knk-pair{display:flow-root;border-top:1px dotted var(--line);margin-top:.75rem;padding-top:.75rem}
+.knk-pair img{float:left;width:5rem;height:7rem;margin:0 .8rem .6rem 0;object-fit:contain}
+.knk-pair p,.mud-index li p{margin:.35rem 0;font-size:.91rem}
+.mud-index .knk-pair small{clear:both}
+.knk-detail li{margin-block:.8em}

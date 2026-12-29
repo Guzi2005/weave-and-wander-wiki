@@ -108,7 +108,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -128,7 +128,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,454);
+  assert.equal(products.length,560);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -149,7 +149,7 @@ test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不
     if(/^WW-CAT-(FI|RU|US)-/.test(id)){
       assert.ok(record.title&&source.title.includes(record.title));
       assert.ok(page.includes(source.title));
-    }else if(/^WW-CAT-(OKI|SET)-/.test(id))assert.ok(page.includes(source.title),id);
+    }else if(/^WW-CAT-(OKI|SET|KNK)-/.test(id))assert.ok(page.includes(source.title),id);
     else assert.equal(record.title,source.title);
     assert.doesNotMatch(page,/馆藏机构|入藏编号|馆方题名/);
     const {width,height}=await sharp('public'+photo.path).metadata();
