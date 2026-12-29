@@ -15,7 +15,7 @@ import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
 import {editWebsiteCard} from './library/website-card-editor.js';
-import {websiteCard,websiteCardKey,websiteCardConfig,cardPosition} from './library/website-card.js';
+import {websiteCard,websiteCardKey,websiteCardConfig} from './library/website-card.js';
 import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer,paintLogo} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
@@ -358,7 +358,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const wallResources=resources.map(r=>{
         if(r.kind!=='websites')return r;
         const card=websiteCardConfig(r,compositions.get(websiteCardKey(r.id)));
-        return {...r,wallCover:card.src,coverFit:card.fit,coverBackground:card.background,coverPosition:cardPosition(card)};
+        return {...r,wallCover:card.src,coverFit:card.fit,coverBackground:card.background,coverView:card};
       });
       page.append(researchWall(el,{books,resources:wallResources,institutionImage}));
     }

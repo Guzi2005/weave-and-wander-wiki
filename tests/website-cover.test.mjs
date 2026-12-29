@@ -124,3 +124,36 @@ test('无预设时保留首页与标志两个槽位，两个上传路径独立�
   assert.deepEqual(websiteCardSources(entry,saved).map(item=>item.src),[config.homepage,config.logo]);
   assert.equal(websiteCardConfig(entry,row('cover',{...config,logo:'https://example.org/x.png'})).logo,undefined);
 });
+
+test('各封面槽位独立保存取景并过滤无效缩放和裁边参数',()=>{
+  const home={fit:'cover',position:[50,0],background:'#fffabc',zoom:1.5,offset:[.05,-.3]};
+  const logo={fit:'contain',background:'transparent',zoom:.84,crop:[.2,.1,.8,.9]};
+  const config={src:site.logo,...logo,slots:{home,logo}};
+  assert.deepEqual(websiteCardConfig(site,row('cover',config)),config);
+  const invalid={...logo,zoom:10,crop:[.6,.1,.1,.3],offset:[1,7]};
+  assert.deepEqual(websiteCardConfig(site,row('cover',{...config,slots:{logo:invalid}})).slots.logo,{fit:'contain',background:'transparent'});
+});
+
+import {analyzePixels} from '../public/library/website-palette.js';
+test('边缘主色和主体范围不受透明角影响，纯白图片不误裁',()=>{
+  const white=[255,255,255,255],clear=[0,0,0,0],red=[220,0,0,255];
+  const pixels=[clear,white,white,white,white,red,red,white,white,white,white,white].flat();
+  assert.deepEqual(analyzePixels(pixels,4,3),{edge:'#ffffff',bounds:[.25,1/3,.75,2/3]});
+  assert.equal(analyzePixels(white,1,1).bounds,null);
+});
+
+test('透明底白色标志按透明边裁切，不丢失白色字形',()=>{
+  const blank=[0,0,0,0],white=[255,255,255,255];
+  assert.deepEqual(analyzePixels([blank,blank,blank,blank,white,blank,blank,blank,blank].flat(),3,3),
+    {bounds:[1/3,1/3,2/3,2/3],edge:'transparent'});
+});
+
+test('TextileBase 新拼版完整显示四幅，保留后续编辑的取景',async()=>{
+  const {savedSitePictures}=await import('../public/library/website-collage.js');
+  const entry=withResearchPresets().find(item=>item.id==='textilebase');
+  const view={scale:1.42,x:.13,y:0};
+  const data=row('layout',{layout:'auto',images:[{src:entry.cover,alt:'TextileBase',view}]});
+  const read=revision=>savedSitePictures(entry,async()=>[{...data,revision}]);
+  assert.equal((await read(1))[0].view,undefined);
+  assert.deepEqual((await read(2))[0].view,view);
+});

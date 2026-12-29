@@ -2,7 +2,7 @@ import {openImageReader} from './image-reader.js';
 import {lineIcon} from './line-icons.js';
 import {collageLimit,flowCollage} from './collage-layout.js';
 import {enableCollageZoom} from './collage-zoom.js';
-import {backgroundEditor,cardPosition,validBackground} from './website-card.js';
+import {backgroundEditor,frameImage,validBackground} from './website-card.js';
 
 export const websiteCollageKey=id=>'site-collage:'+id;
 const legacyLayouts=['left','right','columns','rows'];
@@ -48,6 +48,11 @@ function initial(entry,row){
     const config=JSON.parse(JSON.parse(row.changes)[0][2]);
     if(!Array.isArray(config.images)||config.images.length>collageLimit||
       !config.images.every(image=>canDisplay(image.src)&&typeof image.alt==='string'))return defaults;
+    // The first TextileBase layout zoomed the old 400 px strip past its fourth panel.
+    // Fit the full replacement without changing the saved history or later edits.
+    if(entry.id==='textilebase'&&row.revision===1){
+      for(const image of config.images)if(image.src===entry.cover)delete image.view;
+    }
     if(config.layout==='auto')return {layout:'auto',variant:validVariant(config.variant),images:config.images};
     if(legacyLayouts.includes(config.layout)&&config.images.length<=3&&
       [config.split,config.upper].every(n=>Number.isFinite(n)&&n>=15&&n<=85))return config;
@@ -80,10 +85,10 @@ export function websiteThumbnail(el,entry,row,card){
     board.style.setProperty('--split',split+'%');
     board.style.setProperty('--upper',upper+'%');
   }
-  if(card?.fit==='cover'){
-    const style=board.firstElementChild.firstElementChild.style;
-    style.objectFit='cover';
-    style.objectPosition=cardPosition(card);
+  if(card?.src){
+    const image=board.firstElementChild.firstElementChild;
+    image.style.objectFit=card.fit;
+    frameImage(image,card);
   }
   return board;
 }

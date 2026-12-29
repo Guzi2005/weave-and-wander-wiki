@@ -1,6 +1,6 @@
-import {backgroundEditor,cardCaption,isCardMedia,validBackground,websiteCardFace,websiteCardSources} from './website-card.js';
+import {backgroundEditor,cardView,cardCaption,isCardMedia,validBackground,websiteCardFace,websiteCardSources} from './website-card.js';
 import {savedSitePictures} from './website-collage.js';
-import {imageColors} from './website-palette.js';
+import {imageColors,analyzePicture,pickPixel} from './website-palette.js';
 import {lineIcon} from './line-icons.js';
 
 function preset(item){
@@ -36,7 +36,7 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   edit.parentElement.append(dialog);
   dialog.showModal();
   const picker=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:''});
-  const sample=el('div',{class:'site-card-sample',tabindex:'0','aria-label':'封面预览，铺满时可拖动或用方向键调整取景'});
+  const sample=el('div',{class:'site-card-sample',tabindex:'0','aria-label':'封面预览，滚轮缩放，拖动或用方向键平移'});
   const preview=websiteCardFace(el,entry,sample,true);
   const image=sample.querySelector('img');
   const choices=el('div',{class:'site-card-choices',role:'group','aria-label':'封面图片'});
@@ -45,6 +45,10 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   const uploads=new Map();
   let current=items.find(item=>item.src===saved.src)||home;
   const drafts=new Map();
+  for(const item of [home,logo]){
+    const view=saved.slots?.[item.kind];
+    if(view&&item.src)drafts.set(item,{...preset(item),...view});
+  }
   const original=saved.src?{...preset(current),position:[50,50],...saved,caption:cardCaption(saved)}:preset(current);
   if(!validBackground(original.background))original.background=preset(current).background;
   drafts.set(current,original);
@@ -61,7 +65,66 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
     const {editImage}=await import('./image-tools.js');
     if(dialog.open)editImage(draft.src,file=>choose(file,true),status);
   });
-  const reset=button('还原取景',()=>{draft.position=preset(current).position;update();});
+  const reset=button('还原取景',()=>{
+    draft.position=preset(current).position;
+    delete draft.crop;
+    delete draft.zoom;
+    delete draft.offset;
+    update();
+  });
+  let picking=false,analysis;
+  const dropper=button('吸管',()=>{
+    setPicking(!picking);
+    if(picking)sample.scrollIntoView({block:'nearest'});
+  });
+  function setPicking(on){
+    picking=on;
+    dropper.setAttribute('aria-pressed',String(on));
+    sample.classList.toggle('picking',on);
+    status.textContent=on?'点击预览图取色，Esc 退出':'';
+  }
+  function applyColor(color){
+    draft.background=color;
+    renderPaint();
+    update();
+  }
+  const edge=button('边缘色',()=>applyColor(analysis.edge));
+  function trim(smart){
+    if(!analysis?.bounds){status.textContent='未找到可裁切的主体';return;}
+    draft.crop=analysis.bounds;
+    draft.fit='contain';
+    draft.zoom=smart ? .84 : 1;
+    draft.offset=[0,0];
+    draft.position=[50,50];
+    update();
+  }
+  const align=button('智能留白',()=>trim(true));
+  const crop=button('裁去白边或透明边',()=>trim(false));
+  const zoom=el('input',{type:'range',min:'10',max:'500',step:'1','aria-label':'画面缩放'});
+  const percent=el('output');
+  function scale(value){
+    draft.zoom=Math.max(10,Math.min(500,Math.round(value)))/100;
+    update();
+  }
+  zoom.oninput=()=>scale(zoom.valueAsNumber);
+  sample.onwheel=e=>{
+    if(!draft.src||e.ctrlKey||picking)return;
+    e.preventDefault();
+    scale((draft.zoom||1)*100-Math.sign(e.deltaY)*5);
+  };
+  const actual=el('div',{class:'site-card-actual'});
+  const renderActual=websiteCardFace(el,entry,actual,true);
+  const actualLabel=el('small',{class:'site-card-hint'});
+  const originalCard=edit.parentElement.querySelector('.research-card-website');
+  function measure(){
+    const width=originalCard.getBoundingClientRect().width;
+    dialog.style.width='min(94vw, max(48rem, calc('+width+'px + 16rem + 2px)))';
+    actual.style.width=width+'px';
+    actualLabel.textContent='实际尺寸 · '+Math.round(width)+' × '+Math.round(originalCard.querySelector('.research-cover').getBoundingClientRect().height)+' px';
+  }
+  const measureObserver=new ResizeObserver(measure);
+  measureObserver.observe(originalCard);
+  dialog.addEventListener('close',()=>measureObserver.disconnect(),{once:true});
   const markHome=button('设为首页截图',()=>replaceSlot(home,draft.src));
   const paint=el('span',{class:'site-card-paint'});
   const palette=el('span',{class:'site-card-palette',role:'group','aria-label':'图片主色'});
@@ -71,6 +134,10 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   function showColors(){
     if(!dialog.open||!image.complete||!image.naturalWidth||image.getAttribute('src')!==draft.src)return;
     try{
+      analysis=analyzePicture(image);
+      edge.disabled=dropper.disabled=align.disabled=crop.disabled=false;
+      edge.style.setProperty('--edge',analysis.edge);
+      edge.title='边缘色 '+analysis.edge;
       palette.replaceChildren(...imageColors(image).map(color=>{
         const swatch=button('',()=>{
           const input=paint.querySelector('input');
@@ -85,7 +152,7 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
         return swatch;
       }));
       syncColors();
-    }catch{palette.replaceChildren();}
+    }catch{palette.replaceChildren();status.textContent='这张图片无法读取像素，仍可手动调整';}
   }
   image.onload=showColors;
   image.onerror=()=>{palette.replaceChildren();status.textContent='图片加载失败，请更换图片';};
@@ -100,8 +167,10 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
   }
   const settings=el('div',{class:'site-card-settings'},[
     group('图片显示',option('铺满','fit','cover'),option('完整显示','fit','contain')),
+    group('缩放',el('span',{class:'site-zoom'},[zoom,percent])),
     group('网站名',option('隐藏','caption',false),option('悬停上拉','caption',true)),
     group('背景色',paint),
+    el('div',{class:'site-card-files'},[edge,dropper]),
     el('div',{class:'site-card-files'},[replace,adjust])
   ]);
   const save=button('保存',async()=>{
@@ -114,8 +183,10 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
         if(!uploads.has(src))uploads.set(src,await upload(src,api));
         return uploads.get(src);
       }
-      const {fit,background,position,caption}=draft;
-      const config={src:await persist(draft.src),fit,background,position,caption};
+      const config={src:await persist(draft.src),...cardView(draft),slots:{}};
+      for(const item of [home,logo]){
+        if(item.src&&drafts.has(item))config.slots[item.kind]=cardView(drafts.get(item));
+      }
       const screenshot=home.src;
       if(screenshot&&screenshot!==entry.siteImages?.find(item=>item.homepage)?.src)
         config.homepage=await persist(screenshot);
@@ -128,25 +199,36 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
 
   function update(){
     preview(draft);
+    renderActual(draft);
+    actual.hidden=actualLabel.hidden=!draft.src;
+    zoom.value=String(Math.round((draft.zoom||1)*100));
+    percent.textContent=zoom.value+'%';
     const blank=!draft.src;
     sample.hidden=settings.inert=blank;
     empty.hidden=!blank;
     if(blank)empty.textContent='选择'+current.label;
     save.disabled=blank;
-    reset.hidden=blank||draft.fit!=='cover';
+    reset.hidden=align.hidden=crop.hidden=blank;
     markHome.hidden=current.kind!=='picture'||draft.src===(drafts.get(home)?.src||home.src);
-    sample.classList.toggle('can-pan',draft.fit==='cover');
+    sample.classList.toggle('can-pan',!blank);
     replace.textContent=current===home?'更换截图':current===logo?'更换标志':'更换图片';
     syncColors();
     for(const toggle of toggles)toggle();
   }
+  function renderPaint(){
+    paint.replaceChildren(backgroundEditor(el,draft.background,value=>{draft.background=value;update();}),palette);
+  }
   function select(item){
+    setPicking(false);
+    analysis=null;
+    edge.disabled=dropper.disabled=align.disabled=crop.disabled=true;
+    edge.style.removeProperty('--edge');
     current=item;
     if(!drafts.has(item))drafts.set(item,preset(item));
     draft=drafts.get(item);
     for(const [i,node] of [...choices.children].entries())node.setAttribute('aria-pressed',String(items[i]===item));
     palette.replaceChildren();
-    paint.replaceChildren(backgroundEditor(el,draft.background,value=>{draft.background=value;update();}),palette);
+    renderPaint();
     status.textContent='';
     update();
     showColors();
@@ -245,33 +327,45 @@ export function editWebsiteCard(el,edit,entry,saved,api,commit){
     const target=items[[...choices.children].indexOf(dropTarget(e))];
     incoming(e.dataTransfer,target||current);
   };
+  function move(origin,dx,dy){
+    const limit=n=>Math.min(3,Math.max(-3,n));
+    draft.offset=[limit(origin[0]+dx/image.clientWidth),limit(origin[1]+dy/image.clientHeight)];
+    preview(draft);
+    renderActual(draft);
+  }
   sample.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||draft.fit!=='cover'||!image.naturalHeight)return;
+    if(!e.isPrimary||e.button!==0||!image.naturalHeight)return;
+    if(picking){
+      e.preventDefault();
+      if(e.target!==image){status.textContent='请在图片范围内取色';return;}
+      const color=pickPixel(image,e);
+      if(!color){status.textContent='请在图片范围内取色';return;}
+      setPicking(false);
+      applyColor(color);
+      return;
+    }
     sample.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:draft.position};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:draft.offset||[0,0]};
   };
   sample.onpointermove=e=>{
-    if(drag?.id!==e.pointerId)return;
-    draft.position=panPosition(drag.start,e.clientX-drag.x,e.clientY-drag.y,
-      image.clientWidth,image.clientHeight,image.naturalWidth/image.naturalHeight);
-    preview(draft);
+    if(drag?.id===e.pointerId)move(drag.start,e.clientX-drag.x,e.clientY-drag.y);
   };
   sample.onlostpointercapture=()=>{drag=null;};
   sample.onkeydown=e=>{
     const offsets={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,1],ArrowUp:[0,-1]};
-    if(draft.fit!=='cover'||!Object.hasOwn(offsets,e.key)||!image.naturalHeight)return;
+    if(!Object.hasOwn(offsets,e.key)||!image.naturalHeight)return;
     e.preventDefault();
     const [x,y]=offsets[e.key],step=e.shiftKey?12:3;
-    draft.position=panPosition(draft.position,x*step,y*step,image.clientWidth,image.clientHeight,image.naturalWidth/image.naturalHeight);
-    preview(draft);
+    move(draft.offset||[0,0],x*step,y*step);
   };
-  const tools=el('div',{class:'site-card-tools'},[el('span',{text:'封面图片'}),markHome,reset]);
+  const tools=el('div',{class:'site-card-tools'},[align,crop,reset,markHome]);
   const stage=el('div',{class:'site-card-stage'},[sample,empty,tools,choices,
-    el('small',{class:'site-card-hint',text:'拖入图片到预览或槽位，也可粘贴图片替换当前选项。'})]);
+    el('small',{class:'site-card-hint',text:'滚轮缩放，拖动画面平移。拖入或粘贴图片可替换。'}),
+    actualLabel,actual]);
   const footer=el('footer',{},[loading,status,cancel,save]);
   const title=el('header',{},[el('h2',{text:'缩略图封面'}),el('span',{text:entry.title})]);
   if(/^https?:\/\//i.test(entry.url))title.append(el('a',{href:entry.url,target:'_blank',rel:'noopener noreferrer',text:'打开站点 ↗'}));
-  dialog.oncancel=e=>{if(busy)e.preventDefault();};
+  dialog.oncancel=e=>{if(busy||picking)e.preventDefault();if(picking)setPicking(false);};
   dialog.replaceChildren(title,el('div',{class:'site-card-body'},[stage,settings]),picker,footer);
   select(current);
   cancel.focus({preventScroll:true});

@@ -944,3 +944,25 @@ img[data-silhouette]{background:none!important}
 .site-card-editor .site-card-hint{display:block;font-size:.78rem;color:var(--ink-soft);margin-top:.3rem}
 .site-card-choices{scrollbar-width:none}
 .site-card-choices::-webkit-scrollbar{display:none}
+
+/* Keep the official 160 px mark at native size in the full TextileBase composite. */
+#view .website-collage .site-collage-tile img[src$="/latgale/textilebase.png"]{object-fit:scale-down}
+.site-card-editor .research-cover{overflow:hidden}
+.site-card-editor .site-card-sample.picking{cursor:crosshair}
+.site-card-editor .site-card-tools{gap:.35rem;margin:.5rem 0}
+.site-card-tools button{font-size:.8rem;padding:.35rem .5rem}
+.site-card-actual{margin:.35rem auto 0;max-width:100%}
+.site-card-editor .site-card-actual[hidden]{display:none}
+.site-card-stage .site-card-hint+.site-card-hint{margin-top:.65rem;text-align:center}
+.site-card-editor .site-card-settings{gap:.8rem}
+.site-card-editor .site-zoom{display:flex;align-items:center;gap:.35rem;width:100%}
+.site-zoom input{min-width:0;flex:1}
+.site-zoom output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+.site-card-editor button[style*="--edge"]::before{display:inline-block;width:.85rem;height:.85rem;margin-right:.35rem;background:var(--edge);vertical-align:middle;content:""}
+.site-card-editor .site-card-files button[aria-pressed=true]{background:var(--teal,#187970);color:white}
+@media(max-width:720px){
+  .site-card-editor .site-card-tools button{font-size:.75rem;padding:.3rem}
+  .site-card-editor .site-card-settings{gap:.45rem}
+}
+
+.site-card-editor .site-card-sample .research-caption{display:none}
