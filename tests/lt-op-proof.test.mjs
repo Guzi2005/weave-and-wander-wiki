@@ -20,12 +20,23 @@ test('两份原文和三份原页可反查，审核图不混入正式目录',()=
   assert.equal(samples.length,7);
   const browser=patternBrowser({settReference:s=>s.record_id},()=>''),tree=patternTree([]);
   for(const [key,[x,y,w,h],units,marks,box] of samples){
-    const id=proofId(key),html=browser.render(id,[]),sheet=Array.isArray(units)?ltSheet:opSheet;
+    const id=proofId(key),html=browser.render(id,[]),sheet=key.startsWith('lt')?ltSheet:opSheet;
     assert.ok(!tree.nodes.has(id));
     assert.ok(html.includes(sheet.id)&&html.includes(sheet.source.record_id));
     assert.ok(x>=0&&y>=0&&x+w<=sheet.media[0].width&&y+h<=sheet.media[0].height);
     const svg=readFileSync('public'+plateDir+key+'.svg','utf8');
     assert.doesNotMatch(svg,/<image|href=|<script/);
+    assert.ok(!html.includes('PDF 第'));
+    if(key==='lt-10-25'){
+      assert.equal(units.lines.filter(line=>line.endsWith('Z')).length,3);
+      assert.ok(svg.includes('fill="none"')&&svg.includes(units.lines.join(' ')));
+      assert.ok(!tree.nodes.has('WW-PAT-LT-10-25'));
+      continue;
+    }
+    const node=[...tree.nodes.values()].find(n=>n.plateKey===key);
+    const detail=browser.render(node.id,[]);
+    assert.ok(detail.includes('preset='+key)&&detail.includes(sheet.id));
+    assert.ok(!detail.includes('叠合审核'));
     if(Array.isArray(units)){
       assert.deepEqual(units,units.slice().reverse());
       for(const r of units)assert.equal(r,[...r].reverse().join(''));

@@ -44,3 +44,8 @@ export const ltSheet=plate(paper,'lt-10','WW-IMG-LT-TUMENAS-10','立陶宛挑织
 export const opSheet=plate(book,'op-06','WW-IMG-PL-OPOLE-06','奥波莱刺绣 · wzór_06 构件与色板',opURL,19,'wzór_06 · PDF 第 19 页',[2382,3368]);
 export const opLayout=plate(book,'op-06-layout','WW-IMG-PL-OPOLE-06-LAYOUT','奥波莱刺绣 · wzór_06 组合图',opURL,20,'wzór_06 · PDF 第 20 页',[1786,2526]);
 export const ltOpRecords=[paper,book,ltSheet,opSheet,opLayout];
+
+export const labels={
+  'lt-10-17':'penkialangis kryžiukas','lt-10-19':'grėbliukinis kryžius','lt-10-25':'žvaigždinis vėžlelis',
+  'op-06-a':'主花','op-06-b':'小花枝','op-06-c':'中叶','op-06-d':'三瓣叶'
+};

@@ -1,12 +1,9 @@
+import {patternTool} from './pattern-heading.js';
 import rows from './lt-op-grid.json' with {type:'json'};
-import {ltSheet,opSheet,opLayout,plateDir} from './lt-op-sources.js';
+import {ltSheet,opSheet,opLayout,plateDir,labels} from './lt-op-sources.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
-const labels={
-  'lt-10-17':'penkialangis kryžiukas','lt-10-19':'grėbliukinis kryžius','lt-10-25':'žvaigždinis vėžlelis',
-  'op-06-a':'主花','op-06-b':'小花枝','op-06-c':'中叶','op-06-d':'三瓣叶'
-};
 export const proofId=key=>'WW-PAT-PROOF-'+key.toUpperCase();
 const href=key=>'#/asset/'+proofId(key);
 const svg=key=>plateDir+key+'.svg';
@@ -20,29 +17,41 @@ function thumb(row,selected){
     <svg viewBox="${box.join(' ')}" aria-hidden="true"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>
     </span><span>${code(key)}</span></a>`;
 }
+export const albums=[
+  {id:'WW-PAT-LT-10',title:'立陶宛挑织带',sheet:ltSheet},
+  {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',sheet:opSheet}
+];
+export const accepted=rows.filter(([key])=>key!=='lt-10-25').map(([key])=>{
+  const album=albums[lt(key)?0:1];
+  return {id:album.id+'-'+code(key),parent:album.id,title:(lt(key)?code(key)+'　':'')+labels[key],
+    cover:svg(key),stamp:key,plateKey:key,tagIds:album.sheet.tagIds};
+});
 function reference(sheet){
-  return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small><a href="#/asset/${sheet.id}"><img src="${sheet.media[0].path}" alt=""><span>${sheet.source.pages}</span></a></div></template>`;
+  return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small><a href="#/asset/${sheet.id}"><img src="${sheet.media[0].path}" alt="${sheet.title}"></a></div></template>`;
 }
-export function proofPage(slug,sourceFooter){
+export function plateReferences(sheet,sourceFooter){
+  return reference(sheet)+(sheet===opSheet?reference(opLayout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
+}
+export function proofPage(slug,sourceFooter,entry){
   const row=rows.find(([k])=>proofId(k)===slug);
   if(!row)return null;
   const [key,[x,y,w,h],unit,uncertain=[],bounds]=row;
   const grid=lt(key),sheet=grid?ltSheet:opSheet,file=sheet.media[0];
   const title=grid?'立陶宛挑织带':'奥波莱刺绣';
   const name=(grid?'表 10　'+code(key):'wzór_06　'+code(key))+' · '+labels[key];
-  const info=grid?unit[0].length+' 列 × '+unit.length+' 行':'原生矢量 · '+unit+' 个绘制对象';
+  const info=unit.lines?'折线':grid?unit[0].length+' 列 × '+unit.length+' 行':'原生矢量 · '+unit+' 个绘制对象';
   const marks=uncertain.map(([col,r])=>{
     const [left,top,width,height]=bounds;
     const cw=width/unit[0].length,ch=height/unit.length;
     return `<rect x="${left+col*cw}" y="${top+r*ch}" width="${cw}" height="${ch}"><title>第 ${r+1} 行，第 ${col+1} 列</title></rect>`;
   }).join('');
-  return breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'叠合审核')+
+  return (entry?'':breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'叠合审核'))+
     `<link rel="stylesheet" href="/library/lt-op-proof.css">
     <article class="lop" data-pattern-browser>
-      <header><h1>${title}<small>叠合审核</small></h1><a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></header>
-      <nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · 06'}</b>${rows.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
-      <div class="lop-caption"><strong>${name}</strong><span>${info}</span></div>
-      <div class="lop-frame" data-mode="mix" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
+      <header><h1>${entry?entry.title:title+'<small>叠合审核</small>'}</h1><div class="by-actions">${entry?patternTool('pattern',key):''}<a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></div></header>
+      ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · 06'}</b>${rows.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
+      <div class="lop-caption"><strong>${name}</strong><span>${info}</span></div>`}
+      <div class="lop-frame" data-mode="${entry?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
         <div class="lop-art">
           <svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>
           <div class="lop-vector"><img src="${svg(key)}" alt="${name}"></div>
@@ -54,7 +63,7 @@ export function proofPage(slug,sourceFooter){
       <select aria-label="放大倍数">${[1,1.5,2,3,4,6].map(z=>`<option value="${z}">${z}×</option>`).join('')}</select></div>
       <div class="lop-hint"><span>悬停看原图 · 放大后可拖动 · 差异模式下相同处为白色</span>
       ${marks?`<label><input type="checkbox">标出 ${uncertain.length} 处对称校正</label>`:''}</div>
-      ${reference(sheet)}${grid?'':reference(opLayout)}${sourceFooter?.(sheet.source)||''}
+      ${plateReferences(sheet,sourceFooter)}
     </article>`;
 }
 export function mountProof(root){
@@ -65,14 +74,16 @@ export function mountProof(root){
   const input=root.querySelector('input[type=range]'),zoom=root.querySelector('select');
   const buttons=root.querySelectorAll('button[data-mode]');
   function mode(id){
+    if(id==='mix'&&frame.dataset.mode!=='mix'&&(+input.value===0||+input.value===100))input.value=50;
     frame.dataset.mode=id;
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.mode===id));
     const t=id==='src'?0:id==='vec'?100:input.value;
+    if(id!=='diff')input.value=t;
     root.querySelector('output').value=id==='diff'?'—':t+'%';
     frame.style.setProperty('--alpha',t/100);
   }
   buttons.forEach(b=>b.onclick=()=>mode(b.dataset.mode));
-  input.oninput=()=>mode('mix');
+  input.oninput=()=>{frame.dataset.mode='mix';mode('mix')};
   const marks=root.querySelector('input[type=checkbox]');
   if(marks)marks.onchange=()=>root.querySelector('.lop-marks').toggleAttribute('hidden',!marks.checked);
   let scale=1,x=0,y=0,drag;
@@ -97,5 +108,5 @@ export function mountProof(root){
   frame.onlostpointercapture=frame.onblur=()=>{drag=null;frame.classList.remove('held','moving')};
   frame.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();frame.classList.add('held')}};
   frame.onkeyup=()=>frame.classList.remove('held');
-  mode('mix');
+  mode(frame.dataset.mode);
 }

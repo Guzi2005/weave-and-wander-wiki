@@ -1,3 +1,5 @@
+import plates from './lt-op-layers.json' with {type:'json'};
+import {labels} from '../../library/lt-op-sources.js';
 import {kaszubianEntries} from '../../library/kashubian.js';
 import {clothEntry,pixelSvg} from './pixels.js';
 import {motifStamps} from '../sansheng/stamps.js';
@@ -12,7 +14,8 @@ export const catalog=Object.entries(motifStamps).map(([key,m])=>{
   const aspect=c?c.rows.length/(c.rows[0].length*c.pitchX):1;
   return {key,name,aspect,ink:c?.palette[1]??m.ink??'#b33a31',paper:c?.palette[0]};
 });
-const entries=new Map([...catalog.map(row=>[row.key,row]),...kaszubianEntries]);
+export const plateEntries=new Map(plates.map(([key,art])=>[key,{...art,name:labels[key]}]));
+const entries=new Map([...catalog.map(row=>[row.key,row]),...kaszubianEntries,...plateEntries]);
 export const entry=(key,pixels)=>pixels?{name:pixels.name,aspect:pixels.h/pixels.w,ink:'#161616'}:entries.get(key)??clothEntry(key);
 export const stampInfo=m=>entry(m.key,m.pixels);
 function paths(key){

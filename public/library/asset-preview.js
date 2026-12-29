@@ -1070,7 +1070,7 @@ export function createAssetPreview(data,options={}){
       const bookImage=book?.record?.paper?.firstPage||book?.cover;
       const cover=book?.kind==='books'&&bookImage?image(bookImage,''):'';
       const pdfPage=pdfLocation(book?.record?.paper?{url:book.record.source.url,...source}:source);
-      const pages=pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
+      const pages=source.hidePageLabel?'':pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
       bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文</small>${renderShelfBook(book,{pdfPage})}${pages?`<span class="ref-location">${escape(pages)}</span>`:''}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a></template>`;
     }
