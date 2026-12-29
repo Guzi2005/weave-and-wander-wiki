@@ -42,6 +42,17 @@ export function addJiangnan(add){
   add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
   add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
+// The public site blocks inline style attributes. Set only the expected CSS properties.
+export function mountClothProof(root){
+  for(const img of root.querySelectorAll('img[data-cloth-align]')){
+    img.style.transformOrigin='0 0';
+    img.style.objectFit='fill';
+    img.style.transform=img.dataset.clothAlign;
+  }
+  for(const yarn of root.querySelectorAll('.cloth-yarn[data-cloth-yarn]')){
+    yarn.style.setProperty('--yarn',yarn.dataset.clothYarn);
+  }
+}
 // Invert the photographed axes in field coordinates, keeping the original JPEG intact.
 function photoStyle(frame,aspect){
   if(!frame)return '';
@@ -50,7 +61,7 @@ function photoStyle(frame,aspect){
   // CSS matrix operates in display pixels. Correct for foreshortening on oblique sample cards.
   const ratio=aspect||w/h;
   const matrix=[iw/w/det,-b*iw/h/det/ratio,-a*ih/w/det*ratio,ih/h/det,0,0];
-  return ` style="object-fit:fill;transform-origin:0 0;transform:translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
+  return ` data-cloth-align="translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
 }
 function clothReference(ball){
   const card=ball.figure==='A-84';
@@ -104,7 +115,7 @@ export function ballPage({ball},reference){
   const nt=ball.region==='320600';
   const ratio=nt?warp*ball.tiles*d.picks/(weft*ball.rows*d.ends):ball.photo&&ball.tiles/ball.rows;
   const style=photoStyle(ball.frame,ratio);
-  const sequence=bands=>bands.map(b=>`<span class="cloth-yarn" style="--yarn:${b.color}">${b.width}</span>`).join(' ');
+  const sequence=bands=>bands.map(b=>`<span class="cloth-yarn" data-cloth-yarn="${b.color}">${b.width}</span>`).join(' ');
   const source={record_id:'WW-BIB-'+ballPaper.key,title:ballPaper.title,url:ballPaper.fullText+'#page=4',
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">

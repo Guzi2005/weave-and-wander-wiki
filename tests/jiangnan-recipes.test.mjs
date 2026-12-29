@@ -16,6 +16,8 @@ test('南通芦扉花按图版区分实测、推演和照片，图 17 保留全�
     assert.ok(list.includes(r.id));
     const html=browser.render(r.id,[]);
     assert.match(html,/WW-BIB-SHAO-NANTONG-2019/);
+    assert.equal(html.match(/data-cloth-align="translate/g)?.length,2);
+    assert.match(html,/data-cloth-yarn="#[a-f0-9]{6}"/);
     assert.doesNotMatch(html,/跟头|嘉兴|cnacs/);
     assert.ok(html.includes('图 '+r.figure+'　'));
     const [iw,ih,x,y,a,b,w,h]=r.frame;

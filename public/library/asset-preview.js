@@ -35,6 +35,7 @@ import {patternDirectory,patternGroup} from './pattern-directories.js';
 import {plaids,plaidsBook,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {bookSetts,patternCard} from './tartan-sources.js';
 import {subjectLinks,textilePalette,mountTextilePalette} from './motif-subjects.js';
+import {mountClothProof} from './jiangnan.js';
 import {patternBrowser} from './pattern-tree.js';
 import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
@@ -1515,6 +1516,7 @@ export function createAssetPreview(data,options={}){
     if(root.querySelector('[data-pattern-browser]')){
       events=new AbortController();
       patterns.mount(root,events.signal);
+      if(root.querySelector('.cloth-proof'))mountClothProof(root);
       mountActionMenu(root,events.signal);
       return;
     }
