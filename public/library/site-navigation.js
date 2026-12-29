@@ -1,11 +1,11 @@
 import {lineIcon} from './line-icons.js';
-import {researchSections,tabSections} from './navigation-sections.js?v=guide-fullscreen-1';
+import {researchSections,tabSections} from './navigation-sections.js?v=guide-compact-1';
 
 const navigation=document.querySelector('.site-nav');
 const strip=document.getElementById('section-nav');
 let opened=null;
 function fitMenu(){
-  if(!opened || opened.group.dataset.tab==='guide')return;
+  if(!opened)return;
   const {list,group}=opened;
   const space=document.documentElement.clientWidth-group.getBoundingClientRect().left;
   list.style.setProperty('--menu-offset',Math.min(0,Math.floor(space-list.offsetWidth))+'px');
@@ -46,8 +46,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     face.className='wiki-flap-face';
     face.append(...link.childNodes);
     link.append(face);
-    link.style.setProperty('--flap-delay',(key==='guide'?Math.floor(index/4):index)*32+'ms');
-    if(key==='guide')link.style.setProperty('--portrait-flap-delay',Math.floor(index/2)*32+'ms');
+    link.style.setProperty('--flap-delay',index*32+'ms');
     list.append(link);
   });
   tab.setAttribute('aria-controls',list.id);
@@ -58,7 +57,7 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
     close();list.hidden=false;
     tab.setAttribute('aria-expanded','true');
     toggle.setAttribute('aria-expanded','true');opened={tab,list,group,toggle};
-    if(key!=='guide'){fitMenu();menuResize.observe(list);menuResize.observe(group);}
+    fitMenu();menuResize.observe(list);menuResize.observe(group);
   }
   tab.addEventListener('pointerenter',event=>{
     if(event.pointerType==='mouse' && matchMedia('(any-hover:hover)').matches)open();
@@ -112,7 +111,7 @@ function sync(){
     return link;
   }));
   for(const link of navigation.querySelectorAll('.wiki-nav-list a')){
-    if(selected===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
+    if((path==='#/guide'&&link.hash===path)||selected===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
 }

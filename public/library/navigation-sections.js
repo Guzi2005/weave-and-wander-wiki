@@ -14,22 +14,7 @@ export const researchSections = [
 const choices = rows => rows.map(([href,label,icon])=>({href,label,icon}));
 export const tabSections = {
   guide: choices([
-    ['#/guide?section=start','第一次开店','building-store'],
-    ['#/guide?section=view','视图与窗口','layout-dashboard'],
-    ['#/guide?section=rest','长椅与小睡','zzz'],
-    ['#/guide?section=mint','前台薄荷糖','candy'],
-    ['#/guide?section=staff','员工个性','id-badge-2'],
-    ['#/guide?section=research','查询与练习','search'],
-    ['#/guide?section=mobile','手机与平板','devices'],
-    ['#/guide?section=wiki','怎样使用 Wiki','book-2'],
-    ['#/guide?section=co-create','一起共创','users-group'],
-    ['#/guide?section=workshop-design','工坊设计','tools'],
-    ['#/guide?section=supply','供应目录','packages'],
-    ['#/guide?section=quiz','答题','help-square'],
-    ['#/guide?section=market','赶集','basket'],
-    ['#/guide?section=fieldwork','采风','camera'],
-    ['#/guide?section=exhibition','布展','layout-board'],
-    ['#/guide?section=residence','换个驻地','home-move'],
+    ['#/guide','入门攻略','book-2'],
     ['#/practice','答题练习','list-check']
   ]),
   atlas: [{key:'atlas',label:'地图',icon:'map',href:'#/atlas'},...materialSections,
