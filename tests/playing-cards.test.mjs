@@ -45,12 +45,42 @@ test('套牌页保留套名、国家标签及可展开的来源元数据',()=>{
     assert.match(html,/<h1>Golly Misfitz<\/h1>/);
     assert.match(html,/href="#\/region\/world-826">英国<\/a>/);
     assert.doesNotMatch(html,/英国 · 伦敦|deck-note|<footer>|image-heading|ich-page/);
+    assert.match(html,/<dl class="ich-facts deck-facts"[^>]*>.*<\/dl><div class="deck-text"><section data-ai-section="cards-golly-misfitz:edition"/s);
     const facts=html.match(/<dl [^>]*aria-label="元数据"[^>]*>([\s\S]*?)<\/dl>/)[1];
     for(const value of ['伦敦','The World of Playing Cards',cardSets[0].source])assert.ok(facts.includes(value));
     assert.doesNotMatch(facts,/来源作者|来源更新|Rex Pitts|2022-11-17/);
     assert.match(facts,/<a [^>]*>The World of Playing Cards ↗<\/a>/);
     assert.match(facts,/<dt>发行<\/dt>.*world-826.*city-gb-london.*C\. W\. Faulkner/);
     assert.doesNotMatch(facts,/<dt>发行地/);
+  }
+});
+
+test('牌背按套复用，三套 Misfitz 共用原图并分别保存修订',()=>{
+  const decks=cardSets.filter(set=>set.id.endsWith('-misfitz'));
+  const backs=decks.map(set=>set.extras.find(pic=>pic.id==='back'));
+  assert.equal(new Set(backs.map(pic=>pic.key)).size,3);
+  assert.equal(new Set(backs.map(pic=>pic.original)).size,1);
+  for(const set of decks){
+    const back=set.extras.find(pic=>pic.id==='back');
+    for(const face of set.faces)assert.equal(face.backs[0],back);
+  }
+  try{
+    applyCardPictures([{id:backs[1].key,revision:1,changes:'[[0,"cover","/media/test.png"]]'}]);
+    assert.equal(backs[1].cover,'/media/test.png');
+    assert.equal(backs[0].cover,backs[0].original);
+    assert.equal(backs[2].cover,backs[2].original);
+  }finally{applyCardPictures([]);}
+});
+
+test('卡牌和明信片的收录数位于最前一幅封面图内',()=>{
+  for(const category of cardCategories){
+    const {html}=cardView(new URLSearchParams('category='+category.id));
+    for(const set of cardSets.filter(set=>set.category===category&&set.coverFaces)){
+      const cover=html.split('data-cover-set="'+set.id+'">')[1].split('</div>')[0];
+      const art=cover.split('<span class="deck-front"><span class="deck-art">')[1];
+      assert.ok(art.includes('data-card-image="'+set.coverFaces.at(-1).key+'"'),set.id);
+      assert.ok(art.includes('class="deck-count" aria-label="收录 '+set.faces.length+' 张"'),set.id);
+    }
   }
 });
 

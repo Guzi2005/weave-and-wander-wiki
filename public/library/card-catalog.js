@@ -84,8 +84,8 @@ const labels={
 export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcardAlbums,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
-  function image(id,title,file=id){
-    const original='/assets/research/cards/'+(set.folder||set.id)+'/'+file+'.jpg';
+  function image(id,title,file=id,folder=set.folder||set.id){
+    const original='/assets/research/cards/'+folder+'/'+file+'.jpg';
     return {id,title,original,cover:original,key:'card-picture:'+set.id+':'+id,href:href+'&plate='+id};
   }
   const faces=set.scansByFace?set.scansByFace.map(pic=>({
@@ -94,7 +94,7 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wop
     if(!set.sheets)return {...image(first,second),...windows[first]};
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};
   });
-  const extras=set.plates.map(([id,title,pic])=>({...image(id,title,pic?.sheet),...pic}));
+  const extras=set.plates.map(([id,title,pic])=>({...image(id,title,pic?.sheet,pic?.folder),...pic}));
   if(set.id==='ethnographic')for(const pic of [...faces,...extras])Object.assign(pic,estonianOutline(pic.id));
   const backs=new Map(extras.filter(p=>p.id==='back'||p.id.startsWith('back-')).map(p=>[p.id,p]));
   for(const pic of faces){

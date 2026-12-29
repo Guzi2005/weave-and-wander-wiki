@@ -40,6 +40,16 @@ function toggle(button,panel){
 
 export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack}){
   density(page,signal);
+  // Preserve the artwork's own aspect ratio inside the rotated cover slot.
+  function fitCover(media){
+    const box=media.closest('.deck-art');
+    if(!box)return;
+    const rect=media.viewBox?.baseVal;
+    const ratio=rect?rect.width/rect.height:media.naturalWidth/media.naturalHeight;
+    if(ratio)box.style.setProperty('--art-ratio',ratio);
+  }
+  for(const media of page.querySelectorAll('.deck-art>[data-card-image]'))fitCover(media);
+  page.addEventListener('load',e=>{if(e.target.matches('img'))fitCover(e.target);},{capture:true,signal});
   for(const print of page.querySelectorAll('[data-print-ratio]'))print.style.aspectRatio=print.dataset.printRatio;
   const info=page.querySelector('#deck-info');
   const infoToggle=page.querySelector('.deck-info-toggle');
@@ -53,7 +63,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   const reel=q('.deck-reel'),thumbs=[...reel.children];
   let current=Math.max(0,index),pinned=-1,fromGrid=false;
 
-  const viewport=cardViewport(dialog,signal,step,host=>turns.turn(host));
+  const viewport=cardViewport(dialog,signal,step,(host,pointer)=>turns.turn(host,undefined,pointer));
   const turns=cardTurns(page,signal,rows,cardPicture,viewport);
   const expand=q('[data-action=expand]');
   function immersive(on){
@@ -104,6 +114,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     const {pic,set}=rows[i];
     if(push)history.pushState(history.state,'',info?pic.href:set.href);
     if(info)notes.append(...info.childNodes);
+    notes.scrollTop=0;
     dialog.showModal();
     select(i);
   }

@@ -26,7 +26,8 @@ const trachtenImage=name=>wopc+'images/countries/austria/piatnik/trachten-quarte
 function trachtenBox(rect=[0,0,1804,1389],radius){
   return {sheet:'box',width:1804,height:1389,rect,originalUrl:trachtenImage('box'),path:radius&&roundCard(rect,radius)};
 }
-const box=['box','牌盒'],back=['back','牌背'],rules=['rules','规则'];
+// The three Misfitz sets use the same scanned back. Keep their edit keys separate.
+const box=['box','牌盒'],back=['back','牌背',{folder:'golly-misfitz'}],rules=['rules','规则'];
 export const costumeCards=[
   {...faulkner,id:'many-folk-misfitz',title:'Many Folk Misfitz',year:'约 1906 年',
     source:wopc+'uk/faulkner/many-folk-misfitz',plates:[box,back,rules],featured:['4-1','3-2','5-2'],

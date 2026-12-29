@@ -42,7 +42,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
   }
   function bind(host,face,from,initialBack){
     const previous=displays.get(host);
-    previous?.animation?.cancel();
+    if(previous)cancel(previous);
     previous?.controls.remove();
     displays.delete(host);
     host.classList.remove('is-turned');
@@ -51,46 +51,106 @@ export function cardTurns(page,signal,rows,picture,viewport){
     if(!face.backs?.length&&!face.turnable)return;
     const controls=document.createElement('div');
     controls.className='deck-turn';
+    if(face.backs.length>1)controls.classList.add('has-variants');
     const sides=face.backs.map((_,i)=>'<button type="button" data-side="'+i+'"></button>').join('');
     const rotate=face.turnable?'<button type="button" data-invert title="倒转查看另一端" aria-label="倒转查看另一端">'+lineIcon('rotate')+'</button>':'';
     const zoom=media.matches('.deck-main')?'<button type="button" data-zoom title="放大或还原" aria-label="放大或还原">'+lineIcon('search')+'</button>':'';
     controls.innerHTML=sides+rotate+zoom;
     host.append(controls);
-    const seed=displays.get(from);
+    const source=displays.get(from);
+    const seed=source?.preview&&from!==host&&!from.matches('.deck-stage')?null:source;
     const display={host,face,media,controls,back:initialBack||seed?.back,lastBack:initialBack||seed?.lastBack,turned:seed?.turned||false};
     displays.set(host,display);
     show(display);
   }
-  function turn(host,side){
+  // Only the visible side is mounted. Reuse each decoded scan, including crops
+  // of the same source sheet. Failed loads can be retried on another visit.
+  const loaded=new Map();
+  function ready(pic){
+    const url=pic.cover;
+    if(!loaded.has(url)){
+      const img=new Image();
+      img.src=url;
+      loaded.set(url,img.decode().then(()=>true,()=>{loaded.delete(url);return null;}));
+    }
+    return loaded.get(url);
+  }
+  function cancel(d){
+    clearTimeout(d.timer);
+    d.animation?.cancel();
+    d.pending=null;
+  }
+  function flip(d,next){
+    cancel(d);
+    if(next===d.back)return;
+    const swap=()=>{
+      d.back=next;
+      show(d);
+    };
+    if(reduced.matches){swap();return;}
+    const edge='perspective(950px) rotateY(90deg)';
+    const out=d.media.animate([{transform:'none'},{transform:edge}],{duration:105,easing:'ease-in',fill:'forwards'});
+    d.animation=out;
+    out.onfinish=()=>{
+      if(signal.aborted||!d.host.isConnected||d.animation!==out)return;
+      out.cancel();
+      swap();
+      d.animation=d.media.animate([{transform:edge},{transform:'none'}],{duration:145,easing:'ease-out'});
+    };
+  }
+  function turn(host,side,pointer){
     const d=displays.get(host);
     if(!d)return false;
-    d.animation?.cancel();
+    // A mouse click magnifies the side under the pointer. Touch and keyboard
+    // activation still turn the card, as do explicit variant buttons.
+    if(pointer==='mouse'&&hover.matches&&d.face.backs.length&&(!d.back||d.preview)){
+      cancel(d);
+      d.preview=Boolean(d.back);
+      return false;
+    }
+    cancel(d);
+    d.preview=false;
     if(side==='invert'||!d.face.backs.length){
       d.turned=!d.turned;
       show(d);
-      return true;
-    }
-    // Tapping the image toggles the chosen variant. Only a labelled control switches variants.
-    const next=side==null?(d.lastBack||d.face.backs[0]):d.face.backs[side];
-    function swap(){
+    }else{
+      const next=side==null?(d.lastBack||d.face.backs[0]):d.face.backs[side];
       d.lastBack=next;
-      d.back=d.back===next?null:next;
-      show(d);
-    }
-    if(reduced.matches)swap();
-    else{
-      const edge='perspective(950px) rotateY(90deg)';
-      const out=d.media.animate([{transform:'none'},{transform:edge}],{duration:135,easing:'ease-in',fill:'forwards'});
-      d.animation=out;
-      out.onfinish=()=>{
-        if(signal.aborted||!host.isConnected||d.animation!==out)return;
-        out.cancel();
-        swap();
-        d.animation=d.media.animate([{transform:'perspective(950px) rotateY(-90deg)'},{transform:'none'}],{duration:175,easing:'ease-out'});
-      };
+      flip(d,d.back===next?undefined:next);
     }
     return true;
   }
+  function leave(d){
+    if(!d)return;
+    d.inside=false;
+    if(!d.preview||d.media.classList.contains('is-enlarged'))return;
+    d.preview=false;
+    flip(d,undefined);
+  }
+  const hover=matchMedia('(any-hover: hover)');
+  page.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='mouse'||event.buttons||!hover.matches)return;
+    const media=event.target.closest('.deck-print,.deck-main');
+    if(!media)return;
+    const d=displays.get(media.closest('[data-card-edit]'));
+    if(!d||d.inside||d.back||!d.face.backs.length||media.matches('.is-enlarged,.is-moving'))return;
+    d.inside=d.preview=true;
+    const back=d.lastBack||d.face.backs[0];
+    d.timer=setTimeout(async()=>{
+      const request=d.pending=ready(back);
+      const ok=await request;
+      if(signal.aborted||request!==d.pending||!media.isConnected)return;
+      if(!ok||!media.matches(':hover')||media.matches('.is-enlarged,.is-moving'))return leave(d);
+      flip(d,back);
+    },media.matches('.deck-main')?360:160);
+  },{signal});
+  page.addEventListener('pointerout',event=>{
+    const host=event.target.closest('[data-card-edit]');
+    if(!host)return;
+    if(host.contains(event.relatedTarget)&&!event.relatedTarget.closest('.deck-label'))return;
+    const d=displays.get(host);
+    if(!host.querySelector('.card-tools :disabled,.card-tools[inert]'))leave(d);
+  },{signal});
   for(const link of page.querySelectorAll('.deck-grid [data-open-plate]')){
     bind(link.parentElement,rows[Number(link.dataset.openPlate)].pic);
   }

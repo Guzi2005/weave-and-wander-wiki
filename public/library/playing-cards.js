@@ -98,13 +98,14 @@ function metadata(set){
       ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
       ['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
+  const sourceStart=fields.length-(set.scans||set.author?2:1);
   for(const [label,name,url] of set.references||[])fields.push([label,sourceLink(name,url)]);
   if(set.reading){
     const [id,label]=set.reading,doc=set.extras.find(p=>p.id===id);
     fields.push([label,sourceLink(doc.title,doc.originalUrl)]);
   }
   if(set.source?.startsWith(wopcSite.url))fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(wopcSite)}">${wopcSite.title}</a>`]);
-  return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  return `<dl class="ich-facts deck-facts" aria-label="元数据">${fields.map(([k,v],i)=>`<dt${i===sourceStart?' class="deck-source-start"':''}>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
 
@@ -126,7 +127,7 @@ function information(set){
         </section>`:''}`:'';
   const context=set.context?`<section data-ai-section="cards-${set.id}:context">
     <h2>${set.context[0]}</h2><p>${set.context[1]}</p></section>`:'';
-  return metadata(set)+info+context;
+  return metadata(set)+(info||context?`<div class="deck-text">${info}${context}</div>`:'');
 }
 
 export function mountCardEditors(root,signal,allowed){
@@ -156,9 +157,10 @@ function countDot(value,unit){
 function packet(set){
   const box=set.extras.find(p=>p.id==='box');
   const [lead,...samples]=box?[box,...set.coverFaces]:set.coverFaces;
+  const front=samples.pop();
   return `<div data-card-edit="${lead.key}"><a href="${set.href}">
-    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead,false,true)}${samples.map(pic=>`<span>${cardPicture(pic,false,true)}</span>`).join('')}</div>
-    <strong>${set.title}</strong><small>${compactTags(locationPath(set))}${countDot(set.faces.length,'张')}</small>
+    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead,false,true)}${samples.map(pic=>`<span>${cardPicture(pic,false,true)}</span>`).join('')}<span class="deck-front"><span class="deck-art">${cardPicture(front,false,true)}${countDot(set.faces.length,'张')}</span></span></div>
+    <strong>${set.title}</strong><small>${compactTags(locationPath(set))}</small>
   </a></div>`;
 }
 

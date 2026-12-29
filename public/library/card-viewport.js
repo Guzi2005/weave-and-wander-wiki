@@ -251,7 +251,7 @@ export function cardViewport(dialog,signal,step,turn){
     const button=lens?lens.closest('.deck-stage').querySelector('.deck-main'):e.target.closest('.deck-main');
     if(!button)return;
     const enlarged=state(button).zoom>1;
-    if(!lens&&!enlarged&&turn(button.parentElement))return;
+    if(!lens&&!enlarged&&turn(button.parentElement,e.pointerType))return;
     zoom(button,enlarged?1:2.25,lens?{type:'click',detail:0}:e);
   },{capture:true,signal});
 
