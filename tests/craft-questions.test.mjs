@@ -32,6 +32,18 @@ test('六组精选以外的160道服饰与工艺题均可作答、核对来源�
   const {default:photos}=await import('../lib/nmp-images.json',{with:{type:'json'}});
   const approved=siteQuestions({records:[],questions:[]});
   const rows=approved.filter(q=>q.id.startsWith('WW-Q-PLUS-'));
+  const {addOceania}=await import('../lib/nmp-oceania.mjs');
+  const db={records:[]};
+  addOceania(db);
+  // 正式站只发布题图路径确实属于所标档案的图片题。
+  const illustrated=rows.filter(q=>q.image);
+  assert.equal(illustrated.length,13);
+  for(const q of illustrated){
+    const record=db.records.find(r=>r.id===q.record_id);
+    assert.ok(record?.media.some(m=>m.path===q.image),q.id);
+    assert.equal(q.source_href,'#/record/'+q.record_id);
+    assert.equal(q.record_revision,record.revision);
+  }
   const deck=exercises({approved:rows});
   assert.equal(deck.length,160);
   assert.equal(new Set(approved.map(q=>q.prompt)).size,approved.length);
