@@ -1,3 +1,5 @@
+import {wopcSite} from './wopc-site.js';
+import {researchEntryHref} from './research-routes.js';
 import {lineIcon} from './line-icons.js';
 import {mountAlbum} from './card-lightbox.js';
 import {titleTags,compactTags} from './title-tags.js';
@@ -34,6 +36,7 @@ function placeTagsHTML(ids){
 
 function caption({pic,set}){
   if(isPostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
+  if(pic.group&&pic.title.length>14)return `<span title="${pic.title}">${pic.title}</span>`;
   if(pic.group)return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags([pic.group])}</span>`;
   if(!pic.depicted?.length)return pic.printed||pic.title;
   const name=pic.depicted.some(id=>places.get(id).label===pic.title)?'':`<span>${pic.title}</span>`;
@@ -51,6 +54,11 @@ function locationPath(set){
   return placePath(set.continent?[set.continent,...set.locations]:set.locations);
 }
 
+function subjectTags(set){
+  const ids=set.subjectPlaces?.filter(id=>!set.locations.includes(id));
+  return ids?.map(id=>titleTags(placePath([id]))).join('')||'';
+}
+
 function creditName(name){
   const href=wopcAuthority(name);
   return href?sourceLink(name,href):name;
@@ -61,6 +69,17 @@ function maker(role,ids,name){
   return [role,`<span class="deck-maker">${places}<span>${creditName(name)}</span></span>`];
 }
 
+function sourceSidebar(entry){
+  if(!entry.source?.startsWith(wopcSite.url))return '';
+  const by=entry.excerptBy?entry.excerptBy+'，':'';
+  return `<template data-source-site><div class="rm-toc-site">
+    <div class="rm-source-identity">
+      <a class="rm-site-brand" href="${researchEntryHref(wopcSite)}"><img src="${wopcSite.logo}" alt="${wopcSite.title}"></a>
+      <div class="rm-site-citations"><small>${by}<cite>${entry.title}</cite></small></div>
+    </div>
+    <div class="rm-source-actions"><a class="rm-site-original" href="${entry.source}" target="_blank" rel="noopener noreferrer">查看原文</a></div>
+  </div></template>`;
+}
 function metadata(set){
   const source=sourceLink(set.credit,set.source);
   const fields=set.author?[['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
@@ -70,6 +89,7 @@ function metadata(set){
       ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
       ['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
+  if(set.source?.startsWith(wopcSite.url))fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(wopcSite)}">${wopcSite.title}</a>`]);
   return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
@@ -181,16 +201,16 @@ function shelf(category,set,rows){
   const sets=cardGroups.find(group=>group.category===category)?.sets;
   const count=countDot(packets?sets.length:album?.faces.length||rows.length,packets?'套':album?.scans?'枚':'张');
   const name=album?.title||category.name;
-  const size=packets?4:album?.scans?9:album?.faces.length===16?8:album?6:5;
+  const size=packets?4:album?.columns|| (album?.scans?9:album?.faces.length===16?8:album?6:5);
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
   const header=`<header class="deck-heading">
     <h1>${name}</h1>${count}
-    ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${topicTags(album)}</div>`:''}
+    ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${subjectTags(album)}${topicTags(album)}</div>`:''}
     <div class="deck-options">${sizeAxis(size)}${controls}</div></header>`;
-  if(packets)return header+intro()+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
+  if(packets)return header+sourceSidebar(playingIntro)+intro()+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
   if(!album)return header+`<div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
   const n=album.faces.length;
-  return header+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
+  return header+sourceSidebar(album)+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
     <div data-deck="${album.id}" class="deck-view${album.scans?' deck-labels':''}">
       ${faceGrid(rows.slice(0,n))}
       ${album.extras.length?`<nav class="deck-strip deck-extras" aria-label="${album.scans?'异版':'随附资料'}">

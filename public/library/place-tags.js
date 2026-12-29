@@ -8,6 +8,12 @@ const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordId
 export const placeTags=[
   branch('places','地域',null),
   ...cardPlaces,
+  ...[
+    ['fr-bordeaux','波尔多','Bordeaux','250'],['ru-st-petersburg','圣彼得堡','Санкт-Петербург','643'],
+    ['pl-krakow','克拉科夫','Kraków','616'],['lt-kaunas','考纳斯','Kaunas','440'],
+    ['de-frankfurt','美因河畔法兰克福','Frankfurt am Main','276'],['ru-moscow','莫斯科','Москва','643'],
+    ['ge-tbilisi','第比利斯','Tbilisi','268']
+  ].map(([key,label,alias,code])=>({id:'city-'+key,label,aliases:[alias],dimension:'city',parentId:'world-'+code,recordIds:[]})),
   {id:'lv-latgale',label:'拉特加莱',aliases:['Latgale'],dimension:'region',parentId:'world-428',href:latgaleMap,recordIds:[]},
   {id:'gb-sct',label:'苏格兰',aliases:['Scotland'],dimension:'region',parentId:'world-826',href:'#/region/world-826/adm1/gb-sct',recordIds:[]},
   {id:'fr-bretagne',label:'布列塔尼',aliases:['Brittany','Bretagne'],dimension:'region',parentId:'world-250',recordIds:[]},

@@ -58,6 +58,39 @@
 .deck-print{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:2/3;min-width:0}
 .deck-postcards .deck-print{aspect-ratio:1/1}
 .deck-labels .deck-print{aspect-ratio:5/7}
+.deck-grid>[data-card-edit]{align-self:start}
+.deck-grid>[data-card-edit]:has(.deck-turn){display:grid;grid-template-columns:minmax(0,1fr)}
+.deck-turn{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.deck-grid .deck-turn{margin-top:.4rem}
+#view .deck-turn button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding:3px 9px;
+  border:1px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:20px;
+  font:500 .77rem/1.2 var(--sans);cursor:pointer;transition:color .15s,background .15s;
+}
+#view .deck-turn button[hidden]{display:none}
+#view .deck-turn button:is(:hover,[aria-pressed=true]){color:white;background:var(--sage)}
+.deck-turn svg{width:15px;height:15px}
+.deck-stage .deck-turn{
+  position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;z-index:2;
+  border-radius:18px;padding:2px;background:#17171cc9;box-shadow:0 2px 10px #0003;
+  backdrop-filter:blur(16px);border:var(--edge);gap:1px;
+}
+#view .deck-stage .deck-turn button{border:0;color:white;padding:4px 8px;min-height:30px}
+#view .deck-stage .deck-turn button:is(:hover,[aria-pressed=true]){background:#ffffff35}
+.deck-zoom button.deck-main[data-tap]:not(.is-enlarged){cursor:pointer}
+.deck-grid .is-turned .deck-print>:is(img,svg){transform:rotate(180deg)}
+.deck-stage.is-turned{--card-rotation:180deg}
+@media(hover:hover){
+  .deck-stage:not(:hover,:focus-within) .deck-turn{opacity:0;pointer-events:none}
+  .deck-stage .deck-turn{transition:opacity .18s}
+}
+@media(prefers-reduced-motion:no-preference){
+  .deck-grid .deck-print>:is(img,svg){transition:transform .26s ease}
+}
+@media(max-width:560px){
+  #view .deck-turn button{padding:3px 6px}
+  #view .deck-stage .deck-turn button{padding:4px 6px}
+}
 .deck-label .title-tags{justify-content:center}
 .deck-label{line-height:1.45;text-wrap:balance}
 .deck-print,.deck-samples a{filter:drop-shadow(1px 3px 3px #39261324)}
@@ -139,7 +172,7 @@ html:has(.deck-zoom[open]){overflow:hidden}
 .deck-main :is(svg,img),.deck-reel :is(svg,img){pointer-events:none;user-select:none;-webkit-user-drag:none}
 .deck-zoom .deck-main>:is(svg,img){
   position:absolute;left:50%;top:50%;width:var(--card-w);height:var(--card-h);max-width:none;max-height:none;
-  transform:translate(-50%,-50%) var(--card-transform);transform-origin:center;
+  transform:translate(-50%,-50%) var(--card-transform) rotate(var(--card-rotation,0deg));transform-origin:center;
 }
 .deck-stage>.card-tools{position:absolute;inset:0;pointer-events:none;z-index:3}
 #view .deck-stage .card-tools button.ap-expand{

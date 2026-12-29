@@ -9,6 +9,9 @@ function place(id,label,parentId,alias,href){
 }
 place('gb-eng','英格兰','world-826','England','#/region/world-826/adm1/gb-eng');
 place('gb-wls','威尔士','world-826','Wales','#/region/world-826/adm1/gb-wls');
+place('pf-tahiti','塔希提岛','world-258','Tahiti');
+place('ru-buryatia','布里亚特','world-643','Buryatia');
+place('ru-kuban','库班','world-643','Kuban');
 place('lapland','拉普兰','area-150','Lapland');
 place('tyrol','蒂罗尔','area-150','Tyrol');
 place('assyria','亚述','area-145','Assyria');

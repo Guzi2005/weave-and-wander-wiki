@@ -1,3 +1,4 @@
+import {cardTurns} from './card-turn.js';
 import {cardViewport} from './card-viewport.js';
 import {joinBookmarks} from './bookmark-tags.js';
 
@@ -51,7 +52,8 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   const reel=q('.deck-reel'),thumbs=[...reel.children];
   let current=Math.max(0,index),pinned=-1,fromGrid=false;
 
-  const viewport=cardViewport(dialog,signal,step);
+  const viewport=cardViewport(dialog,signal,step,host=>turns.turn(host));
+  const turns=cardTurns(page,signal,rows,cardPicture,viewport);
   const expand=q('[data-action=expand]');
   function immersive(on){
     dialog.classList.toggle('is-immersive',on);
@@ -72,6 +74,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     image.setAttribute('aria-label','放大'+pic.title);
     image.innerHTML=cardPicture(pic);
     focus.querySelector('figcaption').innerHTML=caption(row);
+    turns.bind(stage,pic,page.querySelector('[data-open-plate="'+current+'"]')?.parentElement);
     q('.deck-index').textContent=(current+1)+' / '+rows.length;
     thumbs.forEach((thumb,n)=>{
       if(n===current)thumb.setAttribute('aria-current','true');
@@ -154,6 +157,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
         pair.insertAdjacentHTML('afterbegin',`<figure class="deck-pin"><div class="deck-stage" data-card-edit="${row.pic.key}"><button type="button" class="deck-main" aria-label="放大${row.pic.title}">${cardPicture(row.pic)}</button></div>
           <figcaption>${caption(row)}</figcaption></figure>`);
         pair.querySelector('.deck-pin .deck-main').dataset.title=row.pic.title;
+        turns.bind(pair.querySelector('.deck-pin .deck-stage'),row.pic,stage);
         editors();
         compare.setAttribute('aria-pressed','true');
         step(1);

@@ -44,9 +44,24 @@ const facets={
   celtic:['Celtic','凯尔特','theme/celtic'],brittany:['Brittany','布列塔尼','theme/brittany'],
   galicia:['Galicia','加利西亚','theme/galicia'],folklore:['Folklore','民俗','theme/folklore'],
   advertising:['Advertising','广告','theme/advertising'],distillery:['Distillery','蒸馏厂','theme/distillery'],
-  whisky:['Whisky','威士忌','theme/whisky']
+  whisky:['Whisky','威士忌','theme/whisky'],
+  costume:['Fashion & Costume','时装与服饰','theme/costume'],nationalism:['Nationalism','民族主义','theme/nationalism'],
+  souvenir:['Souvenir','纪念品','theme/souvenir'],maori:['Maori','毛利','theme/maori'],
+  cossack:['Cossack','哥萨克','theme/cossack'],aviation:['Aviation','航空','theme/aviation'],
+  architecture:['Architecture','建筑','theme/architecture'],design:['Art & Design','艺术与设计','theme/design'],
+  games:['Card Games','纸牌游戏','game/games'],historic:['Historic','历史','theme/historic'],
+  gaucho:['Gaucho','高乔人','theme/gaucho']
 };
 const authorityTags=new Map([
+  ['Michèle Feltrin','designer/michele-feltrin'],['Héron','manufacturer/heron'],
+  ['Vladislav Erko','designer/vladislav-erko'],['GMgroup','manufacturer/gmgroup'],
+  ['KZWP-Trefl','manufacturer/kzwp-trefl'],['Vagrius','manufacturer/vagrius'],
+  ['O. Panchenko','designer/o.-panchenko'],['Colour Printing Plant','manufacturer/the-colour-printing-plant'],
+  ['Russian Playing Card Society','designer/russian-playing-cards-society'],['Nage Cards','manufacturer/nage-cards'],
+  ['Franciszek Bunsch','designer/franciszek-bunsch'],['Krystyna Gruchalska-Bunsch','designer/krystyna-gruchalska-bunsch'],
+  ['Krakowskie Zakłady Wyrobów Papierowych (KZWP)','manufacturer/kzwp-trefl'],
+  ['Dondorf','manufacturer/dondorf'],['Castell Bros','manufacturer/castell-brothers-ltd'],['Pepys Games','brand/pepys'],
+  ['Spindulys','manufacturer/spindulys-printing-house'],
   ['Piatnik & Söhne AG','manufacturer/ferd-piatnik-and-sons'],['Piatnik','manufacturer/ferd-piatnik-and-sons'],
   ['Sherson Publishing House Pte Ltd','manufacturer/sherson-publishing-house'],['Tul Co Ltd','manufacturer/tul-co-ltd'],
   ['AWC','manufacturer/awc'],['Cartamundi','manufacturer/cartamundi'],['Mesmaekers','manufacturer/mesmaekers-freres'],
@@ -59,7 +74,7 @@ export function wopcAuthority(name){
   return path?site+'explore/'+path+'/':'';
 }
 
-function facet(key){
+export function facet(key){
   const [name,label,path]=facets[key];
   return {name,label,href:site+'explore/'+path+'/'};
 }

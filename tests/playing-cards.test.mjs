@@ -200,7 +200,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   const view=query=>cardView(new URLSearchParams(query)).html;
   const root=view('');
   assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
-  assert.equal(root.match(/data-cover-set=/g).length,15);
+  assert.equal(root.match(/data-cover-set=/g).length,28);
   const prints=view('category=postcards');
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);
@@ -248,16 +248,20 @@ test('卡牌封面与标题共用圆形计数和套牌地域，每套简介有�
   }
 });
 
-test('九套图录按可见牌面计数，附图独立定位，可逐张编辑并在原图范围内裁切',async()=>{
+test('二十二套图录按可见牌面计数，附图独立定位，可逐张编辑并在原图范围内裁切',async()=>{
   const sharp=(await import('sharp')).default;
   const counts={mongol:[18,2],'mongolian-playing-cards':[7,3],'nomadic-life':[21,1],
     'mask-dancing':[26,2],'african-renaissance':[20,5],'arab-2141':[18,2],
-    bretagne:[17,3],'baralla-galega':[19,3],'black-white-whisky':[15,1]};
+    bretagne:[17,3],'baralla-galega':[19,3],'black-white-whisky':[15,1],
+    tahiti:[18,2],kazakh:[26,4],korchma:[12,1],maori:[16,2],cossack:[26,3],eastern:[22,2],
+    'folk-cards':[14,6],georgia:[30,2],'schweizer-trachten':[39,12],'happy-families':[44,4],
+    istorines:[19,1],cardon:[22,3],'folklore-169':[28,11]};
   const sizes=new Map(),tags=new Set(placeTags.map(p=>p.id));
   for(const [id,expected] of Object.entries(counts)){
     const set=cardSets.find(s=>s.id===id);
     assert.deepEqual([set.faces.length,set.extras.length],expected);
-    assert.ok(set.topics.some(t=>t.name==='Ethnic & Indigenous'));
+    const topic=id==='schweizer-trachten'?'Fashion & Costume':'Ethnic & Indigenous';
+    assert.ok(set.topics.some(t=>t.name===topic),id);
     const html=cardView(new URLSearchParams('set='+id)).html;
     assert.ok(!html.includes('undefined'));
     for(const place of [...set.locations,...(set.subjectPlaces||[]),...(set.publisherPlaces||[])]){
@@ -273,7 +277,7 @@ test('九套图录按可见牌面计数，附图独立定位，可逐张编辑�
       assert.equal(cardPictures.get(pic.key),pic);
     }
   }
-  assert.equal(sizes.size,34);
+  assert.equal(sizes.size,118);
 });
 
 test('卡牌引言署明图录，原文主题、地域、分组与实物说明分开著录',()=>{

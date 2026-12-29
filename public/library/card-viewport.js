@@ -78,7 +78,7 @@ function motion(reduced){
   return {stop,settle,coast};
 }
 
-export function cardViewport(dialog,signal,step){
+export function cardViewport(dialog,signal,step,turn){
   const pair=dialog.querySelector('.deck-pair'),reel=dialog.querySelector('.deck-reel');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const strip=motion(reduced),pan=motion(reduced);
@@ -105,7 +105,7 @@ export function cardViewport(dialog,signal,step){
     figure.style.height=(view.h+s.caption)+'px';
     if(button.classList.contains('is-enlarged')!==(zoom>1)){
       button.classList.toggle('is-enlarged',zoom>1);
-      button.setAttribute('aria-label',(zoom>1?'还原':'放大')+button.dataset.title);
+      button.setAttribute('aria-label',zoom>1?'还原'+button.dataset.title:button.dataset.tap||'放大'+button.dataset.title);
     }
     button.style.setProperty('--card-transform',`translate3d(${s.x}px,${s.y}px,0) scale(${zoom})`);
   }
@@ -247,8 +247,12 @@ export function cardViewport(dialog,signal,step){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])dialog.addEventListener(type,release,{signal});
   dialog.addEventListener('click',e=>{
     if(e.detail&&blocked?.contains(e.target)){e.stopPropagation();blocked=null;return;}
-    const button=e.target.closest('.deck-main');
-    if(button)zoom(button,state(button).zoom>1?1:2.25,e);
+    const lens=e.target.closest('[data-zoom]');
+    const button=lens?lens.closest('.deck-stage').querySelector('.deck-main'):e.target.closest('.deck-main');
+    if(!button)return;
+    const enlarged=state(button).zoom>1;
+    if(!lens&&!enlarged&&turn(button.parentElement))return;
+    zoom(button,enlarged?1:2.25,lens?{type:'click',detail:0}:e);
   },{capture:true,signal});
 
   function stop(){
@@ -269,5 +273,10 @@ export function cardViewport(dialog,signal,step){
     }
   }
   signal.addEventListener('abort',()=>{stop();observer.disconnect();changes.disconnect();},{once:true});
-  return {select,layout,stop};
+  function reset(button){
+    pan.stop();zoomTarget=null;
+    states.delete(button);
+    layout();
+  }
+  return {select,layout,stop,reset};
 }

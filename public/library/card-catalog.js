@@ -1,5 +1,6 @@
 import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards} from './costume-cards.js';
+import {wopcAlbums} from './wopc-albums.js';
 import {wopcCards} from './wopc-cards.js';
 import {cardsHref,cardCategories} from './image-navigation.js';
 import {validPicturePath} from './picture-storage.js';
@@ -78,7 +79,7 @@ const labels={
   plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
-export const cardSets=[playing,...costumeCards,...wopcCards,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id){
@@ -93,7 +94,13 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...postcards,labels]
   });
   const extras=set.plates.map(([id,title,pic])=>({...image(id,title,pic?.sheet),...pic}));
   if(set.id==='ethnographic')for(const pic of [...faces,...extras])Object.assign(pic,estonianOutline(pic.id));
-  for(const pic of faces)pic.depicted??=set.depicted?.[pic.id]||[];
+  const backs=new Map(extras.filter(p=>p.id==='back'||p.id.startsWith('back-')).map(p=>[p.id,p]));
+  for(const pic of faces){
+    pic.depicted??=set.depicted?.[pic.id]||[];
+    // Only the unqualified back belongs to the whole deck. Variants opt in by id.
+    const ids=pic.backIds??(backs.has('back')?['back']:[]);
+    pic.backs=ids.map(id=>backs.get(id));
+  }
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
   // Cover faces run from back to front. Keep the clearest costume unobscured.
   const coverFaces=set.featured?.map(id=>faces.find(pic=>pic.id===id));
