@@ -2,6 +2,9 @@ import {perforations} from './stamps/perforations.js';
 import {surface,layer,bounds,renderLayer,composite,correctLayers} from './image-layers.js';
 import {correctCanvas,projection} from './photo-correction.js';
 import {skyMask} from './matte.js';
+import {cropSettings,sameBox} from './image-crop.js';
+import {cropControls,rememberCrop} from './image-crop-ui.js';
+import {bindPrecision} from './image-precision.js';
 
 const tools={layers:'图层',correct:'矫正',crop:'裁剪',tone:'调色',cut:'抠图'};
 const subjectDefaults={threshold:50,edge:0,feather:57};
@@ -70,10 +73,14 @@ const markup=`<header><button data-cancel>取消</button><div>${action('undo','�
       <button data-correct>应用矫正</button>
     </section>
     <section data-panel="crop">
-      <div class="it-line"><strong>裁剪</strong><button data-uncrop>重选</button></div>
-      <p>拖出保留范围，在选区内拖动可移动。也可按像素输入。</p>
+      <div class="it-line"><strong>裁剪</strong><button data-uncrop>恢复整图</button></div>
+      <p>拖边角调整大小，拖框内移动。长按后慢调，滚轮逐像素收放。</p>
       <div class="it-box">${['左','上','宽','高'].map((v,i)=>`<label>${v}<input type="number" data-box="${'xywh'[i]}" min="${i>1?1:0}" step="1"></label>`).join('')}</div>
-      <button data-crop>应用裁剪</button>
+      ${range('radius','圆角半径（像素）',0,100,0)}
+      <div class="it-crop-actions">
+        <button data-recent title="按原图比例套用上次选区，圆角按像素保留"></button>
+        <button data-crop>应用裁剪</button>
+      </div>
     </section>
   </div><nav aria-label="编辑工具">${Object.entries(tools).map(([k,v])=>`<button data-tool="${k}">${icon(k)}${v}</button>`).join('')}</nav></aside>`;
 
@@ -138,6 +145,9 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   const undo=[],redo=[],cache=new Map();
   const startTool=card?'correct':photo||cutout||stamp?'cut':'layers';
   let state=initial,tool=startTool,mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
+  let beforeCrop=startTool,lastGesture;
+  const cropFrame=()=>state.cropBase||state.frame;
+  const crop=cropControls(dialog,canvas,()=>({frame:cropFrame(),box:state.frame}),changeCrop);
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
@@ -148,11 +158,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   const append=op=>patch({ops:[...active().ops,op]});
   function result(){
     if(!draft)return state;
-    if(tool==='crop')return {...state,frame:draft};
     if(tool==='correct')return correctLayers(state,draft);
     return append({...draft,tolerance:+field('tolerance').value,soft:+field('soft').value,all:$('[data-all-colors]').checked});
   }
-  function record(previous){
+  function record(previous,gesture){
+    if(gesture&&gesture===lastGesture)return;
+    lastGesture=gesture;
     undo.push(previous);
     if(undo.length>historyLimit)undo.shift();
     redo.length=0;
@@ -172,7 +183,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   function paint(){
     cancelAnimationFrame(pending);
     const zoom=$('.it-stage').classList.contains('it-zoom');
-    const ctx=composite(canvas,tool==='crop'||tool==='correct'?state:result(),zoom?3072:1280,preview);
+    const view=tool==='crop'?{...state,frame:cropFrame()}:tool==='correct'?state:result();
+    const ctx=composite(canvas,view,zoom?3072:1280,preview);
     if(tool==='correct'){
       if(draft)correctCanvas(canvas,draft,1280);
       if($('[data-grid]').checked){
@@ -188,20 +200,13 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     }
     canvas.style.setProperty('--aspect',canvas.width/canvas.height);
     const f=state.frame;
-    if(tool==='crop'&&draft){
-      const x=(draft.x-f.x)*canvas.width/f.w,y=(draft.y-f.y)*canvas.height/f.h;
-      const w=draft.w*canvas.width/f.w,h=draft.h*canvas.height/f.h;
-      ctx.fillStyle='#0009';ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);ctx.rect(x,y,w,h);ctx.fill('evenodd');
-      ctx.strokeStyle='white';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
-    }
-    if(tool==='crop')for(const input of all('[data-box]')){
-      const k=input.dataset.box;
-      input.value=Math.round((draft||f)[k]-(['x','y'].includes(k)?f[k]:0));
-    }
+    if(tool==='crop')crop.present();
     const size=tool==='correct'&&draft?projection(f.w,f.h,draft):null;
-    const region=tool==='crop'&&draft?draft:f;
-    $('[data-size]').textContent=(size?.outW||region.w)+' × '+(size?.outH||region.h);
-    $('[data-step]').disabled=$('[data-crop]').disabled=$('[data-correct]').disabled=!draft;
+    updateActions(size);
+  }
+  function updateActions(size){
+    $('[data-size]').textContent=(size?.outW||state.frame.w)+' × '+(size?.outH||state.frame.h);
+    $('[data-step]').disabled=$('[data-correct]').disabled=!draft;
     $('[data-done]').disabled=!draft&&!undo.length;
     $('[data-undo]').disabled=!draft&&!undo.length;
     $('[data-redo]').disabled=!!draft||!redo.length;
@@ -215,6 +220,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     note.textContent='';
     for(const key of cache.keys())if(!state.layers.some(l=>l.img===key))cache.delete(key);
     dialog.dataset.tool=tool;
+    canvas.tabIndex=tool==='crop'?0:-1;
+    canvas.style.cursor='';
     dialog.classList.toggle('it-brushing',tool==='cut'&&brushing());
     for(const el of all('[data-panel]'))el.hidden=el.dataset.panel!==tool;
     for(const b of all('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
@@ -255,6 +262,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   for(const b of all('[data-tool]'))b.onclick=()=>{
     if(tool===b.dataset.tool)return;
     const next=result();
+    if(b.dataset.tool==='crop')beforeCrop=tool;
     tool=b.dataset.tool;mode='sample';
     $('.it-panel').scrollTop=0;
     commit(next);
@@ -265,7 +273,11 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     draft=mode==='sample'||brushing()?null:{mode,color:Array(3).fill(['white','lightEdge'].includes(mode)?255:0)};
     refresh();
   };
-  $('[data-step]').onclick=$('[data-crop]').onclick=$('[data-correct]').onclick=()=>commit(result());
+  $('[data-step]').onclick=$('[data-correct]').onclick=()=>commit(result());
+  $('[data-crop]').onclick=()=>{
+    crop.save(state.lastCrop);
+    tool=beforeCrop;refresh();
+  };
   function adjust(changes){
     const next={...straight,...draft,...changes};
     draft=Object.values(next).some(Boolean)?next:null;
@@ -274,24 +286,16 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     adjust({turn:((draft?.turn||0)+Number(button.dataset.turn))%360});paint();
   };
   $('[data-grid]').onchange=paint;
-  $('[data-straight]').onclick=$('[data-uncrop]').onclick=()=>{draft=null;refresh();};
-  function setCrop(x,y,w,h){
-    const f=state.frame;
-    w=Math.max(1,Math.min(f.w,Math.round(w)));h=Math.max(1,Math.min(f.h,Math.round(h)));
-    x=Math.max(f.x,Math.min(f.x+f.w-w,Math.round(x)));
-    y=Math.max(f.y,Math.min(f.y+f.h-h,Math.round(y)));
-    draft=w===f.w&&h===f.h?null:{x,y,w,h};
+  $('[data-straight]').onclick=()=>{draft=null;refresh();};
+  function changeCrop(box,gesture){
+    if(sameBox(box,state.frame))return;
+    const base=cropFrame();
+    record(state,gesture);
+    state={...state,frame:box,cropBase:base,lastCrop:sameBox(base,box)?null:cropSettings(base,box)};
+    // Moving the overlay doesn't require recompositing the source image.
+    crop.present();
+    updateActions();
   }
-  for(const input of all('[data-box]'))input.onchange=()=>{
-    const f=state.frame,k=input.dataset.box,box={...(draft||f)};
-    if(input.value!==''){
-      box[k]=input.valueAsNumber+(['x','y'].includes(k)?f[k]:0);
-      if(k==='x')box.w=Math.min(box.w,f.w+f.x-Math.min(box.x,f.x+f.w-1));
-      if(k==='y')box.h=Math.min(box.h,f.h+f.y-Math.min(box.y,f.y+f.h-1));
-      setCrop(box.x,box.y,box.w,box.h);
-    }
-    paint();
-  };
   function withSubject(values){
     const ops=active().ops,last=ops.at(-1);
     return patch({ops:[...ops.slice(0,-1),{...last,subject:values}]});
@@ -305,11 +309,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     commit(initial);
   };
   $('[data-undo]').onclick=()=>{
+    lastGesture=null;
     if(draft)draft=null;
     else if(undo.length){redo.push(state);state=undo.pop();}
     mode='sample';refresh();
   };
-  $('[data-redo]').onclick=()=>{if(redo.length){undo.push(state);state=redo.pop();refresh();}};
+  $('[data-redo]').onclick=()=>{lastGesture=null;if(redo.length){undo.push(state);state=redo.pop();refresh();}};
   function move(offset){
     const layers=state.layers.slice(),index=state.index+offset;
     layers.splice(index,0,...layers.splice(state.index,1));
@@ -340,16 +345,17 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   for(const input of all('input[type=range]')){
     const k=input.dataset.key;
     let sliding=false;
-    input.oninput=()=>{
+    input.oninput=gesture=>{
       const v=+input.value;
       input.previousElementSibling.value=v;
+      if(k==='radius'){crop.edit(k,v,gesture);return;}
       if(tool==='correct')adjust({[k]:v});
       else if(k in subjectDefaults){
-        if(!sliding)record(state);
+        if(!sliding)record(state,gesture);
         sliding=true;
         state=withSubject({...active().ops.at(-1).subject,[k]:v});
       }else if(tool!=='cut'){
-        if(!sliding)record(state);
+        if(!sliding)record(state,gesture);
         sliding=true;
         state=patch(k==='scale'?{scale:active().scale*v/local()}:k==='opacity'?{opacity:v}:{tone:{...active().tone,[k]:v}});
       }
@@ -364,6 +370,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     };
     number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
   }
+  bindPrecision($('.it-panel'));
   $('[data-all-colors]').onchange=paint;
   function coords(e){
     const box=canvas.getBoundingClientRect(),f=state.frame;
@@ -398,9 +405,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       record(state);state=patch({ops:[...l.ops.slice(0,-1),{...l.ops.at(-1),mask}]});
       drag={ctx,x,y};canvas.setPointerCapture(e.pointerId);stroke(x,y);return;
     }
-    if(tool==='crop'||tool==='layers'){
-      const moving=tool==='crop'&&draft&&x>=draft.x&&x<=draft.x+draft.w&&y>=draft.y&&y<=draft.y+draft.h;
-      drag={x,y,start:state,box:moving?draft:null};canvas.setPointerCapture(e.pointerId);return;
+    if(tool==='layers'){
+      drag={x,y,start:state};canvas.setPointerCapture(e.pointerId);return;
     }
     if(tool!=='cut'||mode!=='sample')return;
     const b=bounds(active()),point=[(x-b.x)/b.w,(y-b.y)/b.h];
@@ -425,10 +431,6 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     if(tool==='layers'){
       if(state===drag.start)record(state);
       state=patch({x:l.x+dx,y:l.y+dy});
-    }else if(drag.box){
-      const b=drag.box;setCrop(b.x+dx,b.y+dy,b.w,b.h);
-    }else if(Math.abs(dx)>=1&&Math.abs(dy)>=1){
-      setCrop(Math.min(x,drag.x),Math.min(y,drag.y),Math.abs(dx),Math.abs(dy));
     }
     paint();
   };
@@ -523,6 +525,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       if(!blob||blob.size>8388608)throw Error('结果超过 8 MB，请缩小裁切范围');
       if(!dialog.open)return;
       await accept(new File([blob],'cutout.'+blob.type.split('/')[1],{type:blob.type}),output.width/output.height);
+      rememberCrop(state.lastCrop);
       dialog.close();
     }catch(e){note.textContent=e.message;}
     finally{busy(false);}

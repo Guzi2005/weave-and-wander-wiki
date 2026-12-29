@@ -43,7 +43,8 @@ export function correctLayers(state,settings){
     }};
     return {...layer(img,l.name,frame),tone:l.tone,opacity:l.opacity,visible:l.visible};
   });
-  return {...state,layers,frame};
+  // Correction rasterizes the current crop in a new coordinate system.
+  return {...state,layers,frame,cropBase:undefined};
 }
 
 export function renderLayer(l,limit){
@@ -84,7 +85,13 @@ export function composite(canvas,{layers,frame},limit,getLayer){
   canvas.width=Math.max(1,Math.round(frame.w*k));
   canvas.height=Math.max(1,Math.round(frame.h*k));
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.save();
   ctx.setTransform(canvas.width/frame.w,0,0,canvas.height/frame.h,0,0);
+  if(frame.radius){
+    ctx.beginPath();
+    ctx.roundRect(0,0,frame.w,frame.h,frame.radius);
+    ctx.clip();
+  }
   ctx.imageSmoothingQuality='high';
   for(const l of layers){
     if(!l.visible||!l.opacity)continue;
@@ -93,7 +100,6 @@ export function composite(canvas,{layers,frame},limit,getLayer){
     const source=getLayer(l);
     ctx.drawImage(source,b.x-frame.x,b.y-frame.y,b.w,b.h);
   }
-  ctx.resetTransform();
-  ctx.globalAlpha=1;
+  ctx.restore();
   return ctx;
 }
