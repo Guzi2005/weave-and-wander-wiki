@@ -16,7 +16,7 @@ export const homespunBooks=books.map(([key,title,author,publisher,date,isbn,url,
   source:{author,title,language:'zh',year:date.slice(0,4),url:ref?catalogue:url},catalogUrl:ref?catalogue:url,coverSource:cover?url:undefined,
   readingLinks:[[ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':'书目',url]],
   notes:['出版社：'+publisher,'出版日期：'+date,'语言：中文',isbn&&'ISBN：'+isbn,edition&&'版次：第'+edition+'版',edition&&'主编：'+author,cover==='shen'&&'副主编：白燕；陈益人',cover==='fen'&&'页数：102'].filter(Boolean).join('\n'),
-  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(cover==='shen'?'.jpg':'.png')}]:[]
+  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(cover==='shen'?'.jpg':'.webp')}]:[]
 }));
 const plates='https://img.resource.qikan.cn/qkimages/sich/sich201904/sich20190411-';
 export const nantongPaper={
