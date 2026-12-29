@@ -1,5 +1,5 @@
 import {lineIcon} from './line-icons.js';
-import {researchSections,tabSections} from './navigation-sections.js?v=guide-compact-1';
+import {researchSections,tabSections} from './navigation-sections.js?v=guide-props-1';
 
 const navigation=document.querySelector('.site-nav');
 const strip=document.getElementById('section-nav');
@@ -111,7 +111,7 @@ function sync(){
     return link;
   }));
   for(const link of navigation.querySelectorAll('.wiki-nav-list a')){
-    if((path==='#/guide'&&link.hash===path)||selected===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
+    if((link.closest('#submenu-guide')&&(path===link.hash||path.startsWith(link.hash+'/')))||selected===link.hash||(link.hash==='#/research/techniques'&&path.startsWith('#/research/craft/')||link.closest('#submenu-research')&&link.hash!=='#/research'&&path.startsWith(link.hash+'/')))link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
 }

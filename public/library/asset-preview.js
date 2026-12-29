@@ -1,6 +1,7 @@
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
 import {symbolPair} from './by-symbols.js';
+import {relatedProps} from './prop-catalog.js';
 import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {limisDetails} from './limis.js';
@@ -1492,7 +1493,7 @@ export function createAssetPreview(data,options={}){
     if(record?.category==='地区'){
       const members=new Set(record.local_entry_ids||[]);
       const href=assetHref(record.id);
-      const children=[], entries=[];
+      const children=[], entries=relatedProps(record.id);
       for(const row of data.records){
         if(row.id===record.id)continue;
         const child=row.region_parent_id===record.id || row.parent_id===record.id || belongsTo(row,href);

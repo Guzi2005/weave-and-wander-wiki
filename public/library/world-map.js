@@ -9,6 +9,7 @@ import {adminCountries,divisionType,divisionHref} from './adm1.js';
 import {worldPeoples,peopleById} from './world-peoples.js';
 import {places,placeTrail} from './scottish-places.js';
 import {accessibleTartans,patternCard} from './tartan-sources.js';
+import {relatedProps} from './prop-catalog.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {matchTechniques} from './technique-catalog.js';
 import {regionalStamps} from './stamps/catalog.js';
@@ -272,7 +273,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
   if(adminCountries[code]){
     for(const row of country.rows)children.push({title:row.name,href:divisionHref(code,row),category:divisionType(country,row)});
   }
-  const pictures=new Map(),local=[];
+  const pictures=new Map(),local=relatedProps(id);
   const isKamon=record=>id==='world-392' && (record.blackSilk || record.collection_id==='jp_sakura');
   if(id==='world-112')local.push({...belarusRoot,href:'#/asset/'+belarusRoot.id,category:'纹样'});
   for(const p of regionalSymbols(id))local.push({title:p.title,cover:p.cover,href:'#/asset/'+p.id,category:'纹样'});

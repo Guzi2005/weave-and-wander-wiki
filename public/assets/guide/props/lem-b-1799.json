@@ -1,0 +1,225 @@
+{
+  "id": 1282503999,
+  "title": "Staliukas",
+  "publicityInformation": "<p>Medinis polituruotas staliukas&nbsp;radijo imtuvui pastatyti. Jo priekinės kojos profiliuotos, ties viduriu yra padaryta papildoma lentyna daiktams pasidėti, viršuje yra vienas nedidelis stalčius. Naudotas Kaune, geležinkeliečio, dailininko Jono Aleksejūno.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:49:05.263",
+    "updateDateTime": "2026-12-29T16:49:05.114"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821192,
+    "title": "stalas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 1799",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "~1930 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 41952",
+  "measurements": [
+    "aukštis – 76 cm",
+    "plotis – 37,7 cm",
+    "ilgis – 58 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "title": "profiliavimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Staliukas šiek tiek susidėvėjęs, vietomis turi įbrėžimų.</p>",
+  "manufactureLocation": {
+    "id": 1282503995,
+    "title": "Kaunas, Kauno m. sav., Lietuva",
+    "detailedInfo": "Kaunas, Kauno m. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1282504033,
+      "descriptionId": 1282504031,
+      "title": "Staliukas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282504034,
+          "name": "103716 LBM-41952 B-1799 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1282504039,
+          "name": "103716 LBM-41952 B-1799 bv1_miniatiura.jpeg",
+          "resolution": "89x110",
+          "format": "JPEG",
+          "size": "31,4x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282504036,
+          "name": "103716 LBM-41952 B-1799 bv1_auksciausia.jpeg",
+          "resolution": "1847x2271",
+          "format": "JPEG",
+          "size": "651,58x801,16 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282504037,
+          "name": "103716 LBM-41952 B-1799 bv1_auksta.jpeg",
+          "resolution": "1139x1400",
+          "format": "JPEG",
+          "size": "401,81x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282504038,
+          "name": "103716 LBM-41952 B-1799 bv1_zema.jpeg",
+          "resolution": "651x800",
+          "format": "JPEG",
+          "size": "229,66x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282504031,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1282504042,
+      "descriptionId": 1282504041,
+      "title": "Staliukas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282504043,
+          "name": "103716 LBM-41952 B-1799 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1282504047,
+          "name": "103716 LBM-41952 B-1799 bv2_miniatiura.jpeg",
+          "resolution": "86x110",
+          "format": "JPEG",
+          "size": "30,34x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282504044,
+          "name": "103716 LBM-41952 B-1799 bv2_auksciausia.jpeg",
+          "resolution": "1810x2318",
+          "format": "JPEG",
+          "size": "638,53x817,74 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282504045,
+          "name": "103716 LBM-41952 B-1799 bv2_auksta.jpeg",
+          "resolution": "1093x1400",
+          "format": "JPEG",
+          "size": "385,59x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282504046,
+          "name": "103716 LBM-41952 B-1799 bv2_zema.jpeg",
+          "resolution": "625x800",
+          "format": "JPEG",
+          "size": "220,49x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282504041,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1282504038,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

@@ -1,0 +1,127 @@
+import * as T from '../vendor/three/build/three.module.js';
+import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
+
+// Static props in metres, Y up, front facing +Z. Draw only on interaction.
+export function mountPropViewer(host,asset,onError){
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  const canvas=renderer.domElement;
+  canvas.tabIndex=0;
+  canvas.setAttribute('aria-label',asset.title+'，拖动或按方向键旋转，滚轮或加减键缩放');
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  host.append(canvas);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(22.65,1,.01,50);
+  const orbit=new OrbitControls(camera,canvas);
+  orbit.enablePan=false;
+  const key=new T.DirectionalLight(0xfff4e4,2.15);
+  key.position.set(-2,4,3);
+  key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.normalBias=.002;
+  const rim=new T.DirectionalLight(0xfff7e5,.55);
+  rim.position.set(3,1,-2);
+  scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,1.8));
+  const floor=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.055}));
+  floor.rotation.x=-Math.PI/2;
+  floor.receiveShadow=true;
+  scene.add(floor);
+  let stopped=false,span=0,selected=asset.initial;
+  const draw=()=>{
+    if(!span||stopped)return;
+    const rotation=camera.quaternion.clone();
+    camera.rotateZ(T.MathUtils.degToRad(asset.views[selected].roll||0));
+    renderer.render(scene,camera);
+    camera.quaternion.copy(rotation);
+  };
+  const resize=()=>{
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    camera.zoom=Math.min(1,w/h*1.22);
+    camera.setViewOffset(w,h,0,h*.008,w,h);
+    camera.updateProjectionMatrix();
+    draw();
+  };
+  const observer=new ResizeObserver(resize);
+  observer.observe(host);
+  orbit.addEventListener('change',draw);
+  function view(index){
+    selected=index;
+    if(!span)return;
+    const {azimuth,elevation}=asset.views[index];
+    camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
+    orbit.update();
+    draw();
+  }
+  canvas.onkeydown=event=>{
+    const direction=new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
+    switch(event.key){
+      case 'ArrowLeft': direction.theta-=.15;break;
+      case 'ArrowRight': direction.theta+=.15;break;
+      case 'ArrowUp': direction.phi-=.12;break;
+      case 'ArrowDown': direction.phi+=.12;break;
+      case '+': case '=': direction.radius/=1.15;break;
+      case '-': direction.radius*=1.15;break;
+      case 'Home':view(selected);break;
+      default:return;
+    }
+    event.preventDefault();
+    direction.phi=T.MathUtils.clamp(direction.phi,.01,Math.PI-.01);
+    camera.position.setFromSpherical(direction).add(orbit.target);
+    orbit.update();
+  };
+  function release(root){
+    const resources=new Set();
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      resources.add(o.geometry);
+      for(const mat of [o.material].flat()){
+        resources.add(mat);
+        for(const value of Object.values(mat))if(value?.isTexture)resources.add(value);
+      }
+    });
+    for(const resource of resources){
+      if(resource.isTexture)resource.image?.close?.();
+      resource.dispose();
+    }
+  }
+  function dispose(){
+    if(stopped)return;
+    stopped=true;
+    observer.disconnect();
+    orbit.dispose();
+    key.shadow.dispose();
+    release(scene);
+    renderer.dispose();
+    canvas.remove();
+  }
+  new GLTFLoader().loadAsync(asset.model).then(({scene:model})=>{
+    if(stopped){release(model);return;}
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      o.castShadow=o.receiveShadow=true;
+      if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    });
+    scene.add(model);
+    const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
+    box.getCenter(orbit.target);
+    floor.position.y=box.min.y-.001;
+    span=Math.max(size.y,Math.hypot(size.x,size.z));
+    Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
+    key.shadow.camera.updateProjectionMatrix();
+    orbit.minDistance=span*.8;
+    orbit.maxDistance=span*8;
+    resize();
+    view(selected);
+    host.dataset.ready='true';
+  }).catch(error=>{
+    if(stopped)return;
+    console.error(error);
+    dispose();
+    onError();
+  });
+  return {view,dispose};
+}

@@ -134,7 +134,7 @@ mountPageHistory(view);
 let activeViewer = null;
 let activeExperience = null;
 let leaveRelations;
-let leaveAtlas;
+let leaveAtlas,leaveProps;
 // 路由令牌：异步渲染完成前若已切换路由，丢弃过期结果，避免旧视图覆盖新视图。
 let routeToken = 0;
 
@@ -641,6 +641,7 @@ async function route() {
   if(fade)await new Promise(resolve=>setTimeout(resolve,150));
   if(isStale(token))return;
   leaveAtlas?.();leaveAtlas=null;
+  leaveProps?.();leaveProps=null;
   leaveRelations?.();leaveRelations=null;
   activeExperience?.cleanup();activeExperience=null;
 
@@ -734,6 +735,10 @@ async function route() {
       if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:!hasPermission(currentUser,'content')});
     } else if(pathPart === '/practice'){
       renderPractice({view,el,api,setNavCurrent,isStale,token,published:staticExport,canEdit:authReady.then(user=>hasPermission(user,'content'))});
+    } else if(pathPart==='/model-assets'||pathPart.startsWith('/model-assets/')){
+      setNavCurrent('guide');
+      const {renderProps}=await import('/library/prop-pages.js');
+      if(!isStale(token))leaveProps=renderProps(view,pathPart,params);
     } else if(pathPart === '/guide'){
       renderGuide({view,el,setNavCurrent,params});
     } else if(pathPart === '/experience' || pathPart.startsWith('/experience/')){

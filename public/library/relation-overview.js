@@ -4,6 +4,7 @@ import {atlasTree} from './relation-atlas.js';
 import {techniques} from './technique-catalog.js';
 import {nationalHref,nationalEntryPrefix,nations} from './ich/national.js';
 import {directoryClothing} from './stamps/catalog.js';
+import {props} from './prop-catalog.js';
 import {tabSections} from './navigation-sections.js';
 import {patternTree,readFolders,treeKey} from './pattern-tree.js';
 import {bookKeywords,isPaper} from './book-subjects.js';
@@ -159,6 +160,7 @@ export function overviewGraph(graph,items=[],previews,{images,sections=[],record
     return [directory('ich-'+key,root.label,national.filter(n=>n.href.startsWith(prefix)),landing)];
   });
   const collections={
+    props:props.map(p=>graph.get(p.href)).filter(Boolean),
     atlas:[directory('region','地域',regions),directory('ethnic','民族',peoples)],
     models:items.length?modelCards:kinds('ensemble','component'),
     images:imageGroups(),

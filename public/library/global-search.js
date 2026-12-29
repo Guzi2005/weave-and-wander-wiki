@@ -35,6 +35,7 @@ import {researchCode,researchEntryHref} from './research-routes.js';
 import {loadKnowledgeBase} from './knowledge-base.js';
 import {lineIcon} from './line-icons.js';
 import {kamonImageHref} from './black-silk.js';
+import {props,propsHref} from './prop-catalog.js';
 import {tabSections} from './navigation-sections.js';
 import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
 
@@ -383,6 +384,9 @@ export function readIndex() {
         search: fold([cal.title, cal.id, (cal.names || []).map(n => n.text).join(' '), cal.category, cal.country, cal.dateRule?.label, cal.summary].filter(Boolean).join(' ')),
       });
     }
+    items.push({group:'游戏指南',title:'模型资产',href:propsHref,search:fold('游戏指南 模型资产')});
+    for(const p of props)items.push({group:'游戏指南',sub:'模型资产',title:p.accession+' · '+p.title,
+      href:p.href,cover:p.cover,rich:true,search:fold(['模型资产',p.id,p.title,p.original,p.english,p.accession,...p.tags,...p.keywords].join(' '))});
     for (const tool of tabSections.experience || []) {
       items.push({
         group: '工坊体验',

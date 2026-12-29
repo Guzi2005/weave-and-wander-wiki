@@ -11,10 +11,11 @@ export const researchSections = [
   ['calendar','世界日历','calendar']
 ].map(([key,label,icon])=>({key,label,icon,href:key==='all'?'#/research':'#/research/'+key}));
 
-const choices = rows => rows.map(([href,label,icon])=>({href,label,icon}));
+const choices = rows => rows.map(([href,label,icon,key])=>({href,label,icon,...(key?{key}:{})}));
 export const tabSections = {
   guide: choices([
     ['#/guide','入门攻略','book-2'],
+    ['#/model-assets','模型资产','models','props'],
     ['#/practice','答题练习','list-check']
   ]),
   atlas: [{key:'atlas',label:'地图',icon:'map',href:'#/atlas'},...materialSections,

@@ -25,6 +25,7 @@ import {mountBookIndex,createBookIndex,groupIssues,magazineMetadata} from './lib
 import {isBookRecord} from './library/book-subjects.js';
 import {researchCode,researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
+import {relatedProps} from './library/prop-catalog.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {createAssetItems,renderBookshelf,renderShelfBook} from './library/asset-preview.js';
 import {mountRelationEntry} from './library/relation-entry.js';
@@ -754,6 +755,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     }
     const siteRecordIds=new Set(records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id).map(record=>record.id));
     const relatedCards=[
+      ...relatedProps(entry.id),
       ...(entry.ensembleIds||[]).map(i=>{const rec=ensembles.find(r=>r.id===i);return rec?recordCard(rec):{title:i,href:assetHref(i),category:'套装'};}),
       ...(entry.nodeRefs||[]).filter(h=>!inlineRegionRefs.includes(h)).map(h=>{
         if(ethnic.has(h))return {title:ethnic.get(h),href:h.replace('#/atlas/','#/'),category:'民族'};
