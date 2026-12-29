@@ -23,7 +23,7 @@
   font-family: var(--entry-title);
   font-weight: 400;
 }
-#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary) :is(a,span,em,i,strong) {
+#view.wiki-entry-reading :is(h1,h2,h3,h4,h5,h6,summary) :is(a,span,em,i,strong):not(:where(.entry-language-flag)) {
   font-family: inherit;
 }
 #view.wiki-entry-reading :is(h2,h3,h4,h5,h6,summary) {
