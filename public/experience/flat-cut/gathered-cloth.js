@@ -74,7 +74,9 @@ export function drapeWidths(widths=Array(4).fill(stripeWidth),length=stripeLengt
     const section=fit?.sections[Math.min(M,Math.round(t*M))];
     const u=section?.rx??rx+.283*t+hip,v=section?.rz??rz+.198*t+.36*hip;
     const center=section?.z??0;
-    const q=sqrt((x[k]/u)**2+((z[k]-center)/v)**2)||1;
+    // Two adjacent thighs occupy the corners of the cross-section.
+    const q=(section&&t>.08?sqrt(sqrt((x[k]/u)**4+((z[k]-center)/v)**4)):
+      sqrt((x[k]/u)**2+((z[k]-center)/v)**2))||1;
     if(q<1){x[k]/=q;z[k]=center+(z[k]-center)/q}
     // Resolve neighbouring folds against one another in their local
     // tangent plane. No angular target along the length of any warp.

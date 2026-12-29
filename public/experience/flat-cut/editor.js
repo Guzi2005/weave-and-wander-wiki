@@ -44,6 +44,10 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       ${button('json','配方')}${button('svg','导出纸样')}${button('save','存入抽屉')}</div>
       <section class="fc-paper">
         <div class="fc-board"></div>
+        <section class="fc-closet" hidden aria-label="衣橱">
+          <header><strong>衣橱</strong><button data-close-closet>返回纸样</button></header>
+          <div class="fc-stock"></div>
+        </section>
         <nav class="fc-rail">${Object.entries(modes).map(([k,t])=>button(k,t)).join('')}${button('rect','矩形')}</nav>
         <div class="fc-scale">${button('less','缩小','zoom-out')}${button('fit','居中','zoom-reset')}${button('more','放大','zoom-in')}</div>
         <div class="fc-tip"></div>
@@ -55,8 +59,13 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button>
         <button data-layers aria-expanded="false">穿搭层次</button></nav>
         <div class="fc-stack" hidden>
-          <select aria-label="添加试穿衣物"></select>
           <span></span><button data-visible>隐藏</button><button data-remove>移除</button>
+          <div class="fc-apron" hidden>
+            <select aria-label="面料" name="apronFabric"><option value="cotton">棉布</option><option value="linen">亚麻</option><option value="silk">丝绸</option></select>
+            <input type="color" name="apronColor" aria-label="围裙颜色">
+            <label>长<input type="range" name="apronLength" min=".45" max="1.17" step=".01"><output></output></label>
+            <label>宽<input type="range" name="apronWidth" min=".55" max="1.45" step=".01"><output></output></label>
+          </div>
         </div>
         <div class="fc-measures" hidden>
           <strong>参考尺寸 · cm</strong>
@@ -97,7 +106,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   let kind='doll';
   let dimensions,adapt=true;
   const adaptButton=q('[data-adapt]');
-  const refreshLayers=createCutLayers({q,listen,signal,shelf,notice,getView:()=>view,current:()=>g});
+  const refreshLayers=createCutLayers({q,listen,signal,shelf,notice,getView:()=>view,current:()=>g,show});
   function refreshGarment(){
     adaptButton.hidden=!!g.toga||(g.form||'doll')===kind;
     view?.update(adapt?fitGraph(g,kind):g);
@@ -258,6 +267,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   }
   function show(k){
     const wasHidden=!board.clientWidth;
+    if(k!=='both')q('.fc-closet').hidden=true;
     layout=k;render();view?.check(k==='body',q('#fc-bones').checked);
     if(wasHidden||k==='both')fit();
   }

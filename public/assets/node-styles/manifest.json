@@ -850,6 +850,14 @@
       "record_id": "WW-EST-002"
     },
     {
+      "id": "plain-apron",
+      "label": "纯色围裙",
+      "group": "aprons",
+      "image": "/assets/node-styles/plain-apron.webp",
+      "parameters": {},
+      "record_id": "WW-UKR-001-C03"
+    },
+    {
       "id": "simuna-apron",
       "label": "细带围裙 · Põll",
       "group": "aprons",

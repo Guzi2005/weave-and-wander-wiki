@@ -147,7 +147,7 @@ const fs=require('node:fs');
      simuna['ethnic-pendants-family']=await banner(['deang-aigala',simuna['simuna-beads']]);
      const accessories=await banner(['ainu-necklace','sylianka','shibazi-daci','yi-hero-band','hero-tassel','aigala-tassel']);
      simuna['tops-family']=await banner([simuna.rubakha,kaised,alussark]);
-     simuna['aprons-family']=await banner([simuna['simuna-apron']]);
+     simuna['aprons-family']=await banner(['plain-apron',simuna['simuna-apron']]);
      const covers=Object.fromEntries(Object.entries({...simuna,kaised,'garment-patterns-family':garments,...(simunaOnly?{}:{alussark,kirivoo,kiutkuub,'ethnic-accessories-family':accessories,pastlad:shoes[0],'footwear-family':family,'estonian-skirt':skirt})}).map(([k,c])=>[k,c.toDataURL('image/webp',.96).split(',')[1]]));
      covers['simuna-damask.png']=mask.toDataURL().split(',')[1];
      return covers;

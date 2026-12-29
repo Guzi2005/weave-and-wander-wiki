@@ -1091,6 +1091,8 @@ export function assemble(g,initialAvatar){
       delta.copy(a.point.pos).lerp(c.point.pos,.5).sub(b.point.pos);
       b.point.surface.addScaledVector(delta,.14*T.MathUtils.smoothstep(amount,0,26));
     }
+    // Smoothing a bent cuff can move the interpolated cloth back inside the arm.
+    if(form)for(const q of particles)collide(q.surface,q.goal,q.sleeve,Math.sign(q.face),q);
     for(const {geometry,ids} of panels){
       const a=geometry.attributes.position;
       ids.forEach(({point:{surface:pos}},i)=>a.setXYZ(i,pos.x,pos.y,pos.z));

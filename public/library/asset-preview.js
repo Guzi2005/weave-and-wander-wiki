@@ -129,9 +129,11 @@ function archiveEditor([id,editor]){
   });
 }
 import {warmEditors} from './warm-hat-page.js';
+import {apronEditor} from './plain-apron-page.js';
 import {uaEditors} from './ua-page.js';
 import {nmpEditors} from './nmp-page.js';
 const archiveEditors=[
+  ['plain-apron',apronEditor],
   ...uaEditors,
   ...nmpEditors,
   ...warmEditors,
@@ -1057,6 +1059,8 @@ export function createAssetPreview(data,options={}){
     }
     if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);
     const sheet=museumDoll(item.record?.id);
+    if(['WW-UKR-001','WW-UKR-001-C03'].includes(item.record?.id))
+      siteCard+='<template data-source-site><div class="rm-toc-site node-object"><small>关联节点样式</small><a href="#/asset/node-plain-apron"><img src="/assets/node-styles/plain-apron.webp" alt=""><span>纯色围裙</span></a></div></template>';
     if(['WW-UKR-001','WW-UKR-001-C02','WW-UKR-001-M01'].includes(item.record?.id))
       siteCard+='<template data-source-site><div class="rm-toc-site node-object"><small>平裁版型</small><a href="#/experience/flat-cut?preset=ua-tucked-skirt-stripe"><img src="/assets/motifs/stripe-overskirt-worn.webp" alt=""><span>黄紫绿条纹罩裙</span></a></div></template>';
     if(sheet)siteCard+='<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+

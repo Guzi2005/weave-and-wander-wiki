@@ -6,6 +6,8 @@ import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
 import {createForm,bindDollPelvis,relaxWrist} from './mannequin.js';
+import {extraPiece} from '../../library/profile-wardrobe-nodes.js';
+import {plainApron} from '../../library/plain-apron.js';
 import {fitGraph} from './graph.js';
 import {assemble,hipBlend,hipPower,hipCentre} from './assembly.js';
 import {linenPanels} from './panels.js';
@@ -48,12 +50,23 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   }
   function setLayers(items,kind,adapt,order,off){
     const key=kind+adapt;
-    for(const [id,obj] of extras)if(!items.has(id)||obj.userData.sizeKey!==key){
+    for(const [id,obj] of extras)if(!items.has(id)||obj.userData.sizeKey!==key||obj.userData.host!==avatar||obj.userData.recipe!==items.get(id)?.apron){
       dispose(obj);extras.delete(id);
     }
     for(const [id,g] of items)if(!extras.has(id)){
-      const obj=assemble(adapt?fitGraph(g,kind):g,avatar);
-      for(const m of obj.children)m.material.wireframe=wire;
+      let obj;
+      if(g.apron)obj=plainApron(g.apron,avatar?.userData.form);
+      else if(g.slot){
+        obj=new T.Group();
+        if(avatar&&kind==='doll'){
+          const piece=extraPiece(avatar,g.slot,g.style,undefined,false,{});
+          obj.add(piece.group);obj.userData.advance=piece.advance;
+          obj.userData.release=piece.dispose;
+        }
+        obj.userData.bindCloth=()=>{};obj.userData.reset=()=>obj.userData.advance?.(0,0,true);
+      }else obj=assemble(adapt?fitGraph(g,kind):g,avatar);
+      obj.userData.host=avatar;obj.userData.recipe=g.apron;
+      for(const m of obj.children)if(m.material)m.material.wireframe=wire;
       obj.userData.sizeKey=key;obj.userData.graph=g;
       obj.userData.bindCloth(avatar,true);
       extras.set(id,obj);scene.add(obj);
@@ -61,6 +74,10 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     hidden=off;
     const parts=layerParts();
     stack=order.filter(id=>!off.has(id)).map(id=>parts[id]);
+    for(const obj of stack)if(obj.userData.graph.apron){
+      const under=stack.slice(stack.indexOf(obj)+1).filter(m=>m.userData.gathered||m.userData.graph.slot==='bottom');
+      obj.userData.support(under,scene);
+    }
     visibility();
     if(avatar===doll&&doll)pose(angles);
     else if(avatar)for(const obj of stack)obj.userData.bindCloth(avatar,paused);
@@ -70,7 +87,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   const buffers=new WeakMap();
   renderer.localClippingEnabled=true;
   function renderStack(){
-    if(stack.length<2||inspect)return renderer.render(scene,camera);
+    if(inspect||!stack.length||stack.length===1&&!stack[0].userData.gathered)return renderer.render(scene,camera);
     const form=avatar?.userData.form,waist=form?form.H*.611:1.52;
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(m=>m.userData.gathered);
@@ -78,12 +95,19 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     const facing=stack[skirt]?.children.at(-1);
     const lip=facing?facing.geometry.attributes.position.getY(0)*stack[skirt].scale.y+stack[skirt].position.y:waist;
     const clips=[],cutPlane=new T.Plane(new T.Vector3(0,1,0),-lip+.001);
-    for(const [i,obj] of stack.entries()){
+    // In each height / azimuth cell record the outermost cloth that has
+    // already been fitted. Walk inside out and keep the two surfaces apart.
+    const rows=100,cols=72,levels=new Float32Array(rows*cols);
+    const cell=(y,x,z)=>Math.floor(y/(form?.H??2.6)*rows)*cols+Math.floor((Math.atan2(x,z)/(2*Math.PI)+1)%1*cols);
+    for(let i=stack.length-1;i>=0;i--){
+      const obj=stack[i];
       obj.updateMatrixWorld(true);
-      const like=stack.slice(i+1).filter(m=>!!m.userData.gathered===!!obj.userData.gathered).length;
+      if(obj.userData.graph.apron||obj.userData.graph.slot)continue;
+      const like=stack.slice(i+1).filter(m=>!m.userData.graph.apron&&!!m.userData.gathered===!!obj.userData.gathered).length;
       const tuck=skirt>=0&&i>skirt&&!obj.userData.gathered;
       const over=skirt>i&&!obj.userData.gathered;
-      if(!over&&!tuck&&!like)continue;
+      if(stack.length===1&&!form)continue;
+      const next=levels.slice();
       for(const mesh of obj.children){
         const piece=obj.userData.graph.pieces[mesh.userData.index];
         if(!obj.userData.gathered&&!['front','back'].includes(piece?.place))continue;
@@ -107,10 +131,28 @@ export function preview(host,signal,select,notice,onReady,moveArm){
             else if(r>.2)scale+=contact*Math.max(0,(1.08+T.MathUtils.smoothstep(below,0,.32)*.55)/r-1);
           }
           v.x*=scale;v.z=center+(v.z-center)*scale;
+          const c=cell(v.y,v.x,v.z-center),r=Math.hypot(v.x,v.z-center);
+          if(!tuck&&r>.005&&c>=0&&c<levels.length){
+            const row=Math.floor(c/cols)*cols;
+            const inner=Math.max(levels[c],levels[row+(c+1)%cols],levels[row+(c+cols-1)%cols]);
+            let radius=inner?inner+.009:0;
+            if(form&&obj.userData.gathered&&below>.01){
+              const t=T.MathUtils.clamp(Math.round(v.y/form.H*100),0,61);
+              const {rx,rz,z}=form.profile[t];
+              const limit=below>.055?((v.x/rx)**4+((v.z-z)/rz)**4)**.25:Math.hypot(v.x/rx,(v.z-z)/rz);
+              if(limit>0&&limit<1){
+                v.x/=limit;v.z=z+(v.z-z)/limit;
+              }
+            }
+            const k=Math.max(1,radius/Math.hypot(v.x,v.z-center));
+            v.x*=k;v.z=center+(v.z-center)*k;
+            next[c]=Math.max(next[c],Math.hypot(v.x,v.z-center));
+          }
           v.applyMatrix4(inv);a.setXYZ(j,v.x,v.y,v.z);
         }
         a.needsUpdate=true;
       }
+      levels.set(next);
     }
     renderer.render(scene,camera);
     for(const mat of clips)mat.clippingPlanes=null;
@@ -134,6 +176,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   const observer=new ResizeObserver(resize);
   observer.observe(host);fit();
   function dispose(obj){
+    if(obj?.userData.release){obj.userData.release();obj.removeFromParent();return}
     obj?.traverse(n=>{if(obj.userData.gathered)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
     obj?.removeFromParent();
   }
@@ -244,7 +287,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   function physics(action,value){
     if(action==='wire'){
       wire=value;
-      for(const obj of extras.values())for(const m of obj.children)m.material.wireframe=wire;
+      for(const obj of extras.values())for(const m of obj.children)if(m.material)m.material.wireframe=wire;
     }
     if(action==='pause')paused=value;
     if(action==='wear'){
@@ -354,8 +397,11 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   function tick(now){
     const yaw=controls.getAzimuthalAngle(),delta=yaw-oldYaw;
     let moving=false;
-    if(!paused&&!inspect&&host.clientWidth>0)for(const obj of stack)
-      moving=obj.userData.advance((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)))||moving;
+    if(!paused&&!inspect&&host.clientWidth>0)for(let i=stack.length-1;i>=0;i--){
+      const obj=stack[i];
+      if(moving)obj.userData.wake?.();
+      moving=obj.userData.advance?.((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)))||moving;
+    }
     if(dirty||moving)renderStack();
     if(dirty)projectArms();
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);

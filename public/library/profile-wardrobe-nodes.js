@@ -1,3 +1,4 @@
+import {plainApron,apronSettings,apronId} from './plain-apron.js';
 import {shapeFlower} from './flower-shape.js';
 import {buildHeroBand,heroOptions} from './hero-band.js';
 import {makePreset} from '../experience/beads/model.js';
@@ -114,6 +115,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽 · 布里亚特冬帽' },
   { id:'simuna',tab:'ensemble',field:'ensemble',label:'Simuna 女装' },
+  {id:apronId,tab:'bottom',field:'plainApron',label:'纯色围裙'},
   { id:'simuna-apron',tab:'ensemble',field:'simunaApron',label:'Simuna 围裙' },
   { id:'simuna-beads',tab:'ensemble',field:'simunaRed',label:'Simuna 四串项链' },
   { id:'simuna-hat',tab:'ensemble',field:'simunaHat',label:'Simuna 蓝帽' },
@@ -1206,17 +1208,17 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
   const museumWear=new Map();
   function updateNmp(d){
-    for(const [slot,id] of [['top',d.top==='seediq-shirt'?'seediq-shirt':'atayal-coat'],['bottom',d.bottom===skirtId?skirtId:'bark-skirt'],['kraika',d.kraika==='woven-belt'?'woven-belt':beltId],['barkBelt','bark-belt']]){
+    for(const [slot,id] of [['top',d.top==='seediq-shirt'?'seediq-shirt':'atayal-coat'],['bottom',d.bottom===skirtId?skirtId:'bark-skirt'],['kraika',d.kraika==='woven-belt'?'woven-belt':beltId],['barkBelt','bark-belt'],['plainApron',apronId]]){
       const existing=museumWear.get(slot);
       const val=(k,min,max,base=1)=>Number.isFinite(+d[k])?Math.max(min,Math.min(max,+d[k])):base;
       const ua=id===skirtId||slot==='kraika';
-      const params=ua?settingsUA(d):slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
+      const params=id===apronId?apronSettings(d):ua?settingsUA(d):slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
         :slot==='bottom'?{length:val('barkLength',.75,1.25),width:val('barkWidth',.88,1.25),folds:Math.round(val('barkFolds',10,28,18))}
         :{longBelt:d.barkSource==='153',length:val('barkTail',.75,1.25),width:val('barkWrap',.88,1.25),drop:val('barkDrop',.6,1.6)};
       const key=id+JSON.stringify(params)+(id==='seediq-shirt'?d.skinColor||'':'');
       if(d[slot]===id&&existing?.userData.nmpKey!==key){
         if(existing)disposeSubtree(existing);
-        const piece=ua?uaDress(id,params,id==='woven-belt'?'wrapped':4):buildNmp(id,params);
+        const piece=id===apronId?plainApron(params):ua?uaDress(id,params,id==='woven-belt'?'wrapped':4):buildNmp(id,params);
         piece.userData.nmpKey=key;
         if(slot==='kraika')piece.children[0].ready?.then(invalidate);
         if(id==='seediq-shirt')addWaistCore(piece,model,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}),true);
@@ -1447,7 +1449,9 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const skirt= museumWear.get('bottom');
     const skirtMoved=skirt?.name===skirtId&&skirt.userData.advance(dt,turn,reset);
     const beltMoved=museumWear.get('kraika')?.userData.advance?.(dt,turn,reset);
-    return Boolean(hatMoved||scarfMoved||outfitMoved||fringeMoved||skirtMoved||beltMoved);
+    if(skirtMoved||outfitMoved)museumWear.get('plainApron')?.userData.wake();
+    const apronMoved=museumWear.get('plainApron')?.userData.advance(dt,turn,reset);
+    return Boolean(apronMoved||hatMoved||scarfMoved||outfitMoved||fringeMoved||skirtMoved||beltMoved);
   }
   function layerParts(){
     const parts={hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,

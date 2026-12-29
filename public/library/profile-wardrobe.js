@@ -1,6 +1,7 @@
 import {wearPlan,whole as wholeGarments} from './wear-order.js';
 import {createLayerFit,layerMeshes} from './wear-fit.js';
 import {extraPiece} from './profile-wardrobe-nodes.js';
+import {openWardrobe} from './wear-closet.js';
 import {createWearRail} from './wear-rail.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor} from './flower-shape.js';
@@ -506,7 +507,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
         for (const part of asset.groups[slot]) {
           const sock = name==='ukrainian_ensemble' && /^(WhiteSockInstep|UkrStockings)/.test(part.mesh.name);
           const neckTrim = clearNeckline && name==='ukrainian_ensemble' && /^Ukr(?:NeckBow|Beads)/.test(part.mesh.name);
-          part.mesh.visible = !!owner && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
+          part.mesh.visible = !!owner && !(desired.plainApron==='plain-apron'&&part.mesh.name==='UkrApron') && !neckTrim && part.visible && !(sock && desired.sockLength && desired.sockLength!=='default');
           if (part.mesh.visible) for (const dye of part.dyed) dye.apply(/^Preview(?:Arm[LR]|TorsoCore)$/.test(part.mesh.name) ? desired.skinColor : sock ? desired.sockColor : owner===slot?desired[slot + 'Color']:plan.colors[owner]);
         }
       }
@@ -524,6 +525,10 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
     layerFit.fit(parts,plan.order,desired);
+    if(parts.plainApron){
+      const under=plan.order.slice(0,plan.order.indexOf('plainApron')).filter(id=>/^bottom(:|$)/.test(id));
+      parts.plainApron.userData.support(under.map(id=>parts[id]),model);
+    }
     // Fit the necklace against the visible, layered shirts after asynchronous swaps.
     const woven=desired.workshop?.necklace?.payload?.schema==='ww-bead-weave';
     const tops=woven?Object.keys(parts).filter(k=>k==='top'||k.startsWith('top:')):[];
@@ -679,7 +684,15 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     const key=id==='simunaBeads'?'simunaRed':id;
     const field=panelHost.querySelector('[data-pw="'+key+'"]');
     field?.closest('fieldset')?.scrollIntoView({block:'nearest'});
-  },()=>{render();onChange({...state});});
+  },()=>{render();onChange({...state});},wearPlan,()=>openWardrobe(panelHost,(slot,key)=>{
+    activeTab=['kraika','barkBelt','plainApron'].includes(slot)?'bottom':slot;
+    if(['top','bottom'].includes(slot)&&key!==(state[slot]||'default')){
+      const id=slot+':'+key;
+      if(!wearPlan(state).order.includes(id))return editPiece('addPiece',key);
+      selected=id;render();return;
+    }
+    selected=slot;setField(slot,key);render();
+  }));
   function layerMenu(slot){
     const plan=wearPlan(state);
     const extra=selected.startsWith(slot+':');
@@ -959,6 +972,11 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='top'&&['seediq-shirt','atayal-coat'].includes(state.top)?rangeHTML('atayalLength','衣长比例',.75,1.25,.01,1)+rangeHTML('atayalWidth','衣宽比例',.88,1.25,.01,1)+rangeHTML('atayalSleeve','袖宽比例',.8,1.3,.01,1)+(state.top==='atayal-coat'?rangeHTML('atayalDrop','珠穗垂长',.6,1.6,.01,1)+rangeHTML('atayalSwing','珠穗摆动',0,2,.01,1):''):'')
       + (slot==='bottom'&&state.bottom==='ua-tucked-skirt'?choicesHTML('uaBlack','裙款',[['green','绿裙单带'],['black','黑裙双带']],'green')+Object.keys(uaFields).slice(0,8).map(k=>rangeHTML(k,...uaFields[k])).join(''):'')
+      + (slot==='bottom'?choicesHTML('plainApron','纯色围裙',[['off','无'],['plain-apron','佩戴']],'off'):'')
+      + (slot==='bottom'&&state.plainApron==='plain-apron'?
+        rangeHTML('apronLength','围裙长度',.45,1.17,.01,1)+rangeHTML('apronWidth','围裙宽度',.55,1.45,.01,1)
+        +choicesHTML('apronFabric','面料',[['cotton','棉布'],['linen','亚麻'],['silk','丝绸']],'cotton')
+        +swatchesHTML('apronColor','围裙颜色',['#8e5067',...PALETTES.textile],'#8e5067'):'')
       + (slot==='bottom'?choicesHTML('kraika','织纹腰带',[['off','无'],['woven-belt','平绕'],['kraika','乌克兰系法']],'off'):'')
       + (slot==='bottom'&&['woven-belt','kraika'].includes(state.kraika)?choicesHTML('uaWeave','织纹',[['auto','随示例'],...weaveOptions()],'auto'):'')
       + (slot==='bottom'&&state.kraika==='woven-belt'?rangeHTML('uaWidth',...uaFields.uaWidth):'')

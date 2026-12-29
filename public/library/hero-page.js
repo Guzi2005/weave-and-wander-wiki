@@ -6,6 +6,7 @@ import {heroOptions,buildHeroBand} from './hero-band.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB} from './garment-patterns-model.js';
+import {openWardrobe} from './wear-closet.js';
 import {createWearRail} from './wear-rail.js';
 
 const id='yi-hero-band';
@@ -46,13 +47,19 @@ async function mount(root,signal){
   let outfit=initial(),active='heroBand';
   const panel=fields.querySelector('[data-garment]'),dye=panel.querySelector('input');
   const rail=createWearRail(stage.parentNode,{top:[['default','上衣']],bottom:[['default','下裙']]},
-    ()=>rig?.layerParts(),key=>{active=key;showPanel();},redraw,s=>JSON.parse(s.wearLayers));
+    ()=>rig?.layerParts(),key=>{active=key;showPanel();},redraw,s=>JSON.parse(s.wearLayers),()=>openWardrobe(fields,(slot,key,name)=>{
+      const plan=JSON.parse(outfit.wearLayers);
+      if(!plan.order.includes(slot))plan.order.unshift(slot);
+      outfit.wearLayers=JSON.stringify(plan);
+      outfit[slot]=key;active=slot;redraw();
+    }));
   function showPanel(){
     panel.hidden=active==='heroBand';
     fields.querySelector('fieldset').hidden=!panel.hidden;
     if(!panel.hidden){
-      panel.querySelector('legend').textContent=active==='top'?'上衣':'下裙';
-      dye.value=outfit[active+'Color'];
+      panel.querySelector('legend').textContent=({top:'上衣',bottom:'下裙',hat:'帽子',shoes:'鞋履',kraika:'腰带',barkBelt:'腰带',plainApron:'围裙'})[active];
+      dye.parentElement.hidden=!['top','bottom','shoes','hat'].includes(active);
+      dye.value=outfit[active+'Color']||'#333333';
     }
     rail.render(outfit,active);
   }

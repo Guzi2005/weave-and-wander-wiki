@@ -1,4 +1,7 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {createWearRail} from './wear-rail.js';
+import {wearPlan} from './wear-order.js';
+import {openWardrobe,wardrobe as clothes} from './wear-closet.js';
 import {wovenId,chosenWeave,weaveOptions,drawings} from './woven-belt.js';
 import {bindBand} from './kraika-grab.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -78,15 +81,31 @@ function editor(id){
    return p;
   };
   let p=defaults(),step=4,pair=belt,viewer,rig,model,skirtColor;
+  const outfit={top:'ukrainian',bottom:skirtId,shoes:'ukrainian'};
+  let selected='bottom';
+  const rail=belt?createWearRail(stage.parentNode,wardrobe.OUTFIT_CHOICES,()=>rig?.layerParts(),
+    slot=>{selected=slot;choose()},applyOutfit,wearPlan,choose):null;
+  function choose(){
+    openWardrobe(panel,(slot,key)=>{
+      selected=slot;outfit[slot]=key;applyOutfit();
+    },clothes.filter(([,slot])=>!['kraika','barkBelt'].includes(slot)));
+  }
+  function applyOutfit(){
+    rig?.apply({...outfit,uaBlack:p.uaBlack});
+    rail?.render(outfit,selected);
+    holder.children[0]?.userData.cloth?.setSkirt(pair,rig?.layerParts().bottom?.userData);
+    viewer?.invalidate();
+  }
   const target=()=>new T.Vector3(0,pair&&belt?1.42:1,0);
   function frame(){
    if(model)model.visible=pair;
+   if(rail)stage.parentNode.querySelector('.wear-rail').hidden=!pair;
    viewer?.setPortraitFrame(pair?3.04:1.52,target(),undefined,{minWidth:1.4,center:true,fit:true});
   }
   function dress(){
    if(!rig||skirtColor===p.uaBlack)return;
    skirtColor=p.uaBlack;
-   rig.apply({top:'ukrainian',bottom:skirtId,uaBlack:p.uaBlack,shoes:'ukrainian'});
+   applyOutfit();
   }
   const history=[];
   const release=()=>{holder.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});holder.clear()};
@@ -214,7 +233,7 @@ function editor(id){
    const data=ext==='glb'?wearableGLB(holder.children[0],id,p):JSON.stringify({schema:'ww-node-recipe-v1',id,parameters:p,...(belt&&current()?{cloth:current().checkpoint()}: {})},null,2);
    a.href=URL.createObjectURL(new Blob([data]));a.download=id+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
-  signal.addEventListener('abort',()=>{rig?.dispose();viewer.cleanup()},{once:true});
+  signal.addEventListener('abort',()=>{rail?.reset();rig?.dispose();viewer.cleanup()},{once:true});
  }
  return [id,{page,mount}];
 }

@@ -138,3 +138,15 @@
 .fc-outfit .wear-rail button[aria-pressed=true]{background:#d3e5e3;border-color:#247d72}
 .fc-model:has(.fc-stack:not([hidden])) .fc-stage{top:75px}
 @container (max-width:390px){.fc-outfit .wear-rail{top:193px;left:4px;--tile:40px}}
+
+.fc-closet{position:absolute;inset:0;z-index:5;overflow:auto;background:#f9f9f7;padding:16px;scrollbar-width:none}
+.fc-closet[hidden]{display:none}
+.fc-closet header{display:flex;align-items:center;justify-content:space-between}
+.fc-closet header button{color:#176961}
+.fc-paper:has(.fc-closet:not([hidden])) > :not(.fc-closet){visibility:hidden}
+
+.fc-apron{display:flex;flex-basis:100%;align-items:center;flex-wrap:wrap;gap:4px}
+.fc-apron label{display:flex;align-items:center}
+.fc-apron input[type=range]{width:80px}
+.fc-apron output{width:4ch;text-align:right}
+.fc-model:has(.fc-apron:not([hidden])) .wear-rail{top:180px}
