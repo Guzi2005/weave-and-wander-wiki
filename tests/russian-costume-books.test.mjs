@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs';
 import {russianCostumeBooks as books} from '../public/library/russian-costume-books.js';
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {bookIndexEntry} from '../public/library/book-index.js';
-import {bookMetadata} from '../public/library/book-metadata.js';
+import {bookMetadata,isPublicBookNote} from '../public/library/book-metadata.js';
 import {bookReadings} from '../public/library/book-readings.js';
 
 test('俄文服饰书保留五张供图，馆藏目录不标作全文，另版明确标年',()=>{
@@ -38,4 +38,13 @@ test('彼尔姆分册互链，三种扫描本分别对应原书，图版按印�
     if(p.issue)assert.match(p.credit,/ДеАгостини/);
   }
   assert.match(plates.find(p=>p.page===383).credit,/收藏/);
+});
+
+test('公开书目保留原书版权、印数与版本说明，其他同名本地附注继续过滤',()=>{
+  for(const b of books){
+    const notes=b.notes.split('\n').filter(isPublicBookNote).join('\n');
+    assert.equal(notes,b.notes);
+  }
+  assert.equal(isPublicBookNote('版权：内部核对中'),false);
+  assert.equal(isPublicBookNote('版本说明：本地备注'),false);
 });

@@ -1,3 +1,4 @@
+import {russianCostumeBooks} from './russian-costume-books.js';
 import {bookLanguages} from './book-languages.js';
 import sources from './book-isbn-sources.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
@@ -14,7 +15,10 @@ const normalizeRole=role=>roleAliases.get(role)||role;
 const publicationDate=/^(\d{4})(?:-|年)(\d{1,2})(?:[-月]\d{1,2}日?|月)?$/u;
 const splitNames=value=>String(value||'').split(/\s*(?:[;；、，]|\s+\/\s+)\s*/u).map(s=>s.trim()).filter(Boolean);
 const publicLabels=new Set([...titleFields,...roles,...roleAliases.keys(),...publicationFields,'责任者','著录页数','语种','目录','简介']);
+// 仅放行已在公开书目模块逐条列出的附注，同名本地字段仍按原规则过滤。
+const publishedNotes=new Set(russianCostumeBooks.flatMap(book=>book.notes.split('\n')));
 export function isPublicBookNote(line){
+  if(publishedNotes.has(line))return true;
   const match=/^([^：:]+)[：:]/u.exec(line);
   return Boolean(match&&publicLabels.has(match[1].trim()));
 }
