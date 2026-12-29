@@ -5,6 +5,7 @@ const area=code=>code?'area-'+code:'places';
 const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordIds:[]});
 export const placeTags=[
   branch('places','地域',null),
+  {id:'city-gb-london',label:'伦敦',aliases:['London'],dimension:'city',parentId:'world-826',recordIds:[]},
   ...world.regions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,'places')),
   ...world.subRegions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,area(r.regionCode))),
   ...world.countries.map(c=>{

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {placeTags,findTags} from '../public/library/place-tags.js';
+import {bookmarkChains} from '../public/library/bookmark-tags.js';
 import {cardSets,cardView} from '../public/library/playing-cards.js';
 import {galleryImages} from '../public/library/image-library.js';
 
@@ -14,6 +16,7 @@ test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>
     assert.ok(x>=0&&y>=0&&x+w<=1200&&y+h<=pic.height);
     const {html}=cardView(new URLSearchParams(pic.href.split('?')[1]));
     assert.ok(html.includes('放大'+pic.title));
+    assert.ok(html.includes('<figcaption>'+pic.title+'</figcaption>'));
     assert.doesNotMatch(html,/image-tabs|image-toolbar/);
   }
   const old=cardView(new URLSearchParams('set=golly-misfitz&plate=4'));
@@ -32,6 +35,17 @@ test('套牌与规则页采用条目标题、国家标签及来源元数据',()=
     const facts=html.match(/<dl [^>]*aria-label="元数据"[^>]*>([\s\S]*?)<\/dl>/)[1];
     for(const value of ['伦敦','The World of Playing Cards',cardSets[0].source])assert.ok(facts.includes(value));
     assert.doesNotMatch(facts,/来源作者|来源更新|Rex Pitts|2022-11-17/);
-    assert.match(facts,/<a [^>]*aria-label="打开来源网页"><img [^>]*><\/a>/);
+    assert.match(facts,/<a [^>]*aria-label="打开来源网页">↗<\/a>/);
   }
+});
+
+test('卡牌分类、发行地层级、随附资料和说明书各条',()=>{
+  const set=cardSets[0],{html}=cardView(new URLSearchParams('set='+set.id));
+  assert.equal(findTags(placeTags,'London')[0].id,set.cityId);
+  assert.deepEqual(bookmarkChains(['tag:'+set.region,'tag:'+set.cityId],placeTags),[[0,1]]);
+  assert.match(html,/class="ap-bookmark-tag" href="[^"]+topic=cards">卡牌/);
+  const extras=html.match(/<nav class="deck-strip deck-extras"[^>]*>(.*?)<\/nav>/s)[1];
+  assert.deepEqual([...extras.matchAll(/&plate=([^"]+)/g)].map(m=>m[1]),['box','back','rules']);
+  assert.equal(set.rules.length,6);
+  for(const word of ['12 枚','半副牌','换牌','出错牌','平分','变体玩法','整副牌'])assert.ok(html.includes(word));
 });

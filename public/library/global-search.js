@@ -120,7 +120,7 @@ export function loadSiteIndex() {
     for(const set of cardSets){
       const sub='卡牌 · '+set.place+' · '+set.year;
       items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:set.images[0].cover,
-        search:fold([set.title,sub,set.publisher,'拼人纸牌'].join(' '))});
+        search:fold([set.title,sub,set.city,set.publisher,'拼人纸牌'].join(' '))});
     }
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0]?.group||row;
