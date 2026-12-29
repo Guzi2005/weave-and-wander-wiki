@@ -612,3 +612,16 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .rm-toc-site .sar-sample small{display:block;width:100%;text-align:center}
 #view .rm-toc-site .sar-ref{width:100%;max-width:100%;height:150px;object-fit:contain;display:block}
 .sar-type{display:flex;align-items:center;justify-content:center}
+
+#view .shell-band-editor .nmp-coat-views {
+  grid-auto-flow:row;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:.35rem;
+}
+#view .shell-band-editor .nmp-coat-views [data-coat-view] {
+  grid-column:span 2;
+  padding-inline:0;
+  font-size:clamp(12px,4cqi,14px);
+  white-space:nowrap;
+}
+#view .shell-band-editor .nmp-coat-views [data-coat-view]:nth-child(-n+2) { grid-column:span 3 }
