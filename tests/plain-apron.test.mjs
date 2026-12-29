@@ -6,7 +6,7 @@ import {wearPlan,parseWear} from '../public/library/wear-order.js';
 import {wearableGLB} from '../public/library/garment-patterns-model.js';
 
 test('围裙按裙面定位，腰口固定，转身带动下摆，面料改变响应',()=>{
-  const skirt=new T.Mesh(new T.PlaneGeometry(1,1.5,60,70));
+  const skirt=new T.Mesh(new T.PlaneGeometry(1,1.5,1,1));
   skirt.position.set(0,1,.32);
   const results=[];
   for(const apronFabric of ['cotton','silk','linen']){

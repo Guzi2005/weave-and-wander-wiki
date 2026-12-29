@@ -15,6 +15,22 @@ export function apronSettings(d={}){
 function support(root,scale,waist){
   const n=80,depth=new Float32Array(n*n),p=new T.Vector3(),matrix=new T.Matrix4();
   let layers=[],reference;
+  const cache=new WeakMap();
+  // Scan-convert the front projection. Coarse skirts have long triangles
+  // spanning several cells between the waistband and hem.
+  function fill(v,a,b,c){
+    const x=v[a],y=v[a+1],z=v[a+2];
+    const dx=v[b]-x,dy=v[b+1]-y,ex=v[c]-x,ey=v[c+1]-y;
+    const det=dx*ey-dy*ex;
+    if(Math.abs(det)<1e-7)return;
+    const left=Math.max(0,Math.ceil(Math.min(x,v[b],v[c]))),right=Math.min(n-1,Math.floor(Math.max(x,v[b],v[c])));
+    const bottom=Math.min(n-1,Math.floor(Math.max(y,v[b+1],v[c+1])));
+    for(let j=Math.max(0,Math.ceil(Math.min(y,v[b+1],v[c+1])));j<=bottom;j++)
+      for(let i=left;i<=right;i++){
+        const u=((i-x)*ey-(j-y)*ex)/det,w=((j-y)*dx-(i-x)*dy)/det;
+        if(u>=0&&w>=0&&u+w<=1)depth[j*n+i]=Math.max(depth[j*n+i],z+u*(v[b+2]-z)+w*(v[c+2]-z));
+      }
+  }
   const ix=x=>Math.floor(n*(.5+x/(1.3*scale)));
   const iy=y=>Math.floor(n*(waist+.12*scale-y)/(1.55*scale));
   function scan(){
@@ -26,12 +42,20 @@ function support(root,scale,waist){
       m.updateWorldMatrix(true,false);
       matrix.multiplyMatrices(inv,m.matrixWorld);
       const a=m.geometry.attributes.position;
+      if(cache.get(m)?.length!==a.count*3)cache.set(m,new Float32Array(a.count*3));
+      const v=cache.get(m);
       for(let i=0;i<a.count;i++){
         if(m.isSkinnedMesh)m.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);
         p.applyMatrix4(matrix);
+        v[3*i]=n*(.5+p.x/(1.3*scale))-.5;
+        v[3*i+1]=n*(waist+.12*scale-p.y)/(1.55*scale)-.5;
+        v[3*i+2]=p.z;
         const x=ix(p.x),y=iy(p.y);
         if(x>=0&&x<n&&y>=0&&y<n)depth[y*n+x]=Math.max(depth[y*n+x],p.z);
       }
+      const indices=m.geometry.index?.array;
+      if(indices)for(let i=0;i+2<indices.length;i+=3)fill(v,3*indices[i],3*indices[i+1],3*indices[i+2]);
+      else for(let i=0;i+8<v.length;i+=9)fill(v,i,i+3,i+6);
     }
   }
   function front(x,y){

@@ -526,7 +526,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     cloth?.advance(0,0,true);
     layerFit.fit(parts,plan.order,desired);
     if(parts.plainApron){
-      const under=plan.order.slice(0,plan.order.indexOf('plainApron')).filter(id=>/^bottom(:|$)/.test(id));
+      const under=plan.order.slice(0,plan.order.indexOf('plainApron')).filter(id=>/^(top|bottom)(:|$)/.test(id));
       parts.plainApron.userData.support(under.map(id=>parts[id]),model);
     }
     // Fit the necklace against the visible, layered shirts after asynchronous swaps.
