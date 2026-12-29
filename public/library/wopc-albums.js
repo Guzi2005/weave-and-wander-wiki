@@ -4,7 +4,7 @@ import {facet,roundCard} from './wopc-cards.js';
 import {dutchCostumes} from './card-places.js';
 
 // Slot ids identify windows on a sheet, independent of the catalogue display order.
-function album(meta,describe){
+export function album(meta,describe){
   const scansByFace=[],plates=[];
   function scan(sheet,rect,slot=1){
     const [width,height,path]=wopcScans[meta.id][sheet];
@@ -29,8 +29,8 @@ function album(meta,describe){
   describe({scan,windows,grid,faces,plate});
   for(const cell of [...scansByFace,...plates.filter(([id])=>id.startsWith('back')).map(p=>p[2])]){
     const {sheet}=cell;
-    const radius=({tahiti:.05,kazakh:.065,georgia:.05,istorines:.055,'schweizer-trachten':.052,'happy-families':.046,'kostuum-kwartet':.09})[meta.id];
-    if(!radius||meta.id==='schweizer-trachten'&&sheet===1&&cell.slot>16)continue;
+    const radius=cell.radius??meta.radius??({tahiti:.05,kazakh:.065,georgia:.05,istorines:.055,'schweizer-trachten':.052,'happy-families':.046,'kostuum-kwartet':.09})[meta.id];
+    if(cell.path||!radius||meta.id==='schweizer-trachten'&&sheet===1&&cell.slot>16)continue;
     cell.path=roundCard(cell.rect,radius);
   }
   return {...meta,category:'playing',source:wopcSite.url+meta.source,credit:wopcSite.title,

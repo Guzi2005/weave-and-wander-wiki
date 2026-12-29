@@ -188,6 +188,8 @@ html:has(.deck-zoom[open]){overflow:hidden}
 #view .deck-stage:is(:hover,:focus-within) .card-tools button{pointer-events:auto}
 #view .deck-stage .card-tools button.ap-expand:hover{color:white;background:#15151afa}
 .deck-zoom figcaption{justify-content:center;gap:.45rem;padding-top:3px;font:400 .91rem/1.2 var(--entry-title);text-align:center;overflow:hidden}
+.deck-pair:has(figcaption span[title]){--caption:54px}
+.deck-zoom figcaption:has(span[title]){font-size:.84rem;line-height:1.25}
 .deck-zoom figcaption .mp-asset-links{display:inline-flex;gap:.3rem;margin:0}
 #view .deck-zoom .mp-asset-links .ap-bookmark-tag:is(a,span){
   background:#ffffff17;color:#fbf9f5;border:0;font-size:.74rem;line-height:1.5;text-decoration:none;

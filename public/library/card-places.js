@@ -9,6 +9,19 @@ function place(id,label,parentId,alias,href){
 }
 place('gb-eng','英格兰','world-826','England','#/region/world-826/adm1/gb-eng');
 place('gb-wls','威尔士','world-826','Wales','#/region/world-826/adm1/gb-wls');
+place('world-392-47','冲绳','world-392','Okinawa','#/region/world-392-47');
+place('cs-historic','捷克斯洛伐克','area-150','Czechoslovakia');
+place('cn-bj','北京','world-156','Beijing','#/region/110000');
+for(const [state,zh,en,city,name] of [
+  ['ia','艾奥瓦州','Iowa','Tama','塔马'],['nm','新墨西哥州','New Mexico','San Felipe Pueblo','圣费利佩普韦布洛'],
+  ['nd','北达科他州','North Dakota','Bismarck','俾斯麦'],['oh','俄亥俄州','Ohio','Cincinnati','辛辛那提'],
+  ['ca','加利福尼亚州','California','Highland','海兰']
+]){
+  const parent=place('us-'+state,zh,'world-840',en);
+  place('us-'+state+'-local',name,parent,city);
+}
+place('city-lv-riga','里加','world-428','Riga');
+place('city-lt-vilnius','维尔纽斯','world-440','Vilnius');
 place('pf-tahiti','塔希提岛','world-258','Tahiti');
 place('ru-buryatia','布里亚特','world-643','Buryatia');
 place('ru-kuban','库班','world-643','Kuban');

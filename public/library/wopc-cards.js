@@ -42,6 +42,12 @@ const whisky=grid(0,1200,1716,[295,600,900],[429,858,1287]);
 
 // Independent source facets stay distinct, including Galicia as both place and theme.
 const facets={
+  imperial:['Imperial','帝制','theme/imperial'],royalty:['Royalty','王室','theme/royalty'],
+  medieval:['Medieval','中世纪','theme/medieval'],historical:['Historical','历史','theme/historical'],
+  americana:['Americana','美国文化','theme/americana'],kickstarter:['Kickstarter','Kickstarter','theme/kickstarter'],
+  amerindian:['Amerindian','美洲原住民','theme/amerindian'],casino:['Casino','赌场','theme/casino'],
+  education:['Education','教育','theme/education'],bicycle:['Bicycle','Bicycle','brand/bicycle'],
+  aristocrat:['Aristocrat','Aristocrat','brand/aristocrat'],gemaco:['Gemaco','Gemaco','brand/gemaco'],
   ethnic:['Ethnic & Indigenous','民族与原住民','theme/ethnic'],religion:['Religion','宗教','theme/religion'],
   health:['Health','健康','theme/health'],suits:['Suits','花色','suit/suits'],
   arabic:['Arabic','阿拉伯语','theme/arabic'],orientalism:['Orientalism','东方主义','theme/orientalism'],
@@ -57,6 +63,16 @@ const facets={
   gaucho:['Gaucho','高乔人','theme/gaucho']
 };
 const authorityTags=new Map([
+  ['Stefans Bercs','designer/stefans-bercs'],['Ernst Platesa Lithography','manufacturer/ernst-platesa-lithography'],
+  ['Latvijas Vertspapiru Spiestuve','manufacturer/latvijas-vertspapiru-spiestuve'],
+  ['Obchodní Tiskárny','manufacturer/obchodni-tiskarny'],['IBUSZ','manufacturer/ibusz'],
+  ['SPCC','manufacturer/spcc'],['laTabula OÜ','manufacturer/latabula'],['U. P. Ivanov','designer/u.-p.-ivanov'],
+  ['Hermann Bauch Jr','designer/hermann-bauch-jr'],['Gemaco','brand/gemaco'],
+  ['United States Playing Card Co.','manufacturer/united-states-playing-card-co'],
+  ['Douglas Yellow Bird','designer/douglas-yellow-bird'],['John Beheler','designer/john-beheler'],
+  ['American Creative Endeavors','manufacturer/american-creative-endeavors'],
+  ['Fireside Game Co.','manufacturer/fireside-game-co'],['Gugong World','manufacturer/gugong-world'],
+  ['Fournier','manufacturer/heraclio-fournier'],
   ['Gerard Huijg','designer/gerard-huijg'],['Ferd Piatnik & Söhne','manufacturer/ferd-piatnik-and-sons'],
   ['Michèle Feltrin','designer/michele-feltrin'],['Héron','manufacturer/heron'],
   ['Vladislav Erko','designer/vladislav-erko'],['GMgroup','manufacturer/gmgroup'],

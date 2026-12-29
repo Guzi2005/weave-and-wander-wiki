@@ -1,5 +1,6 @@
 import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards} from './costume-cards.js';
+import {wopcEditions} from './wopc-editions.js';
 import {wopcAlbums} from './wopc-albums.js';
 import {wopcCards} from './wopc-cards.js';
 import {cardsHref,cardCategories} from './image-navigation.js';
@@ -79,7 +80,7 @@ const labels={
   plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
-export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id){

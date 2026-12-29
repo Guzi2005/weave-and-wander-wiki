@@ -1,3 +1,4 @@
+import {cardSets,cardPicture} from './playing-cards.js';
 import {regionCover} from './region-cover.js';
 import regions from './japan-boundaries.json' with {type:'json'};
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -53,5 +54,11 @@ export function renderJapanDivision(id,records=[]) {
   if(row===kyoto)article+=regionSection(id,'cities','市',regionCardGrid([{title:city.name,href:hrefFor(city)}]));
   const entries=records.filter(record=>belongsTo(record,hrefFor(row)) || record.place===row.name);
   if(entries.length)article+=regionSection(id,'local-entries','本地区收录条目',regionCardGrid(entries.map(recordCard)));
+  const decks=cardSets.filter(set=>set.category?.id==='playing'&&set.locations?.includes(id));
+  if(decks.length){
+    const links=decks.map(set=>'<a class="region-entry-card" href="'+set.href+'">'+
+      cardPicture(set.coverFaces.at(-1),true)+'<span>'+set.title+'</span></a>');
+    article+=regionSection(id,'cards','相关卡牌','<div class="region-entry-grid">'+links.join('')+'</div>');
+  }
   return article;
 }

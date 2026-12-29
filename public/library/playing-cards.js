@@ -36,11 +36,11 @@ function placeTagsHTML(ids){
 
 function caption({pic,set}){
   if(isPostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
+  if(pic.group&&pic.title.length>14)return `<span title="${pic.title}">${pic.title}</span>`;
   if(pic.group&&pic.depicted?.length>1){
     const title=pic.printed&&!pic.depicted.some(id=>places.get(id).label===pic.printed)?pic.title+'　'+pic.printed:pic.title;
     return `<span>${title}</span><span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
   }
-  if(pic.group&&pic.title.length>14)return `<span title="${pic.title}">${pic.title}</span>`;
   if(pic.group)return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags([pic.group])}</span>`;
   if(!pic.depicted?.length)return pic.printed||pic.title;
   const name=pic.depicted.some(id=>places.get(id).label===pic.title)?'':`<span>${pic.title}</span>`;
@@ -93,6 +93,7 @@ function metadata(set){
       ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
       ['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
+  for(const [label,name,url] of set.references||[])fields.push([label,sourceLink(name,url)]);
   if(set.reading){
     const [id,label]=set.reading,doc=set.extras.find(p=>p.id===id);
     fields.push([label,sourceLink(doc.title,doc.originalUrl)]);
