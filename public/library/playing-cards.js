@@ -6,13 +6,16 @@ import {breadcrumbHTML} from './breadcrumb.js';
 import {cardSets} from './card-catalog.js';
 export {cardSets};
 
+let clipSequence=0;
 // Keep the archive scans intact. Never apply the sheet window to an edited face.
 export function cardPicture(pic,preview=false){
   const attrs=`data-card-image="${pic.key}"${preview?' data-preview':''}`;
   if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}">`;
   const [x,y,w,h]=pic.rect;
+  const clipId=pic.path?'card-cut-'+(++clipSequence):'';
+  const clip=clipId?`<defs><clipPath id="${clipId}"><path d="${pic.path}"/></clipPath></defs><g clip-path="url(#${clipId})">`:'<g>';
   return `<svg ${attrs} viewBox="0 0 ${w} ${h}" width="100%" height="${preview?360:'100%'}" role="img" aria-label="${pic.title}">
-    <svg width="${w}" height="${h}" overflow="hidden"><image x="-${x}" y="-${y}" href="${pic.cover}" width="${pic.width}" height="${pic.height}"/></svg></svg>`;
+    <svg width="${w}" height="${h}" overflow="hidden">${clip}<image x="-${x}" y="-${y}" href="${pic.cover}" width="${pic.width}" height="${pic.height}"/></g></svg></svg>`;
 }
 
 const sourceLink=(name,url)=>`<a class="deck-source" href="${url}" target="_blank" rel="noopener noreferrer">${name}${externalLinkMark(url)}</a>`;
@@ -43,7 +46,7 @@ function metadata(set){
 
 function tile(set){
   const pic=set.extras.find(p=>p.id==='box')||set.faces[0];
-  const cover=set.featured?`<div class="deck-cover">${cardPicture(pic)}${set.featured.map(id=>
+  const cover=set.featured?`<div class="deck-cover" data-cover-set="${set.id}">${cardPicture(pic)}${set.featured.map(id=>
     `<span>${cardPicture(set.faces.find(p=>p.id===id))}</span>`).join('')}</div>`:
     `<div class="deck-sample">${cardPicture(pic)}</div>`;
   return `<div data-card-edit="${pic.key}"><a href="${set.href}">${cover}<strong>${set.title}</strong><small>${[set.series||set.place,set.year].filter(Boolean).join(' · ')}</small></a></div>`;

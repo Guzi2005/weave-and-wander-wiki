@@ -135,3 +135,30 @@ test('两套 Misfitz、奥地利九州和爱沙尼亚、蒙古服饰牌逐图对
   assert.equal(many.rules.length,6);
   assert.deepEqual(cardSets.find(s=>s.id==='trachten-quartett').faces[24].depicted,['world-040','at-7','at-7-local-1']);
 });
+
+test('爱沙尼亚牌盒和十六张牌各自透明裁切，扇排封面与管理员修订共用图像',()=>{
+  const set=cardSets.find(s=>s.id==='ethnographic');
+  assert.equal(set.images.length,17);
+  const listing=()=>cardView(new URLSearchParams('category=playing')).html;
+  const cover=listing().split('data-cover-set="ethnographic">')[1].split('</div>')[0];
+  assert.equal((cover.match(/<clipPath /g)||[]).length,4);
+  const detail=()=>cardView(new URLSearchParams('set=ethnographic&plate=box')).html;
+  const html=detail();
+  const ids=[...html.matchAll(/<clipPath id="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,35);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const pic of set.images){
+    const [x,y,w,h]=pic.rect;
+    assert.ok(x>=0&&y>=0&&x+w<=pic.width&&y+h<=pic.height);
+    assert.match(pic.path,/^M.*Z$/);
+    assert.ok(html.includes('d="'+pic.path+'"'));
+  }
+  const box=set.extras[0];
+  try{
+    applyCardPictures([{id:box.key,revision:1,changes:'[[0,"cover","/media/edited.png"]]'}]);
+    assert.ok(listing().includes('/media/edited.png'));
+    assert.ok(!detail().includes(box.path));
+    assert.ok(detail().includes(set.faces[0].path));
+  }finally{applyCardPictures([])}
+  assert.ok(detail().includes(box.path));
+});

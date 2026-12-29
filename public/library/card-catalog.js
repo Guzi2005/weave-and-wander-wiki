@@ -1,3 +1,4 @@
+import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards} from './costume-cards.js';
 import {cardsHref,cardCategories} from './image-navigation.js';
 import {validPicturePath} from './picture-storage.js';
@@ -89,6 +90,7 @@ export const cardSets=[playing,...costumeCards,...postcards,labels].map(set=>{
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};
   });
   const extras=set.plates.map(([id,title])=>image(id,title));
+  if(set.id==='ethnographic')for(const pic of [...faces,...extras])Object.assign(pic,estonianOutline(pic.id));
   for(const pic of faces)pic.depicted??=set.depicted?.[pic.id]||[];
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
   return {...set,...shared,href,category,faces,extras,images:[...faces,...extras]};

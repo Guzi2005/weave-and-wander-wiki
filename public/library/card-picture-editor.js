@@ -12,7 +12,9 @@ async function editSource(pic){
   const [x,y,w,h]=pic.rect;
   const canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
-  canvas.getContext('2d').drawImage(scan,x,y,w,h,0,0,w,h);
+  const context=canvas.getContext('2d');
+  if(pic.path)context.clip(new Path2D(pic.path));
+  context.drawImage(scan,x,y,w,h,0,0,w,h);
   return canvas.toDataURL();
 }
 

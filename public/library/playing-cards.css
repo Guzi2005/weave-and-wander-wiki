@@ -2,17 +2,21 @@
 .deck-strip{grid-template-columns:repeat(auto-fill,minmax(3.8rem,1fr));gap:.5rem .25rem}
 .deck-strip.deck-extras{display:flex;container-type:inline-size;gap:.65rem;margin-top:.65rem}
 .deck-extras .deck-thumb{height:min(7.4rem,calc((100cqi - 1.4rem) / 3.925))}
-.deck-extras .deck-thumb img{width:100%;height:100%}
+.deck-extras .deck-thumb :is(img,svg){width:100%;height:100%}
 .deck-view ol{padding-inline-start:1.6em}
 .deck-view li{margin-bottom:.65em;line-height:1.8}
 #view :is(.deck-list,.deck-strip) a{display:grid;align-content:start;gap:.4rem;text-align:center;text-decoration:none;color:var(--ink)}
 #view .deck-strip a{gap:.2rem}
 .deck-cover{position:relative;isolation:isolate}
 .deck-cover>*{position:absolute;filter:drop-shadow(1px 3px 3px #26120938)}
-.deck-cover>img{height:94%;width:44%;object-fit:contain;left:6%;top:0;transform:rotate(-6deg)}
+.deck-cover>img,.deck-cover>svg{height:94%;width:44%;object-fit:contain;left:6%;top:0;transform:rotate(-6deg)}
 .deck-cover span{height:74%;width:34%;bottom:1%;left:25%;transform:rotate(-4deg)}
 .deck-cover span:nth-child(3){left:45%;transform:rotate(5deg)}
 .deck-cover span:last-child{left:60%;transform:rotate(14deg)}
+.deck-cover[data-cover-set="ethnographic"]> :is(img,svg){left:0}
+.deck-cover[data-cover-set="ethnographic"] span{left:21%;height:69%}
+.deck-cover[data-cover-set="ethnographic"] span:nth-child(3){left:44%;bottom:3%}
+.deck-cover[data-cover-set="ethnographic"] span:last-child{left:65%}
 .deck-list small,.deck-strip span,.deck-stage figcaption{color:var(--ink-soft);font:400 .84rem/1.5 var(--sans)}
 .deck-thumb{height:7.4rem;min-width:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
 .deck-strip :is([aria-current],a:hover) .deck-thumb>*{outline:2px solid var(--sage);outline-offset:0}
@@ -87,6 +91,6 @@
 .deck-view[data-deck="trachten-quartett"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:1804/1389}
 .deck-view[data-deck="trachten-quartett"] .deck-extras a:has([data-card-image$=":rules"]) .deck-thumb,
 .deck-view[data-deck="trachten-quartett"] .deck-main:has([data-plate="rules"][aria-hidden="false"]){aspect-ratio:1393/639}
-.deck-view[data-deck="ethnographic"] .deck-extras .deck-thumb{aspect-ratio:852/1216}
+.deck-view[data-deck="ethnographic"] .deck-extras .deck-thumb{aspect-ratio:728/1097}
 .deck-view[data-deck="national-misfitz"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:600/1286}
 .deck-view[data-deck="many-folk-misfitz"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:198/450}

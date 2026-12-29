@@ -51,7 +51,7 @@ export const costumeCards=[
       const rows=austrianPlaces.slice(i*2,i*2+y.length).flatMap((group,j)=>group.map(({tags,label},k)=>[kinds[i*2+j].split(' ')[k],tags,label]));
       return sheet(i+1,x,y,rows);
     })},
-  {id:'ethnographic',title:'Estonian Ethnographic Playing Cards',keywords:'爱沙尼亚 民族服饰 服饰纹样',place:'爱沙尼亚',region:'world-233',
+  {id:'ethnographic',featured:['1-4','2-5','2-2'],title:'Estonian Ethnographic Playing Cards',keywords:'爱沙尼亚 民族服饰 服饰纹样',place:'爱沙尼亚',region:'world-233',
     publisher:'Vprojekt',publisherRole:'委托方',year:'约 2005 年或更早',source:wopc+'estonia/estonian-ethnographic-playing-cards',plates:[box],
     description:'人物牌以 K、E、S 标示，牌脚用英文注明人物与地方。四张 Ä 牌分别展示袖饰、围裙下缘、腰带和头巾末端的纹样。这里收录全部 12 张人物牌和 4 张纹样牌。',
     scansByFace:['男子 姑娘 男孩 袖饰 男子 姑娘 男子 围裙下缘','男子 姑娘 男子 腰带 男子 女子 男子 头巾末端'].flatMap((line,i)=>
