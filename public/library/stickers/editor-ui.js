@@ -15,13 +15,16 @@ const notes='<div class="sb-ed-notes"><div>'+
   '<div class="sb-line">'+button('locate','定位图注','crosshair')+button('remove-note','移除选框','trash')+'</div></div></div>';
 const trimming='<div class="sb-ed-tools" data-for="trim">'+
   '<div class="sb-line" data-trim>'+button('erase','擦除')+button('add','补回')+button('ink','沿墨线抠图','scissors')+
-  button('tab','折耳')+button('hole','镂空')+button('brim','分前后片')+button('outline','重描外轮廓')+'</div>'+
+  button('hole','镂空')+button('brim','分前后片')+button('outline','重描外轮廓')+'</div>'+
   '<div class="sb-line" data-brim-tools hidden>'+button('brim-line','描点')+button('brim-front','涂前片','pencil')+
   button('brim-back','涂后片','pencil')+'</div>'+button('clear-brim','取消分片')+
   '<div class="sb-line" data-pens>'+slider('size','笔刷',2,48,12)+'</div>'+
   '<div class="sb-line" data-trace>'+slider('ink','墨线',6,90,29)+slider('gap','补断线',0,5,2)+slider('smooth','平滑',0,4,2)+button('apply-ink','采用','check')+'</div>'+
   '<div class="sb-line" data-drawing>'+button('snap','吸附墨线')+button('finish','闭合','check')+button('cancel','取消','x')+'</div>'+
-  '<div class="sb-line" data-delete>'+button('delete','删除选中','trash')+'</div></div>';
+  '<div class="sb-line" data-delete>'+button('delete','删除镂空','trash')+'</div></div>';
+const tabs='<div class="sb-ed-tools" data-for="tab" hidden>'+
+  button('new-tab','新增折耳','plus')+button('cancel-tab','取消描点','x')+
+  button('delete-tab','删除折耳','trash')+'</div>';
 const paper='<div class="sb-ed-tools" data-for="paper">'+
   '<input type="file" accept="image/jpeg,image/png,image/webp" hidden>'+button('file','更换扫描件','upload')+
   slider('exposure','曝光',-1,1,0,.01)+slider('warmth','色温',-30,30)+
@@ -41,10 +44,10 @@ const layerList='<aside class="sb-layers" aria-label="底偶图层" hidden>'+
 
 export function editorHTML(){
   return '<header><h2 id="sb-ed-title">'+categoryIcon('recipes')+'贴纸书整理台<small></small></h2>'+
-    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('layers','图层','layers')+button('trim','修边','scissors')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
+    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('layers','图层','layers')+button('trim','修边','scissors')+button('tab','折耳','copy')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
     '<div class="sb-line" data-commit><output data-dirty></output>'+icon('undo','撤销 (Ctrl+Z)','arrow-back-up')+icon('redo','重做 (Ctrl+Shift+Z)','arrow-back-up')+
     '<button class="sb-primary" type="button" title="保存本页 (Ctrl+S)">'+lineIcon('check')+'保存本页</button>'+icon('close','关闭','x')+'</div></header>'+
-    trimming+paper+layerTools+'<div class="sb-ed-tools" data-fitting hidden>'+
+    trimming+tabs+paper+layerTools+'<div class="sb-ed-tools" data-fitting hidden>'+
       '<div class="sb-line" data-wearers role="group" aria-label="试穿角色"></div>'+
       button('unfit','取消适配','minus')+'<div class="sb-line" data-tilt>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div></div>'+
     '<div class="sb-panes">'+layerList+

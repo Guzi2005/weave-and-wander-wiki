@@ -95,6 +95,31 @@ export function noteBox(page,box,handle,start,point){
   }
   return bounds([handle==='new'?start:corners(box)[(handle+2)%4],point]);
 }
+// Shift-click continues the previous stroke. A drag always starts at pointer-down.
+export function brushSegment(start,anchor,scale,shift){
+  let straight=shift,dragged=false;
+  return (point,held)=>{
+    straight ||= held;
+    dragged ||= Math.hypot(point[0]-start[0],point[1]-start[1])*scale>=3;
+    return straight?[shift&&anchor&&!dragged?anchor:start,point]:null;
+  };
+}
+
+export function revertedPiece(piece,original,mode){
+  if(mode==='tab')return {...piece,tabs:structuredClone(original.tabs)};
+  if(mode!=='trim')return structuredClone(original);
+  const result=structuredClone(piece);
+  // Keep placement adjustments, even for garments shared by several dolls.
+  for(const f of [result,...Object.values(result.fits||{})]){
+    if(f.fit)for(const i of [0,1])f.fit[i]+=original.box[i]-piece.box[i];
+  }
+  for(const key of ['path','box','holes','brim']){
+    if(Object.hasOwn(original,key))result[key]=structuredClone(original[key]);
+    else delete result[key];
+  }
+  return result;
+}
+
 // The origin of the cutout can change without moving the ink on the doll.
 export function recut(p,path){
   const values=path.match(/-?\d+(?:\.\d+)?/g).map(Number),points=[];

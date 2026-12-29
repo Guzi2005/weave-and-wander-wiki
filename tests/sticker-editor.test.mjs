@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {plates,byId,people,wearable} from '../public/library/stickers/plates.js';
 import {layout,checkedPage} from '../public/library/stickers/model.js';
-import {moveFit,recut,noteBox,reassign,history,brimPath} from '../public/library/stickers/editor-model.js';
+import {moveFit,recut,noteBox,reassign,history,brimPath,brushSegment,revertedPiece} from '../public/library/stickers/editor-model.js';
 import {brim} from '../public/library/stickers/paint.js';
 import {editorHTML} from '../public/library/stickers/editor-ui.js';
 
@@ -104,4 +104,36 @@ test('the editor has one command per action and no placement sliders',()=>{
   assert.equal(ids.length,new Set(ids).size);
   for(const action of ['undo','redo','home','ink','pan','locate','remove-note','reset'])assert.ok(ids.includes(action));
   assert.doesNotMatch(html,/data-control="fit/);
+});
+
+test('折耳独立于修边工具栏，分别还原时保留另一组修改和试穿偏移',()=>{
+  const html=editorHTML();
+  assert.match(html,/class="sb-ed-modes".*?data-do="trim".*?data-do="tab".*?data-do="notes"/);
+  assert.doesNotMatch(html.split('data-for="trim"')[1].split('data-for="tab"')[0],/折耳/);
+  const original=plates.flatMap(page=>page.pieces).find(p=>wearable(p)&&p.tabs.length);
+  const edited=structuredClone(original);
+  edited.fit[0]+=12;
+  edited.fits={second:{fit:edited.fit.slice()}};
+  recut(edited,'M10 20 120 20 120 80 10 80Z');
+  edited.tabs[0][0]+=15;
+  edited.holes=['M20 30 30 40 40 30Z'];
+  const folded=revertedPiece(edited,original,'tab');
+  assert.deepEqual(folded,{...edited,tabs:original.tabs});
+  const trimmed=revertedPiece(edited,original,'trim');
+  assert.deepEqual(trimmed.tabs,edited.tabs);
+  for(const key of ['path','holes','box'])assert.deepEqual(trimmed[key],original[key]);
+  assert.deepEqual(trimmed.fit.slice(0,2),[original.fit[0]+12,original.fit[1]]);
+  assert.deepEqual(trimmed.fits.second.fit,trimmed.fit);
+});
+
+test('Shift 单击接续上一笔，拖动以按下点为起点，预览只保留最终直线',()=>{
+  const a=[10,10],b=[80,50],end=[135,87];
+  const draw=brushSegment(b,a,1,true);
+  assert.deepEqual(draw(b,true),[a,b]);
+  assert.deepEqual(draw([95,125],true),[b,[95,125]]);
+  assert.deepEqual(draw(end,false),[b,end]);
+  const free=brushSegment(b,a,1,false);
+  assert.equal(free([60,44],false),null);
+  assert.deepEqual(free(end,true),[b,end]);
+  assert.deepEqual(brushSegment(b,null,2,true)(end,true),[b,end]);
 });

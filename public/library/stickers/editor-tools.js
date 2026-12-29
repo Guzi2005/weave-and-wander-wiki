@@ -19,7 +19,9 @@ export function corrected(page,input,{corners,angle,...tone}){
   return result;
 }
 export function inkPath(image,piece,neighbors,threshold,gap,smooth){
-  const {pixels,left,top,trace}=prepareCutout(image,piece,neighbors);
+  // The trim preview must be reproducible after adding or moving a tab.
+  const withoutTabs=p=>p.tabs.length?{...p,tabs:[]}:p;
+  const {pixels,left,top,trace}=prepareCutout(image,withoutTabs(piece),neighbors.map(withoutTabs));
   return outline(trace({threshold,gap}),pixels.width,left,top,smooth);
 }
 
@@ -35,7 +37,10 @@ export function brushMask(page,piece,previous){
   function stroke([x,y],diameter,erase){
     if(!changed){
       const d=diameter/2;
-      const pixels=ctx.getImageData(Math.floor(x-d),Math.floor(y-d),diameter,diameter).data;
+      // A straight stroke can cross the entire piece with both ends outside it.
+      const [a,b]=last||[x,y];
+      const pixels=ctx.getImageData(Math.floor(Math.min(x,a)-d),Math.floor(Math.min(y,b)-d),
+        Math.abs(x-a)+diameter,Math.abs(y-b)+diameter).data;
       for(let i=3;i<pixels.length;i+=4)if(erase?pixels[i]>0:pixels[i]<255){changed=true;break}
     }
     ctx.globalCompositeOperation=erase?'destination-out':'source-over';
@@ -104,6 +109,8 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,se
         ctx.save();ctx.clip(shape,'evenodd');ctx.setLineDash([5*unit,3*unit]);
         line(new Path2D(front),indigo,'#3936a516');ctx.restore();
       }
+    }
+    if(mode==='tab'){
       p.tabs.forEach((tab,i)=>{
         const current=active?.kind==='tabs'&&active.index===i;
         const color=current?indigo:red;
@@ -113,6 +120,8 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,se
         ctx.setLineDash([]);
         for(let j=0;j<8;j+=2)dot(tab.slice(j,j+2),color,current?4:3);
       });
+    }
+    if(mode==='trim'||mode==='tab'){
       if(active?.kind==='holes')line(new Path2D(p.holes[active.index]),indigo,'#3936a526');
       if(points.length){
         const path=new Path2D('M'+points.flat().join(' '));
