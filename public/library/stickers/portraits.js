@@ -1,3 +1,4 @@
+import {coveredScan} from './covers.js';
 import {sheets} from './family-art.js';
 import {albums,world,lane} from './books.js';
 import {paperGroupId} from '../image-navigation.js';
@@ -129,11 +130,11 @@ export function showCovers(covers,edits,signal){
       canvas.dataset.actor=doll.id;canvas.dataset.plate=page.id;canvas.title=doll.name;
       canvas.width=760;canvas.height=940;
       row.append(canvas);
-      if(!scans.has(page.src)){
+      if(!scans.has(page)){
         const image=new Image();image.src=page.src;
-        scans.set(page.src,image.decode().then(()=>image));
+        scans.set(page,image.decode().then(()=>coveredScan(page,image)));
       }
-      scans.get(page.src).then(image=>{
+      scans.get(page).then(image=>{
         if(signal.aborted)return;
         stage(frame,image,page,portraitScene(page,doll));
         fitCover(canvas,frame);
@@ -183,7 +184,7 @@ export function showMuseumPortraits(figures,album,edits,signal){
     const img=new Image();
     img.onload=()=>{
       if(signal.aborted)return;
-      stage(canvas,img,page,portraitScene(page,byId(page,page.id)));
+      stage(canvas,coveredScan(page,img),page,portraitScene(page,byId(page,page.id)));
       canvas.previousElementSibling.hidden=true;
       canvas.hidden=false;
     };
@@ -210,7 +211,7 @@ export function showPortraits(album,edits,signal){
   for(const page of editions(edits,group)){
     const image=new Image();
     image.src=page.src;
-    const scan=image.decode().then(()=>image);
+    const scan=image.decode().then(()=>coveredScan(page,image));
     for(const p of page.pieces){
       const row=rows[portraitGroup(p,page)];
       if(row)portrait(row,page,p,scan,signal);

@@ -1,3 +1,4 @@
+import {coveredScan} from './covers.js';
 import {furniture,furnitureById,furnitureImage,loadFurniture,propScale} from './furniture.js';
 import {albumFor,plateLabel} from './books.js';
 import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,fitting,wearAs,wearers} from './plates.js';
@@ -389,10 +390,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         b.dataset.sheet=other.id;
         const picture=other===page?img:new Image();
         if(other!==page)picture.src=other.src;
-        picture.decode().then(()=>{
+        (other===page?Promise.resolve():picture.decode()).then(()=>{
           if(!b.isConnected)return;
           const saved=other===page?state:pages[other.id];
-          stage(b.firstChild,picture,other,scene(other,{looks:saved?.looks}));
+          stage(b.firstChild,other===page?picture:coveredScan(other,picture),other,scene(other,{looks:saved?.looks}));
         }).catch(()=>b.firstChild.remove());
         b.onclick=()=>{
           if(page!==other)location.hash=pageHref(other);

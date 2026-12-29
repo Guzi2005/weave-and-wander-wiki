@@ -25,6 +25,10 @@ const trimming='<div class="sb-ed-tools" data-for="trim">'+
 const tabs='<div class="sb-ed-tools" data-for="tab" hidden>'+
   button('new-tab','新增折耳','plus')+button('cancel-tab','取消描点','x')+
   button('delete-tab','删除折耳','trash')+'</div>';
+const covers='<div class="sb-ed-tools" data-for="cover" hidden>'+
+  '<select data-cover-picker aria-label="选择遮盖"></select>'+
+  '<textarea data-cover-text aria-label="遮盖文字" rows="2" maxlength="120" placeholder="遮盖文字（可留空，字号自动适应）"></textarea>'+
+  button('remove-cover','删除遮盖','trash')+'</div>';
 const paper='<div class="sb-ed-tools" data-for="paper">'+
   '<input type="file" accept="image/jpeg,image/png,image/webp" hidden>'+button('file','更换扫描件','upload')+
   slider('exposure','曝光',-1,1,0,.01)+slider('warmth','色温',-30,30)+
@@ -44,10 +48,10 @@ const layerList='<aside class="sb-layers" aria-label="底偶图层" hidden>'+
 
 export function editorHTML(){
   return '<header><h2 id="sb-ed-title">'+categoryIcon('recipes')+'贴纸书整理台<small></small></h2>'+
-    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('layers','图层','layers')+button('trim','修边','scissors')+button('tab','折耳','copy')+button('notes','图注与归属','typography')+button('paper','矫正图版','crop')+'</div>'+
+    '<div class="sb-ed-modes">'+button('fit','试穿','hanger')+button('layers','图层','layers')+button('trim','修边','scissors')+button('tab','折耳','copy')+button('cover','遮盖','typography')+button('notes','图注与归属','pencil')+button('paper','矫正图版','crop')+'</div>'+
     '<div class="sb-line" data-commit><output data-dirty></output>'+icon('undo','撤销 (Ctrl+Z)','arrow-back-up')+icon('redo','重做 (Ctrl+Shift+Z)','arrow-back-up')+
     '<button class="sb-primary" type="button" title="保存本页 (Ctrl+S)">'+lineIcon('check')+'保存本页</button>'+icon('close','关闭','x')+'</div></header>'+
-    trimming+tabs+paper+layerTools+'<div class="sb-ed-tools" data-fitting hidden>'+
+    trimming+tabs+covers+paper+layerTools+'<div class="sb-ed-tools" data-fitting hidden>'+
       '<div class="sb-line" data-wearers role="group" aria-label="试穿角色"></div>'+
       button('unfit','取消适配','minus')+'<div class="sb-line" data-tilt>'+slider('tilt','贴片角度',-180,180)+button('level','归零','restore')+'</div></div>'+
     '<div class="sb-panes">'+layerList+

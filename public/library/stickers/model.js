@@ -1,5 +1,6 @@
 import {furnitureById,furnitureStart} from './furniture.js';
 import {checkedLayers} from './layers.js';
+import {checkedCovers} from './covers.js';
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
 import {upgradeWorldCuts} from './world-cuts.js';
@@ -65,7 +66,9 @@ export function checkedPage(base,edited){
     }
     return piece;
   });
-  return {...base,pieces,src:edited.src};
+  const page={...base,pieces,src:edited.src};
+  if(edited.covers!==undefined)page.covers=checkedCovers(base,edited.covers);
+  return page;
 }
 export function currentPage(base,rows){
   const row=rows?.find(r=>r.id===editKey(base));

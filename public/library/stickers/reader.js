@@ -4,6 +4,7 @@ import {paperDollsHref,imageLibraryHref,paperIpHref} from '../image-navigation.j
 import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind,fitting,wearers} from './plates.js';
 import {currentPage,scene,photoScene,placed,worn,related,playPiece,enterPlay,readShelf} from './model.js';
 import {tile,sheet} from './paint.js';
+import {coveredScan} from './covers.js';
 import {plateBubble} from './plate-bubble.js';
 import {pieceNoteStrips,pageInstructionStrip,renderCaptions,drawCaption,noteSize} from './caption.js';
 import {gameMarkup,dressingRoom} from './game.js';
@@ -30,19 +31,25 @@ export function albumCitation(album,page){
 }
 
 let visiting=false;
-function startVisit(root,album){
-  if(visiting||!album.historical)return;
-  visiting=true;
+function startVisit(root,album,canEdit){
   const banner=root.querySelector('.sb-warning');
-  banner.hidden=false;
+  const label=banner.querySelector('span'),generic=label.textContent;
+  let timer;
   const dismiss=()=>{banner.hidden=true};
   banner.querySelector('button').onclick=dismiss;
-  const timer=setTimeout(dismiss,8000);
   function leave(){
     if(location.hash.split('?')[0]===album.href)return;
     visiting=false;clearTimeout(timer);window.removeEventListener('hashchange',leave);
   }
   window.addEventListener('hashchange',leave);
+  return page=>{
+    clearTimeout(timer);dismiss();
+    if(!page.contentWarning&&(visiting||!album.historical))return;
+    visiting=!!album.historical;
+    label.textContent=page.contentWarning?page.contentWarning+(canEdit?' 切换整理工具可能显示原图。':''):generic;
+    banner.hidden=false;
+    timer=setTimeout(dismiss,8000);
+  };
 }
 export async function openAlbum({view,api,params,album=world,canEdit,isStale,token}){
   if(!document.getElementById('sticker-book-style')){
@@ -81,10 +88,10 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     '<div class="sb-bubble" role="dialog" popover="manual"><div class="sb-information"></div></div></div>'+
     '<div class="sb-graph" hidden></div><div class="sb-bottom"><span></span><output role="status"></output></div><dialog class="sb-dialog"></dialog>';
   root.dataset.mode='loading';view.replaceChildren(root);
-  startVisit(root,album);
+  const warn=startVisit(root,album,canEdit&&rows);
   const scan=q('.sb-scan canvas'),dialog=q('dialog');
   const pageNote=q('.sb-page-note'),notice=q('.sb-notice');
-  let state,mode,img,selected;
+  let state,mode,img,original,selected;
   const tell=text=>{q('output').textContent=text};
   if(!rows)tell('未能读取最新校订，显示随站图版。');
   function save(albumChanged=false){
@@ -124,7 +131,9 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     };
   }
   action('index',()=>{
-    const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+compactTags([album.title,albumPage(album,p)])+'</a>').join('')+'</div>';
+    const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'">'+
+      (p.covers?.length?'<canvas></canvas>':'<img src="'+p.src+'" alt="">')+
+      plateLabel(p)+compactTags([album.title,albumPage(album,p)])+'</a>').join('')+'</div>';
     const source=page.sourceId?
       grid+'<dl><dt>图版资料</dt><dd><a href="#/asset/'+page.sourceId+'">'+esc(page.original)+'</a></dd>'+
       '<dt>来源</dt><dd><a href="'+page.source+'" target="_blank" rel="noreferrer">'+esc(page.credit)+' · '+esc(albumPage(album,page))+'</a></dd>'+
@@ -152,7 +161,15 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
         (group.source?'　<a href="'+group.source+'" target="_blank" rel="noreferrer">馆方图解</a>':'')+'<br>'+
         group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+(set.label.includes(set.title)?set.label:set.title.includes(set.label)?set.title:set.title+' · '+set.label)+'</a>').join('<br>')+
         '</dd>').join('')+'</dl>');
-    dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
+    dialog.querySelectorAll('.sb-grid a').forEach((a,i)=>{
+      a.onclick=()=>dialog.close();
+      const canvas=a.querySelector('canvas');
+      if(!canvas)return;
+      const plate=volume[i],raw=new Image();
+      canvas.width=320;canvas.height=Math.round(320*plate.height/plate.width);
+      raw.onload=()=>canvas.getContext('2d').drawImage(coveredScan(plate,raw),0,0,canvas.width,canvas.height);
+      raw.src=plate.src;
+    });
   });
   action('guide',()=>{
     const group=q('.sb-furniture-guide select').value;
@@ -219,9 +236,12 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(usable)action('use',()=>game.wear(p));
     if(q('[data-fold]'))q('[data-fold]').onchange=e=>{shelf.fold=e.target.checked;save()};
     action('zoom',()=>{
-      openDialog(plateLabel(page),'<div class="sb-zoom"><img src="'+esc(page.src)+'" alt="'+plateLabel(page)+'"></div>');
+      openDialog(plateLabel(page),'<div class="sb-zoom"><canvas aria-label="'+esc(plateLabel(page))+'"></canvas></div>');
       const zoom=q('.sb-zoom'),[x,y,w,h]=box||p.box;
-      zoom.firstChild.decode().then(()=>zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2)).catch(()=>{});
+      const canvas=zoom.firstChild;
+      canvas.width=page.width;canvas.height=page.height;
+      canvas.getContext('2d').drawImage(img,0,0);
+      zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2);
     });
   }
   function thumb(p,parent,activate){
@@ -360,7 +380,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
           bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
         }
         const large=document.createElement('canvas'),thumb=card.querySelector('canvas');
-        photograph(large,bg,photo,source,saved,entry.view);
+        photograph(large,bg,coveredScan(source,photo),source,saved,entry.view);
         thumb.width=400;thumb.height=Math.round(400*large.height/large.width);
         thumb.getContext('2d').drawImage(large,0,0,thumb.width,thumb.height);
       };
@@ -383,11 +403,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   if(canEdit&&rows)action('edit',async()=>{
     const {editPlate}=await import('./editor.js');
     const index=volume.indexOf(page);
-    editPlate(page,img,selected,api,async next=>{
+    editPlate(page,original,selected,api,async next=>{
       const fresh=new Image();fresh.src=next.src;await fresh.decode();
       const previous=volume[index];volume[index]=next;
       if(page!==previous)return;
-      img=fresh;page=next;state=scene(page,state);game.turnPage(page);focus(byId(page,selected.id));
+      original=fresh;img=coveredScan(next,fresh);page=next;state=scene(page,state);game.turnPage(page);focus(byId(page,selected.id));
     },state);
   });
   let turning=0;
@@ -408,7 +428,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(outdated())return false;
     if(dialog.open)dialog.close();
     bubble.close();
-    page=next;params=query;img=fresh;
+    page=next;params=query;original=fresh;img=coveredScan(page,fresh);warn(page);
     if(rows)tell('');
     const read=document.fullscreenElement!==root&&(params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play'));
     mode=read?'read':'play';
