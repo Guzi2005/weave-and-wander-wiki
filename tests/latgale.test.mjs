@@ -57,7 +57,7 @@ test('旧标签树补入地域、服装和分集，标签与影像过滤可往�
     assert.equal(record._tagIds.includes('representation-2'),!!record.media.length);
   }
   const photos=recordImages(records);
-  assert.equal(photos.length,4);
+  assert.equal(photos.length,5);
   assert.ok(photos.every(r=>r.source==='textilebase'&&r.imageKind==='photo'&&r.photoTone==='color'));
   const wool=garmentTags(records.find(r=>r.id==='WW-TB-Q140')).find(t=>t.label==='羊毛');
   const params=new URLSearchParams(wool.href.split('?')[1]);
@@ -81,11 +81,11 @@ test('再次入库不重复并保留手改标题', () => {
   assert.equal(new Set(db.records.map(r => r.id)).size, 38);
 });
 
-test('仅四件带图，图片许可与原图符合白名单', () => {
+test('四件原配照片和一件补录局部照均有许可，原图符合白名单', () => {
   const db = {records: []};
   addLatgale(db);
   const withMedia = db.records.filter(r => r.media.length);
-  assert.deepEqual(withMedia.map(r => r.id).sort(), ['WW-TB-Q142', 'WW-TB-Q179', 'WW-TB-Q180', 'WW-TB-Q181']);
+  assert.deepEqual(withMedia.map(r => r.id).sort(), ['WW-TB-Q142', 'WW-TB-Q153', 'WW-TB-Q179', 'WW-TB-Q180', 'WW-TB-Q181']);
   for (const r of db.records) if (!withMedia.includes(r)) assert.deepEqual(r.media, []);
   const rule = readFileSync('build-public.mjs', 'utf8').match(/const publicMediaPath=\/(.+)\/;/);
   assert.ok(rule);
@@ -97,7 +97,37 @@ test('仅四件带图，图片许可与原图符合白名单', () => {
     const m = r.media[0];
     assert.ok(allowed.test(m.path), `媒体路径未通过白名单：${m.path}`);
     assert.ok(existsSync('public' + m.path), `本地原图不存在：public${m.path}`);
-    assert.ok(m.originalUrl.startsWith('https://upload.wikimedia.org/wikipedia/commons/'));
+    if(r.id==='WW-TB-Q153'){
+      assert.equal(r.museumObject.accession,'CVVM 12753');
+      assert.equal(m.originalUrl,'https://zenodo.org/records/16914850/files/txb-preprint.pdf#page=13');
+      assert.deepEqual([m.label,m.width,m.height],['领口与肩部局部',1147,718]);
+      assert.ok(r.citations.some(c=>c.url==='https://zenodo.org/records/16914850'));
+    }else assert.ok(m.originalUrl.startsWith('https://upload.wikimedia.org/wikipedia/commons/'));
     assert.ok(!m.originalUrl.includes('/thumb/'));
+  }
+});
+
+test('馆方图版依馆藏号定位，外链不计入站内照片',()=>{
+  const db={records:[]};
+  addLatgale(db);
+  const linked=db.records.filter(r=>r.museumObject.photoReferences);
+  const expected={12665:[191,192],12667:[167],177640:[179],12765:[275],172286:[276],10765:[0]};
+  assert.equal(linked.length,6);
+  const html=imageLibrary(db,new URLSearchParams({topic:'latgale',type:'images',photo:'馆方图版'})).html;
+  assert.equal((html.match(/class="lg-row" href/g)||[]).length,6);
+  for(const r of linked){
+    const {accession,photoReferences}=r.museumObject;
+    assert.ok(html.includes('#/asset/'+r.id));
+    assert.equal(r.media.length,0);
+    assert.ok(!r.tagIds.includes('representation-2'));
+    assert.deepEqual(photoReferences.map(ref=>{
+      if(accession==='CVVM 10765'){
+        assert.equal(ref.url,'https://chat-api.nmkk.lv/file/thumbnail/1312361/592827');
+        return 0;
+      }
+      assert.equal(new URL(ref.url).hostname,'emuzejs.lnvm.lv');
+      assert.match(ref.title,/第 \d+ 页 · 图 \d+/);
+      return Number(ref.url.split('#page=')[1]);
+    }),expected[accession.split(' ')[1]]);
   }
 });

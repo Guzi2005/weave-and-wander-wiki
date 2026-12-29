@@ -2,10 +2,11 @@
 .lg-directory h1{margin-bottom:.5rem}
 .lg-links,.lg-byline,.lg-row{font:400 .9rem/1.65 var(--sans)}
 .lg-links{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;margin:1.2rem 0}
-.lg-plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.lg-plates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem}
 .lg-plates img{display:block;width:100%;height:clamp(9rem,20cqi,16rem);object-fit:contain;background:var(--paper)}
 .lg-plates span,.lg-byline{display:block;text-align:center;color:var(--ink-soft);font:400 .8rem/1.6 var(--sans);margin-top:.35rem}
 .lg-byline{text-align:right}
+.lg-row strong small{display:block;font-weight:400;color:var(--ink-soft)}
 .lg-directory .image-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.6rem 1rem;margin-bottom:.7rem}
 .lg-directory select{flex:1;width:0}
 .lg-row{display:grid;grid-template-columns:1fr 1.15fr 1fr 1.6fr 2fr;gap:.2rem 1rem;align-items:baseline;padding:.8rem .25rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}

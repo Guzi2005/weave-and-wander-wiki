@@ -778,7 +778,12 @@ export function createAssetPreview(data,options={}){
         field('年代关联人',object.associated);
         field('Textilebase',object.objectId+' · '+object.group+' · Q141',latgaleHref);
         field('图像许可',source.license);
-        if(!record.media.length)field('照片','原条目未附照片');
+        if(object.photoReferences?.length){
+          const links=object.photoReferences.filter(ref=>/^https:\/\//.test(ref.url)).map(ref=>
+            `<a href="${escape(ref.url)}" target="_blank" rel="noopener noreferrer">${escape(ref.title)} ↗</a>`);
+          rows.push('<dt>馆方图版</dt><dd>'+links.join('<br>')+'</dd>');
+        }else if(!record.media.length)field('照片','原条目未附照片');
+        else field('照片',record.media[0].label);
       }else field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
       if(isDoll(record)){
@@ -1189,7 +1194,7 @@ export function createAssetPreview(data,options={}){
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
     const attribute=isLatgale(item.record)?garmentTags(item.record)
-      .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
+      .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
       primaryTag+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
