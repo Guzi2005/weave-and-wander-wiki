@@ -16,6 +16,7 @@ import {mountImageView} from './image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
+import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
 
 const guide=['游戏指南','#/guide'];
 const resources=withResearchPresets();
@@ -62,8 +63,31 @@ const records={
     reconstruction:photo=>
       '<p>总高和座面直径采用馆方尺寸。对照'+photo(0,'全貌照')+'，沿中柱车出的环线定位三条弧腿的上端，三根横撑从下部的圆柱段分别接到凳腿内侧。对照'+photo(1,'座面俯照')+'，做出圆边、浅凹和座心斜置的方形接缝轮廓。</p>'+
       '<p>腿厚、三足间距、座面凹深和底面轮廓按照片估算。照片未显示内部接合方式。漆面、划痕和虫孔用程序模拟，未将馆图用作贴图。</p>'
+  },
+  'WW-LIMIS-LEM-B-2164':{
+    data:cabinet,
+    facts:p=>[
+      ['类别','餐具柜'],['制作年代',p.date],
+      ['制作与购入','<span class="mp-card-tags">'+titleTags([['立陶宛',p.countryHref],['潘涅维日县',p.areaHref],['潘涅维日',propFilter('潘涅维日')]])+'</span>'],
+      ['使用地','<span class="mp-card-tags">'+titleTags(['库皮什基斯区','斯科迪尼艾村'].map(t=>[t,propFilter(t)]))+'</span>'],
+      ['尺寸','长 132 × 宽 62 × 高 160 厘米'],['材料','木材、玻璃、金属'],
+      ['工艺','锯切、刨削、镂切、贴木皮、装玻璃'],['保存状况','良好。局部磨损。']
+    ],
+    translation:'餐具柜由上下两部分组成，上部宽 42 厘米，下部宽 62 厘米。下部有两扇门和两只抽屉。柜门内侧有印章，印文为「Baldų prekyba „DUB“ Panevėžys, turgaus g-vė」（DUB 家具商行，潘涅维日，市场街），门牌号辨认不清。抽屉内也有印章。上部有三扇门，两侧为木门，中间一扇镶有玻璃。门上方有一座拱形开放搁架。柜身贴有木皮，粘贴着镂切成形的植物纹和几何纹装饰。购于潘涅维日（Panevėžys），曾在库皮什基斯区的斯科迪尼艾村（Skodiniai）使用。',
+    reconstruction:photo=>
+      '<p>按馆录的长、宽、高建模，上下两部分的宽度分别按前后进深 42 和 62 厘米处理。对照'+photo(0,'闭合照')+'，上柜两侧木门各饰一枝长茎花，下柜两扇门各饰三朵花。以四块门板的内框校正透视，按花心、分枝和水滴形垂饰的位置复原轮廓。上柜中央为四瓣花，两侧各有一枚花苞。下柜中央为四瓣花，两侧为三瓣花。花瓣凹槽、交叠的枝叶和下缘卷叶均以立体结构表现。浮雕厚度、漆色和磨损按照片估算。拱架和两侧弧形托板的空隙均已镂空。</p>'+
+      '<p>'+photo(1,'下柜开启照')+'可见一层从左到右贯通的横搁板。上柜内部、抽屉盒与滑道、柜背、五金及板厚按可见轮廓估算。模型设定上柜三扇门各开 90°，下柜两扇门各开 92°，两只抽屉各可拉出 39.5 厘米。印章的位置和印面在照片中难以辨清，仅在描述中保留印文。木纹由程序生成。</p>'
   }
 };
+
+function partControls(p){
+  if(!p.parts)return '';
+  const groups=p.parts.map(([label,...items])=>
+    '<div role="group" aria-label="'+label+'"><span>'+label+'</span>'+
+    items.map(([name,title])=>'<button type="button" aria-pressed="false" data-part="'+name+'">'+title+'</button>').join('')+'</div>');
+  return '<div class="prop-actions" hidden>'+groups.join('')+
+    '<div><button type="button" data-all="1">全部打开</button><button type="button" data-all="0">全部关闭</button></div></div>';
+}
 
 function heading(p){
   const names=additionalNames(p.title,[{text:p.original,lang:p.lang},{text:p.english,lang:'en'}],{inline:true});
@@ -101,10 +125,11 @@ export function propPage(p){
   return references(p,v,facts,cite)+breadcrumbHTML(guide,['模型资产',propsHref],p.title)+heading(p)+
     '<div class="prop-pair" data-toc-title="模型与馆图">'+
     '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>'+
-    '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button><button type="button" data-reset>复位</button></figcaption></figure>'+
+    '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button><button type="button" data-reset>复位</button>'+
+    (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
     '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
     '<figcaption><span>参考馆图</span> '+p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
-    '<div class="prop-credit"><span data-hint>拖动旋转，滚轮缩放</span><span data-credit></span></div></div>'+
+    '<div class="prop-credit"><span data-hint>拖动旋转，滚轮缩放</span><span data-credit></span></div>'+partControls(p)+'</div>'+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description" data-content-origin="translation" data-origin-url="'+url+'">'+
     '<h2>描述</h2><blockquote class="entry-original" lang="lt">'+esc(v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim())+cite+'</blockquote>'+
     '<p>'+esc(translation)+cite+'</p></section>'+
@@ -157,19 +182,31 @@ export function renderProps(view,path,params){
   const files=records[p.id].data.digitalObjectDataList;
   let viewer,stopImage,index=p.initial,disposed=false;
   const buttons=[...page.querySelectorAll('[data-view]')];
-  function choose(i){
+  function choose(i,detail){
     index=i;
     const v=p.views[i];
     buttons.forEach((button,j)=>button.setAttribute('aria-pressed',i===j));
     photo.src=v.photo;
-    photo.alt=p.title+'（'+v.label+'）';
+    photo.alt=p.title+'（'+(detail?.label||v.label)+'）';
+    photo.classList.toggle('is-detail',!!detail);
+    if(detail){
+      // Keep the original intact. Frame the same part of the closed photo
+      // as the 3D camera, with the same extra space for narrow screens.
+      const [x,y,height]=detail.photoFrame;
+      const [w,h]=files[i].media.highestQualityImage.resolution.split('x').map(Number);
+      photo.style.setProperty('--frame-height',h/height);
+      photo.style.setProperty('--frame-shift','translate('+(-100*x/w)+'%,'+(-100*y/h)+'%)');
+    }
     const info=files[i].descriptionMetadata.descriptionInfo;
     const credit=[info.authors?.map(a=>a.title).join('、'),info.creationDateStr].filter(Boolean);
     get('[data-credit]').textContent=credit.join('，');
-    viewer?.view(i);
+    viewer?.view(i,detail);
   }
   buttons.forEach((button,i)=>button.onclick=()=>choose(i));
-  get('[data-reset]').onclick=()=>viewer?.reset();
+  for(const button of page.querySelectorAll('[data-detail]')){
+    button.onclick=()=>choose(p.initial,p.details[button.dataset.detail]);
+  }
+  get('[data-reset]').onclick=()=>p.parts?choose(p.initial):viewer?.reset();
   choose(index);
   bindDialogMotion(dialog);
   get('.prop-photo').onclick=()=>{
@@ -185,9 +222,11 @@ export function renderProps(view,path,params){
     get('[data-hint]').textContent='三维视图暂时不可用';
     get('[data-reset]').hidden=true;
     get('[data-drawer]').hidden=true;
+    if(p.parts)get('.prop-actions').hidden=true;
   }
   import('./prop-viewer.js').then(({mountPropViewer})=>{
     if(disposed)return;
+    if(p.parts)get('[data-hint]').textContent='点按柜门开合，拖动抽屉，拖动空白处旋转，滚轮缩放';
     viewer=mountPropViewer(host,p,fallback);
     viewer.view(index);
   }).catch(error=>{console.error(error);fallback();});

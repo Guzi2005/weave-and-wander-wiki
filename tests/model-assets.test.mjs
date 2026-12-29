@@ -194,6 +194,77 @@ test('三足圆凳 GLB 按实尺落地，三脚和横撑相隔 120°，座心低
   }
 });
 
+test('LEM B 2164 的两种开合状态、馆录描述和地域关联',async()=>{
+  const cabinet=props.find(row=>row.accession==='LEM B 2164');
+  const doc=JSON.parse(file(cabinet.model.replace('.glb','.json')));
+  assert.equal(doc.id,1271068323);
+  assert.equal(doc.inventoryNo,cabinet.accession);
+  assert.equal(doc.title,cabinet.original);
+  assert.deepEqual(doc.digitalObjectDataList.map(v=>v.id),[1295626449,1295626462]);
+  const html=propPage(cabinet);
+  for(const t of [doc.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' '),
+    doc.primaryAccountingNo,...doc.measurements,'斯科迪尼艾村','DUB','39.5 厘米'])assert.ok(html.includes(t),t);
+  for(const [i,view] of cabinet.views.entries()){
+    const {width,height}=await sharp(file(view.photo)).metadata();
+    assert.equal(width+'x'+height,doc.digitalObjectDataList[i].media.highestQualityImage.resolution);
+  }
+  assert.deepEqual(cabinet.views.map(v=>v.open),[[],['LowerLeft','LowerRight']]);
+  assert.ok(propDirectory('餐具柜').includes(cabinet.href));
+  const data={records:[]};
+  addLithuaniaCounties(data);
+  const graph=buildRelations({data});
+  for(const href of [cabinet.areaHref,cabinet.countryHref,...cabinet.tags.map(propFilter)]){
+    assert.ok(graph.get(cabinet.href).edges.some(e=>e.href===href),href);
+    assert.ok(graph.get(href).edges.some(e=>e.href===cabinet.href),href);
+  }
+});
+
+test('餐具柜实尺落地，五门独立绕外侧铰链开启，两屉平移后仍留在柜内',()=>{
+  const cabinet=props.find(row=>row.accession==='LEM B 2164');
+  const bytes=file(cabinet.model),size=bytes.readUInt32LE(12);
+  const j=JSON.parse(bytes.toString('utf8',20,20+size));
+  const body=j.nodes.find(n=>n.name===cabinet.accession);
+  const pos=mesh=>j.accessors[mesh.primitives[0].attributes.POSITION];
+  const bounds=pos(j.meshes[body.mesh]);
+  assert.deepEqual(body.extras.referenceViews,[1295626449,1295626462]);
+  assert.deepEqual(bounds.min.map(v=>Math.round(v*1000)),[-660,0,-310]);
+  assert.deepEqual(bounds.max.map(v=>Math.round(v*1000)),[660,1600,310]);
+  const names=['UpperLeft','UpperGlass','UpperRight','LowerLeft','LowerRight','DrawerLeft','DrawerRight'];
+  assert.equal(j.animations.length,names.length);
+  assert.deepEqual(body.children.map(i=>j.nodes[i].name).sort(),names.sort());
+  const floats=i=>{
+    const a=j.accessors[i],view=j.bufferViews[a.bufferView];
+    const start=28+size+(view.byteOffset||0)+(a.byteOffset||0);
+    return Array.from({length:a.count*({SCALAR:1,VEC3:3,VEC4:4}[a.type])},(_,k)=>bytes.readFloatLE(start+4*k));
+  };
+  for(const name of names){
+    assert.ok(propPage(cabinet).includes('data-part="'+name+'"'));
+    const clip=j.animations.find(a=>a.name==='Open'+name);
+    const id=j.nodes.findIndex(n=>n.name===name),node=j.nodes[id];
+    const drawer=name.startsWith('Drawer');
+    assert.deepEqual(clip.channels.map(c=>c.target),[{node:id,path:drawer?'translation':'rotation'}]);
+    const sampler=clip.samplers[clip.channels[0].sampler];
+    assert.deepEqual(floats(sampler.input),[0,.625]);
+    const values=floats(sampler.output).map(v=>v===0?0:v);
+    const mesh=j.meshes[node.mesh];
+    if(drawer){
+      assert.deepEqual(values.slice(0,3),node.translation);
+      assert.deepEqual(values.slice(3,5),node.translation.slice(0,2));
+      assert.ok(Math.abs(values[5]-.395)<1e-6);
+      assert.ok(pos(mesh).min[2]+values[5]<.225&&pos(mesh).max[2]+values[5]>.65);
+    }else{
+      assert.deepEqual(values.slice(0,4),[0,0,0,1]);
+      const sign=name.endsWith('Left')?-1:1;
+      assert.ok(sign*node.translation[0]>.18);
+      const angle=360*Math.atan2(values[5],values[7])/Math.PI;
+      assert.ok(Math.abs(angle-sign*(name.startsWith('Lower')?92:90))<.001);
+      if(name==='UpperGlass')assert.ok(mesh.primitives.some(p=>j.materials[p.material].alphaMode==='BLEND'));
+      // Even the tips of the applied ornament stay in front of the back face.
+      assert.ok(pos(mesh).min[2]>=-.02701);
+    }
+  }
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);

@@ -2,79 +2,120 @@ import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from './preview-orbit.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
-// The GLB clip is also usable in Godot. Scrub its translation directly so
-// dragging, reversing and keyboard control all share the same end stops.
-function bindDrawer({model,clip,canvas,camera,orbit,button,draw}){
-  const drawer=model.getObjectByName('Drawer');
-  const track=clip?.tracks.find(t=>t.name==='Drawer.position');
-  if(!drawer||!track||!button)return;
-  const slide=track.createInterpolant();
+// Scrub the GLB's rigid-part tracks directly. This also works when GLTFLoader
+// inserts a group for a door with separate wood, metal and glass meshes.
+function bindParts({model,animations,canvas,camera,orbit,pair,draw}){
+  const panel=pair?.querySelector('.prop-actions');
+  const parts=new Map();
   const ray=new T.Raycaster(),events=new AbortController();
   const options={signal:events.signal,capture:true};
-  let drag,frame,amount=0,target=0;
-  const set=value=>{
-    amount=T.MathUtils.clamp(value,0,1);
-    drawer.position.fromArray(slide.evaluate(clip.duration*amount));
-    button.dataset.open=String(Math.round(amount*100));
-    button.textContent=(frame?target:amount)>0?'推回抽屉':'拉开抽屉';
-    draw();
-  };
-  function stop(){
-    cancelAnimationFrame(frame);
+  let drag,frame;
+  function set(p,amount){
+    p.amount=T.MathUtils.clamp(amount,0,1);
+    p.node[p.field].fromArray(p.curve.evaluate(p.duration*p.amount));
+    if(!p.button)return;
+    p.button.dataset.open=String(Math.round(p.amount*100));
+    const open=(p.playing?p.target:p.amount)>0;
+    if(panel)p.button.setAttribute('aria-pressed',open);
+    else p.button.textContent=open?'推回抽屉':'拉开抽屉';
+  }
+  function tick(now){
     frame=0;
-  }
-  function toggle(){
-    const next=(frame?target:amount)>0?0:1;
-    stop();
-    target=next;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return set(target);
-    const start=performance.now(),from=amount;
-    const duration=Math.max(100,clip.duration*1000*Math.abs(target-from));
-    function tick(now){
-      const t=T.MathUtils.smoothstep(now-start,0,duration);
-      frame=t<1?requestAnimationFrame(tick):0;
-      set(from+(target-from)*t);
+    for(const p of parts.values()){
+      if(!p.playing)continue;
+      const t=T.MathUtils.smoothstep(now-p.start,0,p.ms);
+      p.playing=t<1;
+      set(p,p.from+(p.target-p.from)*t);
+      if(p.playing&&!frame)frame=requestAnimationFrame(tick);
     }
-    frame=requestAnimationFrame(tick);
+    draw();
   }
-  button.hidden=false;
-  button.addEventListener('click',toggle,options);
+  function move(p,target){
+    p.from=p.amount;
+    p.target=target;
+    p.ms=Math.max(100,p.duration*1000*Math.abs(target-p.from));
+    p.start=performance.now();
+    p.playing=p.amount!==target&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    set(p,p.playing?p.amount:target);
+    if(p.playing&&!frame)frame=requestAnimationFrame(tick);
+  }
+  function toggle(p){
+    move(p,(p.playing?p.target:p.amount)>0?0:1);
+    draw();
+  }
+  for(const clip of animations){
+    if(!clip.name.startsWith('Open'))continue;
+    const name=clip.name.slice(4),node=model.getObjectByName(name);
+    const track=clip.tracks.find(t=>t.name===name+'.position'||t.name===name+'.quaternion');
+    if(!node||!track)continue;
+    const button=panel?panel.querySelector('[data-part="'+CSS.escape(name)+'"]'):pair?.querySelector('[data-drawer]');
+    const p={node,button,field:track.name.split('.')[1],duration:clip.duration,curve:track.createInterpolant()};
+    parts.set(node,p);
+    set(p,0);
+    if(button){
+      button.hidden=false;
+      button.addEventListener('click',()=>toggle(p),options);
+    }
+  }
+  if(!parts.size)return;
+  if(panel){
+    panel.hidden=false;
+    for(const button of panel.querySelectorAll('[data-all]')){
+      button.addEventListener('click',()=>{
+        for(const p of parts.values())move(p,Number(button.dataset.all));
+        draw();
+      },options);
+    }
+  }
   canvas.addEventListener('pointerdown',event=>{
     if(event.button!==0||!event.isPrimary||drag||!orbit.enabled)return;
     const {left,top,width,height}=canvas.getBoundingClientRect();
-    // Use the last rendered matrix, including the photograph's camera roll.
     ray.setFromCamera({x:2*(event.clientX-left)/width-1,y:1-2*(event.clientY-top)/height},camera);
     const hit=ray.intersectObject(model,true)[0];
-    if(hit?.object!==drawer)return;
-    stop();
+    let node=hit?.object;
+    while(node&&!parts.has(node))node=node.parent;
+    const p=parts.get(node);
+    if(!p)return;
+    drag={p,id:event.pointerId,x:event.clientX,y:event.clientY,amount:p.amount,moved:false};
+    // A door responds to taps. Drags on its broad face still orbit the camera.
+    if(p.field!=='position')return;
     orbit.enabled=false;
     canvas.setPointerCapture(event.pointerId);
-    const start=hit.point.clone().sub(drawer.position);
-    const end=start.clone().add(new T.Vector3().fromArray(slide.evaluate(clip.duration)));
+    const start=hit.point.clone().sub(node.position);
+    const end=start.clone().add(new T.Vector3().fromArray(p.curve.evaluate(p.duration)));
+    start.add(new T.Vector3().fromArray(p.curve.evaluate(0)));
     const delta=end.project(camera).sub(start.project(camera));
     const axis=new T.Vector2(delta.x*width/2,-delta.y*height/2);
-    // Viewed head-on, depth is foreshortened to a few pixels.
     if(axis.length()<18)axis.set(0,Math.max(50,height*.18));
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,amount,axis,moved:false};
+    drag.axis=axis;
   },options);
   canvas.addEventListener('pointermove',event=>{
     if(drag?.id!==event.pointerId)return;
     const offset=new T.Vector2(event.clientX-drag.x,event.clientY-drag.y);
     if(!drag.moved&&offset.length()<4)return;
     drag.moved=true;
-    set(drag.amount+offset.dot(drag.axis)/drag.axis.lengthSq());
+    if(!drag.axis)return;
+    drag.p.playing=false;
+    set(drag.p,drag.amount+offset.dot(drag.axis)/drag.axis.lengthSq());
+    draw();
   },options);
   function finish(event){
     if(drag?.id!==event.pointerId)return;
-    const tap=!drag.moved&&event.type==='pointerup';
+    if(!drag.moved&&event.type==='pointerup')toggle(drag.p);
+    if(drag.axis)orbit.enabled=true;
     drag=null;
-    orbit.enabled=true;
-    if(tap)toggle();
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish,options);
   return {
-    reset(){stop();set(0);},
-    dispose(){stop();events.abort();}
+    pose(open=[]){
+      cancelAnimationFrame(frame);
+      frame=0;
+      for(const p of parts.values()){
+        p.playing=false;
+        set(p,open.includes(p.node.name)?1:0);
+      }
+    },
+    dispose(){cancelAnimationFrame(frame);events.abort();}
   };
 }
 
@@ -99,6 +140,15 @@ export function mountPropViewer(host,asset,onError){
   const rim=new T.DirectionalLight(0xfff7e5,.55);
   rim.position.set(3,1,-2);
   scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,1.8));
+  if(asset.parts){
+    key.position.set(-3,3,2);
+    key.intensity=2.45;
+    key.shadow.mapSize.set(2048,2048);
+    key.shadow.normalBias=.0008;
+    const fill=new T.DirectionalLight(0xe4edff,1.18);
+    fill.position.set(1.2,-.4,2.8);
+    scene.add(fill);
+  }
   if(asset.turned){
     // A low fill brings out turned profiles shaded by an overhanging seat.
     const fill=new T.DirectionalLight(0xfff6ef,1.04);
@@ -113,7 +163,7 @@ export function mountPropViewer(host,asset,onError){
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
   scene.add(floor);
-  let drawer,stopped=false,span=0,centerY=0,selected=asset.initial;
+  let parts,detailView,stopped=false,span=0,centerY=0,selected=asset.initial;
   const draw=()=>{
     if(!span||stopped)return;
     const rotation=camera.quaternion.clone();
@@ -126,7 +176,7 @@ export function mountPropViewer(host,asset,onError){
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    camera.zoom=Math.min(1,w/h*(asset.views[selected].focusHeight==null?1.22:1));
+    camera.zoom=Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
     camera.setViewOffset(w,h,0,h*.008,w,h);
     camera.updateProjectionMatrix();
     draw();
@@ -134,12 +184,23 @@ export function mountPropViewer(host,asset,onError){
   const observer=new ResizeObserver(resize);
   observer.observe(host);
   orbit.addEventListener('change',draw);
-  function view(index){
+  function view(index,detail){
     selected=index;
+    detailView=detail;
     if(!span)return;
     const {azimuth,elevation,focusHeight}=asset.views[index];
-    orbit.target.y=focusHeight??centerY;
-    camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
+    camera.fov=asset.views[index].fov??22.65;
+    if(asset.views[index].open)parts?.pose(asset.views[index].open);
+    if(detail){
+      orbit.target.fromArray(detail.target);
+      orbit.minDistance=.18;
+      camera.position.set(0,0,detail.distance).add(orbit.target);
+    }else{
+      if(asset.details)orbit.target.set(0,centerY,0);
+      orbit.target.y=focusHeight??centerY;
+      orbit.minDistance=span*.8;
+      camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
+    }
     orbit.update();
     resize();
   }
@@ -152,7 +213,7 @@ export function mountPropViewer(host,asset,onError){
       case 'ArrowDown': direction.phi+=.12;break;
       case '+': case '=': direction.radius/=1.15;break;
       case '-': direction.radius*=1.15;break;
-      case 'Home':view(selected);break;
+      case 'Home':view(selected,detailView);break;
       default:return;
     }
     event.preventDefault();
@@ -179,7 +240,7 @@ export function mountPropViewer(host,asset,onError){
     if(stopped)return;
     stopped=true;
     observer.disconnect();
-    drawer?.dispose();
+    parts?.dispose();
     orbit.dispose();
     key.shadow.dispose();
     release(scene);
@@ -190,7 +251,7 @@ export function mountPropViewer(host,asset,onError){
     if(stopped){release(model);return;}
     model.traverse(o=>{
       if(!o.isMesh)return;
-      o.castShadow=o.receiveShadow=true;
+      o.castShadow=o.receiveShadow=!o.material.transparent;
       if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     });
     scene.add(model);
@@ -202,10 +263,9 @@ export function mountPropViewer(host,asset,onError){
     span=Math.max(size.y,Math.hypot(size.x,size.z));
     Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
     key.shadow.camera.updateProjectionMatrix();
-    orbit.minDistance=span*.8;
     orbit.maxDistance=span*8;
-    drawer=bindDrawer({model,clip:animations.find(a=>a.name==='OpenDrawer'),
-      canvas,camera,orbit,draw,button:host.closest('figure')?.querySelector('[data-drawer]')});
+    for(const button of host.closest('figure')?.querySelectorAll('[data-detail]')||[])button.hidden=false;
+    parts=bindParts({model,animations,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
     view(selected);
     host.dataset.ready='true';
   }).catch(error=>{
@@ -214,5 +274,5 @@ export function mountPropViewer(host,asset,onError){
     dispose();
     onError();
   });
-  return {view,dispose,reset(){drawer?.reset();view(selected);}};
+  return {view,dispose,reset(){parts?.pose();view(selected);}};
 }

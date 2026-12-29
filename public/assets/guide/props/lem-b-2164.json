@@ -1,0 +1,238 @@
+{
+  "id": 1271068323,
+  "title": "Bufetas",
+  "publicityInformation": "<p>Bufetas iš dviejų dalių, viršutinė 42 cm pločio, apatinė 62 cm pločio. Apatinė dalis dvejomis durelėmis ir dviem stalčiais. Ant vidinės durelių pusės yra antspaudas, užrašas&nbsp;„Baldų prekyba „DUB“ Panevėžys, turgaus g-vė“, numeris neįskaitomas. Stalčių viduje taip pat yra antspaudai. Viršutinėje dalyje trejos durelės, šoninės&nbsp;– medinės, vidurinės&nbsp;– įstiklinto. Virš durelių yra arkos pavidalo atvira lentyna. Bufetas faneruotas, puoštas išpjaustinėtais augaliniais ir geometriniais ornamentais, kurie yra priklijuoti. Pirktas Panevėžyje, naudotas&nbsp;Kupiškio r. sav.,&nbsp;Skodinių kaime.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:09:40.878",
+    "updateDateTime": "2026-12-29T16:09:40.78"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821016,
+    "title": "bufetas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 2164",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "XX a. 3 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 4584",
+  "measurements": [
+    "aukštis – 160 cm",
+    "ilgis – 132 cm",
+    "plotis – 62 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    },
+    {
+      "id": 841296,
+      "title": "stiklas"
+    },
+    {
+      "id": 836516,
+      "title": "metalas"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    },
+    {
+      "id": 696500,
+      "title": "faneravimas"
+    },
+    {
+      "title": "stiklinimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Vietomis susidėvėjęs</p>",
+  "manufactureLocation": {
+    "id": 1271086224,
+    "title": "Panevėžio m. sav., Lietuva",
+    "detailedInfo": "Panevėžio m. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1295626449,
+      "descriptionId": 1295626447,
+      "title": "Bufetas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1295626451,
+          "name": "104532 LBM-4584 B-2164 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1295626459,
+          "name": "104532 LBM-4584 B-2164 bv1_miniatiura.jpeg",
+          "resolution": "75x110",
+          "format": "JPEG",
+          "size": "26,46x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1295626453,
+          "name": "104532 LBM-4584 B-2164 bv1_auksciausia.jpeg",
+          "resolution": "1694x2476",
+          "format": "JPEG",
+          "size": "597,61x873,48 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1295626455,
+          "name": "104532 LBM-4584 B-2164 bv1_auksta.jpeg",
+          "resolution": "958x1400",
+          "format": "JPEG",
+          "size": "337,96x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1295626457,
+          "name": "104532 LBM-4584 B-2164 bv1_zema.jpeg",
+          "resolution": "547x800",
+          "format": "JPEG",
+          "size": "192,97x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1295626447,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-11-18",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1295626462,
+      "descriptionId": 1295626461,
+      "title": "Bufetas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1295626464,
+          "name": "104532 LBM-4584 B-2164 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1295626472,
+          "name": "104532 LBM-4584 B-2164 bv2_miniatiura.jpeg",
+          "resolution": "73x110",
+          "format": "JPEG",
+          "size": "25,75x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1295626466,
+          "name": "104532 LBM-4584 B-2164 bv2_auksciausia.jpeg",
+          "resolution": "1673x2507",
+          "format": "JPEG",
+          "size": "590,2x884,41 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1295626468,
+          "name": "104532 LBM-4584 B-2164 bv2_auksta.jpeg",
+          "resolution": "934x1400",
+          "format": "JPEG",
+          "size": "329,49x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1295626470,
+          "name": "104532 LBM-4584 B-2164 bv2_zema.jpeg",
+          "resolution": "534x800",
+          "format": "JPEG",
+          "size": "188,38x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "original": false,
+        "originalFileData": {}
+      },
+      "descriptionMetadata": {
+        "id": 1295626461,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1295626457,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

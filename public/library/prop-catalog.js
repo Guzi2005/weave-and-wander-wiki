@@ -26,6 +26,27 @@ export const props=[{
     {label:'全貌',photo:folder+'lem-b-968-1.jpg',azimuth:12.83,elevation:16.28,distance:2.94,roll:.64},
     {label:'座面俯视',photo:folder+'lem-b-968-2.jpg',azimuth:12.83,elevation:70,distance:1.96,focusHeight:.38}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-2164',accession:'LEM B 2164',title:'餐具柜',
+  original:'Bufetas',lang:'lt',english:'Sideboard',date:'20 世纪 20 年代',
+  tagPaths:[['家具','餐具柜'],['木材'],['玻璃'],['金属'],['贴木皮'],['20 世纪 20 年代'],
+    ['立陶宛','潘涅维日县','潘涅维日'],['库皮什基斯区','斯科迪尼艾村']],
+  keywords:['LEM LBM 4584','1271068323','碗柜','DUB','Panevėžys','Kupiškis','Skodiniai','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-PN',placeRole:'制作与购入地',
+  model:folder+'lem-b-2164.glb',cover:folder+'lem-b-2164.webp',
+  details:[
+    {label:'上柜雕花',target:[.37,1.076,.076],distance:.79,photoFrame:[1294,846,675]},
+    {label:'下柜雕花',target:[.259,.359,.258],distance:.72,photoFrame:[1125,1796,599]}
+  ],
+  parts:[
+    ['上柜',['UpperLeft','左门'],['UpperGlass','玻璃门'],['UpperRight','右门']],
+    ['抽屉',['DrawerLeft','左屉'],['DrawerRight','右屉']],
+    ['下柜',['LowerLeft','左门'],['LowerRight','右门']]
+  ],
+  initial:0,views:[
+    {label:'闭合',photo:folder+'lem-b-2164-1.jpg',azimuth:13,elevation:6,distance:2.14,roll:-.4,fov:35,focusHeight:.716,open:[]},
+    {label:'下柜开启',photo:folder+'lem-b-2164-2.jpg',azimuth:6,elevation:6,distance:2.14,roll:-.4,fov:35,focusHeight:.716,open:['LowerLeft','LowerRight']}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 
