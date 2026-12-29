@@ -32,7 +32,7 @@ function sheet(cols,rows,sample,closed=true){
   }
   const d=new Vector3();
   const inertia=new Vector3();
-  function step(omega,alpha){
+  function step(omega,alpha,rigidity=.45){
     for(const {x,prev,rest,weight} of points){
       if(!weight)continue;
       d.subVectors(x,prev).multiplyScalar(.964);
@@ -44,7 +44,7 @@ function sheet(cols,rows,sample,closed=true){
       d.y-=9.81*h*h*weight;
       d.addScaledVector(inertia,-weight*h*h);
       // Soft contact with the animated body in bind space.
-      x.add(d).lerp(rest,.002+(1-weight)*.06);
+      x.add(d).lerp(rest,.0011+.002*rigidity+(1-weight)*.06);
     }
     for(let pass=0;pass<4;pass++){
       for(const {a,b,k,length} of links){
@@ -67,6 +67,64 @@ function sheet(cols,rows,sample,closed=true){
       s:x-a,t:y-b,gain};
   }
   return {bind,step,points,inertia};
+}
+
+// Drive each warp independently. Bind both sides of every sewn edge to
+// the same lattice coordinate so neighbouring panels move together.
+export function moveGathered(root,surface,rows){
+  const field=sheet(56,20,(u,v)=>[...surface(u*2*PI,v),smoothstep(v,0,.32)]);
+  const panels=root.children.slice(0,4).map((obj,side)=>{
+    const g=obj.geometry,{position,uv}=g.attributes;
+    const base=position.array.slice(),links=[];
+    for(let i=0;i<position.count;i++){
+      const x=uv.getX(i),u=side<2?(x+side-1)/4:(5-side-x)/4;
+      const row=Math.round((1-uv.getY(i))*(rows.length-1));
+      links.push(field.bind(i,(u+1)%1,rows[row][0],1));
+    }
+    return {g,base,position,links};
+  });
+  let rigidity=.45,live=0,omega=0,acc=0,pending=0;
+  function reset(){
+    for(const p of field.points){
+      p.x.copy(p.rest);p.prev.copy(p.rest);p.offset.set(0,0,0);
+    }
+    for(const {g,position,base} of panels){
+      position.array.set(base);position.needsUpdate=true;g.computeVertexNormals();
+    }
+    live=omega=acc=pending=0;
+  }
+  function advance(dt=1/60,turn=0){
+    if(Math.abs(turn)>1e-6)live=2.8;
+    if(!live)return false;
+    acc+=Math.min(dt,.06);pending+=turn;
+    if(acc<h)return true;
+    const target=clamp(pending/acc,-6,6);
+    while(acc>=h){
+      const prior=omega;
+      omega=lerp(omega,target,.16);
+      field.step(omega,clamp((omega-prior)/h,-90,90),rigidity);
+      acc-=h;live-=h;
+    }
+    pending=target*acc;
+    if(live<=0){reset();return true}
+    const fade=smoothstep(live,0,.65);
+    for(const p of field.points)p.offset.subVectors(p.x,p.rest).multiplyScalar(fade);
+    const a=new Vector3(),b=new Vector3();
+    for(const {g,position,base,links} of panels){
+      for(const {i,lt,rt,lb,rb,s,t} of links){
+        a.lerpVectors(lt,rt,s).lerp(b.lerpVectors(lb,rb,s),t);
+        position.setXYZ(i,base[3*i]+a.x,base[3*i+1]+a.y,base[3*i+2]+a.z);
+      }
+      position.needsUpdate=true;g.computeVertexNormals();
+    }
+    return true;
+  }
+  let width=0;
+  for(const {base} of panels)for(let i=0;i<base.length;i+=3){
+    if(base[i+1]>1.09&&base[i+1]<1.24&&Math.abs(base[i+2])<.12)width=Math.max(width,Math.abs(base[i]));
+  }
+  const palmLift=clamp((width+.077-.454)*80,0,14);
+  Object.assign(root.userData,{palmLift,ownsClothMotion:true,advance,reset,stiffness:n=>{rigidity=clamp(n,0,1)}});
 }
 
 export function ukrainianCloth(root){

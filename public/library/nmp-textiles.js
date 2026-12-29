@@ -43,25 +43,6 @@ export function fabricCanvas(type){
   for(let j=0;j<7;j++)yarn(ctx,0,153+j*76,77,14);
   for(const y of [19,96,710,785,945])for(const [i,c] of [dark,'#ef763b',cream,dark,'#c82c3d'].entries())band(c,y+6*i,6);
   yarn(ctx,1,823,108,10);band(dark,981,43);
- }else{
-  band(red,0,1024);
-  function row(y,h,n,fill,draw){
-   band(fill,y,h);
-   for(let i=0;i<n;i++){ctx.save();ctx.translate((i+.5)*1024/n,y+h*.5);ctx.scale(1024/n,h);ctx.strokeStyle=ctx.fillStyle=cream;ctx.lineWidth=.055;draw();ctx.restore()}
-  }
-  function star(petals,R){
-   for(let j=0;j<petals;j++){ctx.rotate(Math.PI*2/petals);ctx.beginPath();ctx.ellipse(0,.27,R,.19,0,0,7);ctx.fill()}
-  }
-  const lattice=()=>{ctx.strokeRect(-.49,-.38,.98,.76);for(let i=-1;i<=1;i++)ctx.strokeRect(-.4,i*.22-.08,.8,.16)};
-  row(0,201,13,'#b07755',()=>{ctx.fillStyle=dark;star(8,.068)});
-  row(201,49,22,dark,lattice);
-  row(250,128,20,dark,()=>{ctx.beginPath();ctx.moveTo(-.5,0);ctx.lineTo(0,.42);ctx.lineTo(.5,0);ctx.lineTo(0,-.42);ctx.closePath();ctx.stroke();for(let i=0;i<6;i++)ctx.fillRect(i*.07-.2,-.35,.024,.7)});
-  row(378,83,15,red,()=>{ctx.rotate(.8);ctx.fillRect(-.3,-.3,.6,.6)});
-  row(461,207,18,dark,()=>{ctx.beginPath();ctx.arc(.1,-.22,.23,1.5,4.8);ctx.stroke();for(let j=0;j<2;j++)ctx.strokeRect(-.4,.1+.2*j,.8,.15);for(let i=0;i<6;i++)ctx.fillRect(i*.14-.36,.01,.06,.47)});
-  row(668,49,18,dark,lattice);
-  row(717,158,12,red,()=>{star(12,.102);ctx.fillStyle=dark;ctx.scale(.51,.51);star(16,.035)});
-  row(875,49,18,dark,lattice);
-  row(924,100,11,dark,()=>{for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-.48+i*.1,-.5);ctx.lineTo(0,.44-i*.21);ctx.lineTo(.48-i*.1,-.5);ctx.stroke()}});
  }
  for(let i=0;i<1024;i+=3){band('#28101521',i,1);ctx.fillStyle='#ffeadc16';ctx.fillRect(i,0,1,1024)}
  return canvas;

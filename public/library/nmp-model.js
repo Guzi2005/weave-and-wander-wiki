@@ -1,3 +1,4 @@
+import {buildBarkSkirt} from './bark-skirt.js';
 import {cutCoat} from './nmp-cut.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {makeButton} from '../experience/beads/button.js';
@@ -112,20 +113,6 @@ function fringe(root,p,standalone=false){
  }
  step(0,0,true);root.userData.advance=step;
 }
-function skirt(root,p){
- const top=1.519,d=.99*p.length;
- panel(root,'Bark pleats',textile('skirt'),p.folds*12,40,(u,v)=>{
-  const a=tau*u,fold=p.folds*a;
-  const r=.244+(.21*v+.066*(1-(1-v)**5))*p.width+.021*(sin(fold)+.33*sin(2*fold))*(1-.33*v);
-  return [r*sin(a),top-v*d+.007*v*cos(fold),r*.82*cos(a)];
- });
- panel(root,'Fold binding',mat('#e8ce9f'),80,2,(u,v)=>[.27*sin(u*tau),top+.023-.06*v,.224*cos(u*tau)]);
- for(const side of [-1,1]){
-  panel(root,'Back waist tie',mat('#dfc69d'),6,20,(u,v)=>[
-   side*(.018+.112*v+.028*sin(5*v))+.045*(u-.5),top-.29*v,
-   -.224-(.09*(1-(1-v)**4)+.026*v)*p.width+.013*sin(5*v)*(u-.5)]);
- }
-}
 function belt(root,p){
  const paper=mat('#f4e2bc');
  const h=.19*p.width*(p.longBelt?23/22.5:1);
@@ -155,7 +142,7 @@ export function buildNmp(id,options={}){
  if(id==='nmp-seeds')strand(root,p.width);
  if(['atayal-coat','seediq-shirt'].includes(id))cutCoat(root,p,id==='seediq-shirt',{panel,cord,mesh,mat,fringe,beadLine});
  if(id==='atayal-fringe')fringe(root,p,true);
- if(id==='bark-skirt')skirt(root,p);
+ if(id==='bark-skirt')buildBarkSkirt(root,p,panel);
  if(id==='bark-belt')belt(root,p);
  return root;
 }

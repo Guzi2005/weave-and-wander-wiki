@@ -40,3 +40,16 @@ test('平展与试穿均保留四片里布和独立接袖',()=>{
   assert.equal(buildNmp('seediq-shirt',{flat}).userData.source.collection,'20060300008');
  }
 });
+
+test('树皮裙按图版分十圈，铺放、平展和围合均保留腰头和两根系带',()=>{
+ for(const view of [{laid:true},{flat:true},{inside:true},{}]){
+  const model=buildNmp('bark-skirt',view);
+  assert.equal(model.userData.registers,10);
+  assert.equal(model.children.filter(m=>m.name==='Back waist tie').length,2);
+  assert.ok(model.getObjectByName('Fold binding'));
+  const pos=model.getObjectByName('Bark pleats').geometry.attributes.position;
+  assert.ok(pos.array.every(Number.isFinite));
+  assert.notEqual(pos.getX(0),pos.getX(pos.count/65-1));
+  if(!view.flat)assert.ok(model.getObjectByName('Unprinted inner bark'));
+ }
+});

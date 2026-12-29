@@ -132,7 +132,7 @@ make('UkrOverskirtWoven',grid=>{
       grid(Math.round((u1-u0)*repeats*10),rows.length-1,(u,row)=>{
         const [v,fold,tone]=rows[Math.round(row*(rows.length-1))];
         const s=i/repeats+lerp(u0,u1,u),a=s*tau;
-        return [...drape(a,v,fold),'#'+color.slice(0,6),tone*1.08,hemWeights(a,v),s,v];
+        return [...drape(a,v,fold),'#'+color.slice(0,6),tone*1.08,{Hips:1},s,v];
       });
     }
   }

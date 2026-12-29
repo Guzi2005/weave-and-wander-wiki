@@ -166,3 +166,17 @@ test('罩裙四幅直布平行经线、腰头抽褶，试穿与入库配方共�
   assert.equal(returns,6);
  }
 });
+
+test('条纹罩裙按布点独立摆动，缝边共享位移，腰口固定',()=>{
+ const s=assemble(start(uaPreset+'-stripe'));
+ const [a,b]=s.children.map(o=>o.geometry.attributes.position);
+ const x=a.array.slice();
+ for(let i=0;i<12;i++)s.userData.advance(1/60,.04);
+ assert.equal(a.getY(0),x[1]);
+ const last=a.count-85;
+ assert.ok(Math.abs(a.getX(last)-x[3*last])>.001);
+ assert.ok(Math.abs(a.getX(last+84)-b.getX(last))<1e-6);
+ assert.ok(Math.abs(a.getY(last+84)-b.getY(last))<1e-6);
+ s.userData.reset();
+ assert.deepEqual(a.array,x);
+});

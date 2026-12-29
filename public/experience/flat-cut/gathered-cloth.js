@@ -4,7 +4,7 @@ import {stripeWidth,stripeLength} from './ua-cut.js';
 // on the render mesh, not in the much coarser constraint lattice.
 export function drapeWidths(widths=Array(4).fill(stripeWidth),length=stripeLength,waist=1){
  const {sin,cos,sqrt,PI}=Math,tau=2*PI;
- const N=168,M=24,dy=length/M,scale=stripeLength/76;
+ const N=168,M=32,dy=length/M,scale=stripeLength/76;
  const size=N*(M+1),x=new Float64Array(size),y=x.slice(),z=x.slice();
  const index=(i,j)=>j*N+(i+N)%N;
  const edges=[],rest=[],strength=[];
@@ -16,30 +16,33 @@ export function drapeWidths(widths=Array(4).fill(stripeWidth),length=stripeLengt
   const a=i*tau/N,front=cos(a)>=0;
   // Traverse right front, right back, left back, left front.
   const dx=widths[[1,3,2,0][Math.floor(i*4/N)]]*scale*4/N;
-  const phase=(front?10:16)*a+.72*sin(6*a)+.35*sin(4*a);
+  // Only seed the seam below the waistband. Gravity and bending determine
+  // how much of each gather survives farther down.
+  const seam=(front?12:18)*a+.9*sin(5*a)+.51*sin(8*a);
   for(let j=0;j<=M;j++){
    const v=j/M,k=index(i,j),l=index(i+1,j);
    // Seed the buckling direction at the gathered edge. Only row zero is fixed.
-   const pleat=sin(phase+.48*v*sin(4*a))+.28*sin(2*phase);
-   const fold=(front?.046:.033)*pleat*Math.min(1,j)*(1-.52*v);
-   const spread=extra*v**.54;
-   x[k]=(rx+1.01*spread+fold)*sin(a);
-   y[k]=1.5-v*length;
-   z[k]=(rz+.67*spread+fold)*cos(a);
+   const fold=.029*sin(seam)*j*Math.exp(1-j*.75);
+   // Start loose before tightening the top seam. Unrestrained rows
+   // retain their woven circumference until gravity takes up the slack.
+   const spread=extra*Math.sin(v*PI/2);
+   x[k]=(rx+spread*1.07+fold)*sin(a);
+   y[k]=1.5-v*sqrt(Math.max(.01,length*length-extra*extra));
+   z[k]=(rz+spread*.77+fold)*cos(a);
    if(!j)continue;
    const prev=k-N,diag=sqrt(dx*dx+dy*dy);
    link(k,prev,dy,.97);
    link(k,l,dx,.78);
    link(k,l-N,diag,.22);link(l,prev,diag,.22);
    if(j>1)link(k,k-2*N,2*dy,.28);
-   link(k,index(i+2,j),2*dx,.045);
+   link(k,index(i+2,j),2*dx,.12);
   }
  }
 
  const px=x.slice(),py=y.slice(),pz=z.slice();
  // Damped Verlet integration and alternating distance projections. At the
  // seam the cloth is compressed into folds smaller than the solver spacing.
- for(let step=0;step<44;step++){
+ for(let step=0;step<82;step++){
   for(let k=N;k<size;k++){
    const x0=x[k];x[k]+=.79*(x[k]-px[k]);
    const y0=y[k];y[k]+=.79*(y[k]-py[k])-.00052;
@@ -55,26 +58,37 @@ export function drapeWidths(widths=Array(4).fill(stripeWidth),length=stripeLengt
     x[a]+=dx*s;y[a]+=dy*s;z[a]+=dz*s;
     if(b>=N){x[b]-=dx*s;y[b]-=dy*s;z[b]-=dz*s}
    }
+   // Bending across neighbouring warp threads suppresses isolated spikes.
    for(let k=N;k<size;k++){
-    const t=Math.max(0,(1.5-y[k])/length),a=(k%N)*tau/N;
+    const a=k%N?k-1:k+N-1,b=k%N===N-1?k-N+1:k+1;
+    for(const values of [x,y,z])values[k]+=.018*(values[a]+values[b]-2*values[k]);
+   }
+   for(let k=N;k<size;k++){
+    const t=Math.max(0,(1.5-y[k])/length);
     // Inner linen clearance and front contact with the existing apron.
-    const support=Math.min(1,extra/.35)*Math.min(1,t*6);
-    const u=rx+.283*t+.108*support*(1-.65*t),v=rz+.198*t+.019*support;
+    const ca=z[k]/(sqrt(x[k]*x[k]+z[k]*z[k])||1);
+    const hip=Math.sin(PI*Math.min(1,t))*.085;
+    const u=rx+.283*t+hip,v=rz+.198*t+.36*hip;
     const q=sqrt((x[k]/u)**2+(z[k]/v)**2)||1;
     if(q<1){x[k]/=q;z[k]/=q}
-    // Limit lateral slip to half a cell so neighbouring gathers cannot
-    // swap order or buckle into the next width at the stitching line.
-    const sa=sin(a),ca=cos(a);
-    const aspect=(rz+.245*t**.736)/(rx+.414*t**.736);
-    const radial=x[k]*sa+z[k]*ca/aspect;
-    const slip=x[k]*ca-z[k]*sa/aspect;
-    const bound=radial*tau/N*.39;
-    const correction=Math.max(-bound,Math.min(bound,slip))-slip;
-    x[k]+=correction*ca;z[k]-=correction*sa*aspect;
-    if(ca>.54){
+    // Resolve neighbouring folds against one another in their local
+    // tangent plane. No angular target along the length of any warp.
+    const right=k%N===N-1?k-N+1:k+1;
+    const radius=sqrt(x[k]*x[k]+z[k]*z[k])||1;
+    const tx=z[k]/radius,tz=-x[k]/radius;
+    const gap=tx*(x[right]-x[k])+tz*(z[right]-z[k]);
+    if(gap<.004){
+     const push=(.004-gap)*.5;
+     x[k]-=tx*push;z[k]-=tz*push;
+     x[right]+=tx*push;z[right]+=tz*push;
+    }
+    if(ca>.43){
      const w=t**.736,ex=rx+.414*w+.013,ez=rz+.245*w+.009;
      const d=sqrt((x[k]/ex)**2+(z[k]/ez)**2);
-     if(d>1){x[k]/=d;z[k]/=d}
+     if(d>1){
+      const s=Math.min(1,(ca-.43)*3)**2*(1-1/d);
+      x[k]*=1-s;z[k]*=1-s;
+     }
     }
    }
   }

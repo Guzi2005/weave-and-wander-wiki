@@ -1,11 +1,37 @@
 import * as T from '../../vendor/three/build/three.module.js';
 
+const bindHands=new WeakMap();
 // Turn the doll's thumb edge forward at rest. Twist about the forearm
 // in parent space so the wrist pivot and arm length stay fixed.
 export function relaxWrist(model,side,lift){
   const hand=model.getObjectByName('Hand'+side);
   const turn=(side==='L'?1:-1)*(1-T.MathUtils.smoothstep(lift,0,58));
-  hand.quaternion.setFromAxisAngle(hand.position.clone().normalize(),turn*1.23);
+  const axis=hand.position.clone().normalize();
+  hand.quaternion.setFromAxisAngle(axis,turn*1.23);
+  // The exported hand extends 10 cm above its joint. Distribute the
+  // pronation along that overlap without shrinking the wrist cross-section.
+  const mesh=model.getObjectByName(side==='L'?'Mitten':'Mitten2');
+  if(!mesh?.isSkinnedMesh)return;
+  let bind=bindHands.get(mesh);
+  if(!bind){
+    mesh.geometry=mesh.geometry.clone();
+    const bone=mesh.skeleton.bones.indexOf(hand);
+    if(bone<0)return;
+    const pivot=new T.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[bone].clone().invert());
+    bind={pivot,rest:mesh.geometry.attributes.position.clone()};
+    bindHands.set(mesh,bind);
+  }
+  const {pivot,rest}=bind,pos=mesh.geometry.attributes.position,v=new T.Vector3();
+  const sign=side==='L'?-1:1;
+  const center=new T.Vector3(sign*.315,1.207,.033);
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(rest,i);
+    const t=T.MathUtils.smoothstep(v.y,1.135,1.225);
+    v.sub(center).applyAxisAngle(axis,(1-t)*turn*1.23).add(center);
+    v.sub(pivot).applyAxisAngle(axis,-turn*1.23).add(pivot);
+    pos.setXYZ(i,v.x,v.y,v.z);
+  }
+  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
 }
 
 // CC0 MakeHuman core geometry. See tools/build-flat-cut-forms.py for source and packing.

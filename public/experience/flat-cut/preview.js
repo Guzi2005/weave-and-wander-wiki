@@ -63,7 +63,9 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     if(avatar.userData.form){
       avatar.userData.form.pose(angles);resize();
     }else for(const [i,side] of ['L','R'].entries()){
-      poseBlouseArm(avatar,side,angles[i]);
+      // Leave room for the palm where the skirt reaches the resting hand.
+      const clearance=inspect?0:garment?.userData.palmLift??0;
+      poseBlouseArm(avatar,side,Math.max(angles[i],clearance));
       relaxWrist(avatar,side,angles[i]);
     }
     avatar.updateMatrixWorld(true);
@@ -189,7 +191,9 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     const next=assemble(p,avatar);next.visible=!inspect;
     if(lining)lining.visible=!inspect&&!p.toga&&!next.userData.gathered;
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
+    const hadLift=garment?.userData.palmLift;
     dispose(garment);garment=next;scene.add(next);highlight(active);
+    if(avatar===doll&&doll&&(hadLift||next.userData.palmLift))pose(angles);
   }
   // Keep the targets in screen space for touch, even at wide zoom.
   const handles=[];

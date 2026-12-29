@@ -109,6 +109,7 @@ export function warpTexture(green){
  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;
  return tex;
 }
+import {moveGathered} from './ukrainian-cloth.js';
 import {drapeWidths} from '../experience/flat-cut/gathered-cloth.js';
 export function skirt(root,p,cut){
  const striped=cut?.variant==='stripe';
@@ -165,7 +166,8 @@ export function skirt(root,p,cut){
   });
   facing.userData.index=side+(striped?4:2);
  }
- skirtMotion(root,length);
+ if(striped)moveGathered(root,drape,samples);
+ else skirtMotion(root,length);
 }
 function fringe(root,style,w,color){
  const balls=style===2,loose=style===0,n=loose?43:5;
