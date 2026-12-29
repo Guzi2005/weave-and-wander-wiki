@@ -92,12 +92,12 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       <div class="ws-split">
       ${pane('recipes',[
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
-        ['pattern','纹样编辑器','绘制、变形与组合纹样单元'],
-        ['sansheng','三生万物','编辑原型与连续纹样'],
+        ['palette','IrisLoom 条带纹样','排列色带，分配宽窄'],
         ['ribbon','织带生成器','选择带样，定长拼接'],
         ['plaid','色织编辑器','编排经纬色序与织法'],
-        ['material-lab','材质实验室','调节珠型、纹理与透光'],
-        ['palette','IrisLoom 条带纹样','排列色带，分配宽窄']
+        ['pattern','纹样编辑器','绘制、变形与组合纹样单元'],
+        ['sansheng','三生万物','编辑原型与连续纹样'],
+        ['material-lab','材质实验室','调节珠型、纹理与透光']
       ])}
       ${pane('works',[
         ['tape','纸胶带创作','组合纹样，设计循环胶带'],
