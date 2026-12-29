@@ -169,5 +169,5 @@ export function createWearRail(host,choices,getParts,select,save,planFor=wearPla
     commit();
   };
   rail.onpointercancel=()=>{drag=null;render(state,active);};
-  return {render,reset(){clearTimeout(timer);pick=false;selected.clear();open.clear();drag=null;}};
+  return {element:rail,render,reset(){clearTimeout(timer);pick=false;selected.clear();open.clear();drag=null;}};
 }

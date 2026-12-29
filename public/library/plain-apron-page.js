@@ -6,7 +6,7 @@ import {wearableGLB} from './garment-patterns-model.js';
 import {apronSettings,apronId,fabrics} from './plain-apron.js';
 import {openWardrobe,wardrobe} from './wear-closet.js';
 import {createWearRail} from './wear-rail.js';
-import {wearPlan} from './wear-order.js';
+import {wearPlan,placeWear} from './wear-order.js';
 
 function page(){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['围裙','#/asset/node-aprons'],'纯色围裙')}
@@ -37,7 +37,9 @@ async function mount(root,signal){
     if(slot!=='plainApron')choose();
   },apply,wearPlan,choose);
   function choose(){
-    openWardrobe(fields,(slot,key)=>{state[slot]=key;active=slot;apply()},wardrobe.filter(row=>row[1]!=='plainApron'));
+    openWardrobe(fields,(slot,key,name,before)=>{state[slot]=key;
+      if(before!==undefined)state.wearLayers=JSON.stringify(placeWear(wearPlan(state),slot,before));
+      active=slot;apply()},wardrobe.filter(row=>row[1]!=='plainApron'),rail);
   }
   function apply(){
     rig?.apply(state);rail.render(state,active);viewer?.invalidate();

@@ -11,10 +11,10 @@ export function preview(roots){
   const meshes=[...layerMeshes([].concat(roots||[]).flatMap(root=>
     root?.visible===false && root.userData.graph ? root.children : [root]))];
   if(!meshes.length)return;
-  const key=meshes.map(m=>m.id+':'+[].concat(m.material).map(t=>(t.userData.wearColor||t.color?.getHex())+'-'+t.map?.version)).join(',');
+  const key=meshes.map(m=>m.id+':'+m.geometry.id+':'+[].concat(m.material).map(t=>(t.userData.wearColor||t.color?.getHex())+'-'+t.map?.version)).join(',');
   if(cache.has(key))return cache.get(key);
   renderer??=new T.WebGLRenderer({alpha:true,antialias:true});
-  renderer.setSize(224,224);
+  renderer.setSize(384,384,false);
   const scene=new T.Scene(),box=new T.Box3(),camera=new T.OrthographicCamera();
   const materials=new Map();
   function mat(m){
@@ -68,7 +68,10 @@ function crop(source){
     x=Math.min(x,u);y=Math.min(y,v);r=Math.max(r,u);b=Math.max(b,v);
   }
   if(r<0)return;
-  canvas.width=r-x+1;canvas.height=b-y+1;
-  ctx.drawImage(source,-x,-y);
+  // Never stretch a narrow belt or cut off the second shoe. Preserve
+  // antialiased edge pixels and a small gutter around the full silhouette.
+  const side=Math.max(r-x+1,b-y+1);
+  canvas.width=canvas.height=side+2*Math.max(2,Math.ceil(side*.025));
+  ctx.drawImage(source,Math.round((canvas.width-x-r-1)/2),Math.round((canvas.height-y-b-1)/2));
   return canvas.toDataURL();
 }

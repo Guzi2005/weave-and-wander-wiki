@@ -1,6 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {createWearRail} from './wear-rail.js';
-import {wearPlan} from './wear-order.js';
+import {wearPlan,placeWear} from './wear-order.js';
 import {openWardrobe,wardrobe as clothes} from './wear-closet.js';
 import {wovenId,chosenWeave,weaveOptions,drawings} from './woven-belt.js';
 import {bindBand} from './kraika-grab.js';
@@ -86,9 +86,11 @@ function editor(id){
   const rail=belt?createWearRail(stage.parentNode,wardrobe.OUTFIT_CHOICES,()=>rig?.layerParts(),
     slot=>{selected=slot;choose()},applyOutfit,wearPlan,choose):null;
   function choose(){
-    openWardrobe(panel,(slot,key)=>{
-      selected=slot;outfit[slot]=key;applyOutfit();
-    },clothes.filter(([,slot])=>!['kraika','barkBelt'].includes(slot)));
+    openWardrobe(panel,(slot,key,name,before)=>{
+      selected=slot;outfit[slot]=key;
+      if(before!==undefined)outfit.wearLayers=JSON.stringify(placeWear(wearPlan(outfit),slot,before));
+      applyOutfit();
+    },clothes.filter(([,slot])=>!['kraika','barkBelt'].includes(slot)),rail);
   }
   function applyOutfit(){
     rig?.apply({...outfit,uaBlack:p.uaBlack});

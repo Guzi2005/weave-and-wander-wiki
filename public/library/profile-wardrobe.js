@@ -1,4 +1,4 @@
-import {separateAprons,wearPlan,whole as wholeGarments} from './wear-order.js';
+import {separateAprons,placeWear,wearPlan,whole as wholeGarments} from './wear-order.js';
 import {createLayerFit,layerMeshes} from './wear-fit.js';
 import {extraPiece} from './profile-wardrobe-nodes.js';
 import {openWardrobe} from './wear-closet.js';
@@ -685,15 +685,20 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     const key=id==='simunaBeads'?'simunaRed':id;
     const field=panelHost.querySelector('[data-pw="'+key+'"]');
     field?.closest('fieldset')?.scrollIntoView({block:'nearest'});
-  },()=>{render();onChange({...state});},wearPlan,()=>openWardrobe(panelHost,(slot,key)=>{
+  },()=>{render();onChange({...state});},wearPlan,()=>openWardrobe(panelHost,(slot,key,name,before)=>{
     activeTab=['kraika','barkBelt','plainApron'].includes(slot)?'bottom':slot;
     if(['top','bottom'].includes(slot)&&key!==(state[slot]||'default')){
       const id=slot+':'+key;
-      if(!wearPlan(state).order.includes(id))return editPiece('addPiece',key);
-      selected=id;render();return;
+      if(!wearPlan(state).order.includes(id))return editPiece('addPiece',key,false,before);
+      selected=id;
+      if(before!==undefined){
+        state.wearLayers=JSON.stringify(placeWear(wearPlan(state),id,before));
+        onChange({...state});
+      }
+      render();return;
     }
-    selected=slot;setField(slot,key);render();
-  }));
+    selected=slot;setField(slot,key,before);render();
+  },undefined,rail));
   function layerMenu(slot){
     const plan=wearPlan(state);
     const extra=selected.startsWith(slot+':');
@@ -1058,7 +1063,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
   }
 
   panelHost.addEventListener('change',e=>{if(e.target.matches('[data-pw-ornament]'))setField('pendant',e.target.value);});
-  function editPiece(key,val,continuous=false){
+  function editPiece(key,val,continuous=false,before){
     const plan=wearPlan(state);
     if(key==='layerColor'){
       if(val)plan.colors[selected]=val;else delete plan.colors[selected];
@@ -1079,12 +1084,12 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       }
       selected=id;adding=false;
     }
-    state.wearLayers=JSON.stringify(plan);
+    state.wearLayers=JSON.stringify(placeWear(plan,selected,before));
     state.wearLayers=JSON.stringify(wearPlan(state));
     if(!continuous)render();else rail?.render(state,selected);
     onChange({...state},continuous);
   }
-  function setField(key, val) {
+  function setField(key, val, before) {
     if(key==='plainApron'&&val==='plain-apron')state.plainLength??=1;
     if(key==='bagStyle')Object.assign(state,presetFields(val));
     if(['layerColor','addPiece','swapPiece'].includes(key))return editPiece(key,val);
@@ -1209,7 +1214,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     } else {
       state[key] = val;
     }
-    if(state.wearLayers)state.wearLayers=JSON.stringify(wearPlan(state));
+    if(state.wearLayers||before!==undefined)state.wearLayers=JSON.stringify(placeWear(wearPlan(state),key,before));
     render();
     onChange({ ...state });
   }

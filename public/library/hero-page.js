@@ -6,6 +6,7 @@ import {heroOptions,buildHeroBand} from './hero-band.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB} from './garment-patterns-model.js';
+import {placeWear} from './wear-order.js';
 import {openWardrobe} from './wear-closet.js';
 import {createWearRail} from './wear-rail.js';
 
@@ -47,12 +48,12 @@ async function mount(root,signal){
   let outfit=initial(),active='heroBand';
   const panel=fields.querySelector('[data-garment]'),dye=panel.querySelector('input');
   const rail=createWearRail(stage.parentNode,{top:[['default','上衣']],bottom:[['default','下裙']]},
-    ()=>rig?.layerParts(),key=>{active=key;showPanel();},redraw,s=>JSON.parse(s.wearLayers),()=>openWardrobe(fields,(slot,key,name)=>{
+    ()=>rig?.layerParts(),key=>{active=key;showPanel();},redraw,s=>JSON.parse(s.wearLayers),()=>openWardrobe(fields,(slot,key,name,before)=>{
       const plan=JSON.parse(outfit.wearLayers);
       if(!plan.order.includes(slot))plan.order.unshift(slot);
-      outfit.wearLayers=JSON.stringify(plan);
+      outfit.wearLayers=JSON.stringify(placeWear(plan,slot,before));
       outfit[slot]=key;active=slot;redraw();
-    }));
+    },undefined,rail));
   function showPanel(){
     panel.hidden=active==='heroBand';
     fields.querySelector('fieldset').hidden=!panel.hidden;

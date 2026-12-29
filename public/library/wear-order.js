@@ -71,3 +71,15 @@ export function combine(plan,ids){
     plan.groups.push(plan.order.filter(id=>ids.includes(id)));
   }
 }
+
+// A drop references the next visible tile, never a stale pre-insertion index.
+// null means the bottom edge. A click has no anchor and keeps default ordering.
+export function placeWear(plan,id,before){
+  if(before===undefined||!plan.order.includes(id))return plan;
+  const ids=plan.groups.find(g=>g.includes(id))||[id];
+  if(ids.includes(before))return plan;
+  const rest=plan.order.filter(x=>!ids.includes(x));
+  const at=rest.indexOf(before);
+  moveTogether(plan,ids,at<0?rest.length:at);
+  return plan;
+}

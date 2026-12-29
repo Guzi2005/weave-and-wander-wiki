@@ -1,4 +1,5 @@
 /* The stack lives beside the turntable, independently of its camera. */
+:is(#view,.profile-wardrobe-dialog,.fc) nav.wear-rail{padding:0!important;margin:0;border:0;background:transparent}
 .wear-rail{--tile:clamp(44px,4.3vw,64px);position:absolute;left:12px;top:12px;bottom:12px;width:var(--tile);display:flex;flex-direction:column;justify-content:center;gap:6px;z-index:5;pointer-events:none}
 .wear-list{pointer-events:auto;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px}
 .wear-rail button{box-sizing:border-box;display:grid;place-items:center;flex:none;width:100%;aspect-ratio:1;padding:3px;border:1px solid var(--line);border-radius:3px;color:var(--ink);background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(9px);cursor:pointer;pointer-events:auto;touch-action:none;transition:transform .13s ease,background .13s}
@@ -16,8 +17,9 @@
 .wear-rail .wear-gap{opacity:.18}
 @media(max-width:720px){.wear-rail{left:6px;top:5px;bottom:5px;--tile:39px}}
 
-.wear-rail .wear-list button[data-wear]:has(img:only-child){height:auto;aspect-ratio:auto;padding:2px}
-.wear-rail .wear-list img:only-child{height:auto;max-height:calc(var(--tile)*1.55);min-height:calc(var(--tile)*.48)}
+.wear-rail .wear-list button[data-wear]{height:auto;aspect-ratio:1;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);padding:2px;overflow:hidden}
+.wear-rail .wear-list button[data-wear]:has(img:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+.wear-rail .wear-list button[data-wear]:has(img:nth-child(3)){grid-template-rows:repeat(2,minmax(0,1fr))}
 .wear-rail button[data-action=add]{height:var(--tile);aspect-ratio:1}
 
 :is(.outfit-fields,.pw-modal-panel):has(> .wear-closet){position:relative}
@@ -37,4 +39,13 @@
 @media(max-width:720px){#view .outfit-editor:has(.wear-rail) .outfit-fields{padding-inline-start:50px}}
 
 .wear-rail[hidden]{display:none}
-#view .outfit-fields>.wear-closet{left:clamp(58px,5.5vw,82px);padding-left:0}
+#view .outfit-fields>.wear-closet{left:clamp(62px,calc(4.3vw + 18px),82px);padding-left:0}
+
+:is(.wear-closet,.fc-closet) .fc-stock button[data-garment]{touch-action:pan-y;user-select:none;cursor:grab}
+.fc-stock button[data-garment] img{-webkit-user-drag:none;pointer-events:none}
+.fc-stock button.wear-lifting{opacity:.42}
+.wear-flying{position:fixed;pointer-events:none;z-index:2147483646;box-sizing:border-box;padding:3px;object-fit:contain;aspect-ratio:1;background:#fff;border:1px solid #0002;box-shadow:0 6px 18px #0002;border-radius:3px;transition:transform .12s ease,box-shadow .12s ease}
+.wear-flying.snapped{transform:scale(.9);box-shadow:0 2px 6px #0001}
+.wear-list .wear-target{display:block;flex:none;width:100%;aspect-ratio:1;box-sizing:border-box;border:1px dashed var(--accent,#247d72);background:#92d0c733;pointer-events:none}
+.wear-list:has(.wear-target){overflow-anchor:none}
+@media(prefers-reduced-motion:reduce){.wear-flying,.wear-rail button{transition:none}}

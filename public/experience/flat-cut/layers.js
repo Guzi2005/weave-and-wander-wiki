@@ -1,3 +1,4 @@
+import {placeWear} from '../../library/wear-order.js';
 import {fillCloset,wardrobe} from '../../library/wear-closet.js';
 import {apronSettings} from '../../library/plain-apron.js';
 import {createWearRail} from '../../library/wear-rail.js';
@@ -24,7 +25,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
       entries.push(['下装','paper','ua-tucked-skirt-'+key,name,'/experience/flat-cut/ua-tucked-skirt-'+key+'.webp']);
     for(const row of shelf.list())if(row.payload?.schema===schema)
       entries.push(['抽屉','paper','saved:'+row.id,row.name,'/library/icons/tabler/hanger.svg']);
-    fillCloset(stock,entries.sort((a,b)=>Number(a[0]==='围裙')-Number(b[0]==='围裙')),add);
+    fillCloset(stock,entries.sort((a,b)=>Number(a[0]==='围裙')-Number(b[0]==='围裙')),add,rail);
   }
   listen(q('[data-close-closet]'),'click',()=>closet.hidden=true);
   listen(closet,'keydown',e=>{if(e.key==='Escape')closet.hidden=true});
@@ -56,7 +57,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     if(host.hidden){rail.reset();closet.hidden=true}
     else draw();
   });
-  function add([,slot,key,name]){
+  function add([,slot,key,name],before){
     try{
       const graph=slot==='plainApron'?{name,apron:apronSettings()}:
         key==='ukrainian'?start('long'):
@@ -66,6 +67,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
       items.set(active,graph);
       if(current().source?.preset==='ua-tucked-skirt'&&!graph.source?.variant&&!graph.apron&&slot!=='bottom')plan.order.push(active);
       else plan.order.unshift(active);
+      placeWear(plan,active,before);
       apply();
     }catch{items.delete(active);plan.order=plan.order.filter(id=>id!==active);active='current';notice('这份纸样无法试穿',true)}
   }
