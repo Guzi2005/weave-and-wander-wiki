@@ -78,7 +78,7 @@ test('色彩分析校色与重开留在原视图，草稿只在确认名字后�
   }
 });
 
-import {rectangle,rectify,validRegion,withShare} from '../public/experience/irisloom/region.js';
+import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine} from '../public/experience/irisloom/region.js';
 import {extractBands} from '../public/experience/irisloom/extract.js';
 
 test('条带 · 保留长图里的一像素细线和前后同色条带',()=>{
@@ -118,4 +118,47 @@ test('条带 · 调整占比保持其余比例，只保存站内图像和有效�
   assert.equal(recipe.sourceImage,'/assets/demo.webp');
   assert.equal(parsePalette({...recipe,sourceImage:'blob:local'}).sourceImage,undefined);
   assert.equal(parsePalette({...recipe,region:[]}).region,undefined);
+});
+
+test('条带 · 平移斜边保持角度，禁止越界或跨过对边',()=>{
+  const quad=[[.1,.1],[.8,.3],[.9,.9],[.2,.8]];
+  const next=moveEdge(quad,0,.1,.2,800,400);
+  assert.deepEqual(next.slice(2),quad.slice(2));
+  for(const i of [0,1])assert.ok(Math.abs((next[0][i]-quad[0][i])-(next[1][i]-quad[1][i]))<1e-9);
+  assert.ok(next[0][1]>.1);
+  const box=rectangle(.25,.25,.5,.5);
+  assert.deepEqual(moveEdge(box,1,.125,.25,200,100),rectangle(.25,.25,.625,.5));
+  for(const dy of [-2,2]){
+    const moved=moveEdge(box,0,0,dy,200,100);
+    assert.ok(validRegion(moved));
+    assert.ok(moved[0][1]<=.73);
+    assert.ok(Math.abs(moved[0][1]-(dy<0?0:.73))<1e-5);
+  }
+});
+
+test('条带 · 斜线包含两端，反向取样逐像素反转',()=>{
+  const data=new Uint8ClampedArray(5*3*4);
+  for(let i=0;i<15;i++)data.set([i,0,0,255],i*4);
+  const pixels={width:5,height:3,data},line=[[0,0],[1,1]];
+  const forward=sampleLine(pixels,line,true),reverse=sampleLine(pixels,[...line].reverse(),false);
+  const reds=image=>Array.from(image.data).filter((_,i)=>i%4===0);
+  assert.deepEqual([forward.width,forward.height,reverse.width,reverse.height],[5,1,1,5]);
+  assert.deepEqual(reds(forward),[0,6,7,13,14]);
+  assert.deepEqual(reds(reverse),reds(forward).reverse());
+  assert.deepEqual(reds(sampleLine(pixels,[[1,1],[1,0]],false)),[14,9,4]);
+  assert.throws(()=>sampleLine(pixels,[[0,0],[0,0]],false));
+});
+
+test('条带 · 站内图随配方保存取样线和归并值',()=>{
+  const line=[[.13,.01],[.4,.72]];
+  const recipe=parsePalette({stripes:[{color:'#113355',weight:1}],sourceImage:'/assets/demo.png',region:rectangle(),sampleLine:line,merge:0});
+  assert.deepEqual(recipe.sampleLine,line);
+  assert.equal(recipe.merge,0);
+  assert.deepEqual(parsePalette(JSON.parse(JSON.stringify(recipe))),recipe);
+  for(const invalid of [[],[[0,0],[2,1]],[[0,0],[0,0]],[[0,0],[1,NaN]]]){
+    assert.equal(validLine(invalid),false);
+    assert.equal(parsePalette({...recipe,sampleLine:invalid}).sampleLine,undefined);
+  }
+  assert.equal(parsePalette({...recipe,merge:101}).merge,undefined);
+  assert.equal(parsePalette({...recipe,sourceImage:'blob:local'}).sampleLine,undefined);
 });

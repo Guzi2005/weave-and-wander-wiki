@@ -39,3 +39,52 @@ export function withShare(stripes,index,percent){
   const rest=stripes.reduce((sum,band,i)=>i===index?sum:sum+band.weight,0);
   return stripes.map(({color,weight},i)=>({color,weight:i===index?percent:weight/rest*(100-percent)}));
 }
+
+export function validLine(points){
+  return Array.isArray(points)&&points.length===2&&Array.from(points).every(p=>
+    Array.isArray(p)&&p.length===2&&Array.from(p).every(n=>Number.isFinite(n)&&n>=0&&n<=1))&&
+    points[0].some((v,i)=>v!==points[1][i]);
+}
+
+// Walk one pixel at a time on the dominant axis. Interpolating integer
+// coordinates symmetrically makes the reverse traversal exactly reversible.
+export function sampleLine(source,points,vertical){
+  if(!validLine(points))throw Error('请拉出一条取样线。');
+  const [[x,y],[u,v]]=points.map(([a,b])=>[
+    Math.min(source.width-1,Math.floor(a*source.width)),
+    Math.min(source.height-1,Math.floor(b*source.height))
+  ]);
+  const steps=Math.max(Math.abs(u-x),Math.abs(v-y)),length=steps+1;
+  const data=new Uint8ClampedArray(length*4);
+  for(let i=0;i<length;i++){
+    const col=steps?Math.round((x*(steps-i)+u*i)/steps):x;
+    const row=steps?Math.round((y*(steps-i)+v*i)/steps):y;
+    const offset=(row*source.width+col)*4;
+    data.set(source.data.subarray(offset,offset+4),i*4);
+  }
+  return {width:vertical?length:1,height:vertical?1:length,data};
+}
+
+// Translate both ends by the same distance. Project onto the edge normal
+// in screen space so dragging a sloping edge preserves its angle.
+export function moveEdge(region,index,dx,dy,width,height){
+  const other=(index+1)%4;
+  const [a,b]=region[index],[c,d]=region[other];
+  const nx=(d-b)*height,ny=(a-c)*width;
+  const distance=(dx*width*nx+dy*height*ny)/(nx*nx+ny*ny);
+  const sx=distance*nx/width,sy=distance*ny/height;
+  const shifted=t=>region.map(([x,y],i)=>i===index||i===other?[x+sx*t,y+sy*t]:[x,y]);
+  // Leave enough room to grab the edge again, even after overshooting.
+  const gap=points=>Math.min(...points.filter((_,i)=>i!==index&&i!==other).map(([x,y])=>
+    Math.abs((x-points[index][0])*width*nx+(y-points[index][1])*height*ny)/Math.hypot(nx,ny)));
+  const minimum=Math.min(2,gap(region));
+  const fits=points=>validRegion(points)&&gap(points)>=minimum;
+  const next=shifted(1);
+  if(fits(next))return next;
+  let lo=0,hi=1;
+  for(let i=0;i<20;i++){
+    const mid=(lo+hi)/2;
+    if(fits(shifted(mid)))lo=mid;else hi=mid;
+  }
+  return shifted(lo);
+}

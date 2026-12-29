@@ -1,5 +1,5 @@
 import {parsePattern} from './sansheng/recipe.js';
-import {validRegion} from './irisloom/region.js';
+import {validRegion,validLine} from './irisloom/region.js';
 import {assetImagePath} from '../library/asset-color-source.js';
 import {fillCloth,clothSvg,repeatCount} from './sansheng/fill.js';
 // Independent workshop format: layer geometry and ordered strip palettes.
@@ -20,6 +20,8 @@ export function parsePalette(input){
   if(source&&validRegion(input.region)){
     result.sourceImage=source;
     result.region=input.region.map(point=>[...point]);
+    if(validLine(input.sampleLine))result.sampleLine=input.sampleLine.map(point=>[...point]);
+    if(Number.isInteger(input.merge)&&input.merge>=0&&input.merge<=100)result.merge=input.merge;
     result.sourceName=typeof input.sourceName==='string'?input.sourceName.slice(0,100):'';
   }
   return result;

@@ -382,12 +382,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-recent button:focus-visible,.xp-thumb-open:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 
 .xp-app-shell[data-app=palette] .xp-workarea{padding:0}
-.loom-toolbar.xp-toolbar{padding:10px clamp(12px,3vw,32px);margin:0;justify-content:space-between;gap:8px 20px}
-.loom-files{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-@media(max-width:600px){
-  .loom-toolbar.xp-toolbar{gap:6px}
-  .loom-files .xp-file-button,.loom-files button{padding:7px 10px}
-}
 
 .xp-app-shell[data-app=swatches] .xp-workarea{display:flex;flex-direction:column}
 .xp-app-shell[data-app=swatches] .xp-hud{height:48px;padding:0 14px;gap:8px;background:#fff;color:#242424;border-bottom:1px solid #0001;font:14px var(--sans)}
@@ -451,8 +445,6 @@ body.workshop-app .site-header,body.workshop-app .test-banner,body.workshop-app 
 .xp-app-shell[data-app=woodblock] .xp-workarea{padding-top:44px}
 .xp-app-shell:is([data-app=plaid],[data-app=cut],[data-app=skirt],[data-app=woodblock],[data-app=palette]) .xp-hud-shelf img{display:none}
 .xp-app-shell[data-app=palette] .xp-hud-caption{display:none}
-.xp-app-shell[data-app=palette] .loom-toolbar{flex:1;min-width:0;padding:0;overflow:auto;border:0;background:none}
-.xp-app-shell[data-app=palette] .loom-files{flex-wrap:nowrap;white-space:nowrap}
 .xp-app-shell{--xp-dark-studio:radial-gradient(ellipse 68% 85% at 50% 42%, #212020, #121213 64%, #09090a)}
 .xp-studio .xp-presets {flex-wrap:wrap}
 .xp-studio .xp-presets [data-preset=meigu] {flex:1.8;white-space:nowrap}
