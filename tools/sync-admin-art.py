@@ -55,9 +55,18 @@ def index(rows):
 def remote_file(path):
     if not re.fullmatch(r'/media/ww-research-[a-f0-9]{64}\.(?:webp|png)',path):
         raise ValueError('Unexpected hosted path: '+path)
-    data=call('GET',origin+path).content
-    if sha(data)!=path.split('-')[-1].split('.')[0]: raise ValueError('Hosted image mismatch '+path)
-    return data
+    digest=Path(path).stem.rsplit('-',1)[1]
+    for attempt in range(3):
+        # A CDN can return a stale response with status 200. Only accept the
+        # named image after checking every byte against its content address.
+        options={}
+        if attempt:
+            time.sleep(attempt)
+            options={'params':{'verify':str(time.time_ns())},'headers':{'Cache-Control':'no-cache'}}
+        data=call('GET',origin+path,**options).content
+        if sha(data)==digest:
+            return data
+    raise ValueError('Hosted image mismatch '+path)
 
 def local_file(path):
     f=media/Path(path).name

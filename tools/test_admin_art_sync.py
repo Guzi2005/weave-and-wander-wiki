@@ -2,6 +2,7 @@
 import runpy
 import sqlite3
 import unittest
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 sync = runpy.run_path(str(Path(__file__).with_name('sync-admin-art.py')))
@@ -10,6 +11,23 @@ save = sync['save']
 
 
 class AdminArt(unittest.TestCase):
+    def test_revalidate_hosted_image(self):
+        read = sync['remote_file']
+        path = '/media/ww-research-' + sync['sha'](b'valid') + '.webp'
+        request = Mock(side_effect=[Mock(content=b'wrong'), Mock(content=b'valid')])
+        with patch.dict(read.__globals__, call=request), patch('time.sleep'):
+            self.assertEqual(read(path), b'valid')
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args.kwargs['headers']['Cache-Control'], 'no-cache')
+            request.side_effect = None
+            request.return_value = Mock(content=b'wrong')
+            with self.assertRaisesRegex(ValueError, 'Hosted image mismatch'):
+                read(path)
+            self.assertEqual(request.call_count, 5)
+            with self.assertRaisesRegex(ValueError, 'Unexpected hosted path'):
+                read('/media/unexpected.webp')
+            self.assertEqual(request.call_count, 5)
+
     def test_merge(self):
         self.assertEqual(decision(None, 'a', None), 'push')
         self.assertEqual(decision(None, None, 'a'), 'pull')
