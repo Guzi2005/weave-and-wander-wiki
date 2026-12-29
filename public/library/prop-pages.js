@@ -17,6 +17,7 @@ import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
 import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
+import bookcase from '../assets/guide/props/lem-b-2457.json' with {type:'json'};
 import tailorTable from '../assets/guide/props/lem-b-2162.json' with {type:'json'};
 
 const guide=['游戏指南','#/guide'];
@@ -91,6 +92,22 @@ const records={
     reconstruction:photo=>
       '<p>桌身长、宽、高及搁板宽度和高度采用馆录尺寸。对照'+photo(0,'正面照')+'，桌面沿长边拼合五块木板，前沿两端附近各有一处嵌木。下层搁板按两道纵向接缝分成三块，板端在四条桌腿处开缺口。屉面略偏右，四边斜削，保留照片中无外露拉手的外形。</p>'+
       '<p>馆图只显示抽屉闭合时的正面。板厚、背面、嵌木接合方式、屉盒和滑道按可见比例估算。模型中的抽屉可拉出 45.6 厘米，末端仍有 9.2 厘米留在滑道上。木纹、划痕和磨损由程序模拟。</p>'
+  },
+  'WW-LIMIS-LEM-B-2457':{
+    data:bookcase,
+    facts:p=>[
+      ['类别','书柜'],['制作年代','约 1925 年'],
+      ['制作地','<span class="mp-card-tags">'+titleTags([['立陶宛',p.countryHref],['考纳斯县',p.areaHref],['考纳斯',propFilter('考纳斯')]])+'</span>'],
+      ['运抵地','<span class="mp-card-tags">'+titleTags([['奥贝利艾',propFilter('奥贝利艾')]])+'</span>'],
+      ['尺寸','宽 80 × 深 42 × 高 185 厘米'],['材料','木材、玻璃、金属'],
+      ['工艺','刨削、锯切、雕切、线脚成型、装玻璃、贴木皮'],
+      ['保存状况','尚可。柜身有磨损和多处划痕，局部木皮剥落，有污渍。']
+    ],
+    translation:'这座书柜可以上锁。柜身贴木皮，装有一扇平开门。门上镶有两块玻璃，饰有雕刻的花卉，配一只小金属拉手。柜内装有宽大的搁板。书柜从考纳斯（Kaunas）运至奥贝利艾（Obeliai）后，曾由阿方萨斯·扎乌卡（Alfonsas Zauka）使用。',
+    reconstruction:photo=>
+      '<p>柜身按馆录尺寸复原。对照'+photo(0,'左前方馆图')+'，两片玻璃之间的竖梃、下部雕花板和左侧拉手随整扇门向右打开。下门板先刻出内凹的花形轮廓，再沿主茎向两侧分出四枝垂花，顶端的叶片呈扇形展开。</p>'+
+      '<p>透过玻璃能看到上部三格。下部由木板遮挡，按两格推定，四块通宽搁板连同底板共形成五层置物空间。柜背、板厚、铰链、雕刻深度和木纹按照片估算，模型开门角度为 101°。</p>'+
+      '<p>柜顶的绣花盖布单独建模。垂角上的紫花、绿叶、黄色菱纹和镂空边按馆图复原，柜顶看不见的部分按素面处理。为给柜门让位，展示时先将垂角翻回柜顶。图中的书和茶杯未纳入模型。</p>'
   }
 };
 
@@ -107,7 +124,8 @@ function heading(p){
   const names=additionalNames(p.title,[{text:p.original,lang:p.lang},{text:p.english,lang:'en'}],{inline:true});
   const option=(path,icon,label)=>'<a href="'+esc(path)+'" download>'+lineIcon(icon)+'<span>'+esc(label)+'</span></a>';
   const downloads=downloadMenu(
-    option(p.model,'download-model','模型 GLB')+
+    option(p.model,'download-model',p.cloth?'书柜 GLB':'模型 GLB')+
+    (p.cloth?option(p.cloth,'download-model','盖布 GLB'):'')+
     option(p.model.replace(/\.glb$/,'.json'),'download-recipe','馆藏著录 JSON')+
     p.views.map(v=>option(v.photo,'images',v.label+' JPG')).join('')
   );
@@ -139,7 +157,9 @@ export function propPage(p){
   return references(p,v,facts,cite)+breadcrumbHTML(guide,['模型资产',propsHref],p.title)+heading(p)+
     '<div class="prop-pair" data-toc-title="模型与馆图">'+
     '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>'+
-    '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button><button type="button" data-reset>复位</button>'+
+    '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button>'+
+    (p.cloth?'<button type="button" data-door hidden>打开柜门</button><button type="button" data-cloth hidden>隐藏盖布</button>':'')+
+    '<button type="button" data-reset>复位</button>'+
     (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
     '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
     '<figcaption><span>参考馆图</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'</figcaption></figure>'+
@@ -220,7 +240,7 @@ export function renderProps(view,path,params){
   for(const button of page.querySelectorAll('[data-detail]')){
     button.onclick=()=>choose(p.initial,p.details[button.dataset.detail]);
   }
-  get('[data-reset]').onclick=()=>p.parts?choose(p.initial):viewer?.reset();
+  get('[data-reset]').onclick=()=>p.details?choose(p.initial):viewer?.reset();
   choose(index);
   bindDialogMotion(dialog);
   get('.prop-photo').onclick=()=>{
@@ -235,11 +255,12 @@ export function renderProps(view,path,params){
   function fallback(){
     get('[data-hint]').textContent='三维视图暂时不可用';
     get('[data-reset]').hidden=true;
-    get('[data-drawer]').hidden=true;
+    for(const button of page.querySelectorAll('[data-drawer],[data-door],[data-cloth],[data-detail]'))button.hidden=true;
     if(p.parts)get('.prop-actions').hidden=true;
   }
   import('./prop-viewer.js').then(({mountPropViewer})=>{
     if(disposed)return;
+    if(p.cloth)get('[data-hint]').textContent='点按柜门开合，拖动旋转，滚轮缩放';
     if(p.parts)get('[data-hint]').textContent='点按柜门开合，拖动抽屉，拖动空白处旋转，滚轮缩放';
     viewer=mountPropViewer(host,p,fallback);
     viewer.view(index);

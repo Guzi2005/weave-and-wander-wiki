@@ -4,19 +4,39 @@ import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
 // Scrub the GLB's rigid-part tracks directly. This also works when GLTFLoader
 // inserts a group for a door with separate wood, metal and glass meshes.
-function bindParts({model,animations,canvas,camera,orbit,pair,draw}){
+function bindParts({model,animations,cloth,canvas,camera,orbit,pair,draw}){
   const panel=pair?.querySelector('.prop-actions');
   const parts=new Map();
   const ray=new T.Raycaster(),events=new AbortController();
   const options={signal:events.signal,capture:true};
+  const cover=cloth?.scene.getObjectByName('Cover');
+  const fold=cloth?.animations.find(a=>a.name==='FoldCorner');
+  const weights=fold?.tracks.find(t=>t.name.endsWith('.morphTargetInfluences'))?.createInterpolant();
+  const clothButton=pair?.querySelector('[data-cloth]');
+  function showCloth(visible){
+    if(!cloth)return;
+    cloth.scene.visible=visible;
+    if(clothButton)clothButton.textContent=visible?'隐藏盖布':'显示盖布';
+  }
+  if(clothButton&&cloth){
+    clothButton.hidden=false;
+    clothButton.addEventListener('click',()=>{showCloth(!cloth.scene.visible);draw();},options);
+  }
   let drag,frame;
   function set(p,amount){
     p.amount=T.MathUtils.clamp(amount,0,1);
-    p.node[p.field].fromArray(p.curve.evaluate(p.duration*p.amount));
+    // One reversible timeline keeps the hem clear until the door shuts.
+    const time=p.amount*(p.duration+p.lead);
+    if(p.lead){
+      const values=weights.evaluate(Math.min(time,p.lead));
+      values.forEach((value,i)=>cover.morphTargetInfluences[i]=value);
+    }
+    p.node[p.field].fromArray(p.curve.evaluate(Math.max(0,time-p.lead)));
     if(!p.button)return;
     p.button.dataset.open=String(Math.round(p.amount*100));
     const open=(p.playing?p.target:p.amount)>0;
     if(panel)p.button.setAttribute('aria-pressed',open);
+    else if(p.field==='quaternion')p.button.textContent=open?'关上柜门':'打开柜门';
     else p.button.textContent=open?'推回抽屉':'拉开抽屉';
   }
   function tick(now){
@@ -33,7 +53,7 @@ function bindParts({model,animations,canvas,camera,orbit,pair,draw}){
   function move(p,target){
     p.from=p.amount;
     p.target=target;
-    p.ms=Math.max(100,p.duration*1000*Math.abs(target-p.from));
+    p.ms=Math.max(100,(p.duration+p.lead)*1000*Math.abs(target-p.from));
     p.start=performance.now();
     p.playing=p.amount!==target&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
     set(p,p.playing?p.amount:target);
@@ -48,8 +68,9 @@ function bindParts({model,animations,canvas,camera,orbit,pair,draw}){
     const name=clip.name.slice(4),node=model.getObjectByName(name);
     const track=clip.tracks.find(t=>t.name===name+'.position'||t.name===name+'.quaternion');
     if(!node||!track)continue;
-    const button=panel?panel.querySelector('[data-part="'+CSS.escape(name)+'"]'):pair?.querySelector('[data-drawer]');
-    const p={node,button,field:track.name.split('.')[1],duration:clip.duration,curve:track.createInterpolant()};
+    const button=panel?panel.querySelector('[data-part="'+CSS.escape(name)+'"]'):pair?.querySelector(name==='Door'?'[data-door]':'[data-drawer]');
+    const lead=name==='Door'&&cover&&weights?fold.duration:0;
+    const p={node,button,lead,field:track.name.split('.')[1],duration:clip.duration,curve:track.createInterpolant()};
     parts.set(node,p);
     set(p,0);
     if(button){
@@ -110,6 +131,7 @@ function bindParts({model,animations,canvas,camera,orbit,pair,draw}){
     pose(open=[]){
       cancelAnimationFrame(frame);
       frame=0;
+      showCloth(true);
       for(const p of parts.values()){
         p.playing=false;
         set(p,open.includes(p.node.name)?1:0);
@@ -139,14 +161,15 @@ export function mountPropViewer(host,asset,onError){
   key.shadow.normalBias=.002;
   const rim=new T.DirectionalLight(0xfff7e5,.55);
   rim.position.set(3,1,-2);
-  scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,1.8));
-  if(asset.parts){
+  scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,asset.cloth?1.38:1.8));
+  if(asset.parts||asset.cloth){
     key.position.set(-3,3,2);
     key.intensity=2.45;
     key.shadow.mapSize.set(2048,2048);
     key.shadow.normalBias=.0008;
     const fill=new T.DirectionalLight(0xe4edff,1.18);
-    fill.position.set(1.2,-.4,2.8);
+    if(asset.cloth)fill.position.set(2.6,.1,1.3);
+    else fill.position.set(1.2,-.4,2.8);
     scene.add(fill);
   }
   if(asset.frontFill){
@@ -258,14 +281,18 @@ export function mountPropViewer(host,asset,onError){
     renderer.dispose();
     canvas.remove();
   }
-  new GLTFLoader().loadAsync(asset.model).then(({scene:model,animations})=>{
+  const loader=new GLTFLoader();
+  loader.loadAsync(asset.model).then(async ({scene:model,animations})=>{
     if(stopped){release(model);return;}
-    model.traverse(o=>{
+    scene.add(model);
+    const cloth=asset.cloth?await loader.loadAsync(asset.cloth):null;
+    if(stopped){if(cloth)release(cloth.scene);return;}
+    if(cloth)scene.add(cloth.scene);
+    for(const root of [model,cloth?.scene])root?.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=o.receiveShadow=!o.material.transparent;
       if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     });
-    scene.add(model);
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
     box.getCenter(orbit.target);
     if(asset.turned)orbit.target.set(0,orbit.target.y,0);
@@ -276,7 +303,7 @@ export function mountPropViewer(host,asset,onError){
     key.shadow.camera.updateProjectionMatrix();
     orbit.maxDistance=span*8;
     for(const button of host.closest('figure')?.querySelectorAll('[data-detail]')||[])button.hidden=false;
-    parts=bindParts({model,animations,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
+    parts=bindParts({model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
     view(selected);
     host.dataset.ready='true';
   }).catch(error=>{

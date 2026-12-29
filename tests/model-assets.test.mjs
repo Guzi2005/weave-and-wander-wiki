@@ -323,6 +323,77 @@ test('裁缝用桌五板拼面、离地 33 厘米的三板搁架及有支承的�
   assert.ok(get(position(j.nodes[drawer])).some(([x,y,z])=>x>300&&y===626&&z<0));
 });
 
+test('LEM B 2457 单图、通高单门与五层置物空间，独立盖布先翻起',async()=>{
+  const item=props.find(row=>row.accession==='LEM B 2457');
+  const record=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
+  assert.equal(record.id,1281277787);
+  assert.equal(item.original,record.title);
+  const [photo]=record.digitalObjectDataList;
+  assert.equal(photo.id,1281277822);
+  const {width,height}=await sharp(file(item.views[0].photo)).metadata();
+  assert.equal(width+'x'+height,photo.media.highestQualityImage.resolution);
+  const html=propPage(item);
+  assert.ok(html.includes(record.publicityInformation.slice(3).split('&nbsp;')[0]));
+  assert.match(html,/推定.*五层/);
+  assert.match(html,/data-door.*data-cloth/);
+  assert.ok(file(item.cover).length);
+  function read(path){
+    const b=file(path),size=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+size));
+    function floats(id){
+      const a=j.accessors[id],v=j.bufferViews[a.bufferView];
+      assert.equal(a.componentType,5126);
+      // Blender omits the fixed half of the cover from the morph buffers.
+      if(a.sparse){
+        const {count,indices,values}=a.sparse;
+        assert.equal(indices.componentType,5123);
+        const offset=data=>28+size+(data.byteOffset||0)+(j.bufferViews[data.bufferView].byteOffset||0);
+        const result=Array(a.count*3).fill(0);
+        for(let i=0;i<count;i++){
+          const index=b.readUInt16LE(offset(indices)+2*i);
+          for(let k=0;k<3;k++)result[3*index+k]=b.readFloatLE(offset(values)+12*i+4*k);
+        }
+        return result;
+      }
+      const start=28+size+(a.byteOffset||0)+(v.byteOffset||0);
+      return Array.from({length:a.count*({VEC3:3,VEC4:4,SCALAR:1}[a.type])},(_,i)=>b.readFloatLE(start+i*4));
+    }
+    assert.deepEqual(j.nodes.find(n=>n.extras)?.extras.referenceViews,[photo.id]);
+    assert.equal(j.animations.length,1);
+    const [clip]=j.animations;
+    return {j,clip,floats,out:floats(clip.samplers[0].output)};
+  }
+  const {j,clip,floats,out}=read(item.model);
+  const frame=j.nodes.find(n=>n.name===item.accession),door=j.nodes.findIndex(n=>n.name==='Door');
+  assert.equal(j.nodes.length,2);
+  assert.deepEqual(frame.children,[door]);
+  assert.deepEqual(j.nodes[door].translation.map(x=>Math.round(x*1000)),[324,113,190]);
+  assert.equal(clip.name,'OpenDoor');
+  assert.deepEqual(clip.channels.map(c=>c.target),[{node:door,path:'rotation'}]);
+  assert.ok(Math.abs(Math.atan2(out.at(-3),out.at(-1))*360/Math.PI-101)<.001);
+  const leaf=j.meshes[j.nodes[door].mesh].primitives;
+  assert.deepEqual(leaf.map(p=>j.materials[p.material].name).sort(),['Dull metal','Glazing','Polished relief','Veneer']);
+  assert.ok(leaf.some(p=>j.accessors[p.attributes.POSITION].max[1]>1.69));
+  const pos=j.meshes[frame.mesh].primitives[0].attributes.POSITION;
+  const a=j.accessors[pos];
+  assert.deepEqual(a.max.map((v,i)=>Math.round((v-a.min[i])*1000)),[800,1850,420]);
+  const pts=floats(pos).map(x=>Math.round(x*1000));
+  for(const h of [123,438,766,1075,1431]){
+    for(const side of [-1,1])assert.ok(pts.some((x,i)=>i%3===0&&x*side>340&&pts[i+1]===h&&pts[i+2]>120));
+  }
+  const cloth=read(item.cloth);
+  assert.equal(cloth.j.nodes.length,1);
+  assert.equal(cloth.j.nodes[0].name,'Cover');
+  assert.equal(cloth.clip.name,'FoldCorner');
+  assert.equal(cloth.clip.channels[0].target.path,'weights');
+  const fabric=cloth.j.meshes[0].primitives[0];
+  assert.equal(fabric.targets.length,6);
+  assert.deepEqual(cloth.out.slice(-6),[0,0,0,0,0,1]);
+  const base=cloth.floats(fabric.attributes.POSITION);
+  const delta=cloth.floats(fabric.targets.at(-1).POSITION);
+  assert.ok(base.some((v,i)=>i%3===1&&v<1.65&&base[i+1]>.21));
+  assert.ok(base.every((v,i)=>i%3!==1||v+delta[i]>1.85));
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);
@@ -334,7 +405,7 @@ test('模型资产沿用标题、标签链和侧栏，切图留在站内，所�
     assert.match(html,/org-reference.*lem-lithuania/);
     assert.match(html,/rm-site-brand.*limis/);
     assert.doesNotMatch(html,/馆方未列|未列摄影者| · |digitalObjectId=|limis\.lt\/api\/media/);
-    const downloads=[asset.model,asset.model.replace(/\.glb$/,'.json'),...asset.views.map(v=>v.photo)];
+    const downloads=[asset.model,...(asset.cloth?[asset.cloth]:[]),asset.model.replace(/\.glb$/,'.json'),...asset.views.map(v=>v.photo)];
     assert.equal((html.match(/ download>/g)||[]).length,downloads.length);
     for(const path of downloads)assert.ok(heading.includes('href="'+path+'" download>'));
     assert.equal((html.match(/href="https:\/\/www\.limis\.lt\//g)||[]).length,1);

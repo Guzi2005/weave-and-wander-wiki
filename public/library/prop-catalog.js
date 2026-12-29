@@ -57,6 +57,19 @@ export const props=[{
   initial:0,frontFill:true,details:[{label:'抽屉近看',target:[.037,.669,.342],distance:2.14,azimuth:-6.5,elevation:13.4,fov:23.35,photoFrame:[1337,644,1215]}],views:[
     {label:'正面',photo:folder+'lem-b-2162-1.jpg',azimuth:-4.6,elevation:17.4,distance:1.39,roll:.64,fov:48,focusHeight:.376,open:[]}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-2457',accession:'LEM B 2457',title:'书柜',
+  original:'Knygų spinta',lang:'lt',english:'Bookcase',date:'约 1925 年',
+  tagPaths:[['家具','柜子','书柜'],['木材'],['玻璃'],['金属'],['贴木皮'],['雕花'],['盖布'],['20 世纪 20 年代'],['立陶宛','考纳斯县','考纳斯'],['奥贝利艾']],
+  keywords:['LEM LBM 27620','1281277787','1925','Kaunas','Obeliai','Alfonsas Zauka','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作地',
+  model:folder+'lem-b-2457.glb',cloth:folder+'lem-b-2457-cloth.glb',cover:folder+'lem-b-2457.webp',
+  initial:0,details:[
+    {label:'门板雕花',target:[0,.445,.177],distance:1.53,fov:22.65,photoFrame:[810,1965,760]},
+    {label:'盖布刺绣',target:[.042,1.753,.214],distance:1.12,fov:22.65,photoFrame:[935,333,729]}
+  ],views:[
+    {label:'左前方',photo:folder+'lem-b-2457-1.jpg',azimuth:-18,elevation:5.7,distance:1.79,fov:36.8,roll:.48,focusHeight:.94,open:[]}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 

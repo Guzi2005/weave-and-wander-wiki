@@ -1,0 +1,182 @@
+{
+  "id": 1281277787,
+  "title": "Knygų spinta",
+  "publicityInformation": "<p>Užrakinama spinta skirta knygoms susidėti. Ji faneruota, turi vienas atveriamas duris. Durys turi du stiklus, pjaustinėta dekoratyvinę gėlę, nedidelę metalinę rankenėlę. Viduje įtaisyto didelės lentynos. Ją, atvežtą iš Kauno į Obelius, naudojosi Alfonsas Zauka.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:46:06.18",
+    "updateDateTime": "2026-12-29T16:46:06.108"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821176,
+    "title": "spinta"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 2457",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "~1925 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 27620",
+  "measurements": [
+    "ilgis – 80 cm",
+    "plotis – 42 cm",
+    "aukštis – 185 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    },
+    {
+      "id": 841296,
+      "title": "stiklas"
+    },
+    {
+      "id": 836516,
+      "title": "metalas"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    },
+    {
+      "title": "profiliavimas"
+    },
+    {
+      "title": "stiklinimas"
+    },
+    {
+      "id": 696500,
+      "title": "faneravimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Spinta susidėvėjusi, turi nemažai įbrėžimų, faneruotė vietomis atsilupusi, yra dėmių.</p>",
+  "manufactureLocation": {
+    "id": 1281277783,
+    "title": "Kaunas, Kauno m. sav., Lietuva",
+    "detailedInfo": "Kaunas, Kauno m. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1281277822,
+      "descriptionId": 1281277820,
+      "title": "Knygų spinta",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1281277823,
+          "name": "103710 LBM-27620 B-2457 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1281277827,
+          "name": "103710 LBM-27620 B-2457 bv1_miniatiura.jpeg",
+          "resolution": "70x110",
+          "format": "JPEG",
+          "size": "24,69x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1281277824,
+          "name": "103710 LBM-27620 B-2457 bv1_auksciausia.jpeg",
+          "resolution": "1638x2561",
+          "format": "JPEG",
+          "size": "577,85x903,46 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1281277825,
+          "name": "103710 LBM-27620 B-2457 bv1_auksta.jpeg",
+          "resolution": "895x1400",
+          "format": "JPEG",
+          "size": "315,74x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1281277826,
+          "name": "103710 LBM-27620 B-2457 bv1_zema.jpeg",
+          "resolution": "512x800",
+          "format": "JPEG",
+          "size": "180,62x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1281277820,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1281277826,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}
