@@ -34,7 +34,7 @@ export function gameMarkup(page,btn){
       '<div class="sb-leaf">'+
         '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',plateLabel(page))+turn(1,'chevron-right')+'</div>'+
         '<div class="sb-furniture-guide">'+'<select aria-label="家具图版"><option value="library">书房</option><option value="nursery">儿童房</option></select>'+btn('guide','原页','book-2')+'</div>'+
-        '<div class="sb-rack"></div>'+
+        '<div class="sb-rack"></div><div class="sb-thumb" aria-hidden="true"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
         '<div class="sb-prop" hidden>'+tool('toy-dress','玩偶换装','hanger')+tool('layer','移到人物后面','layers')+
           tool('smaller','缩小','minus')+tool('larger','放大','plus')+
@@ -263,14 +263,60 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
     for(const [id,b] of old)if(!state.cast.includes(id))b.remove();
   }
-  // Keep the expanding thumbnail inside the rack, without scrolling the book.
-  const preview=new ResizeObserver(entries=>{
-    if(rack.scrollHeight<=rack.clientHeight)return;
-    const item=entries.find(e=>e.target.matches(':hover,:focus-visible'))?.target;
-    if(!item)return;
-    const bounds=rack.getBoundingClientRect(),box=item.getBoundingClientRect();
-    rack.scrollTop+=Math.min(0,box.top-bounds.top)+Math.max(0,box.bottom-bounds.bottom);
-  });
+  // Overlay the scroll thumb so it never takes width from the prints.
+  const thumb=q('.sb-thumb');
+  let scrolling,grip,touchPreview;
+  function positionThumb(){
+    const height=rack.clientHeight,range=rack.scrollHeight-height;
+    thumb.hidden=range<=0||height<=30||!['scenes','furniture'].includes(category);
+    if(thumb.hidden)return;
+    const size=Math.max(30,height*height/rack.scrollHeight);
+    thumb.style.height=size+'px';
+    thumb.style.top=(rack.offsetTop+(height-size)*rack.scrollTop/range)+'px';
+  }
+  const rackSize=new ResizeObserver(positionThumb);
+  rackSize.observe(rack);
+  rack.onscroll=()=>{
+    positionThumb();
+    if(thumb.hidden)return;
+    thumb.classList.add('sb-scrolling');
+    clearTimeout(scrolling);
+    scrolling=setTimeout(()=>thumb.classList.remove('sb-scrolling'),650);
+  };
+  thumb.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    thumb.setPointerCapture(e.pointerId);
+    grip={y:e.clientY,top:rack.scrollTop,ratio:(rack.scrollHeight-rack.clientHeight)/(rack.clientHeight-thumb.offsetHeight)};
+  };
+  thumb.onpointermove=e=>{
+    if(grip&&thumb.hasPointerCapture(e.pointerId))rack.scrollTop=grip.top+(e.clientY-grip.y)*grip.ratio;
+  };
+  thumb.onlostpointercapture=()=>{grip=null};
+  thumb.onwheel=e=>{
+    if(e.ctrlKey)return;
+    e.preventDefault();
+    rack.scrollTop+=e.deltaY*([1,16,rack.clientHeight][e.deltaMode]||1);
+  };
+  function scenePreview(b){
+    const frame=document.createElement('span');
+    frame.className='sb-print';
+    frame.append(...b.childNodes);
+    b.append(frame);
+    function align(){
+      // On the bottom strip, expand towards the middle of the screen.
+      const box=b.getBoundingClientRect(),bounds=rack.getBoundingClientRect();
+      b.classList.toggle('sb-inward',box.left+box.width/2>bounds.left+bounds.width/2);
+    }
+    b.onpointerenter=b.onfocus=align;
+    b.onpointerup=e=>{
+      if(e.pointerType==='mouse')return;
+      rack.querySelector('.sb-tapped')?.classList.remove('sb-tapped');
+      clearTimeout(touchPreview);
+      b.classList.add('sb-tapped');
+      touchPreview=setTimeout(()=>b.classList.remove('sb-tapped'),1500);
+    };
+    return frame.firstChild;
+  }
   function bindNote(b,p){
     if(pieceNoteStrips(p).length){
       b.removeAttribute('title');
@@ -293,7 +339,6 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
   }
   function drawRack({page,state,img,room,toy}){
-    preview.disconnect();
     clearCaptions();
     rack.replaceChildren();
     function option(name){
@@ -348,11 +393,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         const b=option(title);
         b.dataset.background=id;
         b.removeAttribute('title');
-        preview.observe(b);
-        if(id==='paper'||room.images.has(id))backdrop(b.firstChild,page.id,id,room,true);
+        const canvas=scenePreview(b);
+        if(id==='paper'||room.images.has(id))backdrop(canvas,page.id,id,room,true);
         else{
           room.load(id,true).then(image=>{
-            if(image&&b.parentNode===rack)backdrop(b.firstChild,page.id,id,room,true);
+            if(image&&b.parentNode===rack)backdrop(canvas,page.id,id,room,true);
           });
         }
         b.onclick=async()=>{
@@ -371,7 +416,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
               status.textContent=error;
               return;
             }
-            backdrop(b.firstChild,page.id,id,room,true);
+            backdrop(canvas,page.id,id,room,true);
           }
           remember();current.background=id;render();
         };
@@ -397,6 +442,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
     rack.style.setProperty('--items',rack.childElementCount);
     rack.dataset.size=rack.childElementCount;
+    positionThumb();
   }
   let lastBackground;
   function draw(){
