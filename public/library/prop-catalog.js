@@ -102,6 +102,20 @@ export const props=[{
     {label:'全貌',photo:folder+'lem-b-694-1.jpg',azimuth:25.8,elevation:13.25,distance:2.33,roll:-2.32,fov:29.8,focusHeight:.49},
     {label:'椅面俯视',photo:folder+'lem-b-694-2.jpg',azimuth:3.03,elevation:61.8,distance:.956,roll:-1.61,fov:33,focusHeight:.473}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-2456',accession:'LEM B 2456',title:'木制花架',
+  original:'Gėlių staliukas',lang:'lt',english:'Plant stand',date:'约 1935 年',
+  tagPaths:[['家具','桌子','花架'],['木材'],['锯切'],['刨削'],['约 1935 年'],['立陶宛','考纳斯县','考纳斯','Kauko al.']],
+  keywords:['LEM LBM 29596','1282547960','Jurgis Mažylis','Kazimieras Mažylis','Kaunas','花几','花盆架','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作与使用地',
+  model:folder+'lem-b-2456.glb',cover:folder+'lem-b-2456.webp',
+  details:[
+    {label:'托木斜切',target:[-.235,.618,.082],distance:2.102,azimuth:-34.29,elevation:12.22,fov:6.76,photoFrame:[556,1003,570]},
+    {label:'斜撑接头',target:[.263,.591,.067],distance:2.428,azimuth:-44.02,elevation:11.2,fov:5.9,photoFrame:[1360,895,498]}
+  ],
+  initial:0,views:[
+    {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-38.04,elevation:14.94,distance:2.541,roll:-1.775,fov:28.7,focusHeight:.46,focusX:-.009}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 

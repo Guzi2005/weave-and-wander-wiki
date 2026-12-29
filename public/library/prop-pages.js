@@ -15,6 +15,7 @@ import {researchEntryHref} from './research-routes.js';
 import {mountImageView} from './image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
+import plantStand from '../assets/guide/props/lem-b-2456.json' with {type:'json'};
 import chair from '../assets/guide/props/lem-b-694.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
 import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
@@ -122,6 +123,21 @@ const records={
     reconstruction:photo=>
       '<p>外形尺寸取自馆录。对照'+photo(0,'闭合照')+'，两侧装饰柱各有一对横向卷饰。卷饰下方和上方的弧面各刻一组菱格，靠近中央长方饰块的两端各有一道半圆弧和七道放射状刻痕。桌面按完整状态补齐破损的边缘，保留圆边轮廓和木纹。</p>'+
       '<p>'+photo(1,'开启照')+'显示抽屉侧板、右门内框和一块横搁板。模型将搁板贯通左右，两扇柜门各能打开 90°，整只抽屉最多拉出 33.3 厘米。柜背、屉盒深度、滑道、铰链位置和刻槽深浅按照片估算。漆色和磨损由程序模拟。</p>'
+  },
+  'WW-LIMIS-LEM-B-2456':{
+    data:plantStand,
+    facts:p=>[
+      ['类别','花架'],['制作年代',p.date],
+      ['木工',plantStand.manufacturers.map(m=>esc(m.title)).join('<br>')],
+      ['制作地','<span class="mp-card-tags">'+titleTags([['立陶宛',p.countryHref],['考纳斯县',p.areaHref],['考纳斯',propFilter('考纳斯')],['Kauko al.',propFilter('Kauko al.')]])+'</span>'],
+      ['使用地','<span class="mp-card-tags">'+titleTags([['考纳斯',propFilter('考纳斯')]])+'</span>'],
+      ['尺寸','高 92 × 宽 68 厘米'],['材料','木材'],['工艺','锯切、刨削'],
+      ['保存状况','良好。略有磨损，局部有划痕。浇花在木材上留下了许多水渍。']
+    ],
+    translation:'这是一件涂过漆的木制花架，架腿略向外倾斜。架上有四块放置花盆的托板，顶部一块，中部三块。曾在考纳斯市民的住宅内使用。',
+    reconstruction:photo=>
+      '<p>总高和总宽按馆录制作。对照'+photo(0,'左前方馆图')+'，四腿从顶框下方向外张开。左右托板处在同一高度，中央托板低一阶，四角开缺口避让架腿。</p>'+
+      '<p>两侧托板下各有前后两根托木。外端保留一小段直边，往下斜削，再过渡到平底。细斜撑的上端平切，抵住托木底面，下端顺着架腿的倾角切齐。馆方仅列一张照片，进深、各层间距、切削角度及被遮挡的接头均按可见轮廓估算。木纹、漆色和水渍由程序模拟。'+photo(0,'核对支架')+'</p>'
   },
   'WW-LIMIS-LEM-B-694':{
     data:chair,

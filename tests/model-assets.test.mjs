@@ -543,6 +543,51 @@ test('靠背椅实尺，后脚先直后弯，浅凹座板有 141 个真实通孔
   assert.equal(keys.size-edges.size+index.count/3,2-2*141);
 });
 
+test('LEM B 2456 木制花架收录一张馆图，两个支架近景共用原件',async()=>{
+  const item=props.find(row=>row.accession==='LEM B 2456');
+  const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
+  assert.equal(rec.id,1282547960);
+  assert.equal(item.original,rec.title);
+  assert.equal(rec.primaryAccountingNo,'LEM LBM 29596');
+  assert.deepEqual(rec.digitalObjectDataList.map(o=>o.id),[1282547988]);
+  assert.equal(item.views.length,1);
+  const {width,height}=await sharp(file(item.views[0].photo)).metadata();
+  assert.equal(width+'x'+height,rec.digitalObjectDataList[0].media.highestQualityImage.resolution);
+  const html=propPage(item);
+  for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.','托木斜切','斜撑接头',
+      rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()])assert.ok(html.includes(title),title);
+  assert.equal(item.details.length,2);
+  assert.ok(file(item.cover).length);
+  assert.ok(propDirectory('花架').includes(item.href));
+  for(const id of [item.site,item.museum,item.country,item.area])assert.ok(relatedProps(id).some(row=>row.href===item.href));
+});
+
+test('花架四块托板、双向外撇的架腿和四组斜削托木与斜撑',()=>{
+  const item=props.find(row=>row.accession==='LEM B 2456');
+  const b=file(item.model),size=b.readUInt32LE(12);
+  const glb=JSON.parse(b.toString('utf8',20,20+size));
+  const stand=glb.nodes.find(n=>n.name===item.accession);
+  assert.deepEqual(stand.extras.referenceViews,[1282547988]);
+  const vertices=glb.meshes[stand.mesh].primitives.flatMap(mesh=>{
+    const a=glb.accessors[mesh.attributes.POSITION],view=glb.bufferViews[a.bufferView];
+    const start=28+size+(view.byteOffset||0)+(a.byteOffset||0);
+    return Array.from({length:a.count},(_,i)=>[0,1,2].map(k=>b.readFloatLE(start+i*(view.byteStride||12)+4*k)*1000));
+  });
+  const xs=vertices.map(v=>v[0]),ys=vertices.map(v=>v[1]);
+  assert.equal(Math.round(Math.max(...xs)-Math.min(...xs)),680);
+  assert.equal(Math.min(...ys),0);
+  assert.equal(Math.round(Math.max(...ys)),920);
+  for(const s of [-1,1])for(const t of [-1,1]){
+    const quadrant=vertices.map(([x,y,d])=>[s*x,y,t*d]).filter(([x,,d])=>x>0&&d>0);
+    const near=(a,b,c,tol=2)=>quadrant.some(([x,y,d])=>Math.hypot(x-a,y-b,d-c)<tol);
+    assert.ok(near(249,0,161)&&near(92,875,90),'外撇架腿');
+    assert.ok(near(109,920,109)&&near(339,673,104)&&near(125,545,112),'三种高度');
+    assert.ok(near(329,657,102)&&near(305,639,102),'短直边和削口下缘');
+    assert.ok(!quadrant.some(([x,y])=>x>322&&y<648&&y>635),'削去外下角');
+    assert.ok(near(153,540,102)&&near(151,554,102)&&near(228,639,102)&&near(244,639,102),'按斜腿截取下端，上端平切抵托木');
+  }
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);

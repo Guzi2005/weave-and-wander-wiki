@@ -1,0 +1,185 @@
+{
+  "id": 1282547960,
+  "title": "Gėlių staliukas",
+  "publicityInformation": "<p>Medinis, dažytas staliukas gėlėms laikyti. Jo kojos šiek tiek pasvirusios kampu. Staliukas turi keturias platformas gėlių vazonams padėti&nbsp;– vieną viršuje, tris ties viduriu. Naudotas Kaune, miestiečių gyvenamojo namo interjere.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:38:33.37",
+    "updateDateTime": "2026-12-29T16:38:33.309"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821192,
+    "title": "stalas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 2456",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 1282560699,
+      "title": "Jurgis Mažylis",
+      "type": "PERSON",
+      "roles": [
+        {
+          "title": "stalius"
+        }
+      ],
+      "publishable": true,
+      "questionable": false
+    },
+    {
+      "id": 1282564201,
+      "title": "Kazimieras Mažylis",
+      "type": "PERSON",
+      "roles": [
+        {
+          "title": "stalius"
+        }
+      ],
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "~1935 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 29596",
+  "measurements": [
+    "aukštis – 92 cm",
+    "plotis – 68 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Staliukas šiek tiek susidėvėjęs, vietomis turi įbrėžimų. Dėl liejamų gėlių, mediena turi daug dėmių.&nbsp;</p>",
+  "manufactureLocation": {
+    "id": 1282547956,
+    "title": "Kauko al., Kaunas, Kauno m. sav., Lietuva",
+    "detailedInfo": "Kauko al., Kaunas, Kauno m. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1282547988,
+      "descriptionId": 1282547986,
+      "title": "Gėlių staliukas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282547989,
+          "name": "103718 LBM-29596 B-2456 bv.tif"
+        },
+        "thumbnail": {
+          "id": 1282547993,
+          "name": "103718 LBM-29596 B-2456 bv_miniatiura.jpeg",
+          "resolution": "76x110",
+          "format": "JPEG",
+          "size": "26,81x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282547990,
+          "name": "103718 LBM-29596 B-2456 bv_auksciausia.jpeg",
+          "resolution": "1701x2466",
+          "format": "JPEG",
+          "size": "600,07x869,95 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282547991,
+          "name": "103718 LBM-29596 B-2456 bv_auksta.jpeg",
+          "resolution": "966x1400",
+          "format": "JPEG",
+          "size": "340,78x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282547992,
+          "name": "103718 LBM-29596 B-2456 bv_zema.jpeg",
+          "resolution": "552x800",
+          "format": "JPEG",
+          "size": "194,73x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282547986,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1282547992,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}
