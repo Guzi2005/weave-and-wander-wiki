@@ -1,3 +1,5 @@
+import {installMapInfo} from './map-information.js';
+import {lemOrigin} from './lem-origins.js';
 import {recordHref} from './geography.js';
 import {additionalNames,languageText,referenceUrl,webReference} from './web-reference.js';
 const ethnicIds=new Set(['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR']);
@@ -23,6 +25,8 @@ export function loadLithuaniaLayer(layer){
   return cache.get(layer);
 }
 export function lithuaniaEntryLayer(id){
+  const origin=lemOrigin(id);
+  if(origin)return origin.layer;
   if(id.startsWith('WW-4DC-LT-')&&ethnicIds.has(id.slice(10)))return 'ethnic';
   if(id.startsWith('WW-LT-COUNTY-')&&countyIds.has(id.slice(13)))return 'county';
   return '';
@@ -59,26 +63,46 @@ export function renderCredit(layer){
   }
   return `<p class="lt-map-credit">VĮ Registrų centras, Adresų registras. ${mapReference(countySource,'Lietuvos Respublikos apskritys')} [地理数据]. UAB „Hnit Baltic“, 2026-03 [引用日期 2026-12-04]. CC BY 4.0.</p>`;
 }
+const project=([lon,lat])=>[((lon-20.8)*92+9).toFixed(2),((56.50-lat)*160+8).toFixed(2)];
 function pathForGeometry(geometry){
   const polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
-  return polygons.flatMap(polygon=>polygon.map(ring=>ring.map(([lon,lat],i)=>(i?'L':'M')+((lon-20.8)*92+9).toFixed(2)+' '+((56.50-lat)*160+8).toFixed(2)).join('')+'Z')).join('');
+  return polygons.flatMap(polygon=>polygon.map(ring=>ring.map((xy,i)=>(i?'L':'M')+project(xy).join(' ')).join('')+'Z')).join('');
 }
 export function lithuaniaSwatch(layer,index){
   return 'lt-swatch-'+index;
 }
 export function renderLithuaniaFeatures(features,layer,selected=''){
+  const origin=lemOrigin(selected);
+  if(origin)selected=origin.area;
   const label=lithuaniaLayers[layer].name;
+  let marker='',credit='';
+  if(origin?.point){
+    const {lat,lng,href,updated}=origin.point;
+    const [x,y]=project([lng,lat]);
+    marker=`<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="查看产地地名资料"><title>${esc(origin.place)}</title><circle cx="${x}" cy="${y}" r="11" fill="#ad394c" stroke="#fff" stroke-width="4"/></a>`;
+    credit=`<br>聚落位置取自 <a href="${href}" target="_blank" rel="noopener noreferrer">GeoNames</a>（${updated}，<a href="https://www.geonames.org/export/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>），仅标示村镇位置。`;
+  }
   const shapes=features.map(({geometry,properties:{id,name,nativeName,protected:isPark}},index)=>{
     const path=`<path fill-rule="evenodd" d="${pathForGeometry(geometry)}"></path>`;
     if(isPark)return `<g class="lt-map-park"><title>${esc(name)}</title>${path}</g>`;
     if(!id)return `<g class="lt-map-excluded"><title>${esc(name)}</title>${path}</g>`;
-    return `<a class="lt-map-area ${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+' · '+nativeName)}"><title>${esc(name+' · '+nativeName)}</title>${path}</a>`;
+    return `<a class="lt-map-area ${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+'（'+nativeName+'）')}"><title>${esc(name+'（'+nativeName+'）')}</title>${path}</a>`;
   }).join('');
-  const svg=`<svg class="lt-map-svg" viewBox="0 0 585 449" role="group" aria-label="立陶宛${label}地图">${shapes}</svg>`;
+  const svg=`<svg class="lt-map-svg" viewBox="0 0 585 449" role="group" aria-label="立陶宛${label}地图">${shapes}${marker}</svg>`;
   if(selected){
     const current=features.find(f=>f.properties.id===selected);
     if(!current)return '';
-    return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛 · ${label}地图</a>`;
+    if(origin){
+      const context=origin.point?'产地':origin.county?'产地所在县':'可能的产地';
+      const name=origin.point?origin.place:origin.county||origin.place;
+      const source=origin.county
+        ?`行政县界取自 <a href="${countySource}" target="_blank" rel="noopener noreferrer">Registrų centras</a>（2026-03，CC BY 4.0）`
+        :`民族志区域取自 <a href="${ekgt}" target="_blank" rel="noopener noreferrer">EKGT</a>（2025-05-13 核准）`;
+      return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${context}　${esc(name)}</p>
+        <a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛${label}地图</a>
+        <figcaption>${source}${credit}</figcaption>`;
+    }
+    return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛${label}地图</a>`;
   }
   const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
   return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
@@ -87,7 +111,9 @@ function loadInto(element,layer,id=''){
   element.dataset.ltVisible=layer;
   element.innerHTML='<p class="lt-map-note" role="status">正在加载地区地图…</p>';
   loadLithuaniaLayer(layer).then(data=>{
-    if(element.dataset.ltVisible===layer)element.innerHTML=renderLithuaniaFeatures(data.features,layer,id);
+    if(element.dataset.ltVisible!==layer)return;
+    element.innerHTML=renderLithuaniaFeatures(data.features,layer,id);
+    if(lemOrigin(id))installMapInfo(element);
   }).catch(()=>{
     if(element.dataset.ltVisible!==layer)return;
     const retry=document.createElement('button');

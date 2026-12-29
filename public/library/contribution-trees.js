@@ -5,7 +5,18 @@ import {imageTag,hasSourceImages} from './image-library.js';
 import {bookSubjectIds,isBookRecord} from './book-subjects.js';
 const recordTags={'WW-MOS-001-C01':['头饰','珠串'],'WW-MOS-001-C02':['上衣','花纹'],'WW-MOS-001-C03':['裙装','褶裥'],'WW-MOS-001-P01':['鞋垫']};
 export function seedUploadTrees(tags,data){
-  const nodes=tags.filter(t=>['object-kind','object-type','feature','book-format'].includes(t.dimension)||t.id==='tree-book-format').map(t=>({...t,parentId:t.parentId||(t.dimension==='feature'?'tree-details':null),recordIds:t.dimension==='book-format'?data.records.filter(r=>r._bookFormatIds?.includes(t.id)||r.tagIds?.includes(t.id)).map(r=>r.id):data.records.filter(r=>t.dimension==='object-kind'?r.category===t.label&&!(t.label==='其他'&&isBookRecord(r)):((recordTags[r.id]||[]).includes(t.label)||(['liangshan_yi_1985','latgale'].includes(r.collection_id)&&t.dimension==='object-type'&&r.tagIds?.includes(t.id)))).map(r=>r.id)}));
+  function matches(record,tag){
+    const assigned=record.tagIds?.includes(tag.id);
+    if(tag.dimension==='book-format')return assigned||record._bookFormatIds?.includes(tag.id);
+    if(tag.dimension==='object-kind')return record.category===tag.label&&!(tag.label==='其他'&&isBookRecord(record));
+    if((recordTags[record.id]||[]).includes(tag.label))return true;
+    if(!assigned)return false;
+    if(tag.dimension==='feature')return Boolean(record.museumObject?.limis);
+    return tag.dimension==='object-type'&&['liangshan_yi_1985','latgale','limis'].includes(record.collection_id);
+  }
+  const nodes=tags.filter(t=>['object-kind','object-type','feature','book-format'].includes(t.dimension)||t.id==='tree-book-format')
+    .map(t=>({...t,parentId:t.parentId||(t.dimension==='feature'?'tree-details':null),
+      recordIds:data.records.filter(r=>matches(r,t)).map(r=>r.id)}));
   for(const tag of tags.filter(t=>t.dimension==='book-subject'||t.id==='tree-book-subject')){
     nodes.push({...tag,recordIds:data.records.filter(r=>bookSubjectIds(r).includes(tag.id)).map(r=>r.id)});
   }

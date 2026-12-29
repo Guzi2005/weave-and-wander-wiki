@@ -65,3 +65,26 @@ test('两市灰区避开 EKGT 指明的三处区域公园',()=>{
     assert.equal(overlays[0].properties.protected,true);
   }
 });
+
+test('LEM 展品按产地定位，重名、区划不符或存疑时不标村镇点',async()=>{
+  const {lemOrigin}=await import('../public/library/lem-origins.js');
+  const {lemExhibition}=await import('../public/library/lem-exhibition.js');
+  const unpinned=[];
+  for(const {recordId} of lemExhibition.exhibits){
+    const {area,layer,point,place}=lemOrigin(recordId);
+    assert.equal(lithuaniaEntryLayer(recordId),layer);
+    assert.doesNotMatch(place,/·/);
+    const html=renderLithuaniaFeatures(layer==='county'?counties:ethnic,layer,recordId);
+    assert.equal(html.split('aria-current="page"').length-1,1);
+    assert.doesNotMatch(html,/立陶宛\s*·/);
+    if(point){
+      assert.deepEqual(covering(counties,point.lng,point.lat).map(f=>f.properties.id),[area]);
+      assert.ok(html.includes(point.href)&&html.includes(point.updated));
+    }else{
+      unpinned.push(recordId.split('-').at(-1));
+      assert.doesNotMatch(html,/查看产地地名资料/);
+      if(layer==='ethnic')assert.match(html,/Dzūkija（存疑）/);
+    }
+  }
+  assert.deepEqual(unpinned.sort(),['1138','1246','1392']);
+});

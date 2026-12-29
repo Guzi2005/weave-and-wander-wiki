@@ -81,7 +81,7 @@ export function createLibraryReading(store,knowledge){
       for(const node of recordTags(record)){
         const name=node.label.trim();
         if(!name||primary.has(name)||badges.has(name))continue;
-        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):node.dimension==='country'?node.href:dollTagHref(node);
+        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):node.dimension==='country'||node.id.startsWith('lt-county-')?node.href:dollTagHref(node);
         const tag=href?'a':'span';
         badges.set(name,`<${tag} class="ap-bookmark-tag" data-tag-id="${esc(node.id)}"${href?' href="'+esc(href)+'"':''}>${esc(name)}</${tag}>`);
       }

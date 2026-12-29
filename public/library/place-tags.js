@@ -1,4 +1,5 @@
 import {latgaleMap} from './latgale-tags.js';
+import {lemPlaceTags} from './lem-origins.js';
 import {cardPlaces} from './card-places.js';
 import world from './world-m49.json' with {type:'json'};
 import names from './country-names.json' with {type:'json'};
@@ -8,6 +9,7 @@ const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordId
 export const placeTags=[
   branch('places','地域',null),
   ...cardPlaces,
+  ...lemPlaceTags,
   {id:'city-nl-amsterdam',label:'阿姆斯特丹',aliases:['Amsterdam'],dimension:'city',parentId:'nl-nh',recordIds:[]},
   ...[
     ['fr-bordeaux','波尔多','Bordeaux','250'],['ru-st-petersburg','圣彼得堡','Санкт-Петербург','643'],

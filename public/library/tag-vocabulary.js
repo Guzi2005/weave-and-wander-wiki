@@ -12,6 +12,13 @@ export const LIBRARY_TAGS=[
   {id:'book-subject-dolls',dimension:'book-subject',label:'人偶',parentId:'tree-book-subject'},
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书'],['book-format-paper','论文']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
+  {id:'object-type-petticoat',dimension:'object-type',label:'衬裙',parentId:'object-type-1-2'},
+  ...[
+    ['checks','格纹','2'],['gathers','抽褶','3'],['pressed-pleats','压褶','3'],
+    ['ties','系带'],['ribbons','饰带'],['velvet-trim','绒带','ribbons'],['satin-trim','缎带','ribbons'],
+    ['silk-stitches','丝线装饰'],['inset-pocket','缝内袋'],['openwork','镂空绣'],
+    ['plain-weave','平纹'],['hem-facing','裙摆贴边'],['panel-skirt','拼片']
+  ].map(([key,label,parent])=>({id:'feature-'+key,dimension:'feature',label,parentId:parent&&'feature-'+parent})),
   ...['三维模型','图像','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
 ];
 

@@ -1,0 +1,51 @@
+import {geography} from './geography.js';
+
+// LIMIS uses genitive place names. Display nominatives, retaining the raw
+// string on the record. GeoNames LT (2026-12-29) settlement centres are
+// matched by municipality. They do not locate individual workshops.
+const districts={
+  kaunas:['KU','Kaunas 区'],varena:['AL','Varėna 区'],kazlu:['MR','Kazlų Rūda 市镇'],
+  trakai:['VL','Trakai 区'],sakiai:['MR','Šakiai 区'],prienai:['KU','Prienai 区'],
+  silute:['KL','Šilutė 区'],kretinga:['KL','Kretinga 区']
+};
+const origins={
+  1395:['kaunas','Garliava',599504,54.82139,23.87130,'2021-11-18'],
+  1506:['varena','Barčiai 村',600653,54.18802,24.66909,'2021-04-26'],
+  1062:['varena','Lynežeris 村',597332,54.06237,24.56883,'2026-09-05'],
+  1247:['kazlu','Kazlai I 村',11305276,54.75301,23.44919,'2026-09-05'],
+  // The modern municipality differs from the Trakai attribution in LIMIS.
+  1138:['trakai','Stančikai 村'],
+  // Multiple settlements in Šakiai district share this name.
+  1246:['sakiai','Šilgaliai 村'],
+  1045:['prienai','Medžionys 村',597118,54.65771,24.34554,'2026-09-05'],
+  1245:['kazlu','Čečetai 村',11305070,54.74988,23.56196,'2026-09-05'],
+  1392:[null,'Dzūkija（存疑）'],
+  6893:[null,'Lazdijai',597596,54.23326,23.51466,'2026-10-17'],
+  1065:['trakai','Tiltai 村',593905,54.41145,24.81229,'2026-08-26'],
+  6083:['silute','Vabalai 村',593567,55.40787,21.30962,'2026-08-26'],
+  910:['kretinga','Pesčiai 村',595834,56.05587,21.53588,'2026-09-05']
+};
+
+const nodes=new Map(),byRecord=new Map();
+for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(origins)){
+  // Dzūkija is ethnographic, not an administrative parent of Lazdijai.
+  const [county,municipality]=districts[district]||[key==='6893'?'AL':null];
+  const area=county?'WW-LT-COUNTY-'+county:'WW-4DC-LT-DZUKIJA';
+  const region=geography(area);
+  const tagIds=['world-440'];
+  function add(id,label,href){
+    if(!nodes.has(id))nodes.set(id,{id,label,href,parentId:tagIds.at(-1),dimension:'region',recordIds:[]});
+    tagIds.push(id);
+  }
+  if(county){
+    add('lt-county-'+county.toLowerCase(),region.county.name,region.href);
+    if(municipality)add('lt-municipality-'+district,municipality);
+    add(geoId?'lt-geonames-'+geoId:'lt-lem-'+key,locality);
+  }
+  byRecord.set('WW-LIMIS-LEM-AD-'+key,{area,layer:county?'county':'ethnic',tagIds,
+    place:[municipality|| (key==='6893'?'Dzūkija':''),locality].filter(Boolean).join(' '),
+    href:region.href,county:region.county?.name,
+    point:geoId?{lat,lng,updated,href:'https://www.geonames.org/'+geoId+'/'}:null});
+}
+export const lemPlaceTags=[...nodes.values()];
+export const lemOrigin=recordId=>byRecord.get(recordId);

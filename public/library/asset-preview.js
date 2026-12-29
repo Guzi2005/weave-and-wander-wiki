@@ -1,4 +1,5 @@
 import {symbolPair} from './by-symbols.js';
+import {lemOrigin} from './lem-origins.js';
 import {limisDetails} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
@@ -470,6 +471,14 @@ export function createAssetPreview(data,options={}){
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
     const record=item?.record,object=record?.museumObject,c=object?.catalog;
+    if(object?.limis){
+      const origin=lemOrigin(record.id);
+      const country='<a href="'+escape(record.source.regionHref)+'">立陶宛</a>';
+      const place=origin?country+' <a href="'+escape(origin.href)+'" title="'+escape(record.place)+'">'+escape(origin.place)+'</a>':escape(record.place);
+      const facts=[['年代',escape(record.date_text)],['产地',place],['材质',escape(object.material)],['工艺',escape(object.technique)]];
+      return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="藏品元数据" data-toc-title="著录项">'+
+        facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('')+row+'</dl>';
+    }
     if(isDoll(record)&&c){
       const fields=[
         [c.numberLabel||'商品编号',object.model],['系列',[c.series,c.line].filter(Boolean).join(' · ')],['版次',object.edition],
@@ -738,7 +747,7 @@ export function createAssetPreview(data,options={}){
       }
       const id=place.regionId||geographicId(place.href)||place.href.split('/').pop();
       const region=geography(id);
-      if(record.collection_id!=='simuna')field('地区',regionHeading(id,place.label),region?.href||place.href);
+      if(!object?.limis&&record.collection_id!=='simuna')field('地区',regionHeading(id,place.label),region?.href||place.href);
       if(region?.mapReference)references.add(region.mapReference);
     }
     for(const {country,id,label} of references)
@@ -765,7 +774,6 @@ export function createAssetPreview(data,options={}){
       if(object.limis){
         field('初始登记号',object.limis.primaryAccountingNo);
         field(object.limis.manufacturers?'制作者':'织造者',object.maker);
-        field('工艺',object.technique);
         field('保存状况',object.condition);
         field('图像许可',source.license);
         const platform=websites.get(source.website_id);
@@ -789,7 +797,7 @@ export function createAssetPreview(data,options={}){
         rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(culture=>'<a href="'+escape(filterHref({culture}))+'">'+escape(culture)+'</a>').join('、')+'</dd>');
       }else if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
-      field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
+      if(!object.limis)field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
       if(isLatgale(record)){
         field('民族志区域','拉特加莱 · Latgale',latgaleMap);
@@ -817,7 +825,7 @@ export function createAssetPreview(data,options={}){
           rows.push('<dt>馆方图版</dt><dd>'+preview+links.join('<br>')+'</dd>');
         }else if(!record.media.length)field('照片','原条目未附照片');
         else field('照片',record.media[0].label);
-      }else field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
+      }else if(!object.limis)field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
       if(isDoll(record)){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
@@ -876,7 +884,7 @@ export function createAssetPreview(data,options={}){
         field('针法',object.stitch);
         field('布面题记（馆录）',object.inscription);
       }
-      field('材质',object.material);
+      if(!object.limis)field('材质',object.material);
       field('尺寸',object.dimensions);
       if(isSampler(record)||isDoll(record)||record.collection_id==='japan-textiles'){
         field(object.figure?'原图注名称':'馆方题名',object.original);
@@ -1226,7 +1234,7 @@ export function createAssetPreview(data,options={}){
     const detailLabel = detailTag(item);
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
-    const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;
+    const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag${item.record?.museumObject?.limis&&detailLabel==='服装'?' data-tag-id="object-kind-1"':''}>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
     const styles=sourceStyles(data.nodes,item.record?.id);
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>

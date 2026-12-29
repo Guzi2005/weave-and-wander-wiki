@@ -182,3 +182,17 @@ test('展览对每件藏品给出评估或复原说明，引用的书目可反�
   const graph=buildRelations({data:{records:[book]}}),a='#/research/item/limis-sijonai',b='#/asset/'+id;
   for(const [from,to] of [[a,b],[b,a]])assert.ok(graph.get(from).edges.some(e=>e.href===to));
 });
+
+test('LEM 产地与服装按真实父子关系嵌套，并列特征独立，存疑地名不进确定标签',async()=>{
+  const {deriveLibrary}=await import('../public/library/library-store.js');
+  const {LIBRARY_TAGS}=await import('../public/library/tag-vocabulary.js');
+  const {bookmarkChains}=await import('../public/library/bookmark-tags.js');
+  const {nodes,records}=deriveLibrary({records:structuredClone(db.records),assets:{},nodes:[]},LIBRARY_TAGS,(k,f)=>f);
+  const tags=new Map(nodes.map(n=>[n.id,n]));
+  const item=n=>records.find(r=>r.id==='WW-LIMIS-LEM-AD-'+n);
+  const ids=item(1506)._tagIds.filter(id=>tags.get(id)?.dimension!=='group');
+  const paths=bookmarkChains(ids.map(id=>'tag:'+id),nodes).map(chain=>chain.map(i=>tags.get(ids[i]).label));
+  assert.deepEqual(paths.sort(),[['服装','裙装'],['花纹','格纹'],['褶裥','抽褶'],['立陶宛','阿利图斯县','Varėna 区','Barčiai 村']].sort());
+  for(const id of ['feature-3','feature-checks','feature-ties','lt-geonames-600653'])assert.ok(ids.includes(id),id);
+  assert.deepEqual(item(1392)._tagIds.filter(id=>id==='world-440'||id.startsWith('lt-')),['world-440']);
+});

@@ -906,6 +906,11 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-map-legend li{margin:0!important}.lt-map-legend a{display:flex;gap:.45rem;align-items:baseline;padding:.2rem 0;line-height:1.5}
 .lt-map-legend small{display:block;color:var(--ink-soft);font-size:.78em}.lt-map-legend i,.lt-map-caption i{display:inline-block;flex:none;width:.76em;height:.76em;background:var(--lt-fill);border:1px solid #5f8a80b3}
 .lt-map-note,.lt-map-credit{font-size:.8rem;line-height:1.65;color:var(--ink-soft);margin:.6rem 0}
+.lt-map-location:has(.map-information){position:relative}
+#view .lt-map-location .map-information>figcaption{max-width:calc(100% - 10px);bottom:2.5rem;right:5px}
+.lt-map-location .map-information{inset:0;pointer-events:none}
+.lt-map-location .map-information>button{position:absolute;bottom:4px;right:3px}
+.lt-map-location .map-information>*{pointer-events:auto}
 .lt-map-location{border-top:1px solid var(--line);margin:.85rem 0 0;padding:.7rem 0}
 .lt-map-location .lt-map-area path{fill:#f1f3ee}.lt-map-location .lt-map-area[aria-current=page] path,.lt-map-area:hover path,.lt-map-area:focus-visible path{fill:var(--lt-fill)}
 .lt-map-location .lt-map-svg path{stroke-width:.5}.lt-map-caption{font-size:.8rem;line-height:1.45;margin:.2rem 0!important}.lt-map-caption i{background:var(--lt-fill);margin-right:.4em}.lt-map-parent{font-size:.75rem}
