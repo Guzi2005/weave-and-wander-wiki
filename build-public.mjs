@@ -1,3 +1,4 @@
+import {practiceCatalogs} from './lib/practice-catalogs.mjs';
 import {siteQuestions} from './lib/site-questions.mjs';
 import {graphPreviews} from './lib/graph-previews.mjs';
 import {includeMapBooks} from './public/library/map-sources.js';
@@ -67,7 +68,7 @@ async function computePublicVersion() {
   for(const f of files){
     hash.update(f.replaceAll('\\','/')+'\0').update(digest(await readFile(path.join(source,f))));
   }
-  for(const f of ['build-public.mjs','lib/site-questions.mjs','lib/gongji.mjs','lib/craft-questions.mjs','lib/expanded-craft.mjs','lib/ich-attire-rows.mjs','lib/ich-textile-rows.mjs','lib/nmp-images.json','public/library/ich/china-catalog.json','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
+  for(const f of ['build-public.mjs','lib/site-questions.mjs','lib/gongji.mjs','lib/craft-questions.mjs','lib/expanded-craft.mjs','lib/ich-attire-rows.mjs','lib/ich-textile-rows.mjs','lib/nmp-images.json','public/library/ich/china-catalog.json','lib/bundle-public.mjs','lib/practice-catalogs.mjs','lib/versioned-mirror.mjs','package-lock.json']){
     hash.update(digest(await readFile(path.join(root,f))));
   }
   return 'wiki-'+hash.digest('hex').slice(0,20);
@@ -509,6 +510,13 @@ await writeFile(path.join(output, '_headers'), [
     ]),
   '',
 ].join('\n'));
-await bundlePublicPages(output, versionedLibrary);
+// Only the public, revision-checked projection belongs in the practice files.
+const quizInputs=await Promise.all(['black-silk-catalog','black-silk-plates','ich/china-catalog'].map(async name=>
+  JSON.parse(await readFile(path.join(output,'library',name+'.json'),'utf8'))));
+const quizFiles=practiceCatalogs(quizInputs[0],quizInputs[1],quizInputs[2].entries,publicQuestions);
+for(const [kind,data] of Object.entries(quizFiles)){
+  await writeFile(path.join(output,'library','practice-'+kind+'.json'),JSON.stringify(data));
+}
+await bundlePublicPages(output, versionedLibrary,['/library/practice-stamps.js']);
 await publishStatic(output,chunkedAssets,versionedLibrary);
 console.log(`Public build (${PUBLIC_VERSION}): ${publicRecords.length} records, ${publicQuestions.length} approved questions, ${modelNames.size} models; curated source images included.`);

@@ -88,7 +88,14 @@ const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
     updateAccountLink(user);
     mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
     // 发布时和资料库共用版本目录，避免著录候选表被加载成两个独立实例。
-    void import('/library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
+    // A direct practice visit needs no article edits. Mount them when leaving practice.
+    function startEdits(){
+      if(location.hash.split('?')[0]==='#/practice')return;
+      window.removeEventListener('hashchange',startEdits);
+      void import('/library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
+    }
+    window.addEventListener('hashchange',startEdits);
+    startEdits();
     if (canReview) {
       void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
     }
@@ -655,7 +662,7 @@ async function route() {
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 
-  const needsAuth = pathPart.startsWith('/experience') || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/practice' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
+  const needsAuth = pathPart.startsWith('/experience') || pathPart.startsWith('/research/') || pathPart === '/contribute' || pathPart === '/admin/reviews' || pathPart === '/intake' || pathPart === '/questions' || pathPart === '/contribute/library' || pathPart === '/research/edit' || pathPart.startsWith('/research/edit/') || params.has('review');
   if (needsAuth) {
     await authReady;
     if (isStale(token)) return;
@@ -726,7 +733,7 @@ async function route() {
       const {renderResearch}=await import('/research.js');
       if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:!hasPermission(currentUser,'content')});
     } else if(pathPart === '/practice'){
-      await renderPractice({view,el,api,setNavCurrent,isStale,token,canEdit:hasPermission(currentUser,'content')});
+      renderPractice({view,el,api,setNavCurrent,isStale,token,published:staticExport,canEdit:authReady.then(user=>hasPermission(user,'content'))});
     } else if(pathPart === '/guide'){
       renderGuide({view,el,setNavCurrent,params});
     } else if(pathPart === '/experience' || pathPart.startsWith('/experience/')){

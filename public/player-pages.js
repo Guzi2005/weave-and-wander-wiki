@@ -1,12 +1,12 @@
+import {practice} from './library/practice.js';
 export function eligibleQuestions(questions) {
   return questions.filter(q => q.status === 'approved' && !q.needs_review);
 }
 
-export async function renderPractice(context) {
+export function renderPractice(context) {
   context.setNavCurrent('guide');
   document.title='答题练习 · W&W Wiki';
-  const {practice}=await import('/library/practice.js');
-  if(!context.isStale(context.token))await practice(context);
+  practice(context);
 }
 
 export function renderHome({view,el,setNavCurrent}) {

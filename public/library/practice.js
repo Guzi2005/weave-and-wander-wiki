@@ -1,12 +1,8 @@
 import {orderSteps} from './practice-order.js';
 import {lineIcon} from './line-icons.js';
 import {breadcrumb} from './breadcrumb.js';
-import {stamps} from './stamps/catalog.js';
-import {exercises,makeRound,grids,gridAnswer,gridVariant,sampleVariant} from './practice-deck.js';
-
-import {maskRows,stampFigure} from './practice-mask.js';
-import {practiceTape,tapePicker} from './practice-tape.js';
-import {stampMasks} from './stamp-masks.js';
+import {makeRound,gridAnswer,gridVariant,sampleVariant} from './practice-deck.js';
+import {practiceSources,mixedSlots,fillSlots} from './practice-data.js';
 
 const modes={mix:'综合练习',grid:'九宫格',stamp:'服饰邮票',motif:'日本家纹',heritage:'国家级非遗',approved:'审定题',wrong:'错题'};
 const sessionKey='ww-practice-round-v1',wrongKey='ww-practice-wrong-v1';
@@ -17,44 +13,38 @@ function save(storage,key,value){
   try{window[storage].setItem(key,JSON.stringify(value));return true}catch{return false}
 }
 
-export async function practice({view,el,api,isStale,token,canEdit}){
+export function practice({view,el,api,isStale,token,canEdit,published=false}){
   const page=el('section',{class:'pr-page'});
-  const status=el('p',{role:'status',text:'正在准备图文…'});
   view.replaceChildren(page);
-  page.append(breadcrumb(el,['游戏指南','#/guide'],'答题练习'),status);
-  const [families,plates,china,bank,edits]=await Promise.all([
-    '/library/black-silk-catalog.json','/library/black-silk-plates.json',
-    '/library/ich/china-catalog.json','/api/questions','/api/section-edits'
-  ].map(path=>api(path).catch(()=>null)));
-  if(isStale(token))return;
-  const deck=exercises({stamps,families:families||[],plates:plates||{},entries:china?.entries,approved:bank?.questions});
-  deck.push(...grids(deck));
-  const pickTape=tapePicker();
-  const masks=maskRows(edits);
-  const byId=new Map(deck.map(q=>[q.id,q]));
+  page.append(breadcrumb(el,['游戏指南','#/guide'],'答题练习'));
+  const sources=practiceSources(api,published);
+  const {byId}=sources;
+  let pickTape,editable=false,generation=0;
   const stored=read('localStorage',wrongKey);
-  const wrong=new Set(Array.isArray(stored)?stored:[]);
+  const wrong=new Set(Array.isArray(stored)?stored.filter(id=>typeof id==='string'):[]);
 
   let state=read('sessionStorage',sessionKey);
   if(!state||!Object.hasOwn(modes,state.mode)||!Array.isArray(state.round)||!state.round.length||
     !Number.isInteger(state.index)||state.index<0||state.index>state.round.length||
-    !state.round.every(r=>{
-      const q=byId.get(r?.id);
-      if(!q||!Array.isArray(r.options))return false;
-      if(q.kind==='grid'){
-        if(r.options.length!==9||new Set(r.options).size!==9||
-          !r.options.every(id=>[...q.yes,...q.no].some(m=>m.id===id))||gridAnswer(q,r.options)!==r.correct)return false;
-        // Earlier rounds only showed covers. Preserve those already answered.
-        if(!r.picks)r.picks=r.options.map(id=>sampleVariant(byId.get(id),r.picked==null?Math.random:()=>0));
-        return r.options.every((id,i)=>gridVariant(byId.get(id),r.picks[i]));
-      }
-      if(q.ordering){
-        const valid=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(v=>q.answers.includes(v));
-        return r.correct===q.answer&&valid(r.options)&&r.options.length===q.answers.length&&valid(r.order)&&
-          (r.picked==null||(r.order.length===q.answers.length&&JSON.stringify(r.order)===r.picked));
-      }
-      return r.correct===q.answer&&r.options.includes(r.correct)&&r.options.every(a=>q.answers.includes(a));
-    }))state=null;
+    !state.round.every(r=>typeof r?.id==='string'||(state.mode==='mix'&&['grid','stamp','motif','heritage'].includes(r?.pending))))state=null;
+  let active=state?.mode||'mix';
+  function validItem(r){
+    const q=byId.get(r?.id);
+    if(!q||!Array.isArray(r.options))return false;
+    if(q.kind==='grid'){
+      if(r.options.length!==9||new Set(r.options).size!==9||
+        !r.options.every(id=>[...q.yes,...q.no].some(m=>m.id===id))||gridAnswer(q,r.options)!==r.correct)return false;
+      // Earlier rounds only showed covers. Preserve those already answered.
+      if(!r.picks)r.picks=r.options.map(id=>sampleVariant(byId.get(id),r.picked==null?Math.random:()=>0));
+      return r.options.every((id,i)=>gridVariant(byId.get(id),r.picks[i]));
+    }
+    if(q.ordering){
+      const valid=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(v=>q.answers.includes(v));
+      return r.correct===q.answer&&valid(r.options)&&r.options.length===q.answers.length&&valid(r.order)&&
+        (r.picked==null||(r.order.length===q.answers.length&&JSON.stringify(r.order)===r.picked));
+    }
+    return r.correct===q.answer&&r.options.includes(r.correct)&&r.options.every(a=>q.answers.includes(a));
+  }
   const btn=(text,action,cls='')=>{
     const b=el('button',{type:'button',text,class:cls});
     b.onclick=action;return b;
@@ -86,13 +76,58 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   const adopted=el('label',{},[filter,' 只看游戏采用的题目']);
   const tools=el('div',{class:'pr-tools'});
   page.append(nav,tools,host);
-  if(families&&plates&&china&&bank)status.remove();
-  else status.textContent='部分资料暂未加载，刷新后可重试。';
   function pool(mode){
-    return deck.filter(q=>mode==='wrong'?wrong.has(q.id):mode==='mix'?q.kind!=='approved':
-      q.kind===mode&&(mode!=='approved'||matches(q)));
+    return [...byId.values()].filter(q=>mode==='wrong'?wrong.has(q.id):q.kind===mode&&(mode!=='approved'||matches(q)));
   }
-  function start(mode,rows=pool(mode)){
+
+  function management(){
+    if(!editable)return;
+    const item=state?.round[state.index],q=byId.get(item?.id);
+    nav.append(el('a',{class:'pr-manage',text:'题目管理',href:active==='approved'?'#/questions':'#/questions?mode=stamp'+
+      (active===state?.mode&&q?.kind==='stamp'?'&id='+encodeURIComponent(q.id.slice(6)):'')}));
+  }
+  function controls(mode,loading=false){
+    tabs();
+    management();
+    tools.replaceChildren();
+    if(mode==='approved'){
+      tools.append(topic);
+      if(topic.value===craftTopic)tools.append(group);
+      if(topic.value==='互动练习')tools.append(type);
+    }
+    const count=mode==='mix'?10:pool(mode).length;
+    const summary=mode==='mix'?'综合练习 · 每组 10 题':mode==='wrong'?'在此设备复习':
+      loading?'正在读取题目…':(mode==='approved'?'':'据本站条目生成 · ')+'共 '+count+' 题';
+    tools.append(el('span',{text:summary}));
+    if(mode==='approved')tools.append(adopted);
+    if(count||loading)tools.append(btn('换一组',()=>start(mode)));
+  }
+
+  function start(mode,ids,resume=null,advance=false){
+    active=mode;
+    const request=++generation;
+    controls(mode,true);
+    const pending=el('p',{role:'status',text:'正在加载题目…'});
+    host.replaceChildren(pending);
+    const slot=resume?.round[resume.index];
+    const kinds=mode==='mix'?(resume&&!slot?[]:[slot?.pending||slot?.id?.split(':')[0]||'grid']):
+      mode==='wrong'?[...new Set([...(ids||wrong)].map(id=>String(id).split(':')[0]))]:[mode];
+    Promise.all(kinds.map(sources.ensure)).then(()=>{
+      if(request!==generation||isStale(token))return;
+      if(resume&&(mode==='mix'||resume.round.every(validItem))){
+        state=resume;
+        draw(advance);
+        return;
+      }
+      const rows=ids?ids.map(id=>byId.get(id)).filter(Boolean):pool(mode);
+      begin(mode,rows);
+    }).catch(()=>{
+      if(request!==generation||isStale(token))return;
+      pending.replaceChildren('题目暂时加载失败。',btn('重试',()=>start(mode,ids,resume,advance),'pr-next'));
+    });
+  }
+
+  function begin(mode,rows){
     // 换组时先出尚未出现的题，当前筛选下的题走完一轮才重新抽。
     const same=mode==='approved'&&state?.mode===mode&&state.topic===topic.value&&
       state.type===type.value&&(state.group||'')===group.value&&state.adopted===filter.checked;
@@ -103,7 +138,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       else seen.clear();
     }
     const intro=mode==='approved'&&state?.mode!=='approved'&&rows.find(q=>q.id==='approved:WW-Q-MOS-RED-LINE');
-    const round=intro?[...makeRound([intro]),...makeRound(rows.filter(q=>q!==intro)).slice(0,9)]:makeRound(rows,mode==='mix');
+    const round=mode==='mix'?mixedSlots():intro?[...makeRound([intro]),...makeRound(rows.filter(q=>q!==intro)).slice(0,9)]:makeRound(rows);
     if(mode==='approved')for(const item of round)seen.add(item.id);
     state={mode,group:group.value,seen:[...seen],topic:topic.value,type:type.value,adopted:filter.checked,index:0,round};
     draw();
@@ -112,12 +147,12 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   function tabs(){
     nav.replaceChildren();
     for(const [key,name] of Object.entries(modes)){
-      const tab=btn(key==='wrong'?name+' '+pool(key).length:name,()=>{if(state.mode!==key)start(key)});
-      tab.setAttribute('aria-pressed',String(key===state.mode));
+      const tab=btn(key==='wrong'?name+' '+wrong.size:name,()=>{if(active!==key)start(key)});
+      tab.setAttribute('aria-pressed',String(key===active));
       nav.append(tab);
     }
   }
-  const correct=r=>r.picked===r.correct;
+  const correct=r=>r.picked!=null&&r.picked===r.correct;
   function checkmark(){
     const icon=el('span',{class:'pr-check',role:'img','aria-label':'正确'});
     icon.innerHTML=lineIcon('check');
@@ -163,27 +198,23 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     return button;
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let generation=0;
-  async function draw(advance=false){
+  function draw(advance=false){
+    if(isStale(token))return;
+    const {index,mode}=state;
+    const current=state.round[index];
+    if(mode==='mix'&&current){
+      const kind=current.pending||current.id.split(':')[0];
+      if(current.pending){
+        state.round=fillSlots(state.round,kind,[...byId.values()]);
+        if(state.round[index]?.pending)return start('mix',null,state,advance);
+      }else if(!validItem(current))return start('mix');
+    }
     const request=++generation;
     const stage=el('div',{class:'pr-stage'});
-    const previous=host.firstElementChild;
+    const previous=host.querySelector('.pr-stage:not(.pr-outgoing)');
     if(previous)previous.inert=true;
-    const {round,index}=state;
-    const ready=render(stage);
-    const images=[...stage.querySelectorAll('img')];
-    if(previous&&images.length){
-      // Decode off-screen, including the stamp's proportional mask, before measuring or scrolling.
-      host.setAttribute('aria-busy','true');
-      let timer;
-      await Promise.race([Promise.allSettled(images.map(img=>img.decode())),
-        new Promise(resolve=>{timer=setTimeout(resolve,1800)})]);
-      clearTimeout(timer);
-    }
-    if(ready)await ready;
-    if(request!==generation||isStale(token))return;
-    if(ready)save('sessionStorage',sessionKey,state);
-    host.removeAttribute('aria-busy');
+    else host.replaceChildren();
+    render(stage,request);
     const oldHeight=host.offsetHeight;
     host.getAnimations().forEach(animation=>animation.cancel());
     host.querySelector('.pr-outgoing')?.remove();
@@ -205,33 +236,13 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       stage.querySelector('h1')?.focus({preventScroll:true});
       if(page.getBoundingClientRect().top<0)page.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
     }
-    const next=round[index+1];
-    if(next){
-      const q=byId.get(next.id);
-      const sources=q.kind==='grid'?next.options.map(id=>byId.get(id).plate.image):[q.image];
-      for(const src of sources.filter(Boolean)){
-        const img=new Image();
-        img.fetchPriority='low';
-        img.src=src;
-      }
-    }
   }
-  function render(stage){
+  function render(stage,request){
     const {round,index,mode}=state;
     const item=round[index],q=item&&byId.get(item.id);
     const score=round.filter(correct).length;
     save('sessionStorage',sessionKey,state);
-    tabs();
-    tools.replaceChildren();
-    if(mode==='approved'){
-      tools.append(topic);
-      if(topic.value===craftTopic)tools.append(group);
-      if(topic.value==='互动练习')tools.append(type);
-      tools.append(el('span',{text:'共 '+pool(mode).length+' 题'}),adopted);
-    }
-    else tools.append(el('span',{text:mode==='wrong'?'在此设备复习':'据本站条目生成 · '+pool(mode).length+' 题'}));
-    if(pool(mode).length)tools.append(btn('换一组',()=>start(mode)));
-    if(canEdit)nav.append(el('a',{class:'pr-manage',text:'题目管理',href:mode==='approved'?'#/questions':'#/questions?mode=stamp'+(q?.kind==='stamp'?'&id='+encodeURIComponent(q.id.slice(6)):'')}));
+    controls(mode);
     if(!round.length){
       stage.append(el('h2',{text:mode==='wrong'?'暂时没有错题':'当前没有符合条件的题目'}),btn('开始综合练习',()=>start('mix'),'pr-next'));
       return;
@@ -243,19 +254,28 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       const misses=round.filter(r=>!correct(r));
       const results=el('section',{class:'pr-results'});
       results.append(el('h2',{text:'答对 '+score+' / '+round.length+' 题'}));
-      if(misses.length)results.append(btn('重练本组错题',()=>start('wrong',misses.map(r=>byId.get(r.id))),'pr-next'));
+      if(misses.length)results.append(btn('重练本组错题',()=>start('wrong',misses.map(r=>r.id)),'pr-next'));
       results.append(btn('再练一组',()=>start(mode==='wrong'&&!pool(mode).length?'mix':mode),'pr-next'));
       stage.append(results);return;
     }
     const answered=item.picked!=null;
     const visual=el('div',{class:'pr-visual '+q.kind});
-    let ready;
     const grid=q.kind==='grid';
     if(q.kind==='stamp'){
       const id=q.id.slice(6);
-      const frame=stampFigure(el,q.image,masks.get(id)??stampMasks[id]);
-      visual.append(frame);
-      ready=practiceTape(el,tools,frame,item,pickTape);
+      const {stampFigure,maskRows,stampMasks,tapePicker,practiceTape}=sources.stamps;
+      const loading=el('span',{role:'status',text:'正在加载邮票…'});
+      visual.append(loading);
+      // Resolve only this stamp's overrides before exposing its image.
+      api('/api/section-edits?id='+encodeURIComponent('practice-mask:'+id)).catch(()=>[]).then(rows=>{
+        if(request!==generation||isStale(token))return;
+        const frame=stampFigure(el,q.image,maskRows(rows).get(id)??stampMasks[id]);
+        visual.replaceChildren(frame);
+        pickTape??=tapePicker();
+        Promise.resolve(practiceTape(el,tools,frame,item,pickTape)).then(()=>{
+          if(request===generation&&!isStale(token))save('sessionStorage',sessionKey,state);
+        });
+      });
     }else if(grid){
       visual.className='pr-grid';
     }else if(q.image){
@@ -283,7 +303,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       if(correct(item))wrong.delete(item.id);else wrong.add(item.id);
       save('localStorage',wrongKey,[...wrong]);
       save('sessionStorage',sessionKey,state);
-      nav.querySelector('button:last-of-type').textContent=modes.wrong+' '+pool('wrong').length;
+      nav.querySelector('button:last-of-type').textContent=modes.wrong+' '+wrong.size;
       meter.children[index].className=correct(item)?'hit':'miss';
       meter.setAttribute('aria-label','已答 '+(index+1)+' 题，共 '+round.length+' 题');
       counter.lastElementChild.textContent='答对 '+round.filter(correct).length;
@@ -312,9 +332,23 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         });
         tile.setAttribute('aria-pressed',String(selected.has(value)));
         const {image,cols,rows,col,row}=variants[i];
-        const sheet=el('img',{src:image,alt:'图 '+(i+1),draggable:'false'});
+        const sheet=el('img',{alt:'图 '+(i+1),draggable:'false'});
+        sheet.onerror=()=>{
+          if(request!==generation||isStale(token)||item.picked!=null)return;
+          crop.hidden=true;
+          tile.append('重试加载');
+          const chooseTile=tile.onclick;
+          tile.onclick=()=>{
+            tile.onclick=chooseTile;
+            crop.hidden=false;
+            tile.replaceChildren(crop);
+            sheet.src=image;
+          };
+        };
         Object.assign(sheet.style,{width:cols*100+'%',height:rows*100+'%',left:-col*100+'%',top:-row*100+'%'});
-        tile.append(el('span',{class:'pr-crop'},[sheet]));
+        const crop=el('span',{class:'pr-crop'},[sheet]);
+        tile.append(crop);
+        sheet.src=image;
         visual.append(tile);
       }else{
         const b=btn('',()=>choose(value));
@@ -357,7 +391,12 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       });
       const next=btn(index+1===round.length?'查看结果':'下一题 →',()=>{
         next.disabled=true;
-        state.index++;draw(true);
+        state.index++;
+        const upcoming=state.round[state.index];
+        if(mode==='mix'&&upcoming&&(upcoming.pending||!byId.has(upcoming.id))){
+          save('sessionStorage',sessionKey,state);
+          start('mix',null,state,true);
+        }else draw(true);
       },'pr-next');
       if(q.id==='approved:WW-Q-MOS-RED-LINE'&&q.image==='/assets/mosuo-video-132s.jpg'){
         const frame=visual.querySelector('img');
@@ -376,13 +415,17 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         visual.append(el('small',{text:q.title}));
       }
     }
-    if(answered){reveal();return ready;}
+    if(answered){reveal();return;}
     if(!q.ordering)stage.onkeydown=e=>{
       if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||item.picked!=null)return;
       const choice=(grid?visual:options).children[Number(e.key)-1];
       if(choice){e.preventDefault();choice.click()}
     };
-    return ready;
   }
-  if(state)draw();else start('mix');
+  start(active,null,state);
+  Promise.resolve(canEdit).then(allowed=>{
+    if(!allowed||isStale(token))return;
+    editable=true;
+    management();
+  });
 }
