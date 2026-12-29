@@ -16,7 +16,7 @@ import {sourceStyles} from './source-styles.js';
 import {lhasaHatDefaults} from './lhasa-hat.js';
 import {createStyleItems} from './style-catalog.js';
 import {textileEditors} from './textile-nodes.js';
-import {bookShelfRows,isChineseEdition} from './book-index.js';
+import {bookShelfRows,isChineseEdition,groupIssues,magazineIssue} from './book-index.js';
 import {bookLanguages} from './book-languages.js';
 import {bookMetadata} from './book-metadata.js';
 import {bookReadings} from './book-readings.js';
@@ -211,6 +211,15 @@ function ethnicColorShelves(items){
       </div></div>`;
   }).join('')}</div>`;
 }
+function renderStack({name,href,issues}){
+  const layers=issues.map(({item,date})=>{
+    const original=item.record?.media?.[0]?.path;
+    return `<span class="issue-layer" data-book-key="${escape(item.id)}" data-date="${date}">${item.cover?
+      `<img alt="" data-original="${escape(original||'')}" data-cover="${escape(item.cover)}" decoding="async">`:''}</span>`;
+  });
+  return `<a class="ap-book issue-stack" href="${href}" title="${escape(name)}">${layers.join('')}<small>${issues.length} 期</small></a>`;
+}
+
 export function renderBookshelf(books,shelves,index){
   const palette=['indigo','sage','rust','indigo-deep'];
   const spines=index=>{
@@ -227,7 +236,10 @@ export function renderBookshelf(books,shelves,index){
       const other=Math.floor(Math.random()*(end+1));
       [items[end],items[other]]=[items[other],items[end]];
     }
-    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${items.map((item,n)=>renderShelfBook(item)+(plain?'':spines(n))).join('')}</div></div>`;
+    const contents=id==='stickers'
+      ?groupIssues(items).map(slot=>slot.issues?renderStack(slot):renderShelfBook(slot.item))
+      :items.map((item,n)=>renderShelfBook(item)+(plain?'':spines(n)));
+    return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${contents.join('')}</div></div>`;
   });
   return `<div class="ap-bookshelf">${rows.join('')}</div>`;
 }
@@ -1062,6 +1074,8 @@ export function createAssetPreview(data,options={}){
     const path=item.kind==='books' || book?.kind==='books'
       ? [['研究资料','#/research'],['图书与文献','#/research/books']]
       : [['服饰图鉴','#/assets'],...(section?[[section.label,section.href]]:[['全部','#/assets']])];
+    const magazine=magazineIssue(item);
+    if(magazine)path.push([magazine.name,magazine.href]);
     const website=websites.get(item.record?.source?.site_id);
     const kamon=item.record?.blackSilk;
     const variant=selectedKamonVariant(kamon,params);

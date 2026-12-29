@@ -22,6 +22,32 @@ export function isChineseEdition(item){
   return /\p{Script=Han}/u.test(item.title)&&!/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(item.title);
 }
 
+// 原刊编号的后缀保留半月刊的日序，同名图书和重印本不按刊期处理。
+export function magazineIssue(item){
+  const match=/^WW-BIB-(PR|LHJ)-(\d{4})(\d{2})(\d{2})?$/.exec(item.id);
+  if(!match)return null;
+  const [,key,year,month,day]=match;
+  const titles=item.record?.bookTitles||{};
+  return {key,date:[year,month,day].filter(Boolean).join('-'),name:titles.foreign||item.title.split(' · ')[0],
+    chinese:titles.chinese,href:'#/research/books?magazine='+key};
+}
+
+export function groupIssues(items){
+  const groups=new Map(),slots=[];
+  for(const item of items){
+    const issue=magazineIssue(item);
+    if(!issue){slots.push({item});continue;}
+    if(!groups.has(issue.key)){
+      const group={...issue,issues:[]};
+      groups.set(issue.key,group);
+      slots.push(group);
+    }
+    groups.get(issue.key).issues.push({item,date:issue.date});
+  }
+  for(const group of groups.values())group.issues.sort((a,b)=>a.date.localeCompare(b.date));
+  return slots;
+}
+
 export const defaultBookShelves=[
   {id:'chinese',title:'中文图书',filter:{chinese:true,paper:false,sticker:false}},
   {id:'foreign',title:'外文图书',filter:{chinese:false,paper:false,sticker:false}},
@@ -145,7 +171,8 @@ export function mountBookIndex(page, books, index=createBookIndex(books), initia
   if(names.size)suggestions.append(new Option('IP','IP'));
   for(const name of [...names].sort())suggestions.append(new Option('IP › '+name,'IP > '+name));
   subject.value = initialSubject;
-  const links = [...page.querySelectorAll('.ap-book')];
+  const stacks = [...page.querySelectorAll('.issue-stack')];
+  const links = [...page.querySelectorAll('.ap-book:not(.issue-stack),.issue-layer')];
   const entries = links.map(link => {
     const id=link.dataset.bookKey||decodeURIComponent(link.hash.slice('#/asset/'.length));
     return {link,id,...index.get(id)};
@@ -163,6 +190,13 @@ export function mountBookIndex(page, books, index=createBookIndex(books), initia
       if (match) matched.add(entry.id);
     }
 
+    for(const stack of stacks){
+      const visible=stack.querySelectorAll('.issue-layer:not([hidden])');
+      stack.hidden=!visible.length;
+      visible.forEach((layer,i)=>layer.style.setProperty('--depth',Math.min(visible.length-1-i,4)));
+      stack.querySelector('small').textContent=visible.length+' 期';
+      stack.setAttribute('aria-label',stack.title+'，匹配 '+visible.length+' 期，查看全部期次');
+    }
     for(const group of groups)group.hidden=!group.querySelector('.ap-book:not([hidden])');
     const count=matched.size;
     form.querySelector('output').textContent = count ? '检得 ' + count + ' 条' : '未找到符合条件的文献';

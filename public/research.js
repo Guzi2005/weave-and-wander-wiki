@@ -20,7 +20,7 @@ import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
-import {mountBookIndex,createBookIndex} from './library/book-index.js';
+import {mountBookIndex,createBookIndex,groupIssues} from './library/book-index.js';
 import {isBookRecord} from './library/book-subjects.js';
 import {researchCode,researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
@@ -51,6 +51,32 @@ const categoryHref=category=>home+'/institutions/'+category.slug;
 const institutionPolicy='以博物馆为主，图书馆限服饰、纺织或相关研究领域的专题图书馆。';
 
 const shelfUrl='';
+async function fillStack(stack){
+  const layers=[...stack.querySelectorAll('.issue-layer')];
+  const ready=layers.map(async layer=>{
+    const img=layer.querySelector('img');
+    if(!img)return;
+    img.src=img.dataset.cover;
+    delete img.dataset.cover;
+    try{await img.decode();}
+    catch{
+      if(img.dataset.original&&img.getAttribute('src')!==img.dataset.original){
+        img.src=img.dataset.original;
+        try{await img.decode();return;}catch{}
+      }
+      img.remove();
+    }
+  });
+  // 下载可以乱序完成，落在书架上的次序始终按刊期。
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const [i,layer] of layers.entries()){
+    await ready[i];
+    if(!stack.isConnected)return;
+    layer.classList.add('arrived');
+    if(!reduce&&!layer.hidden)await new Promise(resolve=>setTimeout(resolve,layers.length>10?60:145));
+  }
+}
+
 function revealShelfCovers(page){
   function load(link,priority){
     const img=link.querySelector('img[data-cover]');
@@ -93,11 +119,20 @@ function revealShelfCovers(page){
       load(entry.target,visible?'high':'low');
     }
   },{rootMargin:margin,scrollMargin:margin});
-  for(const link of page.querySelectorAll('.ap-book:has(img[data-cover])')){
+  // 书架预取边距会让第三排在屏幕外播完动画，刊叠单独监听。
+  const stacks=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.intersectionRatio<.3)continue;
+      stacks.unobserve(entry.target);
+      fillStack(entry.target);
+    }
+  },{threshold:.3});
+  for(const stack of page.querySelectorAll('.issue-stack'))stacks.observe(stack);
+  for(const link of page.querySelectorAll('.ap-book:not(.issue-stack):has(img[data-cover])')){
     link.dataset.binding='closed';
     observer.observe(link);
   }
-  window.addEventListener('hashchange',()=>observer.disconnect(),{once:true});
+  window.addEventListener('hashchange',()=>{observer.disconnect();stacks.disconnect();},{once:true});
 }
 
 function fitMuseumRows(list){
@@ -281,6 +316,33 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         page.append(list);
       }
     }else heading('分类不存在');
+  }else if(section==='books'&&params.has('magazine')){
+    const magazine=groupIssues(books).find(slot=>slot.key===params.get('magazine'));
+    crumb(['图书与文献','#/research/books'],magazine?.name||'期刊');
+    if(!magazine)heading('未找到该期刊');
+    else{
+      page.classList.add('magazine-directory');
+      heading(magazine.name);
+      const issues=magazine.issues;
+      page.append(el('p',{text:[magazine.chinese,issues[0].date+' — '+issues.at(-1).date,'共 '+issues.length+' 期'].filter(Boolean).join('　·　')}));
+      const grid=el('div',{class:'issue-grid'});
+      for(const {item,date} of issues){
+        const anchor=link(assetHref(item.id),'');
+        const face=el('span',{class:'issue-face'});
+        if(item.cover){
+          const img=el('img',{src:item.cover,alt:'',loading:'lazy'});
+          img.onerror=()=>{
+            const original=item.record.media?.[0]?.path;
+            if(original&&img.getAttribute('src')!==original)img.src=original;
+            else img.remove();
+          };
+          face.append(img);
+        }
+        anchor.append(face,el('time',{datetime:date,text:date}));
+        grid.append(anchor);
+      }
+      page.append(grid);
+    }
   }else if(!section||Object.hasOwn(directories,section)){
     if(section)crumb(directories[section]);
     setTitle(directories[section]||'研究资料');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookShelfRows, defaultBookShelves} from '../public/library/book-index.js';
+import {bookShelfRows, defaultBookShelves, groupIssues} from '../public/library/book-index.js';
 import {renderBookshelf} from '../public/library/asset-preview.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
 
@@ -25,8 +25,21 @@ test('贴纸书单排展示实书，普通人偶图书保留在语种架，文�
   const html=renderBookshelf(all);
   const row=html.split('data-shelf-id="stickers"')[1].split('data-shelf-id="papers"')[0];
   assert.doesNotMatch(row,/ap-decorative-spines|ap-book-placeholder|sb-shortcut|sb-shelf-label/);
-  assert.deepEqual([...row.matchAll(/data-cover="([^"]+)"/g)].map(match=>match[1]),albums.map(book=>book.cover));
-  for(const {id} of albums)assert.equal(html.split('href="#/asset/'+id+'"').length,2);
+  const stacks=groupIssues(albums).filter(s=>s.issues);
+  assert.deepEqual(stacks.map(s=>s.key),['PR','LHJ']);
+  assert.deepEqual([...row.matchAll(/data-cover="([^"]+)"/g)].map(m=>m[1]).sort(),albums.map(b=>b.cover).sort());
+  for(const stack of stacks){
+    assert.equal(row.split('href="'+stack.href+'"').length,2);
+    let last=-1;
+    for(const {item} of stack.issues){
+      const pos=row.indexOf('data-book-key="'+item.id+'"');
+      assert.ok(pos>last);
+      last=pos;
+      assert.ok(!row.includes('href="#/asset/'+item.id+'"'));
+    }
+  }
+  assert.deepEqual(groupIssues([...albums].reverse()).find(s=>s.key==='LHJ').issues,stacks[1].issues);
+  for(const {item} of groupIssues(albums))if(item)assert.ok(row.includes('href="#/asset/'+item.id+'"'));
 });
 test('附加排可交叉检索，多条件取交集，空排隐藏且不改动原书目',()=>{
   const shelves=[...defaultBookShelves,
