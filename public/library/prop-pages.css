@@ -1,5 +1,7 @@
 .prop-page{overflow-wrap:anywhere;line-height:1.8}
 .prop-page h1 .prop-name{white-space:nowrap}
+#view .prop-page h1 .entry-inline-names{display:inline-flex;align-items:baseline;flex-wrap:wrap;max-width:100%}
+#view .prop-page h1 .entry-inline-names .entry-name{font-size:.66em;line-height:1.2;overflow-wrap:anywhere}
 .prop-page .ap-detail-heading .ap-title-row .ap-downloads{align-self:flex-start;margin-top:.35em}
 .prop-page .mp-asset-links .ap-bookmark-tag[aria-current=page]{background:var(--indigo);color:white}
 .prop-page .mp-asset-links a:focus-visible,.prop-page .mp-asset-links a:hover{background:var(--sage);color:white}
