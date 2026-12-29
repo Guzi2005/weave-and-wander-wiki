@@ -1,6 +1,14 @@
 {
   "version": 1,
   "assets": {
+    "WW-LIMIS-LEM-AD-7241-2": {
+      "model": "lem_ad_7241_2",
+      "label": "苏瓦尔基亚蓝地横纹女马甲",
+      "cover": "/assets/research/limis/lem-ad-7241-2-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": -16
+    },
     "WW-LIMIS-LEM-PAD-1079-1": {
       "model": "lem_pad_1079_1",
       "label": "红绿地彩条毛裙",

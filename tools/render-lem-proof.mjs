@@ -15,6 +15,8 @@ try{
  });
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
+ jobs.lem_ad_7241_2=[.54,.56,.26];
+ jobs.lem_ad_7241_2_flat=[.54,.56,.26];
  for(const [name,size] of Object.entries(jobs)){
    if(process.argv[2]&&!name.includes(process.argv[2]))continue;
    const folder='public/assets/research/limis/'+name.replaceAll('_','-');
@@ -49,8 +51,8 @@ try{
    },{name,size});
    for(const [i,data] of raw.entries()){
      const image=sharp(Buffer.from(data,'base64'));
-     if(!i)await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
-     if(!name.endsWith('set'))await image.clone().webp({quality:96,effort:5}).toFile(folder+'-proof-'+(i+1)+'.webp');
+     if(!i&&!name.endsWith('_flat'))await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
+     if(!name.endsWith('set')&&name!=='lem_ad_7241_2')await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(i+1)+'.webp');
      if(process.env.PROOF_DIR)await image.clone().resize({width:520,height:655,fit:'inside'}).flatten({background:'#faf9f5'}).png().toFile(process.env.PROOF_DIR+'/'+name+i+'.png');
    }
    console.log(name);

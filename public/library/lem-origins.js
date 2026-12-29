@@ -49,5 +49,10 @@ for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(orig
     href:region.href,county:region.county?.name,
     point:geoId?{lat,lng,updated,href:'https://www.geonames.org/'+geoId+'/'}:null});
 }
+const suvalkija='WW-4DC-LT-SUVALKIJA',href=geography(suvalkija).href;
+nodes.set('lt-suvalkija',{id:'lt-suvalkija',label:'苏瓦尔基亚',aliases:['Suvalkija','Sūduva'],
+  href,parentId:'world-440',dimension:'region',recordIds:[]});
+byRecord.set('WW-LIMIS-LEM-AD-7241-2',{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
+  place:'苏瓦尔基亚',href,point:null});
 export const lemPlaceTags=[...nodes.values()];
 export const lemOrigin=recordId=>byRecord.get(recordId);

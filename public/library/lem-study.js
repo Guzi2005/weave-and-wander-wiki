@@ -35,6 +35,11 @@ const views={
   lem_ad_1062:{tufts:['彩毛线束',0,.39,10],yellow:['侧片黄线',82,.77,6],velvet:['黑绒镶边',0,.044,8]}
 };
 export function skirtViews(model){
+  if(model==='lem_ad_7241_2')return {
+    front:['正面',0,.26],back:['背面',180,.26],folds:['六道压褶',180,.142,2.45,-.06],
+    weave:['方格花与黄线',180,.327,5.3],lining:['领口内衬',0,.397,2.36,.18],
+    side:['侧背拼缝',132,.274,1.65],flat:['平展',0,.26]
+  };
   if(model==='lem_pad_1079_1'||model==='lem_pad_1079_2')return {
     front:['正面',0],back:['背面',180],
     ...(model.endsWith('_1')?{warp:['黄灰交织',0,.47,5],pleats:['后腰抽褶',180,.845,5],patch:['腰头拼接',-37,.915,6]}:

@@ -6,7 +6,8 @@ import {LIBRARY_TAGS as PILOT_TAGS} from '../public/library/tag-vocabulary.js';
 import {seedUploadTrees,descendants,expandSelection,nodeUsage,removeEmptyNode} from '../public/library/contribution-trees.js';
 const nodes=seedUploadTrees(PILOT_TAGS,data);
 test('whole tree selection includes descendants and child selection records ancestors',()=>{
-  assert.deepEqual(descendants(nodes,'object-kind-1'),['object-kind-1','object-type-1-1','object-type-1-2','object-type-apron','object-type-petticoat','object-type-1-3']);
+  assert.deepEqual(descendants(nodes,'object-kind-1'),['object-kind-1','object-type-1-1','object-type-vest','object-type-1-2','object-type-apron','object-type-petticoat','object-type-1-3']);
+  assert.deepEqual(expandSelection(nodes,['object-type-vest']),['object-type-vest','object-type-1-1','object-kind-1']);
   assert.deepEqual(expandSelection(nodes,['object-type-1-1']),['object-type-1-1','object-kind-1']);
   assert.deepEqual(expandSelection(nodes,['object-type-petticoat']),['object-type-petticoat','object-type-1-2','object-kind-1']);
 });

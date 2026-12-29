@@ -1,6 +1,7 @@
 import {supplyTitleSlip} from './book-title-slips.js';
 import {latgaleBooks} from './latgale-books.js';
 import {skirtBook} from './lem-book.js';
+import {lithuanianCostume} from './lem-vest-sources.js';
 import {ltOpRecords} from './lt-op-sources.js';
 import {kashubianSheet} from './kashubian.js';
 import {heritageBooks,enrichOldBooks} from './heritage-books.js';
@@ -51,7 +52,7 @@ export const diaguitaBook={
 export function includePrintBook(db){
   for(const item of ltOpRecords)if(!db.records.some(r=>r.id===item.id))db.records.push(structuredClone(item));
   includeBookSeries(db);
-  for(const book of latgaleBooks)if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
+  for(const book of [...latgaleBooks,lithuanianCostume])if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   includeTextileBooks(db);
   for(const book of knotBooks){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));

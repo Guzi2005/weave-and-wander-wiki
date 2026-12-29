@@ -30,6 +30,11 @@ export const clothPapers=[
     abstract:'https://newetds.lib.tsinghua.edu.cn/qh/paper/summary?dbCode=ETDQH&sysId=292495',area:'CHONGMING'}
 ];
 const articles=[
+  {key:'KUMPIKAITE-KOT-2014',zh:'立陶宛民间裙装中的花纹织物',title:'Patterned Woven Fabrics in Lithuanian Folk Skirts',
+    creator:['Eglė Kumpikaitė','Liucina Kot'],issued:'2014-06-13',publisher:'Kaunas University of Technology',
+    venue:'Materials Science (Medžiagotyra)',pages:'20(2), 205–209',subject:['立陶宛','裙装','织物组织','纹样循环'],
+    doi:'10.5755/j01.ms.20.2.1950',fullText:'https://matsc.ktu.lt/index.php/MatSc/article/download/1950/3731',
+    links:[['期刊原页','https://matsc.ktu.lt/index.php/MatSc/article/view/1950'],['纹样单元与组织图，第 206–207 页','https://matsc.ktu.lt/index.php/MatSc/article/download/1950/3731#page=2']]},
   ...clothPapers.map(row=>({...row,zh:row.title,language:'zh'})),
   {...ballPaper,zh:ballPaper.title},
   ...japanesePatternStudies,

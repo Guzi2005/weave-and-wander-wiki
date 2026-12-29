@@ -1,4 +1,13 @@
 import {skirtStudy} from './lem-study.js';
+import {vestPatterns} from './lem-vest-sources.js';
+
+export function mountLemDetails(root){
+  for(const img of root.querySelectorAll('.lem-closeups img[data-crop]')){
+    const [zoom,x,y]=img.dataset.crop.split(',').map(Number);
+    img.style.width=zoom*100+'%';
+    img.style.transform='translate(-'+100*x+'%,-'+100*y+'%)';
+  }
+}
 export function limisDetails(record,escape,{localViews}={}){
   const v=record.museumObject.limis;
   const fields=rows=>'<dl class="lem-fields">'+rows.filter(([,value])=>value).map(([name,value])=>
@@ -48,7 +57,7 @@ export function limisDetails(record,escape,{localViews}={}){
     const centerY=Math.max(halfHeight,Math.min(1-halfHeight,y));
     return `<button type="button" data-lem-detail="${index}" aria-haspopup="dialog" aria-expanded="false">
       <span><img loading="lazy" decoding="async" src="${escape(photo.path)}" alt=""
-        style="width:${zoom*100}%;transform:translate(-${100*x}%,-${100*centerY}%)"></span>
+        data-crop="${zoom},${x},${centerY}"></span>
       ${escape(title)}<small>馆图 ${i+1}</small></button>`;
   }).join('');
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
@@ -60,6 +69,7 @@ export function limisDetails(record,escape,{localViews}={}){
 }
 
 function costumeNotes(record,escape){
+  if(record.id==='WW-LIMIS-LEM-AD-7241-2')return vestNotes(record,escape);
   if(!record.id.startsWith('WW-LIMIS-LEM-PAD-1079-'))return '';
   const apron=record.id.endsWith('-2'),partner=apron?1:2;
   const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'">'+label+' ↗</a>';
@@ -78,4 +88,23 @@ function costumeNotes(record,escape){
   </section><section class="ap-detail-section" data-ai-section="${record.id}:reconstruction"><h2>三维复原依据</h2>
     <p>${cloth} ${photo(1)}</p><p>${shape} ${photo(2)}</p>
     <p>两张图均由立陶宛民族志博物馆提供，未列摄影者。${ref(3,'CC BY-NC-ND 4.0')}。三维模型独立生成，馆图只用于对照。</p></section>`;
+}
+
+function vestNotes(r,escape){
+  const link=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
+  const photo=i=>link(r.media[i-1].originalUrl,'馆图 '+i);
+  const paper='<a href="#/asset/WW-BIB-KUMPIKAITE-KOT-2014">织纹论文</a>';
+  const cuts=vestPatterns.map(({n,pdf,description})=>'<li>女装 '+n+'　'+link(description,'裁剪说明')+'　'+link(pdf,'纸样第 1 页')+'</li>').join('');
+  return `<section class="ap-detail-section" data-ai-section="${r.id}:construction">
+    <h2>裁片与里布</h2>
+    <p>衣长 52 厘米，肩、腰、下摆分别宽 37.5、40、44 厘米。模型按平量处理这三处宽度，围合时保留肩宽，让前襟随胸腰曲线分开。前片和侧面有加硬层，宽度和厚度按图估计。${link(r.source.url,'馆录及尺寸')}、${photo(1)}</p>
+    <p>前领深，后领浅。从前襟能看见灰米色里布和背中缝。背面两道弧缝从袖窿下方向腰部收拢。腰线下的蓝花布在背中左右各压三道褶，模型把每道褶的正面、向内的折返和被盖住的底层连续接起来。折量、里布下缘和钩扣间距为推定，衬料纤维未详。${photo(1)}、${photo(2)}</p>
+    <p>立陶宛国家文化中心电子版<a href="#/asset/WW-BIB-JURKUVIENE-2006">《立陶宛民族服装》</a>的苏瓦尔基亚女装 IV 纸样中，第 2、3 片沿弧线缝合，第 4、5 片另裁接摆。裁剪说明将褶片排除在通常加里布的部位之外。这组十九世纪服装的复原纸样仅供比较，本件的尺寸和加硬做法采用馆录。${link(vestPatterns[0].description,'女装 IV 说明')}、${link(vestPatterns[0].pdf,'纸样')}</p>
+    <details><summary>四种马甲裁剪图样</summary><p>纸样和裁剪说明由 Danutė Keturakienė 编制，图纸不含缝份。${link('https://www.lnkc.lt/eknygos/lt_kostiumas/sudarytojai.htm','电子版署名')}</p><ul>${cuts}</ul></details>
+  </section><section class="ap-detail-section" data-ai-section="${r.id}:weave">
+    <h2>织纹单元与压褶</h2>
+    <p>深蓝底上，四行交错的小蓝方格组成一朵几何花，花间穿插细短的蓝线。黄色窄带由错开的短线组成，横穿两行花之间。模型估计每个循环约宽 3.48、高 2.58 厘米，按裁片分别排纹。后摆沿展开布长连续排花，折入处的纹样随布面一起藏入褶底。${photo(2)}</p>
+    <p>划分纹样单元的方法参考 Kumpikaitė 与 Kot 的${paper}，研究对象为裙料。本件的经纬密度、穿综和提花方式均未见馆录，模型只模拟可见的交织效果。${link(r.citations.at(-1).url,'第 206–207 页')}</p>
+    <p>馆图由立陶宛民族志博物馆提供，公开著录未列摄影者。${link(r.citations[0].url,'CC BY-NC-ND 4.0')}。三维织纹独立绘制。<a href="/assets/models/lem_ad_7241_2_flat.glb" download>下载平展版 GLB</a></p>
+  </section>`;
 }

@@ -7,7 +7,7 @@ import {relatedProps} from './prop-catalog.js';
 import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
-import {limisDetails} from './limis.js';
+import {limisDetails,mountLemDetails} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
@@ -1694,7 +1694,7 @@ export function createAssetPreview(data,options={}){
       },{signal:events.signal});
     }
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
-    const bindDialog=()=>{stopProof=mountLemProof(root,current?.record);const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();lightboxTrigger?.setAttribute('aria-expanded','false');if(lightboxTrigger?.isConnected)lightboxTrigger.focus({preventScroll:true});lightboxTrigger=null;},{signal:events.signal});};
+    const bindDialog=()=>{mountLemDetails(root);stopProof=mountLemProof(root,current?.record);const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();lightboxTrigger?.setAttribute('aria-expanded','false');if(lightboxTrigger?.isConnected)lightboxTrigger.focus({preventScroll:true});lightboxTrigger=null;},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detailWithReferences(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const ukrPreview={
       ukrainian_undershirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow)$/,
@@ -1783,6 +1783,21 @@ export function createAssetPreview(data,options={}){
         const key=button.dataset.skirtView;
         const view=skirtViews(current.asset?.model)?.[key];
         const group=button.closest('.ap-viewer-controls'),pair=group?.querySelector('[data-skirt-view=outfit]');
+        if(key==='flat'&&viewer&&current.asset?.model==='lem_ad_7241_2'){
+          const active=viewer,stage=root.querySelector('.ap-stage');
+          const show=!stage?.dataset.modelUrl?.includes('_flat.glb');
+          const file='/assets/models/'+current.asset.model+(show?'_flat':'')+'.glb';
+          button.disabled=true;button.textContent='加载中…';
+          await active.load(file);
+          if(active!==viewer)return;
+          button.disabled=false;
+          if(stage?.dataset.modelUrl!==file||stage.dataset.modelReady!=='true'){
+            button.textContent='重试';
+            return;
+          }
+          button.setAttribute('aria-pressed',String(show));
+          button.textContent=show?'围合':'平展';
+        }
         if(pair&&viewer){
           const show=key==='outfit'&&pair.getAttribute('aria-pressed')!=='true';
           const paired=pair.getAttribute('aria-pressed')==='true';
