@@ -1,4 +1,4 @@
-import {austrianPlaces,estonianPlaces} from './card-places.js';
+import {austrianPlaces,estonianPlaces,estonianCardPaths} from './card-places.js';
 
 // The original scans stay intact. Each pair of cuts locates one complete figure or card.
 function sheet(number,x,y,rows){
@@ -57,7 +57,7 @@ export const costumeCards=[
     scansByFace:['男子 姑娘 男孩 袖饰 男子 姑娘 男子 围裙下缘','男子 姑娘 男子 腰带 男子 女子 男子 头巾末端'].flatMap((line,i)=>
       sheet(i+1,[300,600+i,900],i?[440,881]:[443,886],line.split(' ').map((kind,j)=>{
         const place=i?[8,9,10,2,12,12,11,12][j]:j;
-        return [kind,['world-233','ee-costume-'+place],estonianPlaces[place]];
+        return [kind,estonianCardPaths[place],estonianPlaces[place]];
       })))},
   {id:'national-costume',title:'National Costumes of Mongolia',place:'蒙古',keywords:'蒙古国 民族服饰 摄影',publisher:'Wuyi Giant Colour Printing Co., Ltd.',publisherRole:'印制',region:'world-156',year:'',
     source:wopc+'mongolia/national-costumes-of-mongolia',plates:[],description:'全套 54 张，每张采用不同的蒙古服饰照片。图录公开的六幅合图共展示 33 张，包括四张 A 和两张 Joker。牌面未列各套服饰的族属或地方名称。',

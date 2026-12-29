@@ -1,3 +1,6 @@
+import {cardSets,cardPicture} from './playing-cards.js';
+import {cardPlaces} from './card-places.js';
+
 import {breadcrumbHTML} from './breadcrumb.js';
 import {regionCover} from './region-cover.js';
 import {esc,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
@@ -12,6 +15,16 @@ export async function loadParishes(){
   const {features}=await response.json();
   directory=new Map(features.map(({properties:p})=>[p.id,p]));
   return directory;
+}
+
+function parishCards(id){
+  const place=cardPlaces.find(p=>p.href==='#/region/'+id);
+  if(!place)return '';
+  const deck=cardSets.find(s=>s.id==='ethnographic');
+  const faces=deck.faces.filter(pic=>pic.depicted.includes(place.id));
+  const cards=faces.map(pic=>'<a class="region-entry-card" href="'+esc(pic.href)+'">'+
+    cardPicture(pic,true)+'<span>'+esc(pic.title)+'</span><small>'+esc(deck.title)+'</small></a>');
+  return cards.length?regionSection(id,'cards','相关卡牌','<div class="region-entry-grid">'+cards.join('')+'</div>'):'';
 }
 
 export function parishArticle(area,records,nodes){
@@ -32,6 +45,7 @@ export function parishArticle(area,records,nodes){
     (area.county?'<dt>历史县名</dt><dd lang="et">'+esc(area.county)+'</dd>':'')+
     '<dt>档案编号</dt><dd>WW-GEO-233-PARISH-'+esc(area.id.toUpperCase())+'</dd></dl>'+
     (images.length?regionSection(id,'images','相关影像',regionCardGrid(images)):'')+
+    parishCards(id)+
     (look?wearableSection(card(look),parts.map(card)):'')+
     (extra.length?regionSection(id,'nodes','相关节点样式',regionCardGrid(extra)):'');
 }

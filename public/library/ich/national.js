@@ -37,6 +37,6 @@ export function loadNational(key){
   }).catch(e=>{pending.delete(key);throw e;}));
   return pending.get(key);
 }
-export async function nationalCatalogs(){
-  return Promise.all(Object.keys(nations).map(async key=>[key,await loadNational(key).catch(()=>[])]));
+export async function nationalCatalogs(onMissing=()=>[]){
+  return Promise.all(Object.keys(nations).map(async key=>[key,await loadNational(key).catch(onMissing)]));
 }

@@ -54,16 +54,36 @@ function coverForRecord(record, assets) {
   return raw ? kamonImageHref(raw) : '';
 }
 
-export function loadSiteIndex() {
+// Archive-code resolution must never mistake an incomplete index for a missing entry.
+export async function loadSiteIndex() {
+  const {rows,archiveError}=await readIndex();
+  if(archiveError)throw archiveError;
+  return rows;
+}
+
+export function readIndex() {
   return poolPromise ??= (async () => {
+    let partial=false,archiveError;
+    const missing=fallback=>error=>{
+      partial=true;
+      console.warn('全站检索跳过未载入的资料',error);
+      return fallback;
+    };
     const [bootstrap, knowledge, world, japan, sichuan] = await Promise.all([
-      readPageJSON('/api/library/bootstrap'),
-      loadKnowledgeBase().catch(() => ({provinces: [], ethnicities: []})),
-      readPageJSON('/library/world-m49.json').catch(() => ({countries: []})),
-      readPageJSON('/library/japan-boundaries.json').catch(() => ({prefectures: [], cities: []})),
-      readPageJSON('/library/sichuan/directory.json').catch(() => ({})),
+      readPageJSON('/api/library/bootstrap').then(value=>{
+        if(!Array.isArray(value?.data?.records))throw Error('档案数据格式异常');
+        return value;
+      }).catch(error=>{
+        archiveError=error;
+        return missing({data:{records:[]}})(error);
+      }),
+      loadKnowledgeBase().catch(missing({provinces: [], ethnicities: []})),
+      readPageJSON('/library/world-m49.json').catch(missing({countries: []})),
+      readPageJSON('/library/japan-boundaries.json').catch(missing({prefectures: [], cities: []})),
+      readPageJSON('/library/sichuan/directory.json').catch(missing({})),
     ]);
-    const records = bootstrap?.data?.records || [];
+    const records = bootstrap.data.records.filter(r=>typeof r?.id==='string');
+    if(records.length!==bootstrap.data.records.length)partial=true;
     const assets = bootstrap?.data?.assets || {};
     const research = withResearchPresets(bootstrap?.data?.researchResources || []);
     const items = [];
@@ -72,7 +92,7 @@ export function loadSiteIndex() {
     }
     items.push({group:'地域与民族',title:'高山族',sub:'馆藏分类 · 台湾南岛民族',href:'#/ethnic/ethnic-23',search:fold('台湾南岛民族 臺灣南島民族')});
     for(const row of localityEntries)items.push({group:'地域与民族',title:row.name,sub:'凉山彝族地域',href:'#/ethnic/'+row.id,search:fold('凉山彝族 '+row.name)});
-    const [china,unesco,national]=await Promise.all([...['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(()=>null)),nationalCatalogs()]);
+    const [china,unesco,national]=await Promise.all([...['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(missing(null))),nationalCatalogs(missing([]))]);
     for(const [key,rows] of national){
       items.push({group:'研究资料',title:nations[key].title,sub:'国家名录',href:nationalHref(key),search:fold(nations[key].title)});
       for(const r of rows)items.push({group:'研究资料',title:r.name,sub:[nations[key].country+(r.other?'其他登记':'非遗'),r.zh,areaName(r)].filter(Boolean).join('　'),
@@ -129,14 +149,18 @@ export function loadSiteIndex() {
       items.push({group:'研究资料',title:name,sub:'影像',href,search:fold('影像 卡片 '+name)});
     }
     const cardPlaces=new Map(placeTags.map(n=>[n.id,n.label]));
+    for(const tag of placeTags)if(tag.href?.startsWith('#/region/world-233-parish-')){
+      const sub='爱沙尼亚 · '+cardPlaces.get(tag.parentId)+' · 历史教区';
+      items.push({group:'地域与民族',title:tag.label,sub,href:tag.href,search:fold(tag.label+' '+sub+' kihelkond')});
+    }
     for(const set of cardSets){
       const titlePath=['卡片',set.category?.name].filter(Boolean);
       const locationPath=set.locations?.map(id=>cardPlaces.get(id))||[];
       const sub=[!locationPath.length&&set.place,set.year].filter(Boolean).join(' · ');
       const search=fold([...titlePath,...locationPath,set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
-      items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
+      items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,search});
       if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
-        const depicted=(pic.depicted||[]).map(id=>cardPlaces.get(id));
+        const depicted=(Array.isArray(pic.depicted)?pic.depicted:[]).map(id=>cardPlaces.get(id)).filter(Boolean);
         items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
           search:fold([search,pic.title,pic.printed,...depicted].join(' '))});
       }
@@ -150,17 +174,17 @@ export function loadSiteIndex() {
     if(records.some(isLatgale))items.push({group:'服饰与纹样',title:latgaleTitle,sub:'Textilebase · Q141',href:latgaleHref,
       search:fold(latgaleTitle+' 拉脱维亚 Latgale Garment Collection Textilebase Q141 女衬衫 男衬衫 裙装')});
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
-    for (const r of records) {
+    for (const r of records) try {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);
       const shown=displayTitle(r.title||r.id,r);
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
-      const names = (r.names || []).map(n => n.text).join(' ');
+      const names = (Array.isArray(r.names)?r.names:[]).map(n => n?.text).join(' ');
       const cover = coverForRecord(r, assets);
       const textile = (r.collection_id==='japan-textiles'||r.museumObject?.limis||isLatgale(r))&&r.museumObject;
       const sub = isSampler(r)?[samplerTopic(r).name,samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
         isDoll(r)||textile?[r.museumObject.type,isDoll(r)&&r.culture?.text,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
-        r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
+        r.paper ? ['论文',r.dc?.isPartOf,r.dc?.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
         title: shown.title,
@@ -191,7 +215,7 @@ export function loadSiteIndex() {
       });
       if (isKamon) {
         const baseHref = '#/asset/images-' + encodeURIComponent(r.id);
-        r.blackSilk.variants.forEach(([num, name], idx) => {
+        (r.blackSilk.variants||[]).forEach(([num, name], idx) => {
           const alias=r.collection_id==='jp_sakura'&&sakuraCodes.get(num);
           const code=alias||kamonVariantCode(r,idx);
           items.push({
@@ -207,6 +231,9 @@ export function loadSiteIndex() {
           });
         });
       }
+    } catch(error) {
+      partial=true;
+      console.warn('全站检索跳过异常档案',r.id,error);
     }
 
     items.push({group:'服饰与纹样',title:'绣织样本',sub:'影像 · 各地绣样、织样与织补样布',href:textileSamplesHref,search:fold('母花 母花本 老母花 母花绣片 革一 模子花 呈贡 施洞 苗族刺绣花样本 挑花 数纱绣 织锦 剑河锡绣 柱子花 影像 绣织样本 刺绣样本 织样片 阿伊努 毛利 玛雅 Tzotzil Maya 织补样布 织补样本 Stopfmustertuch darning sampler')});
@@ -218,18 +245,20 @@ export function loadSiteIndex() {
       items.push({group:'服饰与纹样',title:group.name,sub:'影像 · '+name,href:dollHref(group),
         search:fold([group.name,group.alias,group.paper&&'paper dolls paperdoll 纸娃娃 换装贴纸',...(group.albums||[]).map(a=>a.title),name+' 娃娃'].filter(Boolean).join(' '))});
     }
-    const {editions,title,plateTerms}=await import('./stickers/catalog.js');
-    const {pageHref}=await import('./stickers/plates.js');
-    await loadMappings();
+    const [catalog,plates,stickerEdits,mapped]=await Promise.all([
+      import('./stickers/catalog.js').catch(missing(null)),
+      import('./stickers/plates.js').catch(missing(null)),
+      readPageJSON('/api/section-edits').catch(missing([])),loadMappings()
+    ]);
+    if(!mapped)partial=true;
     for(const [key,scheme] of Object.entries(systems)){
       items.push({group:'编码方案',title:scheme.label,sub:'外部规范',href:systemHref(key),search:fold(scheme.label+' '+scheme.slug),cover:'',rich:true});
       for(const item of register(key))items.push({group:'规范标识',title:item.original,sub:scheme.label+' '+item.value,
         href:item.href,search:fold(item.text),cover:'',rich:true});
     }
-    const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
-    for(const album of albums)for(const p of editions(stickerEdits,album)){
-      items.push({group:p.recordId?'纸偶':'图书与文献',title:p.recordId?p.title:p.title+'篇',titlePath:p.recordId?['纸偶','换装']:[album.ip,album.title],sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
-        wanderBucket:'research',rich:true,search:fold(title(p)+' '+plateTerms(p))});
+    if(catalog&&plates)for(const album of albums)for(const p of catalog.editions(stickerEdits,album)){
+      items.push({group:p.recordId?'纸偶':'图书与文献',title:p.recordId?p.title:p.title+'篇',titlePath:p.recordId?['纸偶','换装']:[album.ip,album.title],sub:albumPage(album,p)+' · '+p.original,href:plates.pageHref(p),cover:p.src,
+        wanderBucket:'research',rich:true,search:fold(catalog.title(p)+' '+catalog.plateTerms(p))});
     }
     for(const t of techniques){
       const entry=authority(t.href);
@@ -248,7 +277,7 @@ export function loadSiteIndex() {
         cover: r.wallCover || r.cover || '',
         wanderBucket: 'research',
         rich: Boolean(r.cover || r.summary),
-        search: fold([r.title, r.id, code, mappedEntry(researchEntryHref(r))?.refs.map(ref=>ref.status==='verified'?ref.value:'').join(' '), (r.names || []).map(n => n.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, code, mappedEntry(researchEntryHref(r))?.refs.map(ref=>ref.status==='verified'?ref.value:'').join(' '), (Array.isArray(r.names)?r.names:[]).map(n => n?.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
       });
     }
 
@@ -324,7 +353,7 @@ export function loadSiteIndex() {
       if(!seen.has(href))items.push({group:'地域与民族',title:row.name,sub:'中国行政区划',href,
         search:fold([row.name,row.sourceName,row.id].join(' '))});
     }
-    const regions=await readPageJSON('/library/china-ethno-regions.geo.json').catch(()=>null);
+    const regions=await readPageJSON('/library/china-ethno-regions.geo.json').catch(missing(null));
     for(const tag of regions?.tags||[]){
       items.push({group:'地域与民族',title:tag.name,sub:tag.level==='macro'?'地理大区':'民族志区域',
         code:'WW-GEO-156-'+(tag.level==='macro'?'AREA':'ETHNO')+'-'+tag.id.toUpperCase(),
@@ -364,7 +393,8 @@ export function loadSiteIndex() {
       if(linked?.subject)item.search+=' '+fold(linked.refs.filter(r=>r.status==='verified')
         .map(r=>[r.system,r.value,r.original].join(' ')).join(' '));
     }
-    return codeIndex(items);
+    if(partial)poolPromise=null;
+    return {rows:codeIndex(items),partial,archiveError};
   })().catch(error => {
     poolPromise = null;
     throw error;
@@ -400,7 +430,9 @@ export function mountGlobalSearch() {
         <input type="search" class="wiki-search-input" placeholder="搜索服饰、家纹编号、书目、地区、民族、机构…" autocomplete="off" spellcheck="false" aria-label="输入全站检索关键词">
         <button type="button" class="wiki-search-close" aria-label="关闭搜索">Esc</button>
       </div>
-      <div class="wiki-search-status" role="status"></div>
+      <div class="wiki-search-status" role="status"><span></span>
+        <button type="button" hidden class="wiki-search-retry">部分资料未载入，点击重试</button>
+      </div>
       <div class="wiki-search-results" role="listbox" aria-label="搜索结果"></div>
       <footer class="wiki-search-foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 打开 · <kbd>Esc</kbd> 关闭</span>
@@ -410,7 +442,8 @@ export function mountGlobalSearch() {
   document.body.append(dialog);
 
   const input = dialog.querySelector('.wiki-search-input');
-  const status = dialog.querySelector('.wiki-search-status');
+  const status = dialog.querySelector('.wiki-search-status span');
+  const retry = dialog.querySelector('.wiki-search-retry');
   const results = dialog.querySelector('.wiki-search-results');
   const closeBtn = dialog.querySelector('.wiki-search-close');
   const wanderBtn = dialog.querySelector('.wiki-search-wander');
@@ -475,19 +508,26 @@ export function mountGlobalSearch() {
     if (!dialog.open) dialog.showModal();
     input.focus();
     input.select();
-    if (!index) {
-      status.textContent = '正在加载全站索引…';
-      results.innerHTML = '';
-      try {
-        index = await loadSiteIndex();
-        if (dialog.open) renderResults();
-      } catch {
-        status.textContent = '索引读取失败，请稍后重试。';
-      }
-    } else {
-      renderResults();
+    if (index && retry.hidden) return renderResults();
+    retry.hidden = true;
+    wanderBtn.disabled = true;
+    status.textContent = '正在加载全站索引…';
+    try {
+      const {rows,partial}=await readIndex();
+      index = rows;
+      retry.textContent = '部分资料未载入，点击重试';
+      retry.hidden = !partial;
+      if (dialog.open) renderResults();
+    } catch (error) {
+      console.error('全站检索失败',error);
+      status.textContent = '索引读取失败。';
+      retry.textContent = '重新加载';
+      retry.hidden = false;
+    } finally {
+      wanderBtn.disabled = !index;
     }
   }
+  retry.addEventListener('click',openDialog);
 
   function closeDialog() {
     if (dialog.open) dialog.close();
@@ -514,14 +554,10 @@ export function mountGlobalSearch() {
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
     else if (e.key === 'Enter' && links[active]) { e.preventDefault(); const href = links[active].getAttribute('href'); closeDialog(); location.hash = href; }
   });
-  wanderBtn.addEventListener('click', async () => {
-    try {
-      index ??= await loadSiteIndex();
-      const [pick] = pickWanderItems(index, {count: 1});
-      if (pick) { closeDialog(); location.hash = pick.href; }
-    } catch {
-      status.textContent = '索引读取失败，请稍后重试。';
-    }
+  wanderBtn.addEventListener('click', () => {
+    if (!index) return;
+    const [pick] = pickWanderItems(index, {count: 1});
+    if (pick) { closeDialog(); location.hash = pick.href; }
   });
 
   document.addEventListener('keydown', e => {

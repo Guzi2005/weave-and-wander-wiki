@@ -1,3 +1,6 @@
+import {parishHref} from './estonian-locality.js';
+import {regions} from './estonian-regions.js';
+
 // Place names printed on the cards. Historic and cross-border regions have no modern country parent.
 export const cardPlaces=[];
 function place(id,label,parentId,alias,href){
@@ -37,6 +40,21 @@ export const austrianPlaces=[
   });
 });
 export const estonianPlaces=['Harju-Jaani','Jõhvi','Jüri','Kadrina','Mihkli','Mustjala','Jämaja','Muhu','Pärnu-Jaagupi','Läänemaa','Pühalepa','爱沙尼亚南部','Setu'];
-for(const [i,name] of estonianPlaces.entries()){
-  place('ee-costume-'+i,name,'world-233',name==='Setu'?'Seto':name==='爱沙尼亚南部'?'South Estonia':null);
+// Keep the printed locality IDs stable. Läänemaa and Setu do not identify a parish.
+const districts=new Map();
+for(const [slug,title,entries] of regions){
+  const id=slug==='louna-eesti'?'ee-costume-11':'ee-dress-'+slug;
+  const [zh,et]=title.split(' · ');
+  place(id,zh+'服饰区','world-233',et,'#/atlas?country=estonia&layer=dress&region='+slug+'&focus=1');
+  districts.set(slug,id);
+  for(const [key] of entries)districts.set(key,id);
 }
+export const estonianCardPaths=estonianPlaces.map((name,i)=>{
+  const key=['harju-jaani','johvi','juri','kadrina','mihkli','mustjala','jamaja','muhu','parnu-jaagupi','laane-eesti','puhalepa','louna-eesti','setomaa'][i];
+  const parent=districts.get(key);
+  const path=['world-233',parent];
+  if(key==='louna-eesti')return path;
+  const href=key==='setomaa'?'https://rahvaroivad.ee/regioonid/louna-eesti/setomaa':
+    key==='laane-eesti'?cardPlaces.find(p=>p.id===parent).href:parishHref(key);
+  return [...path,place('ee-costume-'+i,key==='setomaa'?'Setu（Setomaa）':name,parent,key==='setomaa'?'Seto':null,href)];
+});

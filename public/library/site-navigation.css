@@ -286,6 +286,7 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
 .wiki-search-input:focus,.wiki-search-input:focus-visible{outline:none;border-bottom-color:var(--indigo)}
 .wiki-search-close{border:1px solid var(--line-dark);background:var(--paper);color:var(--ink-soft);font:11px/1 var(--mono);padding:.26rem .45rem;cursor:pointer}
 .wiki-search-close:hover{color:var(--ink);border-color:var(--indigo)}
+.wiki-search-retry{margin-inline-start:.5rem;background:none;border:0;padding:0;color:var(--indigo);font:inherit;cursor:pointer;text-decoration:underline}
 .wiki-search-status{padding:.42rem .9rem;font:12px/1.5 var(--sans);color:var(--ink-soft);border-bottom:1px solid var(--line)}
 .wiki-search-results{overflow:auto;padding:.35rem 0}
 .wiki-search-group h3{margin:0;padding:.45rem .9rem .25rem;font:500 11px/1.4 var(--sans);letter-spacing:.06em;color:var(--sage)}
