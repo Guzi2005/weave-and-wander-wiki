@@ -43,6 +43,10 @@ test('档案源异常时保留卡牌，恢复后重建索引并缓存完整结�
   assert.equal(partial.filter(r=>r.href.includes('set=ethnographic&plate=')&&r.search.includes('juri')).length,2);
   const full=await loadSiteIndex();
   assert.ok(full.some(r=>r.title==='恢复测试'));
+  const pictures=id=>full.filter(r=>r.href.includes('set='+id+'&plate='));
+  assert.equal(pictures('african-renaissance').filter(r=>r.search.includes('xhosa')).length,5);
+  assert.ok(pictures('mongolian-playing-cards').some(r=>r.title==='牌背'&&r.href.endsWith('plate=back')));
+  assert.ok(pictures('mask-dancing').some(r=>r.search.includes('white tara')&&r.search.includes('乌兰巴托')));
   assert.ok(await loadSiteIndex()===full);
   assert.equal(reads,2);
 });

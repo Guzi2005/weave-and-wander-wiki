@@ -1,5 +1,6 @@
 import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards} from './costume-cards.js';
+import {wopcCards} from './wopc-cards.js';
 import {cardsHref,cardCategories} from './image-navigation.js';
 import {validPicturePath} from './picture-storage.js';
 
@@ -77,7 +78,7 @@ const labels={
   plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
-export const cardSets=[playing,...costumeCards,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...wopcCards,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id){
@@ -90,7 +91,7 @@ export const cardSets=[playing,...costumeCards,...postcards,labels].map(set=>{
     if(!set.sheets)return {...image(first,second),...windows[first]};
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};
   });
-  const extras=set.plates.map(([id,title])=>image(id,title));
+  const extras=set.plates.map(([id,title,pic])=>({...image(id,title,pic?.sheet),...pic}));
   if(set.id==='ethnographic')for(const pic of [...faces,...extras])Object.assign(pic,estonianOutline(pic.id));
   for(const pic of faces)pic.depicted??=set.depicted?.[pic.id]||[];
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};

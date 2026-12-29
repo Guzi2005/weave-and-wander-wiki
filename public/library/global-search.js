@@ -156,13 +156,18 @@ export function readIndex() {
     for(const set of cardSets){
       const titlePath=['卡片',set.category?.name].filter(Boolean);
       const locationPath=set.locations?.map(id=>cardPlaces.get(id))||[];
+      if(set.continent)locationPath.unshift(cardPlaces.get(set.continent));
       const sub=[!locationPath.length&&set.place,set.year].filter(Boolean).join(' · ');
-      const search=fold([...titlePath,...locationPath,set.title,sub,...(set.publisherPlaces||[]).map(id=>cardPlaces.get(id)),set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
-      items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,search});
-      if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
+      const tags=(set.topics||[]).flatMap(t=>[t.label,t.name]);
+      const makers=(set.makers||[]).flatMap(([role,ids,name])=>[role,name,...ids.map(id=>cardPlaces.get(id))]);
+      const places=[...(set.publisherPlaces||[]),...(set.subjectPlaces||[])].map(id=>cardPlaces.get(id));
+      const search=fold([...titlePath,...locationPath,set.title,sub,...tags,...makers,...places,set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.designer,set.original,set.keywords].join(' '));
+      items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,
+        search:set.context?fold([search,...set.context].join(' ')):search});
+      if(set.scans||set.category?.id==='playing')for(const pic of set.images){
         const depicted=(Array.isArray(pic.depicted)?pic.depicted:[]).map(id=>cardPlaces.get(id)).filter(Boolean);
-        items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
-          search:fold([search,pic.title,pic.printed,...depicted].join(' '))});
+        items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[pic.group,...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
+          search:fold([search,pic.title,pic.printed,pic.group,...depicted].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){

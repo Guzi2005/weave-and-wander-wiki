@@ -177,7 +177,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   const view=query=>cardView(new URLSearchParams(query)).html;
   const root=view('');
   assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
-  assert.equal(root.match(/data-cover-set=/g).length,6);
+  assert.equal(root.match(/data-cover-set=/g).length,15);
   const prints=view('category=postcards');
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);
@@ -190,7 +190,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
     for(const attr of ['data-open-plate','data-thumb']){
       assert.deepEqual([...html.matchAll(new RegExp(attr+'="(\\d+)"','g'))].map(m=>Number(m[1])),order);
     }
-    assert.equal((html.match(/data-ai-section=/g)||[]).length,Number(Boolean(set.excerpt))+Number(Boolean(set.rules)));
+    assert.equal((html.match(/data-ai-section=/g)||[]).length,Number(Boolean(set.excerpt))+Number(Boolean(set.rules))+Number(Boolean(set.context)));
     assert.match(html,/data-action="compare"/);
   }
 });
@@ -221,6 +221,58 @@ test('卡牌封面与标题共用圆形计数和套牌地域，每套简介有�
     assert.ok(html.includes('cite="'+set.source+'">'+set.excerpt+'</blockquote>'));
     assert.ok(html.includes(set.excerptBy));
     assert.ok(html.split('</header>')[0].includes('data-tag-id="'+set.locations[0]+'"'));
-    assert.deepEqual(bookmarkChains(set.publisherPlaces.map(id=>'tag:'+id),placeTags),[[0,1]]);
+    if(set.publisherPlaces?.length>1)assert.deepEqual(bookmarkChains(set.publisherPlaces.map(id=>'tag:'+id),placeTags),[Array.from(set.publisherPlaces.keys())]);
   }
+});
+
+test('九套图录按可见牌面计数，附图独立定位，可逐张编辑并在原图范围内裁切',async()=>{
+  const sharp=(await import('sharp')).default;
+  const counts={mongol:[18,2],'mongolian-playing-cards':[7,3],'nomadic-life':[21,1],
+    'mask-dancing':[26,2],'african-renaissance':[20,5],'arab-2141':[18,2],
+    bretagne:[17,3],'baralla-galega':[19,3],'black-white-whisky':[15,1]};
+  const sizes=new Map(),tags=new Set(placeTags.map(p=>p.id));
+  for(const [id,expected] of Object.entries(counts)){
+    const set=cardSets.find(s=>s.id===id);
+    assert.deepEqual([set.faces.length,set.extras.length],expected);
+    assert.ok(set.topics.some(t=>t.name==='Ethnic & Indigenous'));
+    const html=cardView(new URLSearchParams('set='+id)).html;
+    assert.ok(!html.includes('undefined'));
+    for(const place of [...set.locations,...(set.subjectPlaces||[]),...(set.publisherPlaces||[])]){
+      assert.ok(tags.has(place)&&html.includes('data-tag-id="'+place+'"'),place);
+    }
+    for(const pic of set.images){
+      if(!sizes.has(pic.original))sizes.set(pic.original,await sharp('public'+pic.original).metadata());
+      const {width,height}=sizes.get(pic.original);
+      assert.deepEqual([pic.width,pic.height],[width,height]);
+      const [x,y,w,h]=pic.rect;
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height,pic.key);
+      assert.ok(html.includes('data-card-edit="'+pic.key+'"'));
+      assert.equal(cardPictures.get(pic.key),pic);
+    }
+  }
+  assert.equal(sizes.size,34);
+});
+
+test('卡牌引言署明图录，原文主题、地域、分组与实物说明分开著录',()=>{
+  const view=q=>cardView(new URLSearchParams(q)).html;
+  const intro=view('category=playing');
+  assert.match(intro,/blockquote cite="https:\/\/www.wopc.co.uk\/explore\/theme\/ethnic\/">Playing cards have long/);
+  assert.doesNotMatch(view('category=postcards'),/deck-intro/);
+  const mongol=view('set=mongolian-playing-cards&plate=back');
+  assert.match(mongol,/area-142[^>]*>亚洲<.*world-496[^>]*>蒙古</);
+  assert.match(mongol,/放大牌盒/);
+  assert.match(mongol,/deck-main[^>]*aria-label="放大牌背"/);
+  assert.doesNotMatch(mongol,/<dt>印制|<dt>发行/);
+  const mask=view('set=mask-dancing');
+  assert.match(mask,/新加坡.*Sherson.*印制.*蒙古.*乌兰巴托.*Tul Co Ltd/);
+  assert.match(mask,/♥Q  WHITE TARA/);
+  const africa=view('set=african-renaissance');
+  assert.match(africa,/科萨人 Xhosa/);
+  assert.match(africa,/Nkosi’s Haven 致谢卡/);
+  const arab=view('set=arab-2141');
+  assert.match(arab,/东方主义/);
+  assert.match(arab,/梅花　图阿雷格人/);
+  assert.match(view('set=bretagne'),/♣D  Bigoudène/);
+  assert.match(view('set=baralla-galega'),/西班牙.*加利西亚.*拉科鲁尼亚/);
+  assert.match(view('set=black-white-whisky'),/日本.*京都.*Nintendo Playing Cards Co Ltd/);
 });
