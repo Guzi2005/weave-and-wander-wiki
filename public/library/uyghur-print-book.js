@@ -1,3 +1,4 @@
+import {latgaleBooks} from './latgale-books.js';
 import {skirtBook} from './lem-book.js';
 import {kashubianSheet} from './kashubian.js';
 import {heritageBooks,enrichOldBooks} from './heritage-books.js';
@@ -47,6 +48,7 @@ export const diaguitaBook={
 };
 export function includePrintBook(db){
   includeBookSeries(db);
+  for(const book of latgaleBooks)if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   includeTextileBooks(db);
   for(const book of knotBooks){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));

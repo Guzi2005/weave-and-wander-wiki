@@ -18,7 +18,7 @@ import {websiteCard,websiteCardKey,websiteCardConfig,cardPosition} from './libra
 import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
-import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
+import {additionalNames,namedTitle,webReference,paragraphNote,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
 import {mountBookIndex,createBookIndex,groupIssues,magazineMetadata} from './library/book-index.js';
@@ -477,7 +477,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       page.append(row);
       if(entry.facadeSource)page.append(el('small',{},[
-        entry.buildingName+' · ',el('a',{href:entry.facadeSource,text:'查看馆方原照',target:'_blank',rel:'noopener'})
+        entry.buildingName+' · ',
+        ...(entry.facadeCredit?['AI 参照实景补绘 · ',entry.facadeLicense?el('a',{href:entry.facadeLicense,text:entry.facadeCredit,target:'_blank',rel:'noopener'}):entry.facadeCredit,' · ']:[]),
+        el('a',{href:entry.facadeSource,text:entry.facadeLabel||'查看馆方原照',target:'_blank',rel:'noopener'})
       ]));
     }else if(entry.brandHeading&&image){
       setTitle(entry.title);
@@ -602,10 +604,15 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const original=entry.summaryTranslation && entry.summary && entry.sections?.find(part=>part.key===entry.summaryTranslation);
     if(curated && entry.summary)page.append(el('section',{'data-ai-section':entry.id+':summary',
       ...(entry.summarySourceUrl?{'data-origin-url':entry.summarySourceUrl}:{}),
-      ...(entry.summaryOrigin?{'data-content-origin':original?'translation':entry.summaryOrigin}:{})},[
+      ...(entry.summaryOrigin?{'data-content-origin':original||entry.summaryQuote?'translation':entry.summaryOrigin}:{})},[
       el('h2',{text:entry.summaryHeading||'简介'}),
       ...(original?[el('blockquote',{class:'entry-original',lang:original.lang||'en',text:original.text})]:[]),
-      ...entry.summary.split(/\n\n+/).map(text=>el('p',{class:'research-summary',text}))
+      ...(entry.summaryQuote?[el('blockquote',{class:'entry-original',lang:entry.summaryLanguage,text:entry.summaryQuote})]:[]),
+      ...entry.summary.split(/\n\n+/).map((text,index)=>{
+        const paragraph=el('p',{class:'research-summary',text});
+        if(entry.summaryReference)paragraph.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-summary-'+index,entry.summaryReference,text));
+        return paragraph;
+      })
     ]));
     else if(entry.summary)page.append(el('p',{class:'research-summary','data-toc-title':'简介',text:entry.summary}));
     if(entry.virtualTour){
@@ -626,7 +633,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       if(section===original)continue;
       const paragraph=el('p',{class:'research-summary'});
       paragraph.innerHTML=catalogText(section.text);
+      if(section.reference)paragraph.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-'+section.key,section.reference,section.text));
       const content=[el('h2',{text:section.title}),paragraph];
+      if(section.original)content.splice(1,0,el('blockquote',{class:'entry-original',lang:section.originalLang||'lv',text:section.original}));
       if(section.lang)paragraph.lang=section.lang;
       if(section.timeline)content.splice(1,0,sectionTimeline(el,paragraph,section.timeline));
       const unit=units&&/^第.+单元/.test(section.title);
@@ -687,7 +696,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       mountBlackSilkDirectory(directory,bootstrap.data.records);
     }else{
       const groups=new Map();
-      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id));
+      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id ||
+        (entry.id==='nmkk' && record.museumObject?.nmkk)));
       for(const record of siteRecords){
         const country=record.source.country||'其他资料';
         if(!groups.has(country))groups.set(country,[]);
@@ -730,7 +740,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const citations=el('ol');
       for(const source of entry.sources){
         const row=el('li');
-        if(source.bookId)row.append(source.author+' 编，',link(assetHref(source.bookId),'《'+source.title+'》'));
+        if(source.bookId)row.append(source.author+(source.authorRole==='author'?' 著，':' 编，'),link(assetHref(source.bookId),'《'+source.title+'》'));
         else row.innerHTML=webReference(source);
         citations.append(row);
       }

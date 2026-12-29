@@ -173,6 +173,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       }
     }
     const {site_id:provider,website_id:portal}=record.source||{};
+    if(record.collection_id==='latgale'&&record.museumObject?.nmkk)connect(href,researchPage('nmkk'),'馆藏目录','馆藏展品',undefined,true);
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
     if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id)){
       const label=record.collection_id==='latgale'?'收藏机构':isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
@@ -252,6 +253,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       if (!nodes.get(href).edges.some(edge => edge.href === target)) {
         connect(href,target,resourceKindLabel(nodes.get(target)?.kind),resourceKindLabel(resource.kind));
       }
+    }
+    if(['lnvm','textilebase'].includes(resource.id))for(const source of resource.sources||[]){
+      if(source.bookId)reference(href,assetPage(source.bookId),'引用文献','引用条目');
     }
     if(resource.kind==='exhibitions')for(const source of resource.sources||[]){
       if(source.bookId)reference(href,assetPage(source.bookId),'展览引书','引用展览');

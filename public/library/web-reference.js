@@ -6,6 +6,7 @@ import {externalLinkMark} from './external-link.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const languages = {
+  lv:['🇱🇻','拉脱维亚语'],
   et:['🇪🇪','爱沙尼亚语'],
   pl:['🇵🇱','波兰语'], be:['🇧🇾','白俄罗斯语'],
   lt:['🇱🇹','立陶宛语'], de:['🇩🇪','德语'], bg:['🇧🇬','保加利亚语'],
@@ -78,6 +79,13 @@ export function referenceUrl(source) {
     url.hash=url.hash.split(':~:')[0]+':~:text='+excerpt;
   }
   return url.href;
+}
+
+// Each occurrence keeps its own anchor even when two excerpts share a source.
+export function paragraphNote(id,ref,fragment){
+  const source={id,title:[ref.author,ref.title].filter(Boolean).join(' · '),url:referenceUrl(ref),
+    locator:[ref.section,ref.figure,ref.date,ref.modified&&'更新 '+ref.modified,ref.accessed&&'查阅 '+ref.accessed].filter(Boolean).join(' · ')};
+  return '<sup data-section-cite="'+esc(JSON.stringify(source))+'" data-fragment="'+esc(fragment)+'"></sup>';
 }
 
 export function webReference(source,{compact=false}={}) {

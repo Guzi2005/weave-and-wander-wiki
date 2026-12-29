@@ -43,8 +43,8 @@ test('服饰著录地分开呈现旧区治、乡界及民族志区域，可反�
   const layer=mapEditions('latvia').textilebase;
   const geo=JSON.parse(readFileSync('public/library/'+layer.file+'.geo.json','utf8'));
   assert.equal(geo.features.length,11);
-  assert.equal(latgalePlaces.filter(p=>p.lon).length,6);
-  assert.equal(new Set(latgalePlaces.map(p=>p.href)).size,18);
+  assert.equal(latgalePlaces.filter(p=>p.lon).length,7);
+  assert.equal(new Set(latgalePlaces.map(p=>p.href)).size,19);
   for(const p of latgalePlaces){
     if(!p.lon&&p.id!=='LVL')assert.ok(geo.features.some(f=>f.properties.id===p.id&&f.properties.name===p.nativeName));
     const params=new URLSearchParams(p.records.split('?')[1]);
@@ -178,4 +178,57 @@ test('馆方图版依馆藏号定位，外链不计入站内照片',()=>{
       return Number(ref.url.split('#page=')[1]);
     }),expected[accession.split(' ')[1]]);
   }
+});
+
+import {latgaleMuseums,latgaleSites} from '../public/library/latgale-museums.js';
+import {latgaleBooks} from '../public/library/latgale-books.js';
+import {garmentEvidence} from '../public/library/latgale-citations.js';
+import {additionalNames} from '../public/library/web-reference.js';
+
+test('机构有独立馆徽和透明馆舍，名称显示拉脱维亚旗，知识段落均可追溯', async()=>{
+  const {default:sharp}=await import('sharp');
+  for(const m of latgaleMuseums){
+    assert.match(additionalNames(m.title,m.names),/🇱🇻/);
+    assert.ok(m.buildingSticker && !m.nonArchitectural && m.facadeCredit);
+    assert.match(m.facadeSource,/^https:\/\//);
+    assert.ok(m.cover!==m.logo && existsSync('public'+m.logo));
+    const meta=await sharp('public'+m.cover).metadata();
+    assert.ok(meta.hasAlpha && meta.width===2000);
+    assert.equal(m.facadeWidth,Math.round(1021*meta.width/meta.height));
+    for(const s of latgaleSites)assert.ok(s.relatedResources.includes(m.id)&&m.relatedResources.includes(s.id));
+  }
+  for(const r of [...latgaleMuseums,...latgaleSites]){
+    for(const ref of [r.summaryReference,...(r.sections||[]).map(s=>s.reference)]){
+      assert.ok(ref.author && ref.section && ref.accessed && ref.url.startsWith('https://'),r.id);
+    }
+  }
+});
+test('逐件核对脚注、来源站点、国家馆藏号及图录链接',()=>{
+  const data={records:[],collections:[]};addLatgale(data);
+  const ids=new Set();
+  for(const r of data.records){
+    assert.equal(r.source.website_id,'textilebase');
+    const html=garmentEvidence(r);
+    const sections=[...html.matchAll(/data-ai-section="([^"]+)"/g)].map(m=>m[1]);
+    assert.ok(sections.length);
+    for(const key of sections){assert.ok(!ids.has(key));ids.add(key);}
+    for(const p of html.matchAll(/<p>(.*?)<\/p>/g))assert.match(p[1],/data-section-cite=/);
+    for(const id of r.related_ids||[])assert.ok(latgaleBooks.some(b=>b.id===id));
+    const n=r.museumObject.nmkk;
+    if(n){
+      assert.match(additionalNames(r.title,r.names),/🇱🇻/);
+      assert.ok(html.includes(n.url)&&html.includes(n.original));
+    }
+  }
+  assert.equal(data.records.filter(r=>r.museumObject.nmkk).length,5);
+  assert.equal(data.records.filter(r=>r.related_ids?.length).length,6);
+  const skirt=data.records.find(r=>r.id==='WW-TB-Q142');
+  assert.ok(skirt.date_text.includes('1950')&&skirt.date_text.includes('19世纪下半叶'));
+  assert.deepEqual(skirt.museumObject.originalPlaces,['Daugavpils']);
+  assert.equal(skirt.museumObject.nmkk.manufacture,'Preiļi');
+  const {id}=skirt;
+  const info=imageInfo({record:skirt,entry:skirt.media[0]});
+  assert.ok(!info.includes('LV0042200'),id);
+  assert.ok(garmentEvidence(skirt).includes('LV0042200'));
+  for(const b of latgaleBooks)assert.ok(existsSync('public'+b.media[0].path));
 });

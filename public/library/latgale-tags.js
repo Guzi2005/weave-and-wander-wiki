@@ -17,7 +17,7 @@ export function garmentTags(record){
   const values={
     group:[groups[o.group]],use:[o.use],materials:o.materials,techniques:o.techniques,
     colors:o.colors,cut:[o.cut],place:o.places,repository:[o.repository],
-    wearers:o.wearers,period:['19世纪',record.date_text],
+    wearers:o.wearers,period:[...new Set(['19世纪',o.textileDate||record.date_text,...(o.nmkk?.years||[])])],
     photo:[...(record.media.length?['彩色照片']:[]),...(o.photoReferences?.length?['馆方图版']:[])]
   };
   return Object.entries(values).flatMap(([key,list])=>list.filter(Boolean).map(label=>({

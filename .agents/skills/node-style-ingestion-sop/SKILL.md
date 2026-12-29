@@ -9,6 +9,8 @@ description: >-
 
 # 节点样式与来源全链路收录 SOP（Node Style & Provenance Ingestion SOP）
 
+涉及资料、图片和机构的部分先执行[资料入库通用 SOP](../wiki-ingestion-sop/SKILL.md)，包括原文逐段脚注、语言旗标、馆舍实景和可追溯的双向引用。仅有资料入库请求时，执行通用 SOP 即可。
+
 当用户提供博物馆藏品页、参考图或文物链接（例如在括号中附上链接），并简要表达「我想要这个 XX 节点样式」时，按照本 SOP **先自主梳理完整方案并向用户征求意见**，获确认后再落地实施。
 
 ---
@@ -26,9 +28,9 @@ description: >-
    - 从目标官网抓取并提取：**页眉/底栏官方 Logo**（如 `footer` 矢量/PNG 徽标）、**馆方自我介绍**（官网 About / Mission 原文译写）、**地理位置与馆址**（国家 M49 编码 + 经纬度 `{ lat, lng }`，以启用条目内地图）。
    - 若站内已有同一官网预设，则汇报拟补充的字段（如补充 `coordinates` / 简介），避免重复建站。
 4. **来源「机构」（`institutions`）提取与建筑视觉方案**
-   - 录入对应博物馆/研究机构词条，自动获取或生成其**官方 Logo** 与**代表建筑馆舍地平线版**（`buildingSticker: true`：纯平净天蓝底写实正立面 + 泛洪去背与边界去蓝边处理），设置 `relatedResources` 与「站点」双向关联，并配置经纬度以渲染条目内地图。
+   - 录入对应博物馆/研究机构词条，从官方来源获取**官方 Logo**，依据实景制作并标明**代表建筑馆舍地平线版**（`buildingSticker: true`：纯平净天蓝底写实正立面 + 泛洪去背与边界去蓝边处理），设置 `relatedResources` 与「站点」双向关联，并配置经纬度以渲染条目内地图。
 5. **馆藏图像条目与全链路关联**
-   - 下载高清文物原图至 `public/assets/research/<site-slug>/`，创建或追加 `lib/<site-slug>.mjs`（`category: '图像'`、`record_type: 'object'`、完整引文与博物馆原页链接），实现：
+   - 在许可允许时下载高清文物原图至 `public/assets/research/<site-slug>/`，创建或追加 `lib/<site-slug>.mjs`（`category: '图像'`、`record_type: 'object'`、完整引文与博物馆原页链接），实现：
      `图像词条 ↔ 节点样式（record_id）↔ 站点 & 机构（site_id / website_id）↔ 国家/地区地图（regionHref）` 全链路动态互通。
 6. **个人主页形象换装接入方案**
    - 明确该节点样式挂载在 `profile-granddaughter.glb` 的目标骨骼（`Head` / `Spine` / `ForearmR` / `wardrobeGroup` 等）、默认贴合偏移与避让规则（如隐藏原生低发髻或替换原生上下装），以及写入 `cloud/accounts.mjs` `wardrobeKeys` 的字段名。

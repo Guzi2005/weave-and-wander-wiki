@@ -43,6 +43,8 @@ import {catalogText,indexNativeNames,languageRun,accessionHTML,splitAccession} f
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
+import {garmentEvidence} from './latgale-citations.js';
+import {garmentPlace} from './latgale-places.js';
 import {garmentTags,isLatgale,latgaleHref,latgaleMap,latgaleTitle,latgalePhotos} from './latgale-tags.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
@@ -598,6 +600,12 @@ export function createAssetPreview(data,options={}){
       rows.push('<dt>引用展览</dt><dd><a href="'+researchEntryHref(show)+'">'+escape(show.title)+'</a></dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
+    if(/^WW-BIB-(?:LTT-|TXB-)/.test(item.record.id)){
+      const citedBy=resources.filter(site=>site.sources?.some(source=>source.bookId===item.record.id));
+      for(const site of citedBy)rows.push('<dt>引用条目</dt><dd><a href="'+researchEntryHref(site)+'">'+escape(site.title)+'</a></dd>');
+      const objects=data.records.filter(r=>isLatgale(r)&&r.related_ids?.includes(item.record.id));
+      if(objects.length)rows.push('<dt>对应展品</dt><dd>'+objects.map(r=>'<a href="'+assetHref(r.id)+'"><bdi class="ap-accession">'+escape(r.museumObject.accession)+'</bdi></a>').join('　')+'</dd>');
+    }
     readingRow('著录参照',entry?.catalogLinks);
     if(item.record.media?.some(m=>m.coverId)){
       const originals=item.record.media.flatMap((m,i)=>{
@@ -725,7 +733,7 @@ export function createAssetPreview(data,options={}){
     if(geo?.mapReference)references.add(geo.mapReference);
     for(const place of places)if(place.href?.startsWith('#/')&&place.label){
       if(isLatgale(record)&&place.href.startsWith('#/atlas?')){
-        field(object.placeRole,place.label,place.href);
+        if(object.originalPlaces.some(key=>garmentPlace(key)?.href===place.href))field(object.placeRole,place.label,place.href);
         continue;
       }
       const id=place.regionId||geographicId(place.href)||place.href.split('/').pop();
@@ -794,11 +802,18 @@ export function createAssetPreview(data,options={}){
         field('年份字段',object.timeStatement);
         field('年代关联人',object.associated);
         field('Textilebase',object.objectId+' · '+object.group+' · Q141',latgaleHref);
+        if(object.nmkk){
+          const n=object.nmkk;
+          field('制作地（NMKK）',n.manufacture,garmentPlace(n.map)?.href);
+          field('作者（NMKK）',n.maker);
+          rows.push('<dt>馆藏目录</dt><dd><a href="'+escape(n.url)+'" target="_blank" rel="noopener noreferrer">NMKK '+escape(n.id)+' ↗</a></dd>');
+        }
         field('图像许可',source.license);
         if(object.photoReferences?.length){
           const links=object.photoReferences.filter(ref=>/^https:\/\//.test(ref.url)).map(ref=>
-            `<a href="${escape(ref.url)}" target="_blank" rel="noopener noreferrer">${escape(ref.title)} ↗</a>`);
-          const preview=object.accession==='CVVM 10765'?'<button type="button" class="ap-museum-load" data-nmkk-preview>加载馆方缩略图</button><span role="status"></span>':'';
+            `<a href="${escape(ref.url)}" target="_blank" rel="noopener noreferrer">${escape(ref.title)} ↗</a>`+
+            (ref.bookId?'　<a href="'+assetHref(ref.bookId)+'">图录条目</a>':''));
+          const preview=object.nmkk?.thumbnail?'<button type="button" class="ap-museum-load" data-nmkk-preview>加载馆方缩略图</button><span role="status"></span>':'';
           rows.push('<dt>馆方图版</dt><dd>'+preview+links.join('<br>')+'</dd>');
         }else if(!record.media.length)field('照片','原条目未附照片');
         else field('照片',record.media[0].label);
@@ -908,6 +923,7 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(isLatgale(record))return garmentEvidence(record);
     const source=record?.source;
     const label=record?.museumObject?.label;
     if(label?.original){
@@ -1194,7 +1210,11 @@ export function createAssetPreview(data,options={}){
     const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
     // Retain earlier catalog titles in the search index, without repeating
     // the heading for a subtitle or a language note already in the catalog.
-    const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.media?.some(m=>m.coverId)
+    const titleNames=isLatgale(item.record)?item.record.names?.map(n=>{
+      // Keep the complete source title searchable, but print its number only once.
+      const suffix=' ('+item.record.museumObject.accession+')';
+      return n.text.endsWith(suffix)?{...n,text:n.text.slice(0,-suffix.length)}:n;
+    }):variant?[{lang:'ja',text:variant[1]}]:item.record?.media?.some(m=>m.coverId)
       ? item.record.names?.filter(n=>!n.text?.startsWith(item.title)):item.record?.names;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
     const split=splitAccession(title,item.record?.museumObject?.accession);
@@ -1684,7 +1704,7 @@ export function createAssetPreview(data,options={}){
         thumbnail.className='ap-museum-thumb';
         thumbnail.onload=()=>{status.replaceChildren(thumbnail);button.remove();};
         thumbnail.onerror=()=>{button.disabled=false;status.textContent='暂时无法加载，请用下方馆方链接。';};
-        thumbnail.src='https://chat-api.nmkk.lv/file/thumbnail/1312361/592827';
+        thumbnail.src=current.record.museumObject.nmkk.thumbnail;
         return;
       }
       if(button.dataset.skirtView){

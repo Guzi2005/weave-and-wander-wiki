@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chinaIchMuseum,withResearchPresets} from '../public/library/research-presets.js';
 import {buildRelations} from '../public/library/relations.js';
+import {languageText} from '../public/library/web-reference.js';
+
+test('机构的非英语外文名称有语种旗标，博物馆不以非建筑素材代馆舍',()=>{
+  for(const entry of withResearchPresets().filter(row=>row.kind==='institutions')){
+    for(const {lang,text} of entry.names||[]){
+      if(!/^(en|zh)(-|$)/i.test(lang))assert.match(languageText(text,lang),/entry-language-flag/,entry.id+' '+lang);
+    }
+    if(entry.institutionType==='博物馆')assert.ok(!entry.nonArchitectural,entry.id);
+  }
+});
 import {renderKnowledgeArticle} from '../public/library/knowledge-base.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../public/library/research/'+name, import.meta.url),'utf8'));

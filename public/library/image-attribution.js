@@ -57,7 +57,7 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
     entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
   function fact(value){
     if(!garment||value!==record.place)return esc(value);
-    return esc(object.placeRole)+' '+object.places.map(key=>{
+    return esc(object.placeRole)+' '+(object.originalPlaces||object.places).map(key=>{
       const p=garmentPlace(key);
       return p?'<a href="'+esc(p.href)+'" title="'+esc(p.label)+'">'+esc(key)+'</a>':esc(key);
     }).join(' · ');

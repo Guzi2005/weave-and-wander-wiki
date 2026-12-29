@@ -1,6 +1,7 @@
 // Q113, Q116–119 denote former districts. Points represent the seat only.
 // The eleven contemporary parish polygons use the CSB territorial unit codes.
 const rows=[
+  ['Preiļi','LV0042200','普雷利市','Preiļi',26.72007,56.29218],
   ['Daugavpils','Q118','陶格夫皮尔斯旧区','Daugavpils',26.53134,55.90238],
   ['Jekabpils','Q116','叶卡布皮尔斯旧区','Jēkabpils',25.86642,56.50287],
   ['Rezekne','Q117','雷泽克内旧区','Rēzekne',27.3385,56.51172],
@@ -29,5 +30,5 @@ export const latgalePlaces=rows.map(([key,id,name,nativeName,lon,lat])=>({
 export const garmentPlace=key=>latgalePlaces.find(p=>p.key===key);
 export const garmentLayer={
   label:'服饰著录地（Textilebase）',file:'latvia-textilebase',url:'https://data.gov.lv/dati/lv/dataset/robezas',
-  note:'Textilebase Q141 · 圆点以旧区治或同名城镇定位，不表示采集点。色块为拉脱维亚中央统计局 2026-01-01 乡界（CC0），供对照。阿布雷内旧县治今属俄罗斯，位置据 GeoNames（CC BY 4.0）。'
+  note:'Textilebase Q141 与 NMKK · 圆点代表旧区治或同名城镇，不代表具体采集或制作位置。色块为拉脱维亚中央统计局 2026-01-01 乡界（CC0），供对照。阿布雷内旧县治今属俄罗斯，位置据 GeoNames（CC BY 4.0）。'
 };
