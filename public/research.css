@@ -966,3 +966,38 @@ img[data-silhouette]{background:none!important}
 }
 
 .site-card-editor .site-card-sample .research-caption{display:none}
+
+/* The slot strip is independent of the reading order of the collage. */
+.website-collage.editing .site-collage-tools{padding:.7rem 1rem;gap:.4rem;background:var(--paper,#faf9f3);border-bottom:1px solid var(--line);font-size:.88rem}
+.site-collage-tools :is(.mosaic-slots,.mosaic-controls){display:flex;align-items:center;flex:1 0 100%;min-width:0;flex-wrap:wrap;gap:.45rem;order:-1}
+.site-collage-tools .mosaic-controls{padding:.55rem 0;border-block:1px solid var(--line);gap:.5rem}
+.site-collage-tools .mosaic-slots button{display:flex;align-items:center;gap:.35rem;font-size:.8rem;padding:.25rem .5rem}
+.site-collage-tools .mosaic-slots button[data-index="-1"]{border-style:dashed;color:var(--ink-soft)}
+#view .mosaic-slots img,.mosaic-slots button>span:first-child{width:2.35rem;height:1.8rem;display:grid;place-items:center;object-fit:contain;margin:0}
+.site-collage-tools .mosaic-slots button[aria-pressed=true]{color:white;background:var(--teal,#187970);border-color:transparent}
+.mosaic-controls label,.mosaic-controls .site-zoom{display:flex;white-space:nowrap;align-items:center;gap:.35rem;color:var(--ink-soft)}
+.mosaic-controls select{border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;padding:.24rem}
+.mosaic-controls .site-zoom input{width:7.5rem}
+.mosaic-controls .mosaic-paint{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.mosaic-controls .site-background input[type=color]{width:1.65rem;height:1.65rem}
+.mosaic-controls .site-card-swatch{flex:none}
+.mosaic-controls .site-zoom output{min-width:4.5ch}
+.site-collage-tools .mosaic-controls button.site-card-swatch{width:1.65rem;height:1.65rem;padding:0;box-shadow:none;border:0}
+.mosaic-controls .site-card-swatch[aria-pressed=true]::after{content:'✓';font-weight:bold}
+.mosaic-controls button[style*="--edge"]::before{display:inline-block;width:.85rem;height:.85rem;margin-right:.35rem;background:var(--edge);vertical-align:middle;content:""}
+.mosaic-controls .site-background input[type=color]{appearance:none;border:0;box-shadow:none;padding:0}
+.mosaic-controls .site-background input::-webkit-color-swatch-wrapper{padding:0}
+.mosaic-controls .site-background input::-webkit-color-swatch{border:0}
+.mosaic-controls .site-background input::-moz-color-swatch{border:0}
+.site-collage-tools button:disabled{opacity:.5;cursor:default}
+.site-collage-tools :focus-visible{outline:2px solid var(--teal,#187970);outline-offset:2px}
+.website-collage.editing .mosaic-picking img{pointer-events:auto;cursor:crosshair}
+.site-collage-tools [role=status]:not(:empty){order:-1;flex-basis:100%;color:var(--rust,#a64228)}
+.site-collage-tools button[aria-label="保存拼图"]{background:var(--teal,#187970);color:white}
+@media(max-width:650px){
+  #view:has(.website-collage.editing) .rm-article-toc.is-floating{display:none}
+  .website-collage.editing .site-collage-tools{padding:.55rem;gap:.35rem}
+  .site-collage-tools .mosaic-slots button{gap:.2rem;padding:.2rem .3rem}
+  .mosaic-controls .site-zoom{flex:1;min-width:9rem}
+  .mosaic-controls .site-zoom input{width:4rem}
+}

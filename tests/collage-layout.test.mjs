@@ -70,3 +70,25 @@ test('大拼图在保存时按需转存，保留次序、背景、缩放和版�
   assert.equal(await collagePayload('nmp-collections',8,draft,api),body);
   assert.equal(calls,3);
 });
+
+import {collageSlots,assignSlot} from '../public/library/collage-controls.js';
+
+test('站点拼图按登记用途补全旧图，换位和重新分配不丢取景',()=>{
+  const entry={logo:'/brand.png',siteImages:[{homepage:true,src:'/home.png'}]};
+  const images=collageSlots(entry,[{src:'/art.png'},{src:'/brand.png',crop:[.1,.1,.8,.8]},{src:'/home.png'}]);
+  assert.deepEqual(images.map(i=>i.slot),['picture','logo','home']);
+  assignSlot(images,0,'logo');
+  assert.deepEqual(images.map(i=>i.slot),['logo','picture','home']);
+  assert.deepEqual(collageSlots(entry,images.reverse()).map(i=>i.slot),['home','picture','logo']);
+  assert.deepEqual(images[1].crop,[.1,.1,.8,.8]);
+});
+
+test('独立槽位、缩放、背景和裁边随拼图一起保存',async()=>{
+  const draft={layout:'auto',variant:0,images:[
+    {slot:'logo',src:'/media/a.png',alt:'标志',view:{scale:.84,x:0,y:0},crop:[.25,.2,.75,.8],background:'#ffffff'},
+    {slot:'home',src:'/media/b.png',alt:'首页',background:'transparent'}
+  ]};
+  const section=JSON.parse(await collagePayload('example',4,draft));
+  assert.ok(validSection(section));
+  assert.deepEqual(JSON.parse(section.changes[0][2]),draft);
+});

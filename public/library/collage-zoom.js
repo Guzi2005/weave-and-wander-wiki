@@ -1,8 +1,9 @@
+import {frameImage} from './website-card.js';
 const limit=(value,min,max)=>Math.max(min,Math.min(max,value));
 const minScale=.25;
 const number=(value,otherwise)=>Number.isFinite(value)?value:otherwise;
 
-export function enableCollageZoom(tile,imageData,editing){
+export function enableCollageZoom(tile,imageData,editing,onSelect){
   const image=tile.firstElementChild;
   const initial=imageData.view||{};
   const home=editing?{}:initial;
@@ -21,21 +22,25 @@ export function enableCollageZoom(tile,imageData,editing){
   function draw(store){
     const width=tile.clientWidth,height=tile.clientHeight;
     if(width && height && image.naturalWidth && image.naturalHeight){
-      const fit=Math.min(width/image.naturalWidth,height/image.naturalHeight);
-      const xmax=Math.max(0,(fit*image.naturalWidth*scale/width-1)/2);
-      const ymax=Math.max(0,(fit*image.naturalHeight*scale/height-1)/2);
+      const [l,t,r,b]=imageData.crop||[0,0,1,1];
+      const fit=Math.min(width/(image.naturalWidth*(r-l)),height/(image.naturalHeight*(b-t)));
+      const xmax=Math.max(0,(fit*image.naturalWidth*(r-l)*scale/width-1)/2);
+      const ymax=Math.max(0,(fit*image.naturalHeight*(b-t)*scale/height-1)/2);
       x=limit(x,-xmax,xmax);y=limit(y,-ymax,ymax);
     }
-    image.style.transform=scale===1?'none':`translate(${x*100}%,${y*100}%) scale(${scale})`;
+    frameImage(image,{fit:'contain',crop:imageData.crop,zoom:scale,offset:[x,y]});
     tile.style.cursor=editing?'grab':'zoom-in';
     if(store && editing){
       if(scale===1)delete imageData.view;
       else imageData.view={scale,x,y};
+      onSelect?.();
+      tile.onScaleChange?.();
     }
   }
   function refresh(){
     const view=imageData.view;
-    if(view){x=number(view.x,0);y=number(view.y,0)}
+    scale=limit(number(view?.scale,1),minScale,8);
+    x=number(view?.x,0);y=number(view?.y,0);
     draw(false);
   }
   image.addEventListener('load',refresh,{once:true});
@@ -53,6 +58,7 @@ export function enableCollageZoom(tile,imageData,editing){
     scale=next;draw(true);
   }
   function reset(){
+    delete imageData.crop;
     scale=limit(number(home.scale,1),minScale,8);x=number(home.x,0);y=number(home.y,0);draw(true);
   }
   tile.addEventListener('wheel',event=>{

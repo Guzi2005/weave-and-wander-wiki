@@ -2,7 +2,8 @@ import {openImageReader} from './image-reader.js';
 import {lineIcon} from './line-icons.js';
 import {collageLimit,flowCollage} from './collage-layout.js';
 import {enableCollageZoom} from './collage-zoom.js';
-import {backgroundEditor,frameImage,validBackground} from './website-card.js';
+import {assignSlot,collageSlots,slotStrip,imageControls} from './collage-controls.js';
+import {cardView,frameImage,validBackground} from './website-card.js';
 
 export const websiteCollageKey=id=>'site-collage:'+id;
 const legacyLayouts=['left','right','columns','rows'];
@@ -53,6 +54,9 @@ function initial(entry,row){
     if(entry.id==='textilebase'&&row.revision===1){
       for(const image of config.images)if(image.src===entry.cover)delete image.view;
     }
+    for(const image of config.images){
+      if(image.crop&&!cardView({fit:'contain',background:'transparent',crop:image.crop}).crop)delete image.crop;
+    }
     if(config.layout==='auto')return {layout:'auto',variant:validVariant(config.variant),images:config.images};
     if(legacyLayouts.includes(config.layout)&&config.images.length<=3&&
       [config.split,config.upper].every(n=>Number.isFinite(n)&&n>=15&&n<=85))return config;
@@ -68,7 +72,7 @@ export async function savedSitePictures(entry,api){
 
 function tileInfo(image,entry){
   const attrs={class:'site-collage-tile'};
-  if(image.src===entry.logo||image.logo===true)attrs['data-logo']='';
+  if(image.slot?image.slot==='logo':image.src===entry.logo||image.logo===true)attrs['data-logo']='';
   if(Number.isFinite(image.aspect))attrs['data-aspect']=image.aspect;
   return attrs;
 }
@@ -77,7 +81,15 @@ export function websiteThumbnail(el,entry,row,card){
   const {images,layout,split,upper,variant}=card?.src?{images:[card],layout:'auto',variant:0}:initial(entry,row);
   if(!images.length)return null;
   const board=el('span',{class:'site-collage-board toc-collage','data-count':images.length,'data-mode':layout},
-    images.map(image=>applyBackground(el('span',tileInfo(image,entry),[el('img',{src:image.src,alt:'',loading:'lazy'})]),image)));
+    images.map(image=>{
+      const thumb=el('img',{src:image.src,alt:'',loading:'lazy'});
+      if(!card?.src&&(image.crop||image.view)){
+        const view=image.view||{};
+        frameImage(thumb,{fit:'contain',crop:image.crop,zoom:clamp(Number(view.scale)||1,.25,8),
+          offset:[clamp(Number(view.x)||0,-4,4),clamp(Number(view.y)||0,-4,4)]});
+      }
+      return applyBackground(el('span',tileInfo(image,entry),[thumb]),image);
+    }));
   if(layout==='auto'){
     board.setAttribute('data-variant',variant);
     flowCollage(board,variant,true);
@@ -109,8 +121,10 @@ async function readPicture(file){
       canvas.width=Math.max(1,Math.round(bitmap.width*scale));
       canvas.height=Math.max(1,Math.round(bitmap.height*scale));
       canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-      const src=canvas.toDataURL('image/webp',.87);
-      if(src.length<82000)return {src,aspect:canvas.width/canvas.height,alt:file.name.replace(/\.[^.]+$/,'').slice(0,160)};
+      // Keep flat-colour logos lossless for the eyedropper and white-edge detection.
+      const png=file.type==='image/png'&&pass===0?canvas.toDataURL('image/png'):'';
+      const src=png&&png.length<2800000?png:canvas.toDataURL('image/webp',.92);
+      if(src.length<2800000)return {src,aspect:canvas.width/canvas.height,alt:file.name.replace(/\.[^.]+$/,'').slice(0,160)};
     }
     throw Error('图片过大，请缩小后重试');
   }finally{bitmap.close();}
@@ -136,7 +150,8 @@ export async function collagePayload(entryId,revision,draft,api){
 }
 
 export function websiteCollage(el,entry,row,editable,api){
-  let saved=initial(entry,row),draft=null,selected=0,uploadIndex=0,busy=false,pasteButton;
+  let saved=initial(entry,row),draft=null,selected=0,uploadIndex=0,busy=false,pasteButton,uploadSlot;
+  saved.images=collageSlots(entry,saved.images);
   if(!editable && !saved.images.length)return null;
   const root=el('section',{class:'website-collage','aria-label':entry.title+' · 站点拼图'});
   const board=el('div',{class:'site-collage-board'});
@@ -179,29 +194,45 @@ export function websiteCollage(el,entry,row,editable,api){
     const node=el('button',{type:'button',title:label,'aria-label':label,text});
     node.onclick=action; return node;
   };
+  function selectTile(index){
+    if(!draft||selected===index)return;
+    board.children[selected]?.classList.remove('mosaic-picking');
+    selected=index;
+    renderTools();
+  }
   function choose(index){
     selected=index;
     [...board.children].forEach((tile,i)=>tile.classList.toggle('chosen',i===index));
   }
   function focusSelection(){
-    (board.children[selected] || toolbar.querySelector('[data-add]'))?.focus({preventScroll:true});
+    (board.children[selected] || toolbar.querySelector('[data-slot]'))?.focus({preventScroll:true});
   }
-  async function insert(files,index){
+  async function insert(files,index,slot){
     if(!draft||busy||!files.length)return;
     busy=true;root.inert=true;
     try{
       if(files.length>collageLimit-draft.images.length+(index<draft.images.length?1:0))throw Error('拼图最多可放 '+collageLimit+' 张图片');
       const pictures=await Promise.all(files.map(readPicture));
-      if(draft.images[index]?.background)pictures[0].background=draft.images[index].background;
+      const old=draft.images[index];
+      for(const picture of pictures)picture.slot='picture';
+      pictures[0].slot=old?.slot||slot||'picture';
+      if(old?.background)pictures[0].background=old.background;
       draft.images.splice(index,1,...pictures);selected=index;changed();
     }catch(error){status.textContent=error.message;}
     finally{busy=false;root.inert=false;focusSelection();}
   }
-  picker.onchange=()=>{insert([...picker.files],uploadIndex);picker.value='';};
+  function openPicker(index,slot){
+    uploadIndex=index;uploadSlot=slot;
+    picker.multiple=index===draft.images.length&&slot==='picture';
+    picker.click();
+  }
+  picker.onchange=()=>{insert([...picker.files],uploadIndex,uploadSlot);picker.value='';};
   if(editable){
-    function paste(files){
+    function paste(files,target){
+      const editing=!!draft;
       if(!draft)begin();
-      insert(files,draft.images.length<collageLimit?draft.images.length:selected);
+      const i=target?Number(target.dataset.index):editing?selected:-1;
+      insert(files,i>=0?i:draft.images.length,target?.dataset.slot);
     }
     function clipboardPaste(e){
       if(!root.isConnected){document.removeEventListener('paste',clipboardPaste);return;}
@@ -210,7 +241,7 @@ export function websiteCollage(el,entry,row,editable,api){
       const files=[...e.clipboardData.files].filter(file=>file.type.startsWith('image/'));
       if(!files.length)return;
       e.preventDefault();e.stopPropagation();
-      paste(files);
+      paste(files,e.target.closest?.('[data-slot]'));
     }
     document.addEventListener('paste',clipboardPaste);
     window.addEventListener('hashchange',()=>document.removeEventListener('paste',clipboardPaste),{once:true});
@@ -229,7 +260,7 @@ export function websiteCollage(el,entry,row,editable,api){
     root.ondragover=e=>{
       e.preventDefault();
       e.dataTransfer.dropEffect='copy';
-      const target=e.target.closest('.site-collage-tile,[data-add]');
+      const target=e.target.closest('.site-collage-tile,[data-slot]');
       for(const node of root.querySelectorAll('.is-target'))if(node!==target)node.classList.remove('is-target');
       target?.classList.add('is-target');
     };
@@ -242,10 +273,12 @@ export function websiteCollage(el,entry,row,editable,api){
       if(busy)return;
       const tile=e.target.closest('.site-collage-tile');
       const index=[...board.children].indexOf(tile);
+      const slot=e.target.closest('[data-slot]');
       if(!draft)begin();
       const files=[...e.dataTransfer.files];
       if(!files.length){status.textContent='请拖入图片文件或复制图片后粘贴';return;}
-      insert(files,index>=0?index:draft.images.length);
+      const i=slot?Number(slot.dataset.index):index;
+      insert(files,i>=0?i:draft.images.length,slot?.dataset.slot);
     };
   }
   function move(from,to){
@@ -281,7 +314,7 @@ export function websiteCollage(el,entry,row,editable,api){
       };
       if(draft){
         tile.type='button';tile.draggable=false;
-        tile.onclick=()=>{if(selected!==i){selected=i;paint();board.children[i].focus();}};
+        tile.onclick=()=>selectTile(i);
       }
       if(!draft){
         tile.type='button';
@@ -289,9 +322,14 @@ export function websiteCollage(el,entry,row,editable,api){
         tile.onclick=()=>openImageReader({thumbs:[tile.firstElementChild],trigger:tile});
       }
       board.append(tile);
-      zoomUpdates.push(enableCollageZoom(tile,image,!!draft));
+      zoomUpdates.push(enableCollageZoom(tile,image,!!draft,()=>selectTile(i)));
     });
     reflow();
+    if(draft)enableReorder(board,move);
+    renderTools();
+  }
+  function renderTools(){
+    const images=(draft||saved).images;
     toolbar.replaceChildren();
     if(!editable)return;
     if(!draft){
@@ -302,7 +340,9 @@ export function websiteCollage(el,entry,row,editable,api){
       return;
     }
     choose(selected);
-    enableReorder(board,move);
+    toolbar.append(slotStrip(el,images,selected,i=>{
+      selectTile(i);focusSelection();
+    },slot=>openPicker(images.length,slot),collageLimit));
     if(images.length>1){
       const auto=button('自动排版','自动排版',()=>{draft.variant=0;paint();focusSelection();});
       auto.setAttribute('aria-pressed',String(draft.variant===0));
@@ -311,36 +351,34 @@ export function websiteCollage(el,entry,row,editable,api){
     }
     if(images.length){
       const chosen=images[selected],tile=board.children[selected];
-      toolbar.append(backgroundEditor(el,chosen.background,color=>{
-        chosen.background=color;applyBackground(tile,chosen);
-      }));
+      toolbar.append(imageControls({el,button,item:chosen,tile,status,
+        changeSlot:slot=>{assignSlot(images,selected,slot);changed();},
+        refresh:zoomUpdates[selected]}));
       toolbar.append(button('编辑图片','编辑图片',async()=>{
         const {editImage}=await import('./image-tools.js');
+        if(!draft||draft.images[selected]!==chosen)return;
         const index=selected;
-        editImage(draft.images[index].src,async file=>{
+        editImage(chosen.src,async file=>{
           const picture=await readPicture(file);
-          const {alt,background}=draft.images[index];
-          draft.images[index]={...picture,alt,background,logo:tile.hasAttribute('data-logo')};changed();
+          if(!draft||draft.images[index]!==chosen)return;
+          const {alt,background,slot}=chosen;
+          draft.images[index]={...picture,alt,background,slot};changed();
         },status);
       }));
-      toolbar.append(button('替换所选图片','换图',()=>{uploadIndex=selected;picker.multiple=false;picker.click();}),button('移除所选图片','移除',()=>{
+      toolbar.append(button('替换所选图片','换图',()=>openPicker(selected)),button('移除所选图片','移除',()=>{
         draft.images.splice(selected,1);selected=Math.max(0,selected-1);changed();focusSelection();
       }));
       if(selected>0)toolbar.append(button('图片前移','‹',()=>move(selected,selected-1)));
       if(selected<images.length-1)toolbar.append(button('图片后移','›',()=>move(selected,selected+1)));
     }
-    if(images.length<collageLimit){
-      const add=button('添加或拖入图片','＋',()=>{uploadIndex=images.length;picker.multiple=true;picker.click();});
-      add.dataset.add='';
-      toolbar.append(add);
-    }
-    pasteButton.textContent=images.length<collageLimit?'粘贴加图':'粘贴替换';
+    pasteButton.textContent=images.length?'粘贴替换':'粘贴加图';
     toolbar.append(pasteButton);
     status.textContent='';
     toolbar.append(button('取消编辑','取消',()=>{draft=null;paint();}),button('保存拼图','保存',async()=>{
       if(busy)return;
       busy=true;root.inert=true;
       try{
+        status.textContent='正在保存拼图…';
         const body=await collagePayload(entry.id,row?.revision||0,draft,api);
         const result=await api('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body});
         row={revision:result.revision};saved=draft;draft=null;paint();
