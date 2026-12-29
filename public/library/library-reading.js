@@ -7,7 +7,7 @@ import {sameMedia} from './media-identity.js';
 import {ethnicResearchHTML} from './ethnic-research.js';
 import {withResearchPresets} from './research-presets.js';
 import {ipBookmarkHref} from './ip-tags.js';
-import {dollTagHref} from './doll-tags.js';
+import {dollTagHref,dollNodeLabel} from './doll-tags.js';
 import {bookSubjects,isBookRecord} from './book-subjects.js';
 import {bookReadingNote} from './book-metadata.js';
 import {bookLinkTitle} from './book-link-title.js';
@@ -79,7 +79,7 @@ export function createLibraryReading(store,knowledge){
       const primary=new Set([...row?.querySelectorAll('[data-primary-tag]')||[]].map(tag=>tag.textContent.trim()));
       for(const name of primary)badges.delete(name);
       for(const node of recordTags(record)){
-        const name=node.label.trim();
+        const name=dollNodeLabel(node).trim();
         if(!name||primary.has(name)||badges.has(name))continue;
         const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):node.dimension==='country'||node.id.startsWith('lt-county-')?node.href:dollTagHref(node);
         const tag=href?'a':'span';

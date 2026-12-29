@@ -480,12 +480,6 @@ export function createAssetPreview(data,options={}){
   function archiveNumber(record,code){
     return record?.id ? `<dt>档案编号</dt><dd>${escape(code||archiveCode(record.id,record.category))}</dd>` : '';
   }
-  function dollCultureLinks(record){
-    const {regions,culturePath}=record.museumObject.catalog;
-    const region=regions[0];
-    return [{region},...culturePath.map(culture=>({region,culture}))].map(params=>
-      '<a href="'+escape(filterHref(params))+'">'+escape(params.culture||region)+'</a>').join(' › ');
-  }
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
     const record=item?.record,object=record?.museumObject,c=object?.catalog;
@@ -501,12 +495,12 @@ export function createAssetPreview(data,options={}){
       const fields=[
         [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
-        ['所属文化区',record.culture?.text],['尺寸',object.dimensions],
-        ['选项',object.variant],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.join('、')],['文化区依据',object.cultureBasis]
+        ['所属文化区',dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
+        ['选项',dollLabel('variant',object.variant)],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.map(v=>dollLabel('tag',v)).join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>{
-          const text=label==='所属文化区'&&c.culturePath?dollCultureLinks(record):escape(value);
+          const text=escape(value);
           return '<dt>'+label+'</dt><dd>'+text+'</dd>';
         }).join('')+row+'</dl>';
     }
@@ -769,7 +763,7 @@ export function createAssetPreview(data,options={}){
     const references=new Set();
     if(geo?.mapReference)references.add(geo.mapReference);
     for(const place of places)if(place.href?.startsWith('#/')&&place.label){
-      if(isFu(record))continue;
+      if(isFu(record)||place.locator)continue;
       if(isLatgale(record)&&place.href.startsWith('#/atlas?')){
         if(object.originalPlaces.some(key=>garmentPlace(key)?.href===place.href))field(object.placeRole,place.label,place.href);
         continue;
@@ -833,11 +827,9 @@ export function createAssetPreview(data,options={}){
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
-      if(isDoll(record)&&object.catalog?.culturePath){
-        rows.push('<dt>所属文化区</dt><dd>'+dollCultureLinks(record)+'</dd>');
-      }else if(isDoll(record)&&object.cultures?.length){
-        rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(culture=>'<a href="'+escape(filterHref({culture}))+'">'+escape(culture)+'</a>').join('、')+'</dd>');
-      }else if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
+      if(isDoll(record)&&object.cultures?.length){
+        rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(v=>escape(dollLabel('culture',v))).join('、')+'</dd>');
+      }else if(isDoll(record)&&record.culture?.text)field('所属文化区',object.catalog?dollLabel('culture',record.culture.text):record.culture.text);
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       if(!object.limis&&!object.dimu&&!isFu(record))field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
@@ -892,11 +884,11 @@ export function createAssetPreview(data,options={}){
             const list=items.map(text=>'<a href="'+escape(filterHref({[key]:text}))+'">'+escape(dollLabel(key,text))+'</a>');
             rows.push('<dt>'+label+'</dt><dd>'+list.join(divider)+'</dd>');
           };
-          field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
-          links('系列','line',values.line.filter(line=>line!==object.type&&line!==style),' › ');
-          field('款式',style,filterHref({...scope,style}));
-          field('选项',object.variant,filterHref({...scope,style,variant:object.variant}));
-          links('服饰国家或地区','region',values.region,dollRegionPath(values.region)?' › ':'、');
+          field('IP',dollLabel('ip',catalog.ipName),filterHref({ip:catalog.ip}));
+          links('系列','line',values.line.filter(line=>line!==object.type&&line!==style),'、');
+          field('款式',dollLabel('style',style),filterHref({...scope,style}));
+          field('选项',dollLabel('variant',object.variant),filterHref({...scope,style,variant:object.variant}));
+          links('服饰国家或地区','region',dollRegionPath(values.region)?values.region.slice(-1):values.region,'、');
           links('服饰与主题','tag',values.tag.filter(tag=>tag!==object.type));
           field(escape(catalog.numberLabel||'商品编号'),object.model);
           field('版次',object.edition);
@@ -914,7 +906,7 @@ export function createAssetPreview(data,options={}){
           field('眼睛',object.eyes);
         }
         if(!catalog&&object.dressTags?.length){
-          const tags=dollValues(record).tag.map(tag=>'<a href="'+escape(filterHref({tag}))+'">'+escape(tag)+'</a>');
+          const tags=dollValues(record).tag.map(tag=>'<a href="'+escape(filterHref({tag}))+'">'+escape(dollLabel('tag',tag))+'</a>');
           rows.push('<dt>服饰与主题</dt><dd>'+tags.join('、')+'</dd>');
         }
         field('国家归属',object.country);
@@ -1170,6 +1162,11 @@ export function createAssetPreview(data,options={}){
     if(source?.regionHref==='#/region/world-246/adm1/fi-10'){
       siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="FI-10">'+
         '<a href="'+source.regionHref+'">芬兰 · 拉普兰区</a></div></template>';
+    }
+    for(const place of source?.places||[]){
+      if(!place.locator||!place.href?.startsWith('#/region/'))continue;
+      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'">'+
+        '<small>现代区位参照</small><a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
     }
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;

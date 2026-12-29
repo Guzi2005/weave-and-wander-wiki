@@ -1,5 +1,5 @@
 import {createAssetItems,itemHeading,detailTag,assetHref} from './asset-preview.js';
-import {dollFields} from './doll-tags.js';
+import {dollFields,dollNodeLabel,dollLabel} from './doll-tags.js';
 import {bookSubjects} from './book-subjects.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {tagRules,writeRule} from './tag-rules.js';
@@ -33,11 +33,12 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
   for(const n of [...snapshot.nodes,...LIBRARY_TAGS]){
     if(n.dimension==='group'||n.recordId)continue;
     const category=n.dimension==='doll'?'人偶 · '+(dollFields[n.filter]||'主题'):dimensions[n.dimension]||groups.get(n.parentId)?.label||'其他主题';
-    define(n.id,n.label,category);
+    define(n.id,dollNodeLabel(n),category);
+    if(n.dimension==='doll'&&!names.has(n.label))names.set(n.label,n.id);
     if(n.dimension==='country')names.set(n.label,n.id);
     if(n.scope){
       const branch=groups.get('ip-'+n.scope.ip)?.label||n.scope.ip;
-      tags.get(n.id).scope=[branch,n.scope.region,n.scope.style].filter(Boolean).join(' / ');
+      tags.get(n.id).scope=[branch,n.scope.region,dollLabel("style",n.scope.style)].filter(Boolean).join(' / ');
     }
   }
   for(const [id,label] of [['world-826/adm1/gb-sct','苏格兰'],['522630','台江县'],['530114','呈贡区'],['522630101','施洞镇'],['world-392-01','北海道']])define(id,label,'地域');

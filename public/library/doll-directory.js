@@ -48,8 +48,8 @@ function photoSection(name,href,dolls,series){
     const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
       const okinawa=catalog.regions?.includes('冲绳');
-      const subject=record.culture.text;
-      const details=[record.museumObject.variant,catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
+      const subject=dollLabel('culture',record.culture.text);
+      const details=[dollLabel('variant',record.museumObject.variant),catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
       const label=grouped&&(record.title===style||record.title===style+'キティ')?details||subject:record.title;
       const caption=[...new Set([subject,details])].filter(value=>value&&value!==label).map(esc).join(' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
@@ -57,7 +57,7 @@ function photoSection(name,href,dolls,series){
         '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
-      const label=[catalog.id==='knk'?record.title:record.culture.text,record.museumObject.variant].filter(Boolean).join(' · ');
+      const label=[catalog.id==='knk'?record.title:dollLabel('culture',record.culture.text),dollLabel('variant',record.museumObject.variant)].filter(Boolean).join(' · ');
       const meta=catalog.id==='knk'?record.museumObject.model+' · '+catalog.year:catalog.year;
       const title=record.title+' · '+meta;
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(title)+'">'+
@@ -65,8 +65,8 @@ function photoSection(name,href,dolls,series){
         'src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
         '<small>'+esc(meta)+'</small></a>';
     }
-    const label=grouped&&record.title===style?record.museumObject.variant||record.title:record.title;
-    const caption=catalog&&record.culture?.text;
+    const label=grouped&&record.title===style?dollLabel('variant',record.museumObject.variant)||record.title:record.title;
+    const caption=catalog&&dollLabel('culture',record.culture?.text);
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
       esc(photo.path)+'" alt=""><span>'+esc(label)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
   }
@@ -97,11 +97,11 @@ function physicalDirectory(params,dolls,series,items){
     if(c.id==='knk'){
       const order=r=>Number(r.id.split('-').at(-1).replace('S','10'));
       rows.sort((a,b)=>order(a)-order(b));
-      return photoSection('民族服饰人偶 · '+c.publisher,filterHref({catalog:c.id}),rows,c.series);
+      return photoSection('民族服饰人偶 · '+c.publisher,filterHref({catalog:c.id}),rows,dollLabel('line',c.series));
     }
-    if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows);
+    if(c.ip)return photoSection(dollLabel('ip',c.ipName),filterHref({ip:c.ip}),rows);
     if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);
-    if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
+    if(c.id==='usaburo')return photoSection(dollLabel('line',c.series),filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
     return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+dollLabel('line',c.series));
   });
   const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));

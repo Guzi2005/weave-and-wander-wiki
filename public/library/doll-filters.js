@@ -6,7 +6,7 @@ export function catalogFacets(record){
   const c=record.museumObject.catalog;
   return {
     catalog:c&&[c.id,c.publisher||record.source.site],
-    ip:c?.ip&&[c.ip,c.ipName],
+    ip:c?.ip&&[c.ip,dollLabel('ip',c.ipName)],
     country:c&&[c.country,c.country],
     culture:record.culture?.text&&[record.culture.text,record.culture.text]
   };
@@ -31,7 +31,7 @@ export function filterDolls(params,records,books,kindOf){
       (!selected.ip||values.ip?.[0][0]===selected.ip)&&
       (key!=='variant'||!selected.style||values.style?.[0]?.[0]===selected.style)):entries;
     const list=new Map(available.flatMap(e=>e.values[key]||[]));
-    if(key==='ip')for(const group of books)list.set(group.id,group.name);
+    if(key==='ip')for(const group of books)list.set(group.id,dollLabel('ip',group.name));
     options[key]=[...list].sort((a,b)=>a[1].localeCompare(b[1],'zh'));
     const value=key==='tag'?dollSubject(params.get(key)):key==='line'?dollLine(params.get(key)):params.get(key);
     if(list.has(value))selected[key]=value;

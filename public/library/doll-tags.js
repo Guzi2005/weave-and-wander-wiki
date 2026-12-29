@@ -1,3 +1,4 @@
+import {displayDollLabel} from './doll-labels.js';
 import {dollsHref} from './image-navigation.js';
 
 export function dollStyle(record){
@@ -15,7 +16,10 @@ export function dollStyle(record){
 export const dollFields={line:'系列',style:'款式',variant:'选项',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
 
 export const dollLine=value=>value==='Dolls'?'Doll':value;
-export const dollLabel=(key,value)=>key==='line'&&dollLine(value)==='Doll'?'人偶':value;
+export const dollLabel=(key,value)=>displayDollLabel(key,key==='line'?dollLine(value):value);
+export function dollNodeLabel(node){
+  return node.dimension==='doll'||node.dimension==='ip'?dollLabel(node.filter,node.label):node.label;
+}
 
 export function dollValues(record){
   const c=record.museumObject?.catalog;
@@ -24,7 +28,7 @@ export function dollValues(record){
     style:[dollStyle(record)].filter(Boolean),
     variant:c&&record.museumObject.variant?[record.museumObject.variant]:[],
     year:c?.year?[c.year]:[],
-    region:c?.regions||[],
+    region:c?.regions||record.museumObject?.regions||[],
     culture:c?.culturePath||record.museumObject?.cultures|| (record.culture?.text?[record.culture.text]:[]),
     tag:dollSubjects([...(c?.tags||[]),...(record.museumObject?.dressTags||[])])
   };
@@ -61,11 +65,11 @@ export function dollTags(record){
         tag.aliases=['Doll','Dolls'];
       }
       // 同一文化区跨国时，保留各自的上级和筛选范围。
-      if(key==='culture'&&label==='拉普兰'&&c?.regions?.length===1){
+      if(key==='culture'&&(['拉普兰','斯洛伐克','朝鲜半岛'].includes(label)||c?.regions?.[0]==='苏联')&&c?.regions?.length){
         tag.scope={region:c.regions[0]};
         tag.id=tagId(key,tag.scope.region+'/'+label);
       }
-      if(key==='style'&&c.ip){
+      if(key==='style'&&c?.ip){
         tag.id=styleId;
         tag.parentId='ip-'+c.ip;
         tag.scope=scope;
@@ -90,6 +94,7 @@ export function seedDollTags(records){
     const regions=tags.filter(t=>t.filter==='region');
     const chain=record.museumObject.catalog?.culturePath;
     const nested=dollRegionPath(regions.map(t=>t.label));
+    const soviet=regions[0]?.label==='苏联';
     for(const tag of tags){
       if(!nodes.has('doll-root'))group('doll-root','人偶',null);
       if(tag.parentId==='doll-'+tag.filter&&!nodes.has(tag.parentId))group(tag.parentId,dollFields[tag.filter],'doll-root');
@@ -98,7 +103,7 @@ export function seedDollTags(records){
       // A shared region or culture is nested only if all records give the same path.
       const previous=tag.filter==='culture'&&chain?.[chain.indexOf(tag.label)-1];
       const parent=previous?tags.find(t=>t.filter==='culture'&&t.label===previous):tag.filter==='region'&&nested&&tag===regions[1]?regions[0]:
-        tag.filter==='culture'&&(nested||regions.length===1)?regions.at(-1):null;
+        tag.filter==='culture'&&soviet?regions[0]:tag.filter==='culture'&&(nested||regions.length===1)?regions.at(-1):null;
       if(tag.filter==='region'||tag.filter==='culture'){
         if(!parents.has(tag.id))parents.set(tag.id,parent?.id);
         else if(parents.get(tag.id)!==parent?.id)parents.set(tag.id,null);

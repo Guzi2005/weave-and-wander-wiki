@@ -13,20 +13,29 @@ const maps={
 const datasets=new Map();
 export async function drawWeaveLocator(holder){
   const id=holder.dataset.weaveLocator;
+  if(/^(world-\d{3}|JP-\d{2})$/.test(id)){
+    try{
+      const {drawDollLocator}=await import('./doll-locator.js');
+      await drawDollLocator(holder,id);
+    }catch{/* Keep the region link when the map is unavailable. */}
+    return;
+  }
+  const region=/^RU-[A-Z]{2,3}$/.test(id)?'russia':id==='520000'?'china':null;
   const state=/^US-(CO|OK|UT|WA|WI)$/.test(id);
-  if(!state&&!Object.hasOwn(maps,id))return;
-  const [file,label,path]=state?['usa','','world-840/adm1/'+id.toLowerCase()]:maps[id];
+  if(!region&&!state&&!Object.hasOwn(maps,id))return;
+  const [file,label,path]=region?[region,'','']:state?['usa','','world-840/adm1/'+id.toLowerCase()]:maps[id];
   try{
     if(!datasets.has(file))datasets.set(file,fetch('/library/'+file+'.geo.json').then(r=>r.json()));
     const {features}=await datasets.get(file);
-    const key=f=>f.properties.id||f.properties.adcode;
+    const key=f=>String(f.properties.id||f.properties.adcode);
+    const lon=x=>region==='russia'&&x<0?x+360:x;
     const target=features.find(f=>key(f)===id);
     if(!target)return;
     const areas=features.filter(f=>!['US-AK','US-HI'].includes(key(f)));
     let west=180,east=-180,north=-90,south=90;
     const polygons=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
     for(const f of areas)for(const poly of polygons(f))for(const [x,y] of poly[0]){
-      west=Math.min(west,x);east=Math.max(east,x);north=Math.max(north,y);south=Math.min(south,y);
+      west=Math.min(west,lon(x));east=Math.max(east,lon(x));north=Math.max(north,y);south=Math.min(south,y);
     }
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     const aspect=Math.cos((north+south)*Math.PI/360);
@@ -38,15 +47,25 @@ export async function drawWeaveLocator(holder){
     ctx.strokeStyle=currentStyle.lines.division;ctx.lineWidth=1.7;
     for(const f of areas)for(const poly of polygons(f)){
       const [ink,percent]=divisionTint(key(f),areas.indexOf(f));
-      ctx.globalAlpha=percent/100*(f===target?1:.38);
-      ctx.fillStyle=ink;
+      const highlighted=f===target&&(region||id==='FI-10');
+      ctx.globalAlpha=highlighted?1:percent/100*(f===target?1:.38);
+      ctx.fillStyle=highlighted?'#187970':ink;
       ctx.beginPath();
       for(const ring of poly){
-        ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](5+(x-west)*sx,5+(north-y)*sy));
+        ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](5+(lon(x)-west)*sx,5+(north-y)*sy));
         ctx.closePath();
       }
       ctx.fill('evenodd');
       if(currentStyle.lines.visible)ctx.stroke();
+      if(highlighted){
+        ctx.save();
+        ctx.strokeStyle='#125f59';ctx.lineWidth=3;ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if(region){
+      holder.querySelector('a')?.prepend(canvas);
+      return;
     }
     const link=document.createElement('a');
     link.href='#/region/'+path;

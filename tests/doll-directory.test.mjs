@@ -358,8 +358,9 @@ test('人偶侧栏合并主题、保留选项和原图入口，多国礼盒不�
   const meta=id=>page(id).match(/<template data-asset-metadata>[\s\S]*?<\/template>/)[0];
   const id='WW-CAT-OKI-PK-348834',body=meta(id);
   assert.equal(body.match(/<dt>服饰与主题<\/dt>/g).length,1);
-  assert.match(body,/日本<\/a> › <a [^>]+>冲绳/);
-  assert.match(body,/款式<\/dt>.*琉舞ピカチュウ.*选项<\/dt>.*毛绒玩偶/);
+  assert.doesNotMatch(body,/日本<\/a> › /);
+  assert.match(body,/服饰国家或地区<\/dt><dd><a [^>]+>冲绳/);
+  assert.match(body,/款式<\/dt>.*琉球舞皮卡丘.*选项<\/dt>.*毛绒玩偶/);
   assert.match(body,/JAN 码<\/dt><dd>4521329348834/);
   assert.match(page(id),/<template data-source-site>[\s\S]*?rm-source-actions[\s\S]*?data-image-original/);
   assert.match(meta('WW-CAT-US-12043'),/中国<\/a>、<a [^>]+>荷兰/);

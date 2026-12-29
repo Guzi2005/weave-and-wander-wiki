@@ -39,7 +39,7 @@ test('拉普兰按服饰地区嵌套，伊纳里属于芬兰分支，瑞典人�
   assert.equal(lookup(dollTagHref(branch('芬兰')).split('?')[1]).visible.length,22);
   const render=createAssetPreview({...data,records});
   const fi=render.render('asset:WW-CAT-FI-1602');
-  assert.match(fi,/所属文化区<\/dt><dd><a [^>]+>芬兰<\/a> › <a [^>]+>拉普兰<\/a>/);
+  assert.match(fi,/所属文化区<\/dt><dd>拉普兰<\/dd>/);
   assert.match(fi,/data-weave-locator="FI-10"/);
   assert.doesNotMatch(fi,/>Dolls?</);
   assert.doesNotMatch(render.render('asset:WW-CAT-US-24672'),/data-weave-locator="FI-10"/);
@@ -48,4 +48,34 @@ test('拉普兰按服饰地区嵌套，伊纳里属于芬兰分支，瑞典人�
   assert.doesNotMatch(region,/WW-CAT-US-24672/);
   const graph=buildRelations({data:{records:structuredClone(records)}});
   assert.ok(graph.get(map).edges.some(edge=>edge.href==='#/asset/WW-CAT-FI-1602'));
+});
+
+test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
+  const dolls=records.filter(r=>r.museumObject.catalog.id==='knk');
+  assert.equal(dolls.length,106);
+  const issue=key=>dolls.find(r=>r.id.endsWith('-'+key));
+  const preview=createAssetPreview({...data,records});
+  for(const record of dolls){
+    const {culturePath,regions}=record.museumObject.catalog;
+    assert.equal(culturePath.at(-1),record.culture.text);
+    const tags=nodes.filter(n=>record.tagIds.includes(n.id));
+    let leaf=tags.find(n=>n.filter==='culture'&&n.label===record.culture.text);
+    for(const label of [...regions,...culturePath.slice(0,-1)].reverse()){
+      leaf=tags.find(n=>n.id===leaf.parentId);
+      assert.equal(leaf?.label,label,record.id);
+    }
+    const html=preview.render('asset:'+record.id);
+    assert.ok(html.includes('所属文化区</dt><dd>'+record.culture.text+'</dd>'));
+    for(const place of record.source.places||[]){
+      assert.ok(html.includes('data-weave-locator="'+place.locator+'"'));
+      assert.ok(html.includes(place.href));
+    }
+  }
+  assert.equal(issue('S1').culture.text,issue('001').culture.text);
+  assert.equal(issue('S2').culture.text,'基辅省');
+  assert.deepEqual(issue('088').source.places.map(p=>p.locator),['RU-SAK','RU-KHA']);
+  assert.equal(issue('084').source.places[0].locator,'RU-MUR');
+  assert.equal(issue('067').source.places,undefined);
+  assert.equal(issue('073').source.places,undefined);
+  assert.equal(lookup('catalog=knk&culture=莫斯科省').visible.length,2);
 });
