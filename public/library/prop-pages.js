@@ -17,6 +17,7 @@ import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
 import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
+import tailorTable from '../assets/guide/props/lem-b-2162.json' with {type:'json'};
 
 const guide=['游戏指南','#/guide'];
 const resources=withResearchPresets();
@@ -33,7 +34,7 @@ export function propDirectory(tag){
     '<div class="prop-grid">'+rows.map(p=>'<a class="prop-card" href="'+p.href+'">'+
       '<img src="'+p.cover+'" alt="'+esc(p.title)+'三维模型">'+
       '<strong>'+accessionHTML(p.accession)+esc(p.title)+'</strong>'+
-      '<small>'+languageText(p.original,p.lang)+'</small>'+compactTags(p.tagPaths[0])+compactTags([p.date])+'</a>').join('')+
+      '<small>'+languageText(p.original,p.lang)+'</small>'+compactTags(p.tagPaths[0])+(p.date?compactTags([p.date]):'')+'</a>').join('')+
     (rows.length?'':'<p>暂无符合此标签的模型。</p>')+'</div>';
 }
 
@@ -77,6 +78,19 @@ const records={
     reconstruction:photo=>
       '<p>按馆录的长、宽、高建模，上下两部分的宽度分别按前后进深 42 和 62 厘米处理。对照'+photo(0,'闭合照')+'，上柜两侧木门各饰一枝长茎花，下柜两扇门各饰三朵花。以四块门板的内框校正透视，按花心、分枝和水滴形垂饰的位置复原轮廓。上柜中央为四瓣花，两侧各有一枚花苞。下柜中央为四瓣花，两侧为三瓣花。花瓣凹槽、交叠的枝叶和下缘卷叶均以立体结构表现。浮雕厚度、漆色和磨损按照片估算。拱架和两侧弧形托板的空隙均已镂空。</p>'+
       '<p>'+photo(1,'下柜开启照')+'可见一层从左到右贯通的横搁板。上柜内部、抽屉盒与滑道、柜背、五金及板厚按可见轮廓估算。模型设定上柜三扇门各开 90°，下柜两扇门各开 92°，两只抽屉各可拉出 39.5 厘米。印章的位置和印面在照片中难以辨清，仅在描述中保留印文。木纹由程序生成。</p>'
+  },
+  'WW-LIMIS-LEM-B-2162':{
+    data:tailorTable,
+    facts:p=>[
+      ['类别','桌子'],
+      ['制作地','<span class="mp-card-tags">'+titleTags([['立陶宛',p.countryHref],['克莱佩达县',p.areaHref],['克莱佩达区',propFilter('克莱佩达区')]])+'</span>'],
+      ['尺寸','长 167 × 宽 83 × 高 79 厘米'],['搁板','宽 66 厘米，离地 33 厘米'],
+      ['材料','木材'],['工艺','锯切、刨削、雕切'],['保存状况','良好。']
+    ],
+    translation:'这是一张框架结构的桌子，带一只抽屉。桌下的腿间装有一层宽 66 厘米的搁板，距底部 33 厘米。桌面用五块木板钉合而成。曾由一位裁缝使用。',
+    reconstruction:photo=>
+      '<p>桌身长、宽、高及搁板宽度和高度采用馆录尺寸。对照'+photo(0,'正面照')+'，桌面沿长边拼合五块木板，前沿两端附近各有一处嵌木。下层搁板按两道纵向接缝分成三块，板端在四条桌腿处开缺口。屉面略偏右，四边斜削，保留照片中无外露拉手的外形。</p>'+
+      '<p>馆图只显示抽屉闭合时的正面。板厚、背面、嵌木接合方式、屉盒和滑道按可见比例估算。模型中的抽屉可拉出 45.6 厘米，末端仍有 9.2 厘米留在滑道上。木纹、划痕和磨损由程序模拟。</p>'
   }
 };
 
@@ -128,7 +142,7 @@ export function propPage(p){
     '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button><button type="button" data-reset>复位</button>'+
     (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
     '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
-    '<figcaption><span>参考馆图</span> '+p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
+    '<figcaption><span>参考馆图</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'</figcaption></figure>'+
     '<div class="prop-credit"><span data-hint>拖动旋转，滚轮缩放</span><span data-credit></span></div>'+partControls(p)+'</div>'+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description" data-content-origin="translation" data-origin-url="'+url+'">'+
     '<h2>描述</h2><blockquote class="entry-original" lang="lt">'+esc(v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim())+cite+'</blockquote>'+
@@ -173,7 +187,7 @@ export function renderProps(view,path,params){
     const ref=event.target.closest('[data-photo-ref]');
     if(ref){
       choose(Number(ref.dataset.photoRef));
-      buttons[index].focus({preventScroll:true});
+      (buttons[index]||get('.prop-photo')).focus({preventScroll:true});
       get('.prop-pair').scrollIntoView({block:'center'});
     }
   },{signal:events.signal});
@@ -181,7 +195,7 @@ export function renderProps(view,path,params){
   const dialog=get('dialog'),stage=get('dialog div'),image=get('dialog img');
   const files=records[p.id].data.digitalObjectDataList;
   let viewer,stopImage,index=p.initial,disposed=false;
-  const buttons=[...page.querySelectorAll('[data-view]')];
+  const buttons=[...page.querySelectorAll('button[data-view]')];
   function choose(i,detail){
     index=i;
     const v=p.views[i];

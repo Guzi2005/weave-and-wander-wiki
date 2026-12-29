@@ -149,6 +149,16 @@ export function mountPropViewer(host,asset,onError){
     fill.position.set(1.2,-.4,2.8);
     scene.add(fill);
   }
+  if(asset.frontFill){
+    // Low frontal light keeps the drawer's four bevels readable under the lip.
+    const fill=new T.DirectionalLight(0xfff4e0,.98);
+    fill.position.set(-2,.23,2);
+    scene.add(fill);
+    rim.position.set(.27,1.35,-3.95);
+    rim.color.set(0xc4d9ff);
+    rim.intensity=.43;
+    key.intensity=1.65;
+  }
   if(asset.turned){
     // A low fill brings out turned profiles shaded by an overhanging seat.
     const fill=new T.DirectionalLight(0xfff6ef,1.04);
@@ -189,12 +199,13 @@ export function mountPropViewer(host,asset,onError){
     detailView=detail;
     if(!span)return;
     const {azimuth,elevation,focusHeight}=asset.views[index];
-    camera.fov=asset.views[index].fov??22.65;
+    camera.fov=detail?.fov??asset.views[index].fov??22.65;
     if(asset.views[index].open)parts?.pose(asset.views[index].open);
     if(detail){
       orbit.target.fromArray(detail.target);
       orbit.minDistance=.18;
-      camera.position.set(0,0,detail.distance).add(orbit.target);
+      camera.position.setFromSphericalCoords(detail.distance,T.MathUtils.degToRad(90-(detail.elevation??0)),
+        T.MathUtils.degToRad(detail.azimuth??0)).add(orbit.target);
     }else{
       if(asset.details)orbit.target.set(0,centerY,0);
       orbit.target.y=focusHeight??centerY;

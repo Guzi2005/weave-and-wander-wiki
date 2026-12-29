@@ -265,6 +265,64 @@ test('餐具柜实尺落地，五门独立绕外侧铰链开启，两屉平移�
   }
 });
 
+test('LEM B 2162 按馆方单图收录，不补年代或多图切换',async()=>{
+  const table=props.find(row=>row.accession==='LEM B 2162');
+  const doc=JSON.parse(file(table.model.replace('.glb','.json')));
+  assert.equal(doc.id,1271044176);
+  assert.equal(doc.inventoryNo,table.accession);
+  assert.equal(doc.title,table.original);
+  assert.deepEqual(doc.digitalObjectDataList.map(f=>f.id),[1295622970]);
+  assert.equal(table.views.length,1);
+  const {width,height}=await sharp(file(table.views[0].photo)).metadata();
+  assert.equal(width+'x'+height,doc.digitalObjectDataList[0].media.highestQualityImage.resolution);
+  const html=propPage(table);
+  assert.doesNotMatch(html,/undefined|制作年代|<button[^>]*data-view=/);
+  assert.match(html,/data-drawer hidden>拉开抽屉/);
+  assert.ok(!propDirectory('裁缝').includes('undefined'));
+  for(const t of [doc.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim(),
+    doc.primaryAccountingNo,...doc.measurements,'克莱佩达区','Rimgaudas Žaltauskas','五块木板'])assert.ok(html.includes(t),t);
+  const data={records:[]};
+  addLithuaniaCounties(data);
+  const graph=buildRelations({data});
+  for(const href of [table.areaHref,table.countryHref,...table.tags.map(propFilter)]){
+    assert.ok(graph.get(table.href).edges.some(e=>e.href===href),href);
+    assert.ok(graph.get(href).edges.some(e=>e.href===table.href),href);
+  }
+});
+
+test('裁缝用桌五板拼面、离地 33 厘米的三板搁架及有支承的单屉',()=>{
+  const bytes=file(props.find(row=>row.accession==='LEM B 2162').model);
+  const size=bytes.readUInt32LE(12),j=JSON.parse(bytes.toString('utf8',20,20+size));
+  const table=j.nodes.find(n=>n.name==='LEM B 2162');
+  assert.deepEqual(table.extras.referenceViews,[1295622970]);
+  const drawer=j.nodes.findIndex(n=>n.name==='Drawer');
+  assert.deepEqual(table.children,[drawer]);
+  const get=i=>{
+    const a=j.accessors[i],v=j.bufferViews[a.bufferView],start=28+size+(a.byteOffset||0)+(v.byteOffset||0);
+    assert.equal(a.componentType,5126);
+    return Array.from({length:a.count},(_,k)=>[0,1,2].map(m=>
+      Math.round(1000*bytes.readFloatLE(start+k*(v.byteStride||12)+m*4))));
+  };
+  const position=node=>j.meshes[node.mesh].primitives[0].attributes.POSITION;
+  const bounds=j.accessors[position(table)];
+  assert.deepEqual(bounds.max.map(n=>Math.round(n*1000)),[835,790,415]);
+  assert.deepEqual(bounds.min.map(n=>Math.round(n*1000)),[-835,0,-415]);
+  const pts=get(position(table));
+  for(const [level,count,depth] of [[790,5,830],[330,3,660]]){
+    const edges=[...new Set(pts.filter(([x,y])=>y===level&&Math.abs(x)>640).map(p=>p[2]))].sort((a,b)=>a-b);
+    const longBoards=edges.slice(1).filter((edge,i)=>edge-edges[i]>100);
+    assert.equal(longBoards.length,count);
+    assert.ok(Math.abs(edges.at(-1)-edges[0]-depth)<5);
+  }
+  const [clip]=j.animations;
+  assert.equal(clip.name,'OpenDrawer');
+  assert.deepEqual(clip.channels.map(c=>c.target),[{node:drawer,path:'translation'}]);
+  assert.deepEqual(get(clip.samplers[0].output).map(row=>row.map(n=>n||0)),[[0,0,0],[0,0,456]]);
+  const box=j.accessors[position(j.nodes[drawer])];
+  assert.ok(box.min[2]+.456<.22&&box.max[2]+.456>.79);
+  assert.ok(get(position(j.nodes[drawer])).some(([x,y,z])=>x>300&&y===626&&z<0));
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);

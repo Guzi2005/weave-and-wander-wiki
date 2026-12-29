@@ -1,0 +1,162 @@
+{
+  "id": 1271044176,
+  "title": "Stalas",
+  "publicityInformation": "<p>Rėminės konstrukcijos stalas su vienu stalčiumi. 33 cm aukštyje nuo apačios tarp kojų po stalu įtaisyta 66 cm pločio lentyna. Stalo viršus sukaltas iš penkių lentelių. Naudojo siuvėjas.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:05:28.629",
+    "updateDateTime": "2026-12-29T16:05:28.505"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821192,
+    "title": "stalas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 2162",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 5127",
+  "measurements": [
+    "ilgis – 167 cm",
+    "plotis – 83 cm",
+    "aukštis – 79 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureLocation": {
+    "id": 1271044173,
+    "title": "Klaipėdos r. sav., Lietuva",
+    "detailedInfo": "Klaipėdos r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1295622970,
+      "descriptionId": 1295622968,
+      "title": "Stalas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1295622972,
+          "name": "104531 LBM-5127 B-2162 bv3.tif"
+        },
+        "thumbnail": {
+          "id": 1295622980,
+          "name": "104531 LBM-5127 B-2162 bv3_miniatiura.jpeg",
+          "resolution": "179x110",
+          "format": "JPEG",
+          "size": "63,15x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1295622974,
+          "name": "104531 LBM-5127 B-2162 bv3_auksciausia.jpeg",
+          "resolution": "2612x1606",
+          "format": "JPEG",
+          "size": "921,46x566,56 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1295622976,
+          "name": "104531 LBM-5127 B-2162 bv3_auksta.jpeg",
+          "resolution": "1400x861",
+          "format": "JPEG",
+          "size": "493,89x303,74 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1295622978,
+          "name": "104531 LBM-5127 B-2162 bv3_zema.jpeg",
+          "resolution": "800x492",
+          "format": "JPEG",
+          "size": "282,22x173,57 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1295622968,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-11-18",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1295622978,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

@@ -47,6 +47,16 @@ export const props=[{
     {label:'闭合',photo:folder+'lem-b-2164-1.jpg',azimuth:13,elevation:6,distance:2.14,roll:-.4,fov:35,focusHeight:.716,open:[]},
     {label:'下柜开启',photo:folder+'lem-b-2164-2.jpg',azimuth:6,elevation:6,distance:2.14,roll:-.4,fov:35,focusHeight:.716,open:['LowerLeft','LowerRight']}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-2162',accession:'LEM B 2162',title:'裁缝用桌',
+  original:'Stalas',lang:'lt',english:'Tailor’s table',
+  tagPaths:[['家具','桌子'],['木材'],['裁缝'],['立陶宛','克莱佩达县','克莱佩达区']],
+  keywords:['LEM LBM 5127','1271044176','Klaipėdos r. sav.','siuvėjas','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KL',placeRole:'制作地',
+  model:folder+'lem-b-2162.glb',cover:folder+'lem-b-2162.webp',
+  initial:0,frontFill:true,details:[{label:'抽屉近看',target:[.037,.669,.342],distance:2.14,azimuth:-6.5,elevation:13.4,fov:23.35,photoFrame:[1337,644,1215]}],views:[
+    {label:'正面',photo:folder+'lem-b-2162-1.jpg',azimuth:-4.6,elevation:17.4,distance:1.39,roll:.64,fov:48,focusHeight:.376,open:[]}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 
