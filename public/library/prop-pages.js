@@ -51,7 +51,7 @@ function tableDetails(p){
     '<p>这张上过光的木制小桌用来放置收音机。前腿带有曲线造型，中部另设一层搁板，用来放东西，上方有一个小抽屉。铁路职工、画家约纳斯·阿列克谢尤纳斯（Jonas Aleksejūnas）曾在考纳斯使用这张小桌。'+cite+'</p></section>'+
     '<section data-ai-section="'+p.id+':reconstruction"><h2>复刻依据</h2>'+
     '<p>模型按馆录长、宽、高以米为单位制作。正面照用于确定抽屉、搁板和桌腿的比例，左前方照用于估算前腿两侧的曲线、桌面出沿及搁板下的侧撑。模型中，前腿在搁板上方向前弯出，在搁板处收回，近地面又逐渐前伸。搁板按一整块连续的板面建模，四角为桌腿留出位置。'+external(photoURL(0),'图 1')+' · '+external(photoURL(1),'图 2')+'</p>'+
-    '<p>板厚、拉手尺寸和磨损程度为估算值。背面按可见框架简化，抽屉以估算深度制作封闭外形，未制作内部结构。木纹由程序生成，模型未嵌入馆图。</p></section>'+
+    '<p>板厚、拉手尺寸和磨损程度为估算值。背面按可见框架简化，两张馆图中的抽屉均已合上，模型中的抽屉内部、木滑道和 16.4 厘米的拉出行程均为估算。木纹由程序生成，模型未嵌入馆图。</p></section>'+
     limisDetails(record,esc)+
     '<footer><p>[1] '+esc(info.author.title)+' 编目，'+esc(v.museum.title)+'，'+external(source.url,'Staliukas')+'，LIMIS，LEM B 1799。见描述、制作、尺寸及保存状况各栏。发布与更新于 '+source.date+'，访问于 2026-12-30。</p>'+
     '<p>馆图由 '+esc(v.museum.title)+' 提供，按 '+external(v.digitalObjectDataList[0].licence.link,'CC BY-NC-ND 4.0')+' 原样展示。图像许可仅适用于馆图。</p></footer>';
@@ -66,7 +66,7 @@ export function propPage(p,{side,body}=details[p.id](p)){
     languageText(p.original,p.lang)+' · '+esc(p.english)+'</header>'+
     '<div class="prop-layout"><div class="prop-pair">'+
     '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>'+
-    '<figcaption>三维复刻 <button type="button" data-reset>复位</button><a href="'+p.model+'" download>下载 GLB ↓</a></figcaption></figure>'+
+    '<figcaption>三维复刻 <button type="button" data-drawer hidden>拉开抽屉</button><button type="button" data-reset>复位</button><a href="'+p.model+'" download>下载 GLB ↓</a></figcaption></figure>'+
     '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
     '<figcaption>参考馆图 '+p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
     '<div class="prop-credit"><span data-hint>拖动旋转 · 滚轮缩放</span><span data-credit></span></div></div>'+
@@ -106,7 +106,7 @@ export function renderProps(view,path,params){
     viewer?.view(i);
   }
   buttons.forEach((button,i)=>button.onclick=()=>choose(i));
-  get('[data-reset]').onclick=()=>viewer?.view(index);
+  get('[data-reset]').onclick=()=>viewer?.reset();
   choose(index);
   bindDialogMotion(dialog);
   get('.prop-photo').onclick=()=>{
@@ -121,6 +121,7 @@ export function renderProps(view,path,params){
   function fallback(){
     get('[data-hint]').textContent='三维视图不可用，可下载 GLB';
     get('[data-reset]').hidden=true;
+    get('[data-drawer]').hidden=true;
   }
   import('./prop-viewer.js').then(({mountPropViewer})=>{
     if(disposed)return;

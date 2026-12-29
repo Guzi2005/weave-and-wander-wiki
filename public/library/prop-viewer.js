@@ -2,7 +2,83 @@ import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
-// Static props in metres, Y up, front facing +Z. Draw only on interaction.
+// The GLB clip is also usable in Godot. Scrub its translation directly so
+// dragging, reversing and keyboard control all share the same end stops.
+function bindDrawer({model,clip,canvas,camera,orbit,button,draw}){
+  const drawer=model.getObjectByName('Drawer');
+  const track=clip?.tracks.find(t=>t.name==='Drawer.position');
+  if(!drawer||!track||!button)return;
+  const slide=track.createInterpolant();
+  const ray=new T.Raycaster(),events=new AbortController();
+  const options={signal:events.signal,capture:true};
+  let drag,frame,amount=0,target=0;
+  const set=value=>{
+    amount=T.MathUtils.clamp(value,0,1);
+    drawer.position.fromArray(slide.evaluate(clip.duration*amount));
+    button.dataset.open=String(Math.round(amount*100));
+    button.textContent=(frame?target:amount)>0?'推回抽屉':'拉开抽屉';
+    draw();
+  };
+  function stop(){
+    cancelAnimationFrame(frame);
+    frame=0;
+  }
+  function toggle(){
+    const next=(frame?target:amount)>0?0:1;
+    stop();
+    target=next;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return set(target);
+    const start=performance.now(),from=amount;
+    const duration=Math.max(100,clip.duration*1000*Math.abs(target-from));
+    function tick(now){
+      const t=T.MathUtils.smoothstep(now-start,0,duration);
+      frame=t<1?requestAnimationFrame(tick):0;
+      set(from+(target-from)*t);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  button.hidden=false;
+  button.addEventListener('click',toggle,options);
+  canvas.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary||drag||!orbit.enabled)return;
+    const {left,top,width,height}=canvas.getBoundingClientRect();
+    // Use the last rendered matrix, including the photograph's camera roll.
+    ray.setFromCamera({x:2*(event.clientX-left)/width-1,y:1-2*(event.clientY-top)/height},camera);
+    const hit=ray.intersectObject(model,true)[0];
+    if(hit?.object!==drawer)return;
+    stop();
+    orbit.enabled=false;
+    canvas.setPointerCapture(event.pointerId);
+    const start=hit.point.clone().sub(drawer.position);
+    const end=start.clone().add(new T.Vector3().fromArray(slide.evaluate(clip.duration)));
+    const delta=end.project(camera).sub(start.project(camera));
+    const axis=new T.Vector2(delta.x*width/2,-delta.y*height/2);
+    // Viewed head-on, depth is foreshortened to a few pixels.
+    if(axis.length()<18)axis.set(0,Math.max(50,height*.18));
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,amount,axis,moved:false};
+  },options);
+  canvas.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const offset=new T.Vector2(event.clientX-drag.x,event.clientY-drag.y);
+    if(!drag.moved&&offset.length()<4)return;
+    drag.moved=true;
+    set(drag.amount+offset.dot(drag.axis)/drag.axis.lengthSq());
+  },options);
+  function finish(event){
+    if(drag?.id!==event.pointerId)return;
+    const tap=!drag.moved&&event.type==='pointerup';
+    drag=null;
+    orbit.enabled=true;
+    if(tap)toggle();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish,options);
+  return {
+    reset(){stop();set(0);},
+    dispose(){stop();events.abort();}
+  };
+}
+
+// Rigid props in metres, Y up, front facing +Z. Draw only on interaction.
 export function mountPropViewer(host,asset,onError){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement;
@@ -27,7 +103,7 @@ export function mountPropViewer(host,asset,onError){
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
   scene.add(floor);
-  let stopped=false,span=0,selected=asset.initial;
+  let drawer,stopped=false,span=0,selected=asset.initial;
   const draw=()=>{
     if(!span||stopped)return;
     const rotation=camera.quaternion.clone();
@@ -92,13 +168,14 @@ export function mountPropViewer(host,asset,onError){
     if(stopped)return;
     stopped=true;
     observer.disconnect();
+    drawer?.dispose();
     orbit.dispose();
     key.shadow.dispose();
     release(scene);
     renderer.dispose();
     canvas.remove();
   }
-  new GLTFLoader().loadAsync(asset.model).then(({scene:model})=>{
+  new GLTFLoader().loadAsync(asset.model).then(({scene:model,animations})=>{
     if(stopped){release(model);return;}
     model.traverse(o=>{
       if(!o.isMesh)return;
@@ -114,6 +191,8 @@ export function mountPropViewer(host,asset,onError){
     key.shadow.camera.updateProjectionMatrix();
     orbit.minDistance=span*.8;
     orbit.maxDistance=span*8;
+    drawer=bindDrawer({model,clip:animations.find(a=>a.name==='OpenDrawer'),
+      canvas,camera,orbit,draw,button:host.closest('figure')?.querySelector('[data-drawer]')});
     resize();
     view(selected);
     host.dataset.ready='true';
@@ -123,5 +202,5 @@ export function mountPropViewer(host,asset,onError){
     dispose();
     onError();
   });
-  return {view,dispose};
+  return {view,dispose,reset(){drawer?.reset();view(selected);}};
 }

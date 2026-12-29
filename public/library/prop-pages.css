@@ -23,6 +23,8 @@
 .prop-pair figure{margin:0;min-width:0}
 .prop-page figcaption{margin-top:.6rem;font-size:.82rem}
 .prop-page figcaption a{margin-left:auto}
+.prop-page figcaption button[data-drawer]:not([hidden]){background:var(--indigo);color:white}
+.prop-pair figure:has([data-drawer]:not([hidden]))~.prop-credit [data-hint]::before{content:'点按或拖动抽屉 · '}
 .prop-stage{width:100%;display:block;position:relative;height:clamp(20rem,38vw,31rem);background:radial-gradient(ellipse at 50% 38%,#fff,#edf0ea);border:0;padding:0}
 .prop-stage img,.prop-canvas,.prop-canvas canvas{display:block;width:100%;height:100%;object-fit:contain}
 .prop-canvas[data-ready=true]+img{display:none}

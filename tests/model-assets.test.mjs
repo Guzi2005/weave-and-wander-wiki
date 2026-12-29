@@ -58,15 +58,17 @@ test('小桌 GLB 落地、实尺、单材质，木纹 UV 和顶点颜色导出�
   assert.equal(bytes.toString('ascii',0,4),'glTF');
   assert.equal(bytes.readUInt32LE(8),bytes.length);
   const size=bytes.readUInt32LE(12),j=JSON.parse(bytes.toString('utf8',20,20+size));
-  assert.deepEqual(j.nodes[0].extras.referenceViews,v.digitalObjectDataList.map(f=>f.id));
+  const table=j.nodes.find(node=>node.name==='LEM B 1799');
+  assert.deepEqual(table.extras.referenceViews,v.digitalObjectDataList.map(f=>f.id));
   assert.equal(j.materials.length,1);
   assert.equal(j.images.length,1);
   assert.ok(j.images[0].bufferView!=null);
-  assert.ok(!j.animations&&!j.skins);
-  const mesh=j.meshes[0].primitives[0],pos=j.accessors[mesh.attributes.POSITION];
+  assert.ok(!j.skins);
+  const mesh=j.meshes[table.mesh].primitives[0],pos=j.accessors[mesh.attributes.POSITION];
   assert.equal(pos.min[1],0);
   for(const [i,m] of [.58,.76,.377].entries())assert.ok(Math.abs(pos.max[i]-pos.min[i]-m)<.00001);
-  assert.ok(j.accessors[mesh.indices].count/3<3500);
+  const triangles=j.meshes.flatMap(m=>m.primitives).reduce((n,m)=>n+j.accessors[m.indices].count/3,0);
+  assert.ok(triangles<3500);
   function values(name,offset,read){
     const a=j.accessors[mesh.attributes[name]],view=j.bufferViews[a.bufferView];
     const start=28+size+(view.byteOffset||0)+(a.byteOffset||0)+offset;
@@ -100,4 +102,40 @@ test('小桌 GLB 落地、实尺、单材质，木纹 UV 和顶点颜色导出�
   }
   assert.ok(area>137000&&area<141000,'连续板面面积 '+area);
   assert.deepEqual([...values('COLOR_0',6,'readUInt16LE')],[65535]);
+});
+test('抽屉可逆地沿桌面纵向抽拉，前板和屉盒一起移动，拉到底仍有支承',()=>{
+  const bytes=file(p.model),size=bytes.readUInt32LE(12);
+  const j=JSON.parse(bytes.toString('utf8',20,20+size));
+  const drawerId=j.nodes.findIndex(n=>n.name==='Drawer');
+  assert.deepEqual(j.nodes.find(n=>n.name==='LEM B 1799').children,[drawerId]);
+  const clip=j.animations.find(a=>a.name==='OpenDrawer');
+  assert.deepEqual(clip.channels.map(c=>c.target),[{node:drawerId,path:'translation'}]);
+  const sampler=clip.samplers[clip.channels[0].sampler];
+  const floats=i=>{
+    const a=j.accessors[i],view=j.bufferViews[a.bufferView];
+    assert.equal(a.componentType,5126);
+    return Array.from({length:a.count*(a.type==='VEC3'?3:1)},(_,k)=>
+      bytes.readFloatLE(28+size+(view.byteOffset||0)+(a.byteOffset||0)+4*k));
+  };
+  assert.deepEqual(floats(sampler.input),[0,.5]);
+  const [x,y,z,dx,dy,dz]=floats(sampler.output);
+  assert.ok([x,y,z,dx,dy].every(n=>n===0));
+  assert.ok(Math.abs(dz-.164)<1e-6);
+  const drawer=j.meshes[j.nodes[drawerId].mesh].primitives[0];
+  const pos=j.accessors[drawer.attributes.POSITION];
+  assert.ok(pos.min[0]>-.106&&pos.max[0]<.106&&pos.min[1]>.684&&pos.max[1]<.742);
+  assert.ok(pos.min[2]+dz<.136&&pos.max[2]+dz>.33);
+  const vertices=floats(drawer.attributes.POSITION);
+  // The drawer floor, not a lid, is the highest horizontal face in the cavity.
+  const indices=j.accessors[drawer.indices],buffer=j.bufferViews[indices.bufferView];
+  const triangles=Array.from({length:indices.count},(_,i)=>
+    bytes.readUInt16LE(28+size+buffer.byteOffset+(indices.byteOffset||0)+i*2));
+  const levels=[];
+  for(let i=0;i<triangles.length;i+=3){
+    const points=triangles.slice(i,i+3).map(n=>vertices.slice(n*3,n*3+3));
+    if(points.every(v=>v[1]===points[0][1])&&[0,2].every(axis=>
+      Math.min(...points.map(v=>v[axis]))<0&&Math.max(...points.map(v=>v[axis]))>0))levels.push(points[0][1]);
+  }
+  assert.equal(Math.round(1000*Math.max(...levels)),691);
+  assert.match(propPage(p),/data-drawer hidden>拉开抽屉/);
 });

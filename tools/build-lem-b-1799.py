@@ -130,8 +130,8 @@ brown = (.62, .65, .72)
 dark = (.43, .58, .77)
 
 
-def board(name, x, y, z, w, d, h, axis=0, tint=brown, edge=1):
-    piece(name, [rect(x, y, z+i*h/2, w, d) for i in [-1,1]], axis, tint, edge)
+def board(name, x, y, z, w, d, h, axis=0, tint=brown, edge=1, segments=2):
+    piece(name, [rect(x, y, z+i*h/2, w, d) for i in [-1,1]], axis, tint, edge, segments)
 
 
 # Rounded overhang, continuous edge radius on all four sides.
@@ -177,20 +177,32 @@ for side in (-1, 1):
     board('Side apron', side*226, 9, 705, 23, 254, 74, 1)
     board('Shelf rail', side*227, 11, 381, 21, 251, 26, 1)
 
-board('Back apron', 0, 149, 705, 414, 21, 74)
+board('Back apron', 0, 149, 705, 414, 21, 74, segments=1)
 # The visible grain runs uninterrupted across the sill below the drawer.
 apron = [(-213,668), (213,668), (213,742), (106,742),
          (106,684), (-106,684), (-106,742), (-213,742)]
 piece('Front apron', [[(x,y,z) for x,z in apron] for y in (-136,-158)], 0, brown, .8)
-# Only a closed envelope is modelled. Drawer depth is not documented.
-board('Drawer exterior', 0, -29, 713, 207, 210, 56, 1, dark, 1)
-board('Recess', 0, -132, 713, 214, 11, 58, tint=(.085, .085, .085))
-piece('Drawer front', [rect(1, -158, 685, 208, 20), rect(1, -149, 741.5, 208, 20)],
+# No internal measurements survive in the catalogue. Wooden runners carry
+# the drawer at 685 mm, with clearance above the 684 mm apron sill.
+for side in (-1, 1):
+    board('Runner', side*99, -21, 680, 20, 232, 10, 1, dark, segments=1)
+    board('Guide', side*110, -21, 713.5, 10, 232, 57, 1, dark, segments=1)
+
+drawer_start = len(parts)
+# A vertical inside face on the sloped front meets the ends of both sides.
+piece('Drawer front', [rect(1, -156.5, 685, 208, 23), rect(1, -152, 741.5, 208, 14)],
       0, dark, 1.2)
 board('Pull base', 8, -166, 716, 26, 10, 14, tint=brown, edge=1.4)
 board('Worn pull', 8, -173, 716, 24, 7, 11, tint=(3.8, 3.9, 3.5), edge=1.8)
 board('Pin', 8, -177, 716, 4, 1.8, 3, tint=dark, edge=.7)
 
+
+inner = (1.25, 1.56, 1.74)
+board('Bottom', 0, -35, 688, 186, 220, 6, tint=inner, edge=.45, segments=1)
+for side in (-1, 1):
+    board('Cheek', side*98, -35, 710, 10, 220, 50, 1, inner, .7, segments=1)
+board('Drawer back', 0, 70, 713, 186, 10, 44, tint=inner, edge=.6, segments=1)
+drawer_parts = parts[drawer_start:]
 
 # One board, one flat uninterrupted top face. Round only exposed edges,
 # carrying each lip into the post instead of bevelling the corner joints.
@@ -207,31 +219,63 @@ lip = [(394, 3.5), (394.6, 1.5), (396, .45), (398, 0), (404, 0),
        (406.5, .6), (408.4, 2.4), (409, 4.5)]
 piece('Shelf', [shelf(*row) for row in lip], 0, (.53,.70,.92), 0)
 
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.join()
-table = bpy.context.object
-table.name = 'LEM B 1799'
+def assemble(name, objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for part in objects:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    result = bpy.context.object
+    result.name = result.data.name = name
+    return result
+
+
+table = assemble('LEM B 1799', [o for o in parts if o not in drawer_parts])
+drawer = assemble('Drawer', drawer_parts)
+drawer.parent = table
+# A single reversible slide. At full extension 48 mm stays on the runners.
+scene = bpy.context.scene
+scene.frame_start, scene.frame_end = 0, 12
+scene.render.fps = 24
+for frame, y in [(0, 0), (12, -.164)]:
+    scene.frame_set(frame)
+    drawer.location.y = y
+    drawer.keyframe_insert(data_path='location', frame=frame)
+action = drawer.animation_data.action
+action.name = 'OpenDrawer'
+for curve in action.fcurves:
+    for key in curve.keyframe_points:
+        key.interpolation = 'LINEAR'
+scene.frame_set(0)
 table['inventory'] = table.name
 table['limis'] = 'https://www.limis.lt/valuables/e/805307/1282503999'
 table['referenceViews'] = [1282504033, 1282504042]
 table['units'] = 'metres'
 bpy.ops.export_scene.gltf(filepath=str(target), export_format='GLB', export_extras=True,
-                          export_animations=False, export_image_format='JPEG',
+                          export_animations=True, export_force_sampling=False, export_image_format='JPEG',
                           export_vertex_color='ACTIVE', export_jpeg_quality=91)
 # Fresh import, not the pre-export mesh.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(target))
-obj = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
-mesh = obj.data
-assert max(abs(a-b) for a,b in zip(obj.dimensions, (.58,.377,.76))) < .00001
-assert len(mesh.uv_layers) and len(mesh.color_attributes)
-assert len({round(lp.uv.x, 4) for lp in mesh.uv_layers.active.data}) > 80
-assert all(abs(v.color[3]-1) < 1e-5 for v in mesh.color_attributes.active_color.data)
-assert all(0 < a < 1 for lp in mesh.uv_layers.active.data for a in lp.uv)
-assert len(mesh.polygons) < 3500 and len(mesh.materials) == 1
-bm = bmesh.new()
-bm.from_mesh(mesh)
-bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
-assert all(e.is_manifold for e in bm.edges)
-assert all(f.calc_area() > 1e-11 for f in bm.faces)
-print('Round trip:', obj.dimensions[:], len(mesh.polygons), 'triangles', target.stat().st_size, 'bytes')
+scene = bpy.context.scene
+table, drawer = scene.objects['LEM B 1799'], scene.objects['Drawer']
+assert drawer.parent == table and drawer.animation_data
+assert max(abs(a-b) for a,b in zip(table.dimensions, (.58,.377,.76))) < .00001
+for frame, y in [(0, 0), (6, -.082), (12, -.164)]:
+    scene.frame_set(frame)
+    assert abs(drawer.location.y-y) < .00001
+    assert table.location.length < .00001
+for obj in [table, drawer]:
+    mesh = obj.data
+    assert len(mesh.uv_layers) and len(mesh.color_attributes)
+    assert all(abs(v.color[3]-1) < 1e-5 for v in mesh.color_attributes.active_color.data)
+    assert all(0 < a < 1 for lp in mesh.uv_layers.active.data for a in lp.uv)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
+    assert all(e.is_manifold for e in bm.edges)
+    assert all(f.calc_area() > 1e-11 for f in bm.faces)
+    bm.free()
+triangles = sum(len(obj.data.polygons) for obj in [table, drawer])
+assert triangles < 3500 and table.active_material == drawer.active_material
+print('Round trip:', table.dimensions[:], triangles, 'triangles', target.stat().st_size, 'bytes')
