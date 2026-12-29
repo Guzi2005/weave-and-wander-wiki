@@ -1,0 +1,230 @@
+{
+  "id": 1282525616,
+  "title": "Kėdė",
+  "publicityInformation": "<p>Kėdė su atlošu, lakuota. Jos medinės dalys sujungtos klijuojant. Sėdimoji dalis šiek tiek įdubusi, turi įvairių dydžių grąžtais padarytą dekoraciją&nbsp;– apskritimą ir penkiakampę žvaigždę. Kėdę pagamino meistras iš Plungės. Tokio ir panašaus stiliaus kėdžių&nbsp;gamybinis brėžinys buvo paplitęs tarpukario Lietuvoje.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:39:23.794",
+    "updateDateTime": "2026-12-29T16:39:23.728"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821060,
+    "title": "kėdė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 694",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "1927–1928 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 29519",
+  "measurements": [
+    "aukštis – 103 cm",
+    "plotis – 44 cm",
+    "ilgis – 46,5 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    },
+    {
+      "id": 697278,
+      "title": "gręžimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Kėdė turi nežymių įbrėžimų, lakas vietomis nusitrynęs.&nbsp;</p>",
+  "manufactureLocation": {
+    "id": 1282525612,
+    "title": "Plungė, Plungės r. sav., Lietuva",
+    "detailedInfo": "Plungė, Plungės r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1282525645,
+      "descriptionId": 1282525643,
+      "title": "Kėdė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282525646,
+          "name": "103717 LBM-29519 B-694 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1282525650,
+          "name": "103717 LBM-29519 B-694 bv1_miniatiura.jpeg",
+          "resolution": "69x110",
+          "format": "JPEG",
+          "size": "24,34x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282525647,
+          "name": "103717 LBM-29519 B-694 bv1_auksciausia.jpeg",
+          "resolution": "1627x2578",
+          "format": "JPEG",
+          "size": "573,97x909,46 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282525648,
+          "name": "103717 LBM-29519 B-694 bv1_auksta.jpeg",
+          "resolution": "884x1400",
+          "format": "JPEG",
+          "size": "311,86x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282525649,
+          "name": "103717 LBM-29519 B-694 bv1_zema.jpeg",
+          "resolution": "505x800",
+          "format": "JPEG",
+          "size": "178,15x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282525643,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1282525653,
+      "descriptionId": 1282525652,
+      "title": "Kėdė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282525654,
+          "name": "103717 LBM-29519 B-694 f1.tif"
+        },
+        "thumbnail": {
+          "id": 1282525658,
+          "name": "103717 LBM-29519 B-694 f1_miniatiura.jpeg",
+          "resolution": "139x110",
+          "format": "JPEG",
+          "size": "49,04x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282525655,
+          "name": "103717 LBM-29519 B-694 f1_auksciausia.jpeg",
+          "resolution": "2300x1823",
+          "format": "JPEG",
+          "size": "811,39x643,11 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282525656,
+          "name": "103717 LBM-29519 B-694 f1_auksta.jpeg",
+          "resolution": "1400x1110",
+          "format": "JPEG",
+          "size": "493,89x391,58 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282525657,
+          "name": "103717 LBM-29519 B-694 f1_zema.jpeg",
+          "resolution": "800x634",
+          "format": "JPEG",
+          "size": "282,22x223,66 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282525652,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1282525649,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

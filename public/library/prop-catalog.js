@@ -86,6 +86,22 @@ export const props=[{
     {label:'闭合',photo:folder+'lem-b-2375-1.jpg',azimuth:-30,elevation:16.05,distance:3.03,roll:1.07,fov:26.3,focusHeight:.45,focusX:.044,open:[]},
     {label:'右门与抽屉开启',photo:folder+'lem-b-2375-2.jpg',azimuth:-30,elevation:15.8,distance:3.21,roll:2.32,fov:26.3,focusHeight:.441,focusX:.085,open:['RightDoor'],partial:{Drawer:.32}}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-694',accession:'LEM B 694',title:'五角星孔纹靠背椅',
+  original:'Kėdė',lang:'lt',english:'Chair',date:'1927–1928 年',
+  tagPaths:[['家具','椅子','靠背椅'],['木材'],['钻孔'],['五角星'],['1927–1928 年'],
+    ['立陶宛','泰尔夏伊县','普伦盖区','普伦盖']],
+  keywords:['LEM LBM 29519','1282525616','Plungė','Plungės r. sav.','星形','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-TE',placeRole:'制作地',
+  model:folder+'lem-b-694.glb',cover:folder+'lem-b-694.webp',
+  details:[
+    {label:'后脚侧看',view:0,target:[0,.242,-.073],distance:1.34,azimuth:90,elevation:0,fov:24.2,photoFrame:[1304,1630,1114]},
+    {label:'五角星孔纹',view:1,target:[0,.469,.017],distance:.827,azimuth:0,elevation:89.8,fov:22.8,photoFrame:[1161,819,1140]}
+  ],
+  initial:0,views:[
+    {label:'全貌',photo:folder+'lem-b-694-1.jpg',azimuth:25.8,elevation:13.25,distance:2.33,roll:-2.32,fov:29.8,focusHeight:.49},
+    {label:'椅面俯视',photo:folder+'lem-b-694-2.jpg',azimuth:3.03,elevation:61.8,distance:.956,roll:-1.61,fov:33,focusHeight:.473}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 

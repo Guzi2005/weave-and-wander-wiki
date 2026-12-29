@@ -469,6 +469,80 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
   }
 });
 
+test('LEM B 694 全貌、椅面俯视和制作地，两个近景各自取图',async()=>{
+  const item=props.find(row=>row.accession==='LEM B 694');
+  const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
+  assert.equal(rec.id,1282525616);
+  assert.equal(item.original,rec.title);
+  assert.equal(rec.primaryAccountingNo,'LEM LBM 29519');
+  assert.equal(rec.manufactureLocation.title,'Plungė, Plungės r. sav., Lietuva');
+  const html=propPage(item);
+  assert.ok(html.includes(rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()));
+  assert.ok(file(item.cover).length);
+  assert.deepEqual(item.details.map(d=>d.view),[0,1]);
+  assert.deepEqual(rec.digitalObjectDataList.map(o=>o.id),[1282525645,1282525653]);
+  for(const [i,o] of rec.digitalObjectDataList.entries()){
+    const {width,height}=await sharp(file(item.views[i].photo)).metadata();
+    assert.equal(width+'x'+height,o.media.highestQualityImage.resolution);
+    assert.ok(html.includes(o.media.originalFile.name));
+  }
+  const data={records:[]};
+  addLithuaniaCounties(data);
+  const graph=buildRelations({data});
+  for(const href of [item.areaHref,item.countryHref,...item.tags.map(propFilter)]){
+    assert.ok(graph.get(item.href).edges.some(e=>e.href===href),href);
+    assert.ok(graph.get(href).edges.some(e=>e.href===item.href),href);
+  }
+});
+
+test('靠背椅实尺，后脚先直后弯，浅凹座板有 141 个真实通孔',()=>{
+  const item=props.find(row=>row.accession==='LEM B 694');
+  const b=file(item.model),size=b.readUInt32LE(12);
+  const glb=JSON.parse(b.toString('utf8',20,20+size));
+  const chair=glb.nodes.find(n=>n.name===item.accession);
+  assert.deepEqual(chair.extras.referenceViews,[1282525645,1282525653]);
+  const primitive=name=>glb.meshes[chair.mesh].primitives.find(p=>glb.materials[p.material].name===name);
+  const offset=a=>28+size+(glb.bufferViews[a.bufferView].byteOffset||0)+(a.byteOffset||0);
+  const positions=mesh=>{
+    const a=glb.accessors[mesh.attributes.POSITION],start=offset(a);
+    return Array.from({length:a.count},(_,i)=>[0,1,2].map(k=>b.readFloatLE(start+12*i+4*k)*1000));
+  };
+  const frame=primitive('Frame'),bounds=glb.accessors[frame.attributes.POSITION];
+  assert.deepEqual(bounds.max.map((x,i)=>Math.round(1000*(x-bounds.min[i]))),[465,1030,440]);
+  const points=positions(frame);
+  for(const s of [-1,1]){
+    function rear(y){
+      const row=points.filter(([x,h,d])=>x*s>145&&Math.abs(h-y)<.1&&d<0).map(p=>p[2]);
+      return (Math.min(...row)+Math.max(...row))/2;
+    }
+    assert.ok(Math.abs(rear(60)-rear(0))<2);
+    assert.ok(rear(200)-rear(60)>12);
+    assert.ok(rear(380)-rear(200)>23);
+    assert.ok(rear(380)-rear(930)>38);
+  }
+  const seat=primitive('Seat'),verts=positions(seat);
+  assert.ok(verts.some(([x,y,d])=>Math.abs(x)<5&&Math.abs(d-17)<6&&y<462));
+  // Weld UV and split-normal seams and check the closed surface itself.
+  // Each through-bore subtracts two from its Euler characteristic.
+  const keys=new Map(),edges=new Map();
+  const ids=verts.map(p=>{
+    const key=p.join(',');
+    if(!keys.has(key))keys.set(key,keys.size);
+    return keys.get(key);
+  });
+  const index=glb.accessors[seat.indices],base=offset(index);
+  assert.equal(index.componentType,5123);
+  for(let i=0;i<index.count;i+=3){
+    const t=[0,1,2].map(k=>ids[b.readUInt16LE(base+2*(i+k))]);
+    for(let j=0;j<3;j++){
+      const a=t[j],c=t[(j+1)%3],key=Math.min(a,c)*keys.size+Math.max(a,c);
+      edges.set(key,(edges.get(key)||0)+1);
+    }
+  }
+  assert.ok([...edges.values()].every(n=>n===2));
+  assert.equal(keys.size-edges.size+index.count/3,2-2*141);
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);

@@ -15,6 +15,7 @@ import {researchEntryHref} from './research-routes.js';
 import {mountImageView} from './image-view.js';
 import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
+import chair from '../assets/guide/props/lem-b-694.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
 import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
 import kitchenCupboard from '../assets/guide/props/lem-b-2375.json' with {type:'json'};
@@ -121,6 +122,19 @@ const records={
     reconstruction:photo=>
       '<p>外形尺寸取自馆录。对照'+photo(0,'闭合照')+'，两侧装饰柱各有一对横向卷饰。卷饰下方和上方的弧面各刻一组菱格，靠近中央长方饰块的两端各有一道半圆弧和七道放射状刻痕。桌面按完整状态补齐破损的边缘，保留圆边轮廓和木纹。</p>'+
       '<p>'+photo(1,'开启照')+'显示抽屉侧板、右门内框和一块横搁板。模型将搁板贯通左右，两扇柜门各能打开 90°，整只抽屉最多拉出 33.3 厘米。柜背、屉盒深度、滑道、铰链位置和刻槽深浅按照片估算。漆色和磨损由程序模拟。</p>'
+  },
+  'WW-LIMIS-LEM-B-694':{
+    data:chair,
+    facts:p=>[
+      ['类别','靠背椅'],['制作年代',p.date],
+      ['制作地','<span class="mp-card-tags">'+titleTags([['立陶宛',p.countryHref],['泰尔夏伊县',p.areaHref],['普伦盖区',propFilter('普伦盖区')],['普伦盖',propFilter('普伦盖')]])+'</span>'],
+      ['尺寸','高 103 × 宽 44 × 长 46.5 厘米'],['材料','木材'],
+      ['工艺','锯切、刨削、雕切、钻孔'],['保存状况','良好。少量轻微划痕，局部漆层磨损。']
+    ],
+    translation:'这把靠背椅表面上漆，木质构件以胶粘合。座面略微内凹，用不同大小的钻头钻出圆圈和五角星装饰。椅子由普伦盖（Plungė）的一位工匠制作。两次世界大战之间，这种椅子及相近款式的制作图纸曾在立陶宛广为流传。',
+    reconstruction:photo=>
+      '<p>按馆录总高建模。对照'+photo(0,'全貌照')+'，模型将 46.5 厘米作为前沿横向长度，44 厘米作为前后进深。两根后脚从近地处向座面下方收进，再向后斜伸至椅背。两根背板之间留空，下横档的底边起拱。</p>'+
+      '<p>以'+photo(1,'椅面俯拍照')+'中的边框校正透视，逐孔定位。模型共开 141 个通孔，90 个小孔沿五角星轮廓和五条内线排列，51 个大孔组成外圈、角间的孔组和星心。孔径、座面下凹深度、后脚曲线和背面结构依据两张照片估算，木纹和磨损由程序模拟。</p>'
   }
 };
 
@@ -251,7 +265,8 @@ export function renderProps(view,path,params){
   }
   buttons.forEach((button,i)=>button.onclick=()=>choose(i));
   for(const button of page.querySelectorAll('[data-detail]')){
-    button.onclick=()=>choose(p.initial,p.details[button.dataset.detail]);
+    const detail=p.details[button.dataset.detail];
+    button.onclick=()=>choose(detail.view??p.initial,detail);
   }
   get('[data-reset]').onclick=()=>p.details?choose(p.initial):viewer?.reset();
   choose(index);
