@@ -75,7 +75,16 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     const parts=layerParts();
     stack=order.filter(id=>!off.has(id)).map(id=>parts[id]);
     for(const obj of stack)if(obj.userData.graph.apron){
-      const under=stack.slice(stack.indexOf(obj)+1).filter(m=>m.userData.gathered||m.userData.graph.slot==='bottom');
+      // A loose shirt above the skirt also supports the apron. Ignore
+      // tucked panels below a waistband and detached sleeves.
+      const inside=stack.slice(stack.indexOf(obj)+1);
+      const under=inside.flatMap((m,i)=>{
+        const graph=m.userData.graph;
+        if(m.userData.gathered||graph.slot==='bottom')return [m];
+        if(inside.slice(0,i).some(layer=>layer.userData.gathered))return [];
+        if(graph.slot==='top')return [m];
+        return m.children.filter(mesh=>graph.pieces?.[mesh.userData.index]?.place==='front');
+      });
       obj.userData.support(under,scene);
     }
     visibility();

@@ -30,9 +30,16 @@ export function createWearRail(host,choices,getParts,select,save,planFor=wearPla
     const url=cover?'/assets/node-styles/'+cover+'.webp':icon(({shoes:'shoe',sockLength:'sock',earrings:'ear',top:'shirt'})[slot]||'hanger');
     return '<img alt="" data-thumb="'+id+'" src="'+url+'">';
   }
+  const observed=new WeakSet();
   function images(attempt=0){
     if(!rail.isConnected||rail.closest('dialog')?.open===false)return;
     const parts=getParts?.();
+    // A slow GLB may replace a perfectly valid placeholder mesh.
+    for(const task of parts?.pendingWear||[]){
+      if(observed.has(task))continue;
+      observed.add(task);
+      task.then(()=>{clearTimeout(timer);timer=setTimeout(images,50)},()=>{});
+    }
     let wait=!parts;
     if(parts)for(const img of rail.querySelectorAll('[data-thumb]')){
       const id=img.dataset.thumb;

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../public/vendor/three/build/three.module.js';
 import {plainApron,apronSettings} from '../public/library/plain-apron.js';
-import {wearPlan,parseWear} from '../public/library/wear-order.js';
+import {normalizePreferences} from '../cloud/accounts.mjs';
+import {separateAprons,wearPlan,parseWear} from '../public/library/wear-order.js';
 import {wearableGLB} from '../public/library/garment-patterns-model.js';
 
 test('围裙按裙面定位，腰口固定，转身带动下摆，面料改变响应',()=>{
@@ -28,4 +29,14 @@ test('围裙层次可往返保存，参数限制在面板范围内',()=>{
   assert.ok(plan.order.indexOf('plainApron')>plan.order.indexOf('bottom'));
   assert.deepEqual(parseWear(JSON.stringify(plan)),plan);
   assert.equal(apronSettings({apronWidth:10}).apronWidth,1.45);
+});
+
+test('plain and Simuna apron settings survive a shared wardrobe round trip independently',()=>{
+  const old={plainApron:'plain-apron',apronColor:'#612236',apronWidth:1.37,apronLength:.51,apronFabric:'silk'};
+  const plain=separateAprons(old);
+  assert.deepEqual(plain,{plainApron:'plain-apron',plainColor:'#612236',plainWidth:1.37,plainLength:.51,apronFabric:'silk'});
+  const both={...plain,simunaApron:'on',apronLength:1.1,apronWidth:.72,apronColor:'#548cb8'};
+  const saved=normalizePreferences({wardrobe:both})[2];
+  assert.deepEqual(separateAprons(JSON.parse(saved)),both);
+  assert.equal(separateAprons({...old,simunaApron:'on'}).apronWidth,1.37);
 });

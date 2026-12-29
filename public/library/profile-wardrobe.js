@@ -1,4 +1,4 @@
-import {wearPlan,whole as wholeGarments} from './wear-order.js';
+import {separateAprons,wearPlan,whole as wholeGarments} from './wear-order.js';
 import {createLayerFit,layerMeshes} from './wear-fit.js';
 import {extraPiece} from './profile-wardrobe-nodes.js';
 import {openWardrobe} from './wear-closet.js';
@@ -594,7 +594,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     if (disposed) return;
     if ('isAdmin' in opts) isAdminUser = Boolean(opts.isAdmin);
     if ('user' in opts) adminUser = opts.user || null;
-    desired = dress(next, readLook(adminUser?.workshopLook));
+    desired = dress(separateAprons(next), readLook(adminUser?.workshopLook));
     plan=wearPlan(desired);
     for (const id of [...SLOTS,...plan.order.filter(x=>x.includes(':'))]) {
       const [slot,value]=id.split(':');
@@ -613,6 +613,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     for(const piece of extra.values())if(piece.advance(dt,turn,reset))extraMoved=true;
     const beltMoved=beltMotion?.advance(dt,turn,{reset});
     const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset,desired.bottom==='ua-tucked-skirt'?1.09*(desired.uaLength||1):0)||beltMoved||extraMoved||draped;
+    if(clothMoved)parts.plainApron?.userData.wake();
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
       const moved=updateEyewear(glassesGroup,dt,turn,reset);
@@ -670,12 +671,12 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     loading.clear();
   }
 
-  return { layerParts:()=>parts, apply, tickIdle, setFreezeLook, dispose };
+  return { layerParts:()=>Object.defineProperty(parts, "pendingWear", {configurable:true,value:[...loading.values()]}), apply, tickIdle, setFreezeLook, dispose };
 }
 
 export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
   let activeTab = 'top';
-  let state = { ...(getState?.() || {}) };
+  let state = separateAprons(getState?.());
   const stageSlot = dialog?.querySelector('#wardrobe-stage-slot');
   const panelHost = skirtPanel || dialog.querySelector('#wardrobe-panel-host');
   let fitEvents,updateProfile,selected='',adding=false;
@@ -974,9 +975,9 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot==='bottom'&&state.bottom==='ua-tucked-skirt'?choicesHTML('uaBlack','裙款',[['green','绿裙单带'],['black','黑裙双带']],'green')+Object.keys(uaFields).slice(0,8).map(k=>rangeHTML(k,...uaFields[k])).join(''):'')
       + (slot==='bottom'?choicesHTML('plainApron','纯色围裙',[['off','无'],['plain-apron','佩戴']],'off'):'')
       + (slot==='bottom'&&state.plainApron==='plain-apron'?
-        rangeHTML('apronLength','围裙长度',.45,1.17,.01,1)+rangeHTML('apronWidth','围裙宽度',.55,1.45,.01,1)
+        rangeHTML('plainLength','围裙长度',.45,1.17,.01,1)+rangeHTML('plainWidth','围裙宽度',.55,1.45,.01,1)
         +choicesHTML('apronFabric','面料',[['cotton','棉布'],['linen','亚麻'],['silk','丝绸']],'cotton')
-        +swatchesHTML('apronColor','围裙颜色',['#8e5067',...PALETTES.textile],'#8e5067'):'')
+        +swatchesHTML('plainColor','围裙颜色',['#8e5067',...PALETTES.textile],'#8e5067'):'')
       + (slot==='bottom'?choicesHTML('kraika','织纹腰带',[['off','无'],['woven-belt','平绕'],['kraika','乌克兰系法']],'off'):'')
       + (slot==='bottom'&&['woven-belt','kraika'].includes(state.kraika)?choicesHTML('uaWeave','织纹',[['auto','随示例'],...weaveOptions()],'auto'):'')
       + (slot==='bottom'&&state.kraika==='woven-belt'?rangeHTML('uaWidth',...uaFields.uaWidth):'')
@@ -1084,6 +1085,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     onChange({...state},continuous);
   }
   function setField(key, val) {
+    if(key==='plainApron'&&val==='plain-apron')state.plainLength??=1;
     if(key==='bagStyle')Object.assign(state,presetFields(val));
     if(['layerColor','addPiece','swapPiece'].includes(key))return editPiece(key,val);
     if(key==='pastladTie'){
@@ -1302,7 +1304,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
           && Boolean(isAdmin())===Boolean(panelHost.querySelector('[data-admin-accessories]'))
           && Object.keys(state).length===Object.keys(next||{}).length
           && Object.entries(state).every(([key,value])=>next[key]===value)) return;
-      state = { ...(next || {}) };
+      state = separateAprons(next);
       if (dialog.open) render();
     },
     close: closeModal,

@@ -6,7 +6,10 @@ import {layerMeshes} from './wear-fit.js';
 let renderer;
 const cache=new Map();
 export function preview(roots){
-  const meshes=[...layerMeshes(roots)];
+  // A hidden flat-cut layer still has a thumbnail. Keep hidden
+  // submeshes (linings, alternatives) out of the preview.
+  const meshes=[...layerMeshes([].concat(roots||[]).flatMap(root=>
+    root?.visible===false && root.userData.graph ? root.children : [root]))];
   if(!meshes.length)return;
   const key=meshes.map(m=>m.id+':'+[].concat(m.material).map(t=>(t.userData.wearColor||t.color?.getHex())+'-'+t.map?.version)).join(',');
   if(cache.has(key))return cache.get(key);

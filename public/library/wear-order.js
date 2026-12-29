@@ -3,6 +3,20 @@
 export const whole=['toga','sarafan','rubakha','aoqun','chaobu','qipao'];
 const defaults=['headband','hat','glasses','earrings','top','simunaBeads','jewelry','pendant','flower','staffBadge','armband','bracelet','bottom','plainApron','simunaApron','estonianBelt','barkBelt','kraika','waistKnot','heroBand','umbrella','sockLength','legWarmers','shoes'];
 const extra=/^(top:(alussark|estonian|seediq-shirt|atayal-coat)|bottom:(estonian|kiutkuub|pleated|ua-tucked-skirt|bark-skirt)|(top|bottom):(default|mosuo|ukrainian|basic|lhasa))$/;
+// Older profiles shared the Simuna apron fields. Migrate only a worn
+// plain apron, keeping the old values when both were worn.
+export function separateAprons(input){
+  const d={...input};
+  if(d.plainApron==='plain-apron' && d.plainLength==null && d.plainWidth==null && d.plainColor==null){
+    for(const suffix of ['Length','Width','Color']){
+      const key='apron'+suffix;
+      if(d[key]==null)continue;
+      d['plain'+suffix]=d[key];
+      if(d.simunaApron!=='on')delete d[key];
+    }
+  }
+  return d;
+}
 export function parseWear(raw){
   if(typeof raw!=='string'||raw.length>1800)return null;
   try{

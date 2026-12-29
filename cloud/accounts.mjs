@@ -167,7 +167,7 @@ const wardrobeKeys = new Set([
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',
   'skinColor', 'hairColor', 'eyeColor', 'expression', 'eyeShape', 'eyeMode', 'eyeSpacing', 'eyeHeight', 'eyeSize', 'scalpStyle', 'blush',
   'ears', 'earrings', 'earColor', 'jewelry', 'jewelryColor', 'necklacePreset', 'necklaceWidth', 'necklaceArc', 'necklaceCordLength', 'necklaceFringe', 'beadShape', 'necklaceLength', 'necklaceLayers', 'beadDiameter',
-  'plainApron','apronLength','apronWidth','apronFabric','apronColor',
+  'plainApron','plainLength','plainWidth','apronFabric','plainColor',
   'uaLength','uaFull','uaGather','uaLevel','uaAbove','uaBelow','uaDepth','uaGap','uaWidth','uaTail','uaBias','uaSpread','uaSwing','uaBend','uaElastic','uaThickness','uaFriction','uaBlack','uaTie','uaWeave','kraika',
   'barkLength','barkWidth','barkFolds','barkTail','barkDrop','barkWrap','atayalLength','atayalWidth','atayalSleeve','atayalDrop','atayalSwing',
   'barkBelt', 'barkSource', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',

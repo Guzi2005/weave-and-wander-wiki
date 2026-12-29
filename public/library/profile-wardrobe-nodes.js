@@ -1212,7 +1212,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const existing=museumWear.get(slot);
       const val=(k,min,max,base=1)=>Number.isFinite(+d[k])?Math.max(min,Math.min(max,+d[k])):base;
       const ua=id===skirtId||slot==='kraika';
-      const params=id===apronId?apronSettings(d):ua?settingsUA(d):slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
+      const params=id===apronId?apronSettings({apronLength:d.plainLength,apronWidth:d.plainWidth,apronColor:d.plainColor,apronFabric:d.apronFabric}):ua?settingsUA(d):slot==='top'?{width:val('atayalWidth',.88,1.25),length:val('atayalLength',.75,1.25),sleeve:val('atayalSleeve',.8,1.3),drop:val('atayalDrop',.6,1.6),swing:val('atayalSwing',0,2)}
         :slot==='bottom'?{length:val('barkLength',.75,1.25),width:val('barkWidth',.88,1.25),folds:Math.round(val('barkFolds',10,28,18))}
         :{longBelt:d.barkSource==='153',length:val('barkTail',.75,1.25),width:val('barkWrap',.88,1.25),drop:val('barkDrop',.6,1.6)};
       const key=id+JSON.stringify(params)+(id==='seediq-shirt'?d.skinColor||'':'');
