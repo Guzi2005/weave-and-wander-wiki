@@ -5,7 +5,7 @@ import {applyMediaOrder} from './record-media.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {applyDollPictures} from './doll-pictures.js';
 import {normalizeBookTitle} from './book-titles.js';
-import {nationalHref,nations} from './ich/national.js';
+import {nationalHref,nations,nationalRegion} from './ich/national.js';
 import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
@@ -451,6 +451,13 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       const href=nationalHref(key,r.id);
       reference(href,r.parent?nationalHref(key,r.parent):directory,r.parent?'所属项目':'名录',r.parent?'地方分项':'项目');
       reference(href,'#/region/'+country.region,'国家或地区','国家名录记录');
+      for(const region of r.regions||[]){
+        for(const place of [region,...region.sites.filter(p=>p.code)]){
+          const url=nationalRegion(key,place.code);
+          add(url,place.name||place.label,'region');
+          reference(href,url,'相关地域','国家名录记录');
+        }
+      }
       if(r.related)reference(href,nationalHref(key,r.related),'记录保存对象','重要无形民俗文化财');
       if(r.world)reference(href,'#/research/techniques/element/'+r.world,'世界非遗','国家名录记录');
     }

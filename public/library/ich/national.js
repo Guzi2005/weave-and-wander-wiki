@@ -1,7 +1,7 @@
 const root='#/research/techniques/';
 export const nations={
-  japan:{title:'日本国家级非遗名录',country:'日本',region:'world-392',unesco:'country_112',lang:'ja',source:'https://kunishitei.bunka.go.jp/bsys/index',agency:'日本文化厅'},
-  belarus:{title:'白俄罗斯国家级非遗名录',country:'白俄罗斯',region:'world-112',unesco:'country_23',lang:'be',source:'https://heritage.gov.by/catalog?forms=intangible',agency:'白俄罗斯历史文化遗产数据库'}
+  japan:{title:'日本国家级非遗选录',country:'日本',region:'world-392',unesco:'country_112',lang:'ja',source:'https://kunishitei.bunka.go.jp/bsys/index',agency:'日本文化厅'},
+  belarus:{title:'白俄罗斯国家级非遗选录',country:'白俄罗斯',region:'world-112',unesco:'country_23',lang:'be',source:'https://heritage.gov.by/catalog?forms=intangible',agency:'白俄罗斯历史文化遗产数据库'}
 };
 export const japanLists={
   302:['重要无形民俗文化财','重要無形民俗文化財'],
@@ -18,13 +18,14 @@ export const isSelectedTechnique=row=>row.group==='304'&&!row.supplement;
 export const groupName=row=>japanLists[row.group]?.[0]||row.group;
 export const nationalEntryPrefix=key=>root+key+'/';
 export const nationalHref=(key,id)=>id?nationalEntryPrefix(key)+id:root+'catalog/'+key;
+export const nationalRegion=(key,code)=>'#/region/'+nations[key].region+(key==='japan'?'-'+code:'/adm1/'+code.toLowerCase());
 export const officialHref=row=>row.source?row.source:row.slug?'https://heritage.gov.by/catalog/'+row.slug:'https://kunishitei.bunka.go.jp/heritage/detail/'+row.group+'/'+row.code;
 const variants='県县 広广 島岛 児儿 宮宫 縄绳 東东 長长 愛爱 楽乐 芸艺 伝传 録录 無无 財财 紙纸 織织 絵绘 団团 締缔 組组 繍绣 製制 競竞 漁渔 風风 遊游 馬马 騎骑 麺面 禮礼 針针 獅狮 竜龙 龍龙 鎧铠 岡冈 沢泽 鳥鸟 鳳凤 浜滨 緒绪 徳德 結结 絞绞 紐纽 藍蓝 絹绢 銀银 実实 帯带 紡纺 桜樱 郷乡 産产 頭头 紋纹 縮缩 鉄铁 語语 縫缝 華华 戸户 書书 繩绳 繭茧 覚觉 興兴 橋桥 亀龟 庁厅 沖冲 飛飞 復复 経经 銅铜'.split(' ');
 const simplified=Object.fromEntries(variants.map(x=>[...x]));
 export const normalizeNational=s=>[...s.normalize('NFKC').toLowerCase()].map(c=>simplified[c]||c).join('').replace(/[\s・、·“”「」]/g,'');
 export function nationalText(key,row){
   const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,
-    areaName(row),row.place,row.date,row.world,row.textile?'服饰 纺织 染织':'',...(row.decisions||[]).map(r=>r.date),
+    ...(row.regions||[]).flatMap(r=>[r.name,...r.sites.map(p=>p.label)]),areaName(row),row.place,row.date,row.world,row.textile?'服饰 纺织 染织':'',...(row.decisions||[]).map(r=>r.date),
     ...(row.inventory||[]).flatMap(r=>[r.code,r.name,r.page])].filter(Boolean).join(' ');
   return terms+' '+normalizeNational(terms);
 }

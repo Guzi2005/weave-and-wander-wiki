@@ -1,3 +1,4 @@
+import {textileGallery} from './library/textile-gallery.js';
 import {skirtStudy} from './library/lem-study.js';
 import {paperCollections} from './library/paper-collections.js';
 import {paperDollsHref} from './library/image-navigation.js';
@@ -711,7 +712,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         if(!groups.has(country))groups.set(country,[]);
         groups.get(country).push(record);
       }
-      if(groups.size){
+      if(entry.id==='textilebase'&&siteRecords.length){
+        page.append(textileGallery(el,siteRecords));
+      }else if(groups.size){
         page.append(el('h2',{text:'本站收录条目'}));
         const multiCountry=groups.size>1;
         for(const [country,rows] of groups){

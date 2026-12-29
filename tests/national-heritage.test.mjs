@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {routeMapping} from '../public/library/authority.js';
-import {isSelectedTechnique,nationalHref,officialHref,normalizeNational,nationalText} from '../public/library/ich/national.js';
+import {nationalRegion,isSelectedTechnique,nationalHref,officialHref,normalizeNational,nationalText} from '../public/library/ich/national.js';
 import {routeCode} from '../public/library/archive-identity.js';
 import {digitalCards,digitalPage} from '../public/library/paint-charts/digital.js';
 import {findPaintCharts} from '../public/library/paint-charts/browser.js';
@@ -43,31 +43,47 @@ test('国家名录每条记录具备独立编号、官方详情和可核对的�
   }
 });
 
-test('日本指定、登录、记录保存及选定保存技术保留各自名录路径',()=>{
-  for(const [group,n] of Object.entries({302:342,303:101,322:9,323:7,312:663,313:132,304:94}))
-    assert.equal(japan.filter(r=>r.group===group).length,n);
-  const r=japan.find(r=>r.id==='322-00001048');
-  assert.equal(r.registry,'302');
-  assert.equal(officialHref(r),'https://kunishitei.bunka.go.jp/heritage/detail/322/00001048');
+test('仅保留衣饰、穿戴与相关制作，保留名录性质及专题库异号',()=>{
+  assert.equal(japan.length,61);
+  assert.equal(belarus.length,8);
+  assert.ok([...japan,...belarus].every(r=>r.textile&&!r.other));
   assert.equal(normalizeNational('染織'), '染织');
-  assert.equal(japan.filter(r=>r.textile).length,71);
-  assert.equal(japan.filter(isSelectedTechnique).length,89);
-  assert.equal(japan.filter(r=>r.supplement).length,5);
-  assert.equal(new Set(japan.filter(r=>r.group==='304').map(r=>r.name)).size,94);
-  for(const name of ['手縫藁床製作','手織中継表製作','屋根瓦製作（琉球瓦）','屋根瓦葺（琉球瓦葺）','箏製作','三味線棹・胴製作','三味線製作修理','組紐（クテ打）製作','表装裂紋意匠設計'])
-    assert.ok(japan.some(r=>r.name===name&&isSelectedTechnique(r)&&r.source));
-  assert.ok(!japan.find(r=>r.id==='322-00001083').textile);
-  assert.equal(japan.find(r=>r.id==='302-00000822').textile,true);
-});
-
-test('白俄罗斯区分总项、地方分项及其他登记，专题页保留异号',()=>{
-  assert.equal(belarus.filter(r=>!r.parent&&!r.other).length,121);
-  assert.equal(belarus.filter(r=>r.parent).length,24);
-  assert.equal(belarus.filter(r=>r.other).length,50);
-  assert.equal(belarus.filter(r=>r.textile).length,17);
+  assert.equal(japan.filter(isSelectedTechnique).length,14);
+  assert.equal(japan.filter(r=>r.supplement).length,1);
+  for(const [key,rows,excluded] of [
+    ['japan',japan,['304-47','304-00000121','304-ACA-94352401-03-12','302-1']],
+    ['belarus',belarus,['43AK000096','23AK000153','63BK000130']]
+  ])for(const id of excluded){
+    assert.ok(!rows.some(r=>r.id===id));
+    assert.ok(!routeMapping(nationalHref(key,id)));
+  }
   const belt=belarus.find(r=>r.code==='63БЛ000105');
   assert.equal(belt.inventory.find(t=>t.page==='2087').code,'63Б0000105');
   assert.match(nationalText('belarus',belt),/腰带编织/);
+});
+
+test('地区代码、地名检索及坐标均有依据，名录不限定地域时保留国家层级',()=>{
+  for(const [key,rows,file] of [['japan',japan,'japan-boundaries'],['belarus',belarus,'belarus-directory']]){
+    const names=new Map(JSON.parse(read('../'+file+'.json')).map(r=>[r.code||r.id,r.name]));
+    for(const r of rows){
+      assert.ok(Array.isArray(r.regions));
+      if(key==='belarus'||r.area)assert.ok(r.regions.length);
+      for(const g of r.regions){
+        assert.equal(names.get(g.code),g.name);
+        assert.ok(nationalText(key,r).includes(g.name));
+        for(const p of g.sites){
+          assert.ok(nationalText(key,r).includes(p.label));
+          if(p.code)assert.equal(names.get(p.code),p.label);
+          if(p.geo)assert.ok(Number.isInteger(p.geo)&&Math.abs(p.lat)<90&&Math.abs(p.lon)<180);
+          else assert.ok(!p.lat&&!p.lon);
+        }
+      }
+    }
+  }
+  assert.deepEqual(japan.find(r=>r.id==='303-62').regions.map(r=>r.code),['26','17','13']);
+  assert.deepEqual(japan.find(r=>r.id==='313-219').regions,[]);
+  assert.equal(nationalRegion('belarus','BY-BR'),'#/region/world-112/adm1/by-br');
+  assert.equal(nationalRegion('japan','02'),'#/region/world-392-02');
 });
 
 test('数字色卡保留 17 色可持续发展目标色卡，与 CSS 一致且可按 HEX 精确查找',()=>{

@@ -210,7 +210,7 @@
 .national-ich .national-tags,.national-find,.national-find>div,.digital-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
 .national-ich .national-tags{margin:.65rem 0 1rem}
 .national-tags>a[target]{margin-left:auto;font: .86rem var(--sans);color:var(--ink-soft)}
-.national-ich .national-find{display:grid;grid-template-columns:minmax(13rem,2fr) repeat(3,minmax(8rem,1fr)) auto;gap:.8rem;margin:1rem 0}
+.national-ich .national-find{display:grid;grid-template-columns:minmax(13rem,2fr) repeat(2,minmax(8rem,1fr)) auto;gap:.8rem;margin:1rem 0}
 .national-find>div{flex-wrap:nowrap;gap:0;min-width:0;border-bottom:1px solid var(--sage)}
 .national-find :is(input,button,select){background:transparent;color:inherit;border:0;border-radius:0;font:1rem var(--sans);min-width:0;padding:.35rem .2rem;height:2.35rem}
 .national-find input{flex:1}
@@ -248,7 +248,7 @@
 .digital-swatches b:empty{display:none}
 .paint-browser .paint-brands{flex-wrap:wrap}
 @media(max-width:910px){
- .national-ich .national-find{grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:.5rem}
+ .national-ich .national-find{grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:.5rem}
  .national-find>div{grid-column:1/-1}
  .national-find select{font-size:.85rem}
  #view .national-list a{grid-template-columns:1fr auto;gap:.25rem .5rem}
@@ -259,3 +259,29 @@
 .ck-detail{display:flex;align-items:center;gap:clamp(1rem,5vw,4rem);flex-wrap:wrap;margin-block:1rem}
 .ck-detail img{object-fit:contain;max-width:100%;mix-blend-mode:multiply}
 .ck-detail dl{flex:1 1 15rem}
+
+.national-ich .national-flag{font-family:"Atlas Country Flags","Apple Color Emoji","Segoe UI Emoji",sans-serif!important;letter-spacing:normal;display:inline-block;font-size:.63em;margin-right:.55em;vertical-align:.13em}
+.national-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,30%);gap:clamp(1rem,3vw,3rem);align-items:start;margin:1.25rem 0}
+.national-record{min-width:0}
+.national-body .ich-facts{margin:0}
+.national-frame{position:relative;background:#e8efef}
+.national-frame svg{display:block;width:100%;aspect-ratio:1.4;overflow:hidden}
+.national-frame path{fill:#d5dace;stroke:#fffef9;stroke-width:1;vector-effect:non-scaling-stroke}
+.national-frame .national-selected path{fill:#448d83}
+.national-frame .national-selected .national-city{fill:#185c56}
+.national-frame circle{fill:#da6a37;stroke:white;stroke-width:1.35;vector-effect:non-scaling-stroke}
+.national-frame circle.current{fill:#842823}
+.national-location .national-frame details{position:absolute;right:.3rem;bottom:.3rem;max-width:94%;max-height:94%;overflow:auto;padding:.16rem .38rem;background:var(--paper,#fcfaf4);font:.8rem/1.55 var(--sans)}
+.national-frame summary{list-style:none;text-align:right;line-height:1.25}
+.national-frame summary::-webkit-details-marker{display:none}
+.national-frame details p{margin:.3rem 0}
+.national-places{display:flex;flex-wrap:wrap;gap:.18rem .45rem;align-items:center;margin-top:.6rem;font:.92rem/1.6 var(--sans)}
+.national-places button{background:none;border:0;color:var(--ink);padding:.18rem .26rem;cursor:pointer;font:inherit}
+.national-places button:is(:hover,[aria-pressed=true]){background:var(--sage);color:white}
+.national-location small{display:block;color:var(--ink-soft);font:.79rem/1.6 var(--sans);margin-top:.45rem}
+@media(max-width:790px){
+ .national-body{grid-template-columns:minmax(0,1fr)}
+ .national-location{grid-row:1}
+ .national-frame{max-width:28rem}
+ .national-body .ich-facts{grid-template-columns:minmax(4.6em,25%) minmax(0,1fr)}
+}

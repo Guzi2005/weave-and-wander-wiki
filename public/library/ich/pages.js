@@ -175,8 +175,8 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
         el('h2',{text:'服饰类别'}),windows(directoryClothing)
       ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
       card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
-      card(nationalHref('japan'),nations.japan.title,'文化厅指定与登录、记录保存对象及选定保存技术。'),
-      card(nationalHref('belarus'),nations.belarus.title,'国家历史文化遗产库中的非物质类总项、地方分项及其原始编号。'),
+      card(nationalHref('japan'),nations.japan.title,'日本文化厅名录中的服饰、染织与相关保存技术。'),
+      card(nationalHref('belarus'),nations.belarus.title,'白俄罗斯国家历史文化遗产库中的服饰、纺织与鞋履制作。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
     ]));
   }
