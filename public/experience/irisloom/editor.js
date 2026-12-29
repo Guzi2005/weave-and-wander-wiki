@@ -6,6 +6,7 @@ import {levelBands} from './level.js';
 import {scanColors,mergeBands} from './extract.js';
 import {rectangle,rectify,validRegion,sampleLine,validLine,moveEdge,centerLine,linePosition,translateSelection} from './region.js';
 import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe} from './modes.js';
+import {panelAt,renderOverlay} from './overlay.js';
 
 const pct=n=>Number(n.toFixed(4)).toString();
 const adjustment=band=>band.baseWeight?pct(band.weight/band.baseWeight-1):'0';
@@ -47,16 +48,26 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
         <button data-il-act="detect" hidden></button>
         ${action('reset','全图')}
       </header>
+      <div class="il-photo">
       <div class="il-reference">
         <button class="il-empty" data-il-act="file">＋ 选择参考图</button>
         <div class="il-frame" hidden>
           <canvas aria-label="拖动框选或拉线，点击取色"></canvas>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/><polygon/><line class="il-shadow"/><line class="il-trace"/></svg><i class="il-probe" hidden></i>
+          <canvas class="il-overlay" hidden aria-hidden="true"></canvas>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/><g class="il-peers"></g><polygon/><line class="il-shadow"/><line class="il-trace"/></svg><i class="il-probe" hidden></i>
           ${['上','右','下','左'].map((name,i)=>'<button data-edge="'+i+'" aria-label="移动取样框'+name+'边"></button>').join('')}
           ${['左上','右上','右下','左下'].map((name,i)=>'<button data-corner="'+i+'" aria-label="移动取样框'+name+'角"></button>').join('')}
           <button data-shift title="拖动平移选框或取样线" aria-label="整体平移选框或取样线">✥</button>
           <button data-end="0" aria-label="移动取样线起点">A</button><button data-end="1" aria-label="移动取样线终点">B</button>
         </div>
+      </div>
+      <div class="il-proof" hidden>
+        <div class="il-modes" role="group" aria-label="拼合预览比对">
+          <button data-proof="source">原图</button><button data-proof="mix">叠合</button><button data-proof="model">复刻</button><button data-proof="diff" title="越暗表示原图与复刻的颜色越接近">差异</button>
+        </div>
+        <label>不透明度<input type="range" min="0" max="100" value="50" aria-label="复刻层不透明度"></label>
+        <span><input type="number" min="0" max="100" value="50" aria-label="复刻层不透明度数值">%</span>
+      </div>
       </div>
       <div class="il-tools">
         <div class="il-line"><span class="il-message" role="status"></span><span class="il-name"></span><span class="il-size">可拖入或粘贴图片</span></div>
@@ -119,7 +130,11 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   const source=q('.il-frame'),original=q('.il-frame canvas'),detailCanvas=q('.il-detail'),box=q('.il-reference');
   const stage=q('.il-stage'),canvas=q('.il-stage canvas'),handles=q('.il-handles'),list=q('.il-band-list');
   const paneEdit=q('.il-pane-edit');
-  const color=q('[type=color]'),hex=q('.il-hex'),weightInput=q('.il-weight'),slider=q('[type=range]'),threshold=q('.il-threshold [type=number]');
+  const color=q('[type=color]'),hex=q('.il-hex'),weightInput=q('.il-weight'),slider=q('.il-threshold [type=range]'),threshold=q('.il-threshold [type=number]');
+  const overlay=q('.il-overlay'),proof=q('.il-proof'),peers=q('.il-peers');
+  const opacity=proof.querySelector('[type=range]'),readout=proof.querySelector('[type=number]');
+  let view='source',mixOpacity=50,overlayImage=null;
+  const livePanes=()=>panes.map((p,i)=>i===active?{stripes,vertical,region,line}:p);
   if(initial.merge!==undefined)slider.value=threshold.value=initial.merge;
   const total=()=>stripes.reduce((sum,b)=>sum+b.weight,0);
   const capture=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,level,manual,startNew,merge:Number(slider.value)});
@@ -175,6 +190,37 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   // Match the integer column boundaries used by paintRecipe, even at
   // fractional display scales and when the canvas width isn't divisible by 3.
   const paneEdge=i=>Math.round(canvas.width*i/panes.length)/canvas.width;
+  function paintOverlay(){
+    overlay.hidden=mode!=='bangdian'||!pixels||view==='source';
+    if(overlay.hidden||!source.clientWidth||!source.clientHeight)return;
+    const scale=Math.min(3,devicePixelRatio||1,1600/Math.max(source.clientWidth,source.clientHeight));
+    const w=Math.max(1,Math.round(source.clientWidth*scale)),h=Math.max(1,Math.round(source.clientHeight*scale));
+    const ctx=overlay.getContext('2d');
+    if(!overlayImage||w!==overlay.width||h!==overlay.height){
+      overlay.width=w;overlay.height=h;
+      overlayImage=ctx.createImageData(w,h);
+    }
+    renderOverlay(overlayImage,livePanes());
+    ctx.putImageData(overlayImage,0,0);
+  }
+  function setView(next){
+    const wasHidden=overlay.hidden;
+    view=next;
+    for(const b of proof.querySelectorAll('[data-proof]'))b.setAttribute('aria-pressed',b.dataset.proof===view);
+    const amount=view==='mix'?mixOpacity:view==='source'?0:100;
+    opacity.value=amount;
+    if(document.activeElement!==readout)readout.value=amount;
+    overlay.style.opacity=amount/100;
+    overlay.style.mixBlendMode=view==='diff'?'difference':'normal';
+    if(wasHidden||view==='source')paintOverlay();
+  }
+  listen(opacity,'input',()=>{mixOpacity=opacity.valueAsNumber;setView('mix')});
+  listen(readout,'input',()=>{
+    if(!readout.validity.valid||readout.value==='')return;
+    mixOpacity=readout.valueAsNumber;setView('mix');
+  });
+  listen(readout,'change',()=>{readout.value=opacity.value});
+  setView('source');
   function paint(){
     const r=Math.min(3,devicePixelRatio||1);
     canvas.width=Math.max(panes.length,Math.round(stage.clientWidth*r));
@@ -186,6 +232,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       return {stripes:pane.stripes,direction:pane.vertical?'vertical':'horizontal'};
     });
     paintRecipe(canvas,{panels:parts});
+    paintOverlay();
     paneEdit.style.left=paneEdge(active)*100+'%';
     paneEdit.style.right=(1-paneEdge(active+1))*100+'%';
     let pos=0;
@@ -282,6 +329,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   function renderMode(){
     const bang=mode==='bangdian',skirt=mode==='skirt',focus=focused&&manual&&!!pixels;
     root.dataset.type=mode;
+    proof.hidden=!bang||!pixels;
     stage.style.setProperty('--il-panels',panes.length);
     canvas.setAttribute('aria-label',panes.length>1?'邦典拼合预览，点击任一幅编辑条带':'选取条带或拖动分界以调整宽度');
     root.classList.toggle('il-focus',focus);
@@ -427,6 +475,14 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     source.style.width=w+'px';source.style.height=h+'px';
     const place=(button,[x,y])=>{button.style.left=x*100+'%';button.style.top=y*100+'%'};
     source.dataset.mode=line?'line':'box';
+    // Only the active panel has grips. The other outlines never intercept a drag.
+    const others=mode==='bangdian'?panes.filter((_,i)=>i!==active):[];
+    while(peers.childElementCount>others.length)peers.lastElementChild.remove();
+    others.forEach((p,i)=>{
+      if(!peers.children[i])peers.append(document.createElementNS(peers.namespaceURI,'polyline'));
+      const points=p.line||[...p.region,p.region[0]];
+      peers.children[i].setAttribute('points',points.map(([x,y])=>x*100+','+y*100).join(' '));
+    });
     for(const button of root.querySelectorAll('[data-method]'))button.setAttribute('aria-pressed',button.dataset.method===source.dataset.mode);
     for(const button of root.querySelectorAll('[data-panel]'))button.setAttribute('aria-pressed',!line&&JSON.stringify(region)===JSON.stringify(panels[button.dataset.panel]));
     const axis=line||centerLine(region,vertical);
@@ -582,12 +638,16 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(source,type,e=>{
     if(selection?.id!==e.pointerId)return;
     source.classList.remove('il-active');
-    const {old,oldLine,oldVertical,at,corner,edge,end,moved}=selection;selection=null;
+    const {old,oldLine,oldVertical,at,corner,edge,end,shift,moved}=selection;selection=null;
     cancelAnimationFrame(previewFrame);
     if(type!=='pointerup'){
       region=old;line=oldLine;vertical=oldVertical;
       stripes=history[cursor].stripes.map(s=>({...s}));selected=history[cursor].selected;
       updateDetail();render();return;
+    }
+    if(!moved&&mode==='bangdian'&&corner===undefined&&edge===undefined&&end===undefined&&shift===undefined){
+      const next=panelAt(livePanes(),active,at,source.clientWidth,source.clientHeight);
+      if(next>=0&&next!==active){switchPane(next);return}
     }
     if(line!==oldLine||region!==old)changedRegion();
     else if(!moved&&manual)pick(detail,probe(at));
@@ -771,6 +831,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     if(!b||b.disabled||drag||selection)return;
     const popup=b.closest('.il-popup'),show=popup?.lastElementChild.hidden;
     closeMenus();
+    if(b.dataset.proof){setView(b.dataset.proof);return}
     if(b.dataset.type){
       switchMode(b.dataset.type,b.dataset.type==='bangdian'?lastCount:1);return;
     }

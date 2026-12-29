@@ -81,6 +81,37 @@ test('色彩分析校色与重开留在原视图，草稿只在确认名字后�
 import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine,centerLine,linePosition,translateSelection} from '../public/experience/irisloom/region.js';
 import {extractBands,mergeBands,scanColors} from '../public/experience/irisloom/extract.js';
 import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe} from '../public/experience/irisloom/modes.js';
+import {panelAt,renderOverlay} from '../public/experience/irisloom/overlay.js';
+
+test('邦典叠合 · 三幅横竖及反向取样各自对齐，拼缝无透明裂隙',()=>{
+  const image={width:12,height:8,data:new Uint8ClampedArray(12*8*4)};
+  const stripes=[{weight:1,color:'#ff0000'},{weight:3,color:'#0000ff'}];
+  const panes=[
+    {stripes,region:rectangle(0,0,1/3,1)},
+    {stripes,region:rectangle(1/3,0,1/3,1),vertical:true},
+    {stripes,region:rectangle(2/3,0,1/3,1),line:[[5/6,1],[5/6,0]]}
+  ];
+  renderOverlay(image,panes);
+  for(let y=0;y<8;y++)for(let x=0;x<12;x++){
+    const i=(12*y+x)*4,red=x<4?y<2:x<8?x===4:y>=6;
+    assert.deepEqual([...image.data.slice(i,i+4)],red?[255,0,0,255]:[0,0,255,255]);
+  }
+  assert.equal(panelAt(panes,0,[.5,.4],600,400),1);
+  assert.equal(panelAt(panes,1,[5/6+.01,.3],600,400),2);
+  assert.equal(panelAt(panes,1,[.94,.3],600,400),-1);
+  renderOverlay(image,[panes[1]]);
+  assert.equal(image.data[3],0);
+});
+
+test('邦典叠合 · 斜框按两侧边插值，拖动取样线后覆盖范围随之改变',()=>{
+  const image={width:10,height:10,data:new Uint8ClampedArray(400)};
+  const panel={region:[[0,0],[.4,0],[.8,1],[.4,1]],stripes:[{weight:1,color:'#ab3498'}]};
+  const alpha=(x,y)=>image.data[(10*y+x)*4+3];
+  renderOverlay(image,[panel]);
+  assert.deepEqual([alpha(0,0),alpha(0,9),alpha(7,9),alpha(7,0)],[255,0,255,0]);
+  renderOverlay(image,[{...panel,line:[[.2,.2],[.2,.8]]}]);
+  assert.deepEqual([alpha(0,0),alpha(0,4),alpha(4,4),alpha(0,8)],[0,255,0,0]);
+});
 
 test('IrisLoom · 权重以原宽为零点，保存后继续调整也不累乘',()=>{
   const original={color:'#123456',weight:7};
