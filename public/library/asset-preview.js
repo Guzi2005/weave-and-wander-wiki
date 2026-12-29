@@ -85,7 +85,7 @@ import {scanButton,openScans} from './book-scans.js';
 import {formatBookPages,pdfLocation,locatedPDF} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
-import {downloadIcons,bindBeadRecipes,syliankaVariants,relatedStickers,modelControls,nodeActions,editorButton} from './asset-detail-ui.js';
+import {downloadIcons,mountActionMenu,syliankaVariants,relatedStickers,modelControls,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,bunAccessory} from './braid-catalog.js';
 import {yiSkirtEditor} from './yi-skirt.js';
@@ -1545,20 +1545,6 @@ export function createAssetPreview(data,options={}){
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section ap-related-section"><h2>关联条目</h2><ul class="ap-related-links">${relatedLinks}</ul></section>` : '');
-  }
-  function mountActionMenu(root,signal){
-    bindBeadRecipes(root,signal);
-    for(const menu of root.querySelectorAll('.ap-download-menu')){
-      document.addEventListener('click',event=>{
-        if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
-      },{signal});
-      document.addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&menu.open){
-          menu.open=false;
-          menu.querySelector('summary').focus();
-        }
-      },{signal});
-    }
   }
   function mount(root,{onContentChanged}={}){
     if(root.querySelector('.color-shelves')){

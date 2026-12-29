@@ -659,7 +659,7 @@ async function route() {
   const [pathPart, queryPart] = hash.slice(1).split('?');
   const params = new URLSearchParams(queryPart || '');
 
-  const isReading = !!routeSystem(pathPart) || pathPart===wnsPath || pathPart===gbPath || (pathPart==='/assets' && params.get('type')==='images' && (!params.has('topic') || ['stamps','cards'].includes(params.get('topic')))) || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
+  const isReading = pathPart==='/model-assets' || pathPart.startsWith('/model-assets/') || !!routeSystem(pathPart) || pathPart===wnsPath || pathPart===gbPath || (pathPart==='/assets' && params.get('type')==='images' && (!params.has('topic') || ['stamps','cards'].includes(params.get('topic')))) || /^\/(?:asset|record|region|ethnic|culture)\/[^/]+/.test(pathPart) || /^\/research\/(?:item\/|[^/]+\/entries\/|techniques\/[^/]+\/)/.test(pathPart);
   view.classList.toggle('wiki-entry-reading', isReading);
   if (isReading) ensureReadingStyles();
 

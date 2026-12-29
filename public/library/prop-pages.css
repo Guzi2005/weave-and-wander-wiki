@@ -1,30 +1,36 @@
-.prop-page{padding:1.4rem 0 3rem;overflow-wrap:anywhere}
-.prop-page header{margin-bottom:1.3rem;color:var(--ink-soft)}
-.prop-page .page-title{margin:1rem 0 .3rem;color:var(--ink)}
-.prop-page h2{font:600 1.18rem/1.5 var(--serif);margin:0 0 .65rem}
-.prop-tags,.prop-page figcaption,.prop-lightbox nav{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
-.prop-tags a,.prop-page :is(figcaption,.prop-lightbox) button{
+.prop-page{overflow-wrap:anywhere;line-height:1.8}
+.prop-page h1 .prop-name{white-space:nowrap}
+.prop-page .ap-detail-heading .ap-title-row .ap-downloads{align-self:flex-start;margin-top:.35em}
+.prop-page .mp-asset-links .ap-bookmark-tag[aria-current=page]{background:var(--indigo);color:white}
+.prop-page .mp-asset-links a:focus-visible,.prop-page .mp-asset-links a:hover{background:var(--sage);color:white}
+.prop-page figcaption,.prop-lightbox nav{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.prop-page :is(figcaption,.prop-lightbox) button{
   background:transparent;border:1px solid var(--line);color:var(--indigo);padding:.2rem .6rem;
-  font:inherit;line-height:1.6;cursor:pointer;text-decoration:none;border-radius:2px}
-.prop-tags{font-size:.83rem;margin:1.1rem 0}
-.prop-tags a:hover,.prop-page figcaption button:hover{border-color:var(--indigo)}
-.prop-tags a[aria-current],.prop-page figcaption button[aria-pressed=true]{background:var(--indigo);color:white}
+  font:inherit;line-height:1.6;cursor:pointer;border-radius:2px}
+.prop-page figcaption button{border-radius:999px;color:var(--sage);background:var(--paper)}
+.prop-page figcaption button:hover{border-color:var(--sage)}
+.prop-page figcaption button[aria-pressed=true]{background:var(--sage);color:white}
+.prop-page [data-photo-ref],#region-module [data-prop-note]{
+  border:0;padding:0;background:none;color:var(--sage);font:inherit;cursor:pointer}
+.prop-page [data-photo-ref]:hover,#region-module [data-prop-note]:hover{text-decoration:underline}
+.prop-facts{margin-top:1rem;border-top:1px solid var(--line);padding-top:.75rem}
+.prop-facts h2{font-size:1rem;margin:0}
+.prop-facts .kamon-metadata{margin:.5rem 0 0}
+.prop-facts .ap-accession{font-size:1em}
+.prop-facts [data-prop-note]{display:inline-block;width:auto;line-height:1}
+.prop-facts .mp-card-tags{display:flex;font-size:.76rem}
 .prop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:1.4rem}
-.prop-card{display:grid;gap:.3rem;text-decoration:none;color:var(--ink)}
-.prop-card strong{font:600 1.06rem/1.5 var(--serif)}
-.prop-card small,.prop-credit,.prop-page footer{color:var(--ink-soft);font-size:.8rem}
+.prop-card{display:flex;flex-wrap:wrap;align-content:start;gap:.3rem;text-decoration:none;color:var(--ink)}
+.prop-card strong{width:100%;font:400 1.15rem/1.5 var(--entry-title)}
+.prop-card small{width:100%}
+.prop-card small,.prop-credit{color:var(--ink-soft);font-size:.8rem}
 .prop-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper-deep);margin-bottom:.45rem}
 .prop-card:hover img{outline:1px solid var(--line-dark)}
-.prop-layout{display:grid;grid-template-columns:minmax(0,1fr) 18rem;gap:1.35rem 2rem}
-.prop-layout aside{grid-row:1/3;grid-column:2;border-left:1px solid var(--line);padding-left:1.4rem}
-.prop-layout aside .lem-fields{font-size:.9rem;row-gap:.85rem}
-.prop-layout aside .ap-accession{font-size:1em}
 .prop-pair,.prop-credit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem}
 .prop-pair figure{margin:0;min-width:0}
 .prop-page figcaption{margin-top:.6rem;font-size:.82rem}
-.prop-page figcaption a{margin-left:auto}
-.prop-page figcaption button[data-drawer]:not([hidden]){background:var(--indigo);color:white}
-.prop-pair figure:has([data-drawer]:not([hidden]))~.prop-credit [data-hint]::before{content:'点按或拖动抽屉 · '}
+.prop-page figcaption button[data-drawer]:not([hidden]){background:var(--sage);color:white}
+.prop-pair figure:has([data-drawer]:not([hidden]))~.prop-credit [data-hint]::before{content:'点按或拖动抽屉，'}
 .prop-stage{width:100%;display:block;position:relative;height:clamp(20rem,38vw,31rem);background:radial-gradient(ellipse at 50% 38%,#fff,#edf0ea);border:0;padding:0}
 .prop-stage img,.prop-canvas,.prop-canvas canvas{display:block;width:100%;height:100%;object-fit:contain}
 .prop-canvas[data-ready=true]+img{display:none}
@@ -32,11 +38,6 @@
 .prop-canvas:active{cursor:grabbing}
 .prop-photo{cursor:zoom-in;background:#efede5}
 .prop-credit{grid-column:1/-1;font-size:.76rem}
-.prop-body{min-width:0;font-size:1rem;line-height:1.85}
-.prop-body>:is(section,details,footer){border-top:1px solid var(--line);margin:0;padding:1rem 0}
-.prop-body summary{cursor:pointer;color:var(--indigo)}
-.prop-body blockquote{margin:.55rem 0;padding-left:1em;border-left:2px solid var(--line-dark);font:italic 1rem/1.6 Georgia,serif;color:var(--ink-soft)}
-.prop-body p{margin:.5rem 0}
 .prop-lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#171a19;color:white;overflow:hidden;border:0;padding:0}
 .prop-lightbox[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .prop-lightbox div{overflow:hidden;touch-action:none}
@@ -46,17 +47,12 @@
 .prop-page .prop-lightbox nav button[data-image-zoom],.prop-page .prop-lightbox nav button[data-close]{color:white}
 html:has(.prop-lightbox[open]){overflow:hidden}
 @media(max-width:980px){
-  .prop-layout{grid-template-columns:minmax(0,1fr)}
-  .prop-layout aside{grid-area:auto;border:0;border-top:1px solid var(--line);padding:1rem 0 0}
-  .prop-layout aside .lem-fields{row-gap:.4rem}
   .prop-stage{height:53vw}
 }
 @media(max-width:620px){
   .prop-pair,.prop-credit{gap:.55rem}
   .prop-stage{height:59vw}
-  .prop-page figcaption{font-size:.76rem;gap:.25rem}
-  .prop-page figcaption a{margin:0}
-  .prop-page figcaption button[data-view]{padding:.2rem .34rem}
-  .prop-page .page-title{font-size:1.42rem}
-  .prop-body{font-size:.92rem}
+  .prop-page figcaption{font-size:.75rem;gap:.2rem}
+  .prop-page figcaption button{padding:.2rem .32rem}
+  .prop-page .prop-pair figcaption>span{flex-basis:100%}
 }

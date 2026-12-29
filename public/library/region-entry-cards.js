@@ -4,7 +4,7 @@ import {projectCover} from './ich/project-covers.js';
 import {isBookRecord} from './book-subjects.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {recordHref,geography} from './geography.js';
-import {catalogText,objectTitle} from './catalog-type.js';
+import {catalogText,objectTitle,accessionHTML} from './catalog-type.js';
 import {plateImage} from './plate-figure.js';
 
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,7 +25,7 @@ export function recordCard(record,assets){
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title:rawTitle,titlePath,accession,href,modelHref,category,cover=projectCover(href),names,publication,year} of items){
+  for(const {title:rawTitle,titlePath,titlePrefix,accession,href,modelHref,category,cover=projectCover(href),names,publication,year} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     const {title,path}=displayTitle(rawTitle);
@@ -42,7 +42,7 @@ export function regionCardGrid(items,usedImages=new Set()){
       cards.push(`<a class="region-entry-card" data-publication="${esc(publication)}" href="${esc(href)}">${image}<span>${catalogText(name,names)}${tags}</span>${caption?'<small>'+esc(caption)+'</small>':''}</a>`);
       continue;
     }
-    const link='<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+objectTitle(title,accession,names)+tags+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>';
+    const link='<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+(titlePrefix?accessionHTML(titlePrefix):'')+objectTitle(title,accession,names)+tags+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>';
     if(!modelHref){cards.push(link);continue}
     const hint=esc('查看「'+title+'」的 3D 模型');
     cards.push('<div class="region-model-card">'+link+'<a class="region-model-link" href="'+esc(modelHref)+'" title="'+hint+'" aria-label="'+hint+'">'+lineIcon('models')+'</a></div>');

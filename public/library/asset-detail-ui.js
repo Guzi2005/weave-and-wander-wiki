@@ -9,6 +9,21 @@ export function downloadMenu(choices){
   return `<details class="ap-download-menu"><summary class="ap-download-icon" aria-label="下载" title="下载">${lineIcon('download')}</summary><div class="ap-download-options">${choices}</div></details>`;
 }
 
+export function mountActionMenu(root,signal){
+  bindBeadRecipes(root,signal);
+  for(const menu of root.querySelectorAll('.ap-download-menu')){
+    document.addEventListener('click',event=>{
+      if(!menu.contains(event.target)||event.target.closest('.ap-download-options a'))menu.open=false;
+    },{signal});
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&menu.open){
+        menu.open=false;
+        menu.querySelector('summary').focus();
+      }
+    },{signal});
+  }
+}
+
 // Single recipes open immediately. Variants share the same workshop icon.
 export function editorButton(path,attrs='',variants=[]){
   const tool=path.split('?')[0];

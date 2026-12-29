@@ -28,14 +28,14 @@ test('LEM B 1799 两张原图、著录、描述和独立署名',async()=>{
   assert.deepEqual(v.digitalObjectDataList.map(f=>f.id),[1282504033,1282504042]);
   for(const text of [v.primaryAccountingNo,...v.measurements,v.inventoryInfo.author.title,
       v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim(),
-      '立陶宛语','Jonas Aleksejūnas','LEM B 1799','Rimgaudas Žaltauskas','馆方未列','CC BY-NC-ND 4.0']){
+      '立陶宛语','Jonas Aleksejūnas','LEM B 1799','Rimgaudas Žaltauskas','CC BY-NC-ND 4.0']){
     assert.ok(html.includes(text),text);
   }
   for(const [i,f] of v.digitalObjectDataList.entries()){
     const {width,height}=await sharp(file(p.views[i].photo)).metadata();
     assert.equal(width+'x'+height,f.media.highestQualityImage.resolution);
     assert.ok(html.includes(f.media.originalFile.name));
-    assert.ok(html.includes('digitalObjectId='+f.id));
+    assert.ok(html.includes('data-photo-ref="'+i+'"'));
   }
   assert.ok(!v.digitalObjectDataList[1].descriptionMetadata.descriptionInfo.authors);
   const keys=[...html.matchAll(/data-ai-section="([^"]+)"[^>]*><(?:h2|summary)>/g)].map(m=>m[1]);
@@ -192,4 +192,28 @@ test('三足圆凳 GLB 按实尺落地，三脚和横撑相隔 120°，座心低
     assert.ok(near.some(q=>q.height===0&&q.r>155),'脚 '+angle);
     assert.ok(near.some(q=>q.height>55&&q.height<91&&q.r>86&&q.r<100),'横撑 '+angle);
   }
+});
+
+test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
+  for(const asset of props){
+    const html=propPage(asset);
+    const heading=html.match(/<header class="ap-detail-heading">([\s\S]+?)<\/header>/)[1];
+    assert.match(heading,/ap-title-row.*<h1>.*ap-accession.*entry-inline-names.*ap-download-menu.*ap-download-icon/);
+    assert.match(heading,/mp-asset-links.*ap-bookmark-chain.*家具.*ap-bookmark-tag/);
+    for(const tag of asset.tags)assert.ok(heading.includes('href="'+propFilter(tag)+'"'),tag);
+    assert.match(html,/template data-source-site.*prop-facts.*kamon-metadata/);
+    assert.match(html,/org-reference.*lem-lithuania/);
+    assert.match(html,/rm-site-brand.*limis/);
+    assert.doesNotMatch(html,/馆方未列|未列摄影者| · |digitalObjectId=|limis\.lt\/api\/media/);
+    const downloads=[asset.model,asset.model.replace(/\.glb$/,'.json'),...asset.views.map(v=>v.photo)];
+    assert.equal((html.match(/ download>/g)||[]).length,downloads.length);
+    for(const path of downloads)assert.ok(heading.includes('href="'+path+'" download>'));
+    assert.equal((html.match(/href="https:\/\/www\.limis\.lt\//g)||[]).length,1);
+    for(const i of asset.views.keys()){
+      assert.ok(html.includes('data-view="'+i+'"'));
+      assert.ok(html.includes('data-photo-ref="'+i+'"'));
+    }
+  }
+  assert.ok(propDirectory('立陶宛').includes(p.href));
+  assert.match(propDirectory('桌子'),/ap-bookmark-tag[^>]*aria-current="page">桌子/);
 });
