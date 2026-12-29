@@ -119,7 +119,7 @@ async function getProjectLibrary(){
   }
   projectLibraryReadOnly = PUBLIC_SITE;
   return projectLibrary ??= createProjectLibrary(view,{
-    readOnly:PUBLIC_SITE,canEditTags:hasPermission(currentUser,'content'),
+    readOnly:PUBLIC_SITE,canEditTags:authReady.then(user=>hasPermission(user,'content')),
     canEditPictures:authReady.then(user=>hasPermission(user,'content'))
   });
 }

@@ -47,8 +47,8 @@
   fill:var(--area-fill,#d5eae2);filter:saturate(1.1) brightness(.94);stroke:#27665f;stroke-width:1.2
 }
 .av-map:has(.av-surface:active) .av-face{transition:none}
-.av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
-.av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
+.av-divisions[data-layer=textilebase] .av-place-point,.av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
+.av-divisions[data-layer=textilebase] .av-place-point:is(:hover,:focus-visible,.av-selected),.av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
 .av-name{max-width:70%}
 .av-scope.av-overview{max-height:min(26dvh,9rem);overflow:auto;overscroll-behavior:contain}
 .av-scope.av-overview button{padding:.36rem .52rem}
@@ -56,6 +56,14 @@
 .av-region-legend :is(button,span){display:inline-flex;align-items:center;gap:.4em}
 .av-region-legend :is(button,span)::before{content:'';width:.85em;height:.85em;background:var(--lt-fill);border:1px solid #5f8a80b3}
 .av-region-legend span{padding-block:.35rem}
+.av-region-legend .av-point-key::before{border-radius:50%;background:var(--indigo,#464c83)}
+.av-region-legend .av-point-key[aria-pressed=true]::before{background:#b64f57}
+.av-scope .av-garment-key{max-height:min(19dvh,8rem);overflow:auto;overscroll-behavior:contain}
+.wa-map-canvas>.map-information{position:absolute;right:10px;bottom:5.8rem;z-index:4}
+.wa-map-canvas>.map-information>button{display:grid;place-items:center;width:32px;height:32px;background:var(--paper);color:#596361;border:1px solid var(--line);cursor:pointer}
+.wa-map-canvas>.map-information>button svg{width:19px;height:19px;stroke:currentColor;fill:none}
+.wa-map-canvas>.map-information>figcaption{position:absolute;right:0;bottom:100%;background:var(--paper);color:var(--ink);padding:.85rem;width:min(19rem,75vw);max-height:38dvh;overflow:auto;font:400 .85rem/1.6 var(--sans);box-shadow:0 1px 6px #12352e22}
+.av-divisions[data-layer=textilebase] .av-face.av-selected:not(.av-place-point){fill:#b64f57}
 .av-divisions[data-layer=distribution] .av-face{stroke:#527c7566;stroke-width:.55}
 .av-divisions[data-layer=distribution] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#1b635a;stroke-width:1.5}
 
@@ -90,13 +98,13 @@
   background:radial-gradient(circle at 1.44rem 50%,#fff .38rem,transparent .42rem) var(--sage,#247d72)
 }
 /* Point symbols use a thick stroke. Keep these visible when polygon outlines are off. */
-.av-surface.av-hide-boundaries .av-face:not([data-ref]),
+.av-surface.av-hide-boundaries .av-face:not([data-ref],.av-place-point),
 .av-surface.av-hide-boundaries :is(.rm-world-border,.av-border,.av-lt-excluded,.av-lt-park){stroke:none!important}
 .av-surface.av-hide-boundaries .av-divisions .av-face:is(:hover,:focus-visible,.av-selected){filter:saturate(1.1) brightness(.94)}
 .av-settings button.av-palette-link,.region-cover .av-scope button.av-palette-link{display:block;width:calc(100% - .9rem);margin:.45rem;padding:.55rem;border:0;background:#246d65;color:white;cursor:pointer;font-size:.88rem}
 .av-settings button.av-palette-link:is(:hover,:focus-visible),.region-cover .av-scope button.av-palette-link:is(:hover,:focus-visible){background:#164e49}
 .av-surface:not(.av-hide-boundaries) :is(.rm-world-border,.av-face:not([data-division])){stroke:var(--av-national)}
-.av-surface:not(.av-hide-boundaries) .av-divisions :is(.av-face:not([data-ref]),.av-border){stroke:var(--av-division)}
+.av-surface:not(.av-hide-boundaries) .av-divisions :is(.av-face:not([data-ref],.av-place-point),.av-border){stroke:var(--av-division)}
 
 /* Keep small documented localities legible at national scale without enlarging the geometry. */
 .av-surface .av-divisions .av-face[data-locality]{

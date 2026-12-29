@@ -6,6 +6,54 @@ import {deriveLibrary} from '../public/library/library-store.js';
 import {LIBRARY_TAGS} from '../public/library/tag-vocabulary.js';
 import {imageLibrary,recordImages} from '../public/library/image-library.js';
 import {garmentTags} from '../public/library/latgale-tags.js';
+import {garmentPlace,latgalePlaces} from '../public/library/latgale-places.js';
+import {buildRelations} from '../public/library/relations.js';
+import {imageInfo} from '../public/library/image-attribution.js';
+import {mapEditions} from '../public/library/map-editions.js';
+
+test('三个馆与所有展品双向相连，采集地不使用馆址',()=>{
+  const data={records:[],collections:[]};
+  addLatgale(data);
+  const graph=buildRelations({data:structuredClone(data),state:{}},[],{provinces:[],ethnicities:[],provinceMap:new Map(),ethnicMap:new Map()});
+  for(const [id,count] of [['pvlmm',1],['lnvm',33],['lebm',4]]){
+    const museum=graph.get('#/research/item/'+id);
+    assert.equal(museum.edges.filter(e=>e.label==='馆藏展品').length,count);
+  }
+  for(const r of data.records){
+    const asset=graph.get('#/asset/'+r.id);
+    assert.ok(asset.edges.some(e=>e.label==='收藏机构'&&e.href==='#/research/item/'+r.source.site_id));
+    for(const key of r.museumObject.places){
+      const place=garmentPlace(key);
+      assert.ok(asset.edges.some(e=>e.href===place.href));
+      assert.ok(graph.get(place.href).edges.some(e=>e.href===asset.href));
+    }
+  }
+  const record=data.records.find(r=>r.id==='WW-TB-Q142');
+  const html=imageInfo({record,entry:record.media[0]});
+  assert.match(html,/class="ap-accession"[^>]*>PVLMM 11516<\/bdi> <strong>女子节庆裙装<\/strong>/);
+  assert.doesNotMatch(html,/女子节庆裙装 · PVLMM|<span>馆藏号/);
+  assert.match(html,/采集地 .*region=Q118.*>Daugavpils<\/a>/);
+  assert.match(html,/institutions\/entries\/pvlmm/);
+  assert.match(html,/Item:Q142.*>Textilebase/);
+});
+
+test('服饰著录地分开呈现旧区治、乡界及民族志区域，可反查原始地点',()=>{
+  const data={records:[]};
+  addLatgale(data);
+  const layer=mapEditions('latvia').textilebase;
+  const geo=JSON.parse(readFileSync('public/library/'+layer.file+'.geo.json','utf8'));
+  assert.equal(geo.features.length,11);
+  assert.equal(latgalePlaces.filter(p=>p.lon).length,6);
+  assert.equal(new Set(latgalePlaces.map(p=>p.href)).size,18);
+  for(const p of latgalePlaces){
+    if(!p.lon&&p.id!=='LVL')assert.ok(geo.features.some(f=>f.properties.id===p.id&&f.properties.name===p.nativeName));
+    const params=new URLSearchParams(p.records.split('?')[1]);
+    const html=imageLibrary(data,params).html;
+    const expected=data.records.filter(r=>r.museumObject.places.includes(p.key));
+    assert.ok(expected.length);
+    assert.equal((html.match(/class="lg-row" href/g)||[]).length,expected.length);
+  }
+});
 
 test('拉特加莱 38 件入库字段完整', () => {
   const db = {records: []};

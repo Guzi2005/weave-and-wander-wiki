@@ -6,6 +6,7 @@ import {hasGreg} from './greg.js';
 import additions from './atlas-countries.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {mapBooks} from './map-sources.js';
+import {garmentLayer,latgalePlaces} from './latgale-places.js';
 
 const editions={
   poland:{
@@ -44,6 +45,7 @@ export function mapEditions(country){
     label:'民族志区域（CSB）',file:'latvia-lands',url:'https://data.gov.lv/dati/dataset/vesturiskas-zemes',
     note:'拉脱维亚中央统计局依据《拉脱维亚历史地域法》附件及历史地图整理五个历史文化区。法定名称为历史地域（vēsturiskās zemes），与现行自治市、城市分界不同。本站简化了边界线。'
   };
+  if(country==='latvia')views.textilebase=garmentLayer;
   const versions={...editions[country]};
   if(!versions.distribution&&(['poland','belarus','russia','china','lithuania',''].includes(country)||gregRegion(country))){
     versions.distribution=['GREG','GREG-2010',gregNote];
@@ -114,6 +116,9 @@ export function mapVersionSection(country,code,esc){
       '</ul>地点坐标来自 <a href="https://www.geonames.org/">GeoNames</a>（CC BY 4.0）。</details>';
   }
   if(country.key==='estonia')index='<p><a href="https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus/ajalooline-haldusjaotus-p827.html">历史教区底图 · Kihelkond kuni 1917</a>（Rahvusarhiiv、Eesti Keele Instituut）</p>'+index;
+  if(country.key==='latvia')index='<details class="edition-index"><summary>服饰著录地（Textilebase）</summary><ul>'+latgalePlaces.map(p=>
+    '<li><a href="'+esc(p.href)+'">'+esc(p.label)+'</a> · <a href="'+esc(p.records)+'">相关展品</a></li>').join('')+
+    '</ul><a href="https://reprexbase.eu/textilebase/Item:Q141">Textilebase Q141</a> · <a href="https://www.geonames.org/search.html?country=RU&amp;q=Pitalovo">GeoNames · Abrene</a></details>'+index;
   if(country.key==='poland')books.set('WW-BIB-FDCAP-1991','波兰民间舞蹈与服饰图集');
   if(country.key==='japan'){
     for(const book of mapBooks.filter(b=>b.country==='日本'))books.set(book.id,book.chinese);

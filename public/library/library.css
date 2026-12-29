@@ -326,8 +326,14 @@
   padding:11px 20px;max-height:min(28dvh,10rem);overflow:auto;overflow-wrap:anywhere;
   font:400 13px/1.65 var(--sans);text-align:left;letter-spacing:normal;
 }
+@font-face{font-family:"Accession Mono";src:url("./accession.woff2") format("woff2");font-weight:500;font-display:swap}
+.ap-accession{font:500 .88em/1.35 "Accession Mono",var(--mono);font-variant-numeric:tabular-nums;white-space:normal;letter-spacing:0;overflow-wrap:anywhere}
+.ap-image-title .ap-accession,.ap-detail-heading h1 .ap-accession{display:inline-block;margin-right:.65em}
+.ap-image-info .ap-image-description a{color:inherit;text-underline-offset:3px}
 .ap-image-title{display:block;font-size:15px;line-height:1.55}
 .ap-image-title span{margin-left:1em;font:400 12px var(--sans);font-variant-numeric:tabular-nums;opacity:.8}
+.ap-museum-load{display:block;font:inherit;padding:.25em .7em;background:var(--paper);border:1px solid var(--line-dark);color:var(--sage);cursor:pointer}
+.ap-museum-thumb{display:block;width:auto;max-width:min(100%,15rem);max-height:14rem;margin-bottom:.5rem}
 .ap-image-description{opacity:.88;text-wrap:balance;word-break:keep-all}
 .ap-image-rights{font-size:12px;color:#c2c9c9;text-wrap:balance;word-break:keep-all}
 .ap-image-rights>span{display:inline-block;max-width:100%;vertical-align:bottom}

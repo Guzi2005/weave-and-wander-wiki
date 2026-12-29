@@ -6,6 +6,20 @@ function latinRun(text, lang) {
   return '<span class="catalog-latin" lang="'+escape(lang)+'">'+escape(text)+'</span>';
 }
 
+// Format only verified accession numbers already present as a title segment.
+export function splitAccession(title,accession){
+  if(!accession||!title)return {title};
+  const parts=title.split(' · ');
+  if(parts[0]===accession||parts.at(-1)===accession)
+    return {title:parts.filter(p=>p!==accession).join(' · '),accession};
+  return {title};
+}
+export const accessionHTML=value=>value?'<bdi class="ap-accession" aria-label="馆藏号 '+escape(value)+'">'+escape(value)+'</bdi> ':'';
+export function objectTitle(title,accession,names){
+  const split=splitAccession(title,accession);
+  return accessionHTML(split.accession)+catalogText(split.title,names);
+}
+
 // Apply spacing inside a word group, leaving adjacent punctuation and other scripts alone.
 export function languageRun(text, lang) {
   if (!lang) return escape(text);

@@ -3,7 +3,7 @@ import {projectCover} from './ich/project-covers.js';
 import {isBookRecord} from './book-subjects.js';
 import {bookLinkTitle} from './book-link-title.js';
 import {recordHref,geography} from './geography.js';
-import {catalogText} from './catalog-type.js';
+import {catalogText,objectTitle} from './catalog-type.js';
 import {plateImage} from './plate-figure.js';
 
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,14 +15,14 @@ export function recordCard(record){
   const cover=book?[record._previewCover,record.thumbnail,...(record.media||[]).map(m=>m.path)].find(path=>image.test(path))
     :image.test(file?.path)?file.path:null;
   const {title,path}=displayTitle(record.title,record);
-  return {title:book?bookLinkTitle(title):title,titlePath:path,publication:book?'book':null,year:book?record.source?.year:null, href:recordHref(record.id), names:record.names,
+  return {accession:record.museumObject?.accession,title:book?bookLinkTitle(title):title,titlePath:path,publication:book?'book':null,year:book?record.source?.year:null, href:recordHref(record.id), names:record.names,
     category:geography(record.id)?.label||record.category,cover};
 }
 
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title:rawTitle,titlePath,href,category,cover=projectCover(href),names,publication,year} of items){
+  for(const {title:rawTitle,titlePath,accession,href,category,cover=projectCover(href),names,publication,year} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     const {title,path}=displayTitle(rawTitle);
@@ -39,7 +39,7 @@ export function regionCardGrid(items,usedImages=new Set()){
       cards.push(`<a class="region-entry-card" data-publication="${esc(publication)}" href="${esc(href)}">${image}<span>${catalogText(name,names)}${tags}</span>${caption?'<small>'+esc(caption)+'</small>':''}</a>`);
       continue;
     }
-    cards.push('<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+catalogText(title,names)+tags+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>');
+    cards.push('<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+objectTitle(title,accession,names)+tags+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>');
   }
   return cards.length?'<div class="region-entry-grid">'+cards.join('')+'</div>':'';
 }

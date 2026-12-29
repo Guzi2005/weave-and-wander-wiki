@@ -199,7 +199,7 @@ export function readIndex() {
             ...textile.limis.digitalObjectDataList.map(o=>o.id)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isLatgale(r)?[latgaleTitle,'拉脱维亚 Latgale Garment Collection Textilebase Q141',textile.group,textile.objectId,
-            textile.nativeRepository,textile.associated,textile.photographer,textile.doi,textile.timeStatement,...garmentTags(r).map(t=>t.label)]:[]),
+            ...(r.source.places||[]).map(p=>p.label),textile.nativeRepository,textile.associated,textile.photographer,textile.doi,textile.timeStatement,...garmentTags(r).map(t=>t.label)]:[]),
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isSampler(r)?[isPatternModel(r)&&'母花',r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,
             r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),

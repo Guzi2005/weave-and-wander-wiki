@@ -37,7 +37,7 @@ import {institutionReference} from './institution-reference.js';
 import {geography,geographicId,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
-import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
+import {catalogText,indexNativeNames,languageRun,accessionHTML,splitAccession} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
@@ -711,6 +711,10 @@ export function createAssetPreview(data,options={}){
     const references=new Set();
     if(geo?.mapReference)references.add(geo.mapReference);
     for(const place of places)if(place.href?.startsWith('#/')&&place.label){
+      if(isLatgale(record)&&place.href.startsWith('#/atlas?')){
+        field(object.placeRole,place.label,place.href);
+        continue;
+      }
       const id=place.regionId||geographicId(place.href)||place.href.split('/').pop();
       const region=geography(id);
       if(record.collection_id!=='simuna')field('地区',regionHeading(id,place.label),region?.href||place.href);
@@ -734,7 +738,7 @@ export function createAssetPreview(data,options={}){
     if(object){
       const museum=websites.get(source.site_id);
       if(record.collection_id==='eyewear'&&!object.accession)field('影像来源',source.author,researchEntryHref(museum));
-      else if(object.repository)field('收藏机构',object.repository);
+      else if(object.repository)field('收藏机构',object.repository,isLatgale(record)&&museum?researchEntryHref(museum):undefined);
       else if(museum&&!isDoll(record))field('收藏机构',museum.title,researchEntryHref(museum));
       if(!isDoll(record)||object.repository||museum?.kind!=='institutions')field('入藏编号',object.accession);
       if(object.limis){
@@ -768,7 +772,7 @@ export function createAssetPreview(data,options={}){
       field('流行年代',object.popularity);
       if(isLatgale(record)){
         field('民族志区域','拉特加莱 · Latgale',latgaleMap);
-        field(object.placeRole,record.place);
+        if(!places.some(p=>p.href?.startsWith('#/atlas?')))field(object.placeRole,record.place);
         field('穿着者',object.wearers.join('、'));
         field('用途',object.use);
         field('技法',object.technique);
@@ -781,7 +785,8 @@ export function createAssetPreview(data,options={}){
         if(object.photoReferences?.length){
           const links=object.photoReferences.filter(ref=>/^https:\/\//.test(ref.url)).map(ref=>
             `<a href="${escape(ref.url)}" target="_blank" rel="noopener noreferrer">${escape(ref.title)} ↗</a>`);
-          rows.push('<dt>馆方图版</dt><dd>'+links.join('<br>')+'</dd>');
+          const preview=object.accession==='CVVM 10765'?'<button type="button" class="ap-museum-load" data-nmkk-preview>加载馆方缩略图</button><span role="status"></span>':'';
+          rows.push('<dt>馆方图版</dt><dd>'+preview+links.join('<br>')+'</dd>');
         }else if(!record.media.length)field('照片','原条目未附照片');
         else field('照片',record.media[0].label);
       }else field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
@@ -1177,7 +1182,8 @@ export function createAssetPreview(data,options={}){
     const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.media?.some(m=>m.coverId)
       ? item.record.names?.filter(n=>!n.text?.startsWith(item.title)):item.record?.names;
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
-    const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:namedTitle(title,titleNames);
+    const split=splitAccession(title,item.record?.museumObject?.accession);
+    const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:accessionHTML(split.accession)+(split.title?namedTitle(split.title,titleNames):'');
     const names=additionalNames(title,titleNames,{inline:true});
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
@@ -1630,6 +1636,8 @@ export function createAssetPreview(data,options={}){
       dialog.querySelector('[data-lightbox-controls]').hidden = true;
       dialog.dataset.mode = 'image';
       dialog.querySelector('[data-save-image]').hidden=!assetImagePath(file);
+      const tagButton=dialog.querySelector('[data-image-tags]');
+      if(tagButton)tagButton.hidden=!!illustration;
       dialog.querySelector('[data-shelf-feedback]').textContent='';
       stage.tabIndex = 0;
       stage.setAttribute('aria-label', '图片视图，放大后可拖拽或使用方向键移动');
@@ -1652,6 +1660,19 @@ export function createAssetPreview(data,options={}){
     root.addEventListener('click',async event=>{
       if(event.target.closest('[data-read-scans]')){try{await openScans(root,current.record.id);}catch(error){root.querySelector('[data-scans]').textContent=error.message;}return;}
       const button=event.target.closest('button');if(!button)return;
+      if(button.hasAttribute('data-nmkk-preview')){
+        const status=button.nextElementSibling;
+        button.disabled=true;
+        status.textContent='正在从国家馆藏目录加载…';
+        const thumbnail=new Image();
+        thumbnail.referrerPolicy='no-referrer';
+        thumbnail.alt='CVVM 10765 · Brunči · 国家馆藏目录缩略图';
+        thumbnail.className='ap-museum-thumb';
+        thumbnail.onload=()=>{status.replaceChildren(thumbnail);button.remove();};
+        thumbnail.onerror=()=>{button.disabled=false;status.textContent='暂时无法加载，请用下方馆方链接。';};
+        thumbnail.src='https://chat-api.nmkk.lv/file/thumbnail/1312361/592827';
+        return;
+      }
       if(button.dataset.skirtView){
         const views={front:[0],back:[180],waist:[180,.85,4],silk:[0,.17,8],lining:[0,.07,2.2,-1.3]};
         viewer?.inspect(...views[button.dataset.skirtView]);

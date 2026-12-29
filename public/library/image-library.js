@@ -1,6 +1,6 @@
 import {displayTitle,compactTags} from './title-tags.js';
 import {mediaIdentity,sameMedia} from './media-identity.js';
-import {catalogText} from './catalog-type.js';
+import {objectTitle} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stamps} from './stamps/catalog.js';
 import {stampView} from './stamps/pages.js';
@@ -62,9 +62,9 @@ export function recordImages(records,annotations={}){
       if(byPath.has(mediaIdentity(entry.path)) && (!plate || byPath.get(mediaIdentity(entry.path)).plate))continue;
       const href='#/asset/'+encodeURIComponent(record.id);
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
-      const source=record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
+      const source=record.collection_id==='latgale'?'textilebase':record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
       const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[mediaIdentity(entry.path)]});
-      byPath.set(mediaIdentity(entry.path),{plate,cover:entry.path,...imageHeading(meta.titleOverride||baseTitle,record),recordId:record.id,recordTitle:record.title,
+      byPath.set(mediaIdentity(entry.path),{plate,cover:entry.path,...imageHeading(meta.titleOverride||baseTitle,record),recordId:record.id,recordTitle:record.title,accession:record.museumObject?.accession,
         width:entry.width,height:entry.height,source,imageKind:meta.imageKind,photoTone:meta.photoTone,
         festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:plate?href:href+'?media='+encodeURIComponent(media)});
@@ -208,10 +208,10 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const matches=merged.filter(row=>(!source||row.source===source) && matchesKind(row,kind));
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));
-    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,leaf,titlePath,href,width,height,imageKind,photoTone,card})=>{
+    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,leaf,titlePath,href,width,height,imageKind,photoTone,card,accession})=>{
       const badge=imageKindBadge(imageKind,photoTone);
       const badgeHtml=badge?`<em class="ap-img-badge is-${esc(imageKind)}${photoTone?' is-'+esc(photoTone):''}">${esc(badge)}</em>`:'';
-      const content=`<div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(leaf||title)}${compactTags(titlePath)}</span>${badgeHtml}</div>`;
+      const content=`<div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${objectTitle(leaf||title,accession)}${compactTags(titlePath)}</span>${badgeHtml}</div>`;
       if(card)return `<div class="ap-card ap-kind-images" data-card-edit="${card.key}"><a href="${esc(href)}">${content}</a></div>`;
       return `<a class="ap-card ap-kind-images" href="${esc(href)}">${content}</a>`;
     }).join('');

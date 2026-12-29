@@ -175,8 +175,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const {site_id:provider,website_id:portal}=record.source||{};
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
     if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id)){
-      const label=isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
-      reference(href,researchPage(provider),label,label,true);
+      const label=record.collection_id==='latgale'?'收藏机构':isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
+      reference(href,researchPage(provider),label,record.collection_id==='latgale'?'馆藏展品':label,true);
     }
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {

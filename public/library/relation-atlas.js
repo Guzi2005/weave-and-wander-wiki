@@ -18,6 +18,7 @@ import {costumeLocalities} from './costume-localities.js';
 import {hasGreg,gregLabel} from './greg.js';
 
 const continents=['亚洲','欧洲','非洲','美洲','大洋洲','南极洲'];
+import {latgalePlaces} from './latgale-places.js';
 const themes={poland,belarus,russia,latvia,ireland};
 const kinds={adm1:'行政区划',ethno:'民族志区域',area:'地理区域',historical:'历史文化地区',place:'地方与聚落'};
 const mapLink=(country,layer,region)=>'#/atlas?'+new URLSearchParams({country,layer,...(region?{region,focus:'1'}:{})});
@@ -82,12 +83,18 @@ export function atlasTree(graph,directory,entry){
       const n=entry(mapLink(atlas,'dress',id),title.split(' · ')[0],null,'region');
       return Object.assign(n,{shapeId:id,shapeLayer:'estonia-dress',alternateNames:title.split(' · ').slice(1)});
     }));
+    if(atlas==='latvia')add('服饰著录地',latgalePlaces.filter(p=>p.id!=='LVL').map(p=>{
+      const n=entry(p.href,p.name,null,'region');
+      n.alternateNames=[p.nativeName,p.key];
+      if(!p.lon)Object.assign(n,{shapeId:p.id,shapeLayer:'latvia-textilebase'});
+      return n;
+    }));
     if(costumeLocalities[atlas])add('服饰地点',costumeLocalities[atlas].map((r,i)=>{
       const n=entry(mapLink(atlas,'costume',atlas+'-costume-'+i),r.name,null,'region');
       n.alternateNames=[r.nativeName].filter(Boolean);
       return n;
     }));
-    const methodKeys={'地方索引':'local','地理大区':'macro','服饰分区':'dress','服饰地点':'costume','传统省份':'provinces'};
+    const methodKeys={'服饰著录地':'textilebase','地方索引':'local','地理大区':'macro','服饰分区':'dress','服饰地点':'costume','传统省份':'provinces'};
     const methods=[...buckets].map(([kind,children])=>{
       const id=methodKeys[kind]||kind;
       const layer=id==='adm1'?(code==='440'?'counties':'admin'):id==='ethno'?(atlas==='latvia'?'culture':'ethnic'):id;

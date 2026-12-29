@@ -2,6 +2,11 @@ import {displayTitle,compactTags} from './title-tags.js';
 import {esc} from './region-entry-cards.js';
 import {isSampler,samplerPeople,samplerPlace} from './image-navigation.js';
 import {samplerCredit} from './sampler-directory.js';
+import {isLatgale} from './latgale-tags.js';
+import {garmentPlace} from './latgale-places.js';
+import {researchEntryHref} from './research-routes.js';
+
+import {splitAccession,accessionHTML} from './catalog-type.js';
 
 const unique=parts=>[...new Set(parts.filter(Boolean))];
 const link=(url,text)=>/^(?:https?:\/\/|#\/asset\/)/i.test(url||'')
@@ -35,20 +40,30 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   const view=entry.label||entry.title||'';
   const short=view.length<=24&&!/[。！？]/u.test(view);
   const {title:heading,path}=displayTitle(name,record);
+  const split=splitAccession(heading,object.accession);
   const detail=view.startsWith(name+' · ')?view.slice(name.length+3):short&&view!==name?view:'';
   const note=unique([view,caption,entry.description]).filter(text=>text!==name&&!(detail&&text===view));
   const locality=isSampler(record)?[samplerPeople(record),samplerPlace(record)]:[object.people,record.place];
   const facts=unique([...note,object.maker,record.date_text,...locality,object.technique,object.stitch,
     object.material,object.dimensions,object.photographed&&'拍摄于 '+object.photographed]);
-  const number=object.figure||(object.accession&&object.accession!==name?'馆藏号 '+object.accession:source.figure);
+  const number=object.figure||(object.accession&&!split.accession?'馆藏号 '+object.accession:source.figure);
   const credit=rightsLine(record,entry);
   const origin=object.repository||source.site||source.author||source.title;
   const url=sourceHref||source.url;
   const label=sourceLabel||(origin&&!credit.includes(esc(origin))?origin:'来源');
-  const links=[link(url,label+' ↗')||(label===origin&&esc(origin)),
+  const garment=isLatgale(record);
+  const institution=garment&&source.site_id?'<a href="'+esc(researchEntryHref({kind:'institutions',id:source.site_id}))+'">'+esc(origin)+'</a>':'';
+  const links=[institution,link(url,(institution?source.site:label)+' ↗')||(!institution&&label===origin&&esc(origin)),
     entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
-  return '<div class="ap-image-title"><strong>'+esc(heading)+'</strong>'+compactTags(path)+compactTags(detail?[detail]:[])+
+  function fact(value){
+    if(!garment||value!==record.place)return esc(value);
+    return esc(object.placeRole)+' '+object.places.map(key=>{
+      const p=garmentPlace(key);
+      return p?'<a href="'+esc(p.href)+'" title="'+esc(p.label)+'">'+esc(key)+'</a>':esc(key);
+    }).join(' · ');
+  }
+  return '<div class="ap-image-title">'+accessionHTML(split.accession)+(split.title?'<strong>'+esc(split.title)+'</strong>':'')+compactTags(path)+compactTags(detail?[detail]:[])+
     (number&&number!==name?'<span>'+esc(number)+'</span>':'')+'</div>'+
-    (facts.length?'<div class="ap-image-description">'+facts.map(esc).join(' · ')+'</div>':'')+
+    (facts.length?'<div class="ap-image-description">'+facts.map(fact).join(' · ')+'</div>':'')+
     (credit||links.some(Boolean)?'<div class="ap-image-rights">'+[credit,...links].filter(Boolean).join('　')+'</div>':'');
 }

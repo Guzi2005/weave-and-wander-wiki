@@ -3,6 +3,7 @@ import {tagRows} from './library/entry-tags.js';
 import {expandSelection} from './library/contribution-trees.js';
 import {gregRegion} from './library/greg.js';
 import {adminByKey} from './library/adm1.js';
+import {latgalePlaces} from './library/latgale-places.js';
 import {includeMapBooks} from './library/map-sources.js';
 import {includePrintBook} from './library/uyghur-print-book.js';
 import {localities,locality} from './library/localities.js';
@@ -232,6 +233,14 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     }
   }
   function appendResults(container){
+    if(!node&&params.get('country')==='latvia'&&params.get('layer')==='textilebase'){
+      const place=latgalePlaces.find(p=>p.id===params.get('region'));
+      const found=records.filter(r=>r.collection_id==='latgale'&&(!place||r.museumObject.places.includes(place.key))&&
+        (!q||[r.title,r.place,r.id,r.museumObject.repository].some(v=>v?.toLowerCase().includes(q))));
+      container.append(el('summary',{text:(place?.name||'著录地')+' · '+found.length+' 件展品'}),
+        el('ul',{},found.map(r=>el('li',{},[link(r.title,'#/asset/'+r.id)]))));
+      return;
+    }
     const chosen=nodes.filter(n=>params.get(n.dimension)===n.value);
     const matches = records.filter(r=>{
       if(r.record_type!=='ensemble')return false;
@@ -288,11 +297,12 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       history.pushState(null,'',hash);
       params=next;
       syncRegion();
+      syncSearch();
       list.replaceChildren();appendResults(list);
       credit.hidden=country!=='russia';
       directory.setCountry(country);
     };
-    const regions=new Map([...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
+    const regions=new Map([...latgalePlaces.map(p=>[p.id,p.name]),...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
       ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name]),...chinaDivisions.map(row=>[row.id,row.name]),...localities.filter(r=>r.mapped).map(r=>[r.id,r.name])]);
     function chooseRegion(id){
       const query=new URLSearchParams(params);
@@ -316,6 +326,13 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     syncRegion();
     const form=el('form',{id:'wa-map-filters',class:'wa-map-search','aria-label':'搜索套装或部件'});
     const search=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'查找套装或部件','aria-label':'搜索套装或部件'});
+    function syncSearch(){
+      const garments=params.get('layer')==='textilebase';
+      search.placeholder=garments?'查找展品或馆藏号':'查找套装或部件';
+      search.setAttribute('aria-label',search.placeholder);
+      form.setAttribute('aria-label',search.placeholder);
+    }
+    syncSearch();
     form.onsubmit=e=>{
       e.preventDefault();
       const query=new URLSearchParams(params);
@@ -351,7 +368,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     size();window.addEventListener('resize',size);
     document.title='地图 · W&W Wiki';
     let map;
-    try {map=await mountAtlasMap(canvas,{footer,credits,country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus)=>setLocation('china',id,focus),region,focusRegion:params.get('focus')==='1'});}
+    try {map=await mountAtlasMap(canvas,{footer,credits,country,lithuaniaLayer:params.get('layer'),onCountry:(c,layer)=>setLocation(c,'',false,layer),onRegion:(id,focus,key='china',theme='')=>setLocation(key,id,focus,theme),region,focusRegion:params.get('focus')==='1'});}
     catch {canvas.textContent='地图加载失败，请刷新重试。';}
     const cleanup=()=>{navResize.disconnect();window.removeEventListener('resize',size);map?.destroy?.();};
     if(isStale(token)){cleanup();return;}

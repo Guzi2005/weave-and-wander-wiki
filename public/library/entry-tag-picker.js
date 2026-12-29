@@ -38,6 +38,27 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
     <div class="et-options"></div>
     <footer><span role="status"></span><button type="button" disabled>保存</button></footer>`;
   row.append(trigger,panel);
+  // A modal makes the underlying page inert. Move the same picker into it
+  // so both entry points share the selection, revision and save handler.
+  const dialog=row.closest('article')?.querySelector('.ap-lightbox')||row.closest('#view')?.querySelector('.ap-lightbox');
+  const controls=dialog?.querySelector('.ap-image-controls');
+  let anchor=trigger;
+  if(controls){
+    const edit=document.createElement('button');
+    edit.type='button';edit.dataset.imageTags='';edit.textContent='编辑标签';
+    edit.title='编辑当前条目的标签';
+    controls.prepend(edit);
+    edit.addEventListener('click',()=>{
+      anchor=edit;
+      dialog.append(panel);
+      panel.showPopover({source:edit});
+    },{signal});
+    dialog.addEventListener('close',()=>{
+      if(panel.matches(':popover-open'))panel.hidePopover();
+      anchor=trigger;row.append(panel);
+    },{signal});
+    signal.addEventListener('abort',()=>edit.remove(),{once:true});
+  }
   const search=panel.querySelector('input'),list=panel.querySelector('.et-options');
   const status=panel.querySelector('[role=status]'),save=panel.querySelector('footer button');
   let busy=false,timer;
@@ -49,7 +70,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
   }
   if(children.has(objects.id))children.get(null).unshift(objects);
   function place(){
-    const rect=trigger.getBoundingClientRect(),gap=10;
+    const rect=anchor.getBoundingClientRect(),gap=10;
     const above=rect.top>innerHeight-rect.bottom;
     panel.style.maxHeight=Math.min(448,Math.max(200,(above?rect.top:innerHeight-rect.bottom)-2*gap))+'px';
     panel.style.left=Math.max(gap,Math.min(innerWidth-panel.offsetWidth-gap,rect.left))+'px';
