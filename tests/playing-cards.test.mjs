@@ -49,14 +49,15 @@ test('套牌页保留套名、国家标签及可展开的来源元数据',()=>{
     for(const value of ['伦敦','The World of Playing Cards',cardSets[0].source])assert.ok(facts.includes(value));
     assert.doesNotMatch(facts,/来源作者|来源更新|Rex Pitts|2022-11-17/);
     assert.match(facts,/<a [^>]*>The World of Playing Cards ↗<\/a>/);
-    assert.match(facts,/发行地.*world-826.*city-gb-london/);
+    assert.match(facts,/<dt>发行<\/dt>.*world-826.*city-gb-london.*C\. W\. Faulkner/);
+    assert.doesNotMatch(facts,/<dt>发行地/);
   }
 });
 
 test('卡牌分类、发行地层级、随附资料和说明书各条',()=>{
   const set=cardSets[0],{html}=cardView(new URLSearchParams('set='+set.id));
-  assert.equal(findTags(placeTags,'London')[0].id,set.cityId);
-  assert.deepEqual(bookmarkChains(['tag:'+set.region,'tag:'+set.cityId],placeTags),[[0,1]]);
+  assert.equal(findTags(placeTags,'London')[0].id,set.publisherPlaces[1]);
+  assert.deepEqual(bookmarkChains(set.publisherPlaces.map(id=>'tag:'+id),placeTags),[[0,1]]);
   assert.match(html,/class="ap-bookmark-tag" data-primary-tag href="[^"]+topic=cards&amp;category=playing">卡牌/);
   const extras=html.match(/<nav class="deck-strip deck-extras"[^>]*>(.*?)<\/nav>/s)[1];
   assert.deepEqual([...extras.matchAll(/&plate=([^"]+)/g)].map(m=>m[1]),['box','back','rules']);
@@ -189,7 +190,36 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
     for(const attr of ['data-open-plate','data-thumb']){
       assert.deepEqual([...html.matchAll(new RegExp(attr+'="(\\d+)"','g'))].map(m=>Number(m[1])),order);
     }
-    assert.equal((html.match(/data-ai-section=/g)||[]).length,Number(Boolean(set.description))+Number(Boolean(set.rules)));
+    assert.equal((html.match(/data-ai-section=/g)||[]).length,Number(Boolean(set.excerpt))+Number(Boolean(set.rules)));
     assert.match(html,/data-action="compare"/);
+  }
+});
+
+test('蒙古套牌按国别陈列，厂商前嵌套中国与浙江，原套和收录量分别著录',()=>{
+  const html=cardView(new URLSearchParams('set=national-costume')).html;
+  const heading=html.match(/<header class="deck-heading">([\s\S]*?)<\/header>/)[1];
+  assert.match(heading,/class="deck-count"[^>]*>33<\/span>/);
+  assert.match(heading,/href="#\/region\/world-496">蒙古<\/a>/);
+  assert.doesNotMatch(heading,/中国|浙江|33 张<|54 张/);
+  assert.match(html,/<dt>印制<\/dt><dd>.*data-title-path.*>中国<\/a><a [^>]*href="#\/region\/330000">浙江<\/a>.*Wuyi Giant Colour Printing Co\., Ltd\.<\/span>/);
+  assert.doesNotMatch(html,/<dt>印制地|图录公开的六幅合图|牌面未列/);
+  assert.match(html,/<dt>全套<\/dt><dd>54 张<\/dd>/);
+  assert.match(html,/data-content-origin="original"[^>]*>[\s\S]*?<blockquote [^>]*lang="en"[^>]*>All 54 cards [^<]*perhaps performing a religious Mongolian dance\.<\/blockquote>/);
+  assert.ok(html.includes('Peter Burnett'));
+  assert.deepEqual(bookmarkChains(['tag:world-156','tag:cn-zj'],placeTags),[[0,1]]);
+});
+
+test('卡牌封面与标题共用圆形计数和套牌地域，每套简介有署名及原文链接',()=>{
+  const view=query=>cardView(new URLSearchParams(query)).html;
+  const directory=view('category=playing');
+  const playing=cardSets.filter(s=>s.category?.id==='playing');
+  assert.equal(directory.match(/class="deck-count"/g).length,playing.length+1);
+  assert.doesNotMatch(directory,/>\d+ (张|套)</);
+  for(const set of playing){
+    const html=view('set='+set.id);
+    assert.ok(html.includes('cite="'+set.source+'">'+set.excerpt+'</blockquote>'));
+    assert.ok(html.includes(set.excerptBy));
+    assert.ok(html.split('</header>')[0].includes('data-tag-id="'+set.locations[0]+'"'));
+    assert.deepEqual(bookmarkChains(set.publisherPlaces.map(id=>'tag:'+id),placeTags),[[0,1]]);
   }
 });

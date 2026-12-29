@@ -157,7 +157,7 @@ export function readIndex() {
       const titlePath=['卡片',set.category?.name].filter(Boolean);
       const locationPath=set.locations?.map(id=>cardPlaces.get(id))||[];
       const sub=[!locationPath.length&&set.place,set.year].filter(Boolean).join(' · ');
-      const search=fold([...titlePath,...locationPath,set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
+      const search=fold([...titlePath,...locationPath,set.title,sub,...(set.publisherPlaces||[]).map(id=>cardPlaces.get(id)),set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
       items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,search});
       if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
         const depicted=(Array.isArray(pic.depicted)?pic.depicted:[]).map(id=>cardPlaces.get(id)).filter(Boolean);

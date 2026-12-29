@@ -6,10 +6,10 @@ import {validPicturePath} from './picture-storage.js';
 const playing={
   seriesName:'Misfitz',
   category:'playing',credit:'The World of Playing Cards',keywords:'拼人纸牌',
-  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',place:'英国',city:'伦敦',cityId:'city-gb-london',region:'world-826',
+  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',locations:['world-826'],publisherPlaces:['world-826','city-gb-london'],
   publisher:'C. W. Faulkner & Co., Ltd.',
   source:'https://www.wopc.co.uk/uk/faulkner/golly-misfitz',
-  description:'这套牌把漫画人物画成一排排玩偶，供大人和孩子一起拼配。C. W. Faulkner 曾在约 1905 至 1908 年间发行多个版本，设计者不详。',
+  excerptBy:'Rex Pitts',excerpt:'[…] featuring comic characters as a series of dolls, aimed to please young and older players and arouse hearty laughter […]',
   rules:[
     ['准备与发牌','人数不限。每人领 12 枚筹码，先交 5 枚到公共池。选出发牌人，从其左手边的玩家开始，每次每人发一张。发完半副牌就停，把余牌放在桌子中央作摸牌堆。'],
     ['拼成人物','发牌人左手边的玩家先出一张头部牌。若手里没有，就从余牌中摸一张。仍不能出牌时，向左轮到下一位持有头部牌的玩家。接下来，持有同一人物躯干牌的人把它接在头下，再由持有相配双腿牌的人接上双腿。放下双腿的人收走这三张牌，牌面朝下放在自己面前，算赢一墩。'],

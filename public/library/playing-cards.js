@@ -38,18 +38,22 @@ function caption({pic,set}){
   return `${name}<span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
 }
 
-function locationPath(set){
-  return set.locations?.length?set.locations.map(id=>{
+function placePath(ids){
+  return ids.map(id=>{
     const {label,href}=places.get(id);
     return [label,href,id];
-  }):set.place?[set.place]:[];
+  });
+}
+function locationPath(set){
+  return set.locations?.length?placePath(set.locations):set.place?[set.place]:[];
 }
 
 function metadata(set){
   const source=sourceLink(set.credit,set.source);
   const fields=set.author?[['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
     set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
-    [[set.publisherRole||'发行',set.publisher],[set.publisherRole==='印制'?'印制地':set.publisherRole?'委托地':'发行地',`<span class="mp-asset-links" aria-label="发行地">${placeTagsHTML([set.region,set.cityId].filter(Boolean))}</span>`],
+    [[set.publisherRole||'发行',`<span class="deck-maker"><span class="mp-asset-links">${titleTags(placePath(set.publisherPlaces))}</span><span>${set.publisher}</span></span>`],
+      ['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
   return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
@@ -61,7 +65,10 @@ const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(se
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
 function information(set){
-  const info=set.description?`<section data-ai-section="cards-${set.id}:edition"><h2>版本</h2><p>${set.description}</p></section>
+  const info=set.excerpt?`<section data-ai-section="cards-${set.id}:edition" data-content-origin="original" data-origin-url="${set.source}">
+        <h2>简介</h2>
+        <blockquote class="entry-original" lang="en" cite="${set.source}">${set.excerpt}</blockquote>
+        <p class="deck-credit" lang="en">${set.excerptBy}</p></section>
         ${set.rules?`<section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2>
           <ol>${set.rules.map(([title,text])=>`<li><strong>${title}</strong>　${text}</li>`).join('')}</ol>
           ${set.variant?`<h3>变体玩法</h3><p>${set.variant}</p><p>${set.note}</p>`:''}
@@ -83,6 +90,11 @@ function albumRows(set){
   return !set||isPostcard(set)?postcards.map(set=>({set,pic:set.faces[0]})):set.images.map(pic=>({set,pic}));
 }
 
+function countDot(value,unit){
+  const label='收录 '+value+' '+unit;
+  return `<span class="deck-count" aria-label="${label}" title="${label}">${value}</span>`;
+}
+
 function packet(set){
   const box=set.extras.find(p=>p.id==='box');
   const lead=box||set.faces[0];
@@ -90,7 +102,7 @@ function packet(set){
     [1,Math.floor(set.faces.length/2),set.faces.length-1].map(i=>set.faces[i]);
   return `<div data-card-edit="${lead.key}"><a href="${set.href}">
     <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead)}${samples.map(pic=>`<span>${cardPicture(pic)}</span>`).join('')}</div>
-    <strong>${set.title}</strong><small>${[set.place,set.faces.length+' 张'].filter(Boolean).map(t=>`<span>${t}</span>`).join('')}</small>
+    <strong>${set.title}</strong><small>${compactTags(locationPath(set))}${countDot(set.faces.length,'张')}</small>
   </a></div>`;
 }
 
@@ -111,12 +123,12 @@ function directory(){
     const playing=category.id==='playing';
     const content=playing?sets.map(packet).join(''):albumRows().map(print).join('');
     return `<nav class="deck-shelf" aria-label="${category.name}">
-      <h2><a href="${category.href}">${category.name}<small>${sets.length} ${playing?'套':'张'}</small>${lineIcon('chevron-right')}</a></h2>
+      <h2><a href="${category.href}">${category.name}${countDot(sets.length,playing?'套':'张')}${lineIcon('chevron-right')}</a></h2>
       <div class="${playing?'deck-list':'deck-grid deck-postcards'}">${content}</div></nav>`;
   });
   for(const set of cardSets.filter(s=>!s.category)){
     shelves.push(`<nav class="deck-shelf deck-direct" aria-label="${set.title}">
-      <h2><a href="${set.href}">${set.title}<small>${set.series}</small>${lineIcon('chevron-right')}</a></h2>
+      <h2><a href="${set.href}">${set.title}${countDot(set.faces.length,'枚')}<small>${set.series}</small>${lineIcon('chevron-right')}</a></h2>
       <div class="deck-samples">${set.faces.slice(0,8).map(pic=>`<div data-card-edit="${pic.key}"><a href="${pic.href}" aria-label="${pic.title}">${cardPicture(pic)}</a></div>`).join('')}</div>
     </nav>`);
   }
@@ -127,13 +139,13 @@ function shelf(category,set,rows){
   const album=set&&!isPostcard(set)?set:null;
   const packets=!album&&category?.id==='playing';
   const sets=cardGroups.find(group=>group.category===category)?.sets;
-  const count=packets?sets.length+' 套':album?.scans?album.faces.length+' 枚':(album?.faces.length||rows.length)+' 张';
+  const count=countDot(packets?sets.length:album?.faces.length||rows.length,packets?'套':album?.scans?'枚':'张');
   const name=album?.title||category.name;
   const size=packets?3:album?.scans?9:album?.faces.length===16?8:album?6:5;
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
   const header=`<header class="deck-heading">
-    <h1>${name}</h1><small>${count}</small>
-    ${album?`<div class="mp-asset-links">${categoryTags(album)}${album.scans?titleTags(locationPath(album)):''}</div>`:''}
+    <h1>${name}</h1>${count}
+    ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}</div>`:''}
     <div class="deck-options">${sizeAxis(size)}${controls}</div></header>`;
   if(packets)return header+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
   if(!album)return header+`<div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;

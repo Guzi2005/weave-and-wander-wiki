@@ -12,6 +12,8 @@ export const placeTags=[
   {id:'gb-sct',label:'苏格兰',aliases:['Scotland'],dimension:'region',parentId:'world-826',href:'#/region/world-826/adm1/gb-sct',recordIds:[]},
   {id:'fr-bretagne',label:'布列塔尼',aliases:['Brittany','Bretagne'],dimension:'region',parentId:'world-250',recordIds:[]},
   {id:'city-fr-boulogne',label:'布洛涅',aliases:['Boulogne'],dimension:'city',parentId:'world-250',recordIds:[]},
+  {id:'cn-zj',label:'浙江',aliases:['浙江省','Zhejiang'],dimension:'region',parentId:'world-156',href:'#/region/330000',recordIds:[]},
+  {id:'city-ee-tallinn',label:'塔林',aliases:['Tallinn'],dimension:'city',parentId:'world-233',recordIds:[]},
   {id:'city-gb-london',label:'伦敦',aliases:['London'],dimension:'city',parentId:'world-826',recordIds:[]},
   ...world.regions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,'places')),
   ...world.subRegions.filter(r=>r.code).map(r=>branch(area(r.code),r.name,area(r.regionCode))),
