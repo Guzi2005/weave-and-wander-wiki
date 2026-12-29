@@ -1313,10 +1313,24 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ap-detail-heading:has(.regional-heading)>div{width:100%;min-width:0}
 .regional-emblem{flex:none;display:grid;place-items:center;inline-size:clamp(46px,6cqw,78px);aspect-ratio:1;padding:0;background:none;border:0;pointer-events:auto;cursor:zoom-in}
 .regional-emblem img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.regional-emblem:has(.emblem-greater){position:relative}
+.regional-emblem:has(.emblem-greater) img:first-child{mix-blend-mode:multiply;transition:opacity .16s ease}
+.regional-emblem.is-previewing img:first-child{opacity:0}
+.regional-emblem img.emblem-greater{
+  position:absolute;z-index:1;top:0;right:0;width:min(340px,80vw,64vh);height:auto;
+  padding:12px;box-sizing:border-box;background:var(--paper,#faf9f0);
+  box-shadow:0 5px 24px #22363121;border-radius:4px;pointer-events:none;
+  transform-origin:top right;transform:scale(.19);opacity:0;
+  transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .19s ease;
+}
+.regional-emblem.opens-up .emblem-greater{top:auto;bottom:0;transform-origin:bottom right}
+.regional-emblem.is-previewing{z-index:5}
+.regional-emblem.is-previewing .emblem-greater{transform:scale(1);opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.regional-emblem:has(.emblem-greater) img:is(:first-child,.emblem-greater){transition:none}}
 .regional-emblem:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
 .contents-reader:has(.emblem-credit) .reader-strip img{background:var(--paper,#faf9f0);padding:4%;box-sizing:border-box}
 .emblem-credit{position:absolute;inset:auto 0 0;text-align:center;padding:.65rem .6rem max(.65rem,env(safe-area-inset-bottom));background:#142327c9;color:white;font:400 .85rem/1.5 var(--sans)}
-.emblem-credit a,.emblem-credit a:visited{color:inherit}
+.emblem-credit a,.emblem-credit a:visited{color:inherit;white-space:nowrap}
 @container (min-width:640px){
   .region-cover-title .regional-heading{margin-right:-5cqw}
   #view .region-cover-title .regional-heading h1{font-size:clamp(1.55rem,3.6cqw,3.25rem)}

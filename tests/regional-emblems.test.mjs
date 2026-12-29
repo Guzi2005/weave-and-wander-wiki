@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
 import {addLithuaniaCounties} from '../lib/lithuania-counties.mjs';
+import {addFourDCultureRecords} from '../lib/fourdculture.mjs';
 import {adminCountries} from '../public/library/adm1.js';
 import {renderWorldArticle} from '../public/library/world-map.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
@@ -11,7 +12,7 @@ import emblems from '../public/library/regional-emblems.json' with {type:'json'}
 
 test('地方标题按区划编号配徽，同名行政区与城市各自独立',()=>{
   const pages=new Map();
-  for(const code of ['112','246','428','616','643']){
+  for(const code of ['040','112','233','246','276','428','616','643','756']){
     for(const {id} of adminCountries[code].rows){
       pages.set(id,renderWorldArticle('world-'+code+'-'+id.toLowerCase(),{}));
     }
@@ -22,8 +23,15 @@ test('地方标题按区划编号配徽，同名行政区与城市各自独立',
   }
   const db={records:[],assets:{},nodes:[],motifs:[]};
   addLithuaniaCounties(db);
+  const ids=db.records.map(r=>r.id);
+  addFourDCultureRecords(db);
   const preview=createAssetPreview(db);
-  for(const {id} of db.records)pages.set(id,preview.render('asset:'+id));
+  for(const region of ['AUKSTAITIJA','ZEMAITIJA','SUVALKIJA','DZUKIJA','MINOR']){
+    const id='WW-4DC-LT-'+region;
+    ids.push(id);
+    assert.equal(Boolean(emblems[id].small),region!=='AUKSTAITIJA');
+  }
+  for(const id of ids)pages.set(id,preview.render('asset:'+id));
   assert.deepEqual([...pages.keys()].sort(),Object.keys(emblems).sort());
   for(const [id,html] of pages){
     assert.equal(html.split('data-emblem=').length,2,id);
@@ -46,13 +54,16 @@ test('地方标题按区划编号配徽，同名行政区与城市各自独立',
 
 test('每枚地方徽章有独立可读的本地图片与原图记录，署名许可保留作者',async()=>{
   const seen=new Set();
-  for(const [id,{file,author,license}] of Object.entries(emblems)){
-    assert.ok(file.endsWith('.svg')&&!seen.has(file),id);
-    seen.add(file);
+  for(const [id,{file,author,license,small}] of Object.entries(emblems)){
     if(license)assert.ok(author&&/^CC BY(?:-SA)? (?:2\.5|[34]\.0)$/.test(license),id);
-    const bytes=readFileSync(new URL('../public/assets/research/regional-emblems/'+id+'.webp',import.meta.url));
-    const info=await sharp(bytes).metadata();
-    assert.equal(info.format,'webp',id);
-    assert.equal(Math.max(info.height,info.width),680,id);
+    for(const source of small?[file,small]:[file]){
+      assert.ok((source.endsWith('.svg')||source.startsWith('https://ekgt.lt/media/'))&&!seen.has(source),id);
+      seen.add(source);
+      const key=id+(source===small?'-small':'');
+      const bytes=readFileSync(new URL('../public/assets/research/regional-emblems/'+key+'.webp',import.meta.url));
+      const info=await sharp(bytes).metadata();
+      assert.equal(info.format,'webp',key);
+      assert.equal(Math.max(info.height,info.width),source===small?200:680,key);
+    }
   }
 });

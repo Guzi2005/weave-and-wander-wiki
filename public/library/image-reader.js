@@ -1,4 +1,4 @@
-export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,caption}){
+export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,caption,zoomFrom}){
   if(signal?.aborted || !thumbs[index] || document.querySelector('dialog.contents-reader[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='contents-reader'+(continuous?' is-book':'');
@@ -95,6 +95,14 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,
   signal?.addEventListener('abort',close,{once:true});
   document.body.append(dialog);dialog.showModal();
   resize.observe(pages);size();
+  if(zoomFrom && images[0].naturalWidth && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const from=zoomFrom.getBoundingClientRect(),to=strip.getBoundingClientRect();
+    const dx=from.left+from.width/2-to.left-to.width/2;
+    const dy=from.top+from.height/2-to.top-to.height/2;
+    const factor=Math.min(from.width/to.width,from.height/to.height);
+    strip.animate([{transform:`translate(${dx}px,${dy}px) scale(${factor})`,opacity:.6},{transform:'none',opacity:1}],
+      {duration:300,easing:'cubic-bezier(.22,1,.36,1)'});
+  }
   function align(){
     if(!continuous || !dialog.open || interacted)return;
     pages.scrollTop=images[index].getBoundingClientRect().top-images[0].getBoundingClientRect().top;
