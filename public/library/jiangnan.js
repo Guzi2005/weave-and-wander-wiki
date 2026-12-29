@@ -64,6 +64,11 @@ function photoStyle(frame,aspect){
   return ` data-cloth-align="translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
 }
 function clothReference(ball){
+  if(ball.credit)return `<template data-source-site><div class="rm-toc-site" data-weave-locator="${ball.region}"></div>
+    <div class="rm-toc-site"><small>布样照片</small>
+    <a class="ich-reference" href="${images+ball.photo}" target="_blank" rel="noopener">
+    <img src="${images+ball.photo}" alt="${ball.figure}全图"><strong>${ball.credit}</strong></a>
+    <span class="ref-location">用户提供图片、名称与来源号。原帖、拍摄者和拍摄时间待核。</span></div></template>`;
   const card=ball.figure==='A-84';
   const isCM=ball.region==='310151';
   const title=card?'上海崇明':isCM?'上观新闻':'中国工艺美术学会';
@@ -108,6 +113,14 @@ function trialPair(ball,style){
     <figure><a href="${images+ball.photo}" target="_blank" rel="noopener" aria-label="查看图 ${ball.figure} 所在图版">
     <img src="${images+ball.photo}" alt="论文${label}局部"${style}></a><figcaption>图 ${ball.figure}　${label}</figcaption></figure></div>`;
 }
+function plumStudy(ball){
+  const ref='布样照片 · '+ball.credit;
+  const observed='以左幅一朵全红小花为起点，同一行的花横瓣都红，同一列的花竖瓣都红。向右一格换绿竖瓣，向下一格换绿横瓣，右下格便是全绿。格边中央的小色点也随行、列交替。';
+  return `<section data-ai-section="${ball.id}:repeat"><h2>蓝格里的四朵梅花</h2>
+    <p>${observed}${note(observed,ref,images+ball.photo,'左幅上部，第二至第三列相邻四格')}</p>
+    <p>一个完整循环为 2 × 2 格。试配把深蓝粗细条分列在格界两侧。米白地按平纹交错，彩线只在小花和格边显露。色序每两格重复，单格内的显色位置每格重复。</p>
+    <p>“梅花”沿用来图名称。试织只模拟正面，两组彩线在花心交织，花心比照片中偏深。根数、密度、穿综与提综均为试设，实际组织和背面走线待核。</p></section>`;
+}
 export function ballPage({ball},reference){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
@@ -126,13 +139,14 @@ export function ballPage({ball},reference){
       <table class="cloth-table"><thead><tr><th scope="col">${ball.grade}　${gradeLabels[ball.grade]}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
       <tbody><tr><th scope="row">${ball.tiles?'色序（根）':'纱色'}</th><td>${ball.tiles?sequence(ball.warp):ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.tiles?sequence(ball.weft):ball.key==='pointed'?'红':'白'}</td></tr>
       <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
-      ${nt?trialNotes(ball):ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
+      ${ball.credit?'<tr><th scope="row">组织试设</th><td colspan="2">平纹地，局部显色</td></tr>':nt?trialNotes(ball):ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
       ${nt?`<h3>图 ${ball.figure}　${ball.figure<10?'原布':'试织'}对照</h3><p>${ball.note}</p>
       <details><summary>上机推演</summary><p>两综直提，色序按图版从左到右、从上到下读。综号自 1 起算。</p>
       <p>穿综　${d.threading.map(i=>i+1).join(' ')}</p><p>提综　${d.treadling.join(' ')}</p>
       ${ball.key==='three'?'<p>表 1、2 所列五组纬线长度均值为 22.04 cm，刊表均值栏作 20.04 cm。线密度沿用表 3 刊值。</p>':''}</details>`:''}
       ${ball.figure==='A-84'?'<p>样卡记一组色序，合计 44 根。经纬暂按同序试织。</p>':''}
       </section></div>
+    ${ball.credit?plumStudy(ball):''}
     ${nt?nantongReference(ball,reference):ball.tiles?clothReference(ball):settReference(source,reference)}
     </article>`;
 }

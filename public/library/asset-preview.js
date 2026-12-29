@@ -190,7 +190,7 @@ const mediaDialog=()=>`<dialog class="ap-lightbox" aria-label="媒体全屏查�
   <div class="ap-image-info" data-image-info></div>
   <div class="ap-image-controls" role="group" aria-label="图片工具"><button type="button" data-save-image title="添加至抽屉" aria-label="添加至抽屉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5v8H3zM12 2v9m-4-4 4 4 4-4"/></svg></button><output data-shelf-feedback></output><button type="button" data-image-zoom="out" aria-label="缩小图片">−</button><button type="button" data-image-zoom="reset">适应窗口</button><button type="button" data-image-zoom="in" aria-label="放大图片">+</button></div>
   <div class="ap-lightbox-controls" data-lightbox-controls hidden></div></div></dialog>`;
-export function renderShelfBook(item,{direct=false,readUrl="",pdfPage=""}={}){
+export function renderShelfBook(item,{direct=false,readUrl="",pdfPage="",paperLabel=false}={}){
   const record=item.record||item;
   if(isPaper(record)){
     const {dc,source}=record;
@@ -200,11 +200,13 @@ export function renderShelfBook(item,{direct=false,readUrl="",pdfPage=""}={}){
     const year=String(dc?.issued||source?.year||'').slice(0,4);
     const read=readUrl.startsWith('https://');
     const href=read?readUrl:assetHref(item.id)+(pdfPage?'?pdfPage='+pdfPage:'');
-    return `<a class="ap-book ap-paper" href="${escape(href)}"${read?' target="_blank" rel="noopener noreferrer"':''} aria-label="${read?'阅读原文':'查看论文'}：${escape(title)}" title="${escape(dc?.title||item.title)}">
+    const tag=paperLabel?'div':'a';
+    const open=paperLabel?'<div class="ap-book ap-paper">':`<a class="ap-book ap-paper" href="${escape(href)}"${read?' target="_blank" rel="noopener noreferrer"':''} aria-label="${read?'阅读原文':'查看论文'}：${escape(title)}" title="${escape(dc?.title||item.title)}">`;
+    return `${open}
       <span class="ap-book-cover">${scan?image(scan,'','class="ap-paper-scan"'):''}<span class="ap-paper-sheet">
       <span class="ap-paper-meta">论文 <time>${escape(year)}</time></span>
       <strong>${escape(title)}</strong>
-      <span class="ap-paper-byline">${escape(authors[0])}${authors.length>1?' 等':''}</span></span></span></a>`;
+      <span class="ap-paper-byline">${escape(authors[0])}${authors.length>1?' 等':''}</span></span></span></${tag}>`;
   }
   return `<a class="ap-book" style="--face-ratio:${Number(item.record?.faceRatio)||.7}" href="${assetHref(item.id)}" aria-label="查看图书：${escape(item.title)}" title="${escape(item.title)}"><span class="ap-book-cover">${item.cover?`<img data-original="${escape(item.record?.media?.[0]?.path||'')}" ${direct?'loading="lazy" src':'data-cover'}="${escape(item.cover)}" alt="${escape(item.title)}" decoding="async">`:`<span class="ap-book-placeholder">${escape(bookLinkTitle(item.title))}</span>`}</span></a>`;
 }
@@ -507,7 +509,10 @@ export function createAssetPreview(data,options={}){
   }
   function paperFace(item){
     const paper=item.record?.paper;
-    if(!paper?.firstPage||!paper.readable)return '';
+    if(!isPaper(item.record))return '';
+    if(!paper?.firstPage||!paper.readable){
+      return `<figure class="ap-paper-face">${renderShelfBook(item,{paperLabel:true})}<figcaption>本站论文题签</figcaption></figure>`;
+    }
     const [label,url]=paper.resources[0];
     const readUrl=originalHref({url},item);
     return `<figure class="ap-paper-face">${renderShelfBook(item,{readUrl})}<figcaption><a href="${escape(readUrl)}" target="_blank" rel="noopener noreferrer">${escape(label==='全文'?'阅读原文':label)} ↗</a></figcaption></figure>`;

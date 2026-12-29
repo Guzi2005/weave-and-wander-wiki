@@ -3996,7 +3996,9 @@
     "record_type": "object",
     "status": "已整理",
     "revision": 1,
-    "media": [],
+    "media": [{ "path": "/library/book-covers/taquile-2014.webp", "role": "source", "label": "原书封面 · PDF 第 1 页" }],
+    "coverSource": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=1",
+    "coverNote": "原书封面 · PDF 第 1 页",
     "id": "WW-BIB-TAQUILE-2014",
     "title": "塔基莱传统织物",
     "names": [
@@ -4061,7 +4063,9 @@
     "record_type": "object",
     "status": "已整理",
     "revision": 1,
-    "media": [],
+    "media": [{ "path": "/library/book-covers/taquile-2020.webp", "role": "source", "label": "学位论文题名页 · PDF 第 1 页" }],
+    "coverSource": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=1",
+    "coverNote": "学位论文题名页 · PDF 第 1 页",
     "id": "WW-BIB-TAQUILE-2020",
     "title": "塔基莱居民腰带纹样的象征性表达",
     "names": [

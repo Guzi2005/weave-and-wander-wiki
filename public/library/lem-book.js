@@ -9,7 +9,8 @@ export const skirtBook={
     place:'Kaunas',regionLabel:'立陶宛',regionHref:'#/region/world-440',documentType:'M',url:library},
   notes:['编者：Diana Tomkuvienė；Asta Vandytė','出版地：Kaunas','出版社：Tautinio kostiumo studija',
     '出版年：2019','ISBN：978-609-96110-0-6','页数：74','语言：立陶宛语','装帧：平装','开本：22.5 × 22.5 cm'].join('\n'),
-  catalogUrl:catalog,media:[],
+  catalogUrl:catalog,coverSource:library,coverNote:'凯希亚多里斯公共图书馆书影',faceRatio:1,
+  media:[{path:'/library/book-covers/11sijonu-2019.webp',role:'source',label:'封面'}],
   citations:[
     {title:'Numatomi leidiniai',section:'2019, Nr. 35, p. 3',author:'Lietuvos nacionalinė Martyno Mažvydo biblioteka',url:catalog},
     {title:'Diana Tomkuvienė',site:'Kaišiadorių Jono Aisčio viešoji biblioteka',url:'https://www.kaisiadoriuvb.lt/diana-tomkuviene/'},

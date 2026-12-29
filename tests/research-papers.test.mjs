@@ -18,7 +18,7 @@ test('日文图案书按辑、卷及同馆图录著录，样页与馆藏目录�
   assert.equal(books.length,42);
   const museum=books.filter(b=>b.id.startsWith('WW-BIB-REKIHAKU-CATALOG-'));
   assert.deepEqual(museum.map(b=>Number(b.id.split('-').pop())).sort((a,b)=>a-b),Array.from({length:14},(_,i)=>i+1));
-  assert.equal(museum.filter(b=>b.media.length).length,6);
+  assert.deepEqual(museum.filter(b=>b.media.length&&b.coverNote!=='本站题签').map(b=>Number(b.id.split('-').pop())).sort((a,b)=>a-b),[6,7,8,9,10,11,12,13,14]);
   assert.doesNotMatch(books.find(b=>b.id==='WW-BIB-SHINIE-2016').notes,/册次：/);
   const swatches=books.filter(b=>b.id.startsWith('WW-BIB-SHIKISAI-TAIKAN-'));
   assert.equal(swatches.length,6);

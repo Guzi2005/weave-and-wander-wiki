@@ -58,6 +58,29 @@ const chongming=[
   photo:figure==='A-84'?'chongming-a84.jpg':figure==='D-79'?'chongming.jpg':'chongming-screen.jpg',
   warp:bands(seq),weft:bands(seq),draft:plainDraft()
 }));
+// 来图左幅。半格从格界起排，先疏密相间的蓝线，再到花心。
+// 彩线在小花和格边露出，其余藏在背面。只推演正面，不作实物穿综记录。
+function bluePlum(){
+  const ivory='#f8ebc9',navy='#172848';
+  const half=[3,4,1,3,1,3,3,2,3,1,1,1,12].map((width,i)=>band(i%2?navy:ivory,width));
+  const stripes=['#a2162c','#0b5956'].flatMap(accent=>[...half,band(accent,4),...half.slice().reverse()]);
+  const threading=Array.from({length:80},(_,i)=>{
+    const edge=Math.min(i,79-i);
+    // 相邻两综交替织底，按格边、花瓣与彩线分组控制显色。
+    const kind=edge<2?4:edge>=38?6:edge>=30&&edge<37?2:0;
+    return kind+i%2;
+  });
+  const tieup=Array.from({length:8},(_,i)=>1<<i);
+  const shows=shaft=>shaft>=2&&shaft<6;
+  const treadling=threading.map(y=>tieup.reduce((mask,bit,x)=>{
+    const warp=x>=6&&y<6?shows(y):y>=6&&x<6?!shows(x):x%2===y%2;
+    return warp?mask|bit:mask;
+  },0));
+  return {key:'blue-plum',title:'崇明土布 · 蓝格底梅花老土布',region:'310151',grade:'D',
+    figure:'蓝格底梅花老土布',credit:'小红书号 264505400',photo:'blue-plum-ref.png',
+    frame:[1080,1440,141,228,-.012,.04,309,284],tiles:1,rows:1,
+    warp:stripes,weft:stripes,draft:{...plainDraft(),shafts:8,threading,tieup,treadling}};
+}
 export const ballFlowers=[
   {key:'pointed',title:'皮球花 · 纬山形斜纹',figure:4,
     warp:runs('BWWBBBBWWBBWWBBBBWWBBWWWWBBWWBBBBWWBBWWBBWWB'+
@@ -72,7 +95,7 @@ export const ballFlowers=[
       tieup:[1,2,4,8,16,32,64,128],
       treadling:repeats([4,5,6,8,12,20,12,8,6,5,4],
         [0x4d,0x2b,0x17,0x8e],[0x74,0xb2,0xd1,0xe8]),ends:45.5,picks:43,unit:'cm'}},
-  ...jiaxing,...chongming,...nantong
+  ...jiaxing,...chongming,bluePlum(),...nantong
 ].map(r=>({...r,grade:r.grade||(r.figure==='A-84'?'B':r.figure==='D-79'||!r.tiles?'C':'D'),id:'WW-PAT-CN-JIANGNAN-'+(r.region==='320600'?'NANTONG-':r.region==='310151'?'CHONGMING-':r.tiles?'JIAXING-':'BALL-')+r.key.toUpperCase(),preset:'ball-'+r.key,cover:'/assets/patterns/jiangnan/'+r.key+'.webp'}));
 
 export function fromBallFlower(key){

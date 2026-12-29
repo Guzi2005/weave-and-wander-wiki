@@ -7,6 +7,7 @@ import {addLiangshanRecords} from '../lib/liangshan-book.mjs';
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {includeMapBooks} from '../public/library/map-sources.js';
 import {duplicateIndex,fingerprint} from '../lib/book-duplicates.mjs';
+import {isPaper} from '../public/library/book-subjects.js';
 import {matchBooks,bookSeries} from '../public/library/book-match.js';
 
 import {addTaquileRecords} from "../lib/taquile.mjs";
@@ -25,6 +26,10 @@ if(existsSync('data/accounts.sqlite')){
 const books=await duplicateIndex({db,publicDir:'public',sectionEdits,bibliographyPath:'public/library/research/book-bibliography.json'});
 console.log('书目',books.length,' · 可比对封面',books.filter(b=>b.covers.length).length);
 for(const b of books)if(b.cover&&!b.covers.length)console.warn('未读取封面',b.id,b.title||b.titles[0]);
+const papers=new Set(db.records.filter(b=>isPaper({...b,_tagIds:db.library?.records?.[b.id]?.tagIds})).map(b=>b.id));
+const uncovered=books.filter(b=>!papers.has(b.id)&&!b.cover);
+console.log('本站题签',books.filter(b=>b.placeholder).length,' · 缺封面（不含论文）',uncovered.length);
+for(const b of uncovered)console.warn('待补封面',b.id,b.titles[0]);
 const [title,isbn,file]=process.argv.slice(2);
 const queries=title||isbn||file?[{titles:[title],isbn,covers:file?[await fingerprint(file)]:[],...bookSeries(title)}]:books;
 for(const [i,query] of queries.entries()){

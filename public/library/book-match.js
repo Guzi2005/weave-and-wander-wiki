@@ -89,10 +89,12 @@ export function matchBooks(books,query){
       const key=fold(b);
       title=Math.max(title,a===key?1:author?titleScore(a,key):0);
     }
-    for(const a of query.covers||[])for(const b of book.covers)similarity=Math.max(similarity,coverSimilarity(a,b));
+    // 题签共用书衣，不能据此判重。书号、责任者、题名与册次仍照常比对。
+    if(!book.placeholder&&!query.placeholder){
+      for(const a of query.covers||[])for(const b of book.covers)similarity=Math.max(similarity,coverSimilarity(a,b));
+    }
     const reasons=[];
-    // Shared title slips and multi-volume designs often differ by just one digit.
-    if(similarity<(book.placeholder||query.placeholder||otherVolume ? .99 : .94))similarity=0;
+    if(similarity<(otherVolume ? .99 : .94))similarity=0;
     if(similarity)reasons.push('封面高度相似');
     if(isbn)reasons.push(otherVolume?'同一书号，册次不同':'ISBN 相同');
     if(!otherVolume&&title===1)reasons.push('书名相同');

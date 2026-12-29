@@ -1,3 +1,4 @@
+import {supplyTitleSlip} from './book-title-slips.js';
 import {latgaleBooks} from './latgale-books.js';
 import {skirtBook} from './lem-book.js';
 import {ltOpRecords} from './lt-op-sources.js';
@@ -66,4 +67,5 @@ export function includePrintBook(db){
     }
   }
   enrichOldBooks(db.records);
+  for(const row of db.records)supplyTitleSlip(row);
 }

@@ -12,7 +12,11 @@ test('Taquile approved batch, source locations, rights and aliases',()=>{
  assert.equal(count('bibliography'),2);assert.equal(count('taquile-garment-types'),10);assert.equal(count('taquile-catalog-2014'),39);
  assert.equal(count('taquile-monthly-motifs'),12);assert.equal(count('taquile-social-context'),2);
  assert.equal(count('taquile-image-palette'),1);assert.equal(count('taquile-thesis-belt'),1);
- for(const r of db.records){assert.match(r.title,/[\u4e00-\u9fff]/);assert.ok(r.names.length);assert.ok(r.names.every(n=>n.lang&&n.text));assert.deepEqual(r.media,[]);if(r.source.record_id)assert.ok(by.has(r.source.record_id));for(const id of r.related_ids||[])assert.ok(by.has(id));}
+ for(const r of db.records){assert.match(r.title,/[\u4e00-\u9fff]/);assert.ok(r.names.length);assert.ok(r.names.every(n=>n.lang&&n.text));if(r.collection_id==='bibliography'){
+   assert.equal(r.media.length,1);
+   assert.equal(r.coverSource,r.source.url+'#page=1');
+   assert.ok(readFileSync('public'+r.media[0].path).length);
+ }else assert.deepEqual(r.media,[]);if(r.source.record_id)assert.ok(by.has(r.source.record_id));for(const id of r.related_ids||[])assert.ok(by.has(id));}
  assert.equal(by.get('WW-BIB-TAQUILE-2014').bookTitles.language,'es');
  assert.equal(by.get('WW-TAQUILE-O46').source.pdfPage,45);
  assert.match(by.get('WW-TAQUILE-O46').observations.join(' '),/收藏归属/);

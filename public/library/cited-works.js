@@ -1,9 +1,15 @@
+import {supplyTitleSlip} from './book-title-slips.js';
 import works from './cited-works.json' with {type:'json'};
 
 // Keep the URL of the cited edition separate from its location in a particular entry.
 const second='https://www.cnacs.net.cn/14/202401/5641.html';
 const base=url=>url.split('#')[0];
 const references=new Map();
+// 核对到原书或原件首页的资料，图像出处与文中引用页分开。
+const facsimiles={
+  'EWINS-2009':'作者网站 · 封面',MAEDEUPJANG:'原书封面','MAEDEUP-INTRO':'讲义首页',
+  'PRC-STAMPS-1963':'原刊增刊封面','HK-WEDDING-2013':'香港邮政邮折 · 扫描件首页','DHU-2025':'原版手册封面'
+};
 export const citedWorks=works.map(([key,title,foreign,author,year,language,url,location,venue,pages,type,cover])=>{
   const id='WW-BIB-'+key;
   const original=foreign||title;
@@ -12,6 +18,11 @@ export const citedWorks=works.map(([key,title,foreign,author,year,language,url,l
   const record={id,title,record_type:'object',collection_id:'costume_books',category:'其他',status:'已整理',revision:1,
     bookTitles:{chinese:title,foreign,language},notes,source:{author,year:year.slice(0,4),language,url,title:original},
     media:cover&&!venue?[{path:cover,role:'source',label:'封面'}]:[]};
+  if(facsimiles[key]){
+    const label=facsimiles[key],source=key==='EWINS-2009'?url:url+'#page=1';
+    cover='/library/book-covers/'+key.toLowerCase()+'.webp';
+    Object.assign(record,{coverNote:label,coverSource:source,readingLinks:[[label,source]],media:[{path:cover,label,role:'source'}]});
+  }
   if(venue){
     const creators=author.split('；');
     const full=url.includes('/article/download/')||url.endsWith('.pdf')||url.includes('cnacs.net.cn');
@@ -23,7 +34,8 @@ export const citedWorks=works.map(([key,title,foreign,author,year,language,url,l
       subject:[],type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+({C:'c_5794',D:'c_46ec'}[type]||'c_6501')],
       bibliographicCitation:[author,original,venue,year,pages].join('. ')+'.'};
   }
-  references.set(base(url),{record,location,cover});
+  supplyTitleSlip(record);
+  references.set(base(url),{record,location,cover:cover||record.media[0]?.path});
   return record;
 });
 

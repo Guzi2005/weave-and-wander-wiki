@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {threadSequence} from '../public/experience/plaid/weave.js';
 import {draftFace} from '../public/experience/plaid/loom.js';
 import sharp from 'sharp';
 import {originInfo} from '../public/experience/plaid/catalogue.js';
@@ -72,7 +73,7 @@ test('崇明六件样本独立归档并对应三张原照，试织不沿用嘉�
   const root='WW-PAT-CN-JIANGNAN-CHONGMING';
   const browser=patternBrowser({},n=>n.id);
   const list=browser.render(root,[]);
-  const rows=ballFlowers.filter(r=>r.region==='310151');
+  const rows=ballFlowers.filter(r=>r.region==='310151'&&!r.credit);
   assert.deepEqual(rows.map(r=>r.figure),['D-79','A1','A2','A3','A4','A-84']);
   assert.equal(rows.at(-1).warp.reduce((sum,r)=>sum+r.width,0),44);
   for(const row of rows){
@@ -104,4 +105,38 @@ test('崇明六件样本独立归档并对应三张原照，试织不沿用嘉�
     const cover=await sharp('public'+row.cover).metadata();
     assert.equal(cover.height,Math.round(cover.width*row.rows/row.tiles));
   }
+});
+
+test('崇明蓝格底梅花按列显竖瓣、按行显横瓣，格边点色相随',async()=>{
+  const row=ballFlowers.find(r=>r.key==='blue-plum');
+  const project=fromBallFlower(row.preset);
+  const info=originInfo(project);
+  const browser=patternBrowser({},n=>n.id);
+  const html=browser.render(row.id,[]);
+  assert.ok(browser.render('WW-PAT-CN-JIANGNAN-CHONGMING',[]).includes(row.id));
+  for(const text of [html,info.entry.description]){
+    assert.match(text,/小红书号 264505400/);
+    assert.doesNotMatch(text,/木棉花开|上观新闻|shobserver/);
+  }
+  assert.ok(info.unchanged);
+  assert.match(html,/D　据图试配/);
+  assert.ok(html.includes(row.id+':repeat')&&html.includes(row.photo));
+  const face=draftFace(project.draft);
+  const xs=threadSequence(project.warp,false,1),ys=threadSequence(project.weft,false,1);
+  assert.equal(xs.length,160);
+  assert.deepEqual(xs,ys);
+  const pixel=(x,y)=>face(x,y)?xs[x]:ys[y];
+  const accent=['#a2162c','#0b5956'];
+  for(const x of [0,1])for(const y of [0,1]){
+    const cx=x*80+40,cy=y*80+40;
+    for(const d of [-8,7,-40,39]){
+      assert.equal(pixel(cx,cy+d),accent[x]);
+      assert.equal(pixel(cx+d,cy),accent[y]);
+    }
+    assert.equal(pixel(cx,cy-3),'#f8ebc9');
+    assert.equal(pixel(cx-3,cy),'#f8ebc9');
+  }
+  const photo=await sharp('public/assets/patterns/jiangnan/'+row.photo).metadata();
+  assert.deepEqual(row.frame.slice(0,2),[photo.width,photo.height]);
+  assert.equal((await sharp('public'+row.cover).metadata()).width,840);
 });

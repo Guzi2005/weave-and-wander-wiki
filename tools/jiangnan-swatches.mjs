@@ -3,7 +3,18 @@ import {ballFlowers,fromBallFlower} from '../public/experience/plaid/ball-flower
 import {draftFace} from '../public/experience/plaid/loom.js';
 import {threadSequence} from '../public/experience/plaid/weave.js';
 
+const onlyArg=process.argv.find(arg=>arg==='--only'||arg.startsWith('--only='));
+let onlyKey;
+if(onlyArg){
+  onlyKey=onlyArg.startsWith('--only=')?onlyArg.slice('--only='.length):'';
+  if(!onlyKey||!ballFlowers.some(row=>row.key===onlyKey)){
+    console.error(onlyKey?'未知的 --only key: '+onlyKey:'--only 需要非空的 row.key');
+    process.exit(1);
+  }
+}
+
 for(const row of ballFlowers){
+  if(onlyKey!==undefined&&row.key!==onlyKey)continue;
   if(process.argv.includes('--nantong')&&row.region!=='320600')continue;
   if(process.argv.includes('--registered')&&!row.frame)continue;
   if(process.argv.includes('--jiaxing')&&row.region!=='330400')continue;
