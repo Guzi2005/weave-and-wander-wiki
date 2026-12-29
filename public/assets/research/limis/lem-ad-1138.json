@@ -1,0 +1,220 @@
+{
+  "id": 766649481,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Medžiaga austa namuose, metmenys medvilniniai, ataudai vilnoniai. Sijonas pasiūtas tradiciniu būdu. Nugaroje gausiai parauktas. Sijono apačia išvirkščiojoje pusėje atsiūta drobe. Apačia puošta geltonų šilkinių siūlų dekoratyvinėmis siūlėmis.&nbsp;Audė pateikėja Kananvičienė Kotryna, dėvėjo eidama į bažnyčią.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-09-25T23:10:19.183",
+    "updateDateTime": "2026-09-25T23:10:19.072"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1138",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1922 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 1323",
+  "measurements": [
+    "aukštis x plotis x ilgis (bendras ilgis, sijono bendras plotis, liemens ilgis) – 90x250x76 cm"
+  ],
+  "materials": [
+    {
+      "title": "medvilniniai siūlai"
+    },
+    {
+      "id": 841866,
+      "title": "vilnoniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusidėvėjimo žymių</p>",
+  "manufactureLocation": {
+    "id": 1253567131,
+    "title": "Stančikų k., Trakų r. sav., Lietuva",
+    "detailedInfo": "Stančikų k., Trakų r. sav., Lietuva"
+  },
+  "manufactureNote": "Audė pateikėja Kananvičienė Kotryna",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1267431486,
+      "descriptionId": 1267431480,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267431492,
+          "name": "103779 LBM-1323 AD-1138 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1267431508,
+          "name": "103779 LBM-1323 AD-1138 bv2_miniatiura.jpeg",
+          "resolution": "96x110",
+          "format": "JPEG",
+          "size": "33,87x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267431496,
+          "name": "103779 LBM-1323 AD-1138 bv2_auksciausia.jpeg",
+          "resolution": "1913x2191",
+          "format": "JPEG",
+          "size": "674,86x772,94 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267431500,
+          "name": "103779 LBM-1323 AD-1138 bv2_auksta.jpeg",
+          "resolution": "1222x1400",
+          "format": "JPEG",
+          "size": "431,09x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267431503,
+          "name": "103779 LBM-1323 AD-1138 bv2_zema.jpeg",
+          "resolution": "698x800",
+          "format": "JPEG",
+          "size": "246,24x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267431480,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-09-24",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1267431514,
+      "descriptionId": 1267431512,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267431518,
+          "name": "103779 LBM-1323 AD-1138 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1267431536,
+          "name": "103779 LBM-1323 AD-1138 bv1_miniatiura.jpeg",
+          "resolution": "98x110",
+          "format": "JPEG",
+          "size": "34,57x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267431522,
+          "name": "103779 LBM-1323 AD-1138 bv1_auksciausia.jpeg",
+          "resolution": "1934x2168",
+          "format": "JPEG",
+          "size": "682,27x764,82 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267431528,
+          "name": "103779 LBM-1323 AD-1138 bv1_auksta.jpeg",
+          "resolution": "1249x1400",
+          "format": "JPEG",
+          "size": "440,62x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267431532,
+          "name": "103779 LBM-1323 AD-1138 bv1_zema.jpeg",
+          "resolution": "714x800",
+          "format": "JPEG",
+          "size": "251,88x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267431512,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1267431532,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

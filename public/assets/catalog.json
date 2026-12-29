@@ -1,6 +1,14 @@
 {
   "version": 1,
   "assets": {
+    "WW-LIMIS-LEM-AD-1138": {
+      "model": "lem_ad_1138",
+      "label": "金色丝线绣边抽褶裙",
+      "cover": "/assets/research/limis/lem-ad-1138-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 174
+    },
     "WW-MOS-001": {
       "model": "mosuo_ensemble",
       "label": "摩梭人套装整体",

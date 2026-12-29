@@ -157,7 +157,7 @@ export function loadSiteIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const textile = (r.collection_id==='japan-textiles'||isLatgale(r))&&r.museumObject;
+      const textile = (r.collection_id==='japan-textiles'||r.museumObject?.limis||isLatgale(r))&&r.museumObject;
       const sub = isSampler(r)?[samplerTopic(r).name,samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
         isDoll(r)||textile?[r.museumObject.type,isDoll(r)&&r.culture?.text,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
@@ -171,6 +171,8 @@ export function loadSiteIndex() {
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?[...bookKeywords(r),...recordIps(r).map(t=>t.label)]:[]),
+          ...(textile?.limis?[textile.limis.primaryAccountingNo,textile.maker,textile.objectId,r.source.country,'立陶宛民族志博物馆 LIMIS 黄色丝线 金线 刺绣',
+            ...textile.limis.digitalObjectDataList.map(o=>o.id)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isLatgale(r)?[latgaleTitle,'拉脱维亚 Latgale Garment Collection Textilebase Q141',textile.group,textile.objectId,
             textile.nativeRepository,textile.associated,textile.photographer,textile.doi,textile.timeStatement,...garmentTags(r).map(t=>t.label)]:[]),

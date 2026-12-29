@@ -95,6 +95,39 @@ const presets=[
     summary:'史前馆的线上典藏目录可按分类浏览或检索藏品。藏品页列出登录号、标本说明和图像，并分别标示图档与描述文字的授权。',
     sources:[{url:'https://collections.culture.tw/nmp_collectionsweb/Index',author:'國立臺灣史前文化博物館',title:'藏品查詢系統',accessed:'2026-12-27'}]
   },
+  {
+    id:'lem-lithuania',kind:'institutions',institutionType:'博物馆',
+    title:'立陶宛民族志博物馆',
+    names:[{lang:'lt',text:'Lietuvos etnografijos muziejus'},{lang:'lt',text:'Lietuvos liaudies buities muziejus'}],
+    country:'立陶宛',regionId:'world-440',place:'立陶宛',
+    address:'J. Aisčio g. 2, Rumšiškės, Kaišiadorių r., Lietuva',
+    coordinates:{lat:54.866417,lng:24.201076,label:'立陶宛民族志博物馆 · 参观入口'},
+    url:'https://lemu.lt/',nodeRefs:['#/region/world-440'],relatedResources:['limis'],
+    logo:'/assets/research/limis/lem-logo.png',cover:'/assets/research/limis/lem-miestelis.webp',
+    buildingName:'馆区鸟瞰 · Lietuvos etnografijos muziejus',coverAspect:4/3,
+    curated:true,summaryOrigin:'original-edited',
+    summary:'立陶宛民族志博物馆的立陶宛语名为 Lietuvos etnografijos muziejus，旧名 Lietuvos liaudies buities muziejus，馆址在 Rumšiškės。',
+    sources:[
+      {author:'Lietuvos etnografijos muziejus',title:'Kaip mus rasti',url:'https://lemu.lt/lankytojams/kaip-mus-rasti/',accessed:'2026-12-29'},
+      {author:'Lietuvos etnografijos muziejus',title:'Logotipas',url:'https://lemu.lt/kita-informacija/logotipas/',accessed:'2026-12-29'},
+      {author:'Lietuvos etnografijos muziejus',title:'SVARBI INFORMACIJA',url:'https://lemu.lt/svarbi-informacija/',accessed:'2026-12-29'},
+      {author:'Lietuvos etnografijos muziejus',title:'Struktūra ir kontaktai',url:'https://lemu.lt/kita-informacija/struktura-ir-kontaktai/',accessed:'2026-12-29'}
+    ]
+  },
+  {
+    id:'limis',kind:'websites',title:'立陶宛博物馆综合信息系统（LIMIS）',
+    names:[{lang:'lt',text:'Lietuvos integrali muziejų informacinė sistema'},{lang:'lt',text:'Lietuvos muziejų kolekcijos'}],
+    country:'立陶宛',regionId:'world-440',place:'立陶宛',nodeRefs:['#/region/world-440'],
+    url:'https://www.limis.lt/',logo:'/assets/research/limis/limis-logo.svg',
+    cover:'/assets/research/limis/limis-home.webp',siteSplit:30,
+    siteImages:[{src:'/assets/research/limis/limis-logo.svg',alt:'LIMIS 标志'},{src:'/assets/research/limis/limis-home.webp',alt:'LIMIS 首页',homepage:true}],
+    relatedResources:['lem-lithuania'],curated:true,summaryOrigin:'original-edited',
+    summary:'LIMIS 的公共门户 Lietuvos muziejų kolekcijos 汇集立陶宛各馆藏品。在裙子《Sijonas》的条目里，可以核对馆藏号、制作地点、尺寸和图像使用许可。',
+    sources:[
+      {author:'LIMIS',title:'Lietuvos muziejų kolekcijos',url:'https://www.limis.lt/',accessed:'2026-12-29'},
+      {author:'Lietuvos etnografijos muziejus',title:'Sijonas',url:'https://www.limis.lt/valuables/e/805307/766649481?menuIndex=0&digitalObjectId=1267431486',accessed:'2026-12-29'}
+    ]
+  },
   mek,mekSite,...textileSources,
   {
     id:'nmp-taiwan',relatedResources:['nmp-collections'],kind:'institutions',institutionType:'博物馆',title:'国立台湾史前文化博物馆',

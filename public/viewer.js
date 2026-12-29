@@ -89,7 +89,13 @@ export function mountViewer(container, options={}) {
   renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;
   renderer.domElement.setAttribute('aria-label','可拖动旋转、滚轮缩放的游戏资产三维预览');
   container.replaceChildren(renderer.domElement);
-  container.dataset.renderStyle='flat';
+  container.dataset.renderStyle=options.physicalMaterials?'physical':'flat';
+  if(options.physicalMaterials){
+    const key=new T.DirectionalLight(0xfff5e7,2.25),rim=new T.DirectionalLight(0xe2eeff,1.6);
+    key.position.set(-4,5,4);rim.position.set(3,2,-3);
+    scene.add(key,rim,new T.HemisphereLight(0xffffff,0xeaded1,1.35));
+    renderer.domElement.setAttribute('aria-label','馆藏三维复原，可拖动旋转、滚轮缩放');
+  }
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.minDistance=.4;orbit.maxDistance=12;orbit.minZoom=.35;orbit.maxZoom=8;
   orbit.addEventListener('change',()=>{needsRender=true;});
   const pivot=new T.Group();scene.add(pivot);
@@ -247,6 +253,17 @@ export function mountViewer(container, options={}) {
   let secondaryReset=true;
   function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;resetCloth();needsRender=true;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
   function resetView(){needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
+  function inspect(yaw,height,zoom=1,lift=0){
+    if(!state.modelReady)return;
+    resetView();
+    setAngle(yaw);
+    if(height===undefined)return;
+    orbit.target.y=height;
+    camera.position.y=height+lift;
+    camera.zoom=zoom;
+    camera.updateProjectionMatrix();
+    orbit.update();
+  }
   async function load(url){
     const serial=++request;state.modelReady=false;container.dataset.modelReady='false';container.dataset.animationTime='0.000';sync();
     try{
@@ -270,7 +287,10 @@ export function mountViewer(container, options={}) {
       model=gltf.scene;
       hips=model.getObjectByName('Hips');
       closeHairCrown(model);
-      applyAvatarFlat(model,originalMaterials,flatMaterials);
+      if(!options.physicalMaterials)applyAvatarFlat(model,originalMaterials,flatMaterials);
+      else model.traverse(o=>{
+        if(o.material?.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      });
       options.prepareModel?.(model,renderer);
       const bounds=new T.Box3().setFromObject(model);
       if(!options.staticPose){
@@ -534,6 +554,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,inspect,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

@@ -121,3 +121,8 @@
 .kn-source-card small{font:12px/1.4 var(--sans);color:var(--ink-soft)}
 .kn-source-card strong{font:500 .94rem/1.5 var(--serif);color:var(--sage)}
 .kn-source-card:is(:hover,:focus-visible) strong{text-decoration:underline}
+.lem-fields {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5em 1.2em;font-size:.9em}
+.lem-fields dt {color:var(--ink-soft)}
+.lem-fields dd {margin:0;overflow-wrap:anywhere}
+.ap-viewer-controls button[data-skirt-view] {cursor:pointer;font-size:13px;padding:7px 10px}
+.ap-viewer-controls button[data-skirt-view]:hover {border-color:currentColor}

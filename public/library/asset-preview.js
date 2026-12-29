@@ -1,3 +1,4 @@
+import {limisDetails} from './limis.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
 import {bookLinks,volumeContents} from './stickers/catalog.js';
@@ -252,7 +253,7 @@ export function createAssetItems(data){
     if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
     if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:record.collection_id==='taquile-monthly-motifs'?'motifs':'files',title:record.title,cover:null,record});
     if(asset)items.push({id:record.id,kind:'models',title:record.title,cover:record._previewCover||asset.cover,record,asset});
-    if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
+    if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
   // 纹样配方并入乌克兰套装模型页当预设：复用同一套模型，按 focusNodes 与初始朝向聚焦到对应部件。
@@ -426,7 +427,7 @@ export function createAssetPreview(data,options={}){
   }
   function modes(item){
     const choices=[];
-    if(item.asset?.cover)choices.push(['model','模型图']);
+    if(item.asset?.cover)choices.push(['model',item.asset.physicalMaterials?'三维模型':'模型图']);
     if(media(item).some(entry=>entry.path) && (item.asset || ['books','nodes'].includes(item.kind)))choices.push(['images',item.kind==='books'?'封面':'参考影像']);
     if(item.asset?.drawing)choices.push(['drawing',item.presetId?'配方图纸':'UV 图纸']);
     if(!item.asset&&item.kind==='nodes')choices.push(['image','节点效果']);
@@ -734,6 +735,12 @@ export function createAssetPreview(data,options={}){
       else if(object.repository)field('收藏机构',object.repository);
       else if(museum&&!isDoll(record))field('收藏机构',museum.title,researchEntryHref(museum));
       if(!isDoll(record)||object.repository||museum?.kind!=='institutions')field('入藏编号',object.accession);
+      if(object.limis){
+        field('初始登记号',object.limis.primaryAccountingNo);
+        field('织造者',object.maker);
+        field('工艺',object.technique);
+        field('保存状况','尚可，有磨损痕迹');
+      }
       field('所属收藏',object.department);
       for(const id of record.ethnicities||[]){
         const group=peopleById.get(id);
@@ -935,6 +942,7 @@ export function createAssetPreview(data,options={}){
     return object+sourceFooter({record},true);
   }
   function related(item){
+    if(item.record?.museumObject?.limis)return '';
     const lhasa=lhasaDetails(item,lhasaRecipe,items,card);
     if(lhasa!==null)return lhasa;
     const stickers=relatedStickers(item,items);
@@ -1207,7 +1215,8 @@ export function createAssetPreview(data,options={}){
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>entry.passage) && item.record?.source?.url ? `<a data-image-location target="_blank" rel="noopener noreferrer" ${images[mediaIndex]?.passage?`href="${escape(referenceUrl({...item.record.source,passage:images[mediaIndex].passage}))}"`:'hidden'}>定位原文图注${externalLinkMark(item.record.source.url)}</a>` : ''}
         ${!websites.has(item.record?.source?.website_id) && !websites.has(item.record?.source?.site_id) && images.some(entry=>/^https?:\/\//i.test(entry.originalUrl||'')) ? `<a class="ap-image-original" data-image-original target="_blank" rel="noopener noreferrer" ${/^https?:\/\//i.test(images[mediaIndex]?.originalUrl||'')?`href="${escape(images[mediaIndex].originalUrl)}"`:'hidden'}>在来源站查看原图${externalLinkMark(images[mediaIndex]?.originalUrl)}</a>` : ''}
       </figure>`;
-    const mediaModes=modes(item);
+    const mediaModes=modes(item),limis=item.record?.museumObject?.limis;
+    const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
         <div class="ap-stage"><div class="ap-main-image">${image(entry.path,entry.label)}</div>${expandIcon('image')}</div>
@@ -1222,12 +1231,14 @@ export function createAssetPreview(data,options={}){
       ${sampler?'':entryArchiveMetadata(item)}
       ${styleCards}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
+      ${limis?switches:''}
       ${sampler?entryArchiveMetadata(item):''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
+      ${limis?limisDetails(item.record,escape):''}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
-      <div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>
+      ${limis?'':switches}
       ${presetCards(item)}
       ${nodeNotes(item)}${parameters(item)}${referenceObject(item)}${related(item)}${item.kind==='books'&&item.record?.source?.site_id!=='arizona-weaving'?'':sourceFooter(item,item.kind==='books')}
       ${mediaDialog()}`;
@@ -1559,7 +1570,7 @@ export function createAssetPreview(data,options={}){
       ukrainian_undershirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow)$/,
       ukrainian_overskirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow|OverskirtWoven)$/
     };
-    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb',
+    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb',
       prepareModel:ukrPreview[current.asset.model]?model=>{
         const keep=ukrPreview[current.asset.model];
         model.traverse(o=>{
@@ -1616,6 +1627,11 @@ export function createAssetPreview(data,options={}){
     root.addEventListener('click',async event=>{
       if(event.target.closest('[data-read-scans]')){try{await openScans(root,current.record.id);}catch(error){root.querySelector('[data-scans]').textContent=error.message;}return;}
       const button=event.target.closest('button');if(!button)return;
+      if(button.dataset.skirtView){
+        const views={front:[0],back:[180],waist:[180,.85,4],silk:[0,.17,8],lining:[0,.07,2.2,-1.3]};
+        viewer?.inspect(...views[button.dataset.skirtView]);
+        return;
+      }
       if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}
       if (button.dataset.mediaIndex !== undefined) {
         const nextIndex = Number(button.dataset.mediaIndex);
