@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {start,readGraph,bounds} from '../public/experience/flat-cut/graph.js';
+import {createForm} from '../public/experience/flat-cut/mannequin.js';
+import {start,fitGraph,readGraph,bounds} from '../public/experience/flat-cut/graph.js';
 import {assemble,tessellate} from '../public/experience/flat-cut/assembly.js';
 import {sheet} from '../public/experience/flat-cut/sheet.js';
 import {skirtMarks,uaCutInfo,uaCutColors,uaCutVariants,uaPreset,uaPresetVariant,uaTuckedSkirtRecipe,seamAllowance,uaSkirtSize,uaWaistSize,uaTuckHeight} from '../public/experience/flat-cut/ua-cut.js';
@@ -179,4 +180,21 @@ test('条纹罩裙按布点独立摆动，缝边共享位移，腰口固定',()=
  assert.ok(Math.abs(a.getY(last+84)-b.getY(last))<1e-6);
  s.userData.reset();
  assert.deepEqual(a.array,x);
+});
+
+test('成人条纹罩裙按人台截面收腰，保留直幅裙长和垂坠量',()=>{
+ const data=Uint8Array.from(readFileSync('public/experience/flat-cut/forms.bin')).buffer;
+ for(const kind of ['female','male']){
+  const body=createForm(data,kind),form=body.userData.form;
+  const skirt=assemble(fitGraph(start(uaPreset+'-stripe'),kind),body);
+  const ring=skirt.children.slice(4).map(m=>m.geometry.attributes.position);
+  const zs=ring.flatMap(a=>Array.from({length:97},(_,i)=>a.getZ(a.count-1-i)+skirt.position.z));
+  const waist=form.tape.waist.map(v=>v.z);
+  for(const extremum of [Math.max,Math.min])
+   assert.ok(Math.abs(extremum(...zs)-extremum(...waist))<.007);
+  const panel=skirt.children[0].geometry.attributes.position;
+  const drop=panel.getY(0)-panel.getY(panel.count-1);
+  assert.ok(drop>.40*form.H&&drop<.52*form.H);
+  assert.ok(Math.abs(panel.getX(panel.count-1))<.20*form.H);
+ }
 });

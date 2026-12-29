@@ -256,6 +256,44 @@ function armContact(avatar,form,side,joints){
 
 // Gather the two top edges onto the waist facings before draping. Only
 // use the closed-ring solver while the original seams still exist.
+// Measured waist coordinates are in model space. The tape need not be
+// centred on the model origin, particularly on the adult female form.
+function adultSkirtFit(form,ratio,length){
+ const tape=form.tape.waist;
+ const extent=k=>{
+  const coords=tape.map(p=>p[k]);
+  return [Math.min(...coords),Math.max(...coords)];
+ };
+ const [back,front]=extent('z'),[left,right]=extent('x');
+ const z=(front+back)/2,scale=.01*form.H/1.65;
+ const rx=(right-left)/2,rz=(front-back)/2;
+ function contour(a,tape){
+  const x=rx*Math.sin(a),d=rz*Math.cos(a);
+  // Intersect the direction with the measured convex waist, allowing
+  // 4 mm of ease rather than enlarging the complete skirt uniformly.
+  let r=Infinity;
+  for(let i=0;i<tape.length;i++){
+   const p=tape[i],q=tape[(i+1)%tape.length],dx=q.x-p.x,dz=q.z-p.z;
+   const t=(p.x*dz-(p.z-z)*dx)/(x*dz-d*dx);
+   if(t>0)r=Math.min(r,t);
+  }
+  const factor=(Number.isFinite(r)?r:1)*ratio+.004/Math.hypot(x,d);
+  return [x*factor,d*factor];
+ }
+ function edge(a,h=0){
+  const rings=form.waistRings;
+  if(!rings||h<=0)return contour(a,tape);
+  const v=Math.min(rings.length-1,h*100),i=Math.floor(v);
+  const lower=contour(a,rings[i]),upper=contour(a,rings[Math.ceil(v)]);
+  return lower.map((p,j)=>p+(upper[j]-p)*(v-i));
+ }
+ const sections=Array.from({length:33},(_,i)=>{
+  const j=Math.max(0,Math.round(61.1-100*length*i/(32*form.H)));
+  const p=form.profile[j];
+  return {rx:p.rx,rz:p.rz,z:p.z-z};
+ });
+ return {rx:rx*ratio+.004,rz:rz*ratio+.004,z,sections,edge,scale};
+}
 function gathered(g,avatar){
  const key=g.source.variant;
  if(!['green','black','stripe'].includes(key)||g.pieces.length!==(key==="stripe"?6:4))return;
@@ -289,7 +327,9 @@ function gathered(g,avatar){
  const height=.078*(dims[count][1]+dims[count+1][1])/12;
  const mean=widths.reduce((a,b)=>a+b)/(count===4?4*stripeWidth:164);
  p.uaFull=mean;
- skirt(root,p,{variant:key,widths,length,waist,height,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
+ const adult=avatar?.userData.form;
+ const fit=adult&&key==='stripe'?adultSkirtFit(adult,waist/.2,length/1.09*.76*adult.H/1.65):null;
+ skirt(root,p,{variant:key,widths,length,waist,height,fit,colors:g.pieces.map(o=>o.color),radius:(a,t)=>{
   const diff=(dims[0][0]-dims[1][0])/164*Math.cos(a);
   const blend=1-Math.exp(-7*t);
   return (waist-.004)*(1-blend)+(radius(p,a,t)+diff*t*.3)*blend;
@@ -297,10 +337,10 @@ function gathered(g,avatar){
  root.userData.bindCloth=(body,reset)=>{
   const form=body?.userData.form;
   if(form){
-   const sample=key=>Math.max(...form.tape.waist.map(v=>Math.abs(v[key])));
-   const x=Math.max(.49,(sample('x')+.007)/.2),z=Math.max(.43,(sample('z')+.008)/.166);
-   root.scale.set(x,form.H/2.45,z);
-   root.position.set(0,form.H*.611-1.52*root.scale.y,form.profile[61].z);
+   const sizing=fit??adultSkirtFit(form,waist/.2,length*form.H/2.45);
+   if(fit)root.scale.setScalar(1);
+   else root.scale.set(sizing.rx/waist,form.H/2.45,sizing.rz/(.83*waist));
+   root.position.set(0,form.H*.611-1.52*root.scale.y,sizing.z);
   }else{root.scale.setScalar(1);root.position.setScalar(0)}
   if(reset)root.userData.reset();
  };

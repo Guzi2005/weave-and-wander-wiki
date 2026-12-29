@@ -167,7 +167,11 @@ export function createForm(bytes,kind){
     const front=largest('front'),back=largest('back');
     return {rx:largest('rx')+.012,rz:(front+back)/2+.012,z:(front-back)/2};
   });
-  root.userData.form={H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
+  const waistRings=Array.from({length:7},(_,i)=>{
+    const y=H*.611+i*.01;
+    return section(points,indices,y,H*.14).hull.map(([x,z])=>vec(x,y,z));
+  });
+  root.userData.form={waistRings,H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
     dims:Object.freeze(dims),armRadius:clamp(dims.bust*.00059,.049,.070)};
   return root;
 }

@@ -127,3 +127,14 @@
  #fc-wear-options{padding:6px}
  #fc-wear-options label{min-height:27px}
 }
+
+.fc-form nav,.fc-stack{flex-wrap:wrap}
+.fc-stack{display:flex;align-items:center;gap:4px;padding:4px}
+.fc-stack select,.fc-stack span{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-stack select{font:inherit;color:inherit;background:white;border:0;height:30px}
+.fc[data-layout=body] :is(.fc-stack,.fc-outfit,[data-layers]){display:none}
+.fc-outfit .wear-rail{top:137px;bottom:75px;--tile:48px}
+.fc-outfit .wear-rail button{display:grid;height:var(--tile);padding:3px;background:#ffffffce;border:1px solid transparent}
+.fc-outfit .wear-rail button[aria-pressed=true]{background:#d3e5e3;border-color:#247d72}
+.fc-model:has(.fc-stack:not([hidden])) .fc-stage{top:75px}
+@container (max-width:390px){.fc-outfit .wear-rail{top:193px;left:4px;--tile:40px}}

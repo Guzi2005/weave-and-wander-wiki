@@ -135,7 +135,9 @@ export function skirt(root,p,cut){
   if(prev)for(let y=prev[0]+.019;y<row[0]-.004;y+=.019)samples.push([y,0]);
   samples.push(row);
  }
- const drape=striped?drapeWidths(cut.widths,length*stripeLength/1.09,cut.waist/.2):null;
+ const fit=cut?.fit;
+ const drop=fit?76*fit.scale*length/1.09:length*stripeLength/1.09;
+ const drape=striped?drapeWidths(cut.widths,drop,cut.waist/.2,fit):null;
  for(const side of striped?[0,1,2,3]:cut?[0,1]:[0]){
   const back=side>=2;
   const angle=u=>striped?(back?.75-(u+side-2)/4:(u+side-1)/4):cut?(side?.75-u*.5:u*.5-.25):u;
@@ -161,6 +163,11 @@ export function skirt(root,p,cut){
  for(const side of cut?[0,1]:[0]){
   const facing=surface(root,'Waist facing',cut?.colors[side+(striped?4:2)]??fabric,96,2,(u,v)=>{
    const a=tau*(cut?(side?.75-u*.5:u*.5-.25):u);
+   if(fit){
+    const h=cut.height*(fit.scale*76/stripeLength)*(1-v)-.003*v;
+    const [x,z]=fit.edge(a,h);
+    return [x,waist+h,z];
+   }
    const r=striped?cut.waist*.207/.2:cut?.waist??.276;
    return [r*sin(a),waist+(cut?.height??.023)*(1-v)-(cut?.003:.035)*v,(striped?.176/.207:.83)*r*cos(a)];
   });

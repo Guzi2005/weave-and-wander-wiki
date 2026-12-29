@@ -3,6 +3,7 @@ import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
 import {clothRigidity,linenRigidity,frontSlit,referenceSleeves,wearDefaults,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
+import {createCutLayers} from './layers.js';
 import {preview} from './preview.js';
 import {bodyFields} from './mannequin.js';
 import {atayalInfo} from './atayal.js';
@@ -51,14 +52,19 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       <section class="fc-model"><div class="fc-stage"></div>
       <div class="fc-form">
         <nav aria-label="人台">${Object.entries({doll:'本站小人',female:'成人女',male:'成人男'}).map(([k,t])=>`<button data-form="${k}" aria-pressed="${k==='doll'}">${t}</button>`).join('')}
-        <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button></nav>
+        <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button>
+        <button data-layers aria-expanded="false">穿搭层次</button></nav>
+        <div class="fc-stack" hidden>
+          <select aria-label="添加试穿衣物"></select>
+          <span></span><button data-visible>隐藏</button><button data-remove>移除</button>
+        </div>
         <div class="fc-measures" hidden>
           <strong>参考尺寸 · cm</strong>
           ${Object.entries(bodyFields).map(([k,label])=>`<button data-tape="${k}">${label}<output></output></button>`).join('')}
           <button data-fc="custom">按人台起版</button>
         </div>
       </div>
-      <div class="fc-cloth">
+      <div class="fc-outfit" hidden></div><div class="fc-cloth">
         <button data-fc="fasten" aria-pressed="false" hidden>领扣</button>
         <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="${linenRigidity}">亚麻</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
         <button data-fc="pause" aria-pressed="false">暂停解算</button>
@@ -91,9 +97,11 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   let kind='doll';
   let dimensions,adapt=true;
   const adaptButton=q('[data-adapt]');
+  const refreshLayers=createCutLayers({q,listen,signal,shelf,notice,getView:()=>view,current:()=>g});
   function refreshGarment(){
     adaptButton.hidden=!!g.toga||(g.form||'doll')===kind;
     view?.update(adapt?fitGraph(g,kind):g);
+    refreshLayers(kind,adapt);
     if(g.toga)paint();
     view?.highlight(s.index);
   }
@@ -208,7 +216,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     const fronts=g.pieces.flatMap((p,i)=>p.place==='front'&&p.points.length>=8?[i]:[]);
     const open=fronts.length===2&&fronts.every(i=>findSeam(g,[i,g.pieces[i].points.length-1])<0);
     let any=false;
-    for(const input of app.querySelectorAll('[data-wear]')){
+    for(const input of app.querySelectorAll('input[data-wear]')){
       const key=input.dataset.wear;
       const visible=!g.toga&&(key==='L'||key==='R'?g.pieces.some(p=>p.place===key&&bounds(p.points).h>9):open);
       input.parentElement.hidden=!visible;
