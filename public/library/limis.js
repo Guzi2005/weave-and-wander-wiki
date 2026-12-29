@@ -9,7 +9,7 @@ export function limisDetails(record,escape,{localViews}={}){
     ['馆方题名',v.title],['藏品类型',v.valuableType],['类别',v.type.title],['主题',v.themes.map(t=>t.title).join('、')],
     ['原件',v.authenticity.title],['藏品分级',v.fund],['收藏部类',v.set],
     ['馆藏号',v.inventoryNo],['初始登记号',v.primaryAccountingNo],['制作年代',v.manufactureDateStr],
-    ['制作地',v.manufactureLocation.title],['制作说明',v.manufactureNote],
+    ['制作地',v.manufactureLocation?.title],['制作说明',v.manufactureNote],
     ['作者',names(v.authors)],['制作者',names(v.manufacturers)],['制作过程',text(v.manufactureDescription)],
     ['创作年代',v.creationDateStr],['创作地',v.creationLocation?.title],['创作风格',names(v.creationStylesPeriods)],
     ['制作风格',names(v.manufactureStylesPeriods)],['附注',v.note],

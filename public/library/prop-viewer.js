@@ -128,13 +128,13 @@ function bindParts({model,animations,cloth,canvas,camera,orbit,pair,draw}){
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finish,options);
   return {
-    pose(open=[]){
+    pose(open=[],partial={}){
       cancelAnimationFrame(frame);
       frame=0;
       showCloth(true);
       for(const p of parts.values()){
         p.playing=false;
-        set(p,open.includes(p.node.name)?1:0);
+        set(p,partial[p.node.name]??(open.includes(p.node.name)?1:0));
       }
     },
     dispose(){cancelAnimationFrame(frame);events.abort();}
@@ -168,7 +168,8 @@ export function mountPropViewer(host,asset,onError){
     key.shadow.mapSize.set(2048,2048);
     key.shadow.normalBias=.0008;
     const fill=new T.DirectionalLight(0xe4edff,1.18);
-    if(asset.cloth)fill.position.set(2.6,.1,1.3);
+    if(asset.rakingLight)fill.position.set(-2.8,.4,1.6);
+    else if(asset.cloth)fill.position.set(2.6,.1,1.3);
     else fill.position.set(1.2,-.4,2.8);
     scene.add(fill);
   }
@@ -223,14 +224,14 @@ export function mountPropViewer(host,asset,onError){
     if(!span)return;
     const {azimuth,elevation,focusHeight}=asset.views[index];
     camera.fov=detail?.fov??asset.views[index].fov??22.65;
-    if(asset.views[index].open)parts?.pose(asset.views[index].open);
+    if(asset.views[index].open)parts?.pose(asset.views[index].open,asset.views[index].partial);
     if(detail){
       orbit.target.fromArray(detail.target);
       orbit.minDistance=.18;
       camera.position.setFromSphericalCoords(detail.distance,T.MathUtils.degToRad(90-(detail.elevation??0)),
         T.MathUtils.degToRad(detail.azimuth??0)).add(orbit.target);
     }else{
-      if(asset.details)orbit.target.set(0,centerY,0);
+      if(asset.details)orbit.target.set(asset.views[index].focusX??0,centerY,0);
       orbit.target.y=focusHeight??centerY;
       orbit.minDistance=span*.8;
       camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);

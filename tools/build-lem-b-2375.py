@@ -1,0 +1,565 @@
+"""Rebuild LEM B 2375 in Blender 4.2 LTS.
+blender -b --factory-startup --python-exit-code 1 -P tools/build-lem-b-2375.py
+
+Millimetres in X, depth (towards viewer), height. Front at glTF +Z.
+The corner of the top is restored. Joinery and travel are estimates.
+"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from math import cos, sin, pi, radians, sqrt, hypot
+import random
+import numpy as np
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
+
+target = Path(__file__).resolve().parents[1]/'public/assets/guide/props/lem-b-2375.glb'
+bpy.ops.wm.read_factory_settings(use_empty=True)
+rng = random.Random(2375)
+
+
+def material(name, color, roughness, metal=0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.use_backface_culling = True
+    shader = m.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = color
+    shader.inputs['Roughness'].default_value = roughness
+    shader.inputs['Metallic'].default_value = metal
+    return m
+
+
+# The inside of the right stile carries the two-line inventory mark from bv2.
+def inventory_mark(rgb):
+    alphabet = {
+        '1':'022028', '2':'02104051530858', '3':'0050244455471807',
+        '4':'400555 4148', '5':'50101444564808', '7':'005018',
+        '8':'1434535140100114051748574514', '-':'0454',
+        'L':'000858', 'B':'08003051432404 044455573808', 'M':'0800245058'
+    }
+    # The first 116 rows of the door atlas are reserved for this stile.
+    v,u = np.mgrid[:116,944:1024]
+    xx,zz = (v-6)/2, (u-12)/1.55+115
+    for line,text in enumerate(['11748 LBM','B-2375']):
+        for i,char in enumerate(text):
+            if char==' ':
+                continue
+            x = 46-i*4.35-line*.85
+            z = 745-10*line-.22*i
+            for stroke in alphabet[char].split():
+                path = [(x-int(a)*.59,z-int(b)*.93) for a,b in zip(stroke[::2],stroke[1::2])]
+                for p,q in zip(path,path[1:]):
+                    a,b = np.subtract(q,p)
+                    t = np.clip(((xx-p[0])*a+(zz-p[1])*b)/(a*a+b*b),0,1)
+                    r = np.hypot(xx-p[0]-t*a,zz-p[1]-t*b)
+                    rgb[:116,944:1024] *= (.18+.82*np.clip((r-.39)*1.85,0,1))[:,:,None]
+
+
+def timber(panel=False):
+    # Longitudinal grain, wavy growth bands, pores and patchy finish.
+    n = 1024
+    rand = np.random.default_rng(2375)
+    y, x = np.mgrid[:n, :n]/n
+
+    def noise(w, h):
+        grid = rand.normal(size=(h+1, w+1))
+        a, b = x*w, y*h
+        i, j = a.astype(int), b.astype(int)
+        u, v = a-i, b-j
+        u, v = u*u*(3-2*u), v*v*(3-2*v)
+        return ((1-u)*grid[j, i]+u*grid[j, i+1])*(1-v)+((1-u)*grid[j+1, i]+u*grid[j+1, i+1])*v
+
+    grain = y+.025*noise(3, 9)+.004*noise(9, 26)
+    rings = np.sin(grain*389 + noise(3, 18)*1.2)
+    fibres = noise(55, 900)
+    chips = np.maximum(noise(14, 35)+noise(35, 99)*.6+fibres*.3-1.8, 0)
+    field = (noise(4, 9)*10+noise(10, 44)*5+fibres*7+noise(1024, 1024)*9+
+             noise(18, 320)*6+np.sin(880*grain)*3-42*np.maximum(rings-.56, 0)+chips*61)
+    if panel:
+        # Arched growth rings on the door fields. The two doors use
+        # different portions of the same board.
+        a = y-.5+.012*noise(5,3)+.004*noise(12,9)
+        b = x-.28+.012*noise(7,5)
+        arc = np.hypot(a*1.32,b*.38)+.0015*noise(12,28)
+        figure = np.sin(arc*790+2*noise(5,15))
+        field = field*.65+fibres*4+5*np.sin(arc*221)-18*np.maximum(figure-.27,0)+noise(12,54)*4
+    # Thin rubbed streaks and scattered pits in the old finish.
+    for _ in range(1730):
+        row,col = rand.integers(n,size=2)
+        line = np.arange(int(rand.uniform(3,19)))
+        angle = rand.uniform(-1.5,1.5)
+        y1,x1 = (row+line*np.sin(angle)).astype(int),(col+line*np.cos(angle)).astype(int)
+        valid = (y1>=0)&(y1<n)&(x1<n)
+        field[y1[valid],x1[valid]] += rand.uniform(-46,69)
+    for _ in range(4900):
+        row, col = rand.integers(n,size=2)
+        span = 1+int(rand.exponential(3))
+        field[row,col:col+span] += rand.uniform(-49,58)
+    pixels = np.ones((n, n, 4), dtype=np.float32)
+    pixels[:, :, :3] = np.clip((np.array([170, 110, 59])+field[..., None]*[1.1, 1, .76])/255, 0, 1)
+    if panel:
+        inventory_mark(pixels[:,:,:3])
+    img = bpy.data.images.new('Arched grain' if panel else 'Cabinet wood', n, n, alpha=False)
+    img.pixels.foreach_set(pixels.ravel())
+    with TemporaryDirectory() as path:
+        img.filepath_raw = str(Path(path)/'veneer.jpg')
+        img.file_format = 'JPEG'
+        img.save()
+        img.pack()
+    m = material('Door panels' if panel else 'Stained timber', (1, 1, 1, 1), .51)
+    tex = m.node_tree.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    m.node_tree.links.new(tex.outputs[0], m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+    return m
+
+
+wood = timber()
+field_wood = timber(True)
+brass = material('Worn lock plates', (.34,.30,.245,1), .54, .59)
+paint = material('Blue specks', (.24,.48,.56,1), .66)
+ink = material('Keyhole', (.036,.023,.016,1), .76)
+parts,motion = {},{}
+base = 'LEM B 2375'
+
+
+class Mesh:
+    def __init__(self, name, pivot):
+        self.name, self.pivot = name, np.array(pivot)
+        self.points, self.faces, self.shading = [], [], []
+        self.tones = {}
+        parts[name] = self
+
+    def surface(self, rings, tint, grain=2, mat=wood, closed=False, smooth=False):
+        # Rings may follow a curved cross-section or a mitred rectangular path.
+        start = len(self.points)
+        n = len(rings[0])
+        self.points.extend(v for ring in rings for v in ring)
+        patch = (rng.random(), rng.random())
+
+        def face(indices, edge=1., curved=False):
+            self.faces.append(indices)
+            self.shading.append((mat, tint*edge, grain, patch, curved))
+
+        for j in range(len(rings) if closed else len(rings)-1):
+            a, b = start+j*n, start+(j+1)%len(rings)*n
+            for i in range(n):
+                k = (i+1)%n
+                face((a+i, a+k, b+k, b+i), 1.0, smooth)
+        if not closed:
+            face(list(reversed(range(start, start+n))))
+            end = len(self.points)
+            face(list(range(end-n, end)))
+
+    def build(self):
+        mesh = bpy.data.meshes.new(self.name)
+        local = (np.array(self.points)-self.pivot)*[.001, -.001, .001]
+        mesh.from_pydata(local.tolist(), [], self.faces)
+        materials = list(dict.fromkeys(m for m, *_ in self.shading))
+        for m in materials:
+            mesh.materials.append(m)
+        # Carry per-face finish through winding correction and vertex splits.
+        for face, (m, *_, smooth) in zip(mesh.polygons, self.shading):
+            face.material_index = materials.index(m)
+            face.use_smooth = smooth
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        for e in bm.edges:
+            assert e.is_manifold
+            e.smooth = e.calc_face_angle() < 1.06
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.update()
+        mesh.uv_layers.new()
+        colors = mesh.color_attributes.new(name='Finish', type='FLOAT_COLOR', domain='CORNER')
+        uv = mesh.uv_layers.active.data
+        for face, (m, tint, grain, patch, _) in zip(mesh.polygons, self.shading):
+            normal = face.normal
+            other = max(range(3), key=lambda i:abs(normal[i]))
+            a, b = sorted(set(range(3))-{other}, key=lambda i:i!=grain)
+            if grain == 3 and other == 1:  # mitres follow the nearest rail or stile
+                span = np.ptp([self.points[i] for i in face.vertices], axis=0)
+                if span[2]>span[0]:
+                    a, b = 2, 0
+            off = tuple(.5+(p-.5)*.17 for p in patch)
+            shade = min(.99, tint)
+            for k in face.loop_indices:
+                index = mesh.loops[k].vertex_index
+                p = self.points[index]
+                local_p = np.array(p)-[0,0,470]
+                scale = 1270 if b==2 else 1050
+                u, v = local_p[a]/1390, local_p[b]/scale
+                if m == field_wood and patch==(0,0):
+                    uv[k].uv = ((12+1.55*(p[2]-115))/1024,(6+2*p[0])/1024)
+                elif m == field_wood and other==1:
+                    uv[k].uv = (.5+(p[2]-433)/660, .51+(abs(p[0])-155)/390+.064*np.sign(p[0]))
+                else:
+                    uv[k].uv = off[0]+u, off[1]+v
+                c = shade*self.tones.get(index,1)
+                if m == wood:
+                    if self.name==base and abs(p[0])<360 and 104<p[2]<919:
+                        c *= min(1., .29+.71*max(0., (p[1]+180)/390))
+                    if self.name==base and 113<p[2]<919 and abs(p[0])<=362 and p[1]<184:
+                        c *= .51
+                    if self.name==base and p[2]<920 and abs(p[0])>370 and p[1]<184:
+                        c *= 1.22
+                    if p[2] < 75:
+                        c *= .61
+                colors.data[k].color = (min(.995,c), min(.995,c*(.95+.05*c)),
+                                        min(.995,c*(1.03-.03*c)), 1.)
+        obj = bpy.data.objects.new(self.name, mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.location = self.pivot*[.001, -.001, .001]
+        return obj
+
+
+body = Mesh(base, (0, 0, 0))
+
+
+def rect(x, d, z, width, height):
+    return [(x+i*width/2, d, z+j*height/2) for i, j in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+
+
+def box(x, d, z, w, depth, h, tint=.64, grain=2, bevel=0, part=body, mat=wood):
+    assert min(w, depth, h)>2*bevel
+    rings = [rect(x, d-depth/2, z, w, h)]
+    if bevel:
+        rings.append(rect(x, d+depth/2-bevel, z, w, h))
+    rings.append(rect(x, d+depth/2, z, w-2*bevel, h-2*bevel))
+    part.surface(rings, tint, grain, mat)
+
+
+def mould(x, z, d, width, height, profile, tint=.55, part=body):
+    # Continuous mitred mouldings. Depth increases towards the viewer.
+    rings = [rect(x, d+out, z, width-2*inset, height-2*inset) for inset, out in profile]
+    part.surface(rings, tint, 3, closed=True)
+
+
+def ledge(x, w, back, front, z, profile, tint=.61):
+    # Profile points (height, inset) run up the cornice, including its returns.
+    rings = [[(x+s*(w/2-i), t, z+h) for s, t in
+              [(-1, back),(1, back),(1, front-i),(-1, front-i)]] for h, i in profile]
+    body.surface(rings, tint, 0)
+
+
+def turned(x, d, z, profile, tint, part=body, count=24, mat=wood):
+    rings = [[(x+r*cos(i*2*pi/count), d+r*sin(i*2*pi/count), z+h)
+              for i in range(count)] for h, r in profile]
+    part.surface(rings, tint, mat=mat, smooth=True)
+
+
+def polygon(points, d, thickness, tint, part=body, mat=wood):
+    part.surface([[(x, depth, z) for x, z in points] for depth in (d, d+thickness)], tint, mat=mat)
+
+
+def oval(x, d, z, w, h, depth, tint, part=body, mat=wood, steps=10):
+    rings = [[(x+w*r*cos(i*2*pi/steps), d+depth*t, z+h*r*sin(i*2*pi/steps))
+              for i in range(steps)] for t, r in [(0,.86),(.4,1),(.82,.7),(1,.32)]]
+    part.surface(rings, tint, mat=mat, smooth=True)
+
+
+
+# Chamfered work surface with a continuous, repaired nose.
+ledge(0,820,-260,260,922,[(0,1),(2,0),(5,0),(10,2),(14,5),(17,9),(18,13)],.99)
+# The sides stop short of the projecting pilasters. Eight boards close the back.
+for s in [-1,1]:
+    box(s*374,-31,506,25,425,840,.76,bevel=1)
+    box(s*350,158,507,64,65,833,.49,bevel=1.5)
+    box(s*351,203,837,70,42,166,.59,bevel=1)
+    box(s*349,198,419,58.4,25,679,.56,bevel=1)
+    box(s*350,-208,45,56,62,90,.43,bevel=1.2)
+    # Drawer runners and side guides.
+    box(s*300,-20,774,36,426,21,.45,1,1)
+    box(s*320,-32,831,12,381,112,.47,1)
+    for d in [-170,95]:
+        box(s*352,d,382,22,50,20,.41,1,1)
+for i in range(8):
+    box(90.6*(i-3.5),-234,508,90.4,15,837,rng.uniform(.42,.61))
+box(0,-17,99,731,418,24,.53,0,1)
+box(0,200,99,644,41,26,.60,0,2)
+box(0,-24,401,724,414,18,.54,0,1)
+box(0,-22,761,721,407,14,.37,0)
+box(0,203,766,638,39,23,.66,0,1.4)
+box(0,204,909,635,33,27,.56,0,1.5)
+
+# Fluted bobbins run horizontally. Each exposed end has a turned groove.
+def roll(x,z,d,width,r,pin=False):
+    if pin:
+        profile = [(-1,.93),(-.94,1),(-.85,.97),(-.81,1),(-.12,1),(-.075,.92),(-.04,1.035),
+                   (.04,1.035),(.075,.92),(.12,1),(.81,1),(.85,.97),(.94,1),(1,.93)]
+    else:
+        right = [(0,1),(.049,.99),(.098,.92),(.12,.83),(.157,.83),(.21,.94),
+                 (.28,.99),(.345,.986),(.438,.92),(.52,.76),(.58,.71),(.665,.71),
+                 (.68,.94),(.72,1),(.954,1),(1,.955),(1,.76),(.958,.73),(.958,.67),(1,.64)]
+        profile = [(-a,b) for a,b in right[:0:-1]]+right
+    n = 24 if pin else 28
+    rings = [[(x+a*width/2,d+r*b*cos(i*2*pi/n),z+r*b*sin(i*2*pi/n))
+              for i in range(n)] for a,b in profile]
+    start = len(body.points)
+    body.surface(rings,.62,0,smooth=True)
+    for i,(a,b) in enumerate(profile):
+        tone = .48 if b<.8 else (1.41 if .71<abs(a)<.97 else 1)
+        for j in range(n):
+            # Two short pale incisions separated by the raised centre band.
+            if pin and .12<=abs(a)<=.94 and j==0:
+                body.tones[start+i*n+j] = 1.85
+            else:
+                body.tones[start+i*n+j] = tone
+
+
+def tablet(x,z,d,w,h,depth):
+    rings = [rect(x,d+depth*t,z,w*sw,h*sh) for t,sw,sh in
+             [(0,1,1),(.08,.98,.99),(.21,.84,.95),(.32,.81,.94),(.43,.68,.86),
+              (.59,.57,.82),(.74,.52,.80),(.77,.43,.79),(.88,.44,.78),(.97,.36,.76),(1,.3,.74)]]
+    start = len(body.points)
+    body.surface(rings,.61)
+    for i,tone in enumerate([.65,.78,.92,.66,.81,.95,1.1,.47,1.3,1.09,1.16]):
+        for j in range(4):
+            body.tones[start+i*4+j] = tone
+
+
+# Triangulate the cut lines as constraints in the surface itself. The
+# border ring is stitched to a recessed back, including new edge vertices.
+def carved_face(points,edges,project,shade):
+    vertices,_,triangles,*_ = delaunay_2d_cdt([Vector(p) for p in points],edges,[],0,.0001)
+    start = len(body.points)
+    patch = (rng.random(),rng.random())
+    perimeter = set()
+
+    def face(ids,tone):
+        body.faces.append(tuple(start+i for i in ids))
+        body.shading.append((wood,tone,2,patch,False))
+
+    for p in vertices:
+        body.points.append(project(*p))
+    for tri in triangles:
+        face(tri,shade(*(sum(vertices[k][axis] for k in tri)/3 for axis in (0,1))))
+        for a,b in zip(tri,tri[1:]+tri[:1]):
+            if (b,a) in perimeter:
+                perimeter.remove((b,a))
+            else:
+                perimeter.add((a,b))
+    border = dict(perimeter)
+    root = a = next(iter(border))
+    centre = len(vertices)
+    body.points.append((sum(body.points[start+k][0] for k in border)/len(border),202.25,
+                        sum(body.points[start+k][2] for k in border)/len(border)))
+    bottom = {}
+    for k in border:
+        x,_,z = body.points[start+k]
+        bottom[k] = len(body.points)-start
+        body.points.append((x,202.25,z))
+    while True:
+        b = border.pop(a)
+        face([a,b,bottom[b],bottom[a]],.54)
+        face([bottom[a],bottom[b],centre],.39)
+        a = b
+        if a==root:
+            break
+    assert not border
+
+
+def lattice(x,z,s,phase):
+    # The diagonal crossings follow the hollow of the scroll, not a flat decal.
+    w,h = 22,22
+    verts,edges = [(-31,-5),(31,-5),(31,30),(-31,30)],[]
+    def segment(p,q):
+        edges.append((len(verts),len(verts)+1))
+        verts.extend([p,q])
+    for y in (-5,0,6,13,20,26,30):
+        segment((-31,y),(31,y))
+    for offset in [-.85,0,.85]:
+        a,b = w+offset,h+offset
+        for sign in [-1,1]:
+            segment((-a,sign*b),(a,sign*b))
+            segment((sign*a,-b),(sign*a,b))
+            for k in range(-2,3):
+                c = k*17.6+phase+1.1*offset
+                lo,hi = max(-w,-h-c),min(w,h-c)
+                if hi>lo:
+                    segment((lo*sign,lo+c),(hi*sign,hi+c))
+    def groove(u,v):
+        edge = max(abs(u),abs(v))-w
+        if edge>0:
+            return min(1.,edge/.85)
+        dist = min(abs((v+sign*u-phase+8.8)%17.6-8.8) for sign in [-1,1])
+        return min(1.,dist/.94,-edge/.85)
+    def xyz(u,v):
+        return (x+u,222+.0138*(v+7)**2+1.86*groove(u,v),z+s*v)
+    def tone(u,v):
+        f = groove(u,v)
+        if f>=.999:
+            return .47 if max(abs(u),abs(v))<22 else .67
+        return .49 if groove(u+.17,v+.45)>f else 1.95
+    # Include both ends of the curved panel outside the framed lozenges.
+    verts.extend([(-31,-30),(31,-30),(-31,-22),(31,-22),(-31,-14),(31,-14)])
+    carved_face(verts,edges,xyz,tone)
+
+
+def sun(x,z,s):
+    # Seven lance-shaped cuts around a small incised half-circle.
+    pts,edges = [],[]
+    def line(row):
+        start = len(pts)
+        pts.extend(row)
+        edges.extend((i,i+1) for i in range(start,len(pts)-1))
+    def arc(r):
+        return [(r*cos(pi*i/28),r*sin(pi*i/28)) for i in range(29)]
+    for r in (6.1,7.35,8.6,28,30.5):
+        line(arc(r))
+    cuts = []
+    for i in range(7):
+        a = (i+1)*pi/8
+        def ray(r,w):
+            return (r*cos(a)-w*sin(a),r*sin(a)+w*cos(a))
+        points = [ray(r,w) for r,w in [(12,0),(21,-1.8),(26,.0),(21,1.8),(12,0)]]
+        line(points)
+        mid = ray(20,0)
+        for p in points[:4]:
+            line([p,mid])
+        cuts.append(mid)
+    def xyz(u,v):
+        r = hypot(u,v)
+        tip = min(hypot(u-a,v-b) for a,b in cuts)<.1
+        depth = 2.5 if tip else 1.96 if abs(r-7.35)<.1 else 1.5 if r>29 else 0
+        return (x+u,232-depth,z+s*v)
+    def shade(u,v):
+        r = hypot(u,v)
+        if 6<r<8.6:
+            return 1.28 if r<7.3 else .22
+        for a,b in cuts:
+            # Shade only faces inside the lance, leaving the wood between cuts.
+            h = (a*u+b*v)/20
+            if abs(u*b-v*a)<36*min((h-12)/9,(26-h)/5):
+                return .31 if (u-a)*b>(v-b)*a else 1.94
+        return .47 if r<28 else .79
+    carved_face(pts,edges,xyz,shade)
+
+
+def pilaster(s):
+    x = s*351
+    tablet(x,839,223,33,108,16)
+    # Faceted lower post and two turned collars above the bun foot.
+    rings = []
+    for z,edge,mid in [(77,225,240),(266,236,213),(285,235,228)]:
+        rings.append([(x-31,187,z),(x+31,187,z),(x+31,221,z),(x+29,edge,z),
+                      (x,mid,z),(x-29,edge,z),(x-31,221,z)])
+    body.surface(rings,.73)
+    turned(x,201,0,[(0,30),(3,34),(6,35),(9,41),(15,46),(22,48),(28,47),
+                    (34,43),(39,37),(42,32),(44,32),(46,29),(47,25),(54,24),
+                    (58,29),(60,35),(65,39),(71,39),(74,37),(77.5,32)],.77)
+    for z in (315,724):
+        roll(x,z,230,63,27.7)
+        box(x,205,z,59.5,29,60,.49)
+    tablet(x,521,209,38,135,24)
+    for sign,z,base_z in [(1,660,624),(-1,382,418)]:
+        box(x,213,z+sign*30,59,24,23,.51)
+        lattice(x,z,sign,7.75 if s*sign>0 else 8.9)
+        sun(x,base_z-sign*7, -sign)
+        roll(x,base_z,235,65,8.6,True)
+    # Isolated surviving paint spatters on the feet and right stile.
+    if s>0:
+        for z,r,w in [(18,47,2.5),(23,48,2.2),(29,46.5,2.7),(33,43.6,3.6)]:
+            oval(x-5,201+r-1.55,z,w,4.1,2.2,.85,mat=paint,steps=8)
+    else:
+        oval(x-21,241,24,3,6,3,.98,mat=paint)
+        oval(x-9,238,69,4.3,3,2,.78,mat=paint)
+
+
+def keyhole(part,x,d,z,scale=1):
+    oval(x,d,z+3*scale,3.8*scale,4.3*scale,1,.02,part,ink,16)
+    poly = [(x+a*scale,z+b*scale) for a,b in [(-2.2,2),(-3.6,-9),(3.6,-9),(2.2,2)]]
+    polygon(poly,d+.09,.84,.03,part,ink)
+
+
+def escutcheon(part,x,z):
+    # Scalloped iron plate with pointed tips and a stepped border.
+    side = [(0,53),(2,48),(6,45),(5,41),(3,38),(5,35),(9,36),(12,32),
+            (11,28),(8,26),(8,21),(11,18),(10,15),(14,13),(16,7),(15,4),(12,0)]
+    half = side+[(a,-b) for a,b in side[-2::-1]]
+    edge = half+[(-a,b) for a,b in half[-2:0:-1]]
+    rings = [[(x+a*f,depth,z+b*f) for a,b in edge] for depth,f in
+             [(210.5,1),(213,1),(213.6,.95),(213.4,.91),(213.8,.84)]]
+    part.surface(rings,.79,mat=brass)
+    keyhole(part,x,213.72,z)
+    for a,b in [(-9,8),(9,8),(0,40),(0,-40)]:
+        oval(x+a,213.65,z+b,1.4,1.4,.92,.37,part,brass,8)
+
+
+def leaf(s):
+    name = 'LeftDoor' if s<0 else 'RightDoor'
+    x,z = 158.5*s,433
+    part = Mesh(name,(s*316,216,115))
+    motion[name] = 90*s
+    # Separate rails and stiles allow cross-grain and longitudinal timber.
+    for side in [-1,1]:
+        if s==1 and side==-1:
+            # The first end cap faces into the cupboard.
+            cap = len(part.shading)+8
+        box(x+side*133,198,z,46,26,636,.63,2,1.1,part)
+        if s==1 and side==-1:
+            part.shading[cap] = (field_wood,.95,2,(0,0),False)
+        box(x,198,z+side*293,220,26,50,.60,0,.85,part)
+    box(x,194,z,224,12,540,.64,2,1,part,field_wood)
+    mould(x,z,211,228,544,[(0,-9),(0,0),(2,3.7),(4,4.5),(7,4.3),(8,2),
+          (11,.3),(13,-2),(15,-1),(16,-1.5),(18,-6),(19,-10),(19,-13)],.54,part)
+    mould(x,z,185,223,539,[(0,7),(0,.9),(3,0),(9,1),(15,3.7),(17,6.5)],.72,part)
+    escutcheon(part,s*32,483)
+    for h in [226,648]:
+        turned(s*316,216,h-21,[(0,2),(3,2.7),(4,2.5),(36,2.5),(39,2.7),(42,2)],
+               .39,part,12,brass)
+        box(s*313,211,h,5,2.4,33,.29,part=part,mat=brass)
+    # Mortise lock visible along the free edge on the open photograph.
+    box(s*3,198,483,2.2,16,84,.45,part=part,mat=brass)
+    box(s*2,198,493,1,9,23,.13,part=part,mat=brass)
+    return part
+
+
+for s in (-1,1):
+    pilaster(s)
+    leaf(s)
+
+drawer = Mesh('Drawer',(0,0,0))
+motion['Drawer'] = 333
+box(0,207,836,625,26,108,.65,0,1.9,drawer)
+box(0,-14,790,605,418,10,.87,0,1,drawer)
+for s in (-1,1):
+    box(s*296,-14,832,14,418,81,.9,1,1,drawer)
+box(0,-215,832,578,14,81,.79,0,.8,drawer)
+keyhole(drawer,0,219.9,836,1.25)
+# Remnant and fixing heads to the sides of the exposed key slot.
+box(-36,220,837,8,3.4,36,.5,bevel=.8,part=drawer,mat=brass)
+for s in (-1,1):
+    for z in (824,850):
+        oval(37*s,220.3 if s<0 else 219.8,z,2.45,2.45,2.1,.36,drawer,brass,10)
+
+objects = {name: part.build() for name,part in parts.items()}
+objects[base]['referenceViews'] = [1282597277,1282597285]
+objects[base]['limis'] = 'https://www.limis.lt/valuables/e/805307/1282597244'
+objects[base]['units'] = 'metres'
+scene = bpy.context.scene
+scene.render.fps = 24
+scene.frame_start,scene.frame_end = 0,15
+for name,value in motion.items():
+    obj = objects[name]
+    obj.parent = objects[base]
+    obj.rotation_mode = 'QUATERNION'
+    for frame,t in [(0,0),(15,1)]:
+        if name.startswith('Drawer'):
+            obj.location.y = -.001*value*t
+            obj.keyframe_insert(data_path='location',frame=frame)
+        else:
+            a = radians(value*t)/2
+            obj.rotation_quaternion = (cos(a),0,0,sin(a))
+            obj.keyframe_insert(data_path='rotation_quaternion',frame=frame)
+    action = obj.animation_data.action
+    action.name = 'Open'+name
+    for curve in action.fcurves:
+        for k in curve.keyframe_points:
+            k.interpolation = 'LINEAR'
+scene.frame_set(0)
+bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',export_extras=True,
+                          export_animations=True,export_force_sampling=False,
+                          export_image_format='JPEG',export_vertex_color='ACTIVE',export_jpeg_quality=90)
+print(target,target.stat().st_size)

@@ -17,6 +17,7 @@ import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 import table from '../assets/guide/props/lem-b-1799.json' with {type:'json'};
 import stool from '../assets/guide/props/lem-b-968.json' with {type:'json'};
 import cabinet from '../assets/guide/props/lem-b-2164.json' with {type:'json'};
+import kitchenCupboard from '../assets/guide/props/lem-b-2375.json' with {type:'json'};
 import bookcase from '../assets/guide/props/lem-b-2457.json' with {type:'json'};
 import tailorTable from '../assets/guide/props/lem-b-2162.json' with {type:'json'};
 
@@ -108,6 +109,18 @@ const records={
       '<p>柜身按馆录尺寸复原。对照'+photo(0,'左前方馆图')+'，两片玻璃之间的竖梃、下部雕花板和左侧拉手随整扇门向右打开。下门板先刻出内凹的花形轮廓，再沿主茎向两侧分出四枝垂花，顶端的叶片呈扇形展开。</p>'+
       '<p>透过玻璃能看到上部三格。下部由木板遮挡，按两格推定，四块通宽搁板连同底板共形成五层置物空间。柜背、板厚、铰链、雕刻深度和木纹按照片估算，模型开门角度为 101°。</p>'+
       '<p>柜顶的绣花盖布单独建模。垂角上的紫花、绿叶、黄色菱纹和镂空边按馆图复原，柜顶看不见的部分按素面处理。为给柜门让位，展示时先将垂角翻回柜顶。图中的书和茶杯未纳入模型。</p>'
+  },
+  'WW-LIMIS-LEM-B-2375':{
+    data:kitchenCupboard,
+    facts:p=>[
+      ['类别','厨房小柜'],['制作年代',p.date],['尺寸','长 82 × 宽 52 × 高 94 厘米'],
+      ['材料','木材、金属'],['工艺','锯切、刨削、线脚成型、雕切、刻划、车削'],
+      ['保存状况','尚可。柜身有磨损和多处划痕，局部漆层磨去，柜脚等处溅有蓝漆。']
+    ],
+    translation:'这件厨房小柜用来收放餐具、用具和其他物品。柜身有两扇可上锁的平开门，上方有一只可上锁的大抽屉。前脚经车削成形，正面两侧的装饰经过车削、雕切和刻划。藏品提供者说，这是父母留给他的遗物。',
+    reconstruction:photo=>
+      '<p>外形尺寸取自馆录。对照'+photo(0,'闭合照')+'，两侧装饰柱各有一对横向卷饰。卷饰下方和上方的弧面各刻一组菱格，靠近中央长方饰块的两端各有一道半圆弧和七道放射状刻痕。桌面按完整状态补齐破损的边缘，保留圆边轮廓和木纹。</p>'+
+      '<p>'+photo(1,'开启照')+'显示抽屉侧板、右门内框和一块横搁板。模型将搁板贯通左右，两扇柜门各能打开 90°，整只抽屉最多拉出 33.3 厘米。柜背、屉盒深度、滑道、铰链位置和刻槽深浅按照片估算。漆色和磨损由程序模拟。</p>'
   }
 };
 

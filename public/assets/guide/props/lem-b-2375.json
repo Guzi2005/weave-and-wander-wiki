@@ -1,0 +1,236 @@
+{
+  "id": 1282597244,
+  "title": "Spintelė",
+  "publicityInformation": "<p>Virtuvinė spintelė indams, įrankiams ir kitiems daiktams susidėti. Ji turi dvi atveriamas, užrakinamas duris, didelį užrakinamą stalčių viršuje. Spintelės priekinės kojos tekintos, fasadinės pusės šonai papuošti tekintomis, pjaustinėtomis, raižytomis dekoracijomis. Muziejinės vertybės pateikėjas nurodė, kad tai yra jo tėvų palikimas.&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 446174441,
+      "title": "Ramūnas Bučas",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-29T16:41:26.176",
+    "updateDateTime": "2026-12-29T16:41:26.097"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821184,
+    "title": "spintelė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM B 2375",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "baldai"
+    }
+  ],
+  "manufactureDateStr": "XX a. pr.",
+  "fund": "PAGRINDINIS",
+  "set": "Baldai",
+  "primaryAccountingNo": "LEM LBM 11748",
+  "measurements": [
+    "aukštis – 94 cm",
+    "plotis – 52 cm",
+    "ilgis – 82 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    },
+    {
+      "id": 836516,
+      "title": "metalas"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697678,
+      "title": "pjovimas"
+    },
+    {
+      "id": 697650,
+      "title": "obliavimas"
+    },
+    {
+      "title": "profiliavimas"
+    },
+    {
+      "id": 697690,
+      "title": "pjaustinėjimas"
+    },
+    {
+      "id": 697754,
+      "title": "raižymas"
+    },
+    {
+      "id": 698176,
+      "title": "tekinimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Spintelė susidėvėjusi, turi nemažai įbrėžimų, lakas vietomis nusitrynęs, kojos ir kitos vietos aptaškytos mėlynais dažais.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1282597277,
+      "descriptionId": 1282597275,
+      "title": "Spintelė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282597278,
+          "name": "103719 LBM-11748 B-2375 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1282597282,
+          "name": "103719 LBM-11748 B-2375 bv1_miniatiura.jpeg",
+          "resolution": "107x110",
+          "format": "JPEG",
+          "size": "37,75x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282597279,
+          "name": "103719 LBM-11748 B-2375 bv1_auksciausia.jpeg",
+          "resolution": "2022x2075",
+          "format": "JPEG",
+          "size": "713,32x732,01 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282597280,
+          "name": "103719 LBM-11748 B-2375 bv1_auksta.jpeg",
+          "resolution": "1364x1400",
+          "format": "JPEG",
+          "size": "481,19x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282597281,
+          "name": "103719 LBM-11748 B-2375 bv1_zema.jpeg",
+          "resolution": "780x800",
+          "format": "JPEG",
+          "size": "275,17x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282597275,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-10-01",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1282597285,
+      "descriptionId": 1282597284,
+      "title": "Spintelė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1282597286,
+          "name": "103719 LBM-11748 B-2375 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1282597290,
+          "name": "103719 LBM-11748 B-2375 bv2_miniatiura.jpeg",
+          "resolution": "118x110",
+          "format": "JPEG",
+          "size": "41,63x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1282597287,
+          "name": "103719 LBM-11748 B-2375 bv2_auksciausia.jpeg",
+          "resolution": "2125x1974",
+          "format": "JPEG",
+          "size": "749,65x696,38 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1282597288,
+          "name": "103719 LBM-11748 B-2375 bv2_auksta.jpeg",
+          "resolution": "1400x1301",
+          "format": "JPEG",
+          "size": "493,89x458,96 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1282597289,
+          "name": "103719 LBM-11748 B-2375 bv2_zema.jpeg",
+          "resolution": "800x743",
+          "format": "JPEG",
+          "size": "282,22x262,11 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1282597284,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1282597281,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

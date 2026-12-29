@@ -394,6 +394,81 @@ test('LEM B 2457 单图、通高单门与五层置物空间，独立盖布先翻
   assert.ok(base.every((v,i)=>i%3!==1||v+delta[i]>1.85));
 });
 
+test('LEM B 2375 两幅馆图分别还原闭合和右门、抽屉开启的状态',async()=>{
+  const item=props.find(row=>row.accession==='LEM B 2375');
+  const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
+  const html=propPage(item);
+  assert.equal(rec.id,1282597244);
+  assert.equal(item.original,rec.title);
+  assert.equal(rec.primaryAccountingNo,'LEM LBM 11748');
+  assert.ok(html.includes(rec.publicityInformation.slice(3).split('&nbsp;')[0]));
+  assert.ok(file(item.cover).length);
+  assert.deepEqual(rec.digitalObjectDataList.map(o=>o.id),[1282597277,1282597285]);
+  for(const [i,o] of rec.digitalObjectDataList.entries()){
+    const {width,height}=await sharp(file(item.views[i].photo)).metadata();
+    assert.equal(width+'x'+height,o.media.highestQualityImage.resolution);
+    assert.ok(html.includes(o.media.originalFile.name));
+  }
+  assert.deepEqual(item.views[0].open,[]);
+  assert.deepEqual(item.views[1].open,['RightDoor']);
+  assert.ok(item.views[1].partial.Drawer>0&&item.views[1].partial.Drawer<1);
+  assert.match(html,/左柱刻纹.*右柱刻纹/);
+  assert.doesNotMatch(html,/制作地/);
+  const graph=buildRelations({data:{records:[]}});
+  for(const href of [item.countryHref,'#/research/item/'+item.museum,'#/research/item/'+item.site,...item.tags.map(propFilter)]){
+    assert.ok(graph.get(item.href).edges.some(e=>e.href===href),href);
+    assert.ok(graph.get(href).edges.some(e=>e.href===item.href),href);
+  }
+});
+
+test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动部件独立',()=>{
+  const item=props.find(row=>row.accession==='LEM B 2375');
+  const bytes=file(item.model),size=bytes.readUInt32LE(12);
+  const j=JSON.parse(bytes.toString('utf8',20,20+size));
+  const body=j.nodes.find(n=>n.name===item.accession);
+  assert.deepEqual(body.extras.referenceViews,[1282597277,1282597285]);
+  const id=j.meshes[body.mesh].primitives[0].attributes.POSITION;
+  const a=j.accessors[id];
+  assert.deepEqual(a.min.map(v=>Math.round(v*1000)),[-410,0,-260]);
+  assert.deepEqual(a.max.map(v=>Math.round(v*1000)),[410,940,260]);
+  const floats=i=>{
+    const a=j.accessors[i],view=j.bufferViews[a.bufferView];
+    const start=28+size+(view.byteOffset||0)+(a.byteOffset||0);
+    return Array.from({length:a.count*({VEC3:3,VEC4:4}[a.type])},(_,k)=>bytes.readFloatLE(start+4*k));
+  };
+  const points=floats(id).map(x=>x*1000);
+  for(const sign of [-1,1]){
+    assert.ok(points.some((x,i)=>i%3===0&&x*sign>395&&points[i+1]>939&&points[i+2]>240));
+    for(const [h,dir] of [[660,1],[382,-1]]){
+      const relief=[];
+      for(let i=0;i<points.length;i+=3){
+        const v=dir*(points[i+1]-h);
+        if(Math.abs(points[i]-sign*351)<21&&Math.abs(v)<21){
+          const depth=points[i+2]-222-.0138*(v+7)**2;
+          if(depth>-.01&&depth<1.88)relief.push(depth);
+        }
+      }
+      assert.ok(relief.length>40&&Math.min(...relief)<.05&&Math.max(...relief)>1.8);
+    }
+  }
+  assert.deepEqual(body.children.map(i=>j.nodes[i].name).sort(),['Drawer','LeftDoor','RightDoor']);
+  assert.equal(j.animations.length,3);
+  for(const i of body.children){
+    const node=j.nodes[i],clip=j.animations.find(c=>c.name==='Open'+node.name);
+    const drawer=node.name==='Drawer',out=floats(clip.samplers[0].output);
+    assert.deepEqual(clip.channels.map(c=>c.target),[{node:i,path:drawer?'translation':'rotation'}]);
+    if(drawer){
+      assert.ok(Math.abs(out.at(-1)-.333)<.00001);
+      const box=j.accessors[j.meshes[node.mesh].primitives[0].attributes.POSITION];
+      assert.ok(box.min[2]+out.at(-1)<.14&&box.max[2]+out.at(-1)>.55);
+    }else{
+      const side=node.name==='LeftDoor'?-1:1;
+      assert.equal(Math.round(node.translation[0]*1000),side*316);
+      assert.ok(Math.abs(360*Math.atan2(out[5],out[7])/Math.PI-90*side)<.001);
+    }
+  }
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props){
     const html=propPage(asset);

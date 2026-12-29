@@ -70,6 +70,22 @@ export const props=[{
   ],views:[
     {label:'左前方',photo:folder+'lem-b-2457-1.jpg',azimuth:-18,elevation:5.7,distance:1.79,fov:36.8,roll:.48,focusHeight:.94,open:[]}
   ]
+},{
+  id:'WW-LIMIS-LEM-B-2375',accession:'LEM B 2375',title:'厨房小柜',
+  original:'Spintelė',lang:'lt',english:'Kitchen cupboard',date:'20 世纪初',
+  tagPaths:[['家具','柜子','厨房小柜'],['木材'],['金属'],['车木'],['雕刻'],['20 世纪初'],['立陶宛']],
+  keywords:['LEM LBM 11748','1282597244','Virtuvinė spintelė','橱柜','餐具柜','双门柜','菱格','LIMIS','立陶宛民族志博物馆'],
+  museum:'lem-lithuania',site:'limis',country:'world-440',placeRole:'馆藏所在国',
+  model:folder+'lem-b-2375.glb',cover:folder+'lem-b-2375.webp',
+  parts:[['柜门',['LeftDoor','左门'],['RightDoor','右门']],['抽屉',['Drawer','上屉']]],
+  details:[
+    {label:'左柱刻纹',target:[-.351,.521,.23],distance:1.27,fov:23,azimuth:-14,elevation:3,photoFrame:[616,1125,770]},
+    {label:'右柱刻纹',target:[.351,.521,.23],distance:1.27,fov:23,azimuth:-14,elevation:3,photoFrame:[1656,941,664]}
+  ],
+  initial:0,rakingLight:true,views:[
+    {label:'闭合',photo:folder+'lem-b-2375-1.jpg',azimuth:-30,elevation:16.05,distance:3.03,roll:1.07,fov:26.3,focusHeight:.45,focusX:.044,open:[]},
+    {label:'右门与抽屉开启',photo:folder+'lem-b-2375-2.jpg',azimuth:-30,elevation:15.8,distance:3.21,roll:2.32,fov:26.3,focusHeight:.441,focusX:.085,open:['RightDoor'],partial:{Drawer:.32}}
+  ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
 
