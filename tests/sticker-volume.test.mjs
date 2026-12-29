@@ -417,7 +417,7 @@ test('开篇和瑞士图版的原图尺寸、版型与 66 个贴片可以复读'
   }
 });
 
-test('书房沿用转载页题名，书房及儿童房共 63 件道具，跨书册保存且不写入本页裁片',async()=>{
+test('纸屋布景沿用来源题名，分版收录 118 件道具，跨书册保存且不写入本页裁片',async()=>{
   const library=sets.find(s=>s.id==='glue-library');
   assert.equal(library.title,'The Library');
   assert.equal(library.url,libraryPlate);
@@ -426,22 +426,35 @@ test('书房沿用转载页题名，书房及儿童房共 63 件道具，跨书�
   const book=furniture.filter(p=>p.furniture==='library');
   assert.equal(book.length,34);
   assert.equal(new Set(book.map(p=>parseInt(p.id.slice(5),10))).size,31);
-  assert.equal(furniture.filter(p=>p.furniture==='nursery').length,29);
+  const press=sets.find(s=>s.id==='glue-press');
+  assert.equal(press.title,'The House That Glue Built · 1905-04-02');
+  assert.match(press.detail,/剪报局部/);
+  const kitchen=sets.find(s=>s.id==='glue-kitchen');
+  assert.equal(kitchen.title,'The kitchen');
+  assert.match(kitchen.detail,/已粘贴/);
+  assert.equal(sets.find(s=>s.id==='glue-cambridge').title,'The Nursery');
+  for(const [group,count] of Object.entries({nursery:30,kitchen:35,cambridge:19})){
+    assert.equal(furniture.filter(p=>p.furniture===group).length,count);
+    assert.equal(sets.filter(s=>s.furniture===group).length,1);
+  }
   const sheets={
     library:await sharp('public/library/stickers/glue-furniture.webp').metadata(),
-    nursery:await sharp('public/library/stickers/glue-nursery.webp').metadata()
+    nursery:await sharp('public/library/stickers/glue-nursery.webp').metadata(),
+    press:await sharp('public/library/stickers/glue-press.webp').metadata(),
+    kitchen:await sharp('public/library/stickers/glue-kitchen.webp').metadata(),
+    cambridge:await sharp('public/library/stickers/glue-cambridge.webp').metadata()
   };
   const [p]=albumPlates(lane);
   const state=scene(p,{background:library.id});
   for(const f of furniture){
     assert.equal(furnitureById(f.id),f);
     assert.equal(byId(p,f.id),undefined);
-    const {width,height}=sheets[f.furniture];
+    const {width,height}=sheets[f.sheet||f.furniture];
     const [x,y,w,h]=f.box;
     assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height);
     playPiece(p,state,f);
   }
-  assert.equal(state.props.length,63);
+  assert.equal(state.props.length,118);
   assert.ok(state.props.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
   assert.ok(state.props.find(p=>p.id==='glue-16').behind);
   const table=furnitureById('glue-1');
@@ -451,7 +464,7 @@ test('书房沿用转载页题名，书房及儿童房共 63 件道具，跨书�
   assert.deepEqual(saved.props,state.props);
   assert.equal(saved.background,library.id);
   playPiece(p,saved,table);
-  assert.equal(saved.props.length,62);
+  assert.equal(saved.props.length,117);
   assert.deepEqual(scene(p,{props:[{id:'glue-unknown',x:20,y:20,angle:0,scale:1}]}).props,[]);
 });
 
@@ -464,7 +477,8 @@ test('纸房子布景的预览与原画比例一致，保留独立来源',async(
     const small=await sharp(base+'previews/'+file+'.webp').metadata();
     assert.equal(small.width,320,id);
     assert.equal(small.height,Math.round(320*large.height/large.width),id);
-    assert.ok(large.width>=1150&&large.height>=860,id);
+    if(id==='glue-press')assert.deepEqual([large.width,large.height],[388,212]);
+    else assert.ok(large.width>=1150&&large.height>=860,id);
   }
 });
 

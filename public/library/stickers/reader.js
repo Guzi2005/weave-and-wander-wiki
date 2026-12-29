@@ -8,7 +8,7 @@ import {pieceNoteStrips,pageInstructionStrip,renderCaptions,drawCaption,noteSize
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,roomLibrary} from './scenery.js';
 import {loadFurniture} from './furniture.js';
-import {sets,sceneGroups,libraryPlate} from './backdrops.js';
+import {sets,sceneGroups,libraryPlate,pressPlate,kitchenPlate,cambridgePlate} from './backdrops.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
@@ -145,10 +145,26 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
   });
   action('guide',()=>{
-    if(q('.sb-furniture-guide select').value==='nursery'){
+    const group=q('.sb-furniture-guide select').value;
+    if(group==='kitchen'){
+      openDialog('The House That Glue Built · The kitchen',
+        '<a href="'+kitchenPlate+'" target="_blank" rel="noreferrer">Winterthur Library · 1905 · 已粘贴本 · Ashley Vernon（2026）第 13 页图 2 ↗</a>'+
+        '<img class="sb-guide" src="/library/stickers/glue-kitchen.webp" alt="The kitchen · 已粘贴本原页">');
+      return;
+    }
+    if(group==='cambridge'){
+      openDialog('The Doll’s House That Glue Built · The Nursery',
+        '<a href="'+cambridgePlate+'" target="_blank" rel="noreferrer">Cambridge University Library · 1912.14.12 · Wei-Ning Chen（2014）第 156 页图 4.7、4.8 ↗</a>'+
+        '<img class="sb-guide" src="/library/stickers/scene-glue-cambridge.webp" alt="The Nursery">'+
+        '<img class="sb-guide" src="/library/stickers/glue-cambridge.webp" alt="儿童房家具原页，右下角为陈设示意">');
+      return;
+    }
+    if(group==='nursery'){
       openDialog('The House That Glue Built · Page of nursery furnishings',
         '<a href="https://www.ephemerasociety.org/wp-content/uploads/2022/05/Ephemera-Journal-Vol-22-Issue-3.pdf#page=4" target="_blank" rel="noreferrer">Winterthur Library · The Ephemera Journal 第 22 卷第 3 期，第 4 页图 2 ↗</a>'+
-        '<img class="sb-guide" src="/library/stickers/glue-nursery.webp" alt="儿童房家具图版，右下角为陈设示意">');
+        '<img class="sb-guide" src="/library/stickers/glue-nursery.webp" alt="儿童房家具图版，右下角为陈设示意">'+
+        '<a href="'+pressPlate+'" target="_blank" rel="noreferrer">1905-04-02 · Ohio State University · SFACA · SFS44-6-1 · 剪报局部 ↗</a>'+
+        '<img class="sb-guide" src="/library/stickers/glue-press.webp" alt="The House That Glue Built · 1905-04-02 · 原报局部，含秋千旁的玩偶">');
       return;
     }
     openDialog('The Library and Furniture from “The House That Glue Built”',

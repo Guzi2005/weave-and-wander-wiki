@@ -113,8 +113,8 @@
 .sb-furniture-guide{display:none}
 .sb-game[data-category=furniture] .sb-furniture-guide{display:flex;justify-content:center}
 .sb-reader .sb-furniture-guide select{
-  color:var(--sage);background:var(--stock);font:inherit;font-size:14px;border:0;cursor:pointer;
-  width:auto;min-width:0;max-width:75px;padding:0 2px
+  color:var(--sage);background:var(--stock);font:inherit;border:0;cursor:pointer;
+  width:auto;min-width:0;max-width:calc(100% - 55px);font-size:13px;padding:0 2px
 }
 .sb-reader .sb-furniture-guide button{gap:3px;padding:0 3px;white-space:nowrap;flex:none;color:var(--sage);height:36px;font-size:13px}
 .sb-dialog .sb-guide{display:block;margin:12px auto;max-width:100%;height:auto}
@@ -139,6 +139,7 @@
   padding:22px 12px 8px;font:500 15px/1.18 Georgia,var(--serif,serif);
   white-space:normal;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 1px 2px #27180e
 }
+.sb-game .sb-print small{display:block;margin-top:3px;font:11px/1.15 var(--sans)}
 .sb-game .sb-rack [data-background].sb-used .sb-print:after{
   content:"✓";position:absolute;left:0;top:0;color:#fffaf0;background:var(--deep);
   width:22px;font:600 13px/22px var(--sans)
@@ -283,6 +284,7 @@ body:has(.sb-reader[data-mode=play])>.rm-page-history{display:none}
   .sb-game[data-category=scenes] .sb-rack button{flex:none;width:clamp(108px,34%,156px)}
   .sb-game .sb-inward .sb-print{inset-inline:auto 0}
   .sb-game .sb-print span{font-size:13px;padding:18px 8px 7px}
+  .sb-reader .sb-furniture-guide select{max-width:calc(100% - 35px);font-size:12px}
   .sb-game[data-category=furniture] .sb-place,.sb-reader .sb-furniture-guide button svg{display:none}
   .sb-game[data-category=furniture] .sb-furniture-guide{width:var(--place);height:var(--row);align-items:center}
   .sb-reader .sb-game .sb-tabs button{width:auto;min-width:0;padding-inline:1px}

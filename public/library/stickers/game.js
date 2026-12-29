@@ -1,4 +1,4 @@
-import {furniture,furnitureById,loadFurniture,propScale} from './furniture.js';
+import {furniture,furnitureById,furnitureImage,loadFurniture,propScale} from './furniture.js';
 import {albumFor,plateLabel} from './books.js';
 import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,fitting,wearAs,wearers} from './plates.js';
 import {placed,clamp,surprise,scene,castFrames,moveActor,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
@@ -33,7 +33,7 @@ export function gameMarkup(page,btn){
       '</div>'+
       '<div class="sb-leaf">'+
         '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',plateLabel(page))+turn(1,'chevron-right')+'</div>'+
-        '<div class="sb-furniture-guide">'+'<select aria-label="家具图版"><option value="library">书房</option><option value="nursery">儿童房</option></select>'+btn('guide','原页','book-2')+'</div>'+
+        '<div class="sb-furniture-guide">'+'<select aria-label="家具图版"><option value="library">书房</option><option value="nursery">1905 儿童房</option><option value="kitchen">厨房</option><option value="cambridge">1910 儿童房</option></select>'+btn('guide','原页','book-2')+'</div>'+
         '<div class="sb-rack"></div><div class="sb-thumb" aria-hidden="true"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
         '<div class="sb-prop" hidden>'+tool('toy-dress','玩偶换装','hanger')+tool('layer','移到人物后面','layers')+
@@ -338,9 +338,25 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       });
     }
   }
+  let rackRequest=0;
   function drawRack({page,state,img,room,toy}){
     clearCaptions();
     rack.replaceChildren();
+    const request=++rackRequest,button=q('[data-cmd=furniture]');
+    button.removeAttribute('aria-busy');
+    if(category==='furniture'&&furniture.some(p=>p.furniture===collection.value&&!furnitureImage(p))){
+      button.setAttribute('aria-busy','true');
+      loadFurniture(null,collection.value).then(()=>{
+        if(request!==rackRequest||!root.isConnected)return;
+        lastCategory=null;draw();
+      },()=>{
+        if(request!==rackRequest)return;
+        button.removeAttribute('aria-busy');
+        lastCategory=null;
+        q('.sb-bottom output').textContent='家具未能加载，请重试。';
+      });
+      return;
+    }
     function option(name){
       const b=document.createElement('button');
       b.type='button';b.title=name;
@@ -389,8 +405,14 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         };
       }
     }else if(category==='scenes'){
-      for(const {id,title} of [...sets,{id:'paper',title:'素纸'}]){
+      for(const {id,title,detail} of [...sets,{id:'paper',title:'素纸'}]){
         const b=option(title);
+        if(detail){
+          const source=document.createElement('small');
+          source.textContent=detail;
+          b.lastChild.append(source);
+          b.setAttribute('aria-label',title+' · '+detail);
+        }
         b.dataset.background=id;
         b.removeAttribute('title');
         const canvas=scenePreview(b);
@@ -430,9 +452,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
         const b=option(p.name);
         b.dataset.item=p.id;
         tile(b.firstChild,img,p);
-        if(p.furniture==='library'){
+        if(p.furniture==='library'||p.furniture==='cambridge'){
           const number=document.createElement('small');
-          number.textContent=p.id.slice(5).replace(/[a-d]$/,'');
+          number.textContent=p.id.split('-').at(-1).replace(/[a-d]$/,'');
           b.append(number);
         }
         bindNote(b,p);
@@ -450,6 +472,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     cancelAnimationFrame(anim);
     const {page,state,img,room}=get();
     if(lastPage!==page||lastActor!==state.actor)clearCaptions();
+    if(lastBackground!==state.background){
+      const group=sets.find(s=>s.id===state.background)?.furniture;
+      if(group&&collection.value!==group){collection.value=group;lastCategory=null}
+    }
     drawCast(page,state,img);
     if((lastPage!==page&&state.background==='travel')||lastBackground!==state.background){
       backdrop(q('.sb-land'),page.id,state.background,room);
@@ -518,19 +544,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     q('[data-cmd=clear]').disabled=!state.props.length&&!state.positions?.[state.actor]&&!Object.keys(state.looks[state.actor]).length;
     paint();
   }
-  let tabRequest=0;
-  for(const [tab] of tabs)action(tab,async()=>{
-    const request=++tabRequest;
-    if(tab==='furniture'){
-      const current=get().page,button=q('[data-cmd=furniture]');
-      button.setAttribute('aria-busy','true');
-      try{await loadFurniture()}
-      catch{
-        if(request===tabRequest)q('.sb-bottom output').textContent='家具未能加载，请重试。';
-        return;
-      }finally{button.removeAttribute('aria-busy')}
-      if(request!==tabRequest||current!==get().page||!root.isConnected)return;
-    }
+  for(const [tab] of tabs)action(tab,()=>{
     clearCaptions();
     leaf.hidden=category===tab&&!leaf.hidden&&!lastToy;
     category=tab;active=null;draw();
@@ -739,7 +753,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   }
   bindDrag(board);
   function dismiss(){
-    tabRequest++;
+    rackRequest++;lastCategory=null;
     sceneRequest++;
     clearCaptions();
     active=null;category='clothes';leaf.hidden=false;
@@ -755,7 +769,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     active=p.id;category='props';render();
   }
   function turnPage(page){
-    tabRequest++;
+    rackRequest++;lastCategory=null;
     clearCaptions();
     cancelAnimationFrame(anim);
     if(drag){clearTimeout(drag.hold);drag.copy?.remove();drag=null}

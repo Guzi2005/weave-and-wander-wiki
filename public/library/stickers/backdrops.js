@@ -4,9 +4,17 @@ const roomPage=id=>'https://cdn.sanity.io/images/cctd4ker/production/'+id+'.jpg?
 const commons='https://commons.wikimedia.org/wiki/File:';
 const wellcome='https://wellcomecollection.org/works/';
 export const libraryPlate='https://archive.org/details/whatshallwedonow00fish/page/n272/mode/1up';
+export const pressPlate='https://library.osu.edu/finding-aids/cartoons/sfaca/html/1201-1300/1218.html';
+export const kitchenPlate='https://udspace.udel.edu/server/api/core/bitstreams/247c7bb2-e4b2-4eee-89ef-2c2892507227/content#page=27';
+export const cambridgePlate='https://discovery.ucl.ac.uk/id/eprint/1462464/1/Nancy%27s%20thesis%20final%20copy_Jan.2015-signed.pdf#page=156';
 export const sceneGroups=[
   {title:'The House That Glue Built · ',credit:'Clara Andrews Williams / George Alfred Williams · 1905 年。书房与家具取自 What Shall We Do Now?（1907）第 244 页对页的单色转载。',prints:[
-    {id:'glue-library',title:'The Library',url:libraryPlate,label:'The Library and Furniture from “The House That Glue Built”'}
+    {id:'glue-library',title:'The Library',url:libraryPlate,label:'The Library and Furniture from “The House That Glue Built”',furniture:'library'},
+    {id:'glue-press',title:'The House That Glue Built · 1905-04-02',url:pressPlate,label:'Ohio State University · SFACA · SFS44-6-1 · 剪报局部，低清',detail:'剪报局部 · 388 × 212',furniture:'nursery'},
+    {id:'glue-kitchen',title:'The kitchen',url:kitchenPlate,label:'Winterthur Library · Ashley Vernon（2026）第 13 页图 2 · 已粘贴',detail:'1905 · 已粘贴',furniture:'kitchen'}
+  ]},
+  {title:'The Doll’s House That Glue Built · ',credit:'1910 年另册，英国版 1912 年。Cambridge University Library · 1912.14.12。Wei-Ning Chen（2014）第 156 页图 4.7、4.8。',prints:[
+    {id:'glue-cambridge',title:'The Nursery',url:cambridgePlate,label:'The Nursery · 图 4.7',detail:'The Doll’s House That Glue Built · 1910',furniture:'cambridge'}
   ]},
   {title:'纸娃屋',source:article,credit:'大都会艺术博物馆 · 德国纸娃屋册，1883 年',prints:[
     {id:'nursery',title:'Paper Doll Nursery',file:'nursery',url:met+'916267',label:'Paper Doll Nursery · 1970.565.136(3)'},
