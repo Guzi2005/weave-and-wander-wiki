@@ -1,5 +1,5 @@
 import {parseUnit} from '../pattern/unit.js';
-import {arrowDefaults,sleeveDefaults,sleeve} from './arrow.js';
+import {arrowDefaults,sleeveDefaults,sleeve,school} from './arrow.js';
 import {bandDefaults,petalDefaults} from './interlace.js';
 import {colorLimit,readPalette,readPresets,studyColors} from './palettes.js';
 import {validCorners} from './corners.js';
@@ -174,6 +174,7 @@ export function studyRecipe(id){
   const out=appendNode(r,'out',[tile.id]);
   out.scope.fabric={kind:'paper',amount:0,grain:3};
   const cards=studyColors(study);
+  if(study==='2087')cards.unshift({source:school.source,name:school.name,palette:[...school.palette]});
   Object.assign(out.scope.color,{palette:[...cards[0].palette],presets:cards});
   return parsePattern(r);
 }

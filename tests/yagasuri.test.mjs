@@ -1,18 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {sleeve} from '../public/experience/sansheng/arrow.js';
+import {sleeve,school} from '../public/experience/sansheng/arrow.js';
 import {studyRecipe,parsePattern,splitMotif} from '../public/experience/sansheng/recipe.js';
 import {shapes,layout,patternSvg} from '../public/experience/sansheng/render.js';
 
-test('矢絣试样分别保留网页五卡与大正单衣馆照三色，改卡脱离原出处',()=>{
+test('矢絣试样分别保留校衣双色、网页五卡与大正单衣馆照三色，改卡脱离原出处',()=>{
   for(const id of ['2087',sleeve.source]){
     const p=studyRecipe(id),{width,height,color}=layout(p);
     assert.deepEqual(parsePattern(p),p);
     assert.deepEqual([width,height],[128,id==='2087'?88:256]);
-    assert.equal(color.presets.length,id==='2087'?5:1);
+    assert.equal(color.presets.length,id==='2087'?6:1);
     if(id===sleeve.source)assert.deepEqual(color.palette,sleeve.samples.map(s=>s[2]));
-    assert.equal(color.presets[0].source,id==='2087'?'bg2087-0':sleeve.source);
+    assert.equal(color.presets[0].source,id==='2087'?school.source:sleeve.source);
+    if(id==='2087'){
+      assert.deepEqual(color.palette,['#a89b8b','#382b1b']);
+      assert.deepEqual(color.presets.slice(1).map(c=>c.source),[0,1,2,3,4].map(i=>'bg2087-'+i));
+    }
     for(const q of [p,splitMotif(p,'n0')]){
       assert.doesNotMatch(patternSvg(q,2),/<image|data:image|NaN|Infinity/);
     }

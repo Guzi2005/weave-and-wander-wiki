@@ -7,7 +7,7 @@ import {bgCard,studyColors,inkIndex,paletteInk,mappedSlot,colorLimit,karaori} fr
 import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {motifStudies,studyRecipe,deriveKaraori,removePoint} from './recipe.js';
-import {arrowDefaults,sleeve} from './arrow.js';
+import {arrowDefaults,sleeve,school} from './arrow.js';
 import {bandDefaults,petalDefaults,crossingNames} from './interlace.js';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
@@ -270,6 +270,7 @@ function patternLibrary(n,pageId){
       '<p class="ss-hint">提取自原站 SVG 的色值，未合成透明度。点选试色，可存为配方预设。</p>':'')+'</div>';
 }
 function cardSource(source){
+  if(source===school.source)return '<a class="ss-card-source" href="'+school.url+'" target="_blank" rel="noreferrer" title="实践女子大学图书馆藏 1988 · 展单图 5，左侧袖部明暗取样">校衣 ↗</a>';
   if(source===sleeve.source)return '<a class="ss-card-source" href="'+sleeve.url+'" target="_blank" rel="noopener" title="LACMA '+sleeve.source+' · 馆照左侧袖部，13 × 13 像素中位数">出处 ↗</a>';
   if(source===karaori.source)return '<a class="ss-card-source" href="#/asset/'+karaori.source+'?section=palette" target="_blank" rel="noopener" title="东京国立博物馆 I-2027 · 背面照 '+karaori.imageNumber+'">出处 ↗</a>';
   if(!bgCard(source))return '';
@@ -424,7 +425,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       panel.style.width='min(100%, '+(54*trial.naturalWidth/trial.naturalHeight)+'dvh)';
     };
     trial.src=model;
-    hint.textContent=(cloth?'选择馆方 2054 × 2560 全图自动定位袖部，或选择裁好的袖部局部。':'选择 128 × 88 比例的原站单元图。')+'仅在本机读取。';
+    hint.textContent=(cloth?'选择馆方 2054 × 2560 全图自动定位袖部，或选择裁好的袖部局部。':'选择宽高比 128 ∶ 88 的原站单元图。比色前请选同款原站色卡。')+'仅在本机读取。';
     function refresh(){
       const pct=slider.valueAsNumber,wipe=mode.selectedIndex===1;
       layer.style.opacity=wipe?'1':String(pct/100);
@@ -733,7 +734,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const cloth=recipe.study===sleeve.source;
       const url=cloth?sleeve.url:'https://bg-patterns.com/?p=2087';
       const label=cloth?'LACMA · '+sleeve.source:'BG-patterns · 2087';
-      const note=cloth?'大正时期单衣。馆照左侧袖部取色，穿用者未详。只拟箭羽轮廓与明暗，未复原絣边。':'第一轮通过。原站五套配色仅供构图核对。';
+      const note=cloth?'大正时期单衣。馆照左侧袖部取色，穿用者未详。只拟箭羽轮廓与明暗，未复原絣边。':'构图第一轮通过。另取<a href="'+school.url+'" target="_blank" rel="noreferrer">实践女学校校衣图 5</a>袖部明暗两色。照片分辨率不足以复原校衣细纹。原站五套颜色在配色栏。';
       body.insertAdjacentHTML('afterbegin','<p class="ss-hint"><a href="'+url+'" target="_blank" rel="noreferrer">'+label+' ↗</a>　'+note+'</p>'+
         '<div class="ss-row">'+btn('compare-arrow',1,'叠合检验')+btn('study',cloth?'2087':sleeve.source,cloth?'打开错列箭羽试样':'打开大正单衣试样')+'</div>');
     }else if(tab==='motif'&&recipe.study){

@@ -2,6 +2,13 @@
 // Only geometry is stored in the recipe. Reference photographs stay off-site.
 export const arrowDefaults={shaft:10.81,slant:9.8,phase:26.96,spread:100,shift:50};
 export const sleeveDefaults={shaft:0,slant:25,phase:25,spread:52,shift:74};
+// Figure 5 /Image32 in the Jissen exhibition flyer. Use the lightest
+// and darkest fifths of the sleeve separately. The cord is not a motif ink.
+export const school={
+  source:'JISSEN-1988',name:'实践女学校 · 校衣袖部明暗',
+  url:'https://www.jissen.ac.jp/kosetsu/exhibits/archive/rfi34u0000004trj-att/20250627L.pdf#page=1',
+  crop:[61,126,48,34],palette:['#a89b8b','#382b1b']
+};
 export const sleeve={
   source:'M.2021.232.185',url:'https://collections.lacma.org/object/270885',
   name:'大正单衣 · 左侧袖部取色',

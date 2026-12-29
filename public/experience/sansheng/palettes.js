@@ -1,4 +1,4 @@
-import {sleeve} from './arrow.js';
+import {school,sleeve} from './arrow.js';
 const sleeveColors=sleeve.samples.map(s=>s[2]);
 import {bgPatterns} from './bg-patterns.js';
 
@@ -28,7 +28,7 @@ export function readPresets(cards){
     const card={name:c.name.trim(),palette:readPalette(c.palette)};
     // A copied or edited palette must not inherit an unverified attribution.
     if(c.source){
-      const original=c.source===karaori.source?photoColors:c.source===sleeve.source?sleeveColors:bgCard(c.source)?.palette;
+      const original=c.source===karaori.source?photoColors:c.source===sleeve.source?sleeveColors:c.source===school.source?school.palette:bgCard(c.source)?.palette;
       if(original&&card.palette.join().toLowerCase()===original.join())card.source=c.source;
     }
     return card;
