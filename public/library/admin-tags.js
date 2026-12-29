@@ -350,6 +350,7 @@ export function mountAdminTags({container, api, notice, onCount} = {}) {
         id,
         label: String(item.label ?? ''),
         category: String(item.category ?? ''),
+        scope: String(item.scope ?? ''),
       });
     }
     tags = nextTags;
@@ -395,7 +396,7 @@ export function mountAdminTags({container, api, notice, onCount} = {}) {
     if(categories.includes(previous))categoryFilter.value=previous;
     choiceMap.clear();
     choices.replaceChildren(...[...tags].sort(compareTags).map(t=>{
-      let key=`${tagName(t)} · ${categoryName(t)}`;
+      let key=[tagName(t),categoryName(t),t.scope].filter(Boolean).join(' · ');
       if(choiceMap.has(key))key+=' · '+t.id;
       choiceMap.set(key,t);
       return new Option(key,key);
@@ -470,7 +471,7 @@ export function mountAdminTags({container, api, notice, onCount} = {}) {
       if(usageFilter.value==='empty'&&usage.get(tag.id))return false;
       if(usageFilter.value==='duplicates'&&duplicateCounts.get(fold(tag))<2)return false;
       if (!term) return true;
-      return `${tagName(tag)} ${categoryName(tag)}`.toLowerCase().includes(term);
+      return `${tagName(tag)} ${categoryName(tag)} ${tag.scope}`.toLowerCase().includes(term);
     });
     const grouped = new Map();
     for (const tag of visible) {
@@ -544,6 +545,7 @@ export function mountAdminTags({container, api, notice, onCount} = {}) {
         actions.append(editButton, mergeButton, deleteButton);
 
         item.append(chip, actions);
+        if(tag.scope)item.append(el('small','at-scope',tag.scope));
         list.append(item);
       }
       group.append(heading, list);

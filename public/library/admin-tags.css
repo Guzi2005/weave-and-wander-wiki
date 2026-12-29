@@ -482,3 +482,4 @@ dialog.at-dialog .at-dialog-title {
 .at-tag-group{content-visibility:auto;contain-intrinsic-size:auto 220px}
 .at-tag-category{position:sticky;top:0;background:var(--paper,#faf8f0);z-index:1}
 .at-entry-add input.at-select{cursor:text;padding-right:4px}
+.at-scope{flex:1 0 100%;color:var(--muted);overflow-wrap:anywhere;padding-left:8px}

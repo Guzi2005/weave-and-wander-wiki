@@ -69,7 +69,7 @@ export function writeRule(state,action,tags,entries,api){
   }else if(type==='create'||type==='edit'){
     const label=action.label.trim().normalize('NFC'),category=action.category.trim().normalize('NFC');
     if(!label||!category||label.length>100||category.length>64||/[<>\u0000-\u001f]/.test(label+category))throw Error('请填写有效的名称和类别');
-    if(tags.some(t=>t.id!==id&&t.category===category&&t.label.normalize('NFC').toLowerCase()===label.toLowerCase()))throw Error('同类已有此标签，请选择合并');
+    if(tags.some(t=>t.id!==id&&t.scope===byId.get(id)?.scope&&t.category===category&&t.label.normalize('NFC').toLowerCase()===label.toLowerCase()))throw Error('同类已有此标签，请选择合并');
     changes.set(type==='create'?'managed-'+crypto.randomUUID():id,{label,category,original:state.rules.get(id)?.original||byId.get(id)?.label});
   }else if(type==='merge'){
     if(id===target||!byId.has(target))throw Error('请选择另一个标签');
@@ -86,7 +86,7 @@ export function renderManagedTags(root,route,store){
   const edits=state.members.get(key);
   const nodes=new Map(store.snapshot.nodes.map(n=>[n.id,n]));
   const byLabel=new Map();
-  for(const [id,r] of state.rules)if(r.original)byLabel.set(r.original,id);
+  for(const [id,r] of state.rules)if(r.original&&!id.startsWith('doll-'))byLabel.set(r.original,id);
   for(const [id,value] of edits||[]){
     const label=nodes.get(id)?.label||(id.startsWith('label:')?id.slice(6):value);
     if(label)byLabel.set(label,id);

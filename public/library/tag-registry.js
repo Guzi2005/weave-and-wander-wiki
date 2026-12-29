@@ -1,4 +1,5 @@
 import {createAssetItems,itemHeading,detailTag,assetHref} from './asset-preview.js';
+import {dollFields} from './doll-tags.js';
 import {bookSubjects} from './book-subjects.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {tagRules,writeRule} from './tag-rules.js';
@@ -31,14 +32,20 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
   }
   for(const n of [...snapshot.nodes,...LIBRARY_TAGS]){
     if(n.dimension==='group'||n.recordId)continue;
-    define(n.id,n.label,dimensions[n.dimension]||groups.get(n.parentId)?.label||'其他主题');
+    const category=n.dimension==='doll'?'人偶 · '+(dollFields[n.filter]||'主题'):dimensions[n.dimension]||groups.get(n.parentId)?.label||'其他主题';
+    define(n.id,n.label,category);
+    if(n.dimension==='country')names.set(n.label,n.id);
+    if(n.scope){
+      const branch=groups.get('ip-'+n.scope.ip)?.label||n.scope.ip;
+      tags.get(n.id).scope=[branch,n.scope.style].filter(Boolean).join(' / ');
+    }
   }
   for(const [id,label] of [['world-826/adm1/gb-sct','苏格兰'],['522630','台江县'],['530114','呈贡区'],['522630101','施洞镇'],['world-392-01','北海道']])define(id,label,'地域');
   for(const label of ['植物纹','器物纹','建筑纹','动物纹','几何纹','自然纹','文字纹'])define(label,label,'家纹题材');
   for(const e of ethnicBranches)define(e.id,e.name,'民族支系');
   for(const e of knowledge.ethnicities)define(e.id,e.name,'民族');
   for(const e of knowledge.provinces)define(e.id,e.name,'省级行政区');
-  for(const [id,rule] of state.rules)if(rule.label)tags.set(id,{id,label:rule.label,category:rule.category});
+  for(const [id,rule] of state.rules)if(rule.label)tags.set(id,{...tags.get(id),id,label:rule.label,category:rule.category});
   function name(label,category='条目主题'){
     return names.get(label)||define('label:'+label,label,category);
   }
