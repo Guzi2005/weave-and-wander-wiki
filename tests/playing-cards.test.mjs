@@ -7,7 +7,7 @@ import {validSection,sectionPayload} from '../cloud/accounts.mjs';
 import {placeTags,findTags} from '../public/library/place-tags.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
 import {cardSets,cardView} from '../public/library/playing-cards.js';
-import {galleryImages} from '../public/library/image-library.js';
+import {galleryImages,imageLibrary} from '../public/library/image-library.js';
 
 test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>{
   const set=cardSets.find(s=>s.id==='golly-misfitz');
@@ -39,7 +39,7 @@ test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>
   assert.ok(html.includes('box.jpg')&&html.includes('<svg'));
 });
 
-test('套牌与规则页采用条目标题、国家标签及来源元数据',()=>{
+test('套牌页保留套名、国家标签及可展开的来源元数据',()=>{
   for(const suffix of ['','&plate=rules','&plate=1-3']){
     const {html}=cardView(new URLSearchParams('set=golly-misfitz'+suffix));
     assert.match(html,/<h1>Golly Misfitz<\/h1>/);
@@ -161,4 +161,35 @@ test('爱沙尼亚牌盒和十六张牌各自透明裁切，扇排封面与管�
     assert.ok(detail().includes(set.faces[0].path));
   }finally{applyCardPictures([])}
   assert.ok(detail().includes(box.path));
+});
+
+
+test('影像首页以代表图进入各栏目，筛选时保留紧凑的栏目导航',()=>{
+  const page=query=>imageLibrary({records:[]},new URLSearchParams(query)).html;
+  const nav=page('').match(/<span class="image-shelves"[\s\S]*?<\/nav>/)[0];
+  assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','cards','paper-dolls','dolls','textile-samples']);
+  assert.ok(nav.includes('data-card-image'));
+  assert.doesNotMatch(page('source=cards'),/image-shelves/);
+});
+
+test('卡片按套系、散张和直属集合陈列，牌面与附属图版共享灯箱顺序',()=>{
+  const view=query=>cardView(new URLSearchParams(query)).html;
+  const root=view('');
+  assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
+  assert.equal(root.match(/data-cover-set=/g).length,6);
+  const prints=view('category=postcards');
+  assert.equal(prints.match(/data-open-plate=/g).length,5);
+  assert.equal(prints.match(/data-thumb=/g).length,5);
+  assert.match(prints,/type="range"/);
+  for(const set of cardSets.filter(s=>s.category?.id!=='postcards')){
+    const html=view('set='+set.id);
+    assert.doesNotMatch(html,/<article|deck-layer/);
+    assert.match(html,/<aside [^>]+id="deck-info" hidden>/);
+    const order=Array.from(set.images.keys());
+    for(const attr of ['data-open-plate','data-thumb']){
+      assert.deepEqual([...html.matchAll(new RegExp(attr+'="(\\d+)"','g'))].map(m=>Number(m[1])),order);
+    }
+    assert.equal((html.match(/data-ai-section=/g)||[]).length,Number(Boolean(set.description))+Number(Boolean(set.rules)));
+    assert.match(html,/data-action="compare"/);
+  }
 });

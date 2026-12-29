@@ -5,13 +5,13 @@ import {imageLibrary,recordImages} from '../public/library/image-library.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
 
 test('明信片的分类和地域分别嵌套，火柴盒贴纸直属卡片',()=>{
-  const html=set=>imageLibrary({},new URLSearchParams('topic=cards&set='+set)).html.match(/<header class="ap-detail-heading">[\s\S]*?<\/header>/)[0];
-  const card=html('postcard-quimerch');
+  const html=set=>imageLibrary({},new URLSearchParams('topic=cards&set='+set)).html;
+  const card=html('postcard-quimerch').match(/<dialog[\s\S]*?<\/dialog>/)[0];
   assert.equal(card.match(/data-title-path/g).length,2);
   assert.match(card,/>卡片<\/a><a [^>]*category=postcards">明信片<\/a>/);
   assert.match(card,/>法国<\/a><span [^>]*>布列塔尼<\/span>/);
   assert.doesNotMatch(card,/·/);
-  const label=html('ussr-1965');
+  const label=html('ussr-1965').match(/<header[\s\S]*?<\/header>/)[0];
   assert.match(label,/>卡片<\/a>/);
   assert.doesNotMatch(label,/卡牌|明信片/);
   const parent='#/assets?type=images&topic=cards';

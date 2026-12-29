@@ -1,6 +1,7 @@
+import {lineIcon} from './line-icons.js';
+import {mountAlbum} from './card-lightbox.js';
 import {titleTags,compactTags} from './title-tags.js';
 import {placeTags} from './place-tags.js';
-import {joinBookmarks} from './bookmark-tags.js';
 import {cardsHref,cardCategories,imageLibraryHref,imageNavigation} from './image-navigation.js';
 import {externalLinkMark} from './external-link.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -30,7 +31,8 @@ function placeTagsHTML(ids){
   }).join('');
 }
 
-function caption(pic){
+function caption({pic,set}){
+  if(isPostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
   if(!pic.depicted?.length)return pic.printed||pic.title;
   const name=pic.depicted.some(id=>places.get(id).label===pic.title)?'':`<span>${pic.title}</span>`;
   return `${name}<span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
@@ -49,57 +51,22 @@ function metadata(set){
     set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
     [[set.publisherRole||'发行',set.publisher],[set.publisherRole==='印制'?'印制地':set.publisherRole?'委托地':'发行地',`<span class="mp-asset-links" aria-label="发行地">${placeTagsHTML([set.region,set.cityId].filter(Boolean))}</span>`],
       ['系列',set.seriesName],['编号',set.number],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
-  return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
-function tile(set){
-  const pic=set.extras.find(p=>p.id==='box')||set.faces[0];
-  const cover=set.featured?`<div class="deck-cover" data-cover-set="${set.id}">${cardPicture(pic)}${set.featured.map(id=>
-    `<span>${cardPicture(set.faces.find(p=>p.id===id))}</span>`).join('')}</div>`:
-    `<div class="deck-sample">${cardPicture(pic)}</div>`;
-  return `<div data-card-edit="${pic.key}"><a href="${set.href}">${cover}<strong>${set.title}</strong><small>${set.author?compactTags(locationPath(set)):set.series||set.place||''}<time>${set.year||''}</time></small></a></div>`;
-}
 
-function directory(category){
-  const tabs=[{name:'全部卡片',href:cardsHref},...cardCategories];
-  const list=cardSets.filter(s=>!category||category===s.category);
-  // Direct entries precede the two categories on the unfiltered shelf.
-  if(!category)list.sort((a,b)=>Number(!!a.category)-Number(!!b.category));
-  return `<h1 class="image-heading">${category?.name||'卡片'}</h1>
-    <div class="image-toolbar">${imageNavigation(cardsHref)}</div>
-    <nav class="image-tabs deck-tabs" aria-label="卡片分类">${tabs.map(t=>`<a href="${t.href}"${(category?.href||cardsHref)===t.href?' aria-current="page"':''}>${t.name}</a>`).join('')}</nav>
-    <div class="deck-list">${list.map(tile).join('')}</div>`;
-}
+const isPostcard=set=>set.category?.id==='postcards';
+const postcards=cardSets.filter(isPostcard);
+const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
+const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
-function detail(set,current){
-  const group=titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
-  const strip=images=>images.map(pic=>`<div data-card-edit="${pic.key}"><a href="${pic.href}" ${pic===current?'aria-current="true"':''}><span class="deck-thumb">${cardPicture(pic)}</span><span>${pic.printed&&set.id==='trachten-quartett'?pic.printed:pic.title}</span></a></div>`).join('');
-  const place=set.region?'':titleTags(locationPath(set));
+function information(set){
   const info=set.description?`<section data-ai-section="cards-${set.id}:edition"><h2>版本</h2><p>${set.description}</p></section>
         ${set.rules?`<section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2>
           <ol>${set.rules.map(([title,text])=>`<li><strong>${title}</strong>　${text}</li>`).join('')}</ol>
           ${set.variant?`<h3>变体玩法</h3><p>${set.variant}</p><p>${set.note}</p>`:''}
         </section>`:''}`:'';
-  const other=set.author?cardSets.filter(s=>s.author&&s!==set):[];
-  return `<header class="ap-detail-heading"><div class="ap-heading-copy">
-      <h1>${set.title}</h1>
-      <div class="mp-asset-links">${group}${place}</div>
-    </div></header>
-    ${set.author?'':metadata(set)}
-    <div data-deck="${set.id}" class="deck-view ${set.author?'deck-postcard':set.scans?'deck-labels':''}">
-      <figure class="deck-stage"><div data-card-edit="${current.key}"><button class="deck-main" aria-label="放大${current.title}">
-        ${set.images.map(pic=>`<span class="deck-layer" data-plate="${pic.id}" aria-hidden="${pic!==current}">${cardPicture(pic)}</span>`).join('')}
-      </button></div>
-        ${set.author?'':`<figcaption aria-live="polite">${caption(current)}</figcaption>`}
-      </figure>
-      <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
-      <div>
-        ${set.author?metadata(set)+`<nav class="deck-related" aria-label="其他明信片">${other.map(tile).join('')}</nav>`:`
-        <nav class="deck-strip" aria-label="${set.scans?'火柴盒贴纸':'服饰牌面'}">${strip(set.faces)}</nav>
-        ${set.extras.length?`<nav class="deck-strip deck-extras" aria-label="${set.scans?'异版':'随附资料'}">${strip(set.extras)}</nav>`:''}
-        ${info}`}
-      </div>
-    </div>`;
+  return metadata(set)+info;
 }
 
 export function mountCardEditors(root,signal,allowed){
@@ -110,59 +77,126 @@ export function mountCardEditors(root,signal,allowed){
   });
 }
 
+// The archive still stores one record per postcard. Its neighbouring postcards
+// are the other prints on the shelf, regardless of which permalink opened it.
+function albumRows(set){
+  return !set||isPostcard(set)?postcards.map(set=>({set,pic:set.faces[0]})):set.images.map(pic=>({set,pic}));
+}
+
+function packet(set){
+  const box=set.extras.find(p=>p.id==='box');
+  const lead=box||set.faces[0];
+  const samples=set.featured?.map(id=>set.faces.find(pic=>pic.id===id))||
+    [1,Math.floor(set.faces.length/2),set.faces.length-1].map(i=>set.faces[i]);
+  return `<div data-card-edit="${lead.key}"><a href="${set.href}">
+    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead)}${samples.map(pic=>`<span>${cardPicture(pic)}</span>`).join('')}</div>
+    <strong>${set.title}</strong><small>${[set.place,set.faces.length+' 张'].filter(Boolean).map(t=>`<span>${t}</span>`).join('')}</small>
+  </a></div>`;
+}
+
+function print({set,pic},index){
+  const single=isPostcard(set);
+  const name=single?compactTags(locationPath(set)):pic.printed||pic.title;
+  return `<div data-card-edit="${pic.key}"><a href="${single?set.href:pic.href}" data-open-plate="${index}" aria-label="放大${pic.title}" aria-haspopup="dialog">
+    <span class="deck-print">${cardPicture(pic)}</span><span class="deck-label">${name}</span>
+  </a></div>`;
+}
+
+function sizeAxis(size){
+  return `<label class="deck-size" title="调整每行陈列数量">${lineIcon('grid')}<input aria-label="每行列数" type="range" min="1" max="12" step="1" value="${size}"><output>${size} 列</output></label>`;
+}
+
+function directory(){
+  const shelves=cardGroups.map(({category,sets})=>{
+    const playing=category.id==='playing';
+    const content=playing?sets.map(packet).join(''):albumRows().map(print).join('');
+    return `<nav class="deck-shelf" aria-label="${category.name}">
+      <h2><a href="${category.href}">${category.name}<small>${sets.length} ${playing?'套':'张'}</small>${lineIcon('chevron-right')}</a></h2>
+      <div class="${playing?'deck-list':'deck-grid deck-postcards'}">${content}</div></nav>`;
+  });
+  for(const set of cardSets.filter(s=>!s.category)){
+    shelves.push(`<nav class="deck-shelf deck-direct" aria-label="${set.title}">
+      <h2><a href="${set.href}">${set.title}<small>${set.series}</small>${lineIcon('chevron-right')}</a></h2>
+      <div class="deck-samples">${set.faces.slice(0,8).map(pic=>`<div data-card-edit="${pic.key}"><a href="${pic.href}" aria-label="${pic.title}">${cardPicture(pic)}</a></div>`).join('')}</div>
+    </nav>`);
+  }
+  return `<h1 class="image-heading">卡片</h1><div class="image-toolbar">${imageNavigation(cardsHref)}</div>${shelves.join('')}`;
+}
+
+function shelf(category,set,rows){
+  const album=set&&!isPostcard(set)?set:null;
+  const packets=!album&&category?.id==='playing';
+  const sets=cardGroups.find(group=>group.category===category)?.sets;
+  const count=packets?sets.length+' 套':album?.scans?album.faces.length+' 枚':(album?.faces.length||rows.length)+' 张';
+  const name=album?.title||category.name;
+  const size=packets?3:album?.scans?9:album?.faces.length===16?8:album?6:5;
+  const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
+  const header=`<header class="deck-heading">
+    <h1>${name}</h1><small>${count}</small>
+    ${album?`<div class="mp-asset-links">${categoryTags(album)}${album.scans?titleTags(locationPath(album)):''}</div>`:''}
+    <div class="deck-options">${sizeAxis(size)}${controls}</div></header>`;
+  if(packets)return header+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
+  if(!album)return header+`<div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
+  const n=album.faces.length;
+  return header+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
+    <div data-deck="${album.id}" class="deck-view${album.scans?' deck-labels':''}">
+      <div class="deck-grid">${rows.slice(0,n).map(print).join('')}</div>
+      ${album.extras.length?`<nav class="deck-strip deck-extras" aria-label="${album.scans?'异版':'随附资料'}">
+        <strong>${album.scans?'异版':'随附资料'}</strong>${rows.slice(n).map((row,i)=>print(row,i+n)).join('')}</nav>`:''}
+    </div>`;
+}
+
+function lightbox(rows,index){
+  const row=rows[index],{set,pic}=row;
+  const single=isPostcard(set);
+  const button=(action,name,icon)=>`<button type="button" data-action="${action}" aria-label="${name}" title="${name}">${lineIcon(icon)}</button>`;
+  return `<dialog class="deck-zoom" aria-label="卡片灯箱">
+    <div class="deck-bar">
+      <span class="deck-context">${single?'<span class="mp-asset-links">'+categoryTags(set)+'</span>':set.title}</span>
+      <span class="deck-index" aria-live="polite">${index+1} / ${rows.length}</span>
+      <button type="button" data-action="compare" aria-pressed="false" title="固定当前图，与另一张并排查看">对照</button>
+      <button type="button" data-action="info" aria-expanded="false" aria-controls="plate-info" title="著录与来源" aria-label="著录与来源">${lineIcon('info-circle')}</button>
+      <button type="button" data-action="close" title="关闭" aria-label="关闭" autofocus>×</button>
+    </div>
+    <div class="deck-body">
+      <div class="deck-pair">
+        <figure class="deck-focus">
+          <div class="deck-stage" data-card-edit="${pic.key}"><button class="deck-main" aria-label="放大${pic.title}">${cardPicture(pic)}</button></div>
+          <figcaption aria-live="polite">${caption(row)}</figcaption>
+        </figure>
+      </div>
+      <aside class="deck-info" id="plate-info" hidden>${single?metadata(set):''}</aside>
+    </div>
+    <nav class="deck-film" aria-label="逐张浏览">
+      ${button('prev','上一张','chevron-left')}
+      <div class="deck-reel">${rows.map(({pic},i)=>`<button type="button" data-thumb="${i}" aria-label="${pic.title}"${i===index?' aria-current="true"':''}>${cardPicture(pic)}</button>`).join('')}</div>
+      ${button('next','下一张','chevron-right')}
+    </nav>
+  </dialog>`;
+}
+
 export function cardView(params,{canEditPictures=false}={}){
   const set=cardSets.find(s=>s.id===params.get('set'));
   const category=set?set.category:cardCategories.find(c=>c.id===params.get('category'));
+  const album=set&&!isPostcard(set)?set:null;
+  const home=!set&&!category;
   const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
-  if(set||category)trail.push(['卡片',cardsHref]);
-  if(set&&category)trail.push([category.name,category.href]);
-  const heading=breadcrumbHTML(...trail,set?.title||category?.name||'卡片');
+  if(!home)trail.push(['卡片',cardsHref]);
+  if(album&&category)trail.push([category.name,category.href]);
+  const heading=breadcrumbHTML(...trail,album?.title||category?.name||'卡片');
+  const rows=!set&&category?.id==='playing'?[]:albumRows(set);
   const requested=params.get('plate');
-  const current=set?.images.find(pic=>pic.id===requested)||set?.faces.find(pic=>String(pic.sheet)===requested)||set?.faces[0];
+  const start=rows.findIndex(row=>row.set===set&&(isPostcard(set)||row.pic.id===requested));
+  const index=start<0&&album&&requested?rows.findIndex(({pic})=>pic.sheet!=null&&String(pic.sheet)===requested):start;
+  const gridHref=home?cardsHref:album?.href||category.href;
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css">
-    ${set?`<article class="ap-image-library deck-page">${heading}${detail(set,current)}</article>`:
-      `<section class="ap-image-library deck-page deck-directory">${heading}${directory(category)}</section>`}`,mount(root,signal){
-      mountCardEditors(root,signal,canEditPictures);
-      const dialog=root.querySelector('.deck-zoom');
-      if(!dialog)return;
-      const view=root.querySelector('.deck-view');
-      const main=view.querySelector('.deck-main');
-      const label=view.querySelector('figcaption');
-      const thumbs=[...view.querySelectorAll('.deck-strip a')];
-      const layers=main.querySelectorAll('.deck-layer');
-      let pending;
-      // Keep the previous plate painted until the requested scan is decoded.
-      view.addEventListener('click',async event=>{
-        const link=event.target.closest('a');
-        if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-        const pic=set.images.find(item=>item.href===link.getAttribute('href'));
-        if(!pic)return;
-        event.preventDefault();
-        pending=pic;
-        const thumb=thumbs.find(item=>item.hash===pic.href);
-        if(thumb.hasAttribute('aria-current'))return;
-        const scan=new Image();
-        scan.src=pic.cover;
-        try{await scan.decode();}catch{return;}
-        if(signal.aborted||pending!==pic)return;
-        main.parentElement.dataset.cardEdit=pic.key;
-        const restore=main.parentElement.querySelector('[data-card-restore]');
-        if(restore)restore.hidden=pic.cover===pic.original;
-        layers.forEach((layer,i)=>layer.setAttribute('aria-hidden',String(set.images[i]!==pic)));
-        main.setAttribute('aria-label','放大'+pic.title);
-        label.innerHTML=caption(pic);
-        joinBookmarks(label,placeTags);
-        dialog.lastElementChild.outerHTML=cardPicture(pic);
-        dialog.setAttribute('aria-label',pic.title);
-        for(const item of thumbs)item.removeAttribute('aria-current');
-        thumb.setAttribute('aria-current','true');
-        const url=new URL(location.href);
-        const params=new URLSearchParams(url.hash.split('?')[1]);
-        params.set('plate',pic.id);
-        url.hash='/assets?'+params;
-        history.replaceState(history.state,'',url);
-      },{signal});
-      main.addEventListener('click',()=>dialog.showModal(),{signal});
-      dialog.addEventListener('click',()=>dialog.close(),{signal});
+    <section class="ap-image-library deck-page deck-directory">${heading}
+    ${home?directory():shelf(category,set,rows)}
+    ${rows.length?lightbox(rows,Math.max(0,index)):''}</section>`,mount(root,signal){
+      const page=root.querySelector('.deck-page');
+      if(!page)return;
+      const editors=()=>mountCardEditors(page,signal,canEditPictures);
+      mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors});
+      editors();
     }};
 }

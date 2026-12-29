@@ -2,12 +2,13 @@ import {displayTitle,compactTags} from './title-tags.js';
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
+import {stamps} from './stamps/catalog.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,stampsHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {latgaleDirectory} from './latgale-directory.js';
 import {latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {samplerDirectory} from './sampler-directory.js';
-import {dollDirectory} from './doll-directory.js';
+import {dollDirectory,dollKind} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {researchEntryHref} from './research-routes.js';
 import {withResearchPresets} from './research-presets.js';
@@ -167,6 +168,21 @@ export function imageCatalog(data,items=[]){
 export function galleryImages(rows,extra=[],annotations={}){
   return applyAnnotations(unique([...rows,...extra]),annotations);
 }
+function imageShelves(records){
+  const scans=paths=>paths.filter(Boolean).map(path=>`<img src="${esc(path)}" alt="" decoding="async">`).join('');
+  function samples(matches){
+    return scans(records.filter(r=>matches(r)&&r.media?.[0]?.path).slice(0,3).map(r=>r.media[0].path));
+  }
+  const prints=['golly-misfitz','postcard-quimerch','ethnographic'].map(id=>cardSets.find(s=>s.id===id))
+    .filter(Boolean).map(s=>cardPicture(s.faces[0])).join('');
+  return imageNavigation(imageLibraryHref,new Map([
+    [stampsHref,scans(stamps.slice(0,3).map(s=>s.cover))],
+    [cardsHref,prints],
+    [paperDollsHref,samples(r=>r.collection_id==='paper-sheets')],
+    [dollsHref,samples(r=>{const kind=dollKind(r);return kind&&!kind.paper;})],
+    [textileSamplesHref,samples(r=>isSampler(r)&&r.media?.[0]?.path?.startsWith('/assets/research/samplers/'))]
+  ]));
+}
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
   if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
   if(params.get('topic')==='cards')return cardView(params,permissions);
@@ -203,13 +219,14 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';
     return `<div class="lr-masonry ap-filter-results">${cards||'<p class="ap-empty">当前筛选条件下暂无图像。</p>'}</div>${paging}`;
   }
+  const overview=!source&&!kind&&Number(params.get('page')||1)===1;
   const options=(entries,current)=>[...entries].map(([id,label])=>
     `<option value="${esc(id)}"${id===current?' selected':''}>${esc(label)}</option>`).join('');
   return {
     html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css"><section class="ap-image-library">
       ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
       <h1 class="image-heading">影像</h1>
-      <div class="image-toolbar">${imageNavigation()}
+      <div class="image-toolbar">${overview?imageShelves(data.records):imageNavigation()}
         <div class="image-filters">
           ${source==='textilebase'?'<a href="'+latgaleHref+'">'+latgaleTitle+'总目</a>':''}
           <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>
