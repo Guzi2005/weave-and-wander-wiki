@@ -277,6 +277,9 @@ const publicRecords = sourceRecords.map(r => ({
   ...(isBookRecord(r)&&r.media?.[0]?.path?.startsWith('/library/book-covers/')?{
     coverNote:r.coverNote,coverSource:r.coverSource?.startsWith('https://')?r.coverSource:undefined
   }:{}),
+  ...(r.id.startsWith('WW-BIB-FU-')?{
+    coverNote:r.coverNote,coverSource:r.coverSource,readingLinks:r.readingLinks
+  }:{}),
   region_parent_id:r.region_parent_id, local_entry_ids:r.local_entry_ids,
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType,website_id})=>({...(r.id.startsWith('WW-NMP-')?{website_id}:{}),text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
@@ -286,13 +289,25 @@ const publicRecords = sourceRecords.map(r => ({
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     documentType:r.source?.documentType,language:r.source?.language,site:r.source?.site,date:r.source?.date,modified:r.source?.modified,accessed:r.source?.accessed,passage:r.source?.passage,anchor:r.source?.anchor,
     ...(r.id.startsWith('WW-NMP-')?{branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel}:{}),
+    ...(r.id.startsWith('WW-BIB-FU-')?{publisher:r.source?.publisher}:{}),
     site_id:r.source?.site_id,website_id:r.source?.website_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height, ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
+    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height,
+      ...(r.collection_id==='fu-clothing'?{thumb:m.thumb,commons:m.commons,credit:m.credit,license:m.license,licenseUrl:m.licenseUrl,originalSize:m.originalSize,qid:m.qid}:{}),
+      ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
+// 校验正式站实际导出的缩略图和出处，防止预览正常而发布时丢失图注或署名。
+for(const r of publicRecords.filter(r=>r.collection_id==='fu-clothing')){
+  for(const m of r.media){
+    if(!m.commons||!m.originalUrl||!m.credit||!m.license||!m.licenseUrl||
+        !/^\/assets\/research\/fu\/[a-f0-9]{12}-sm\.webp$/.test(m.thumb)||!await exists(path.join(output,m.thumb.slice(1)))){
+      throw new Error('服饰影像缩略图或来源不完整 '+r.id);
+    }
+  }
+}
 const publicQuestions = siteQuestions(db).filter(q => q.status === 'approved' &&
   (!q.image || publicRecords.some(r=>r.id===q.record_id && r.media.some(m=>m.path===q.image))) &&
   (q.source_href || q.record_revision === db.records.find(r => r.id === q.record_id)?.revision))
