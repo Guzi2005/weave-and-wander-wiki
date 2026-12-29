@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import {tuckSite} from '../public/library/tuck-site.js';
 import {cardPictures,cardSets} from '../public/library/card-catalog.js';
 import {cardView} from '../public/library/playing-cards.js';
 import {validSection} from '../cloud/accounts.mjs';
@@ -9,10 +10,56 @@ const view=query=>cardView(new URLSearchParams('category=postcards&'+query)).htm
 const east=cardSets.find(s=>s.id==='postcard-pavlishin');
 const national=cardSets.find(s=>s.id==='postcard-peoples-of-russia');
 
+test('TuckDB 逐张回链原件，封套不重复，地址面按藏品号和版本配对',async()=>{
+  const sets=cardSets.filter(s=>s.site===tuckSite);
+  assert.deepEqual(sets.map(s=>[s.faces.length,s.extras.length]),[[6,8],[6,10],[6,6],[6,8],[21,22],[6,7]]);
+  const seen=new Set();
+  for(const set of sets){
+    const html=view('set='+set.id);
+    assert.ok(html.includes(tuckSite.logo)&&html.includes(set.source));
+    assert.ok(tuckSite.relatedLinks.some(link=>link.href===set.href));
+    assert.equal(html.match(/data-thumb=/g).length,set.faces.length+set.extras.filter(pic=>!pic.pairedWith).length);
+    for(const pic of set.faces){
+      assert.ok(pic.originalUrl.startsWith(tuckSite.url+'items/'+pic.id+'-'));
+      assert.ok(!seen.has(pic.originalUrl));
+      seen.add(pic.originalUrl);
+      assert.ok(pic.backs.length);
+      const {width,height}=await sharp('public'+pic.original).metadata();
+      assert.equal(pic.ratio,width+'/'+height);
+      for(const back of pic.backs){
+        assert.equal(back.pairedWith,pic.id);
+        assert.deepEqual(back.people,pic.people);
+        assert.equal(back.originalUrl,pic.originalUrl);
+        assert.equal(cardPictures.get(back.key),back);
+        const plate=view('set='+set.id+'&plate='+back.id);
+        assert.ok(plate.includes('href="'+pic.originalUrl+'"'));
+        assert.ok(plate.includes('lang="en">'+pic.inscriptions[0]));
+        assert.ok(!html.includes(back.original));
+        assert.ok(validSection({id:back.key,revision:0,changes:[[0,'cover','/media/test.png']]}));
+        const meta=await sharp('public'+back.original).metadata();
+        assert.ok(meta.width>meta.height&&meta.width>=1200);
+      }
+    }
+  }
+  assert.equal(seen.size,51);
+});
+
+test('按片上族称分支和地名标注，职业、教别和地区旧称不自动生成族名',()=>{
+  const face=id=>cardSets.flatMap(s=>s.faces).find(p=>p.sourceId===String(id));
+  assert.deepEqual(face(117465).people,['希卡里亚阿帕奇人','阿帕奇人']);
+  assert.deepEqual(face(117467).people,['梅斯卡莱罗阿帕奇人','阿帕奇人']);
+  assert.deepEqual(face(48060).depicted,['world-800']);
+  assert.deepEqual(face(48060).people,['阿乔利人']);
+  for(const id of [68174,68177,69474,118581,118582,88374])assert.deepEqual(face(id).people,[]);
+  assert.deepEqual(face(68173).backs.map(p=>p.title),['无寄外说明','有寄外说明']);
+  assert.deepEqual(face(68174).backs.map(p=>p.title),['有寄外说明','无寄外说明']);
+  assert.equal(new Set([140981,48065,137971].map(id=>face(id).backs[0].cover)).size,3);
+});
+
 test('明信片总数只含正面，散张独立浏览，套系不混入卡牌',()=>{
   const shelf=view('');
-  assert.match(shelf,/aria-label="收录 39 张"/);
-  assert.equal(shelf.match(/data-cover-set=/g).length,2);
+  assert.match(shelf,/aria-label="收录 90 张"/);
+  assert.equal(shelf.match(/data-cover-set=/g).length,8);
   assert.equal(shelf.match(/data-thumb=/g).length,5);
   assert.match(view('set=postcard-ukraine'),/放大身穿传统服饰的乌克兰女子/);
   for(const deck of [east,national]){

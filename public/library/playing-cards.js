@@ -16,7 +16,7 @@ let clipSequence=0;
 export function cardPicture(pic,preview=false,small=false){
   const attrs=`data-card-image="${pic.key}"${preview?' data-preview':''}`;
   if(small&&pic.thumbnail&&pic.cover===pic.original)return `<img ${attrs} src="${pic.thumbnail}" loading="lazy" alt="${pic.title}">`;
-  if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}">`;
+  if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}"${small&&pic.originalUrl?' loading="lazy"':''}>`;
   const [x,y,w,h]=pic.rect;
   const clipId=pic.path?'card-cut-'+(++clipSequence):'';
   const clip=clipId?`<defs><clipPath id="${clipId}"><path d="${pic.path}"/></clipPath></defs><g clip-path="url(#${clipId})">`:'<g>';
@@ -36,6 +36,11 @@ function placeTagsHTML(ids){
 }
 
 function caption({pic,set}){
+  if(pic.sourceId){
+    const en=pic.inscriptions?.[0];
+    const link=sourceLink(set.credit+' № '+pic.sourceId,pic.originalUrl);
+    return `<span class="deck-inscription deck-item-credit">${pic.title}<small>${en?`<span lang="en">${en}</span>`:''}${link}</small></span>`;
+  }
   if(pic.inscriptions){
     const words=pic.inscriptions.map((text,i)=>`<span lang="${['ru','en','ja'][i]}">${text}</span>`).join(' ');
     return `<span class="deck-inscription">${pic.title}<small>${words}</small></span>`;
@@ -78,12 +83,14 @@ function maker(role,ids,name){
   return [role,`<span class="deck-maker">${places}<span>${creditName(name)}</span></span>`];
 }
 
+const siteFor=entry=>entry.site||(entry.source?.startsWith(wopcSite.url)?wopcSite:null);
 function sourceSidebar(entry){
-  if(!entry.source?.startsWith(wopcSite.url))return '';
+  const site=siteFor(entry);
+  if(!site)return '';
   const by=entry.excerptBy?entry.excerptBy+'，':'';
   return `<template data-source-site><div class="rm-toc-site">
     <div class="rm-source-identity">
-      <a class="rm-site-brand" href="${researchEntryHref(wopcSite)}"><img src="${wopcSite.logo}" alt="${wopcSite.title}"></a>
+      <a class="rm-site-brand" href="${researchEntryHref(site)}"><img src="${site.logo}" alt="${site.title}"></a>
       <div class="rm-site-citations"><small>${by}<cite>${entry.title}</cite></small></div>
     </div>
     <div class="rm-source-actions"><a class="rm-site-original" href="${entry.source}" target="_blank" rel="noopener noreferrer">查看原文</a></div>
@@ -97,14 +104,15 @@ function metadata(set){
       ...(set.makers||[]).map(args=>maker(...args)),
       ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
       ['全套',set.pack],
-      ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
+      ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],...(set.facts||[]),['图文来源',source]].filter(([,value])=>value);
   const sourceStart=fields.length-(set.scans||set.author?2:1);
   for(const [label,name,url] of set.references||[])fields.push([label,sourceLink(name,url)]);
   if(set.reading){
     const [id,label]=set.reading,doc=set.extras.find(p=>p.id===id);
     fields.push([label,sourceLink(doc.title,doc.originalUrl)]);
   }
-  if(set.source?.startsWith(wopcSite.url))fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(wopcSite)}">${wopcSite.title}</a>`]);
+  const site=siteFor(set);
+  if(site)fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(site)}">${site.title}</a>`]);
   return `<dl class="ich-facts deck-facts" aria-label="元数据">${fields.map(([k,v],i)=>`<dt${i===sourceStart?' class="deck-source-start"':''}>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
@@ -126,7 +134,7 @@ function information(set){
           ${set.variant?`<h3>变体玩法</h3><p>${set.variant}</p><p>${set.note}</p>`:''}
         </section>`:''}`:'';
   const context=set.context?`<section data-ai-section="cards-${set.id}:context">
-    <h2>${set.context[0]}</h2><p>${set.context[1]}</p></section>`:'';
+    <h2>${set.context[0]}</h2><p>${set.context[1]}${set.site?` <sup>${sourceLink('图录',set.source)}</sup>`:''}</p></section>`:'';
   return metadata(set)+(info||context?`<div class="deck-text">${info}${context}</div>`:'');
 }
 

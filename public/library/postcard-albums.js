@@ -1,3 +1,5 @@
+import {tuckAlbums} from './tuck-postcards.js';
+
 const culture='https://spbcult.ru/articles/iskusstvo/narody-v-pochtovykh-otkrytkakh/';
 const farEast='postcard-pavlishin',russia='postcard-peoples-of-russia';
 const archive='https://collectionerus.ru/collections/fareast-cards/1649/';
@@ -84,4 +86,4 @@ const peoples={
   plates:[['address','地址面样本　B 字邮资符志',{ratio:'606/424'}]]
 };
 
-export const postcardAlbums=[peoples,pavlishin];
+export const postcardAlbums=[...tuckAlbums,peoples,pavlishin];

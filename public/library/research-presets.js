@@ -2,6 +2,7 @@ import {fuResources} from './fu-resources.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
 import {beskidResources} from './beskid.js';
+import {tuckSite} from './tuck-site.js';
 import {wopcSite} from './wopc-site.js';
 import {tartanSites} from './tartan-sources.js';
 import {textileSources} from './japan-textiles.js';
@@ -90,7 +91,7 @@ const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atk
 
 const presets=[
   ...latgaleMuseums,...latgaleSites,...fuResources,
-  ...tartanSites,wopcSite,
+  ...tartanSites,wopcSite,tuckSite,
   {
     id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',
     url:'https://collections.culture.tw/nmp_collectionsweb/Index',

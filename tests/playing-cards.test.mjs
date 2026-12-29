@@ -230,7 +230,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   const view=query=>cardView(new URLSearchParams(query)).html;
   const root=view('');
   assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
-  assert.equal(root.match(/data-cover-set=/g).length,51);
+  assert.equal(root.match(/data-cover-set=/g).length,57);
   const prints=view('category=postcards');
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);
@@ -262,7 +262,7 @@ test('蒙古套牌按国别陈列，厂商前嵌套中国与浙江，原套和�
   assert.deepEqual(bookmarkChains(['tag:world-156','tag:cn-zj'],placeTags),[[0,1]]);
 });
 
-test('卡牌封面与标题共用圆形计数和套牌地域，每套简介有署名及原文链接',()=>{
+test('卡牌封面与标题共用方形计数和套牌地域，每套简介有署名及原文链接',()=>{
   const view=query=>cardView(new URLSearchParams(query)).html;
   const directory=view('category=playing');
   assert.match(directory,/<input aria-label="每行列数"[^>]*value="4"><output>4 列<\/output>/);

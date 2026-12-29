@@ -17,6 +17,12 @@ test('WOPC 入口和图录侧栏同时指向站内网站档案与各自的原始
   for(const set of cardSets){
     const html=view('set='+set.id);
     const sidebar=html.split(marker)[1]?.split('</template>')[0];
+    if(set.id.startsWith('postcard-tuck-')){
+      assert.ok(sidebar?.includes('#/research/websites/entries/tuckdb-postcards'));
+      assert.ok(sidebar.includes('href="'+set.source+'"'));
+      assert.ok(!sidebar.includes(wopcSite.url));
+      continue;
+    }
     if(set.category?.id!=='playing'){
       assert.equal(sidebar,undefined);
       continue;
