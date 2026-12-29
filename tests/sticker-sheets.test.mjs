@@ -60,6 +60,12 @@ test('逐件试穿、存档与纸面注释均按所属图版定位',()=>{
           if(!p.toy)assert.ok(portraitScene(page,p).looks[p.id].outfit);
         }
         if(!wearable(p))continue;
+        if(album===little&&['body','full'].includes(p.kind)){
+          assert.equal(p.tabs.length,2,p.name);
+          for(const tab of p.tabs)for(let i=0;i<tab.length;i+=2){
+            assert.ok(tab[i]>=0&&tab[i]<page.width&&tab[i+1]>=0&&tab[i+1]<page.height);
+          }
+        }
         const state=scene(page,{actor:p.owner});
         playPiece(page,state,p,undefined,p.owner);
         assert.equal(photoScene(page,state).looks[p.owner][slot(p)],p.id);
