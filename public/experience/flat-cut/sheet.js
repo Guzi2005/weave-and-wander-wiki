@@ -45,9 +45,15 @@ export function sheet(g,state,fit){
     const r=Math.min(9,(cross?b.w:b.h)*.2);
     const museum=['20051700036','20060300008'].includes(g.source?.collection);
     const lining=name.endsWith('里布'),short=g.source?.collection==='20060300008';
-    const crop=lining?[158,6,655,359]:name.includes('袖')?(short?[696,237,265,108]:[663,99,237,94]):
-      short?[347,230,110,235]:[366,84,141,486];
-    const plate=short?'20060300008-1':lining?'20051700036-18':'20051700036-4';
+    const sleeve=name.includes('袖');
+    const cuff=name.includes('挑花带');
+    const weave=part=>'/assets/research/nmp-oceania/weaves/'+(short?'seediq-':'atayal-')+part+(lining?'-inside':'')+'.webp';
+    function clothImage(){
+      const img=(part,y,h,mirror=false)=>`<image x="0" y="${y}" width="1" height="${h}" href="${weave(part)}" preserveAspectRatio="none" ${mirror?'transform="translate(0 1) scale(1 -1)"':''}/>`;
+      if(sleeve)return img('sleeve',short?0:cuff?-.76/.24:0,short?1:cuff?1/.24:1/.76);
+      if(short)return img('back',.5,.5,true)+img('front',.5,.5);
+      return img(g.pieces[i].place==='back'?'back':'front',0,1);
+    }
     const stripe=g.source?.preset===uaPreset&&g.source.variant==='stripe'&&name.endsWith('裙片');
     const widths=g.pieces.filter(p=>p.name.endsWith("裙片")).length;
     let stripeFill='';
@@ -68,7 +74,7 @@ export function sheet(g,state,fit){
     const marks=g.source?.preset===uaPreset&&name.endsWith('裙片')?skirtMarks(g.source.variant,b.h,cutParams(g.source)).map(m=>
       m.color?`<rect x="${b.x}" y="${b.y+m.y}" width="${b.w}" height="${m.h}" fill="${m.color}"/>`:
       [0,.5,1].map(f=>`<path d="${markLine(m.y+f*m.h)}" fill="none" stroke="#fff" stroke-width="${.55*unit}" stroke-dasharray="${f===.5?'2 1':'none'}"/>`).join('')).join(''):'';
-    const image=museum&&(pattern||lining)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="${crop.join(' ')}" preserveAspectRatio="none"><image width="1024" height="685" href="/assets/research/nmp-oceania/${plate}.jpg" preserveAspectRatio="none"/></svg></g>`:'';
+    const image=museum&&(pattern||lining||short)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="0 0 1 1" preserveAspectRatio="none">${clothImage()}</svg></g>`:'';
     return `<g data-id="${i}"><polygon points="${path(v)}" fill="${fills[pattern]||color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>${image}<g pointer-events="none"><g opacity="${sel?.98:.82}">${stripeFill}</g>${marks}</g>
       <path pointer-events="none" transform="translate(${cx} ${cy}) rotate(${cross?90:0})" d="M0 ${r}V${-r}l-1.5 2m1.5-2 1.5 2" stroke="#48535b" stroke-width="${unit}" fill="none"/>
       ${text(cx,b.y-5*unit,name,'#252e31',Math.min(11,b.w*scale/name.length))}${edges}

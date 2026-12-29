@@ -1259,6 +1259,9 @@ export function wearableGLB(model,kind,parameters = {}) {
     scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [],
     accessors: [], bufferViews: [], buffers: [{ byteLength: 0 }],
   };
+  if(kind==='atayal-coat'||kind==='seediq-shirt'){
+    doc.asset.copyright='織紋取樣 © 國立臺灣史前文化博物館 CC BY-NC '+(kind==='atayal-coat'?'20051700036':'20060300008');
+  }
   const chunks = [];
   let length = 0;
   function appendView(array) {
@@ -1289,7 +1292,7 @@ export function wearableGLB(model,kind,parameters = {}) {
     const pos = accessor(g.attributes.position.array, 'VEC3', 5126, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
     const normal = accessor(g.attributes.normal.array, 'VEC3', 5126);
     const uvAttr = g.attributes.uv;
-    const woven=part.name.startsWith('Qipao')&&part.material.map?.isCanvasTexture;
+    const woven=(part.name.startsWith('Qipao')||kind==='atayal-coat'||kind==='seediq-shirt')&&part.material.map?.isCanvasTexture;
     const patch = (woven||['YiPleatedSkirt','YudenMotif','EstonianSkirt','EstonianBelt','KaisedLinen','KaisedBack','Kiutkuub'].includes(part.name) ||
       ((part.name.startsWith('Simuna')||part.name.startsWith('RearApron'))&&part.material.map?.isCanvasTexture)) && part.material.map;
     if(patch && uvAttr){

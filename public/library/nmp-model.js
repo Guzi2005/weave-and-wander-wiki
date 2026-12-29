@@ -77,17 +77,28 @@ function strand(root,scale){
  });
 }
 function fringe(root,p,standalone=false){
- const button=makeButton(p.button,standalone?.00148:.00168),white=mat('#fff7e1'),chains=[],dots=[];
- const count=standalone?12:96,span=standalone?.24:tau;
+ const button=makeButton(p.button,standalone?.00148:.00144),white=mat('#fff7e1'),chains=[],dots=[];
+ const count=standalone?12:p.hanger.length,span=standalone?.24:tau;
+ // The two bores and the rim are repeated meshes. Export one geometry per
+ // component, even when each suspension thread has an independent swing.
+ const hardware=[];
+ button.updateMatrixWorld(true);
+ button.traverse(o=>{
+   if(!o.isMesh)return;
+   const parts=new T.InstancedMesh(o.geometry,o.material,count);
+   parts.frustumCulled=false;
+   parts.name=o===button?'Hem buttons':'Button rims';
+   const basis=new T.Matrix4().makeRotationZ(PI/2).multiply(o.matrixWorld);
+   root.add(parts);hardware.push({parts,basis});
+ });
  for(let i=0;i<count;i++){
   const a=(i+.5)*span/count,side=i%2===0;
   const chain=new T.Group();
   if(standalone)chain.position.set(a-.12,0,0);
-  else {chain.position.set(...p.hanger[i]);chain.rotation.y=i%48>=24?PI:0}
-  root.add(chain);chains.push(chain);
-  const length=(standalone?(side?.053:.031):(.031+.011*(i%3)+.005*sin(i*2.2)))*p.drop;
-  const knot=button.clone();knot.position.y=-length;knot.rotation.z=PI/2;
-  chain.add(knot);
+  else {chain.position.set(...p.hanger[i]);chain.rotation.y=(i%40>=20?PI:0)+(p.flat?0:(i<40?-1:1)*(i%20+.5)*PI/40*(i%40>=20?-1:1))}
+  chain.name="Button strand";root.add(chain);chains.push(chain);
+  const length=(standalone?(side?.053:.031):(i%40>=20?.054+.003*sin(i*1.9):.029+.003*cos(i*2.2)))*p.drop;
+  chain.userData.drop=length;
   cord(chain,[[0,0,0],[0,-length*.48,.001],[0,-length,.002]],.00085,white);
   for(let j=1;j<length/.0042-1;j++)dots.push([chain,j*.0042]);
  }
@@ -108,6 +119,10 @@ function fringe(root,p,standalone=false){
    active||=Math.abs(w)+Math.abs(a)>.0001;
   });
   dots.forEach(([g,y],i)=>seeds.setMatrixAt(i,temp.makeTranslation(0,-y,.001).premultiply(g.matrix)));
+  for(const {parts,basis} of hardware){
+   chains.forEach((g,i)=>parts.setMatrixAt(i,temp.makeTranslation(0,-g.userData.drop,.002).multiply(basis).premultiply(g.matrix)));
+   parts.instanceMatrix.needsUpdate=true;
+  }
   seeds.instanceMatrix.needsUpdate=true;
   return active;
  }

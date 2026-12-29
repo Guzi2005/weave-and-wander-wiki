@@ -1,7 +1,7 @@
 import {skirt,radius,settings,warpTexture} from "../../library/ua-dress.js";
 import {skirtMarks,stripeWidth,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
 import {assembleToga} from './toga.js';
-import {plateMaterial} from '../../library/nmp-cut.js';
+import {plateMaterial,coatBlock} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {bounds,clothRigidity,frontSlit,wearDefaults} from './graph.js';
 
@@ -403,12 +403,12 @@ export function assemble(g,initialAvatar){
     }
     const short=g.source?.collection==='20060300008';
     if((short||g.source?.collection==='20051700036')&&!p.name.includes('包边')){
-      const part=p.name.endsWith('里布')?'lining':p.name.includes('袖')?'sleeve':'body';
+      const part=p.name.endsWith('里布')?'lining':p.name.includes('袖')?'sleeve':short&&p.name.endsWith('通幅')?'fold':'body';
       mesh.material.dispose();
       mesh.material=plateMaterial(short,part,p.place==='back');
       geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>{
         const v=q.v/box.h;
-        return [q.u/box.w+.5,1-(short&&part==='body'?Math.abs(v*2-1):p.name.includes('挑花带')?.78+.14*v:v)];
+        return [q.u/box.w+.5,1-(p.name.includes('挑花带')?.76+.24*v:part==='sleeve'&&!short?.76*v:v)];
       }),2));
     }
     mesh.userData.index=i;
@@ -551,6 +551,10 @@ export function assemble(g,initialAvatar){
     const a=fall[i]??form.profile[i],b=fall[i+1]??form.profile[i+1];
     return {rx:a.rx+(b.rx-a.rx)*(t-i),rz:a.rz+(b.rz-a.rz)*(t-i),z:a.z+(b.z-a.z)*(t-i)};
   }
+  // Hold the neck opening and placket near the dressed block. The
+  // cloth particles, sewn edge pairs and sleeve contacts stay live.
+  const museumBlock=['20060300008','20051700036'].includes(g.source?.collection)?
+    coatBlock(g.source.collection==='20060300008',{length:1,width:1,sleeve:1,wear:true}):null;
   function fit(avatar,reset=false){
     form=avatar?.userData?.form;
     if(form&&avatar!==lastAvatar)fall=hangingProfile(form.profile);
@@ -666,6 +670,26 @@ export function assemble(g,initialAvatar){
             d.x=T.MathUtils.lerp(d.x,side*(scale*.58*Math.sin(phi)+Math.max(0,Math.abs(x)-opening)*.8),shoulder);
             d.y=T.MathUtils.lerp(d.y,y+(form?.027:-.02)-.038*neck*(face>0?1:.18)-.07*Math.max(0,Math.abs(x)/scale-.65),shoulder);
           }
+        }
+        if(museumBlock&&!arm&&!form&&/通幅$|[前后]幅(里布)?$|领黑包边$/.test(p.name)&&['front','back'].includes(p.place)){
+          const side=Math.sign(p.x)||1,folded=p.name.endsWith('通幅');
+          const rear=folded?v<box.h/2:p.place==='back';
+          const t=folded?Math.abs(2*v/box.h-1):v/box.h;
+          const collar=p.name.includes('包边');
+          // Use the original cutting scale so edits to a paper edge
+          // actually move that edge, instead of normalising them away.
+          const span=collar?10:folded?35:36;
+          const across=side*x*100/span;
+          const bandWidth=folded?1:.833+.167*T.MathUtils.smoothstep(t,.29,1);
+          const fraction=collar?across*museumBlock.neckU:T.MathUtils.clamp(across/bandWidth,0,1);
+          const n=folded?Math.max(0,1-Math.abs(x)/.09)**.5*.16:0;
+          const down=collar?.018*t:Math.max(0,t-n*(1-T.MathUtils.smoothstep(t,.15,.56)));
+          const q=museumBlock.surface(side,rear,fraction,down);
+          d.set(...q);
+          d.x+=side*(across-T.MathUtils.clamp(across,0,bandWidth))*span/100;
+          d.y-=p.y/100+t*(box.h-(collar?2.5:100))/(folded?200:100);
+          point.museumGuide=true;
+          point.boundEdge=collar||fraction<.04||down<.025;
         }
         point.target.add(d);
       }
@@ -935,6 +959,7 @@ export function assemble(g,initialAvatar){
         }
       }
       for(const q of particles){
+        if(q.museumGuide&&!form&&!q.sleeve)q.pos.lerp(q.goal,q.boundEdge?.81:.18);
         collide(q.pos,q.goal,q.sleeve,Math.sign(q.face),q);
       }
       // Spread contact from high points along the neckline. Only lift

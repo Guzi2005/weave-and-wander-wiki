@@ -1220,7 +1220,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       const key=id+JSON.stringify(params)+(id==='seediq-shirt'?d.skinColor||'':'');
       if(d[slot]===id&&existing?.userData.nmpKey!==key){
         if(existing)disposeSubtree(existing);
-        const piece=slot==='plainApron'?plainApron(params):ua?uaDress(id,params,id==='woven-belt'?'wrapped':4):buildNmp(id,params);
+        const piece=slot==='plainApron'?plainApron(params):ua?uaDress(id,params,id==='woven-belt'?'wrapped':4):buildNmp(id,slot==='top'?{...params,wear:true,refresh:invalidate}:params);
         piece.userData.nmpKey=key;
         if(slot==='kraika')piece.children[0].ready?.then(invalidate);
         if(id==='seediq-shirt')addWaistCore(piece,model,new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide}),true);
@@ -1257,7 +1257,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
 
     updateUmbrellaAcc(lastDesired);
     if (!umbrellaState.active && !held) {
-      const spread = hero ? .32 : lastDesired.bottom==='estonian' ? .21 : lastDesired.bottom==='kiutkuub' ? .30 : [skirtId,'ukrainian'].includes(lastDesired.bottom) ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
+      const spread = hero ? .32 : lastDesired.top==='atayal-coat' ? .192 : lastDesired.top==='seediq-shirt' ? .144 : lastDesired.bottom==='estonian' ? .21 : lastDesired.bottom==='kiutkuub' ? .30 : [skirtId,'ukrainian'].includes(lastDesired.bottom) ? .245 : pleatedState || braceletGroup ? .23 : lastDesired.top==='chaobu' ? .078 : 0;
       if (upperArmRBone) upperArmRBone.rotation.z = spread;
       if (upperArmLBone) upperArmLBone.rotation.z = -spread;
     }

@@ -237,7 +237,7 @@ export function skinStaticArmMeshesToHost(group, model, shirt=false) {
 
   const targets = [];
   group.traverse(node => {
-    if (node.isMesh && !node.isSkinnedMesh && (/^(PreviewArm|AtayalSleeve|QipaoSleeve|AoqunSleeve|AoqunCuff|SarafanSleeve|SarafanCuff|LhasaShirtSleeve)/i.test(node.name)
+    if (node.isMesh && !node.isSkinnedMesh && (/^(PreviewArm|(?:Inside)?AtayalSleeve|QipaoSleeve|AoqunSleeve|AoqunCuff|SarafanSleeve|SarafanCuff|LhasaShirtSleeve)/i.test(node.name)
       || (shirt && !/^(Button|ShirtCollar)/.test(node.name)))) {
       targets.push(node);
     }
@@ -299,6 +299,19 @@ export function skinStaticArmMeshesToHost(group, model, shirt=false) {
       }
     }
 
+    // Keep the sewn armhole on the torso. Blend the sleeve onto the
+    // rotating arm only beyond the joint, on both faces of the cloth.
+    const ease=mesh.userData.sleeveEase;
+    if(ease)for(let i=0;i<n;i++){
+      const k=4*i;
+      let spine=k;
+      for(let c=0;c<4;c++){
+        if(indices[k+c]===idxSpine||!weights[k+c])spine=k+c;
+        weights[k+c]*=ease[i];
+      }
+      indices[spine]=idxSpine;
+      weights[spine]+=1-ease[i];
+    }
     geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(indices, 4));
     geo.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
 
