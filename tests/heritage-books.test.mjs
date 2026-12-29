@@ -7,16 +7,23 @@ import {bookIndexEntry} from '../public/library/book-index.js';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import fixture from './fixtures/library-data.mjs';
 
-test('十二种老书保留独立题名、扫描本、图版定位与许可说明',()=>{
+test('两批老书保留独立题名、扫描本、图版定位与许可说明',()=>{
   const db={...fixture,records:[...fixture.records]};
   includePrintBook(db);
   includePrintBook(db);
   const preview=createAssetPreview(db);
-  assert.equal(new Set(heritageBooks.map(b=>b.id)).size,12);
-  assert.equal(new Set(heritageBooks.map(b=>b.source.url)).size,12);
+  assert.equal(new Set(heritageBooks.map(b=>b.id)).size,22);
+  assert.equal(new Set(heritageBooks.map(b=>b.source.url)).size,22);
   for(const b of heritageBooks){
     assert.equal(db.records.filter(r=>r.id===b.id).length,1);
     assert.ok(bookIndexEntry(b).readable);
+    for(const [,href] of b.readingLinks){
+      if(href.includes('#page='))assert.ok(Number(href.split('#page=')[1])<=Number(b.notes.match(/扫描件 (\d+) 页/)[1]));
+    }
+    if(b.id.startsWith('WW-BIB-ETW-')){
+      const other=b.source.year==='1912'?'1906':'1912';
+      assert.ok(b.readingLinks.some(([,href])=>href==='#/asset/WW-BIB-ETW-'+other));
+    }
     const html=preview.render('asset:'+b.id);
     assert.ok(html.includes('href="'+b.source.url+'"'),b.id);
     assert.ok(html.includes(b.id+':catalog')&&!html.includes(b.id+':intro'),b.id);
@@ -24,6 +31,9 @@ test('十二种老书保留独立题名、扫描本、图版定位与许可说�
     if(b.id==='WW-BIB-SVL-1909'){
       assert.match(html,/CC BY-NC-ND 4.0/);
       assert.match(html,/不得分发改编版本/);
+      assert.equal(b.media.length,0);
+    }else if(b.id==='WW-BIB-NW-1968'){
+      assert.match(html,/© 1968 Filter Press/);
       assert.equal(b.media.length,0);
     }else assert.ok(existsSync(new URL('../public'+b.media[0].path,import.meta.url)),b.id);
   }

@@ -229,5 +229,284 @@
     "extent": "未编号 134 页，附彩色卷首插图及图版 60 幅",
     "format": "对开",
     "illustrator": "Octavian Dalvimart"
+  },
+  {
+    "key": "NW-1968",
+    "title": "纳瓦霍织工",
+    "original": "Navajo Weavers",
+    "author": "Washington Matthews",
+    "year": "1968",
+    "place": "Palmer Lake, Colorado",
+    "publisher": "Filter Press",
+    "extent": "《纳瓦霍织工》见 PDF 第 10–33 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/navajoweavers00matt/navajoweavers00matt.pdf",
+    "catalog": "https://archive.org/details/navajoweavers00matt",
+    "pages": 52,
+    "titlePage": 5,
+    "plate": 12,
+    "accessed": "2026-12-29",
+    "edition": "1968 年与 Navajo Silversmiths 合印。原文见美国民族学局第三次年报，第 371–391 页",
+    "notice": "合印本版权页（PDF 第 6 页）标有 © 1968 Filter Press。未见开放再利用许可，转载前请核实授权",
+    "links": [
+      [
+        "版权页",
+        6
+      ],
+      [
+        "织工篇正文",
+        11
+      ]
+    ]
+  },
+  {
+    "key": "LIOH-1904",
+    "title": "蕾丝的起源与历史",
+    "original": "Lace, Its Origin and History",
+    "author": "Samuel L. Goldenberg",
+    "year": "1904",
+    "place": "New York",
+    "publisher": "Brentano’s",
+    "extent": "前置 3 叶，正文 77 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/laceitsoriginhis00gold/laceitsoriginhis00gold.pdf",
+    "catalog": "https://archive.org/details/laceitsoriginhis00gold",
+    "pages": 88,
+    "titlePage": 3,
+    "plate": 11,
+    "accessed": "2026-12-29",
+    "format": "26 cm"
+  },
+  {
+    "key": "IB-1901",
+    "title": "北美原住民编篮",
+    "original": "Indian Basketry",
+    "author": "George Wharton James",
+    "year": "1901",
+    "place": "Los Angeles",
+    "publisher": "W. D. Campbell（作者承印）",
+    "extent": "238 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/indianbasketry00jameuoft/indianbasketry00jameuoft.pdf",
+    "catalog": "https://archive.org/details/indianbasketry00jameuoft",
+    "pages": 250,
+    "titlePage": 7,
+    "plate": 16,
+    "accessed": "2026-12-29",
+    "links": [
+      [
+        "插图目录",
+        9
+      ],
+      [
+        "目录",
+        11
+      ]
+    ]
+  },
+  {
+    "key": "OEE-1894",
+    "title": "古英国刺绣的技法与象征",
+    "original": "Old English Embroidery: Its Technique and Symbolism",
+    "author": "Frances Marshall、Hugh Marshall",
+    "year": "1894",
+    "place": "London",
+    "publisher": "Horace Cox",
+    "extent": "xii，138 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/oldenglishembroi00stau_0/oldenglishembroi00stau_0.pdf",
+    "catalog": "https://archive.org/details/oldenglishembroi00stau_0",
+    "pages": 198,
+    "titlePage": 11,
+    "plate": 8,
+    "accessed": "2026-12-29",
+    "format": "27 cm",
+    "links": [
+      [
+        "目录",
+        15
+      ]
+    ]
+  },
+  {
+    "key": "EE-1905",
+    "title": "英国刺绣",
+    "original": "English Embroidery",
+    "author": "A. F. Kendrick",
+    "year": "约 1905",
+    "place": "London、New York",
+    "publisher": "George Newnes、Charles Scribner’s Sons",
+    "extent": "xii，125，[1] 页，另 1 叶，图版 61 叶及彩版 4 叶",
+    "language": "en",
+    "pdf": "https://archive.org/download/englishembroider00kenduoft/englishembroider00kenduoft.pdf",
+    "catalog": "https://archive.org/details/englishembroider00kenduoft",
+    "pages": 282,
+    "titlePage": 11,
+    "plate": 10,
+    "accessed": "2026-12-29",
+    "format": "23 cm",
+    "series": "Newnes’ Library of the Applied Arts",
+    "links": [
+      [
+        "目录",
+        13
+      ],
+      [
+        "图版目录",
+        15
+      ]
+    ]
+  },
+  {
+    "key": "COH-1804",
+    "title": "印度斯坦服饰",
+    "original": "The Costume of Hindostan, Elucidated by Sixty Coloured Engravings",
+    "author": "Balthazar Solvyns",
+    "year": "1804",
+    "place": "London",
+    "publisher": "Edward Orme",
+    "extent": "未编号 132 页，彩色图版 60 叶",
+    "language": "en,fr",
+    "pdf": "https://archive.org/download/b30450548/b30450548.pdf",
+    "catalog": "https://archive.org/details/b30450548",
+    "pages": 264,
+    "titlePage": 7,
+    "plate": 20,
+    "accessed": "2026-12-29",
+    "format": "对开本",
+    "links": [
+      [
+        "法文题名页",
+        9
+      ],
+      [
+        "图版一英文解说",
+        21
+      ],
+      [
+        "图版一法文解说",
+        22
+      ]
+    ],
+    "rights": "Public Domain Mark 1.0"
+  },
+  {
+    "key": "TMCPI-1866",
+    "title": "印度的纺织业与民众服饰",
+    "original": "The Textile Manufactures and the Costumes of the People of India",
+    "author": "J. Forbes Watson",
+    "year": "1866",
+    "place": "London",
+    "publisher": "India Office（George Edward Eyre 与 William Spottiswoode 承印）",
+    "extent": "xxi，[1]，173，[1] 页，另图版 I–XI、A",
+    "language": "en",
+    "pdf": "https://archive.org/download/gri_33125008608495/gri_33125008608495.pdf",
+    "catalog": "https://archive.org/details/gri_33125008608495",
+    "pages": 224,
+    "titlePage": 5,
+    "plate": 41,
+    "accessed": "2026-12-29",
+    "format": "39 cm",
+    "links": [
+      [
+        "目录",
+        7
+      ],
+      [
+        "插图目录",
+        24
+      ]
+    ]
+  },
+  {
+    "key": "ETW-1912",
+    "title": "刺绣与挂毯织造 · 1912 年本",
+    "original": "Embroidery and Tapestry Weaving: A Practical Text-Book of Design and Workmanship",
+    "author": "Grace Christie",
+    "year": "1912",
+    "place": "London",
+    "publisher": "John Hogg",
+    "extent": "xxiii，412 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/embroiderytapest00chri/embroiderytapest00chri.pdf",
+    "catalog": "https://archive.org/details/embroiderytapest00chri",
+    "pages": 424,
+    "titlePage": 13,
+    "plate": 12,
+    "accessed": "2026-12-29",
+    "edition": "1912 年本（第三版，修订版，重印第二版）",
+    "links": [
+      [
+        "版次说明",
+        10
+      ]
+    ],
+    "format": "19 cm",
+    "series": "The Artistic Crafts Series of Technical Handbooks",
+    "illustrator": "Grace Christie（部分插图）",
+    "otherEdition": "ETW-1906"
+  },
+  {
+    "key": "AHFW-1918",
+    "title": "夏威夷羽毛工艺补记 · 第二补编",
+    "original": "Additional Notes on Hawaiian Feather Work: Second Supplement",
+    "author": "William T. Brigham",
+    "year": "1918",
+    "place": "Honolulu",
+    "publisher": "Bishop Museum Press",
+    "extent": "前置 1 叶，69 页，彩版 4 叶",
+    "language": "en",
+    "pdf": "https://archive.org/download/trent_0116401869908_7/trent_0116401869908_7.pdf",
+    "catalog": "https://archive.org/details/trent_0116401869908_7",
+    "pages": 506,
+    "titlePage": 11,
+    "plate": 18,
+    "accessed": "2026-12-29",
+    "format": "32 cm",
+    "series": "Memoirs of the Bernice Pauahi Bishop Museum",
+    "volume": "第 7 卷第 1 期",
+    "edition": "1918 年原刊。扫描件为 Kraus Reprint Co. 第 7 卷合订重印本，506 页为全卷页数",
+    "links": [
+      [
+        "馆方授权重印说明（未注明再利用授权）",
+        8
+      ],
+      [
+        "本篇正文",
+        13
+      ],
+      [
+        "原著及两册补编合并索引",
+        83
+      ]
+    ]
+  },
+  {
+    "key": "ETW-1906",
+    "title": "刺绣与挂毯织造 · 1906 年本",
+    "original": "Embroidery and Tapestry Weaving: A Practical Text-Book of Design and Workmanship",
+    "author": "Grace Christie",
+    "year": "1906",
+    "place": "New York、London",
+    "publisher": "The Macmillan Company、John Hogg",
+    "extent": "前置 3 叶，xi–xxiii 页，另 1 叶，第 27–414 页",
+    "language": "en",
+    "pdf": "https://archive.org/download/cu31924031240017/cu31924031240017.pdf",
+    "catalog": "https://archive.org/details/cu31924031240017",
+    "pages": 424,
+    "titlePage": 15,
+    "plate": 12,
+    "accessed": "2026-12-29",
+    "edition": "1906 年本（据康奈尔大学馆藏著录）",
+    "links": [
+      [
+        "康奈尔大学馆藏权利说明（美国）",
+        4
+      ]
+    ],
+    "format": "19 cm",
+    "series": "The Artistic Crafts Series of Technical Handbooks",
+    "illustrator": "Grace Christie（部分插图）",
+    "otherEdition": "ETW-1912"
   }
 ]

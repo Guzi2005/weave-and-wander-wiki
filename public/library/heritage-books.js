@@ -6,12 +6,18 @@ export const heritageBooks=books.map(book=>{
   const links=[['题名页',titlePage],['图版',plate],...(book.links||[])]
     .map(([label,page])=>[label+' · PDF 第 '+page+' 页',pdf+'#page='+page]);
 
+  if(book.otherEdition){
+    const other=books.find(row=>row.key===book.otherEdition);
+    links.push(['同书另版 · '+other.year+' 年本','#/asset/WW-BIB-'+other.key]);
+  }
+  if(book.rights)links.push([book.rights,'https://creativecommons.org/publicdomain/mark/1.0/']);
+  if(book.notice)links.push([book.notice,pdf+'#page=6']);
   if(license){
     links.push(['扫描件许可 · '+license+'（署名、非商业性使用、禁止演绎）','https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans']);
     links.push(['原件馆藏 · '+book.holding,'https://uluv.sk/kniznica/']);
     links.push(['上传说明另标 CC BY-NC-SA 4.0，使用前请向馆方核实',catalog]);
   }
-  const notes=[['出版社',publisher],['出版年',year],['丛书',series],['册次',volume],
+  const notes=[['版次',book.edition],['出版社',publisher],['出版年',year],['丛书',series],['册次',volume],
     ['页数',[book.extent,'扫描件 '+pages+' 页（PDF）'].filter(Boolean).join('；')],['开本',book.format],
     ['绘者',book.illustrator],['译者',book.translator],
     ['扫描件许可',license&&'许可字段标注 '+license+'，须署名、仅限非商业使用、不得分发改编版本。上传说明另标 CC BY-NC-SA 4.0。']];
@@ -19,10 +25,10 @@ export const heritageBooks=books.map(book=>{
     id:'WW-BIB-'+key,title,record_type:'object',category:'其他',collection_id:'costume_books',
     status:'已整理',revision:1,tagIds:['book-format-illustrated'],aiSections:['catalog'],
     bookTitles:{chinese:title,foreign:original,subtitle:book.subtitle,language:language.split(',')[0]},
-    source:{title:original,author,year,place:book.place,language,url:pdf,documentType:'M/OL',accessed:'2026-12-27',license},
+    source:{title:original,author,year,place:book.place,language,url:pdf,documentType:'M/OL',accessed:book.accessed||'2026-12-27',license:license||book.rights||book.notice},
     catalogUrl:catalog,readingLinks:links,
     notes:notes.filter(([,value])=>value).map(([label,value])=>label+'：'+value).join('\n'),
-    ...(license?{coverNote:'本站题签',media:[]}:{
+    ...(license||book.notice?{coverNote:'本站题签',media:[]}:{
       coverNote:'原书题名页',coverSource:pdf+'#page='+titlePage,
       media:[{role:'source',label:'原书题名页',path:'/library/book-covers/'+key.toLowerCase()+'.webp'}]
     })

@@ -551,8 +551,11 @@ export function createAssetPreview(data,options={}){
     }
     if(/^https:\/\//.test(item.record.catalogUrl||''))rows.push('<dt>著录出处</dt><dd><a href="'+escape(item.record.catalogUrl)+'" target="_blank" rel="noreferrer">查看书目来源</a></dd>');
     function readingRow(title,links=[]){
-      const anchors=links.filter(([,url])=>/^https:\/\//.test(url)).map(([label,url])=>
-        '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>');
+      const anchors=links.flatMap(([label,url])=>{
+        if(/^#\/asset\/WW-BIB-[A-Z0-9-]+$/.test(url))return '<a href="'+escape(url)+'">'+escape(label)+'</a>';
+        if(!/^https:\/\//.test(url))return [];
+        return '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
+      });
       if(anchors.length)rows.push('<dt>'+title+'</dt><dd>'+anchors.join('<br>')+'</dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
