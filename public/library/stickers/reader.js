@@ -7,7 +7,8 @@ import {plateBubble} from './plate-bubble.js';
 import {pieceNoteStrips,pageInstructionStrip,renderCaptions,drawCaption,noteSize} from './caption.js';
 import {gameMarkup,dressingRoom} from './game.js';
 import {backdrop,photograph,roomLibrary} from './scenery.js';
-import {sets,sceneGroups} from './backdrops.js';
+import {loadFurniture} from './furniture.js';
+import {sets,sceneGroups,libraryPlate} from './backdrops.js';
 import {breadcrumbHTML} from '../breadcrumb.js';
 import {lineIcon} from '../line-icons.js';
 import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
@@ -139,9 +140,20 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     openDialog(album.title,source+
       sceneGroups.map(group=>'<dt>'+group.title+'布景</dt><dd>'+group.credit+
         (group.source?'　<a href="'+group.source+'" target="_blank" rel="noreferrer">馆方图解</a>':'')+'<br>'+
-        group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+set.title+' · '+set.label+'</a>').join('<br>')+
+        group.prints.map(set=>'<a href="'+set.url+'" target="_blank" rel="noreferrer">'+(set.label.includes(set.title)?set.label:set.title.includes(set.label)?set.title:set.title+' · '+set.label)+'</a>').join('<br>')+
         '</dd>').join('')+'</dl>');
     dialog.querySelectorAll('.sb-grid a').forEach(a=>a.onclick=()=>dialog.close());
+  });
+  action('guide',()=>{
+    if(q('.sb-furniture-guide select').value==='nursery'){
+      openDialog('The House That Glue Built · Page of nursery furnishings',
+        '<a href="https://www.ephemerasociety.org/wp-content/uploads/2022/05/Ephemera-Journal-Vol-22-Issue-3.pdf#page=4" target="_blank" rel="noreferrer">Winterthur Library · The Ephemera Journal 第 22 卷第 3 期，第 4 页图 2 ↗</a>'+
+        '<img class="sb-guide" src="/library/stickers/glue-nursery.webp" alt="儿童房家具图版，右下角为陈设示意">');
+      return;
+    }
+    openDialog('The Library and Furniture from “The House That Glue Built”',
+      '<a href="'+libraryPlate+'" target="_blank" rel="noreferrer">What Shall We Do Now? · 1907 · 第 244 页对页 ↗</a>'+
+      '<img class="sb-guide" src="/library/stickers/glue-plate.webp" alt="书房与家具原页，右下角为陈设示意">');
   });
   const game=dressingRoom({root,action,use,focus,render,
     get:()=>({img,page,state,room,volume,readPages:()=>readShelf(storeKey).pages,fold:shelf.fold!==false}),
@@ -160,7 +172,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   function focus(p){select(p);render()}
   function use(p,position,target){
     mode='play';
-    playPiece(page,state,p,position,target);selected=p;
+    playPiece(page,state,p,position,target);
+    if(!p.furniture)selected=p;
     render();
   }
   function information(p){
@@ -306,10 +319,10 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       const card=document.createElement('div');
       card.innerHTML='<button><canvas></canvas><strong>'+esc(entry.title)+'</strong><small>'+esc(entry.date)+'</small></button><button>移除</button>';
       const photo=new Image();
-      const scenery=room.load(saved.background);
+      const scenery=Promise.all([room.load(saved.background),loadFurniture(saved)]).catch(()=>false);
       card.firstChild.disabled=true;
       photo.onload=async()=>{
-        await scenery;
+        if(!await scenery){card.querySelector('small').textContent='布景或家具未能加载，请重新打开贴纸册。';return}
         if(!card.isConnected)return;
         card.firstChild.disabled=false;
         const key=source.id+'-'+saved.background;
@@ -354,7 +367,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const fresh=new Image();fresh.src=next.src;
     const outdated=()=>turn!==turning||isStale(token)||!root.isConnected;
     try{
-      await Promise.all([fresh.decode(),room.load(nextState.background)]);
+      await Promise.all([fresh.decode(),room.load(nextState.background),loadFurniture(nextState)]);
     }catch{
       if(!outdated()){
         if(img)history.replaceState(history.state,'',pageHref(page)+(mode==='read'?'&view=read':''));

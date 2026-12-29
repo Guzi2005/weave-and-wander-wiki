@@ -8,7 +8,8 @@ import test from 'node:test';
 import sharp from 'sharp';
 import {checkedPage,scene,playPiece,photoScene,surprise,storeKey} from '../public/library/stickers/model.js';
 import {pieceNoteStrips,pageInstructionStrip,noteSize} from '../public/library/stickers/caption.js';
-import {sets} from '../public/library/stickers/backdrops.js';
+import {sets,libraryPlate} from '../public/library/stickers/backdrops.js';
+import {furniture,furnitureById} from '../public/library/stickers/furniture.js';
 import {albumCitation} from '../public/library/stickers/reader.js';
 import {roomLibrary} from '../public/library/stickers/scenery.js';
 import {portraitGroup} from '../public/library/stickers/portraits.js';
@@ -414,6 +415,44 @@ test('开篇和瑞士图版的原图尺寸、版型与 66 个贴片可以复读'
     assert.ok(s.url.startsWith('https://')&&s.label&&existsSync('public/library/stickers/'+s.file+'.webp'));
     assert.equal(photoScene(added[0],{background:s.id}).background,s.id);
   }
+});
+
+test('书房沿用转载页题名，书房及儿童房共 63 件道具，跨书册保存且不写入本页裁片',async()=>{
+  const library=sets.find(s=>s.id==='glue-library');
+  assert.equal(library.title,'The Library');
+  assert.equal(library.url,libraryPlate);
+  assert.equal(sets.find(s=>s.id==='toyshop').title,'Jack and the Giant Killer · Scene 12');
+  assert.equal(sets.find(s=>s.id==='hearth').title,'Zimmer · Nr. 5872');
+  const book=furniture.filter(p=>p.furniture==='library');
+  assert.equal(book.length,34);
+  assert.equal(new Set(book.map(p=>parseInt(p.id.slice(5),10))).size,31);
+  assert.equal(furniture.filter(p=>p.furniture==='nursery').length,29);
+  const sheets={
+    library:await sharp('public/library/stickers/glue-furniture.webp').metadata(),
+    nursery:await sharp('public/library/stickers/glue-nursery.webp').metadata()
+  };
+  const [p]=albumPlates(lane);
+  const state=scene(p,{background:library.id});
+  for(const f of furniture){
+    assert.equal(furnitureById(f.id),f);
+    assert.equal(byId(p,f.id),undefined);
+    const {width,height}=sheets[f.furniture];
+    const [x,y,w,h]=f.box;
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height);
+    playPiece(p,state,f);
+  }
+  assert.equal(state.props.length,63);
+  assert.ok(state.props.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  assert.ok(state.props.find(p=>p.id==='glue-16').behind);
+  const table=furnitureById('glue-1');
+  playPiece(p,state,table,[101,423]);
+  Object.assign(state.props.at(-1),{angle:35,scale:1.4,behind:true});
+  const saved=photoScene(p,JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(saved.props,state.props);
+  assert.equal(saved.background,library.id);
+  playPiece(p,saved,table);
+  assert.equal(saved.props.length,62);
+  assert.deepEqual(scene(p,{props:[{id:'glue-unknown',x:20,y:20,angle:0,scale:1}]}).props,[]);
 });
 
 test('纸房子布景的预览与原画比例一致，保留独立来源',async()=>{

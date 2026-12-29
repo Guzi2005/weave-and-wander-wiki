@@ -1,3 +1,4 @@
+import {furnitureById,propScale,furnitureImage} from './furniture.js';
 import {activeLayers} from './layers.js';
 import {byId,wearAs} from './plates.js';
 import {placed,castFrames,inView} from './model.js';
@@ -16,7 +17,7 @@ function draw(ctx,img,path){
   ctx.restore();
 }
 export function cut(ctx,img,p,open=0){
-  draw(ctx,img,shape(p));
+  draw(ctx,p.furniture?furnitureImage(p):img,shape(p));
   if(open>0)for(const tab of p.tabs){
     // Scale along the normal to the crease, preserving the full length of the hinge.
     const [x,y,x2,y2]=tab,a=Math.atan2(y2-y,x2-x);
@@ -61,13 +62,14 @@ export function sheet(canvas,img,page,s,selected,read=false){
   }
 }
 function propTransform(p,a,sheetScale){
-  const [x,y,w,h]=p.box,scale=sheetScale*a.scale;
+  const [x,y,w,h]=p.box,scale=propScale(p,sheetScale)*a.scale;
   return new DOMMatrix().translate(a.x,a.y).rotate(a.angle).scale(scale).translate(-x-w/2,-y-h/2);
 }
-export function propAt(ctx,page,s,x,y,view){
+export function propAt(ctx,page,s,x,y,view,behind=false){
   const {scale}=castFrames(page,s,view)[0];
   for(const a of [...s.props].reverse()){
-    const p=byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
+    if(!!a.behind!==behind)continue;
+    const p=furnitureById(a.id)||byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
     const look=p.toy&&s.looks[p.id];
     if(look&&hitsLook(ctx,page,p,look,pos.x,pos.y))return p;
@@ -239,6 +241,7 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
   const frames=frame?[{...frame,id:s.actor,x:380,y:878}]:paintOrder(page,s,view);
   const {scale}=frames[0];
   ctx.imageSmoothingQuality='high';
+  for(const a of s.props)if(a.behind)drawProp(a);
   for(const f of frames){
     const doll=byId(page,f.id),[x,,w]=doll.box;
     ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.scale,f.scale);ctx.translate(-f.center,-f.baseline);
@@ -249,13 +252,14 @@ export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}
     }
     ctx.restore();
   }
-  for(const a of s.props){
-    const p=byId(page,a.id);
+  for(const a of s.props)if(!a.behind)drawProp(a);
+  function drawProp(a){
+    const p=furnitureById(a.id)||byId(page,a.id);
     const m=propTransform(p,view?inView(a,view):a,scale);
     ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
     if(p.toy&&s.looks[p.id])drawDoll(ctx,img,page,p,s.looks[p.id],fold?.actor===p.id?fold:null,ghost);
     else cut(ctx,img,p);
-    if(a.id===active){ctx.lineWidth=3/(scale*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
+    if(a.id===active){ctx.lineWidth=3/(propScale(p,scale)*a.scale);ctx.strokeStyle='#ae4529';ctx.setLineDash([9,6]);ctx.stroke(shape(p))}
     ctx.restore();
   }
   ctx.restore();

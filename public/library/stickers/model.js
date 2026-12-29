@@ -1,3 +1,4 @@
+import {furnitureById,furnitureStart} from './furniture.js';
 import {checkedLayers} from './layers.js';
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
@@ -114,9 +115,9 @@ export function scene(page,old={}){
   }
   const props=[];
   for(const item of Array.isArray(old?.props)?old.props:[]){
-    if(!movable(byId(page,item?.id))||props.some(p=>p.id===item.id))continue;
+    if(!movable(furnitureById(item?.id)||byId(page,item?.id))||props.some(p=>p.id===item.id))continue;
     if(!numbers([item.x,item.y,item.scale,item.angle],4))continue;
-    props.push({id:item.id,x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
+    props.push({id:item.id,...(item.behind===true&&furnitureById(item.id)?{behind:true}:{}),x:clamp(item.x,-4096,4096),y:clamp(item.y,-4096,4096),scale:clamp(item.scale,.5,2),angle:clamp(item.angle,-180,180)});
   }
   const background=['travel','paper'].includes(old?.background)||sets.some(set=>set.id===old?.background)?old.background:(page.background||'room');
   const actor=actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id;
@@ -228,6 +229,12 @@ function moveProp(page,s,p,point){
   const at=s.props.findIndex(a=>a.id===p.id);
   const prev=at<0?null:s.props.splice(at,1)[0];
   if(!prev||point){
+    if(p.furniture){
+      const initial=prev||furnitureStart(p);
+      const [x,y]=point||[initial.x,initial.y];
+      s.props.push({id:p.id,scale:1,angle:0,...initial,x,y});
+      return;
+    }
     const i=s.props.length;
     const size=layout(page,s.actor).scale;
     const inset=Math.max(150,Math.min(380,p.box[2]*size/2+8));

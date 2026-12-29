@@ -135,11 +135,11 @@ test('visitor game has a dressing room and a shutter, without editing controls',
   assert.match(html,/前往意大利篇/);assert.match(html,/前往印度篇/);
   assert.doesNotMatch(html,/整理台|input|折耳动画/);
 });
-test('人物、衣橱、道具和布景是同级标签，人物不再常驻衣橱',()=>{
+test('人物、衣橱、道具、家具和布景是同级标签，人物不再常驻衣橱',()=>{
   const html=gameMarkup(plates[0],(key,label)=>'<button data-cmd="'+key+'">'+label+'</button>');
   const tabs=html.match(/class="sb-tabs"[^>]*>(.*?)<\/div>/)[1];
   assert.deepEqual([...tabs.matchAll(/data-cmd="(\w+)">([^<]+)/g)].map(m=>m.slice(1)),[
-    ['people','人物'],['clothes','衣橱'],['props','道具'],['scenes','布景']
+    ['people','人物'],['clothes','衣橱'],['props','道具'],['furniture','家具'],['scenes','布景']
   ]);
   for(const btn of ['people','clothes','props','scenes','mix','undo','clear','expand','save']){
     assert.equal(html.split('data-cmd="'+btn+'"').length,2,btn);
