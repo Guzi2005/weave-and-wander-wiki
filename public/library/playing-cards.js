@@ -246,7 +246,7 @@ export function cardView(params,{canEditPictures=false}={}){
   const start=rows.findIndex(row=>row.set===set&&(isPostcard(set)||row.pic.id===requested));
   const index=start<0&&album&&requested?rows.findIndex(({pic})=>pic.sheet!=null&&String(pic.sheet)===requested):start;
   const gridHref=home?cardsHref:album?.href||category.href;
-  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css">
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
     <section class="ap-image-library deck-page deck-directory">${heading}
     ${home?directory():shelf(category,set,rows)}
     ${rows.length?lightbox(rows,Math.max(0,index)):''}</section>`,mount(root,signal){

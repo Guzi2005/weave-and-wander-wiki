@@ -223,7 +223,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const options=(entries,current)=>[...entries].map(([id,label])=>
     `<option value="${esc(id)}"${id===current?' selected':''}>${esc(label)}</option>`).join('');
   return {
-    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css"><section class="ap-image-library">
+    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library">
       ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
       <h1 class="image-heading">影像</h1>
       <div class="image-toolbar">${overview?imageShelves(data.records):imageNavigation()}
