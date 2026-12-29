@@ -1,0 +1,46 @@
+export const plateDir='/assets/patterns/lt-op/';
+const accessed='2026-12-30';
+const ltURL='https://etalpykla.lituanistika.lt/object/LT-LDB-0001%3AJ.04~2003~1367161664617/J.04~2003~1367161664617.pdf';
+const opURL='https://annaland.pl/download/attachment/8166/wzornik-haftow-opolskich-wersja-cyfrowa.pdf?v=1671090654';
+const ltCatalog='https://www.lituanistika.lt/content/14882';
+const opCatalog='https://annaland.pl/3498/wzornik-haftu-opolskiego-jest-juz-z-nami.html';
+const article='Baltiškų juostų simbolių sistemos paieškos: nuo mokslinės interpretacijos iki autentiškos tradicinės liaudiškos tipologijos';
+const journal='Acta Academiae Artium Vilnensis, 31';
+const author='Vytautas Tumėnas';
+const manual='Hafty opolskie. Wzornik / ścieg płaski wielobarwny';
+const common={record_type:'object',status:'已整理',revision:1};
+const lt={language:'lt',year:'2003',regionHref:'#/region/world-440',regionLabel:'立陶宛',site:'Lituanistika',accessed};
+const pl={language:'pl',year:'2022',regionHref:'#/region/world-616',regionLabel:'波兰',site:'Stowarzyszenie Kraina św. Anny',accessed};
+function image(key,label,width,height,originalUrl){
+  return {role:'source',path:plateDir+key+'.png',label,width,height,originalUrl};
+}
+function publication(id,title,foreign,source,tagIds,cover){
+  return {...common,id,title,category:'其他',collection_id:'costume_books',tagIds,date_text:source.year,
+    bookTitles:{chinese:title,foreign,language:source.language},names:[{text:foreign,lang:source.language}],
+    source:{...source,title:foreign},media:[cover]};
+}
+const first=image('lt-first','论文首页 · 第 21 页',901,1260,ltURL+'#page=1');
+const paper={
+  ...publication('WW-BIB-LT-TUMENAS-2003','探寻波罗的海织带的符号体系：从学术解释到传统民间分类',article,
+    {...lt,url:ltURL,author,documentType:'J/OL'},['book-format-paper'],first),
+  paper:{resources:[['全文',ltURL],['文献目录',ltCatalog]],readable:true,firstPage:first.path,pages:'21–38'},
+  dc:{title:article,creator:[author],language:'lt',issued:'2003',identifier:ltURL,isPartOf:journal,
+    type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/c_6501'],subject:[],
+    bibliographicCitation:[author,article,journal,'2003','21–38'].join('. ')+'.'}
+};
+const book={
+  ...publication('WW-BIB-PL-OPOLE-2022','奥波莱刺绣图谱：多色平绣',manual,
+    {...pl,url:opCatalog,author:'Małgorzata Goc、Anna Kmita'},['book-format-illustrated'],
+    image('op-first','封面',1012,1432,opURL+'#page=1')),
+  notes:'出版地：Krapkowice\n出版年：2022\n语言：波兰语\n编辑：Lubomira Trojan\n平面设计、摄影与排版：Anna Kmita\n责任说明：PDF 第 55 页',
+  readingLinks:[['发布方全文',opURL]]
+};
+function plate(parent,key,id,title,pdf,page,caption,size){
+  const source={...parent.source,record_id:parent.id,pages:caption,url:pdf+'#page='+page};
+  return {...common,id,category:'图像',title,collection_id:'lt-op-plates',date_text:source.year,
+    tagIds:[source.regionHref.slice(9)],source,media:[image(key,caption,...size,source.url)]};
+}
+export const ltSheet=plate(paper,'lt-10','WW-IMG-LT-TUMENAS-10','立陶宛挑织带纹样类型 · 表 10',ltURL,9,'第 29 页 · 表 10（PDF 第 9 页）',[3009,4200]);
+export const opSheet=plate(book,'op-06','WW-IMG-PL-OPOLE-06','奥波莱刺绣 · wzór_06 构件与色板',opURL,19,'wzór_06 · PDF 第 19 页',[2382,3368]);
+export const opLayout=plate(book,'op-06-layout','WW-IMG-PL-OPOLE-06-LAYOUT','奥波莱刺绣 · wzór_06 组合图',opURL,20,'wzór_06 · PDF 第 20 页',[1786,2526]);
+export const ltOpRecords=[paper,book,ltSheet,opSheet,opLayout];

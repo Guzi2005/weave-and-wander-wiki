@@ -1,0 +1,47 @@
+.lop{max-width:62rem;margin:auto;font:14px/1.5 var(--sans);color:var(--ink)}
+.lop :is(header,nav,nav div,.lop-caption,.lop-tools,.lop-tools div,label,.lop-hint){display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.lop :is(header,nav,.lop-caption,.lop-tools,.lop-hint){justify-content:space-between}
+.lop header h1{margin:.35rem 0;font-size:1.65rem}
+.lop header small,.lop nav b,.lop-caption span,.lop-hint{font:400 .82rem/1.5 var(--sans);color:var(--ink-soft)}
+.lop header small{margin-left:.85rem;letter-spacing:.14em}
+.lop nav{padding:.55rem 0;border-block:1px solid var(--line)}
+.lop nav a{display:flex;align-items:center;gap:5px;color:inherit;text-decoration:none;padding:.22rem .4rem;border:1px solid transparent;font:13px var(--sans)}
+.lop nav a:is(:hover,[aria-current]){border-color:var(--sage);color:var(--sage);background:#fff}
+.lop nav img{width:2.3rem;height:2.3rem;object-fit:contain}
+.lop-caption{padding:.65rem 0}
+.lop-frame{--size:clamp(16rem,46vh,34rem);height:calc(var(--size) + 1rem);overflow:hidden;display:grid;place-items:center;background:#fff;isolation:isolate;touch-action:pan-y;user-select:none}
+.lop-frame.zoomed{cursor:grab;touch-action:none}
+.lop-frame.moving{cursor:grabbing}
+.lop-art{position:relative;width:min(96%,calc(var(--size)*var(--ratio)));isolation:isolate}
+.lop-art>*{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.lop-art [hidden]{display:none}
+.lop-vector{opacity:var(--alpha);background:white}
+.lop-frame[data-mode=diff] .lop-art{filter:invert(1)}
+.lop-frame[data-mode=diff] .lop-vector{mix-blend-mode:difference;opacity:1}
+.lop-marks{fill:#fa476533;stroke:#f40847;stroke-width:.85}
+.lop-frame.held:not(.moving) .lop-art{filter:none}
+.lop-frame.held:not(.moving) .lop-art :is(.lop-vector,.lop-marks){opacity:0}
+@media(hover:hover){
+.lop-frame:not(.moving) .lop-art:hover{filter:none}
+.lop-frame:not(.moving) .lop-art:hover :is(.lop-vector,.lop-marks){opacity:0}
+}
+.lop-tools{padding:.65rem 0}
+.lop-tools div{gap:0}
+.lop-tools :is(select,button){cursor:pointer;background:transparent;border:1px solid var(--line);padding:.35rem .68rem;color:inherit;font:inherit;border-radius:0}
+.lop-tools button+button{margin-left:-1px}
+.lop-tools button[aria-pressed=true]{color:white;background:var(--sage,#187b74)}
+.lop-tools label{flex:1;max-width:22rem;flex-wrap:nowrap}
+.lop-tools input{width:100%;flex:1;min-width:5rem}
+.lop-tools output{width:3rem;text-align:right;font-variant-numeric:tabular-nums}
+.lop-hint label{cursor:pointer}
+@media(max-width:600px){.lop nav div{gap:.18rem}.lop nav b{width:6rem}.lop nav img{width:1.8rem;height:1.8rem}.lop nav a{padding:.2rem}.lop-tools label{order:3;flex-basis:100%;max-width:none}}
+.lop-frame{grid-template-columns:minmax(0,1fr)}
+#view .lop header h1{font-size:1.5rem;line-height:1.45}
+#view .lop-tools select{width:auto;min-width:4.6rem}
+#view .lop-tools div{gap:0}
+#view .lop-tools button[aria-pressed=true]{background:#187b74;color:#fff}
+.lop-vector img{display:block;width:100%;height:100%}
+.lop-thumb{display:grid;position:relative}
+.lop-thumb svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;overflow:hidden;background:#fff}
+.lop nav a:is(:hover,:focus-visible) svg{opacity:1}
+@media(max-width:600px){.lop-tools,.lop-hint{padding-right:2.7rem}#view .lop-tools select{min-width:3.7rem;padding-inline:.28rem}}

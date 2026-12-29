@@ -5,6 +5,7 @@ import {createAssetPreview,renderBookshelf} from '../public/library/asset-previe
 import {bookIndexEntry,bookIndexMatches,bookShelfRows} from '../public/library/book-index.js';
 import {researchPapers,dcJsonLd} from '../public/library/research-papers.js';
 import {withResearchPresets} from '../public/library/research-presets.js';
+import {ltOpRecords} from '../public/library/lt-op-sources.js';
 import {citedWorks} from '../public/library/cited-works.js';
 import fixture from './fixtures/library-data.mjs';
 import {existsSync} from 'node:fs';
@@ -77,19 +78,19 @@ test('日文献原文、首页与图版定位一致，引文落到 PDF 页而非
 test('论文按标签单独排在中外图书之后，题名、主题、DOI 与可读性均可检索',()=>{
   const db={data:{records:[]},state:{records:{}}};
   const papers=atlasRecords(db).filter(r=>r.dc);
-  assert.equal(papers.length,researchPapers.length+citedWorks.filter(r=>r.dc).length);
-  assert.equal(new Set(papers.map(p=>p.id)).size,56);
+  assert.equal(papers.length,researchPapers.length+[...citedWorks,...ltOpRecords].filter(r=>r.dc).length);
+  assert.equal(new Set(papers.map(p=>p.id)).size,papers.length);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',57]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',58]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,57);
-  assert.equal(html.match(/class="ap-paper-scan"/g).length,35);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,58);
+  assert.equal(html.match(/class="ap-paper-scan"/g).length,36);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));
   const entries=papers.map(p=>bookIndexEntry(p));
   assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文 托加',term:'10.2312/gch.20191351'})).length,1);
-  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,41);
+  assert.equal(entries.filter(e=>bookIndexMatches(e,{subject:'论文',readable:true})).length,42);
 });
 
 test('论文详情区分摘要与原文，导出保留 Dublin Core 类型、作者、出处和标识',()=>{

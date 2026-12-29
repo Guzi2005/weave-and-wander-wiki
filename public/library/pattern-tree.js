@@ -1,3 +1,4 @@
+import {proofPage,mountProof} from './lt-op-proof.js';
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
 import {workReference} from './cited-works.js';
@@ -122,6 +123,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     return breadcrumbHTML(...path(node),node.title);
   }
   function render(slug,items){
+    if(slug.startsWith('WW-PAT-PROOF-'))return proofPage(slug,settReference);
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     if(slug===plaidsAlbum)slug=wovenId;
     slug=patternDirectories.find(d=>d.legacyId===slug)?.id||slug;
@@ -182,6 +184,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
   function mount(root,signal){
     const ui=root.querySelector('[data-pattern-browser]');
     if(!ui)return;
+    if(ui.classList.contains('lop'))return mountProof(ui);
     if(ui.classList.contains('kas-catalog'))return mountKashubian(ui);
     if(ui.querySelector('[data-cloth-trait]'))mountClothFilters(ui,children(here));
     mountSubjects(ui,signal);
