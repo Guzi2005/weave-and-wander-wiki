@@ -1,4 +1,4 @@
-import {imagePicker,uploadButton} from './image-picker.js';
+import {imagePicker} from './image-picker.js';
 import {assetImagePath} from '../library/asset-color-source.js';
 import {nameDrawing} from './drawing-name.js';
 
@@ -92,8 +92,8 @@ function mergeToolbar(hud,bar,buttons){
   hud.hidden=true;
 }
 
-// The embedded tools retain ownership of their state and save handlers.
-function bindToolbar(hud, iframe, original, signal, open){
+// Forward actions to the original analysis view without replacing its iframe.
+function bindToolbar(hud, iframe, signal, open){
   iframe.addEventListener('load',()=>{
     const doc=iframe.contentDocument;
     if(!doc)return;
@@ -102,25 +102,19 @@ function bindToolbar(hud, iframe, original, signal, open){
     signal?.addEventListener('abort',()=>ready.disconnect(),{once:true});
     connect();
     function connect(){
-      const header=doc.querySelector(original?'header:has(input[maxlength="100"])':'body > header');
-      const bar=original && doc.querySelector('header:has(.gleaner-actions)');
-      if(!header || (original && !bar))return;
+      const header=doc.querySelector('header:has(input[maxlength="100"])');
+      const bar=doc.querySelector('header:has(.gleaner-actions)');
+      if(!header || !bar)return;
       ready.disconnect();
-      if(original){
-        doc.addEventListener('click',e=>{
-          const add=e.target.closest('button[aria-label="添加图片"]');
-          if(!add||!e.isTrusted)return;
-          e.preventDefault();e.stopPropagation();open(add,iframe);
-        },true);
-      }else{
-        const add=hud.querySelector('.wi-upload');
-        add.onclick=()=>open(add);
-      }
-      const feedback=original?hud.parentElement.querySelector('.xp-status'):hud.querySelector('.sw-feedback');
-      const targets=original?[...header.querySelectorAll('button')]:
-        ['png','download','save'].map(id=>doc.getElementById(id));
-      const labels=original?['编辑颜色','存入抽屉']:['导出 PNG','导出 JSON','存入抽屉'];
-      const compact=original?['编辑','保存']:['PNG','JSON','保存'];
+      doc.addEventListener('click',e=>{
+        const add=e.target.closest('button[aria-label="添加图片"]');
+        if(!add||!e.isTrusted)return;
+        e.preventDefault();e.stopPropagation();open(add,iframe);
+      },true);
+      const feedback=hud.parentElement.querySelector('.xp-status');
+      const targets=[...header.querySelectorAll('button')];
+      const labels=['编辑颜色','存入抽屉'];
+      const compact=['编辑','保存'];
       const buttons=targets.map((target,i)=>{
         const btn=document.createElement('button');
         btn.type='button';
@@ -130,8 +124,7 @@ function bindToolbar(hud, iframe, original, signal, open){
         btn.onclick=()=>target.click();
         return btn;
       });
-      if(original)mergeToolbar(hud,bar,buttons);
-      else hud.querySelector('.sw-actions').replaceChildren(...buttons);
+      mergeToolbar(hud,bar,buttons);
       header.style.display='none';
       const sync=()=>{
         targets.forEach((target,i)=>{buttons[i].disabled=target.disabled;buttons[i].hidden=target.hidden});
@@ -147,84 +140,103 @@ function bindToolbar(hud, iframe, original, signal, open){
   },{signal});
 }
 
-export function mountSwatches({root, frame, shelf, drawing, sourceImage, sourceName, signal, notice, requestName = nameDrawing}) {
-  let savedId = drawing, savedName;
-  let referencePath = assetImagePath(sourceImage), referenceName = sourceName;
-  let draft = null, editor, original;
-
-  function openEditor(useOriginal) {
-    original = useOriginal;
-    const folder = original ? '/experience/palettemaker/original/' : '/experience/palettemaker/';
-    const title = '色彩分析';
-    frame(`<iframe data-swatches-frame class="xp-cut-frame" src="${folder}?embed=1" title="${title}" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>`);
-    editor = root.querySelector('[data-swatches-frame]');
-    const hud=root.querySelector('.xp-hud');
-    if(hud?.querySelector){
-      if(!original)hud.querySelector('.xp-hud-caption').outerHTML=`
-        ${uploadButton}
-        <div class="sw-actions"></div><span class="sw-feedback" role="status"></span>`;
-      bindToolbar(hud,editor,original,signal,open);
-    }
-
+// Keep the live analysis (including local images) in place during corrections.
+function adjustColors(root,signal,{name,payload},save){
+  const dialog=document.createElement('dialog');
+  dialog.className='sw-adjust';
+  dialog.setAttribute('aria-label','色卡校色');
+  dialog.innerHTML=`<header><strong></strong><button aria-label="返回分析">×</button></header>
+    <div class="sw-chips"></div>
+    <footer><button data-drop>移除</button><button data-png>导出 PNG</button><button data-json>导出 JSON</button><button data-save>存入抽屉</button></footer>`;
+  const q=s=>dialog.querySelector(s);
+  q('strong').textContent=name;
+  const colors=payload.colors.slice();
+  let selected=0;
+  function render(){
+    q('[data-drop]').disabled=colors.length===1;
+    q('.sw-chips').replaceChildren(...colors.map((value,i)=>{
+      const label=document.createElement('label');
+      label.style.background=value;
+      label.classList.toggle('active',i===selected);
+      label.title=value;
+      const input=document.createElement('input');
+      input.type='color';input.value=value;input.ariaLabel='第 '+(i+1)+' 色 '+value;
+      input.onfocus=()=>{
+        q('.active')?.classList.remove('active');label.classList.add('active');selected=i;
+      };
+      input.oninput=()=>{colors[i]=input.value;label.style.background=input.value;label.title=input.value};
+      label.append(input);return label;
+    }));
   }
-
-  function readDraft(data) {
-    const name = typeof data.name === 'string' ? data.name.trim() : '';
-    if (!name || name.length > 100) throw Error('请输入 1–100 字的色卡名称。');
-    const sameImage = referencePath && assetImagePath(data.sourceImage) === referencePath;
-    const payload = parseColorSet({
-      ...data.payload,
-      sourceImage: sameImage ? referencePath : null,
-      sourceName: referenceName,
-    });
-    return {name, payload};
+  const next=()=>({name,payload:parseColorSet({...payload,colors:[...new Set(colors)]})});
+  q('[data-drop]').onclick=()=>{colors.splice(selected,1);selected=Math.min(selected,colors.length-1);render()};
+  q('[data-save]').onclick=()=>save(next(),()=>dialog.close());
+  q('header button').onclick=()=>dialog.close();
+  function download(url,ext){
+    const link=document.createElement('a');
+    link.href=url;link.download=name+ext;link.click();
   }
-
-  const open=(anchor,iframe)=>{
-    const show=imagePicker({shelf,signal,notice,onLocal(){
-      if(iframe)anchor.click();
-      else editor.contentDocument.getElementById('file').click();
-    },onPick(row){
-      referencePath=assetImagePath(row.payload.path);referenceName=row.name;
-      editor.contentWindow.postMessage({type:'ww-swatches-image',name:referenceName,url:referencePath},location.origin);
-    }});
-    show(anchor,iframe);
+  q('[data-json]').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(next().payload,null,2)],{type:'application/json'}));
+    download(url,'.json');setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  openEditor(!drawing);
-  window.addEventListener('message', event => {
-    if (event.origin !== location.origin || event.source !== editor.contentWindow) return;
-    const send = message => event.source.postMessage(message, event.origin);
-    try {
-      if (event.data?.type === 'ww-swatches-ready') {
-        if (original) {
-          if (referencePath) send({type: 'ww-swatches-image', name: referenceName, url: referencePath});
-        } else {
-          const row = draft || shelf.list().find(entry => entry.id === savedId && entry.kind === 'palette');
-          if (!row) throw Error('找不到这张色卡，请从抽屉重新打开。');
-          const payload = parseColorSet(row.payload);
-          referencePath = payload.sourceImage || null;
-          referenceName = payload.sourceName || '';
-          send({type: 'ww-swatches-load', name: savedName || row.name, payload, sourceImage: referencePath, sourceName: referenceName});
-        }
-      } else if (event.data?.type === 'ww-swatches-edit' && original) {
-        draft = readDraft(event.data);
-        openEditor(false);
-      } else if (event.data?.type === 'ww-swatches-save') {
-        const next = readDraft(event.data);
-        if (savedId && !shelf.list().some(row => row.id === savedId && row.payload?.schema === 'ww-color-set')) {
-          throw Error('原色卡已移除，请从工坊桌面新建。');
-        }
-        requestName(root,signal,savedName || next.name,name=>{
-          const row = shelf.put({id: savedId, kind: 'palette', name, payload:next.payload});
-          savedId = row.id;
-          savedName = row.name;
-          draft = null;
-          send({type: 'ww-swatches-result', ok: true, name:row.name, message: '色卡已存入本机抽屉。'});
-        });
+  q('[data-png]').onclick=()=>{
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),columns=Math.ceil(Math.sqrt(colors.length));
+    canvas.width=80*columns;canvas.height=80*Math.ceil(colors.length/columns);
+    colors.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i%columns*80,Math.floor(i/columns)*80,80,80)});
+    download(canvas.toDataURL(),'.png');
+  };
+  const remove=()=>dialog.remove();
+  signal.addEventListener('abort',remove,{once:true});
+  dialog.onclose=()=>{signal.removeEventListener('abort',remove);remove()};
+  root.querySelector('.xp-app-shell').append(dialog);
+  render();dialog.showModal();
+}
+
+export function mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal,notice,requestName=nameDrawing,adjust=adjustColors}){
+  let referencePath=assetImagePath(sourceImage),referenceName=sourceName;
+  const saved=drawing&&shelf.list().find(row=>row.id===drawing&&row.payload?.schema==='ww-color-set');
+  if(saved){
+    referencePath=assetImagePath(saved.payload.sourceImage);
+    referenceName=saved.payload.sourceName;
+  }
+  frame('<iframe data-swatches-frame class="xp-cut-frame" src="/experience/palettemaker/original/?embed=1" title="色彩分析" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads"></iframe>');
+  const editor=root.querySelector('[data-swatches-frame]'),hud=root.querySelector('.xp-hud');
+  const send=message=>editor.contentWindow.postMessage(message,location.origin);
+  const open=(anchor,iframe)=>imagePicker({shelf,signal,notice,onLocal:()=>anchor.click(),onPick(row){
+    referencePath=assetImagePath(row.payload.path);referenceName=row.name;
+    send({type:'ww-swatches-image',name:referenceName,url:referencePath});
+  }})(anchor,iframe);
+  if(hud?.querySelector)bindToolbar(hud,editor,signal,open);
+  let id,previousName;
+  function save(next,done,target=id,fromSaved=false){
+    requestName(root,signal,fromSaved?next.name:previousName||next.name,name=>{
+      if(target&&!shelf.list().some(row=>row.id===target&&row.payload?.schema==='ww-color-set'))throw Error('原色卡已移除。');
+      const row=shelf.put({id:target,kind:'palette',name,payload:next.payload});
+      if(!fromSaved){id=row.id;previousName=row.name;}
+      done?.();
+      send({type:'ww-swatches-result',ok:true,name:row.name,message:'色卡已存入本机抽屉。'});
+    });
+  }
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==editor.contentWindow)return;
+    const data=event.data;
+    try{
+      if(data?.type==='ww-swatches-ready'){
+        if(referencePath)send({type:'ww-swatches-image',name:referenceName,url:referencePath});
+        if(saved)adjust(root,signal,{name:saved.name,payload:parseColorSet(saved.payload)},(draft,done)=>save(draft,done,saved.id,true));
+        return;
       }
-    } catch (error) {
-      notice(error.message, true);
-      send({type: 'ww-swatches-result', ok: false, message: error.message});
+      if(!['ww-swatches-edit','ww-swatches-save'].includes(data?.type))return;
+      const name=typeof data.name==='string'?data.name.trim():'';
+      if(!name||name.length>100)throw Error('请输入 1–100 字的色卡名称。');
+      const same=referencePath&&assetImagePath(data.sourceImage)===referencePath;
+      const payload=parseColorSet({...data.payload,sourceImage:same?referencePath:null,sourceName:referenceName});
+      if(data.type==='ww-swatches-edit')adjust(root,signal,{name,payload},save);
+      else save({name,payload});
+    }catch(error){
+      notice(error.message,true);
+      send({type:'ww-swatches-result',ok:false,message:error.message});
     }
-  }, {signal});
+  },{signal});
 }

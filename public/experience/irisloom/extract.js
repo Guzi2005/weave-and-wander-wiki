@@ -1,11 +1,10 @@
-// IrisLoomPanel's digitized mode follows the image in order, averaging the
-// central 50% of each scanline and merging consecutive lines by RGB distance.
-const distance = (a, b) => Math.hypot(...a.map((channel, i) => channel - b[i]));
+// Keep unrounded means until export. Rounding after every row biases long bands.
+const distanceSquared = (a,b) => (a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
 
 function combine(left, right) {
   const count = left.count + right.count;
   const rgb = left.rgb.map((value, i) =>
-    Math.round((value * left.count + right.rgb[i] * right.count) / count));
+    (value * left.count + right.rgb[i] * right.count) / count);
   return {rgb, count};
 }
 
@@ -34,9 +33,9 @@ export function extractBands({data, width, height}, vertical = false, generalize
       for (let i = 0; i < 3; i++) sum[i] += data[offset + i] * alpha;
     }
     if (!opacity) continue;
-    const band = {rgb:sum.map(value => Math.round(value / opacity)), count:1};
+    const band = {rgb:sum.map(value => value / opacity), count:1};
     const last = bands.at(-1);
-    if (last && distance(last.rgb, band.rgb) < threshold) bands[bands.length - 1] = combine(last, band);
+    if (last && distanceSquared(last.rgb,band.rgb) < threshold**2) bands[bands.length - 1] = combine(last, band);
     else bands.push(band);
   }
   if (!bands.length) throw Error('取样区域没有可见颜色。');
@@ -45,13 +44,13 @@ export function extractBands({data, width, height}, vertical = false, generalize
     let index = 0, cost = Infinity;
     for (let i = 0; i < bands.length - 1; i++) {
       const left = bands[i], right = bands[i + 1];
-      const error = distance(left.rgb, right.rgb) ** 2 * left.count * right.count / (left.count + right.count);
+      const error = distanceSquared(left.rgb, right.rgb) * left.count * right.count / (left.count + right.count);
       if (error < cost) { cost = error; index = i; }
     }
     bands.splice(index, 2, combine(bands[index], bands[index + 1]));
   }
   return bands.map(({rgb, count}) => ({
-    color:'#' + rgb.map(value => value.toString(16).padStart(2, '0')).join(''),
+    color:'#' + rgb.map(value => Math.round(value).toString(16).padStart(2, '0')).join(''),
     weight:count
   }));
 }

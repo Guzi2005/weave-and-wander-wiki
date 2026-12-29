@@ -92,7 +92,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       <div class="ws-split">
       ${pane('recipes',[
         ['swatches','色彩分析','从图片提取颜色，整理色卡'],
-        ['palette','IrisLoom 条带纹样','排列色带，分配宽窄'],
+        ['palette','IrisLoom 条带纹样','对照图片局部，复刻条带颜色与占比'],
         ['ribbon','织带生成器','选择带样，定长拼接'],
         ['plaid','色织编辑器','编排经纬色序与织法'],
         ['pattern','纹样编辑器','绘制、变形与组合纹样单元'],
@@ -315,51 +315,30 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   }
   function paint(){drawProfile();syncLayerDrawing();hemEditor?.update(skirt);root.querySelectorAll('[data-strip]').forEach(c=>paintLayer(c.getContext('2d'),skirt.layers[Number(c.dataset.strip)],c.width,c.height));preview?.update(skirt);const canvas=root.querySelector('.xp-plan');if(!canvas||canvas.parentElement.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,1000,720);const ranges=layerRanges(skirt);skirt.layers.forEach((l,i)=>{const [a,b]=ranges[i],y=24+a*672,h=(b-a)*672;const temp=document.createElement('canvas');temp.width=940;temp.height=Math.ceil(h);paintLayer(temp.getContext('2d'),l,temp.width,temp.height);ctx.drawImage(temp,30,y,940,h);ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;for(let p=1;p<l.pleats;p++){const x=30+940*p/l.pleats;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+h);ctx.stroke();}ctx.strokeStyle='#243e38';ctx.strokeRect(30,y,940,h);});}
   async function paletteView(){
+    if(drawing){
+      const row=entries().find(r=>r.id===drawing&&r.payload?.schema==='ww-stripe-palette');
+      if(row){palette=parsePalette(row.payload);paletteName=row.name;paletteId=row.id;}
+      drawing=null;
+    }
     frame(`<div class="xp-toolbar loom-toolbar">
       <div class="loom-files">
         <label class="xp-file-button">导入 JSON<input data-palette-import type="file" accept=".json,application/json"></label>
         <button data-action="export-palette">导出 JSON</button>
         <button data-action="save-palette">存入抽屉</button>
       </div>
-    </div><div class="loom-workspace"><details class="loom-original"><summary>IrisLoom 原版复刻台</summary><div data-loom-original></div></details><div data-irisloom></div></div>`);
+    </div><div data-irisloom></div>`);
     const hud=root.querySelector('.xp-hud');
     hud.insertBefore(root.querySelector('.loom-toolbar'),hud.querySelector('.xp-hud-shelf'));
     const host=root.querySelector('[data-irisloom]');
     try{
       const {mountIrisLoom}=await import('./irisloom/editor.js');
       if(disposed || !root.contains(host))return;
-      const controller=new AbortController();
-      const closeBands=mountIrisLoom(host,{palette,sourceImage:initialLoomImage,sourceName,onChange:next=>{palette=parsePalette(next);}});
+      const example=!initialLoomImage&&!paletteId&&paletteName==='靛紫与湖蓝';
+      if(example)paletteName='邦典 · 条带示例';
+      closeLoom=mountIrisLoom(host,{palette,shelf,notice,example,sourceImage:initialLoomImage,sourceName,
+        onChange:next=>{palette=parsePalette(next);},
+        onSource:name=>{if(!paletteId)paletteName=(name+' · 条带').slice(0,100)}});
       initialLoomImage=null;
-      const details=root.querySelector('.loom-original');
-      const slot=details.querySelector('[data-loom-original]');
-      let studio;
-      details.addEventListener('toggle',()=>{
-        if(!details.open || studio)return;
-        studio=document.createElement('iframe');
-        studio.title='IrisLoom 原版图像复刻';
-        studio.setAttribute('sandbox','allow-scripts allow-same-origin allow-downloads');
-        studio.src='/experience/irisloom/studio/index.html'+(sourceImage?'?'+new URLSearchParams({source:sourceImage}):'');
-        slot.append(studio);
-      },{signal:controller.signal});
-      window.addEventListener('message',event=>{
-        if(!studio || event.source!==studio.contentWindow || event.origin!==location.origin || event.data?.type!=='ww-irisloom-apply')return;
-        try {
-          const next=parsePalette(event.data.stripes);
-          palette=next;
-          closeBands.replacePalette(next);
-          if(window.matchMedia('(max-width: 720px)').matches){
-            details.open=false;
-            host.scrollIntoView({block:'nearest'});
-          }
-          notice('已将复刻结果带入当前纹样，可拖动分界继续调整。');
-          studio.contentWindow.postMessage({type:'ww-irisloom-result',ok:true},location.origin);
-        } catch(error) {
-          notice(error.message,true);
-          studio.contentWindow.postMessage({type:'ww-irisloom-result',ok:false,message:error.message},location.origin);
-        }
-      },{signal:controller.signal});
-      closeLoom=()=>{controller.abort();closeBands();};
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
   function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='tape')import('./tape/editor.js').then(({mountTape})=>{if(!disposed)return mountTape({root,frame,shelf,drawing,signal:abort.signal,notice})}).catch(e=>notice(e.message,true));else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,shelf,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}

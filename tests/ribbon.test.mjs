@@ -257,3 +257,21 @@ test('织带 · 十字绣只使用配方两色，按像素交叉留白',async()=
   assert.deepEqual(new Set(data.filter((_,i)=>i%3===1)),new Set([33,253]));
   assert.doesNotMatch(svg,/Gradient|filter=|opacity=/);
 });
+
+test('织带 · 小数列距、留缝和多色格谱按原色直接重复，长带仍只定义一次图样',async()=>{
+  const {catalogBands,defaultColors}=await import('../public/experience/ribbon/model.js');
+  for(const {id} of catalogBands){
+    const p=ribbonPreset(id),svg=ribbonSvg(p);
+    assert.match(svg,/shape-rendering="crispEdges"/);
+    assert.match(svg,/<use href="#r/);
+    const long=ribbonSvg({...p,length:maxLength});
+    assert.match(long,/<pattern /);
+    assert.doesNotMatch(long,/<use /);
+    if(!['by1953-04','by1953-08','by1953-09','by1953-15'].includes(id))continue;
+    const data=await sharp(Buffer.from(svg),{density:105}).removeAlpha().raw().toBuffer();
+    const colors=new Set(defaultColors(id).map(c=>parseInt(c.slice(1),16)));
+    const seen=new Set();
+    for(let i=0;i<data.length;i+=3)seen.add(data.readUIntBE(i,3));
+    assert.deepEqual(seen,colors,id);
+  }
+});

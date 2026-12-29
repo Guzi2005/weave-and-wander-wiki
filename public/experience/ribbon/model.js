@@ -289,12 +289,17 @@ export function ribbonSvg(input,crop=false){
   let y=0;
   const rows=p.rows.map((id,i)=>{
     const b=recipeBand(p,id,i),[ink,bg,...accents]=colorsAt(p,i);
+    const [sx,sy]=patternScale(p,i);
+    const copies=Math.ceil(visible/(sx*b.width));
+    // Browser SVG patterns are resampled as textures at fractional pitches.
+    // Keep short grid strips as vector instances, clipped by the outer viewBox.
+    const direct=!cross&&!b.art&&p.rows.length===1&&copies<=96&&layerHeight(p,i)/sy<=b.height+1e-7;
     const material='m'+ink.slice(1)+bg.slice(1)+(b.chart?id:'')+(b.pitch===1?'f':'h');
     const key='r'+id+(b.art?'_'+i+'_':'')+(p.layers?.[i]?.grid?'_grid'+i+'_':'')+accents.map(c=>c.slice(1)).join('')+(cross?material:ink===thread?'':ink.slice(1));
     if(cross&&!defs.has(material))defs.set(material,stitchDefs(material,ink,b.pitch,b.chart?.pitchX??1));
     if(!defs.has(key)){
       const fill=cross?'url(#'+material+'x)':ink;
-      const edges=b.chart&&b.gap===0&&!cross?' shape-rendering="crispEdges"':'';
+      const edges=b.chart&&!cross?' shape-rendering="crispEdges"':'';
       let content=b.art?b.art.map(({slot,path,even,pixel})=>pixel?pixelSvg(pixel):`<path${even?' fill-rule="evenodd"':''} fill="${slot}" d="${path}"/>`).join(''):b.chart?`<path${edges} fill="${fill}" d="${b.path}"/>`:b.content.replace(thread,fill);
       if(b.frameClip){
         defs.set(key+'mask',`<clipPath id="${key}mask"><path d="${b.frameClip}"/></clipPath>`);
@@ -305,16 +310,18 @@ export function ribbonSvg(input,crop=false){
         if(cross)defs.set(name,stitchDefs(name,color,b.pitch,b.chart.pitchX));
         content+=`<path${edges} fill="${cross?'url(#'+name+'x)':color}" d="${b.accentPaths[index]}"/>`;
       });
-      defs.set(key,`<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
+      defs.set(key,direct?`<g id="${key}" shape-rendering="crispEdges">${content}</g>`:
+        `<pattern id="${key}" patternUnits="userSpaceOnUse" width="${b.width}" height="${b.height}">${content}</pattern>`);
     }
-    const [sx,sy]=patternScale(p,i);
     const transform=sx===1&&sy===1?`translate(0 ${y})`:`translate(0 ${y}) scale(${sx} ${sy})`;
     const size=`width="${p.length/sx}" height="${layerHeight(p,i)/sy}"`;
-    const strip=`<g transform="${transform}"><rect ${size} fill="${bg}"/><rect ${size} fill="url(#${key})"/></g>`;
+    const repeat=direct?Array.from({length:copies},(_,j)=>`<use href="#${key}" x="${j*b.width}"/>`).join(''):
+      `<rect ${size} fill="url(#${key})"/>`;
+    const strip=`<g transform="${transform}"><rect ${size} fill="${bg}"/>${repeat}</g>`;
     y+=layerHeight(p,i);
     return strip;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some(id=>id==='unit'||bandFor(id).chart)?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${visible}mm" height="${height}mm" viewBox="0 0 ${visible} ${height}" shape-rendering="${p.rows.some((id,i)=>id==='unit'||p.layers?.[i]?.unit||(cross&&bandFor(id).chart))?'geometricPrecision':'crispEdges'}"><defs>${[...defs.values()].join('')}</defs><rect width="100%" height="100%" fill="${cloth}"/>${rows}</svg>`;
 }
 export const imageUri=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 export function bandImage(id,length){

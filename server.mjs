@@ -229,7 +229,7 @@ async function serveStatic(req, res, pathname) {
     sendError(res, 400, '路径编码无效');
     return;
   }
-  if (['/', '/experience/palm/', '/experience/beads/try-on/', '/experience/aigala/try-on/', '/experience/palettemaker/', '/experience/palettemaker/original/', '/experience/irisloom/studio/'].includes(rel)) rel += 'index.html';
+  if (['/', '/experience/palm/', '/experience/beads/try-on/', '/experience/aigala/try-on/', '/experience/palettemaker/original/', '/experience/irisloom/studio/'].includes(rel)) rel += 'index.html';
   const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
   // 路径穿越防护：解析结果必须仍位于 public 目录内。
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {

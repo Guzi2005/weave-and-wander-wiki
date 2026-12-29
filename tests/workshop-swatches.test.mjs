@@ -35,7 +35,7 @@ test('sources round-trip as canonical Wiki image paths with bounded labels', () 
   }
 });
 
-test('EasyPalette hands off an unsaved draft to the fine editor before saving to the shelf', () => {
+test('色彩分析校色与重开留在原视图，草稿只在确认名字后写入抽屉', () => {
   const origin = 'https://wiki.example', frames = [], messages = [], entries = [];
   let onMessage;
   const frame = html => frames.push({html, contentWindow: {postMessage: data => messages.push(data)}});
@@ -48,31 +48,74 @@ test('EasyPalette hands off an unsaved draft to the fine editor before saving to
   globalThis.window = {addEventListener: (_type, listener) => {onMessage=listener;}};
   globalThis.location = {origin};
   try {
-    let confirmName;
-    mountSwatches({root, frame, shelf, sourceImage:asset, sourceName:'布样', notice:assert.fail,
+    let confirmName,draft,save;
+    const adjust=(_root,_signal,row,commit)=>{draft=row;save=commit};
+    mountSwatches({root, frame, shelf, adjust, sourceImage:asset, sourceName:'布样', notice:assert.fail,
       requestName:(_root,_signal,name,save)=>{assert.equal(name,'手工色样');confirmName=save;}});
     assert.match(frames[0].html, /palettemaker\/original\/\?embed=1/);
     deliver({type:'ww-swatches-ready'});
     assert.deepEqual(messages.pop(), {type:'ww-swatches-image', name:'布样', url:asset});
     deliver({type:'ww-swatches-edit', name:'手工色样', sourceImage:asset, payload});
     assert.equal(entries.length, 0);
-    assert.match(frames[1].html, /palettemaker\/\?embed=1/);
-    deliver({type:'ww-swatches-save', name:'过期消息', payload}, frames[0].contentWindow);
-    assert.equal(entries.length, 0);
-    deliver({type:'ww-swatches-ready'});
-    const loaded = messages.pop();
-    assert.equal(loaded.sourceImage, asset);
-    assert.deepEqual(loaded.payload.colors, payload.colors);
-    deliver({type:'ww-swatches-save', name:loaded.name, sourceImage:null, payload:loaded.payload});
+    assert.equal(frames.length,1);
+    assert.equal(draft.payload.sourceImage,asset);
+    assert.deepEqual(draft.payload.colors,payload.colors);
+    deliver({type:'ww-swatches-save',name:'过期消息',payload},{});
+    assert.equal(confirmName,undefined);
+    save(draft);
     assert.equal(entries.length,0);
     confirmName('手工色样');
-    assert.deepEqual(entries[0].payload, payload);
-    mountSwatches({root, frame, shelf, drawing:'test', notice:assert.fail});
-    assert.match(frames.at(-1).html, /palettemaker\/\?embed=1/);
+    assert.deepEqual(entries[0].payload,draft.payload);
+    draft=null;
+    mountSwatches({root,frame,shelf,adjust,drawing:'test',notice:assert.fail});
+    assert.match(frames.at(-1).html,/palettemaker\/original\/\?embed=1/);
     deliver({type:'ww-swatches-ready'});
-    assert.equal(messages.pop().name, '手工色样');
+    assert.equal(draft.name,'手工色样');
+    assert.deepEqual(draft.payload,entries[0].payload);
   } finally {
     if (oldWindow === undefined) delete globalThis.window; else globalThis.window=oldWindow;
     if (oldLocation === undefined) delete globalThis.location; else globalThis.location=oldLocation;
   }
+});
+
+import {rectangle,rectify,validRegion,withShare} from '../public/experience/irisloom/region.js';
+import {extractBands} from '../public/experience/irisloom/extract.js';
+
+test('条带 · 保留长图里的一像素细线和前后同色条带',()=>{
+  const data=new Uint8ClampedArray(1200*4);
+  for(let i=0;i<1200;i++)data.set(i===784?[255,255,255,255]:[0,102,51,255],i*4);
+  for(const vertical of [true,false]){
+    const image=rectify({width:vertical?1200:1,height:vertical?1:1200,data},rectangle(),vertical);
+    assert.deepEqual(extractBands(image,vertical),[
+      {color:'#006633',weight:784},{color:'#ffffff',weight:1},{color:'#006633',weight:415}
+    ]);
+  }
+});
+
+test('条带 · 四角按斜幅逐行采样，归并最后才舍入',()=>{
+  const data=new Uint8ClampedArray(8*4*4);
+  for(let y=0;y<4;y++)for(let x=0;x<8;x++){
+    const on=x>=y&&x<y+2;
+    data.set(on?[2*y,10,20,255]:[255,255,255,255],(y*8+x)*4);
+  }
+  const region=[[0,0],[.25,0],[.625,1],[.375,1]];
+  const img=rectify({width:8,height:4,data},region,false);
+  assert.deepEqual(extractBands(img,false,22,{x:0,y:0,w:1,h:1}),[{color:'#030a14',weight:5}]);
+  assert.equal(validRegion([[0,0],[1,1],[1,0],[0,1]]),false);
+  assert.throws(()=>rectify(img,rectangle(0,0,0,0),false));
+  const gradient={width:1,height:5,data:new Uint8ClampedArray([0,0,0,255,1,0,0,255,1,0,0,255,0,0,0,255,0,0,0,255])};
+  assert.equal(extractBands(gradient)[0].color,'#000000');
+});
+
+test('条带 · 调整占比保持其余比例，只保存站内图像和有效角点',()=>{
+  const stripes=[{color:'#112233',weight:1},{color:'#aabbcc',weight:2},{color:'#112233',weight:3}];
+  const next=withShare(stripes,1,12.5);
+  assert.deepEqual(next.map(s=>s.weight),[21.875,12.5,65.625]);
+  assert.throws(()=>withShare(next,1,100));
+  const recipe=parsePalette({stripes:next,direction:'vertical',region:rectangle(),sourceImage:'/assets/demo.webp'});
+  assert.deepEqual(parsePalette(JSON.parse(JSON.stringify(recipe))),recipe);
+  assert.equal(recipe.direction,'vertical');
+  assert.equal(recipe.sourceImage,'/assets/demo.webp');
+  assert.equal(parsePalette({...recipe,sourceImage:'blob:local'}).sourceImage,undefined);
+  assert.equal(parsePalette({...recipe,region:[]}).region,undefined);
 });

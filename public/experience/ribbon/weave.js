@@ -95,7 +95,7 @@ export function weavePaths(chart,stamp=false){
 
 export function weaveSvg(chart,count=1,vertical=count){
   const {width,height,paths}=weavePaths(chart);
-  const edges=chart.gap===0?' shape-rendering="crispEdges"':'';
+  const edges=' shape-rendering="crispEdges"';
   const layers=paths.map((d,i)=>d?'<path'+edges+' fill="'+chart.palette[i]+'" d="'+d+'"/>':'').join('');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*24*count)+'" height="'+(height*24*vertical)+'" viewBox="0 0 '+width*count+' '+height*vertical+'">'+
     '<defs><pattern id="tile" width="'+width+'" height="'+height+'" patternUnits="userSpaceOnUse">'+layers+'</pattern></defs>'+

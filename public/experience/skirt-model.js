@@ -1,4 +1,6 @@
 import {parsePattern} from './sansheng/recipe.js';
+import {validRegion} from './irisloom/region.js';
+import {assetImagePath} from '../library/asset-color-source.js';
 import {fillCloth,clothSvg,repeatCount} from './sansheng/fill.js';
 // Independent workshop format: layer geometry and ordered strip palettes.
 export const hexColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
@@ -12,7 +14,15 @@ export function parsePalette(input){
     if(!hexColor(color)||!Number.isFinite(weight)||weight<=0||weight>10000)throw Error('色卡颜色或条带宽度无效。');
     return {color,weight};
   });
-  return {schema:'ww-stripe-palette',version:1,stripes};
+  const result={schema:'ww-stripe-palette',version:1,stripes};
+  if(input.direction==='vertical')result.direction='vertical';
+  const source=assetImagePath(input.sourceImage);
+  if(source&&validRegion(input.region)){
+    result.sourceImage=source;
+    result.region=input.region.map(point=>[...point]);
+    result.sourceName=typeof input.sourceName==='string'?input.sourceName.slice(0,100):'';
+  }
+  return result;
 }
 export const defaultPalette=()=>parsePalette([{color:'#202135',weight:45},{color:'#765178',weight:27},{color:'#34b6cc',weight:8},{color:'#e6ddd5',weight:5},{color:'#d84b69',weight:15}]);
 export function referenceSkirt(name='blue'){

@@ -23,15 +23,30 @@ export function ribbonStage(canvas,read,select,signal,onResize){
   let zoom=0,auto=true,dx=0,dy=0,slackX=0,slackY=0,raf=0,view,drag;
   function repeat(b,s,i,colors,cross){
     const [ink,bg,...accents]=colors,palette=colors.join();
-    const size=cross?pixelSize*2:clamp(Math.ceil(s*2),b.gap?10:2,20);
+    const size=cross?pixelSize*2:clamp(Math.ceil(s)*2,b.chart?12:2,20);
     const old=tiles.get(i);
     if(old?.size===size&&old.cross===cross&&old.id===b.id&&old.gap===b.gap&&old.palette===palette&&old.path===b.path)return old;
     const c=document.createElement('canvas');
     c.width=Math.round(b.width*size);c.height=b.height*size;
-    const g=c.getContext('2d');
+    const indexed=b.chart&&!cross&&!b.art;
+    const g=c.getContext('2d',{willReadFrequently:!!indexed});
     g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
     g.scale(c.width/b.width,size);
+    // Fractional measured columns produce antialiased coverage. Resolve each
+    // mask separately so an edge cannot borrow an unrelated palette colour.
+    const output=indexed?g.getImageData(0,0,c.width,c.height):null;
     function paint(path,ink){
+      if(indexed){
+        g.clearRect(0,0,b.width,b.height);
+        g.fillStyle=ink;
+        g.fill(path);
+        const mask=g.getImageData(0,0,c.width,c.height).data;
+        const rgb=parseInt(ink.slice(1),16);
+        for(let j=0;j<mask.length;j+=4)if(mask[j+3]>=128){
+          output.data[j]=rgb>>16;output.data[j+1]=(rgb>>8)&255;output.data[j+2]=rgb&255;
+        }
+        return;
+      }
       if(cross){
         const cell=document.createElement('canvas');
         cell.width=Math.round(size*(1+(b.gap||0)));cell.height=size*b.pitch;
@@ -52,6 +67,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       if(b.frameClip)g.restore();
     }else paint(b.chart?new Path2D(b.path):paths.get(b.id),ink);
     accents.forEach((color,j)=>paint(new Path2D(b.accentPaths[j]),color));
+    if(output)g.putImageData(output,0,0);
     const tile={path:b.path,size,xSize:c.width/b.width,cross,id:b.id,gap:b.gap,palette,pattern:ctx.createPattern(c,'repeat')};
     tiles.set(i,tile);
     return tile;
@@ -84,7 +100,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
     raf=0;
     const {recipe,selected}=preview??read(),{length,rows}=recipe,height=ribbonHeight(recipe);
     for(const i of tiles.keys())if(i>=rows.length)tiles.delete(i);
-    const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,Math.max(2,devicePixelRatio));
+    const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(3,devicePixelRatio||1);
     if(!w||!h)return;
     canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
     ctx.scale(r,r);
@@ -127,7 +143,7 @@ export function ribbonStage(canvas,read,select,signal,onResize){
       const tile=repeat(b,scale*r*Math.max(sx,sy),i,colorsAt(recipe,i),recipe.surface==='cross');
       const period=scale*b.width*sx;
       tile.pattern.setTransform(new DOMMatrix().translate(left%period,y).scale(scale*sx/tile.xSize,scale*sy/tile.size));
-      ctx.imageSmoothingEnabled=scale*r*Math.min(sx,sy)<pixelSize;
+      ctx.imageSmoothingEnabled=!!b.art&&scale*r*Math.min(sx,sy)<pixelSize;
       ctx.fillStyle=tile.pattern;
       ctx.fillRect(x0,Math.round(y*r)/r,x1-x0,(Math.round((y+rowHeight)*r)-Math.round(y*r))/r);
       if(active&&rows.length>1){
