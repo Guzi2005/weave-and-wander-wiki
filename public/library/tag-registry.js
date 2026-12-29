@@ -37,7 +37,7 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
     if(n.dimension==='country')names.set(n.label,n.id);
     if(n.scope){
       const branch=groups.get('ip-'+n.scope.ip)?.label||n.scope.ip;
-      tags.get(n.id).scope=[branch,n.scope.style].filter(Boolean).join(' / ');
+      tags.get(n.id).scope=[branch,n.scope.region,n.scope.style].filter(Boolean).join(' / ');
     }
   }
   for(const [id,label] of [['world-826/adm1/gb-sct','苏格兰'],['522630','台江县'],['530114','呈贡区'],['522630101','施洞镇'],['world-392-01','北海道']])define(id,label,'地域');

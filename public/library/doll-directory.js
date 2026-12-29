@@ -7,7 +7,7 @@ import {recordHref} from './geography.js';
 import {flightIssue,albumBook} from './stickers/books.js';
 import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
-import {dollStyle} from './doll-tags.js';
+import {dollStyle,dollLabel} from './doll-tags.js';
 import {filterDolls,filterHref} from './doll-filters.js';
 
 import {dollGroups,recordIps} from './ip-tags.js';
@@ -102,7 +102,7 @@ function physicalDirectory(params,dolls,series,items){
     if(c.ip)return photoSection(c.ipName,filterHref({ip:c.ip}),rows);
     if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);
     if(c.id==='usaburo')return photoSection(c.series,filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
-    return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+c.series);
+    return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+dollLabel('line',c.series));
   });
   const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
   const content=[...catalogs,...photos,...volumes.map(g=>groupSection(g,items))].join('');

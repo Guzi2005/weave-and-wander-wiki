@@ -57,7 +57,7 @@ import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,med
 import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
-import {dollStyle,dollValues,dollRegionPath} from './doll-tags.js';
+import {dollStyle,dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
 import {samplerCredit,samplerDetails} from './sampler-directory.js';
@@ -478,6 +478,12 @@ export function createAssetPreview(data,options={}){
   function archiveNumber(record,code){
     return record?.id ? `<dt>档案编号</dt><dd>${escape(code||archiveCode(record.id,record.category))}</dd>` : '';
   }
+  function dollCultureLinks(record){
+    const {regions,culturePath}=record.museumObject.catalog;
+    const region=regions[0];
+    return [{region},...culturePath.map(culture=>({region,culture}))].map(params=>
+      '<a href="'+escape(filterHref(params))+'">'+escape(params.culture||region)+'</a>').join(' › ');
+  }
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
     const record=item?.record,object=record?.museumObject,c=object?.catalog;
@@ -491,13 +497,16 @@ export function createAssetPreview(data,options={}){
     }
     if(isDoll(record)&&c){
       const fields=[
-        [c.numberLabel||'商品编号',object.model],['系列',[c.series,c.line].filter(Boolean).join(' · ')],['版次',object.edition],
+        [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
         ['所属文化区',record.culture?.text],['尺寸',object.dimensions],
         ['选项',object.variant],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
-        fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
+        fields.map(([label,value])=>{
+          const text=label==='所属文化区'&&c.culturePath?dollCultureLinks(record):escape(value);
+          return '<dt>'+label+'</dt><dd>'+text+'</dd>';
+        }).join('')+row+'</dl>';
     }
     if(isSampler(item?.record)||isFu(item?.record)||isLatgale(item.record)){
       // Keep the same editable metadata fields and revision key as the original catalogue.
@@ -821,7 +830,9 @@ export function createAssetPreview(data,options={}){
         field('文献位置',object.figure);
         field('技法',object.technique);
       }
-      if(isDoll(record)&&object.cultures?.length){
+      if(isDoll(record)&&object.catalog?.culturePath){
+        rows.push('<dt>所属文化区</dt><dd>'+dollCultureLinks(record)+'</dd>');
+      }else if(isDoll(record)&&object.cultures?.length){
         rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(culture=>'<a href="'+escape(filterHref({culture}))+'">'+escape(culture)+'</a>').join('、')+'</dd>');
       }else if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
@@ -875,7 +886,7 @@ export function createAssetPreview(data,options={}){
           const scope=catalog.ip?{ip:catalog.ip}:catalog.family?{line:catalog.family}:{};
           const links=(label,key,items,divider='、')=>{
             if(!items.length)return;
-            const list=items.map(text=>'<a href="'+escape(filterHref({[key]:text}))+'">'+escape(text)+'</a>');
+            const list=items.map(text=>'<a href="'+escape(filterHref({[key]:text}))+'">'+escape(dollLabel(key,text))+'</a>');
             rows.push('<dt>'+label+'</dt><dd>'+list.join(divider)+'</dd>');
           };
           field('IP',catalog.ipName,filterHref({ip:catalog.ip}));
@@ -1108,7 +1119,7 @@ export function createAssetPreview(data,options={}){
         <div class="rm-source-identity">
           ${href?`<a class="rm-site-brand rm-auto-brand" href="${escape(href)}" ${catalog?'':'target="_blank" rel="noopener noreferrer"'}>${brand}</a>`:`<div class="rm-site-brand rm-auto-brand">${brand}</div>`}
           <div class="rm-site-citations">${source?.title?'<small>'+webReference(source,{compact:true})+'</small>':''}
-          ${url?'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(catalog.series||label)+' ↗</a>':''}</div>
+          ${url?'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(dollLabel('line',catalog.series)||label)+' ↗</a>':''}</div>
         </div>
         <div class="rm-source-actions">
           ${articleUrl?'<a class="rm-site-original" data-site-article href="'+escape(articleUrl)+'" target="_blank" rel="noopener noreferrer">查看原文</a>':''}
@@ -1152,6 +1163,10 @@ export function createAssetPreview(data,options={}){
     if(archive?.archiveUrl?.startsWith('https://webarchives.tnm.jp/')){
       siteCard+=`<template data-source-site><div class="rm-toc-site node-object"><small>图像来源</small>
         <a href="${escape(archive.archiveUrl)}" target="_blank" rel="noopener noreferrer"><span>东京国立博物馆研究信息档案 · ${escape(archive.imageNumber)}</span></a></div></template>`;
+    }
+    if(source?.regionHref==='#/region/world-246/adm1/fi-10'){
+      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="FI-10">'+
+        '<a href="'+source.regionHref+'">芬兰 · 拉普兰区</a></div></template>';
     }
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;

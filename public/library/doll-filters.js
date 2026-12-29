@@ -1,6 +1,6 @@
 import {dollsHref} from './image-navigation.js';
 import {esc} from './region-entry-cards.js';
-import {dollFields,dollValues,dollSubject} from './doll-tags.js';
+import {dollFields,dollValues,dollSubject,dollLine,dollLabel} from './doll-tags.js';
 
 export function catalogFacets(record){
   const c=record.museumObject.catalog;
@@ -21,7 +21,7 @@ export function filterDolls(params,records,books,kindOf){
     const kind=kindOf(record);
     const values={kind:[[kind.id,kind.name]]};
     for(const [key,pair] of Object.entries(catalogFacets(record)))if(pair)values[key]=[pair];
-    for(const [key,labels] of Object.entries(dollValues(record)))values[key]=labels.map(label=>[label,label]);
+    for(const [key,labels] of Object.entries(dollValues(record)))values[key]=labels.map(label=>[label,dollLabel(key,label)]);
     return {record,values};
   });
   const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',...dollFields};
@@ -33,7 +33,7 @@ export function filterDolls(params,records,books,kindOf){
     const list=new Map(available.flatMap(e=>e.values[key]||[]));
     if(key==='ip')for(const group of books)list.set(group.id,group.name);
     options[key]=[...list].sort((a,b)=>a[1].localeCompare(b[1],'zh'));
-    const value=key==='tag'?dollSubject(params.get(key)):params.get(key);
+    const value=key==='tag'?dollSubject(params.get(key)):key==='line'?dollLine(params.get(key)):params.get(key);
     if(list.has(value))selected[key]=value;
   }
   const match=values=>Object.entries(selected).every(([key,id])=>values[key]?.some(pair=>pair[0]===id));
