@@ -1,4 +1,4 @@
-import {layerOrder,maskStyle} from './institution-composition.js';
+import {layerOrder,maskStyle,paintLogo} from './institution-composition.js';
 
 // The array indices identify the artwork. Only the display order changes.
 export function compositionLayers(el,names,sources,select,reorder){
@@ -58,6 +58,7 @@ export function compositionLayers(el,names,sources,select,reorder){
       const src=state.processed[i]||sources[i];
       if(thumb.getAttribute('src')!==src)thumb.src=src;
       thumb.style.clipPath=maskStyle(state.masks[i]);
+      if(!i)paintLogo(thumb,state.logoColor);
       const position=i===top?'上层':'下层';
       if(pick.dataset.position===position)return;
       pick.dataset.position=position;

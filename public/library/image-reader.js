@@ -11,6 +11,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}
     img.alt=thumb.alt || (continuous?'原书目录扫描页 '+(i+1):'');
     img.draggable=false;
     img.style.clipPath=thumb.style.clipPath;
+    if(thumb.dataset.silhouette)img.style.filter=thumb.style.filter;
     if(thumb.naturalWidth){img.width=thumb.naturalWidth;img.height=thumb.naturalHeight;}
     img.src=thumb.currentSrc || thumb.src;
     strip.append(img);

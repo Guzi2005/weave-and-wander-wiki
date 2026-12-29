@@ -15,7 +15,7 @@ import {institutionCategories} from './library/institution-categories.js';
 import {lineIcon} from './library/line-icons.js';
 import {websiteCollage,websiteCollageKey,websiteThumbnail} from './library/website-collage.js';
 import {websiteCard,websiteCardKey,websiteCardConfig,cardPosition} from './library/website-card.js';
-import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer} from './library/institution-composition.js';
+import {compositionKey,compositionValues,institutionScene,maskStyle,compositionViewer,paintLogo} from './library/institution-composition.js';
 import {mountInstitutionHorizon} from './library/institution-horizon.js';
 import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,paragraphNote,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
@@ -471,6 +471,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const mark=el('img',{src,alt:entry.title+' · '+(entry.logoLabel||'机构标志'),class:'research-institution-logo'});
         mark.style.clipPath=maskStyle(composition.masks[0]);
         const button=el('button',{type:'button','aria-label':'放大查看'+(entry.logoLabel||'机构标志')},[mark]);
+        paintLogo(mark,composition.logoColor);
         if(entry.logoLabel)button.title=entry.logoLabel;
         button.onclick=()=>openImageReader({thumbs:[mark],trigger:button});
         row.append(button);

@@ -1,4 +1,4 @@
-import {compositionValues,institutionScene,layerOrder,limits,maskStyle,svgNode} from './institution-composition.js';
+import {compositionValues,institutionScene,layerOrder,limits,maskStyle,paintLogo,svgNode} from './institution-composition.js';
 import {compositionLayers} from './institution-layers.js';
 import {measure} from './institution-bounds.js';
 import {layerGeometry,framedView,pickLayer,scaledLayer,corners,cornerFactor,outlineSelection} from './institution-stage.js';
@@ -24,10 +24,11 @@ export function editComposition(el,entry,row,save){
   const header=el('div',{class:'composition-header'},[heading,history,confirm]);
   const canvas=el('div',{class:'composition-canvas',tabindex:0,'aria-label':'封面画布'});
   const hint=el('div',{class:'composition-status',role:'status'});
+  const loading=el('div',{class:'composition-status composition-loading',role:'status'});
   const tabs=group('modes','编辑模式'),tools=group('tools','当前图层'),size=group('size','缩放');
   const footer=el('div',{class:'composition-footer'},[tabs,tools,size]);
   const layers=compositionLayers(el,names,sources,i=>chooseLayer(i,false),i=>chooseLayer(i,true));
-  const workspace=el('div',{class:'composition-workspace'},[layers.panel,canvas,hint]);
+  const workspace=el('div',{class:'composition-workspace'},[layers.panel,canvas,loading,hint]);
   dialog.append(header,workspace,footer);
   document.body.append(dialog);
   dialog.onclose=()=>{
@@ -80,20 +81,29 @@ export function editComposition(el,entry,row,save){
   const down=button(tools,'下移一层',()=>{remember();state.front=layer!==0},'chevron-right');
   const edit=button(tools,'编辑图片',async()=>{
     const i=layer;
-    const {editImage}=await import('./image-tools.js');
-    editImage(state.processed[i]||sources[i],(file,ratio)=>{
-      remember();
-      const url=URL.createObjectURL(file);
-      files.set(url,file);
-      state.processed[i]=url;state.ratios[i]=ratio;
-      state.masks[i]=null;cut=false;resetView();draw();
-    },hint);
+    busy=true;
+    hint.textContent='正在打开图片编辑器…';
+    edit.setAttribute('aria-busy','true');
+    try{
+      const {editImage}=await import('./image-tools.js');
+      if(!dialog.open)return;
+      await editImage(state.processed[i]||sources[i],(file,ratio)=>{
+        remember();
+        const url=URL.createObjectURL(file);
+        files.set(url,file);
+        state.processed[i]=url;state.ratios[i]=ratio;
+        state.masks[i]=null;cut=false;resetView();draw();
+      },hint);
+      if(hint.textContent==='正在打开图片编辑器…')hint.textContent='';
+    }catch{hint.textContent='图片编辑器打开失败，请重试'}
+    finally{busy=false;edit.removeAttribute('aria-busy');draw()}
   },'images');
   edit.append(el('span',{text:'编辑图片'}));
   const redraw=button(tools,'重画',()=>{remember();state.masks[layer]=[];selected=-1},'pencil');
   const remove=button(tools,'删点',()=>{remember();state.masks[layer].splice(selected,1);selected=-1},'trash');
   const clear=button(tools,'用原图',()=>{
     remember();state.masks[layer]=null;state.processed[layer]=null;
+    if(!layer)state.logoColor=null;
     state.ratios[layer]=originalRatios[layer];selected=-1;
   },'restore');
   const smaller=button(size,'缩小',()=>scale(.85),'minus');
@@ -101,6 +111,30 @@ export function editComposition(el,entry,row,save){
   size.append(percent);
   const larger=button(size,'放大',()=>scale(1/.85),'plus');
   button(size,'适应画布',()=>{if(cut)resetView();else viewBox=null},'maximize');
+
+  const ink=group('ink','标志剪影');
+  ink.append(el('strong',{text:'标志剪影'}));
+  layers.panel.append(ink);
+  function setInk(value,snapshot=true){
+    if(layer!==0){layer=0;resetView()}
+    if(value===state.logoColor)return;
+    if(snapshot)remember();
+    state.logoColor=value;
+  }
+  const swatches=[[null,'原色'],['#000000','黑色'],['#ffffff','白色']].map(([value,label])=>{
+    const b=button(ink,label,()=>setInk(value));
+    if(value)b.prepend(el('i',{'aria-hidden':'true',style:'background:'+value}));
+    return {value,b};
+  });
+  const picker=el('input',{type:'color',value:'#217b72','aria-label':'自定义标志剪影颜色'});
+  const custom=el('label',{title:'自定义标志剪影颜色'},[picker,el('span',{text:'自定义'})]);
+  ink.append(custom);
+  let picking=false;
+  picker.oninput=()=>{
+    if(busy||pointers.size)return;
+    setInk(picker.value,!picking);picking=true;draw();
+  };
+  picker.onchange=picker.onblur=()=>{picking=false};
 
   function ratio(i){return state.processed[i]?state.ratios[i]:originalRatios[i];}
   function artwork(i){
@@ -114,12 +148,19 @@ export function editComposition(el,entry,row,save){
         if(src===sources[i])originalRatios[i]=item.data.ratio;
         if(!pointers.size)draw();
       };
+      image.onerror=()=>{
+        if(!dialog.open||item!==metrics[i])return;
+        item.failed=true;draw();
+      };
       image.src=src;
     }
     return metrics[i].data;
   }
   commit.onclick=async()=>{
+    if(busy)return;
     busy=true;dialog.inert=true;
+    hint.textContent='正在保存封面…';
+    commit.textContent='保存中…';
     try{
       const result=structuredClone(state);
       result.masks=result.masks.map((m,i)=>{
@@ -128,22 +169,34 @@ export function editComposition(el,entry,row,save){
       });
       await save(result,files);dialog.close();
     }catch(e){hint.textContent=e.message}
-    finally{busy=false;dialog.inert=false}
+    finally{busy=false;dialog.inert=false;commit.textContent='保存'}
   };
   function draw(){
     const info=[artwork(0),artwork(1)];
     const ratios=[ratio(0),ratio(1)];
     const mask=state.masks[layer]||[];
+    const pending=names.filter((_,i)=>!info[i]&&!metrics[i].failed);
+    const failed=names.filter((_,i)=>metrics[i].failed);
+    const needsMask=state.logoColor&&info[0]?.solid&&!state.masks[0]?.length;
+    const message=pending.length?'正在加载'+pending.join('和')+'…':failed.length?failed.join('和')+'加载失败，请重新打开编辑器':
+      needsMask?'标志没有透明背景，请先描轮廓或用「编辑图片」抠图':'';
+    loading.toggleAttribute('data-pending',!!pending.length);
+    if(loading.textContent!==message)loading.textContent=message;
+    canvas.setAttribute('aria-busy',String(!!pending.length));
+    for(const {value,b} of swatches)b.setAttribute('aria-pressed',String(value===state.logoColor));
+    const customInk=!swatches.some(s=>s.value===state.logoColor);
+    custom.classList.toggle('selected',customInk);
+    if(customInk)picker.value=state.logoColor;
     modes.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===cut));
     layers.update(state,layer);
-    edit.disabled=!sources[layer];
+    edit.disabled=busy||!sources[layer];
     up.hidden=down.hidden=edit.hidden=cut;
     up.disabled=layerOrder(state)[0]===layer;
     down.disabled=!up.disabled;
-    redraw.hidden=remove.hidden=!cut;clear.hidden=!cut&&!state.processed[layer];
+    redraw.hidden=remove.hidden=!cut;clear.hidden=!cut&&!state.processed[layer]&&(layer!==0||!state.logoColor);
     remove.disabled=selected<0;
     undo.disabled=!past.length;redo.disabled=!future.length;
-    commit.disabled=state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
+    commit.disabled=busy||!!pending.length||!!failed.length||state.masks.some((m,i)=>m?.length&&(!ratios[i]||m.length<3));
     const value=cut?zoom*100:state.layers[layer][2];
     smaller.disabled=value<=(cut?100:limits[2][0]);
     larger.disabled=value>=(cut?2000:limits[2][1]);
@@ -172,6 +225,7 @@ export function editComposition(el,entry,row,save){
         photo.style.clipPath=maskStyle(mask)+' fill-box';
       }
       svg.append(photo);
+      if(!layer&&(!info[0]?.solid||mask.length>=3))paintLogo(photo,state.logoColor);
       const pts=mask.map(([x,y])=>[x*10,y*h/100]);
       const unit=Math.max(1000/canvas.clientWidth,h/canvas.clientHeight)*span;
       if(pts.length)svg.append(svgNode('polygon',{points:pts.join(' '),fill:'none',stroke:'#008777','stroke-width':unit*2}));

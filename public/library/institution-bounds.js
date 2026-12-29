@@ -3,7 +3,10 @@ const metrics=new Map();
 export function measure(img,interactive=false){
   const ratio=img.naturalWidth/img.naturalHeight;
   const result={ratio,box:[0,0,1,1]};
-  if(/\.jpe?g($|\?)/i.test(img.src))return result;
+  if(/\.jpe?g($|\?)/i.test(img.src)){
+    if(interactive)result.solid=true;
+    return result;
+  }
   try{
     const canvas=document.createElement('canvas');
     const k=Math.min(1,(interactive?1536:512)/Math.max(img.naturalWidth,img.naturalHeight));
@@ -16,6 +19,7 @@ export function measure(img,interactive=false){
     if(interactive){
       const alpha=new Uint8Array(w*h);
       for(let i=0;i<alpha.length;i++)alpha[i]=pixels[i*4+3];
+      result.solid=alpha.every(a=>a>=250);
       result.opaque=(x,y)=>alpha[Math.floor(y*h)*w+Math.floor(x*w)]>=4;
     }
     let left=w,top=h,right=0,bottom=0;
