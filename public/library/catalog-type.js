@@ -9,6 +9,7 @@ function latinRun(text, lang) {
 // Format only verified accession numbers already present as a title segment.
 export function splitAccession(title,accession){
   if(!accession||!title)return {title};
+  if(title.startsWith(accession+' · '))return {title:title.slice(accession.length+3),accession};
   const parts=title.split(' · ');
   if(parts[0]===accession||parts.at(-1)===accession)
     return {title:parts.filter(p=>p!==accession).join(' · '),accession};

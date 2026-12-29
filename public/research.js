@@ -633,9 +633,14 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     for(const section of entry.sections||[]){
       if(section===original)continue;
       const paragraph=el('p',{class:'research-summary'});
-      paragraph.innerHTML=catalogText(section.text);
-      if(section.reference)paragraph.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-'+section.key,section.reference,section.text));
-      const content=[el('h2',{text:section.title}),paragraph];
+      const content=[el('h2',{text:section.title})];
+      for(const [i,{text,ref}] of (section.citedParagraphs||[{text:section.text,ref:section.reference}]).entries()){
+        const part=i?el('p',{class:'research-summary'}):paragraph;
+        part.innerHTML=catalogText(text);
+        if(ref)part.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-'+section.key+(i?'-'+i:''),ref,text));
+        content.push(part);
+      }
+      if(section.directory)content.push(el('a',{href:section.directory,text:'查看本厅展品'}));
       if(section.original)content.splice(1,0,el('blockquote',{class:'entry-original',lang:section.originalLang||'lv',text:section.original}));
       if(section.lang)paragraph.lang=section.lang;
       if(section.timeline)content.splice(1,0,sectionTimeline(el,paragraph,section.timeline));
@@ -669,7 +674,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           category:[record.date_text,record.museumObject?.accession].filter(Boolean).join(' · ')+(status?'\n'+status:'')}];
       });
       const list=el('section',{class:'exhibition-objects','data-ai-section':entry.id+':objects'},[
-        el('h2',{text:'展出藏品（'+cards.length+' 件）'})
+        el('h2',{text:entry.exhibits[0].room?'图廊（'+cards.length+' 幅）':'展出藏品（'+cards.length+' 件）'})
       ]);
       list.insertAdjacentHTML('beforeend',regionCardGrid(cards));
       page.append(list);

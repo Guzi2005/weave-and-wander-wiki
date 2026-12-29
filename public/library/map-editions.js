@@ -1,3 +1,4 @@
+import {fuLayer} from './fu-places.js';
 import {workReference,citedWork} from './cited-works.js';
 import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion,gregLabel} from './greg.js';
@@ -45,6 +46,7 @@ export function mapEditions(country){
     label:'民族志区域（CSB）',file:'latvia-lands',url:'https://data.gov.lv/dati/dataset/vesturiskas-zemes',
     note:'拉脱维亚中央统计局依据《拉脱维亚历史地域法》附件及历史地图整理五个历史文化区。法定名称为历史地域（vēsturiskās zemes），与现行自治市、城市分界不同。本站简化了边界线。'
   };
+  if(['latvia','estonia'].includes(country))views.fu=fuLayer(country);
   if(country==='latvia')views.textilebase=garmentLayer;
   const versions={...editions[country]};
   if(!versions.distribution&&(['poland','belarus','russia','china','lithuania',''].includes(country)||gregRegion(country))){

@@ -425,6 +425,7 @@ img[src$="/portraits/pkudh-logo.png"], image[href$="/portraits/pkudh-logo.png"],
 img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightness(.22)}
 .museum-attributes{display:flex;flex-wrap:wrap;gap:.3rem .5rem}
 .museum-attributes>span{background:color-mix(in srgb,var(--sage) 12%,transparent);padding:0 .5em;font-size:.93em}
+img[src$="/fu/seto-logo.png"],image[href$="/fu/seto-logo.png"]{filter:brightness(0) opacity(.82)}
 .research-institution-logo[src$="/guizhou-museum-logo.png"]{width:70px}
 #view .research-info a:has(> .research-institution-logo[src$="/smtc-logo.png"]){
   display:block;max-width:32rem

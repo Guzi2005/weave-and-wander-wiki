@@ -1,3 +1,4 @@
+import {fuPlaces} from './library/fu-places.js';
 import {seedIpTags,resolveIpTags} from './library/ip-tags.js';
 import {tagRows} from './library/entry-tags.js';
 import {expandSelection} from './library/contribution-trees.js';
@@ -233,6 +234,14 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     }
   }
   function appendResults(container){
+    if(!node&&params.get('layer')==='fu'){
+      const points=fuPlaces.filter(p=>p.country===params.get('country')&&(!params.get('region')||p.id===params.get('region')));
+      const found=records.filter(r=>r.collection_id==='fu-clothing'&&points.some(p=>r.museumObject.places.includes(p.name))&&
+        (!q||[r.title,r.place,r.id,r.museumObject.repository].some(v=>v?.toLowerCase().includes(q))));
+      container.append(el('summary',{text:(points.length===1?points[0].name:'著录地点')+' · '+found.length+' 条记录'}),
+        el('ul',{},found.map(r=>el('li',{},[link(r.title,'#/asset/'+r.id)]))));
+      return;
+    }
     if(!node&&params.get('country')==='latvia'&&params.get('layer')==='textilebase'){
       const place=latgalePlaces.find(p=>p.id===params.get('region'));
       const found=records.filter(r=>r.collection_id==='latgale'&&(!place||r.museumObject.places.includes(place.key))&&
@@ -302,7 +311,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
       credit.hidden=country!=='russia';
       directory.setCountry(country);
     };
-    const regions=new Map([...latgalePlaces.map(p=>[p.id,p.name]),...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
+    const regions=new Map([...fuPlaces.map(p=>[p.id,p.name]),...latgalePlaces.map(p=>[p.id,p.name]),...nodes.filter(n=>n.dimension==='region').map(n=>[n.value,n.label]),
       ...knowledge.provinces.map(row=>[row.id,row.name]),...divisions.map(row=>[row.id,row.name]),...chinaDivisions.map(row=>[row.id,row.name]),...localities.filter(r=>r.mapped).map(r=>[r.id,r.name])]);
     function chooseRegion(id){
       const query=new URLSearchParams(params);
@@ -327,7 +336,7 @@ export async function renderAtlas({view,el,api,setNavCurrent,params,pathPart,isS
     const form=el('form',{id:'wa-map-filters',class:'wa-map-search','aria-label':'搜索套装或部件'});
     const search=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'查找套装或部件','aria-label':'搜索套装或部件'});
     function syncSearch(){
-      const garments=params.get('layer')==='textilebase';
+      const garments=['textilebase','fu'].includes(params.get('layer'));
       search.placeholder=garments?'查找展品或馆藏号':'查找套装或部件';
       search.setAttribute('aria-label',search.placeholder);
       form.setAttribute('aria-label',search.placeholder);

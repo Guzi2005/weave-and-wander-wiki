@@ -1,3 +1,5 @@
+import {fuDirectoryView} from './fu-directory.js';
+import {isFu,fuTitle,fuHref} from './fu-index.js';
 import {displayTitle,compactTags} from './title-tags.js';
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {objectTitle} from './catalog-type.js';
@@ -184,6 +186,7 @@ function imageShelves(records){
   ]));
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='fu')return fuDirectoryView(data.records,params);
   if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
   if(params.get('topic')==='cards')return cardView(params,permissions);
   if(params.get('topic')==='stamps')return stampView(params,permissions);
@@ -228,6 +231,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
       <h1 class="image-heading">影像</h1>
       <div class="image-toolbar">${overview?imageShelves(data.records):imageNavigation()}
         <div class="image-filters">
+          ${data.records.some(isFu)?'<a href="'+fuHref+'">'+fuTitle+'</a>':''}
           ${source==='textilebase'?'<a href="'+latgaleHref+'">'+latgaleTitle+'总目</a>':''}
           <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>
           <label>类型<select data-gallery-filter>${options(KIND_FILTERS,kind)}</select></label>

@@ -1,3 +1,4 @@
+import {fuPlaces} from './fu-places.js';
 import world from './world-m49.json' with {type:'json'};
 import japan from './japan-boundaries.json' with {type:'json'};
 import latvia from './latvia-lands.geo.json' with {type:'json'};
@@ -94,7 +95,8 @@ export function atlasTree(graph,directory,entry){
       n.alternateNames=[r.nativeName].filter(Boolean);
       return n;
     }));
-    const methodKeys={'服饰著录地':'textilebase','地方索引':'local','地理大区':'macro','服饰分区':'dress','服饰地点':'costume','传统省份':'provinces'};
+    if(['latvia','estonia'].includes(atlas))add('服饰与影像地点',fuPlaces.filter(p=>p.country===atlas).map(p=>entry(p.href,p.name,null,'region')));
+    const methodKeys={'服饰与影像地点':'fu','服饰著录地':'textilebase','地方索引':'local','地理大区':'macro','服饰分区':'dress','服饰地点':'costume','传统省份':'provinces'};
     const methods=[...buckets].map(([kind,children])=>{
       const id=methodKeys[kind]||kind;
       const layer=id==='adm1'?(code==='440'?'counties':'admin'):id==='ethno'?(atlas==='latvia'?'culture':'ethnic'):id;

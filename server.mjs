@@ -19,6 +19,7 @@ import {addTextileObjects} from './lib/japan-textiles.mjs';
 import {addKoreanPatternRecords} from './lib/korean-patterns.mjs';
 import {addTaquileRecords} from './lib/taquile.mjs';
 import {addDollRecords} from './lib/mek-dolls.mjs';
+import {addFuClothing} from './lib/fu-clothing.mjs';
 import {addLatgale} from './lib/latgale.mjs';
 import {addLimisSkirts} from './lib/limis-skirt.mjs';
 import {addOceania} from './lib/nmp-oceania.mjs';
@@ -677,7 +678,7 @@ if (isMain) {
   if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(host) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('本地预览仅允许回环 host 与 1–65535 端口');
   }
-  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLatgale(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
+  const store = createStore({ dataFile: DATA_FILE, seedFile: SEED_FILE, supplement: db => { addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db); normalizeLibraryBookTitles(db); } });
   store.load();
   const server = buildServer(store);
   server.listen(port, host, () => {

@@ -1,3 +1,4 @@
+import {isFu,fuTags,fuTitle,fuHref} from './fu-index.js';
 import {kashubianNodes,kashubianRoot} from './kashubian.js';
 import {displayTitle,stampTitle,compactTags} from './title-tags.js';
 import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
@@ -177,6 +178,7 @@ export function readIndex() {
       items.push({group:'服饰与纹样',title:stampTitle(row).title,titlePath:[row.group&&!row.group.single&&row.group.title,...stampTitle(row).path].filter(Boolean),sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
         search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
+    if(records.some(isFu))items.push({group:'服饰与纹样',title:fuTitle,href:fuHref,sub:'Finno-Ugric Dataspace',search:fold(fuTitle+' Livonian Seto Q1099 Q4052 GLAM')});
     if(records.some(isLatgale))items.push({group:'服饰与纹样',title:latgaleTitle,sub:'Textilebase · Q141',href:latgaleHref,
       search:fold(latgaleTitle+' 拉脱维亚 Latgale Garment Collection Textilebase Q141 女衬衫 男衬衫 裙装')});
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
@@ -204,6 +206,7 @@ export function readIndex() {
           ...(textile?.limis?[textile.limis.primaryAccountingNo,textile.maker,textile.objectId,r.source.country,'立陶宛民族志博物馆 LIMIS',...(r.observations||[]),r.id==='WW-LIMIS-LEM-AD-1138'&&'金线 刺绣',
             ...textile.limis.digitalObjectDataList.map(o=>o.id)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
+          ...(isFu(r)?[r.museumObject.fu,r.museumObject.tb,r.museumObject.catalogue,...fuTags(r).map(t=>t.label)]:[]),
           ...(isLatgale(r)?[latgaleTitle,'拉脱维亚 Latgale Garment Collection Textilebase Q141',textile.group,textile.objectId,
             ...(r.source.places||[]).map(p=>p.label),textile.nativeRepository,textile.associated,textile.photographer,textile.doi,textile.timeStatement,...garmentTags(r).map(t=>t.label)]:[]),
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),

@@ -176,8 +176,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     if(record.collection_id==='latgale'&&record.museumObject?.nmkk)connect(href,researchPage('nmkk'),'馆藏目录','馆藏展品',undefined,true);
     if(portal)connect(href,researchPage(portal),'来源站点','来源站点',undefined,true);
     if(provider&&provider!==portal&&(!family||provider!==family.source?.site_id)){
-      const label=record.collection_id==='latgale'?'收藏机构':isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
-      reference(href,researchPage(provider),label,record.collection_id==='latgale'?'馆藏展品':label,true);
+      const label=(record.collection_id==='latgale'||record.collection_id==='fu-clothing')?'收藏机构':isDoll(record)?(resources.find(site=>site.id===provider)?.kind==='institutions'?'馆藏机构':'图像来源'):'来源机构';
+      if(record.collection_id==='fu-clothing'&&record.museumObject.venue)reference(href,researchPage(provider),'拍摄场馆','场馆影像',true);
+      else reference(href,researchPage(provider),label,(record.collection_id==='latgale'||record.collection_id==='fu-clothing')?'馆藏展品':label,true);
     }
     if (record.region_parent_id) connect(href,assetPage(record.region_parent_id),'所属地区','下辖条目');
     for (const place of record.source?.places || (record.source?.regionHref ? [{href:record.source.regionHref,label:record.source.regionLabel}] : [])) {

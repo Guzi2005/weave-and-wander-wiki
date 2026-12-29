@@ -47,8 +47,8 @@
   fill:var(--area-fill,#d5eae2);filter:saturate(1.1) brightness(.94);stroke:#27665f;stroke-width:1.2
 }
 .av-map:has(.av-surface:active) .av-face{transition:none}
-.av-divisions[data-layer=textilebase] .av-place-point,.av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
-.av-divisions[data-layer=textilebase] .av-place-point:is(:hover,:focus-visible,.av-selected),.av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
+.av-divisions:is([data-layer=textilebase],[data-layer=fu]) .av-place-point,.av-divisions[data-layer=costume] .av-face{stroke:var(--indigo,#464c83);stroke-width:10;stroke-linecap:round;pointer-events:stroke}
+.av-divisions:is([data-layer=textilebase],[data-layer=fu]) .av-place-point:is(:hover,:focus-visible,.av-selected),.av-divisions[data-layer=costume] .av-face:is(:hover,:focus-visible,.av-selected){stroke:#b64f57;stroke-width:14}
 .av-name{max-width:70%}
 .av-scope.av-overview{max-height:min(26dvh,9rem);overflow:auto;overscroll-behavior:contain}
 .av-scope.av-overview button{padding:.36rem .52rem}

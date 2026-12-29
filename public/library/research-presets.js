@@ -1,3 +1,4 @@
+import {fuResources} from './fu-resources.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
 import {beskidResources} from './beskid.js';
@@ -88,7 +89,7 @@ const lnmSource=(title,path)=>({author:lnmName,title,url:lnmHome+path,accessed:'
 const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atkurimo-dirbtuves/');
 
 const presets=[
-  ...latgaleMuseums,...latgaleSites,
+  ...latgaleMuseums,...latgaleSites,...fuResources,
   ...tartanSites,wopcSite,
   {
     id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',

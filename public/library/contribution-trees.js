@@ -1,3 +1,4 @@
+import {seedFuTags} from './fu-index.js';
 import {seedIpTags} from './ip-tags.js';
 import {seedGarmentTags} from './latgale-tags.js';
 import {seedDollTags} from './doll-tags.js';
@@ -22,7 +23,7 @@ export function seedUploadTrees(tags,data){
   }
   nodes.push(...seedIpTags(tags,data.records));
   nodes.push(...seedDollTags(data.records));
-  nodes.push(...seedGarmentTags(data.records));
+  nodes.push(...seedGarmentTags(data.records),...seedFuTags(data.records));
   nodes.push({id:imageTag,label:'图像',dimension:'representation',parentId:'tree-structure',
     recordIds:data.records.filter(r=>r.category==='图像' || r.tagIds?.includes(imageTag) || hasSourceImages(r)).map(r=>r.id)});
   nodes.push({id:'structure-ensemble',label:'套装',dimension:'structure',parentId:'tree-structure',recordIds:data.records.filter(r=>r.record_type==='ensemble').map(r=>r.id)});

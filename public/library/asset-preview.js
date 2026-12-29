@@ -1,3 +1,5 @@
+import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
+import {fuEvidence} from './fu-directory.js';
 import {symbolPair} from './by-symbols.js';
 import {lemOrigin} from './lem-origins.js';
 import {limisDetails} from './limis.js';
@@ -492,14 +494,14 @@ export function createAssetPreview(data,options={}){
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
     }
-    if(isSampler(item?.record)||isLatgale(item.record)){
+    if(isSampler(item?.record)||isFu(item?.record)||isLatgale(item.record)){
       // Keep the same editable metadata fields and revision key as the original catalogue.
       return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${objectMetadata(item.record)}${row}</dl>`;
     }
     return row ? `<dl class="ich-facts ap-entry-metadata" aria-label="条目元数据">${row}</dl>` : '';
   }
   function assetMetadataTemplate(item){
-    if(!item?.record?.id||item.kind==='books'||isSampler(item.record)||isLatgale(item.record))return '';
+    if(!item?.record?.id||item.kind==='books'||isSampler(item.record)||isFu(item.record)||isLatgale(item.record))return '';
     return `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`;
   }
   function languageTerms(languages){
@@ -615,11 +617,11 @@ export function createAssetPreview(data,options={}){
       rows.push('<dt>引用展览</dt><dd><a href="'+researchEntryHref(show)+'">'+escape(show.title)+'</a></dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
-    if(/^WW-BIB-(?:LTT-|TXB-)/.test(item.record.id)){
+    if(/^WW-BIB-(?:LTT-|TXB-|FU-)/.test(item.record.id)){
       const citedBy=resources.filter(site=>site.sources?.some(source=>source.bookId===item.record.id));
       for(const site of citedBy)rows.push('<dt>引用条目</dt><dd><a href="'+researchEntryHref(site)+'">'+escape(site.title)+'</a></dd>');
-      const objects=data.records.filter(r=>isLatgale(r)&&r.related_ids?.includes(item.record.id));
-      if(objects.length)rows.push('<dt>对应展品</dt><dd>'+objects.map(r=>'<a href="'+assetHref(r.id)+'"><bdi class="ap-accession">'+escape(r.museumObject.accession)+'</bdi></a>').join('　')+'</dd>');
+      const objects=data.records.filter(r=>(isLatgale(r)||isFu(r))&&r.related_ids?.includes(item.record.id));
+      if(objects.length)rows.push('<dt>对应展品</dt><dd>'+objects.map(r=>'<a href="'+assetHref(r.id)+'"><bdi class="ap-accession">'+escape(r.museumObject.accession||r.title)+'</bdi></a>').join('　')+'</dd>');
     }
     readingRow('著录参照',entry?.catalogLinks);
     if(item.record.media?.some(m=>m.coverId)){
@@ -735,6 +737,10 @@ export function createAssetPreview(data,options={}){
     function field(label,value,href){
       if(!value)return;
       const text=escape(value);
+      if(isFu(record)&&href?.startsWith('https://')){
+        rows.push('<dt>'+label+'</dt><dd><a href="'+escape(href)+'" target="_blank" rel="noopener noreferrer">'+text+' ↗</a></dd>');
+        return;
+      }
       rows.push(`<dt>${label}</dt><dd>${href?.startsWith('#/')?`<a href="${escape(href)}">${text}</a>`:text}</dd>`);
     }
     if(record.collection_id==='buryat'){
@@ -747,6 +753,7 @@ export function createAssetPreview(data,options={}){
     const references=new Set();
     if(geo?.mapReference)references.add(geo.mapReference);
     for(const place of places)if(place.href?.startsWith('#/')&&place.label){
+      if(isFu(record))continue;
       if(isLatgale(record)&&place.href.startsWith('#/atlas?')){
         if(object.originalPlaces.some(key=>garmentPlace(key)?.href===place.href))field(object.placeRole,place.label,place.href);
         continue;
@@ -774,8 +781,8 @@ export function createAssetPreview(data,options={}){
     if(object){
       const museum=websites.get(source.site_id);
       if(record.collection_id==='eyewear'&&!object.accession)field('影像来源',source.author,researchEntryHref(museum));
-      else if(object.repository)field('收藏机构',object.repository,isLatgale(record)&&museum?researchEntryHref(museum):undefined);
-      else if(museum&&!isDoll(record))field('收藏机构',museum.title,researchEntryHref(museum));
+      else if(object.repository)field(isFu(record)&&object.venue?'拍摄场馆':'收藏机构',object.repository,(isLatgale(record)||isFu(record))&&museum?researchEntryHref(museum):undefined);
+      else if(museum&&!isDoll(record)&&!isFu(record))field('收藏机构',museum.title,researchEntryHref(museum));
       if(!isDoll(record)||object.repository||museum?.kind!=='institutions')field('入藏编号',object.accession);
       if(object.limis){
         field('初始登记号',object.limis.primaryAccountingNo);
@@ -787,7 +794,7 @@ export function createAssetPreview(data,options={}){
       }
       for(const show of exhibitions){
         const index=show.exhibits.findIndex(row=>row.recordId===record.id);
-        if(index>=0)field('参展记录',show.title+' · 第 '+(index+1)+' 件',researchEntryHref(show));
+        if(index>=0)field('参展记录',show.title+' · 第 '+(index+1)+(isFu(record)?' 幅':' 件'),researchEntryHref(show));
       }
       field('所属收藏',object.department);
       for(const id of record.ethnicities||[]){
@@ -803,9 +810,21 @@ export function createAssetPreview(data,options={}){
         rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(culture=>'<a href="'+escape(filterHref({culture}))+'">'+escape(culture)+'</a>').join('、')+'</dd>');
       }else if(isDoll(record)&&record.culture?.text)field('所属文化区',record.culture.text,object.catalog&&filterHref({culture:record.culture.text}));
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
-      if(!object.limis)field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
+      if(!object.limis&&!isFu(record))field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
-      if(isLatgale(record)){
+      if(isFu(record)){
+        field('所属专题',object.group,fuDirectory('group',object.group));
+        for(const label of object.places)field(object.role,label,source.places.find(p=>p.label===label)?.href||fuDirectory('place',label));
+        field('制作年代',object.made);
+        field(object.era+'时间',object.date);
+        field(object.era+'者',object.actor,fuDirectory('actor',object.actor));
+        field('技法',object.technique);
+        field('图像许可',source.license);
+        field('资料站点','芬兰－乌戈尔数据共享空间','#/research/websites/entries/fu-dataspace');
+        if(object.fu)field('FUDS',object.fu,fuOrigin+'Item:'+object.fu);
+        if(object.tb)field('TextileBase',object.tb,'https://reprexbase.eu/textilebase/Item:'+object.tb);
+        if(object.catalogue)field('馆藏目录',object.accession||record.title,object.catalogue);
+      }else if(isLatgale(record)){
         field('民族志区域','拉特加莱 · Latgale',latgaleMap);
         if(!places.some(p=>p.href?.startsWith('#/atlas?')))field(object.placeRole,record.place);
         field('穿着者',object.wearers.join('、'));
@@ -928,7 +947,7 @@ export function createAssetPreview(data,options={}){
   function exhibitionNavigation(record){
     if(!record)return '';
     return exhibitions.map(show=>{
-      const slides=show.exhibits;
+      const slides=isFu(record)?show.exhibits.filter((s,i,a)=>a.findIndex(t=>t.recordId===s.recordId)===i):show.exhibits;
       const i=slides.findIndex(row=>row.recordId===record.id);
       if(i<0)return '';
       const link=(row,label)=>row?'<a href="'+assetHref(row.recordId)+'">'+label+'</a>':'';
@@ -937,6 +956,7 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(isFu(record))return fuEvidence(record);
     if(isLatgale(record))return garmentEvidence(record);
     const source=record?.source;
     const label=record?.museumObject?.label;
@@ -1175,7 +1195,9 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    if(isLatgale(item.record)){
+    if(isFu(item.record)){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[fuTitle,fuHref]);
+    }else if(isLatgale(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[latgaleTitle,latgaleHref]);
     }else if(isDoll(item.record)){
       const kind=dollKind(item.record);
@@ -1247,7 +1269,7 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
-    const attribute=isLatgale(item.record)?garmentTags(item.record)
+    const attribute=isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
       primaryTag+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({

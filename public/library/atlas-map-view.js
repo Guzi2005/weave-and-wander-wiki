@@ -334,6 +334,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(!cover&&footer){
       const showSources=active==='textilebase';
+      if(active==='fu')updateMapInfo(host,['Finno-Ugric Dataspace',views.fu.url,views.fu.note],{title:'著录地点与坐标',sources:views.fu.points.map(p=>[p.name,p.source])});
       if(showSources&&!host.querySelector(':scope > .map-information')){
         const view=views[active];
         updateMapInfo(host,['拉脱维亚中央统计局',view.url,view.note],{
@@ -342,7 +343,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
             ['GeoNames · Abrene','https://www.geonames.org/search.html?country=RU&q=Pitalovo']]
         });
       }
-      if(!showSources)host.querySelector(':scope > .map-information')?.remove();
+      if(!showSources&&active!=='fu')host.querySelector(':scope > .map-information')?.remove();
     }
     if(cover&&host.dataset.activeLayer!==active){
       const info=layerSource(country,active,views[active],outline);
@@ -491,7 +492,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       if(selected?.dataset.ref){
         const ref=document.createElement('a');ref.href=selected.dataset.url;ref.textContent='查看图版';ref.title=selected.dataset.ref;
-        if(country==='poland')ref.textContent=ref.title;
+        if(country==='poland'||theme==='fu')ref.textContent=ref.title;
         ref.target='_blank';ref.rel='noopener noreferrer';scope.append(ref);
       }
       if(selected?.dataset.division)return;
@@ -905,6 +906,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           Object.assign(path.dataset,{placeKey:row.key,url:row.records});
           if(row.lon)path.classList.add('av-place-point');
         }
+        if(theme==='fu')path.classList.add('av-place-point');
         if(edition?.points)Object.assign(path.dataset,{ref:row.ref,url:row.url});
         else if(chinaEthno)path.style.setProperty('--area-fill',PALETTE[row.id.slice(6)]);
         else if(theme==='ethnic'||theme==='culture')path.style.setProperty('--lt-fill',tint(...divisionTint(row.id,index)));
@@ -1162,6 +1164,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(!recorded)expandChildren(path);
       if(entryMap)showPeers(path);
     }
+    if(!cover&&theme==='fu'&&path.dataset.ref)onRegion(path.dataset.region,focus,path.dataset.division,theme);
     if(!cover&&theme==='textilebase'&&path.dataset.placeKey)onRegion(path.dataset.region,focus,'latvia',theme);
     if(!cover&&path.dataset.division==='china'&&!chinaEthno&&!theme){
       if(focus)onRegion(path.dataset.region,true);
