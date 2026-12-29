@@ -1,0 +1,142 @@
+import {Quaternion, Vector3, MathUtils} from '../../vendor/three/build/three.module.js';
+
+const limbs=[
+  ['UpperArm','肩','Forearm',150],['Forearm','肘','Hand',140],['Hand','腕',null,65],
+  ['Thigh','髋','Shin',105],['Shin','膝','Foot',135],['Foot','踝',null,45]
+];
+
+// Orthographic screen rotation, expressed in the joint parent's frame.
+// The joint rotates without translating its pivot or its parent.
+export function rotationInView(bone,camera,initial,radians,limit){
+  const axis=new Vector3(0,0,1).applyQuaternion(camera.getWorldQuaternion(new Quaternion()))
+    .applyQuaternion(bone.parent.getWorldQuaternion(new Quaternion()).invert());
+  const q=new Quaternion().setFromAxisAngle(axis,radians).multiply(initial).normalize();
+  const rest=new Quaternion(),angle=rest.angleTo(q);
+  return angle>limit?rest.slerp(q,limit/angle):q;
+}
+
+export function jointControls(host,camera,signal,repose){
+  const byForm=new Map(),bases=new WeakMap(),handles=[];
+  let model,offsets,shown,drag;
+  const rad=Math.PI/180;
+  function restore(){
+    for(const {bone} of handles)if(bone&&bases.has(bone))bone.quaternion.copy(bases.get(bone));
+  }
+  function bind(next,kind){
+    restore();drag=null;model=next;
+    if(!byForm.has(kind))byForm.set(kind,new Map());
+    offsets=byForm.get(kind);
+    for(const h of handles)h.bone=model?.getObjectByName(h.key);
+  }
+  function apply(){
+    for(const {bone,key} of handles)if(bone){
+      bases.set(bone,bone.quaternion.clone());
+      if(offsets.has(key))bone.quaternion.premultiply(offsets.get(key));
+    }
+  }
+  function project(enabled){
+    shown=enabled;
+    const projected=[];
+    for(const {el,bone,key} of handles){
+      el.hidden=!bone||(!enabled&&!key.startsWith('Hand'));
+      if(el.hidden)continue;
+      const p=bone.getWorldPosition(new Vector3()).project(camera);
+      el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
+      projected.push({el,p});
+      el.classList.toggle('visible',enabled);
+      const degrees=Math.round((offsets.get(key)?.angleTo(new Quaternion())||0)/rad);
+      el.dataset.angle=degrees+'°';
+      el.setAttribute('aria-valuenow',degrees);
+    }
+    // In profile the two sides overlap. Prefer the nearer joint, while
+    // keeping both keyboard reachable and preserving active pointer capture.
+    for(const {el,p} of projected){
+      const behind=projected.some(h=>h.p.z<p.z&&Math.hypot((h.p.x-p.x)*host.clientWidth,(h.p.y-p.y)*host.clientHeight)<34);
+      el.style.pointerEvents=behind&&!drag?'none':'';
+    }
+  }
+  for(const side of ['L','R'])for(const [name,title,end,max] of limbs){
+    const el=document.createElement('button'),key=name+side;
+    const h={el,key};handles.push(h);
+    el.type='button';el.className='fc-joint';el.hidden=true;el.dataset.joint=key;
+    const label=(side==='L'?'左':'右')+title;
+    el.title=label+' · 沿视图旋转，双击还原';
+    el.setAttribute('role','slider');el.setAttribute('aria-label',label);
+    el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax',max);
+    host.append(el);
+    const clear=()=>{offsets.delete(key);repose()};
+    el.addEventListener('dblclick',clear,{signal});
+    el.addEventListener('keydown',e=>{
+      const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
+      if(e.key==='Home'||e.key==='Delete'){e.preventDefault();clear();return}
+      if(!step)return;
+      e.preventDefault();
+      offsets.set(key,rotationInView(h.bone,camera,offsets.get(key)||new Quaternion(),step*rad*(e.shiftKey?5:1),max*rad));
+      repose();
+    },{signal});
+    el.addEventListener('pointerdown',e=>{
+      if(drag||e.button!==0||!h.bone)return;
+      e.stopPropagation();
+      // Without the skeleton keep the wrist as an end handle for the arm.
+      const target=shown?h:handles.find(item=>item.key==='UpperArm'+side);
+      const bone=target.bone;
+      const pivot=bone.getWorldPosition(new Vector3());
+      const tip=!shown?h.bone:end&&model.getObjectByName(end+side);
+      const dir=tip?tip.getWorldPosition(new Vector3()).sub(pivot):
+        pivot.clone().sub(bone.parent.getWorldPosition(new Vector3()));
+      const v=dir.applyQuaternion(camera.getWorldQuaternion(new Quaternion()).invert());
+      const length=Math.hypot(v.x,v.y);
+      const pixels=host.clientHeight*camera.zoom/(camera.top-camera.bottom);
+      const radius=MathUtils.clamp(length*pixels,38,140);
+      // Use a virtual lever so pressing the exact pivot never causes a jump.
+      const x=length<.015?0:v.x/length,y=length<.015?-1:v.y/length;
+      const initial=offsets.get(target.key)||new Quaternion();
+      el.setPointerCapture(e.pointerId);
+      drag={id:e.pointerId,move:event=>{
+        const dx=event.clientX-e.clientX,dy=e.clientY-event.clientY;
+        const tangent=x*dy-y*dx;
+        const turn=Math.atan2(tangent,Math.max(.2*radius,radius+x*dx+y*dy))+.36*tangent/radius;
+        offsets.set(target.key,rotationInView(bone,camera,initial,MathUtils.clamp(turn,-2.6,2.6),(shown?max:150)*rad));
+        repose();
+      }};
+    },{signal});
+    el.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)drag.move(e)},{signal});
+    el.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId){drag=null;project(shown)}},{signal});
+  }
+  const legsMoved=()=>handles.some(({key})=>/^(Thigh|Shin|Foot)/.test(key)&&offsets?.get(key)?.w<.999999);
+  return {bind,restore,apply,project,legsMoved,reset(){offsets?.clear();drag=null}};
+}
+
+// Sample the posed skin once per pose. Spread the radial support around
+// knees and calves, letting the lower rows hang past a bent leg.
+export function legEnvelope(model,waist,center){
+  const rows=96,cols=96,depth=new Float32Array(rows*cols);
+  const p=new Vector3(),unit=waist/rows,step=cols/(2*Math.PI);
+  const bin=(x,z)=>Math.atan2(x,z-center)*step+cols;
+  model.traverseVisible(m=>{
+    if(!m.isSkinnedMesh)return;
+    const bones=m.skeleton.bones.map(b=>/^(Thigh|Shin|Foot|LeftToe|RightToe)/.test(b.name));
+    if(!bones.includes(true))return;
+    const a=m.geometry.attributes.skinIndex,w=m.geometry.attributes.skinWeight;
+    for(let i=0;i<a.count;i++){
+      if(!(bones[a.getX(i)]&&w.getX(i)>.12||bones[a.getY(i)]&&w.getY(i)>.12||
+           bones[a.getZ(i)]&&w.getZ(i)>.12||bones[a.getW(i)]&&w.getW(i)>.12))continue;
+      m.getVertexPosition(i,p).applyMatrix4(m.matrixWorld);
+      const row=Math.round(p.y/unit);
+      if(row<0||row>=rows)continue;
+      const col=Math.round(bin(p.x,p.z)),r=Math.hypot(p.x,p.z-center)+unit*1.65;
+      for(let k=-12;k<=12;k++){
+        const index=row*cols+(col+k)%cols;
+        depth[index]=Math.max(depth[index],r*(1-.0036*k*k));
+      }
+    }
+  });
+  for(let i=cols;i<depth.length;i++)depth[i]=Math.max(depth[i],depth[i-cols]-unit*.82);
+  for(let i=depth.length-cols-1;i>=0;i--)depth[i]=Math.max(depth[i],depth[i+cols]-unit*.16);
+  return v=>{
+    const row=MathUtils.clamp(v.y/unit,0,rows-1),col=bin(v.x,v.z);
+    const c=Math.floor(col),t=col-c;
+    const at=j=>MathUtils.lerp(depth[j*cols+c%cols],depth[j*cols+(c+1)%cols],t);
+    return MathUtils.lerp(at(Math.floor(row)),at(Math.ceil(row)),row%1)*MathUtils.smoothstep(waist-v.y,0,.11*waist);
+  };
+}

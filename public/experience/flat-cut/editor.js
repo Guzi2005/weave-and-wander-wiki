@@ -326,6 +326,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       el.setAttribute('aria-pressed',String(paused));el.textContent=paused?'继续解算':'暂停解算';
       view?.physics('pause',paused);
     }
+    if(['rest','raise','down'].includes(k))view?.resetJoints();
     if(k==='rest'){angles.splice(0,2,...poses.rest);pose()}
     if(k==='raise'||k==='down')pose(k==='raise'?(dimensions?90:58):0);
     if(k==='delete'&&p)change(()=>{delete g.toga;removePiece(g,s.index);s.index=-1;s.edge=null});
@@ -508,7 +509,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   });
   listen(window,'keyup',e=>{if(e.code==='Space')space=false});
   render();
-  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint,setArm);refreshGarment();pose();view.check(layout==='body',false)}
+  try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint);refreshGarment();pose();view.check(layout==='body',false)}
   catch(e){console.error(e);notice('3D 预览不可用',true)}
   const css=q('link[href$="flat-cut/editor.css"]');
   listen(css,'load',fit);requestAnimationFrame(fit);

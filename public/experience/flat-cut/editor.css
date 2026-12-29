@@ -101,10 +101,13 @@
 .fc[data-toga] .fc-info input[type=number]{width:55px}
 
 .fc .fc-model [hidden],.fc[data-layout=body] :is(.fc-wear,[data-fc=wear]){display:none}
-.fc .fc-joint{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;padding:0;border-radius:50%;touch-action:none;cursor:grab;color:#156367}
+.fc .fc-joint{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;padding:0;border-radius:50%;touch-action:none;cursor:grab;color:white;background:transparent;border:0;display:grid;place-items:center}
+.fc .fc-joint[hidden]{display:none}
 .fc .fc-joint:active{cursor:grabbing}
-.fc .fc-joint:hover,.fc .fc-joint:active{background:#c8eeec77}
-.fc-joint:is(.visible,:hover,:focus-visible,:active)::after{content:"";width:11px;height:11px;background:currentColor;box-shadow:0 0 0 2px #fffe;border-radius:50%}
+.fc .fc-joint:hover,.fc .fc-joint:active{background:#ffffff40}
+.fc-joint:is(.visible,:hover,:focus-visible,:active)::after{content:"";width:11px;height:11px;background:currentColor;box-shadow:0 0 0 1px #2225,0 1px 4px #0004;border-radius:50%}
+.fc .fc-joint.visible:active::before{content:attr(data-angle);position:absolute;bottom:100%;background:#202326cf;color:white;font:12px/1.6 var(--sans),sans-serif;padding:0 5px;pointer-events:none}
+.fc .fc-joint:is(:hover,:focus-visible,:active){z-index:2}
 .fc .fc-pose,.fc .fc-cloth,.fc .fc-wear{background:#ffffffcf;backdrop-filter:blur(14px);border:0;border-radius:10px;box-shadow:none}
 .fc .fc-pose button,.fc .fc-cloth button{border-radius:6px}
 .fc .fc-pose button[aria-expanded=true]{background:#d3e5e3;color:#135559}

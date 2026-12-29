@@ -26,7 +26,9 @@ export function drape(p){
   return root;
 }
 
-export function preview(host,signal,select,notice,onReady,moveArm){
+import {jointControls,legEnvelope} from './joint-controls.js';
+
+export function preview(host,signal,select,notice,onReady){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -73,6 +75,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     }
     hidden=off;
     const parts=layerParts();
+    legs=null;
     stack=order.filter(id=>!off.has(id)).map(id=>parts[id]);
     for(const obj of stack)if(obj.userData.graph.apron){
       // A loose shirt above the skirt also supports the apron. Ignore
@@ -94,6 +97,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   // Keep the simulated positions intact. Project overlapping body panels
   // for this frame only, leaving sleeves and the editable cut untouched.
   const buffers=new WeakMap();
+  let legs;
   renderer.localClippingEnabled=true;
   function renderStack(){
     if(inspect||!stack.length||stack.length===1&&!stack[0].userData.gathered)return renderer.render(scene,camera);
@@ -101,6 +105,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(m=>m.userData.gathered);
     const center=skirt<0?0:stack[skirt].position.z;
+    if(skirt>=0&&joints.legsMoved())legs??=legEnvelope(avatar,waist,center);
     const facing=stack[skirt]?.children.at(-1);
     const lip=facing?facing.geometry.attributes.position.getY(0)*stack[skirt].scale.y+stack[skirt].position.y:waist;
     const clips=[],cutPlane=new T.Plane(new T.Vector3(0,1,0),-lip+.001);
@@ -111,16 +116,17 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     for(let i=stack.length-1;i>=0;i--){
       const obj=stack[i];
       obj.updateMatrixWorld(true);
-      if(obj.userData.graph.apron||obj.userData.graph.slot)continue;
+      const apron=obj.userData.graph.apron;
+      if(apron ? !legs : obj.userData.graph.slot)continue;
       const like=stack.slice(i+1).filter(m=>!m.userData.graph.apron&&!!m.userData.gathered===!!obj.userData.gathered).length;
       const tuck=skirt>=0&&i>skirt&&!obj.userData.gathered;
       const over=skirt>i&&!obj.userData.gathered;
-      if(stack.length===1&&!form)continue;
+      if(stack.length===1&&!form&&!legs)continue;
       const next=levels.slice();
       for(const mesh of obj.children){
-        const piece=obj.userData.graph.pieces[mesh.userData.index];
-        if(!obj.userData.gathered&&!['front','back'].includes(piece?.place))continue;
-        if(tuck){
+        const piece=obj.userData.graph.pieces?.[mesh.userData.index];
+        if(!apron&&!obj.userData.gathered&&!['front','back'].includes(piece?.place))continue;
+        if(tuck&&!apron){
           clips.push(mesh.material);
           mesh.material.clippingPlanes=[cutPlane];
         }
@@ -130,8 +136,8 @@ export function preview(host,signal,select,notice,onReady,moveArm){
         for(let j=0;j<a.count;j++){
           v.fromBufferAttribute(a,j).applyMatrix4(mesh.matrixWorld);
           const below=waist-v.y;
-          let scale=1+.045*like;
-          if(tuck||over){
+          let scale=apron?1:1+.045*like;
+          if(!apron&&(tuck||over)){
             const contact=T.MathUtils.smoothstep(lip-v.y,-.07,0);
             const row=form?.profile[T.MathUtils.clamp(Math.round(100*v.y/form.H),0,61)];
             const x=row?.rx??.195+.065*hipBlend(v.y),z=row?.rz??.152+.02*hipBlend(v.y);
@@ -141,10 +147,11 @@ export function preview(host,signal,select,notice,onReady,moveArm){
           }
           v.x*=scale;v.z=center+(v.z-center)*scale;
           const c=cell(v.y,v.x,v.z-center),r=Math.hypot(v.x,v.z-center);
-          if(!tuck&&r>.005&&c>=0&&c<levels.length){
+          if((!tuck||apron)&&r>.005&&c>=0&&c<levels.length){
             const row=Math.floor(c/cols)*cols;
             const inner=Math.max(levels[c],levels[row+(c+1)%cols],levels[row+(c+cols-1)%cols]);
             let radius=inner?inner+.009:0;
+            if(legs&&(obj.userData.gathered||apron))radius=Math.max(radius,legs(v)+(apron ? .012 : 0));
             if(form&&obj.userData.gathered&&below>.01){
               const t=T.MathUtils.clamp(Math.round(v.y/form.H*100),0,61);
               const {rx,rz,z}=form.profile[t];
@@ -190,6 +197,8 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     obj?.removeFromParent();
   }
   function pose(values){
+    legs=null;
+    joints.restore();
     angles=values;
     if(!avatar)return;
     if(avatar.userData.form){
@@ -200,6 +209,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
       poseBlouseArm(avatar,side,Math.max(angles[i],clearance));
       relaxWrist(avatar,side,angles[i]);
     }
+    joints.apply();
     avatar.updateMatrixWorld(true);
     if(!inspect)for(const obj of stack)obj.userData.bindCloth(avatar,paused);
     if(measureKey==='arm')measure('arm');
@@ -233,7 +243,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
   }
   function activate(model,reframe){
     if(avatar)avatar.visible=false;
-    dispose(helper);avatar=model;
+    dispose(helper);avatar=model;joints.bind(model,bodyType);
     if(model){
       model.visible=true;
       helper=new T.SkeletonHelper(model);
@@ -243,7 +253,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
         helper.geometry.setDrawRange(0,2*helper.bones.filter(b=>b.parent?.isBone).length);
       }
       helper.material.vertexColors=false;
-      helper.material.color.setHex(0x337e82);
+      helper.material.color.setHex(0xffffff);
       helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
     }else helper=null;
     host.dataset.body=bodyType;
@@ -322,77 +332,15 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     dirty=true;
   }
   function update(p){
+    legs=null;
     const next=assemble(p,avatar);next.userData.graph=p;next.visible=!inspect;
     if(lining)lining.visible=!inspect&&!p.toga&&!next.userData.gathered;
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
   // Keep the targets in screen space for touch, even at wide zoom.
-  const handles=[];
-  let start,drag;
-  for(const [i,side] of ['L','R'].entries())for(const name of ['Hand','Forearm']){
-    const el=document.createElement('button');
-    el.className='fc-joint';
-    const label=(i?'右':'左')+(name==='Hand'?'腕':'肘');
-    el.title='拖动'+label+'调整抬臂';
-    el.setAttribute('role','slider');
-    el.setAttribute('aria-label',label+'抬臂');
-    el.setAttribute('aria-valuemin','0');
-    el.hidden=true;
-    host.append(el);
-    handles.push({el,i,side,name});
-    const max=()=>avatar.userData.form?90:58;
-    el.addEventListener('keydown',e=>{
-      const change={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
-      if(!change&&!['Home','End'].includes(e.key))return;
-      e.preventDefault();
-      moveArm(i,T.MathUtils.clamp(change?angles[i]+change*(e.shiftKey?5:1):e.key==='Home'?0:max(),0,max()));
-    },{signal});
-    el.addEventListener('pointerdown',e=>{
-      if(drag||e.button!==0||!avatar)return;
-      e.stopPropagation();
-      const joint=n=>avatar.getObjectByName(n+side).getWorldPosition(new T.Vector3());
-      const pivot=joint('UpperArm'),end=joint(name),axis=end.clone().sub(pivot);
-      const sign=i?1:-1;
-      const angle=v=>Math.atan2(v.x*sign,-v.y)*180/Math.PI;
-      const offset=angle(axis)-angles[i];
-      const project=v=>v.clone().project(camera);
-      const radius=Math.abs(project(pivot.clone().add(new T.Vector3(0,axis.length(),0))).y-project(pivot).y)*host.clientHeight/2;
-      const front=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion);
-      const plane=new T.Plane(new T.Vector3(0,0,1),-end.z);
-      const point=event=>{
-        const r=host.getBoundingClientRect(),ray=new T.Raycaster();
-        ray.setFromCamera({x:2*(event.clientX-r.left)/r.width-1,y:1-2*(event.clientY-r.top)/r.height},camera);
-        return ray.ray.intersectPlane(plane,new T.Vector3());
-      };
-      const origin=point(e),initial=angles[i];
-      el.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,move:event=>{
-        const pos=point(event);
-        let value=initial+(e.clientY-event.clientY)*max()/Math.max(40,radius);
-        if(origin&&pos&&Math.abs(front.z)>.28){
-          const v=pos.sub(origin).add(axis);
-          v.x=sign*Math.max(0,v.x*sign);
-          value=angle(v)-offset;
-        }
-        moveArm(i,Math.round(T.MathUtils.clamp(value,0,max())));
-      }};
-    },{signal});
-    el.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)drag.move(e)},{signal});
-    el.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null},{signal});
-  }
-  function projectArms(){
-    for(const {el,i,side,name} of handles){
-      const joint=avatar?.getObjectByName(name+side);
-      el.hidden=!joint||(!bones&&name!=='Hand');
-      if(el.hidden)continue;
-      const p=joint.getWorldPosition(new T.Vector3()).project(camera);
-      el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
-      el.classList.toggle('visible',bones);
-      el.setAttribute('aria-valuenow',angles[i]);
-      el.setAttribute('aria-valuemax',avatar.userData.form?90:58);
-    }
-  }
+  let start;
+  const joints=jointControls(host,camera,signal,()=>pose(angles));
   host.addEventListener('pointerdown',e=>start=e.target===renderer.domElement?[e.clientX,e.clientY]:null,{signal});
   host.addEventListener('pointerup',e=>{
     if(e.target!==renderer.domElement||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)return;
@@ -412,7 +360,7 @@ export function preview(host,signal,select,notice,onReady,moveArm){
       moving=obj.userData.advance?.((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)))||moving;
     }
     if(dirty||moving)renderStack();
-    if(dirty)projectArms();
+    if(dirty)joints.project(bones);
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);
@@ -421,5 +369,5 @@ export function preview(host,signal,select,notice,onReady,moveArm){
     shade(false);surface.dispose();originals.clear();
     dispose(helper);dispose(measureLine);dispose(adult);dispose(doll);dispose(garment);extras.forEach(dispose);renderer.dispose();
   },{once:true});
-  return {setLayers,layerParts,pose,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
+  return {setLayers,layerParts,pose,resetJoints:joints.reset,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
 }
