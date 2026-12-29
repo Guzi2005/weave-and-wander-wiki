@@ -1,15 +1,17 @@
 import {seedIpTags} from './ip-tags.js';
+import {seedGarmentTags} from './latgale-tags.js';
 import {seedDollTags} from './doll-tags.js';
 import {imageTag,hasSourceImages} from './image-library.js';
 import {bookSubjectIds,isBookRecord} from './book-subjects.js';
 const recordTags={'WW-MOS-001-C01':['头饰','珠串'],'WW-MOS-001-C02':['上衣','花纹'],'WW-MOS-001-C03':['裙装','褶裥'],'WW-MOS-001-P01':['鞋垫']};
 export function seedUploadTrees(tags,data){
-  const nodes=tags.filter(t=>['object-kind','object-type','feature','book-format'].includes(t.dimension)||t.id==='tree-book-format').map(t=>({...t,parentId:t.parentId||(t.dimension==='feature'?'tree-details':null),recordIds:t.dimension==='book-format'?data.records.filter(r=>r._bookFormatIds?.includes(t.id)||r.tagIds?.includes(t.id)).map(r=>r.id):data.records.filter(r=>t.dimension==='object-kind'?r.category===t.label&&!(t.label==='其他'&&isBookRecord(r)):((recordTags[r.id]||[]).includes(t.label)||(r.collection_id==='liangshan_yi_1985'&&t.dimension==='object-type'&&r.tagIds?.includes(t.id)))).map(r=>r.id)}));
+  const nodes=tags.filter(t=>['object-kind','object-type','feature','book-format'].includes(t.dimension)||t.id==='tree-book-format').map(t=>({...t,parentId:t.parentId||(t.dimension==='feature'?'tree-details':null),recordIds:t.dimension==='book-format'?data.records.filter(r=>r._bookFormatIds?.includes(t.id)||r.tagIds?.includes(t.id)).map(r=>r.id):data.records.filter(r=>t.dimension==='object-kind'?r.category===t.label&&!(t.label==='其他'&&isBookRecord(r)):((recordTags[r.id]||[]).includes(t.label)||(['liangshan_yi_1985','latgale'].includes(r.collection_id)&&t.dimension==='object-type'&&r.tagIds?.includes(t.id)))).map(r=>r.id)}));
   for(const tag of tags.filter(t=>t.dimension==='book-subject'||t.id==='tree-book-subject')){
     nodes.push({...tag,recordIds:data.records.filter(r=>bookSubjectIds(r).includes(tag.id)).map(r=>r.id)});
   }
   nodes.push(...seedIpTags(tags,data.records));
   nodes.push(...seedDollTags(data.records));
+  nodes.push(...seedGarmentTags(data.records));
   nodes.push({id:imageTag,label:'图像',dimension:'representation',parentId:'tree-structure',
     recordIds:data.records.filter(r=>r.category==='图像' || r.tagIds?.includes(imageTag) || hasSourceImages(r)).map(r=>r.id)});
   nodes.push({id:'structure-ensemble',label:'套装',dimension:'structure',parentId:'tree-structure',recordIds:data.records.filter(r=>r.record_type==='ensemble').map(r=>r.id)});
@@ -33,7 +35,7 @@ export function mergeUploadTrees(seeds,stored){
   const present=new Set(nodes.map(n=>n.id));
   for(const seed of seeds){
     if(present.has(seed.id))continue;
-    if(seed.recordIds.length||seed.id.startsWith('doll-')||seed.id==='tree-ip'||seed.dimension==='ip'||['tree-book-subject','book-subject-color','book-subject-ethnic-color','tree-structure','structure-ensemble'].includes(seed.id)){
+    if(seed.recordIds.length||seed.id.startsWith('garment-')||seed.id.startsWith('doll-')||seed.id==='tree-ip'||seed.dimension==='ip'||['tree-book-subject','book-subject-color','book-subject-ethnic-color','tree-structure','structure-ensemble'].includes(seed.id)){
       nodes.push({...seed});
     }
   }

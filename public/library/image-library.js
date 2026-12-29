@@ -3,6 +3,8 @@ import {catalogText} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stampView} from './stamps/pages.js';
 import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
+import {latgaleDirectory} from './latgale-directory.js';
+import {latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {samplerDirectory} from './sampler-directory.js';
 import {dollDirectory} from './doll-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -155,6 +157,7 @@ export function galleryImages(rows,extra=[],annotations={}){
   return applyAnnotations(unique([...rows,...extra]),annotations);
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
   if(params.get('topic')==='cards')return cardView(params,permissions);
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
@@ -168,6 +171,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
   const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  if(rows.some(image=>image.source==='textilebase'))sources.set('textilebase','Textilebase · 拉特加莱');
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
@@ -196,6 +200,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
       <h1 class="image-heading">影像</h1>
       <div class="image-toolbar">${imageNavigation()}
         <div class="image-filters">
+          ${source==='textilebase'?'<a href="'+latgaleHref+'">'+latgaleTitle+'总目</a>':''}
           <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>
           <label>类型<select data-gallery-filter>${options(KIND_FILTERS,kind)}</select></label>
         </div>

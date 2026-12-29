@@ -39,6 +39,7 @@ import {catalogText,indexNativeNames,languageRun} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {plateFigure,plateImage} from './plate-figure.js';
+import {garmentTags,isLatgale,latgaleHref,latgaleMap,latgaleTitle,latgalePhotos} from './latgale-tags.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
 import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
@@ -443,14 +444,14 @@ export function createAssetPreview(data,options={}){
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('')+row+'</dl>';
     }
-    if(isSampler(item?.record)){
+    if(isSampler(item?.record)||isLatgale(item.record)){
       // Keep the same editable metadata fields and revision key as the original catalogue.
       return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${objectMetadata(item.record)}${row}</dl>`;
     }
     return row ? `<dl class="ich-facts ap-entry-metadata" aria-label="条目元数据">${row}</dl>` : '';
   }
   function assetMetadataTemplate(item){
-    if(!item?.record?.id||item.kind==='books'||isSampler(item.record))return '';
+    if(!item?.record?.id||item.kind==='books'||isSampler(item.record)||isLatgale(item.record))return '';
     return `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`;
   }
   function languageTerms(languages){
@@ -727,7 +728,20 @@ export function createAssetPreview(data,options={}){
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
-      field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
+      if(isLatgale(record)){
+        field('民族志区域','拉特加莱 · Latgale',latgaleMap);
+        field(object.placeRole,record.place);
+        field('穿着者',object.wearers.join('、'));
+        field('用途',object.use);
+        field('技法',object.technique);
+        field('剪裁',object.cut);
+        field('颜色',object.colors.join('、'));
+        field('年份字段',object.timeStatement);
+        field('年代关联人',object.associated);
+        field('Textilebase',object.objectId+' · '+object.group+' · Q141',latgaleHref);
+        field('图像许可',source.license);
+        if(!record.media.length)field('照片','原条目未附照片');
+      }else field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
       field('类别',object.type);
       if(isDoll(record)){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
@@ -1054,7 +1068,9 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    if(isDoll(item.record)){
+    if(isLatgale(item.record)){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[latgaleTitle,latgaleHref]);
+    }else if(isDoll(item.record)){
       const kind=dollKind(item.record);
       const topic=dollTopic(kind);
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
@@ -1119,7 +1135,8 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
-    const attribute=sampler?'':
+    const attribute=isLatgale(item.record)?garmentTags(item.record)
+      .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
       primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),

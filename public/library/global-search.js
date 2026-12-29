@@ -1,4 +1,5 @@
 import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
+import {garmentTags,isLatgale,latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {recordIps} from './ip-tags.js';
 import {systems,systemHref} from './authority-systems.js';
 import {loadMappings,register} from './authority-register.js';
@@ -127,8 +128,9 @@ export function loadSiteIndex() {
       const search=fold(['卡片',set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
       items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
       if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
-        items.push({group:'研究资料',title:pic.title,sub:[set.title,...pic.depicted.map(id=>cardPlaces.get(id)).filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
-          search:fold([search,pic.title,pic.printed,...pic.depicted.map(id=>cardPlaces.get(id))].join(' '))});
+        const depicted=(pic.depicted||[]).map(id=>cardPlaces.get(id));
+        items.push({group:'研究资料',title:pic.title,sub:[set.title,...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
+          search:fold([search,pic.title,pic.printed,...depicted].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){
@@ -137,6 +139,8 @@ export function loadSiteIndex() {
       items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
         search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
+    if(records.some(isLatgale))items.push({group:'服饰与纹样',title:latgaleTitle,sub:'Textilebase · Q141',href:latgaleHref,
+      search:fold(latgaleTitle+' 拉脱维亚 Latgale Garment Collection Textilebase Q141 女衬衫 男衬衫 裙装')});
     const sakuraCodes=new Map(records.filter(r=>r.blackSilkNumber).map(r=>[r.blackSilkNumber,archiveCode(r.id)]));
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
@@ -144,7 +148,7 @@ export function loadSiteIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const textile = r.collection_id==='japan-textiles'&&r.museumObject;
+      const textile = (r.collection_id==='japan-textiles'||isLatgale(r))&&r.museumObject;
       const sub = isSampler(r)?[samplerTopic(r).name,samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
         isDoll(r)||textile?[r.museumObject.type,isDoll(r)&&r.culture?.text,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
@@ -158,6 +162,8 @@ export function loadSiteIndex() {
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?[...bookKeywords(r),...recordIps(r).map(t=>t.label)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
+          ...(isLatgale(r)?[latgaleTitle,'拉脱维亚 Latgale Garment Collection Textilebase Q141',textile.group,textile.objectId,
+            textile.nativeRepository,textile.associated,textile.photographer,textile.doi,textile.timeStatement,...garmentTags(r).map(t=>t.label)]:[]),
           ...(isSampler(r)||isDoll(r)?[sub,r.museumObject.type,r.museumObject.nativeType,r.museumObject.maker,r.museumObject.usePlace,r.museumObject.material,r.museumObject.acquisitionPlace]:[]),
           ...(isSampler(r)?[isPatternModel(r)&&'母花',r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,
             r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),
