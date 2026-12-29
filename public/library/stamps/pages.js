@@ -123,6 +123,9 @@ function stampPage(s){
   const facts=membership+(s.accession?field('馆藏登录号',wikiLink('#/asset/images-WW-NMP-'+s.accession,s.accession)):'')+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.issuerHref||(g.region==='china'?'#/regions':'#/region/'+g.region),g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
+    (s.holding?field('馆藏号',`<a class="wiki-link" href="${s.reference}" target="_blank" rel="noopener noreferrer"><code class="archive-badge">${s.holding}</code></a>`)+
+      field('收藏机构',wikiLink('#/research/item/'+s.museum.id,s.museum.title)+ ' · '+wikiLink('#/research/item/'+s.portal,'LIMIS'))+
+      field('邮政编号',s.localNumber)+field('印制',s.printing):'')+
     field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+field('票面图案',s.motif)+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?'':field(g.code==='112'?'本国目录号':'原始编号',s.number))+
     field('WNS',s.wns?.map(wnsTrigger).join(' '))+
@@ -235,7 +238,7 @@ export function stampView(params,{canEditPictures=false}={}){
     joinBookmarks(root);
     mountWnsCards(root,signal);
     formatStampTerms(root);
-    if(dress?.id==='sarafan'&&!stamp)refreshFootnotes(root);
+    if((dress?.id==='sarafan'&&!stamp)||stamp?.description?.includes('data-section-cite'))refreshFootnotes(root);
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
     // Direct links can render before the account session finishes loading.

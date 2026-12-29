@@ -2,6 +2,7 @@
 // Verify at https://www.wnsstamps.post/Home/Index?setw={key}&lang=en
 // Last fields: Chinese translation and excerpt of WNS Subject, not a publisher series name.
 export const wnsSets=[
+  ["LT014.2014",2,["LT014.2014","LT015.2014"],"立陶宛少数民族——卡拉伊姆人","Lithuanian National Minorities - The Karaites"],
   ["BY010.2023",2,["BY010.2023","BY011.2023"],"白俄罗斯民间游戏","Belarusian folk games"],
   ["BY015.2015",2,["BY015.2015","BY016.2015"],"欧洲邮票——老玩具","EUROPA 2015 - Old toys"],
   ["BY025.2007",2,["BY025.2007","BY026.2007"],"锻造与织造","Blacksmith's Work / Weaving"],

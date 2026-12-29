@@ -234,8 +234,13 @@ export const selections=[
     ["LB008.2019","2019-07-08","2019年欧洲地中海邮政联盟发行——地中海服饰：19世纪佩戴塔尔布什帽的埃米尔","EUROMED Postal 2019 - Costumes of the Mediterranean - Emir of the 19th Century, wearing a \"Tarboush\"","2000 LBP","LibanPost"]
   ]],
   ["LT","440","立陶宛",[
+    ["LT014.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——谢拉亚·沙普沙尔（1873—1961）","Lithuanian National Minorities - The Karaites - Seraya Shapshal (1873-1961)","2.15 LTL","Public Limited Company Lietuvos Pastas"],
+    ["LT015.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——维尔纽斯礼拜堂","Lithuanian National Minorities - The Karaites - Vilnius Kenesa","2.15 LTL","Public Limited Company Lietuvos Pastas"],
+    ["LT023.2017","2017-09-23","立陶宛少数民族与社群——犹太人","Ethnic Minorities and Communities in Lithuania","0.94 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT014.2018","2018-06-08","立陶宛少数民族与社群——鞑靼人","Ethnic Minorities and Communities in Lithuania - Tatars","1.00 EUR","Public Limited Company Lietuvos Pastas"],
-    ["LT021.2020","2020-10-30","立陶宛少数民族与社群——白俄罗斯人","Ethnic minorities and communities in Lithuania - Belarusians","0.55 EUR","Public Limited Company Lietuvos Pastas"]
+    ["LT016.2019","2019-08-09","立陶宛少数民族与社群——波兰人——斯·莫纽什科（1819—1872）","Ethnic Minorities and Communities in Lithuania - The Poles - S. Moniuška (1819-1872)","0.49 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT021.2020","2020-10-30","立陶宛少数民族与社群——白俄罗斯人","Ethnic minorities and communities in Lithuania - Belarusians","0.55 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT011.2021","2021-06-11","立陶宛少数民族与社群——俄罗斯人","Ethnic minorities and communities in Lithuania - The Russians","0.81 EUR","Public Limited Company Lietuvos Pastas"]
   ]],
   ["LV","428","拉脱维亚",[
     ["LV021.2007","2007-10-20","民族服装饰物","National Costume Decorations","0.60 LVL","Latvia Post"],

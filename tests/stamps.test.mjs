@@ -533,3 +533,27 @@ test('WNS 可独立按任意字段匹配，序号不与年份混用',async()=>{
   assert.ok(!match(['','019','','']));
   assert.ok(!match(['BY','','','']));
 });
+
+test('立陶宛少数民族邮票保留首发双枚套票、后续五次发行及 LIMIS 馆藏号',async()=>{
+  const {familyFor}=await import('../public/library/stamps/families.js');
+  const rows=stamps.filter(s=>familyFor(s.group)?.id==='lt');
+  assert.deepEqual(rows.map(s=>s.number),['LT014.2014','LT015.2014','LT023.2017','LT014.2018','LT016.2019','LT021.2020','LT011.2021']);
+  assert.equal(rows.filter(s=>s.group.setKey==='LT014.2014').length,2);
+  for(const s of rows){
+    assert.ok(s.names.some(n=>n.lang==='lt'));
+    assert.ok(render(s.href).includes(s.scanSource.url));
+    const meta=await sharp('public'+s.cover).metadata();
+    assert.ok(meta.hasAlpha&&meta.height>=700);
+  }
+  const stamp=rows[5],html=render(stamp.href);
+  assert.match(html,/VDKM S 32772\/1/);
+  assert.match(html,/805446\/625459470/);
+  assert.match(html,/116.*#page=9/);
+  assert.match(html,/Baltarusiai/);
+  const {buildRelations}=await import('../public/library/relations.js');
+  const graph=buildRelations({data:{records:[]}});
+  for(const link of ['#/research/item/vdkm','#/research/item/limis']){
+    assert.ok(graph.get(stamp.href).edges.some(e=>e.href===link));
+    assert.ok(graph.get(link).edges.some(e=>e.href===stamp.href));
+  }
+});

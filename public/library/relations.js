@@ -352,6 +352,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       nodes.get(g.href).cover??=stamp.cover;
       connect(stamp.href,g.href,g.setKey?'所属套票':'所属系列',g.setKey?'同套邮票':'系列邮票');
     }
+    if(stamp.museum)reference(stamp.href,researchPage(stamp.museum.id),'收藏机构','馆藏邮票');
+    if(stamp.portal)reference(stamp.href,researchPage(stamp.portal),'来源站点','馆藏邮票');
     if(stamp.ethnic){
       const people=tagHref(stamp.ethnic);
       add(people,stamp.ethnicName||stamp.title,'ethnic');

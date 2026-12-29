@@ -65,6 +65,11 @@
   #view .stamp-detail dd{text-wrap:pretty}
   #view .stamp-detail dd>a:last-child{margin-right:0}
 }
+@container stamp-issue (width < 24rem){
+  #view .stamp-detail:has(.ich-facts code.archive-badge) .ich-facts{flex-basis:100%}
+  #view .stamp-detail:has(.ich-facts code.archive-badge) .stamp-zoom{margin-inline:auto}
+  #view .stamp-detail:has(.ich-facts code.archive-badge) .stamp-zoom img{height:min(35vh,72cqi);object-position:center}
+}
 @container stamp-issue (width < 17rem){
   #view .stamp-album .stamp-detail .ich-facts{flex-basis:100%}
 }

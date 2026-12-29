@@ -1,3 +1,4 @@
+import {lithuanianIssues} from './lithuania.js';
 import {nmpStamps} from './nmp.js';
 import {anniversaries} from './anniversaries.js';
 import {wnsSets} from './wns-sets.js';
@@ -390,6 +391,9 @@ for(const [setKey,setSize,numbers,title,original] of wnsSets){
   postalCodes.set('WW-POST-SERIES-'+id.toUpperCase(),'WW-POST-SET-'+postalKey);
   for(const s of members)s.group=group;
 }
+const communities=lithuanianIssues(byRegistration,topic);
+series.push(communities);
+postalCodes.set('WW-POST-SERIES-LT-COMMUNITIES','WW-POST-SERIES-'+communities.postalKey);
 export const postalCode=old=>postalCodes.get(old)||old;
 
 // Keep the historical issuing authority distinct from the depicted region.

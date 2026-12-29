@@ -177,7 +177,7 @@ export function readIndex() {
       const issuer=row.group||row.examples?.[0]?.group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':row.setKey?'套票':'邮票系列',issuer.country,row.date,row.value,row.number,row.motif].filter(Boolean).join(' · ');
       items.push({group:'服饰与纹样',title:stampTitle(row).title,titlePath:[row.group&&!row.group.single&&row.group.title,...stampTitle(row).path].filter(Boolean),sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
-        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
+        search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.holding,row.localNumber,row.museum?.title,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
     if(records.some(isFu))items.push({group:'服饰与纹样',title:fuTitle,href:fuHref,sub:'Finno-Ugric Dataspace',search:fold(fuTitle+' Livonian Seto Q1099 Q4052 GLAM')});
     if(records.some(isLatgale))items.push({group:'服饰与纹样',title:latgaleTitle,sub:'Textilebase · Q141',href:latgaleHref,
