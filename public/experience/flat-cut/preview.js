@@ -47,7 +47,7 @@ export function preview(host,signal,select,notice,onReady){
   function visibility(){
     const parts=layerParts();
     for(const [id,group] of Object.entries(parts))if(group)group.visible=!inspect&&!hidden.has(id);
-    if(lining)lining.visible=!inspect&&!Object.values(parts).some(m=>m?.visible&&(m.userData.fit||m.userData.gathered));
+    if(lining)lining.visible=!inspect&&!Object.values(parts).some(m=>m?.visible&&(m.userData.fit||m.userData.gathered||m.userData.graph?.slot==='bottom'));
     dirty=true;
   }
   function setLayers(items,kind,adapt,order,off){
@@ -290,10 +290,14 @@ export function preview(host,signal,select,notice,onReady){
     skinStaticArmMeshesToHost(skin,model);
     applyAvatarFlat(model);
     model.traverse(n=>{if(n.isMesh)originals.set(n,n.material)});
-    lining=new T.Mesh(new T.CylinderGeometry(1,1,1,48,36),new T.MeshStandardMaterial({color:'#52686c',side:T.DoubleSide}));
+    // Open cloth shell. Keep the waist fixed when changing the hem.
+    const waistY=1.46,hemY=.88;
+    lining=new T.Mesh(new T.CylinderGeometry(1,1,1,48,28,true),new T.MeshStandardMaterial({
+      color:'#52686c',side:T.DoubleSide,transparent:true,opacity:.58,depthWrite:false,roughness:1
+    }));
     const pos=lining.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
-      const y=1.005+pos.getY(i)*.91;
+      const y=T.MathUtils.lerp(hemY,waistY,pos.getY(i)+.5);
       const hips=hipBlend(y);
       const curve=x=>Math.sign(x)*Math.abs(x)**(2/hipPower(hips));
       pos.setXYZ(i,curve(pos.getX(i))*(.188+.074*hips),y,hipCentre(hips)+curve(pos.getZ(i))*(.138+.021*hips));
@@ -335,7 +339,7 @@ export function preview(host,signal,select,notice,onReady){
   function update(p){
     legs=null;
     const next=assemble(p,avatar);next.userData.graph=p;next.visible=!inspect;
-    if(lining)lining.visible=!inspect&&!p.toga&&!next.userData.gathered;
+    visibility();
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
     dispose(garment);garment=next;scene.add(next);highlight(active);
   }
