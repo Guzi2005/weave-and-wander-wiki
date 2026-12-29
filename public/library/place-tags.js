@@ -10,6 +10,9 @@ export const placeTags=[
   branch('places','地域',null),
   ...cardPlaces,
   ...lemPlaceTags,
+  {id:'se-vastergotland',label:'西约特兰历史省',aliases:['Västergötland'],dimension:'region',parentId:'world-752',recordIds:[]},
+  {id:'se-marks-harad',label:'Marks härad',aliases:['Marks hd'],dimension:'region',parentId:'se-vastergotland',recordIds:[]},
+  {id:'se-kungsater',label:'Kungsäter',dimension:'region',parentId:'se-marks-harad',recordIds:[]},
   {id:'city-nl-amsterdam',label:'阿姆斯特丹',aliases:['Amsterdam'],dimension:'city',parentId:'nl-nh',recordIds:[]},
   ...[
     ['fr-bordeaux','波尔多','Bordeaux','250'],['ru-st-petersburg','圣彼得堡','Санкт-Петербург','643'],

@@ -340,7 +340,7 @@ function gathered(g,avatar){
    const sizing=fit??adultSkirtFit(form,waist/.2,length*form.H/2.45);
    if(fit)root.scale.setScalar(1);
    else root.scale.set(sizing.rx/waist,form.H/2.45,sizing.rz/(.83*waist));
-   root.position.set(0,form.H*.611-1.52*root.scale.y,sizing.z);
+   root.position.set(0,(form.waistY??form.H*.611)-1.52*root.scale.y,sizing.z);
   }else{root.scale.setScalar(1);root.position.setScalar(0)}
   if(reset)root.userData.reset();
  };

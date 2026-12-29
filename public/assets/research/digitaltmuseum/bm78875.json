@@ -1,0 +1,104 @@
+{
+  "title": "Kjol",
+  "designation": "Kjol",
+  "identifier": "BM78875",
+  "type": "Thing",
+  "indexingTerm": [
+    "Folkdräkter",
+    "Dräkt",
+    "Kjolar"
+  ],
+  "about": "Kjol från Kungsäter, Marks hd, Västergötland.\nInslag i svart, grön och vit ull. Brun bomullsvarp.\nMidjelinning 80 cm vid och 2,5 cm bred i samma tyg som kjolen, knäpps med hyska och hake.\nMitt fram ett slätt parti. 5 st veckpartier 10 cm breda, bestående av ett flatveck med ett litet veck på var sida.\nNedtill på insidan 17,3 cm bred skoning i randigt bomullstyg i brunt, orange och vitt. I den bruna randen inslag med flamfärgat brunt och vitt garn.\nHandsydd.",
+  "inscription": "Signatur: Märtha Carlsson, Kungsäter",
+  "dimensions": {
+    "length": "940.0 mm",
+    "width": "2830.0 mm"
+  },
+  "materials": [
+    "Bomull",
+    "Ull"
+  ],
+  "techniques": [
+    "Tuskaft",
+    "Handsytt"
+  ],
+  "otherInformation": "På midjelinningen ett isytt band med text: Föremål av kulturhistoriskt värde. TextilMuseet, Borås. Denna typ av band användes av museet för att märka privatägda plagg eller plagg som tillhör hembygdsgårdar vid inventering.\n\nFunktion: Marks härad\n\nSamtidigt förvärv: 78669 - 78699, 78872 - 78931\n\nMer att läsa om dessa föremål finns i boken ”Minnesanteckningar, berättelser, dikter” av Märtha Carlsson, dotter till Alfred och Elmina Andersson, Storegården, Gunnarsjö. Märtha tog hand om sin mors klädsamling, vilken senare lämnades till Borås museum och Textilmuseet av hennes dotter Birgith Siberg.",
+  "production": "1860 - 1900 (Uppskattning utifrån angivna brukare)",
+  "usage": {
+    "brukningsort": "Sverige Västergötland Västra Götaland Mark Mark Kungsäter Kungsäter"
+  },
+  "classification": "Dräkt (Outline) OU 291",
+  "partOfCollection": "Borås Museum och Textilmuseet",
+  "ownerOfCollection": "Borås Museum och Textilmuseet",
+  "institution": "Borås Museum och Textilmuseet",
+  "datePublished": "2022-10-09",
+  "dateUpdated": "2026-11-24",
+  "dimuCode": "0210211877432",
+  "uuid": "d4a46093-a716-4e0a-a330-0faa12d1aeee",
+  "tags": [],
+  "url": "https://digitaltmuseum.se/0210211877432/kjol",
+  "license": "CC BY-NC-ND 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.en",
+  "photos": [
+    {
+      "id": "019EBska9YksS",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9YksS?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9YksS?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        738,
+        781
+      ]
+    },
+    {
+      "id": "019EBska9YksT",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9YksT?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9YksT?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        739,
+        850
+      ]
+    },
+    {
+      "id": "019EBska9YksV",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9YksV?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9YksV?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        1024,
+        768
+      ]
+    },
+    {
+      "id": "019EBska9YksZ",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9YksZ?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9YksZ?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        768,
+        1024
+      ]
+    },
+    {
+      "id": "019EBska9Ykws",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9Ykws?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9Ykws?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        768,
+        1024
+      ]
+    },
+    {
+      "id": "019EBska9Ykwv",
+      "credit": "Borås Museum och Textilmuseet",
+      "preview": "https://ems.dimu.org/image/019EBska9Ykwv?dimension=1200x1200",
+      "original": "https://ems.dimu.org/image/019EBska9Ykwv?filename=BM78875.jpg&dimension=max&quality=100&dpi=300&mediatype=image/jpg",
+      "size": [
+        737,
+        786
+      ]
+    }
+  ]
+}

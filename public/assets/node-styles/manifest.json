@@ -851,11 +851,25 @@
     },
     {
       "id": "plain-apron",
-      "label": "纯色围裙",
+      "label": "基础围裙",
       "group": "aprons",
       "image": "/assets/node-styles/plain-apron.webp",
       "parameters": {},
       "record_id": "WW-UKR-001-C03"
+    },
+    {
+      "id": "rear-apron-blue",
+      "label": "竹叶暗纹蓝地屁股帘",
+      "group": "rear-aprons",
+      "image": "/assets/node-styles/rear-apron-blue.webp",
+      "parameters": {}
+    },
+    {
+      "id": "rear-apron-anhui",
+      "label": "安徽水绿地婴儿屁股帘",
+      "group": "rear-aprons",
+      "image": "/assets/node-styles/rear-apron-anhui.webp",
+      "parameters": {}
     },
     {
       "id": "simuna-apron",

@@ -189,7 +189,7 @@ export function readIndex() {
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (Array.isArray(r.names)?r.names:[]).map(n => n?.text).join(' ');
       const cover = coverForRecord(r, assets);
-      const textile = (r.collection_id==='japan-textiles'||r.museumObject?.limis||isLatgale(r))&&r.museumObject;
+      const textile = (r.collection_id==='japan-textiles'||r.museumObject?.limis||r.museumObject?.dimu||isLatgale(r))&&r.museumObject;
       const sub = isSampler(r)?[samplerTopic(r).name,samplerPeople(r),samplerPlace(r),r.date_text,r.museumObject.figure||r.museumObject.accession].filter(Boolean).join(' · '):
         isDoll(r)||textile?[r.museumObject.type,isDoll(r)&&r.culture?.text,r.date_text,r.museumObject.accession].filter(Boolean).join(' · '):
         r.paper ? ['论文',r.dc?.isPartOf,r.dc?.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
@@ -203,6 +203,9 @@ export function readIndex() {
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?[...bookKeywords(r),...recordIps(r).map(t=>t.label)]:[]),
+          ...(textile?.dimu?[textile.objectId,textile.dimu.uuid,textile.dimu.inscription,textile.dimu.usage.brukningsort,
+            ...textile.dimu.indexingTerm,...textile.dimu.materials,...textile.dimu.techniques,textile.dimu.institution,
+            '瑞典 布罗斯博物馆 纺织博物馆 DigitaltMuseum',...r.observations,...textile.dimu.photos.map(p=>p.id)]:[]),
           ...(textile?.limis?[textile.limis.primaryAccountingNo,textile.maker,textile.objectId,r.source.country,'立陶宛民族志博物馆 LIMIS',...(r.observations||[]),r.id==='WW-LIMIS-LEM-AD-1138'&&'金线 刺绣',
             ...textile.limis.digitalObjectDataList.map(o=>o.id)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),

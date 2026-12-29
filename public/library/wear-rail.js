@@ -4,7 +4,7 @@ import {lineIcon} from './line-icons.js';
 
 const menus={plainApron:'bottom',simunaBeads:'ensemble',glasses:'eyewear',sockLength:'socks',legWarmers:'socks',umbrella:'hand',staffBadge:'modern',armband:'modern',
   simunaApron:'ensemble',kraika:'bottom',barkBelt:'bottom',estonianBelt:'bottom',waistKnot:'bottom'};
-const labels={plainApron:'纯色围裙',simunaBeads:'西穆纳珠串',hat:'帽子',headband:'绑带',glasses:'眼镜',earrings:'耳饰',flower:'装饰花',jewelry:'项链',pendant:'挂件',
+const labels={plainApron:'基础围裙',simunaBeads:'西穆纳珠串',hat:'帽子',headband:'绑带',glasses:'眼镜',earrings:'耳饰',flower:'装饰花',jewelry:'项链',pendant:'挂件',
   heroBand:'英雄带',bracelet:'手串',sockLength:'袜子',legWarmers:'腿套',umbrella:'手持',staffBadge:'工牌',armband:'袖章',
   simunaApron:'围裙',kraika:'织腰带',barkBelt:'树皮腰带',estonianBelt:'织带',waistKnot:'腰结'};
 const covers={simunaBeads:'simuna-beads',heroBand:'yi-hero-band',legWarmers:'leg-warmers-model',glasses:'glasses',simunaApron:'simuna-apron',
@@ -22,11 +22,13 @@ export function createWearRail(host,choices,getParts,select,save,planFor=wearPla
   }
   const title=id=>{
     const [slot,value]=id.split(':');
+    if(slot==='plainApron'&&state[slot]==='rear-apron-blue')return '蓝地屁股帘';
+    if(slot==='plainApron'&&state[slot]==='rear-apron-anhui')return '安徽屁股帘';
     return choices[slot]?.find(([v])=>v===(value||state[slot]||'default'))?.[1]||labels[id]||slot;
   };
   function thumb(id){
     const slot=id.split(':')[0];
-    const cover=slot==='jewelry'&&state.necklacePreset==='nmp-seeds'?'nmp-seeds':slot==='bracelet'&&['shibazi-daci','shibazi-jiming'].includes(state.bracelet)?state.bracelet:covers[id];
+    const cover=slot==='plainApron'&&['plain-apron','rear-apron-blue','rear-apron-anhui'].includes(state[slot])?state[slot]:slot==='jewelry'&&state.necklacePreset==='nmp-seeds'?'nmp-seeds':slot==='bracelet'&&['shibazi-daci','shibazi-jiming'].includes(state.bracelet)?state.bracelet:covers[id];
     const url=cover?'/assets/node-styles/'+cover+'.webp':icon(({shoes:'shoe',sockLength:'sock',earrings:'ear',top:'shirt'})[slot]||'hanger');
     return '<img alt="" data-thumb="'+id+'" src="'+url+'">';
   }

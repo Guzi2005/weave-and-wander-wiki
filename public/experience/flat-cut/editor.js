@@ -55,7 +55,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       <div class="fc-divider" role="separator" aria-label="拖动调整画布宽度"></div>
       <section class="fc-model"><div class="fc-stage"></div>
       <div class="fc-form">
-        <nav aria-label="人台">${Object.entries({doll:'本站小人',female:'成人女',male:'成人男'}).map(([k,t])=>`<button data-form="${k}" aria-pressed="${k==='doll'}">${t}</button>`).join('')}
+        <nav aria-label="人台">${Object.entries({doll:'本站小人',child:'幼儿',female:'成人女',male:'成人男'}).map(([k,t])=>`<button data-form="${k}" aria-pressed="${k==='doll'}">${t}</button>`).join('')}
         <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button>
         <button data-layers aria-expanded="false">穿搭层次</button></nav>
         <div class="fc-stack" hidden>

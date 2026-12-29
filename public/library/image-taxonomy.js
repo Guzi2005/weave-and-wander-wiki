@@ -68,7 +68,7 @@ export function inferImageKind({record, entry, source, path = '', title = '', la
     const toneText = source === 'unesco' ? [path, label].filter(Boolean).join(' ') : text;
     return {imageKind: 'photo', photoTone: MONO_RE.test(toneText) ? 'monochrome' : 'color'};
   }
-  if (col === 'mosuo_photo_001' || col === 'mosuo_video_002' || col === 'ukrainian_photo_001' || col === 'limis' || col === 'fourdculture') {
+  if (col === 'mosuo_photo_001' || col === 'mosuo_video_002' || col === 'ukrainian_photo_001' || col === 'limis' || col === 'digitaltmuseum' || col === 'fourdculture') {
     return {imageKind: 'photo', photoTone: MONO_RE.test(text) ? 'monochrome' : 'color'};
   }
   if (PATTERN_RE.test([entry?.label, title].filter(Boolean).join(' ')) && !/照片|摄影|实拍|合影|穿戴/.test(text)) {

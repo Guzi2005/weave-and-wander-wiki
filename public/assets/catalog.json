@@ -33,6 +33,14 @@
       "physicalMaterials": true,
       "initialYaw": 0
     },
+    "WW-DIMU-BM78875": {
+      "model": "bm78875",
+      "label": "Kungsäter 绿条纹褶裙",
+      "cover": "/assets/research/digitaltmuseum/bm78875-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-AD-1138": {
       "model": "lem_ad_1138",
       "label": "金色丝线绣边抽褶裙",

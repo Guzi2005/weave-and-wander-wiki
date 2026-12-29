@@ -14,6 +14,7 @@ export const LIBRARY_TAGS=[
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   {id:'object-type-petticoat',dimension:'object-type',label:'衬裙',parentId:'object-type-1-2'},
   ...[
+    ['stripes','条纹','2'],['flat-pleats','平褶','3'],['hand-sewn','手缝'],['hook-eye','钩眼扣'],
     ['checks','格纹','2'],['gathers','抽褶','3'],['pressed-pleats','压褶','3'],
     ['ties','系带'],['ribbons','饰带'],['velvet-trim','绒带','ribbons'],['satin-trim','缎带','ribbons'],
     ['silk-stitches','丝线装饰'],['inset-pocket','缝内袋'],['openwork','镂空绣'],

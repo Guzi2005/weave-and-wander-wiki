@@ -35,6 +35,8 @@ const views={
   lem_ad_1062:{tufts:['彩毛线束',0,.39,8],velvet:['黑绒镶边',0,.066,6]}
 };
 export function skirtViews(model){
+  if(model==='bm78875')return {front:['正面',0],back:['背面',180],waist:['腰褶',180,.88,4,.27],
+    weave:['条纹与平纹',0,.45,6],lining:['裙摆内侧',0,.085,2.2,-1.3]};
   if(!Object.hasOwn(views,model))return null;
   const height=model==='lem_ad_1062'?.95:model==='lem_ad_1138'?.9:.8;
   return {front:['正面',0],back:['背面',180],waist:['后腰抽褶',180,height-.063,4,.27],

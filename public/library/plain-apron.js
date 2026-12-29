@@ -1,18 +1,20 @@
 import * as T from '../vendor/three/build/three.module.js';
+import {rearPresets,rearApron} from './rear-apron.js';
 import {layerMeshes} from './wear-fit.js';
 
 export const apronId='plain-apron';
 export const fabrics={linen:['亚麻',.42,.975,.91],cotton:['棉布',.18,.96,.94],silk:['丝绸',.045,.92,.965]};
 export function apronSettings(d={}){
+  const ref=Object.hasOwn(rearPresets,d.apronStyle)?rearPresets[d.apronStyle]:null;
   const num=(k,lo,hi)=>T.MathUtils.clamp(Number(d[k])||1,lo,hi);
-  return {apronLength:num('apronLength',.45,1.17),apronWidth:num('apronWidth',.55,1.45),
-    apronFabric:Object.hasOwn(fabrics,d.apronFabric)?d.apronFabric:'cotton',
-    apronColor:/^#[a-f0-9]{6}$/i.test(d.apronColor)?d.apronColor:'#8e5067'};
+  return {...(ref?{apronStyle:d.apronStyle,flat:d.flat===true}:{}),apronLength:num('apronLength',.45,1.17),apronWidth:num('apronWidth',.55,1.45),
+    apronFabric:Object.hasOwn(fabrics,d.apronFabric)?d.apronFabric:ref?.fabric??'cotton',
+    apronColor:/^#[a-f0-9]{6}$/i.test(d.apronColor)?d.apronColor:ref?.color??'#8e5067'};
 }
 
 // Depth samples in the wearer's coordinates. Fill the space between samples
 // with a conservative neighbourhood so narrow pleat crests also support cloth.
-function support(root,scale,waist){
+function support(root,scale,waist,rear=false){
   const n=80,depth=new Float32Array(n*n),p=new T.Vector3(),matrix=new T.Matrix4();
   let layers=[],reference;
   const cache=new WeakMap();
@@ -46,7 +48,7 @@ function support(root,scale,waist){
       const v=cache.get(m);
       for(let i=0;i<a.count;i++){
         if(m.isSkinnedMesh)m.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);
-        p.applyMatrix4(matrix);
+        p.applyMatrix4(matrix);if(rear)p.z*=-1;
         v[3*i]=n*(.5+p.x/(1.3*scale))-.5;
         v[3*i+1]=n*(waist+.12*scale-p.y)/(1.55*scale)-.5;
         v[3*i+2]=p.z;
@@ -72,7 +74,8 @@ export function plainApron(settings={},form){
   const opt=apronSettings(settings),[,bend,stretch,damping]=fabrics[opt.apronFabric];
   const root=new T.Group(),cols=28,rows=40,stride=cols+1;
   root.name=apronId;
-  const scale=form?form.H/2.4:1,waist=form?form.H*.611:1.52;
+  const scale=form?form.H/2.4:1,waist=form?(form.waistY??form.H*.611):1.52;
+  if(opt.apronStyle)return rearApron(root,opt,form,support(root,scale,waist,true),waist);
   const W=.75*scale*opt.apronWidth,L=.98*scale*opt.apronLength;
   const supportMap=support(root,scale,waist),geo=new T.PlaneGeometry(W,L,cols,rows);
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:opt.apronColor,roughness:opt.apronFabric==='silk'?.43:.91,side:T.DoubleSide}));
@@ -126,7 +129,16 @@ export function plainApron(settings={},form){
     }
   }
   function paint(){
-    points.forEach(({x},i)=>a.setXYZ(i,x.x,x.y,x.z));
+    // A pressed waist gradually releases into the simulated cloth.
+    points.forEach(({x},i)=>{
+      const t=Math.floor(i/stride)/rows,u=i%stride/cols-.5;
+      const r=T.MathUtils.smoothstep(t,.025,.16);
+      if(r===1){a.setXYZ(i,x.x,x.y,x.z);return}
+      const px=T.MathUtils.lerp(u*W*(.5+.72*t),x.x,r);
+      const py=T.MathUtils.lerp(waist-L*t,x.y,r);
+      const z=floor(px,py);
+      a.setXYZ(i,px,py,Math.max(z,T.MathUtils.lerp(z,x.z,r)));
+    });
     a.needsUpdate=true;geo.computeVertexNormals();geo.boundingSphere=null;geo.boundingBox=null;
   }
   function reset(){

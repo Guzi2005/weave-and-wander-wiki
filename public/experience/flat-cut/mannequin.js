@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three/build/three.module.js';
+import {createChildForm,childZones} from './child-form.js';
 
 const bindHands=new WeakMap();
 // Turn the doll's thumb edge forward at rest. Twist about the forearm
@@ -39,26 +40,48 @@ export const bodyFields={height:'身高',shoulder:'肩宽',bust:'胸围',waist:'
 const {lerp,clamp}=T.MathUtils;
 const vec=(...args)=>new T.Vector3(...args);
 export function readForm(bytes,kind){
-  if(kind!=='female'&&kind!=='male')throw Error('未知成人人台');
+  if(kind!=='female'&&kind!=='male'&&kind!=='child')throw Error('未知人台');
   const [count,size,jsonBytes]=new Uint32Array(bytes,0,3);
   const links=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,12,jsonBytes)));
   const indices=new Uint16Array(bytes,12+jsonBytes,size);
   const joints=new Uint8Array(bytes,indices.byteOffset+indices.byteLength,count*4);
   const weights=new Float32Array(bytes,joints.byteOffset+joints.byteLength,count*4);
   const stride=(count+links.length+1)*3;
-  const pos=new Float32Array(bytes,weights.byteOffset+weights.byteLength+(kind==='female'?0:stride*4),stride);
-  const positions=links.map((_,i)=>vec().fromArray(pos,i*3));
-  const eye=vec().fromArray(pos,links.length*3);
-  return {indices,links,positions,joints,weights,eye,points:pos.subarray((links.length+1)*3)};
+  const base=weights.byteOffset+weights.byteLength;
+  const block=offset=>{
+    const pos=new Float32Array(bytes,offset,stride);
+    return {
+      positions:links.map((_,i)=>vec().fromArray(pos,i*3)),
+      eye:vec().fromArray(pos,links.length*3),
+      points:pos.subarray((links.length+1)*3)
+    };
+  };
+  if(kind==='child'){
+    const adapted=createChildForm({
+      links,joints,weights,
+      female:block(base),
+      male:block(base+stride*4)
+    });
+    return {indices,links,positions:adapted.positions,joints,weights,eye:adapted.eye,
+      points:adapted.points,colors:adapted.colors,armMask:adapted.armMask,
+      zones:adapted.zones,eyeRadius:adapted.eyeRadius,eyeColor:adapted.eyeColor};
+  }
+  const {positions,eye,points}=block(base+(kind==='female'?0:stride*4));
+  return {indices,links,positions,joints,weights,eye,points};
 }
 // A tape follows the convex hull of the section, bridging the gap between the legs.
-function section(points,indices,y,limit){
+function section(points,indices,y,limit,skip){
   const ring=[];
-  for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
-    const a=indices[i+j]*3,b=indices[i+(j+1)%3]*3;
-    if((points[a+1]>y)===(points[b+1]>y))continue;
-    const t=(y-points[a+1])/(points[b+1]-points[a+1]),x=lerp(points[a],points[b],t);
-    if(Math.abs(x)<limit)ring.push([x,lerp(points[a+2],points[b+2],t)]);
+  for(let i=0;i<indices.length;i+=3){
+    const ia=indices[i],ib=indices[i+1],ic=indices[i+2];
+    if(skip&&(skip[ia]||skip[ib]||skip[ic]))continue;
+    const tri=[ia,ib,ic];
+    for(let j=0;j<3;j++){
+      const a=tri[j]*3,b=tri[(j+1)%3]*3;
+      if((points[a+1]>y)===(points[b+1]>y))continue;
+      const t=(y-points[a+1])/(points[b+1]-points[a+1]),x=lerp(points[a],points[b],t);
+      if(Math.abs(x)<limit)ring.push([x,lerp(points[a+2],points[b+2],t)]);
+    }
   }
   ring.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   function half(rows){
@@ -78,25 +101,33 @@ function section(points,indices,y,limit){
   return {hull,length};
 }
 export function createForm(bytes,kind){
-  const {indices,points,links,positions,joints,weights,eye}=readForm(bytes,kind);
+  const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor}=readForm(bytes,kind);
+  const child=kind==='child';
   const get=name=>positions[links.findIndex(([id])=>id===name)];
   const s=get('LeftArm'),e=get('LeftForeArm'),w=get('LeftHand');
   const root=new T.Group(),skin=new T.BufferGeometry();
   // The garment solver reads the joints and cross sections. It never writes the body.
   skin.setIndex(new T.BufferAttribute(indices,1));
   skin.setAttribute('position',new T.BufferAttribute(points,3));
+  if(colors)skin.setAttribute('color',new T.BufferAttribute(colors,3));
   skin.computeVertexNormals();skin.computeBoundingBox();
   const {min,max}=skin.boundingBox,H=max.y-min.y,S=s.x,A=s.distanceTo(e)+e.distanceTo(w);
-  const material=new T.MeshStandardMaterial({color:0xc9beb0,roughness:1,side:T.DoubleSide});
+  const material=child
+    ?new T.MeshStandardMaterial({color:0xffffff,roughness:1,side:T.DoubleSide,vertexColors:!!colors})
+    :new T.MeshStandardMaterial({color:0xc9beb0,roughness:1,side:T.DoubleSide});
   skin.setAttribute('skinIndex',new T.BufferAttribute(joints,4));
   skin.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
   const surface=new T.SkinnedMesh(skin,material);
   surface.frustumCulled=false;
   surface.name='DressForm';root.add(surface);
   const tape={},dims={height:Math.round(H*100),shoulder:Math.round(200*S),arm:Math.round(A*100)};
-  const zones={hip:.514,waist:.611,bust:kind==='female'?.729:.745};
+  const zones=child?{hip:childZones.hip,waist:childZones.waist,bust:childZones.bust}
+    :{hip:.514,waist:.611,bust:kind==='female'?.729:.745};
+  const waistY=H*zones.waist;
   for(const [key,h] of Object.entries(zones)){
-    const y=h*H,{hull,length}=section(points,indices,y,H*(h>.69?.104:.14));
+    const y=h*H,skip=child?armMask:undefined;
+    const limit=child?H:H*(h>.69?.104:.14);
+    const {hull,length}=section(points,indices,y,limit,skip);
     dims[key]=Math.round(length*100);
     tape[key]=hull.map(([x,z])=>vec(x,y,z));
   }
@@ -119,8 +150,9 @@ export function createForm(bytes,kind){
   root.updateMatrixWorld(true);
   surface.bind(new T.Skeleton(bones));
   const skull=root.getObjectByName('Head');
+  const eyeMaterial=child?new T.MeshStandardMaterial({color:eyeColor?eyeColor.getHex():0x3b3533,roughness:.6}):material;
   for(const sign of [-1,1]){
-    const ball=new T.Mesh(new T.SphereGeometry(.0078*H,16,10),material);
+    const ball=new T.Mesh(new T.SphereGeometry(eyeRadius??.0078*H,16,10),eyeMaterial);
     ball.position.set(sign*eye.x,eye.y,eye.z).sub(get('Head'));skull.add(ball);
   }
   const rest=[],limbs=['L','R'].map((side,i)=>{
@@ -142,37 +174,45 @@ export function createForm(bytes,kind){
   // Heights sampled on the posed shoulder, excluding the neck and head.
   const shoulderY=s.y+.035*H,shoulders=new Float32Array(81),sample=vec();
   const shoulderAt=x=>shoulders[clamp(40+Math.round(x*100),1,79)];
+  const headBase=child?get('Head').y:Infinity;
+  const sampleLow=child?s.y-.09*H:s.y-.105;
+  const sampleHigh=child?Math.min(shoulderY+.04*H,headBase-.012*H):shoulderY+.045;
+  const sampleMinX=child?Math.max(.024,S*.32):.052;
   function pose(angles=rest){
     limbs.forEach((move,i)=>move(angles[i]));
     root.updateMatrixWorld(true);
     surface.skeleton.update();
     shoulders.fill(0);
     for(let i=0;i<points.length;i+=3){
-      if(points[i+1]<s.y-.105||points[i+1]>shoulderY+.045||Math.abs(points[i])<.052)continue;
+      if(points[i+1]<sampleLow||points[i+1]>sampleHigh||Math.abs(points[i])<sampleMinX)continue;
       surface.getVertexPosition(i/3,sample);
       const bin=40+Math.round(sample.x*100);
       for(let j=Math.max(0,bin-2);j<=Math.min(80,bin+2);j++)shoulders[j]=Math.max(shoulders[j],sample.y);
     }
   }
   pose();
-  const rows=Array.from({length:101},()=>({rx:.02,front:.02,back:.02}));
+  const restPad=child?H*.012:.02;
+  const rows=Array.from({length:101},()=>({rx:restPad,front:restPad,back:restPad}));
   for(let i=0;i<points.length;i+=3){
     const x=Math.abs(points[i]),y=points[i+1],z=points[i+2];
-    if(x>S+(s.y-y)*.34-.014*H)continue;
+    if(child){if(armMask[i/3]||y>headBase)continue;}
+    else if(x>S+(s.y-y)*.34-.014*H)continue;
     const row=rows[Math.round(y/H*100)];
     row.rx=Math.max(row.rx,x);row.front=Math.max(row.front,z);row.back=Math.max(row.back,-z);
   }
+  const profilePad=child?H*.007:.012;
   const profile=rows.map((row,i)=>{
     const near=rows.slice(Math.max(0,i-1),i+2),largest=k=>Math.max(...near.map(r=>r[k]));
     const front=largest('front'),back=largest('back');
-    return {rx:largest('rx')+.012,rz:(front+back)/2+.012,z:(front-back)/2};
+    return {rx:largest('rx')+profilePad,rz:(front+back)/2+profilePad,z:(front-back)/2};
   });
   const waistRings=Array.from({length:7},(_,i)=>{
-    const y=H*.611+i*.01;
-    return section(points,indices,y,H*.14).hull.map(([x,z])=>vec(x,y,z));
+    const y=child?H*(childZones.waist+i*.011):H*.611+i*.01;
+    const limit=child?H:H*.14,skip=child?armMask:undefined;
+    return section(points,indices,y,limit,skip).hull.map(([x,z])=>vec(x,y,z));
   });
-  root.userData.form={waistRings,H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
-    dims:Object.freeze(dims),armRadius:clamp(dims.bust*.00059,.049,.070)};
+  root.userData.form={kind,waistY,waistRings,H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
+    dims:Object.freeze(dims),armRadius:child?clamp(dims.bust*.00059,.020,.042):clamp(dims.bust*.00059,.049,.070)};
   return root;
 }
 

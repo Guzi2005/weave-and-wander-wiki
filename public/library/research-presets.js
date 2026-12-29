@@ -102,6 +102,32 @@ const presets=[
     sources:[{url:'https://collections.culture.tw/nmp_collectionsweb/Index',author:'國立臺灣史前文化博物館',title:'藏品查詢系統',accessed:'2026-12-27'}]
   },
   {
+    id:'boras-museums',kind:'institutions',institutionType:'博物馆',title:'布罗斯博物馆与纺织博物馆',
+    names:[{lang:'sv',text:'Borås Museum och Textilmuseet'}],country:'瑞典',regionId:'world-752',place:'布罗斯',
+    address:'Textile Fashion Center, Skaraborgsvägen 3A, Borås',
+    coordinates:{lat:57.725351,lng:12.935049,label:'纺织博物馆官网交通图中心'},
+    url:'https://digitaltmuseum.se/s-bmt',nodeRefs:['#/region/world-752'],relatedResources:['digitaltmuseum'],
+    logo:'/assets/research/digitaltmuseum/boras.webp',cover:'/assets/research/digitaltmuseum/boras-textile.jpg',
+    buildingName:'纺织博物馆所在的 Textile Fashion Center',coverAspect:900/518,curated:true,summaryOrigin:'original-edited',
+    summary:'布罗斯市的两家博物馆在 DigitaltMuseum 共用馆藏目录 S-BMT。布罗斯博物馆位于 Ramnaparken，地址为 Parkgatan 29。纺织博物馆设在 Simonsland 的 Textile Fashion Center，侧栏按该馆交通图定位。',
+    sources:[
+      {author:'Borås Museum och Textilmuseet',title:'S-BMT',url:'https://digitaltmuseum.se/s-bmt',accessed:'2026-12-30'},
+      {author:'Textilmuseet',title:'Hitta hit',url:'https://textilmuseet.se/besok/hitta-hit',accessed:'2026-12-30'}
+    ]
+  },
+  {
+    id:'digitaltmuseum',kind:'websites',title:'DigitaltMuseum',url:'https://digitaltmuseum.se/',
+    country:'瑞典',regionId:'world-752',place:'瑞典站',nodeRefs:['#/region/world-752'],relatedResources:['boras-museums'],
+    logo:'/assets/research/digitaltmuseum/digitaltmuseum.svg',cover:'/assets/research/digitaltmuseum/s-bmt.webp',
+    siteImages:[{src:'/assets/research/digitaltmuseum/digitaltmuseum.svg',alt:'DigitaltMuseum 标志'},
+      {src:'/assets/research/digitaltmuseum/s-bmt.webp',alt:'DigitaltMuseum 布罗斯两馆联合目录题图'}],
+    curated:true,summaryOrigin:'original-edited',
+    summary:'DigitaltMuseum 汇集多家博物馆的数字馆藏。瑞典站保留各馆的馆藏号，同时为每件藏品提供 DiMu 编号，可按机构查阅著录和馆图。',
+    sources:[{author:'DigitaltMuseum',title:'DigitaltMuseum',url:'https://digitaltmuseum.se/',accessed:'2026-12-30'},
+      {author:'DigitaltMuseum',title:'Documentation',url:'https://dok.digitaltmuseum.org/en',accessed:'2026-12-30'},
+      {author:'Borås Museum och Textilmuseet',title:'S-BMT',url:'https://digitaltmuseum.se/s-bmt',accessed:'2026-12-30'}]
+  },
+  {
     id:'lem-lithuania',kind:'institutions',institutionType:'博物馆',
     title:'立陶宛民族志博物馆',
     names:[{lang:'lt',text:'Lietuvos etnografijos muziejus'},{lang:'lt',text:'Lietuvos liaudies buities muziejus'}],

@@ -978,7 +978,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
       + (slot==='top'&&state.top==='estonian'?rangeHTML('shirtWidth','身筒放量',.86,1.24,.02,1)+rangeHTML('hemEase','下摆宽度',.88,1.24,.02,1)+rangeHTML('sleeveEase','袖肥',.78,1.25,.01,1)+choicesHTML('estonianSleeve','袖口',[['gathered','收口长袖'],['open','敞口半袖 · 试配']],'gathered')+swatchesHTML('estonianFlower','下摆绣花',PALETTES.textile,'#c33136'):'')
       + (slot==='top'&&['seediq-shirt','atayal-coat'].includes(state.top)?rangeHTML('atayalLength','衣长比例',.75,1.25,.01,1)+rangeHTML('atayalWidth','衣宽比例',.88,1.25,.01,1)+rangeHTML('atayalSleeve','袖宽比例',.8,1.3,.01,1)+(state.top==='atayal-coat'?rangeHTML('atayalDrop','珠穗垂长',.6,1.6,.01,1)+rangeHTML('atayalSwing','珠穗摆动',0,2,.01,1):''):'')
       + (slot==='bottom'&&state.bottom==='ua-tucked-skirt'?choicesHTML('uaBlack','裙款',[['green','绿裙单带'],['black','黑裙双带']],'green')+Object.keys(uaFields).slice(0,8).map(k=>rangeHTML(k,...uaFields[k])).join(''):'')
-      + (slot==='bottom'?choicesHTML('plainApron','纯色围裙',[['off','无'],['plain-apron','佩戴']],'off'):'')
+      + (slot==='bottom'?choicesHTML('plainApron','围裙',[['off','无'],['plain-apron','基础围裙'],['rear-apron-blue','蓝地屁股帘'],['rear-apron-anhui','安徽屁股帘']],'off'):'')
       + (slot==='bottom'&&state.plainApron==='plain-apron'?
         rangeHTML('plainLength','围裙长度',.45,1.17,.01,1)+rangeHTML('plainWidth','围裙宽度',.55,1.45,.01,1)
         +choicesHTML('apronFabric','面料',[['cotton','棉布'],['linen','亚麻'],['silk','丝绸']],'cotton')

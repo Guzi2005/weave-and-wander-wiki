@@ -59,7 +59,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
   });
   function add([,slot,key,name],before){
     try{
-      const graph=slot==='plainApron'?{name,apron:apronSettings()}:
+      const graph=slot==='plainApron'?{name,apron:apronSettings({apronStyle:key})}:
         key==='ukrainian'?start('long'):
         slot!=='paper'?{name,slot,style:key}:
         key.startsWith('saved:')?readGraph(shelf.list().find(r=>String(r.id)===key.slice(6))?.payload):start(key);

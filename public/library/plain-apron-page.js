@@ -9,8 +9,8 @@ import {createWearRail} from './wear-rail.js';
 import {wearPlan,placeWear} from './wear-order.js';
 
 function page(){
-  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['围裙','#/asset/node-aprons'],'纯色围裙')}
-    <header class="ap-detail-heading"><h1>纯色围裙</h1>${nodeDownloads('data-apron-download')}</header>
+  return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['围裙','#/asset/node-aprons'],'基础围裙')}
+    <header class="ap-detail-heading"><h1>基础围裙</h1>${nodeDownloads('data-apron-download')}</header>
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/world-804">乌克兰</a></div>
     <template data-source-site><div class="rm-toc-site node-object"><small>参考服装</small>
       <a href="#/asset/WW-UKR-001-C03"><img src="/assets/ukrainian_apron_001-cover.png" alt=""><span>紫色围裙</span></a>

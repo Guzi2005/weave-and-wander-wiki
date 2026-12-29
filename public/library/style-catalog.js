@@ -68,13 +68,21 @@ export function createStyleItems(nodes){
   if(ethnicAccessories.length)items.push({id:'node-ethnic-accessories',kind:'nodes',title:'民族配饰',cover:'/assets/node-styles/ethnic-accessories-family.webp',children:ethnicAccessories});
   const garmentPatterns=items.filter(item=>item.group==='garment-patterns');
   if(garmentPatterns.length)items.push({id:'node-garment-patterns',kind:'nodes',title:'服装版型',cover:'/assets/node-styles/garment-patterns-family.webp',children:garmentPatterns});
+  const aprons=items.some(item=>item.group==='aprons'||item.group==='rear-aprons');
+  if(aprons){
+    const rear=items.filter(item=>item.group==='rear-aprons');
+    if(rear.length)items.push({id:'node-rear-aprons',kind:'nodes',group:'aprons',title:'屁股帘',cover:rear[0].cover,children:rear});
+    const bangdian=textileFamily.children.find(item=>item.id==='node-bangdian');
+    items.push({id:'node-bangdian-aprons',kind:'nodes',group:'aprons',title:'邦典',cover:bangdian.cover,
+      children:[{...bangdian,title:'五幅拼接邦典'}]});
+  }
   for(const [group,title] of [['tops','上衣'],['aprons','围裙']]){
     const children=items.filter(item=>item.group===group);
     if(children.length)items.push({id:'node-'+group,kind:'nodes',title,cover:'/assets/node-styles/'+group+'-family.webp',children});
   }
   const footwear=items.filter(item=>item.group==='footwear');
   if(footwear.length)items.push({id:'node-footwear',kind:'nodes',title:'鞋履',cover:'/assets/node-styles/footwear-family.webp',children:footwear});
-  items.push(textileFamily);
+  items.push(aprons?{...textileFamily,title:'织锦',children:textileFamily.children.filter(c=>c.id!=='node-bangdian')}:textileFamily);
   const skirtCover='/experience/icons/skirt-dance-poster.webp';
   items.push({id:'node-skirts',kind:'nodes',title:'半身裙',cover:'/assets/node-styles/skirts-family.webp',children:[
     ...items.some(item=>item.id==='node-pleated-skirt')?[]:[{id:'pleated-skirt',kind:'nodes',title:'百褶裙',cover:skirtCover,href:'#/experience/skirt'}],

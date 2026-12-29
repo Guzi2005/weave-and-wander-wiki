@@ -86,7 +86,7 @@ export function preview(host,signal,select,notice,onReady){
         if(m.userData.gathered||graph.slot==='bottom')return [m];
         if(inside.slice(0,i).some(layer=>layer.userData.gathered))return [];
         if(graph.slot==='top')return [m];
-        return m.children.filter(mesh=>graph.pieces?.[mesh.userData.index]?.place==='front');
+        return m.children.filter(mesh=>graph.pieces?.[mesh.userData.index]?.place===(obj.userData.graph.apron.apronStyle?'back':'front'));
       });
       obj.userData.support(under,scene);
     }
@@ -101,7 +101,7 @@ export function preview(host,signal,select,notice,onReady){
   renderer.localClippingEnabled=true;
   function renderStack(){
     if(inspect||!stack.length||stack.length===1&&!stack[0].userData.gathered)return renderer.render(scene,camera);
-    const form=avatar?.userData.form,waist=form?form.H*.611:1.52;
+    const form=avatar?.userData.form,waist=form?.waistY??(form?form.H*.611:1.52);
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(m=>m.userData.gathered);
     const center=skirt<0?0:stack[skirt].position.z;
@@ -268,6 +268,7 @@ export function preview(host,signal,select,notice,onReady){
     if(kind==='doll'){
       bodyType=kind;activate(doll,true);dispose(adult);adult=null;return {};
     }
+    if(!['child','female','male'].includes(kind))return;
     try{
       if(!bytes)bytes=fetch(new URL('./forms.bin?v=mixamo',import.meta.url),{signal}).then(r=>{
         if(!r.ok)throw Error('form');return r.arrayBuffer();
@@ -278,7 +279,7 @@ export function preview(host,signal,select,notice,onReady){
       adult=createForm(data,kind);bodyType=kind;scene.add(adult);
       activate(adult,reframe);dispose(previous);return adult.userData.form;
     }catch(e){
-      if(!signal.aborted){bytes=null;notice('成人体模加载失败，请重试',true);console.error(e)}
+      if(!signal.aborted){bytes=null;notice((kind==='child'?'幼儿':'成人')+'体模加载失败，请重试',true);console.error(e)}
     }
   }
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{

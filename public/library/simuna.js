@@ -39,7 +39,7 @@ export function buildSimunaApron(options={}){
    const spread=.077*(1-Math.exp(-7*f))+.199*f;
    const phase=2*Math.PI*(folds*u+.10*Math.sin(t*4+v)+.12*v);
    const depth=(.022-.008*v)*(Math.cos(phase)+.38*Math.sin(2*phase));
-   const start=band(span*t,1),release=Math.min(1,v*18);
+   const start=band(span*t,1),release=T.MathUtils.smoothstep(v,0,.14);
    const coord=[(.272+spread+depth)*Math.sin(a),y+.009*Math.sin(phase+.3)*v,
      (.24+.81*spread+depth)*Math.cos(a)+.018*v*t];
    const k=add(coord.map((val,l)=>l===1?val:T.MathUtils.lerp(start[l],val,release)),u,1-v);

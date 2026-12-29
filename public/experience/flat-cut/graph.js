@@ -170,7 +170,7 @@ export function readGraph(raw){
   const num=x=>Number.isFinite(x)&&Math.abs(x)<=10000;
   g.name=String(raw.name).slice(0,40);
   if(raw.form!==undefined){
-    if(!['female','male'].includes(raw.form))fail();
+    if(!['female','male','child'].includes(raw.form))fail();
     g.form=raw.form;
   }
   if(raw.wear!==undefined){
@@ -218,7 +218,7 @@ export function readGraph(raw){
 }
 
 // Size the preview copy only. Seams point to edge indices, which grading preserves.
-const fitSizes={doll:[1.955,.68,.58],female:[1.32,.50,.44],male:[1.44,.56,.52]};
+const fitSizes={doll:[1.955,.68,.58],child:[.70,.29,.24],female:[1.32,.50,.44],male:[1.44,.56,.52]};
 export function fitGraph(graph,target){
   const source=graph.form||'doll';
   if(graph.toga||source===target)return graph;

@@ -104,7 +104,7 @@ function page(id,cover){
   const downloads=downloadMenu(`<a href="#" data-fabric-save="png">${lineIcon('drawings')}图纸 PNG</a>
     <a href="#" data-fabric-save="json">${lineIcon('download-recipe')}配方 JSON</a>`);
   return `<article class="shell-band-page textile-node">
-    ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['织锦与邦典','#/asset/node-textiles'],title)}
+    ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],...(id==='bangdian'?[['围裙','#/asset/node-aprons'],['邦典','#/asset/node-bangdian-aprons']]:[['织锦','#/asset/node-textiles']]),title)}
     <header class="ap-detail-heading"><h1>${title}</h1>${downloads}</header><div class="mp-asset-links">${titleTags(path)}</div>
     <div class="shell-band-editor"><div class="ap-stage" data-fabric-preview></div>
       <fieldset><legend>${id==='brocade'?'边饰':'拼幅'}</legend>
