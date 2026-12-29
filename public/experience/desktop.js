@@ -505,7 +505,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     if(b.matches('[data-add-stripe],[data-delete-stripe]')){
       const layer=b.closest('[data-layer]'),index=Number(layer.dataset.layer),key=b.closest('[data-stripes]').dataset.stripes;
       const stripes=skirt.layers[index][key].stripes;
-      if(b.hasAttribute('data-add-stripe')&&stripes.length<64)stripes.push({color:'#e6ddd5',weight:1});
+      if(b.hasAttribute('data-add-stripe'))stripes.push({color:'#e6ddd5',weight:1});
       if(b.hasAttribute('data-delete-stripe')&&stripes.length>1)stripes.splice(Number(b.closest('[data-stripe]').dataset.stripe),1);
       refreshStripes(layer,skirt.layers[index],key);
       clearPalettePick(layer,key);

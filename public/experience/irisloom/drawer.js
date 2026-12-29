@@ -80,8 +80,7 @@ export function openDrawer({shelf,signal,current,save,open,reference,images=fals
           }else if(tab==='ww-color-set'){
             const {colors}=parseColorSet(row.payload);
             art=preview({stripes:colors.map(color=>({color,weight:1})),direction:'vertical'});
-            item.disabled=colors.length>64;
-            info.textContent=colors.length+' 色 · '+(item.disabled?'超过 64 条上限':'转为等宽条带');
+            info.textContent=colors.length+' 色 · 转为等宽条带';
           }else{
             const palette=parsePalette(row.payload);
             art=preview(palette);

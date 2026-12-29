@@ -88,3 +88,25 @@ export function moveEdge(region,index,dx,dy,width,height){
   }
   return shifted(lo);
 }
+
+// A box uses the segment joining the midpoints of its opposing edges.
+export function centerLine(region,vertical){
+  const middle=(i,j)=>region[i].map((p,k)=>(p+region[j][k])/2);
+  return vertical?[middle(0,3),middle(1,2)]:[middle(0,1),middle(3,2)];
+}
+
+// Project in image pixels, since normalized distances distort oblique lines.
+export function linePosition([[a,b],[c,d]],[x,y],width,height){
+  const dx=(c-a)*width,dy=(d-b)*height;
+  const t=((x-a)*width*dx+(y-b)*height*dy)/(dx*dx+dy*dy);
+  return Math.max(0,Math.min(1,t));
+}
+
+export function translateSelection(points,dx,dy){
+  const delta=(i,d)=>{
+    const values=points.map(p=>p[i]);
+    return Math.max(-Math.min(...values),Math.min(1-Math.max(...values),d));
+  };
+  const x=delta(0,dx),y=delta(1,dy);
+  return points.map(([a,b])=>[a+x,b+y]);
+}

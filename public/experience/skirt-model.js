@@ -6,7 +6,7 @@ import {fillCloth,clothSvg,repeatCount} from './sansheng/fill.js';
 export const hexColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
 export function parsePalette(input){
   const rows=Array.isArray(input)?input:input?.stripes??input?.stripes_data??input?.swatches;
-  if(!Array.isArray(rows)||!rows.length||rows.length>64)throw Error('色卡需包含 1–64 条颜色。');
+  if(!Array.isArray(rows)||!rows.length)throw Error('色卡至少需包含一条颜色。');
   const stripes=rows.map(row=>{
     if(!row||typeof row!=='object'||Array.isArray(row))throw Error('色卡条带格式无效。');
     const color=row.color??row.hex??row.hex_code??([row.r,row.g,row.b].every(v=>Number.isInteger(v)&&v>=0&&v<=255)?'#'+[row.r,row.g,row.b].map(v=>v.toString(16).padStart(2,'0')).join(''):null);
@@ -15,6 +15,7 @@ export function parsePalette(input){
     return {color,weight};
   });
   const result={schema:'ww-stripe-palette',version:1,stripes};
+  if(input.manual===true)result.manual=true;
   if(input.direction==='vertical')result.direction='vertical';
   const source=assetImagePath(input.sourceImage);
   if(source&&validRegion(input.region)){

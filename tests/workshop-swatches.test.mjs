@@ -78,8 +78,8 @@ test('色彩分析校色与重开留在原视图，草稿只在确认名字后�
   }
 });
 
-import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine} from '../public/experience/irisloom/region.js';
-import {extractBands} from '../public/experience/irisloom/extract.js';
+import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine,centerLine,linePosition,translateSelection} from '../public/experience/irisloom/region.js';
+import {extractBands,mergeBands,scanColors} from '../public/experience/irisloom/extract.js';
 
 test('条带 · 保留长图里的一像素细线和前后同色条带',()=>{
   const data=new Uint8ClampedArray(1200*4);
@@ -161,4 +161,39 @@ test('条带 · 站内图随配方保存取样线和归并值',()=>{
   }
   assert.equal(parsePalette({...recipe,merge:101}).merge,undefined);
   assert.equal(parsePalette({...recipe,sourceImage:'blob:local'}).sampleLine,undefined);
+});
+
+test('条带 · 上千条交替细纹逐条保留，反复调节归并值不改变原始采样',()=>{
+  const height=1703,data=new Uint8ClampedArray(height*4);
+  for(let y=0;y<height;y++)data.set(y%2?[120,10,5,255]:[100,10,5,255],y*4);
+  const image={data,width:1,height};
+  const scan=scanColors(image,false,{x:0,y:0,w:1,h:1});
+  const stripes=mergeBands(scan,0);
+  assert.equal(stripes.length,height);
+  assert.equal(mergeBands(scan,50).length,1);
+  assert.deepEqual(mergeBands(scan,0),stripes);
+  assert.deepEqual(stripes,extractBands(image,false,0));
+  assert.ok(stripes.every((s,i)=>s.weight===1&&s.color===(i%2?'#780a05':'#640a05')));
+  const recipe=parsePalette({stripes,manual:true});
+  assert.deepEqual(parsePalette(JSON.parse(JSON.stringify(recipe))),recipe);
+  assert.equal(recipe.manual,true);
+  assert.equal(recipe.stripes.length,height);
+  assert.throws(()=>parsePalette([]));
+});
+
+test('条带 · 框选中线随斜幅和走向变化，点击位置沿实际像素投影',()=>{
+  const quad=[[0,0],[.75,0],[1,1],[.25,1]];
+  assert.deepEqual(centerLine(quad,false),[[.375,0],[.625,1]]);
+  assert.deepEqual(centerLine(quad,true),[[.125,.5],[.875,.5]]);
+  const axis=[[0,0],[1,1]];
+  assert.equal(linePosition(axis,[1,0],200,100),.8);
+  assert.equal(linePosition(axis.slice().reverse(),[1,0],200,100),.2);
+  assert.equal(linePosition(centerLine(quad,true),[0,.9],200,100),0);
+  assert.equal(linePosition(centerLine(quad,true),[1,.1],200,100),1);
+});
+
+test('条带 · 整体平移选框和取样线保持尺寸及方向',()=>{
+  const box=rectangle(.25,.25,.5,.5);
+  assert.deepEqual(translateSelection(box,-1,.125),rectangle(0,.375,.5,.5));
+  assert.deepEqual(translateSelection([[.25,.75],[.5,.25]],2,-2),[[.75,.5],[1,0]]);
 });

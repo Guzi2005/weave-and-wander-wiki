@@ -123,7 +123,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
       ${held&&wearSlot(r.payload)!=='hand'?'<button data-wear>穿戴</button>':''}
       ${['right','left'].map((side,i)=>`<button data-hold="${side}" aria-pressed="${!!held&&(look.hand.side||'left')===side}">${i?'左':'右'}手</button>`).join('')}
       ${!rows.includes(r)?'':`${r.material?`<button data-source>原作 · v${Number(r.material.version)}</button>`:`<button data-publish>发布</button>${editable(r)?`<button data-open="${esc(r.id)}">编辑</button>`:''}
-      ${r.payload.schema==='ww-color-set'&&r.payload.colors?.length<=64?`<button data-stripes-from="${esc(r.id)}">制条带</button>`:''}
+      ${r.payload.schema==='ww-color-set'?`<button data-stripes-from="${esc(r.id)}">制条带</button>`:''}
       ${recipeEditor(r.payload)?`<button data-pack="${esc(r.id)}">打包为节点</button>`:''}
       <button data-export="${esc(r.id)}">导出</button>`}<button data-delete="${esc(r.id)}">移除</button>`}`;
   }

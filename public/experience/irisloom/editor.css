@@ -20,7 +20,7 @@
 .irisloom section>header span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .il-reference,.il-compare{min-width:0;min-height:0;position:relative;isolation:isolate;border-radius:5px;overflow:hidden}
 .il-reference{display:grid;grid-template:100% / 100%;place-items:center;background:#f0efec}
-.il-frame{position:relative;touch-action:none;cursor:crosshair}
+.il-frame{position:relative;touch-action:none;user-select:none;cursor:crosshair}
 .il-frame :is(canvas,svg),.il-stage :is(canvas,.il-handles){position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
 .il-frame path{fill:#10101480}
 .il-frame polygon{fill:none;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
@@ -49,7 +49,8 @@
 .irisloom .il-actions{gap:4px}
 .il-actions button{flex:auto;padding-inline:5px;font-size:13px}
 .il-band-list{position:relative;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-.il-band-list button{display:grid;width:100%;grid-template-columns:20px 1fr auto 64px;align-items:center;gap:7px;background:none;border:1px solid transparent;padding:6px;border-radius:5px;cursor:grab;font:12px ui-monospace,monospace;text-align:right}
+.il-rows{position:relative}
+.il-band-list button{position:absolute;left:0;display:grid;width:100%;height:44px;grid-template-columns:36px 1fr auto 64px;align-items:center;gap:7px;background:none;border:1px solid transparent;padding:6px;border-radius:5px;cursor:grab;font:12px ui-monospace,monospace;text-align:right}
 .il-band-list button>*{pointer-events:none}
 .il-band-list button.il-over{border-top-color:#242523}
 .il-band-list button[aria-pressed=true]{background:white;border-color:#333}
@@ -74,12 +75,15 @@
 .irisloom .il-line .il-threshold{flex:1;min-width:0}
 .il-name{color:var(--hint);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .il-size{white-space:nowrap}
-.irisloom [data-il-act=extract]{background:#222;color:white}
-.irisloom [data-il-act=extract]:hover:not(:disabled){background:#444}
+.il-analysis button{font-size:13px;padding-inline:8px}
+.irisloom.il-manual .il-threshold,.irisloom [data-il-act=sequence][hidden],.il-probe[hidden]{display:none}
+.il-manual .il-frame line{stroke-dasharray:5 3}
+.il-probe{position:absolute;pointer-events:none;border:2px solid white;border-radius:50%;width:16px;height:16px;box-shadow:0 0 0 1px #222;transform:translate(-50%,-50%)}
+.il-manual .il-detail{cursor:crosshair}
 .il-message{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#306859;font-size:12px}
 .il-message:not(:empty)+.il-name{display:none}
 .il-message:empty{display:none}
-.il-frame[data-mode=line] :is([data-edge],[data-corner],polygon,path),.il-frame[data-mode=box] :is([data-end],line){display:none}
+.il-frame[data-mode=line] :is([data-edge],[data-corner],polygon,path),.il-frame[data-mode=box] [data-end],.irisloom:not(.il-manual) .il-frame[data-mode=box] line{display:none}
 .irisloom .il-frame [data-edge]{border-radius:0;height:18px;cursor:ns-resize}
 .irisloom .il-frame :is([data-edge="1"],[data-edge="3"]){cursor:ew-resize}
 .il-frame [data-edge]::after{content:'';display:block;margin:auto;background:white;border:1px solid #2229;border-radius:4px;width:min(26px,85%);height:5px}
@@ -118,7 +122,7 @@
 .il-confirm{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:1060px){
   .il-body{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 212px}
-  .il-band-list button{gap:4px;grid-template-columns:17px 1fr auto 60px;padding-inline:4px}
+  .il-band-list button{gap:4px;grid-template-columns:32px 1fr auto 60px;padding-inline:4px}
   .irisloom .il-values{gap:5px}
   .irisloom .il-tools .il-values input{width:81px}
   .il-presets button,.il-modes button{padding-inline:6px}
@@ -147,3 +151,8 @@
   .il-drawer :is(canvas,img){height:75px}
 }
 @media(max-width:365px){.il-bar strong{display:none}}
+
+.irisloom .il-frame [data-shift]{border-radius:50%;border:1px solid #333;background:#fffe!important;color:#222;font:18px/1 system-ui;box-shadow:0 0 0 1px #fff9}
+.irisloom .il-frame [data-shift][hidden]{display:none}
+.il-manual .il-frame [data-shift]:not(:hover,:focus-visible){opacity:.45}
+.il-probe{z-index:1}

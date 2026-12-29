@@ -2,8 +2,8 @@ import {parsePalette} from '../skirt-model.js';
 import {assetImagePath} from '../../library/asset-color-source.js';
 import {lineIcon} from '../../library/line-icons.js';
 import {openDrawer} from './drawer.js';
-import {extractBands} from './extract.js';
-import {rectangle,rectify,validRegion,withShare,sampleLine,validLine,moveEdge} from './region.js';
+import {scanColors,mergeBands} from './extract.js';
+import {rectangle,rectify,validRegion,withShare,sampleLine,validLine,moveEdge,centerLine,linePosition,translateSelection} from './region.js';
 
 const pct=n=>Number(n.toFixed(4)).toString();
 const clamp=n=>Math.max(0,Math.min(1,n));
@@ -37,15 +37,17 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
         <button class="il-empty" data-il-act="file">＋ 选择参考图</button>
         <div class="il-frame" hidden>
           <canvas aria-label="拖动框选或拉线，点击取色"></canvas>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/><polygon/><line class="il-shadow"/><line class="il-trace"/></svg>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/><polygon/><line class="il-shadow"/><line class="il-trace"/></svg><i class="il-probe" hidden></i>
           ${['上','右','下','左'].map((name,i)=>'<button data-edge="'+i+'" aria-label="移动取样框'+name+'边"></button>').join('')}
           ${['左上','右上','右下','左下'].map((name,i)=>'<button data-corner="'+i+'" aria-label="移动取样框'+name+'角"></button>').join('')}
+          <button data-shift title="拖动平移选框或取样线" aria-label="整体平移选框或取样线">✥</button>
           <button data-end="0" aria-label="移动取样线起点">A</button><button data-end="1" aria-label="移动取样线终点">B</button>
         </div>
       </div>
       <div class="il-tools">
         <div class="il-line"><span class="il-message" role="status"></span><span class="il-name"></span><span class="il-size">可拖入或粘贴图片</span></div>
-        <div class="il-line"><label class="il-threshold">归并<input type="range" min="0" max="100" value="22"><input aria-label="颜色归并数值" type="number" min="0" max="100" value="22"></label>${action('extract','提取条带')}</div>
+        <div class="il-line"><label class="il-threshold">归并<input type="range" min="0" max="100" value="22"><input aria-label="颜色归并数值" type="number" min="0" max="100" value="22"></label><button data-il-act="sequence" hidden></button>
+          <div class="il-modes il-analysis">${action('extract','自动')}${action('manual','手动增量')}</div></div>
       </div>
     </section>
     <section class="il-work">
@@ -68,7 +70,7 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
     </section>
     <section class="il-order">
       <header><h3>色序</h3><span data-il-total></span>${action('reverse','倒序')}</header>
-      <div class="il-band-list" role="group" aria-label="选择条带"></div>
+      <div class="il-band-list" role="group" aria-label="选择条带"><div class="il-rows"></div></div>
       <div class="il-line il-actions">${action('back','前移')}${action('forward','后移')}${action('add','插入条带')}${action('remove','移除')}</div>
     </section>
   </div>
@@ -80,6 +82,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   let region=initial.region||rectangle(),pixels=null,detail=null,sourcePath=null,label='';
   let drag=null,selection=null,revision=0,frameId=0;
   let demoVisible=example,dirty=false,line=null,messageTimer;
+  let manual=!!initial.manual,startNew=false,previewFrame=0,scan=null;
   const abort=new AbortController(),signal=abort.signal;
   const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal});
   host.innerHTML=template;
@@ -96,8 +99,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   const color=q('[type=color]'),hex=q('.il-hex'),percent=q('.il-percent'),slider=q('[type=range]'),threshold=q('.il-threshold [type=number]');
   if(initial.merge!==undefined)slider.value=threshold.value=initial.merge;
   const total=()=>stripes.reduce((sum,b)=>sum+b.weight,0);
-  const result=()=>parsePalette({stripes,direction:vertical?'vertical':'horizontal',region,sampleLine:line,merge:Number(slider.value),sourceImage:sourcePath,sourceName:label});
-  const snapshot=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,revision,merge:slider.value});
+  const result=()=>parsePalette({stripes,manual:manual&&!startNew,direction:vertical?'vertical':'horizontal',region,sampleLine:line,merge:Number(slider.value),sourceImage:sourcePath,sourceName:label});
+  const snapshot=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,revision,manual,startNew,merge:slider.value});
   const history=[snapshot()];
   let cursor=0,editing=false;
   function publish(continuous=false){
@@ -114,11 +117,11 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     if(!history[cursor+step]||drag||selection)return;
     editing=false;
     const entry=history[cursor+=step];
-    const changed=vertical!==entry.vertical;
+    manual=entry.manual;startNew=entry.startNew;
     vertical=entry.vertical;stripes=entry.stripes.map(s=>({...s}));selected=entry.selected;
     slider.value=threshold.value=entry.merge;
-    if(entry.revision===revision){line=entry.line;region=entry.region;updateDetail()}
-    else if(changed)updateDetail();
+    if(entry.revision===revision){line=entry.line;region=entry.region}
+    updateDetail();
     dirty=true;
     render();onChange(result());status(step<0?'已撤销。':'已重做。');
   }
@@ -146,7 +149,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       ctx.fillStyle=band.color;
       if(vertical)ctx.fillRect(a,0,n,h);
       else ctx.fillRect(0,a,w,n);
-      const grip=handles.querySelector('[data-il-seam="'+i+'"]');
+      const grip=(i===selected||i===selected-1)&&handles.querySelector('[data-il-seam="'+i+'"]');
       if(grip){
         grip.style.setProperty('--stop',100*end+'%');
         grip.setAttribute('aria-valuenow',pct(100*end));
@@ -156,12 +159,53 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
         root.style.setProperty('--until',100*(1-end)+'%');
         q('[data-il-limits]').textContent=pct(100*start)+'% – '+pct(100*end)+'%';
       }
-      list.children[i].lastElementChild.textContent=pct(100*band.weight/sum)+'%';
+
     });
+    drawRows(sum);
     percent.value=pct(100*stripes[selected].weight/sum);
     percent.disabled=stripes.length===1;
   }
+  // Only mount visible rows plus a small scroll buffer.
+  const rows=q('.il-rows'),rowHeight=44;
+  function drawRows(sum){
+    const start=Math.max(0,Math.floor(list.scrollTop/rowHeight)-4);
+    const end=Math.min(stripes.length,start+Math.ceil(list.clientHeight/rowHeight)+9);
+    const pool=Array.from(rows.children);
+    for(let i=start;i<end;i++){
+      let btn=pool[i-start];
+      if(!btn){
+        btn=document.createElement('button');
+        btn.innerHTML='<span></span><i></i><code></code><span></span>';
+        btn.draggable=true;
+        rows.append(btn);
+      }
+      const {color,weight}=stripes[i];
+      btn.dataset.ilIndex=i;
+      btn.style.top=i*rowHeight+'px';
+      btn.children[0].textContent=i+1;
+      btn.children[1].style.background=color;
+      btn.children[2].textContent=color.toUpperCase();
+      btn.lastElementChild.textContent=pct(100*weight/sum)+'%';
+      btn.setAttribute('aria-pressed',i===selected);
+    }
+    while(rows.childElementCount>Math.max(0,end-start))rows.lastElementChild.remove();
+  }
+  listen(list,'scroll',()=>drawRows(total()));
+  listen(list,'keydown',e=>{
+    const index=Number(e.target.dataset.ilIndex);
+    if(!Number.isInteger(index))return;
+    const to={ArrowUp:index-1,ArrowDown:index+1,Home:0,End:stripes.length-1}[e.key];
+    if(to===undefined)return;
+    e.preventDefault();select(Math.max(0,Math.min(stripes.length-1,to)));
+    rows.querySelector('[data-il-index="'+selected+'"]')?.focus({preventScroll:true});
+  });
   function render(){
+    root.classList.toggle('il-manual',manual);
+    act('extract').setAttribute('aria-pressed',!manual);
+    act('manual').setAttribute('aria-pressed',manual);
+    act('sequence').hidden=!manual;
+    act('sequence').textContent=startNew?'接续当前':'从头取色';
+    q('.il-note').textContent=manual?(startNew?'点击取色，开始新色序':'点击追加 · 拖动分界调宽'):'点图取色 · 拖动分界调宽';
     root.dataset.direction=vertical?'vertical':'horizontal';
     for(const btn of root.querySelectorAll('[data-il-dir]'))btn.setAttribute('aria-pressed',btn.dataset.ilDir===root.dataset.direction);
     const band=stripes[selected],count=stripes.length;
@@ -169,32 +213,21 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     q('.il-chip').style.background=band.color;
     q('[data-il-title]').textContent='第 '+(selected+1)+' / '+count+' 条';
     q('[data-il-total]').textContent=count+' 条 · '+new Set(stripes.map(b=>b.color.toLowerCase())).size+' 色';
-    for(const [k,off] of Object.entries({undo:!cursor,redo:cursor===history.length-1,back:!selected,forward:selected===count-1,add:count>=64,remove:count===1,reverse:count===1,extract:!detail,reset:!pixels}))act(k).disabled=off;
+    for(const [k,off] of Object.entries({undo:!cursor,redo:cursor===history.length-1,back:!selected,forward:selected===count-1,remove:count===1,reverse:count===1,extract:!detail,manual:!detail,reset:!pixels}))act(k).disabled=off;
     handles.replaceChildren();
-    while(list.children.length>count)list.lastElementChild.remove();
-    stripes.forEach(({color},i)=>{
-      let btn=list.children[i];
-      if(!btn){
-        btn=document.createElement('button');btn.dataset.ilIndex=i;
-        btn.innerHTML='<span>'+(i+1)+'</span><i></i><code></code><span></span>';
-        btn.draggable=true;
-        list.append(btn);
-      }
-      btn.children[1].style.background=color;
-      btn.children[2].textContent=color.toUpperCase();
-      btn.setAttribute('aria-pressed',i===selected);
-      if(i===count-1||(i!==selected&&i!==selected-1))return;
+    rows.style.height=count*rowHeight+'px';
+    if(selected*rowHeight<list.scrollTop||(selected+1)*rowHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=(selected+.5)*rowHeight-list.clientHeight/2;
+    for(const i of [selected-1,selected]){
+      if(i<0||i>=count-1)continue;
       const grip=document.createElement('button');
       grip.dataset.ilSeam=i;
       grip.setAttribute('role','slider');
       grip.setAttribute('aria-orientation',vertical?'horizontal':'vertical');
       grip.setAttribute('aria-label','第 '+(i+1)+'、'+(i+2)+' 条之间的分界');
       handles.append(grip);
-    });
+    }
     paint();
-    const row=list.children[selected];
-    if(row.offsetTop<list.scrollTop||row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight)
-      list.scrollTop=row.offsetTop-(list.clientHeight-row.offsetHeight)/2;
   }
   function seam(i,weight,pair){
     const min=Math.min(.000001,pair/1000);
@@ -253,11 +286,15 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     for(const button of root.querySelectorAll('[data-method]'))button.setAttribute('aria-pressed',button.dataset.method===source.dataset.mode);
     q('.il-presets').hidden=sourcePath!==sample;
     for(const button of root.querySelectorAll('[data-panel]'))button.setAttribute('aria-pressed',!line&&JSON.stringify(region)===JSON.stringify(panels[button.dataset.panel]));
+    const axis=line||centerLine(region,vertical);
+    const shift=q('[data-shift]');
+    place(shift,axis[0].map((n,i)=>(n+axis[1][i])/2));
+    shift.hidden=Math.hypot((axis[0][0]-axis[1][0])*w,(axis[0][1]-axis[1][1])*h)<68;
+    for(const l of source.querySelectorAll('line')){
+      axis.forEach(([x,y],i)=>{l.setAttribute('x'+(i+1),x*100);l.setAttribute('y'+(i+1),y*100)});
+    }
     if(line){
       line.forEach((p,i)=>place(q('[data-end="'+i+'"]'),p));
-      for(const l of source.querySelectorAll('line')){
-        line.forEach(([x,y],i)=>{l.setAttribute('x'+(i+1),x*100);l.setAttribute('y'+(i+1),y*100)});
-      }
       return;
     }
     const points=region.map(([x,y],i)=>{
@@ -273,37 +310,93 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   }
   function updateDetail(){
     if(!pixels)return;
-    detail=line?sampleLine(pixels,line,vertical):rectify(pixels,region,vertical);
+    q('.il-probe').hidden=true;
+    const axis=line||(manual?centerLine(region,vertical):null);
+    detail=axis?sampleLine(pixels,axis,vertical):rectify(pixels,region,vertical);
+    scan=null;
     detailCanvas.width=detail.width;detailCanvas.height=detail.height;
     detailCanvas.getContext('2d').putImageData(new ImageData(detail.data,detail.width,detail.height),0,0);
     q('.il-size').textContent=(vertical?detail.width:detail.height)+' px · '+(line?'A → B':vertical?'从左至右':'从上至下');
     fit();
   }
-  function changedRegion(){
-    updateDetail();publish();
-    status(line?'点击「提取条带」应用取样线':'点击「提取条带」应用选区');
+  // Preview at most once per frame. Only a completed gesture enters history.
+  function analyze(){
+    if(!detail||manual)return;
+    scan??=scanColors(detail,vertical,full);
+    if(!scan.length){
+      const prior=history[cursor];
+      stripes=prior.stripes.map(s=>({...s}));selected=prior.selected;
+      status('取样区域透明，保留原色序');
+      return;
+    }
+    stripes=mergeBands(scan,Number(slider.value));
+    selected=0;
+    status('');
   }
-  function extract(quiet=false){
-    try{
-      stripes=extractBands(detail,vertical,Number(slider.value),full);
-      selected=0;publish();
-      status(quiet?'':stripes.length===64?'已达 64 条，可缩小选区或提高归并值':'已提取 '+stripes.length+' 条');
-    }catch(err){publish();status(err.message)}
+  function preview(geometry){
+    cancelAnimationFrame(previewFrame);
+    previewFrame=requestAnimationFrame(()=>{
+      previewFrame=0;
+      if(geometry)updateDetail();
+      analyze();render();
+    });
+  }
+  function changedRegion(){
+    cancelAnimationFrame(previewFrame);
+    updateDetail();analyze();publish();
   }
   function point(e,node){
     const r=node.getBoundingClientRect();
     return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)];
   }
-  function pick(data,[x,y]){
+  function colorAt(data,[x,y]){
     const i=4*(Math.min(data.width-1,Math.floor(x*data.width))+data.width*Math.min(data.height-1,Math.floor(y*data.height)));
-    if(!data.data[i+3]){status('此处透明，请重新取色。');return}
-    stripes[selected].color='#'+Array.from(data.data.subarray(i,i+3),n=>n.toString(16).padStart(2,'0')).join('');
-    publish();status('已为第 '+(selected+1)+' 条取色。');
+    if(!data.data[i+3])return null;
+    return '#'+Array.from(data.data.subarray(i,i+3),n=>n.toString(16).padStart(2,'0')).join('');
   }
-  listen(detailCanvas,'click',e=>{if(detail)pick(detail,point(e,detailCanvas))});
-  function moveHandles({old,oldLine,corner,edge,end},dx,dy){
+  function pick(data,at){
+    const color=colorAt(data,at);
+    if(!color){status('此处透明，请重新取色。');return}
+    if(manual){
+      if(startNew)stripes=[];
+      startNew=false;
+      // Give new samples equal weight, keeping any edited ratios intact.
+      const weight=stripes.length?total()/stripes.length:1;
+      stripes.push({color,weight});selected=stripes.length-1;
+    }else stripes[selected].color=color;
+    publish();status((manual?'已追加第 ':'已更新第 ')+(selected+1)+' 条 · '+color.toUpperCase());
+  }
+  function probe(at,fromDetail=false){
+    const axis=line||centerLine(region,vertical);
+    const t=fromDetail?at[vertical?0:1]:linePosition(axis,at,pixels.width,pixels.height);
+    const length=vertical?detail.width:detail.height;
+    const index=fromDetail?Math.min(length-1,Math.floor(t*length)):Math.round(t*(length-1));
+    const p=vertical?[(index+.5)/detail.width,0]:[0,(index+.5)/detail.height];
+    const marker=q('.il-probe');
+    const [[a,b],[c,d]]=axis;
+    marker.hidden=false;
+    marker.style.left=(a+(c-a)*t)*100+'%';
+    marker.style.top=(b+(d-b)*t)*100+'%';
+    marker.style.background=colorAt(detail,p)||'transparent';
+    return p;
+  }
+  for(const node of [source,detailCanvas]){
+    listen(node,'pointermove',e=>{
+      if(manual&&pixels&&!selection)probe(point(e,node),node===detailCanvas);
+    });
+    listen(node,'pointerleave',()=>{q('.il-probe').hidden=true});
+  }
+  listen(detailCanvas,'click',e=>{
+    if(!detail)return;
+    const at=point(e,detailCanvas);
+    pick(detail,manual?probe(at,true):at);
+  });
+  function moveHandles({old,oldLine,corner,edge,end,shift:whole},dx,dy){
     const shift=(points,i)=>points.map((p,j)=>i===j?[clamp(p[0]+dx),clamp(p[1]+dy)]:p);
-    if(end!==undefined){
+    if(whole!==undefined){
+      if(oldLine)line=translateSelection(oldLine,dx,dy);
+      else region=translateSelection(old,dx,dy);
+    }else if(end!==undefined){
       const next=shift(oldLine,Number(end));
       if(validLine(next))line=next;
     }else if(edge!==undefined){
@@ -315,17 +408,19 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   }
   listen(source,'pointerdown',e=>{
     if(selection||!pixels||e.button!==0)return;
-    const {corner,edge,end}=e.target.dataset;
-    selection={id:e.pointerId,at:point(e,source),corner,edge,end,old:region,oldLine:line,x:e.clientX,y:e.clientY};
+    e.preventDefault();
+    e.target.closest('button')?.focus({preventScroll:true});
+    const {corner,edge,end,shift}=e.target.dataset;
+    selection={id:e.pointerId,oldVertical:vertical,at:point(e,source),corner,edge,end,shift,old:region,oldLine:line,x:e.clientX,y:e.clientY};
     source.setPointerCapture(e.pointerId);
   });
   listen(source,'pointermove',e=>{
     if(selection?.id!==e.pointerId)return;
-    const {corner,edge,end,at,oldLine,x,y}=selection;
+    const {corner,edge,end,shift,at,oldLine,x,y}=selection;
     if(Math.hypot(e.clientX-x,e.clientY-y)<3&&!selection.moved)return;
     selection.moved=true;
     const [a,b]=point(e,source);
-    if(corner!==undefined||edge!==undefined||end!==undefined){
+    if(corner!==undefined||edge!==undefined||end!==undefined||shift!==undefined){
       moveHandles(selection,(e.clientX-x)/source.clientWidth,(e.clientY-y)/source.clientHeight);
     }else if(oldLine){
       if(validLine([at,[a,b]]))line=[at,[a,b]];
@@ -333,17 +428,21 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       const next=rectangle(Math.min(a,at[0]),Math.min(b,at[1]),Math.abs(a-at[0]),Math.abs(b-at[1]));
       if(validRegion(next))region=next;
     }
-    fit();
+    if(line&&end===undefined&&shift===undefined)vertical=Math.abs(line[1][0]-line[0][0])*pixels.width>Math.abs(line[1][1]-line[0][1])*pixels.height;
+    preview(true);
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(source,type,e=>{
     if(selection?.id!==e.pointerId)return;
-    const {old,oldLine,at,corner,edge,end}=selection;selection=null;
-    if(type!=='pointerup'){region=old;line=oldLine;fit();return}
-    if(line!==oldLine){
-      if(end===undefined)vertical=Math.abs(line[1][0]-line[0][0])*pixels.width>Math.abs(line[1][1]-line[0][1])*pixels.height;
-      updateDetail();extract();
-    }else if(region!==old)changedRegion();
-    else if(corner===undefined&&edge===undefined&&end===undefined)pick(pixels,at);
+    const {old,oldLine,oldVertical,at,corner,edge,end,moved}=selection;selection=null;
+    cancelAnimationFrame(previewFrame);
+    if(type!=='pointerup'){
+      region=old;line=oldLine;vertical=oldVertical;
+      stripes=history[cursor].stripes.map(s=>({...s}));selected=history[cursor].selected;
+      updateDetail();render();return;
+    }
+    if(line!==oldLine||region!==old)changedRegion();
+    else if(!moved&&manual)pick(detail,probe(at));
+    else if(!moved&&corner===undefined&&edge===undefined&&end===undefined)pick(pixels,at);
   });
   listen(source,'keydown',e=>{
     const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
@@ -372,7 +471,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       if(auto&&before===history[cursor]&&!drag){
         if(sourcePath&&sourcePath!==sample)onSource?.(label);
         const first=example&&id===1&&before===history[0];
-        extract(first);
+        analyze();publish();
         if(first){
           dirty=false;
           history.shift();cursor=0;render();
@@ -401,9 +500,16 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     const item=Array.from(e.clipboardData?.files||[]).find(f=>f.type.startsWith('image/'));
     if(item&&!document.querySelector('.il-drawer[open]')&&!e.target.closest('input,textarea')){e.preventDefault();void local(item)}
   });
-  listen(slider,'input',()=>threshold.value=slider.value);
-  listen(slider,'change',()=>{publish()});
-  listen(threshold,'change',()=>{slider.value=threshold.value;threshold.value=slider.value;publish()});
+  listen(slider,'input',()=>{threshold.value=slider.value;preview(false)});
+  listen(threshold,'input',()=>{
+    if(!threshold.validity.valid||threshold.value==='')return;
+    slider.value=threshold.value;preview(false);
+  });
+  for(const input of [slider,threshold])listen(input,'change',()=>{
+    cancelAnimationFrame(previewFrame);
+    if(input===threshold&&threshold.value!=='')slider.value=threshold.value;
+    threshold.value=slider.value;analyze();publish();
+  });
   listen(color,'input',()=>{stripes[selected].color=color.value;publish(true)});
   for(const event of ['blur','change'])listen(color,event,()=>{editing=false});
   listen(hex,'change',()=>{
@@ -450,12 +556,13 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   });
   function exportImage(){
     const c=document.createElement('canvas'),g=c.getContext('2d');
-    c.width=vertical?4096:1024;c.height=vertical?1024:4096;
+    const length=Math.max(4096,vertical?detail?.width||0:detail?.height||0,stripes.length);
+    c.width=vertical?length:1024;c.height=vertical?1024:length;
     const sum=total();
     let from=0,end=0;
     for(const b of stripes){
       end+=b.weight;
-      const stop=Math.round(end*4096/sum);
+      const stop=Math.round(end*length/sum);
       g.fillStyle=b.color;
       if(vertical)g.fillRect(from,0,stop-from,c.height);
       else g.fillRect(0,from,c.width,stop-from);
@@ -488,23 +595,19 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     if(b.dataset.panel!==undefined){
       line=null;region=panels[b.dataset.panel];vertical=false;
       onSource?.('三幅彩条 · '+b.textContent);
-      updateDetail();extract();return;
+      changedRegion();return;
     }
     if(b.dataset.method){
       if(!pixels){status('请先上传参考图。');return}
       if((b.dataset.method==='line')===!!line)return;
-      if(line)line=null;
-      else{
-        const middle=(i,j)=>region[i].map((p,k)=>(p+region[j][k])/2);
-        line=vertical?[middle(0,3),middle(1,2)]:[middle(0,1),middle(3,2)];
-      }
+      line=line?null:centerLine(region,vertical);
       changedRegion();
-      if(line)status('拖出一条线，松开后取色');
+      if(line)status('拖动取样线，实时预览');
       return;
     }
     if(b.dataset.ilDir){
       const next=b.dataset.ilDir==='vertical';
-      if(next!==vertical){vertical=next;updateDetail();publish();if(!line&&pixels)status('点击「提取条带」按新方向读取。')}
+      if(next!==vertical){vertical=next;changedRegion()}
       return;
     }
     switch(b.dataset.ilAct){
@@ -513,13 +616,23 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
         return;
       case 'file':file.click();return;
       case 'json':json.click();return;
-      case 'example':vertical=false;onSource?.('三幅彩条 · 中幅');void load(sample,'三幅彩条',panels[1],true);return;
+      case 'example':manual=false;startNew=false;vertical=false;onSource?.('三幅彩条 · 中幅');void load(sample,'三幅彩条',panels[1],true);return;
       case 'images':drawer(true);return;
       case 'drawer':drawer();return;
       case 'recipe':download();return;
       case 'png':exportImage();return;
       case 'reset':line=null;region=rectangle();changedRegion();return;
-      case 'extract':extract();return;
+      case 'extract':manual=false;startNew=false;changedRegion();return;
+      case 'manual':
+        if(!manual){
+          manual=true;startNew=true;changedRegion();
+          status('点击取样线或放大图，从头取色');
+        }
+        return;
+      case 'sequence':
+        startNew=!startNew;render();
+        status(startNew?'下一次点击开始新色序':'下一次点击追加到末尾');
+        return;
       case 'undo':travel(-1);return;
       case 'redo':travel(1);return;
       case 'back':move(selected,selected-1);return;
@@ -545,5 +658,5 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   if(example)void load(sample,'三幅彩条',panels[1],true);
   else if(assetImagePath(sourceImage))void load(assetImagePath(sourceImage),sourceName,null,true);
   else if(initial.sourceImage)void load(initial.sourceImage,initial.sourceName,initial.region,false,initial.sampleLine);
-  return ()=>{revision++;clearTimeout(messageTimer);bar.remove();abort.abort();cancelAnimationFrame(frameId);observer.disconnect();root.remove()};
+  return ()=>{revision++;cancelAnimationFrame(previewFrame);clearTimeout(messageTimer);bar.remove();abort.abort();cancelAnimationFrame(frameId);observer.disconnect();root.remove()};
 }
