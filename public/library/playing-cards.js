@@ -141,7 +141,7 @@ function shelf(category,set,rows){
   const sets=cardGroups.find(group=>group.category===category)?.sets;
   const count=countDot(packets?sets.length:album?.faces.length||rows.length,packets?'套':album?.scans?'枚':'张');
   const name=album?.title||category.name;
-  const size=packets?3:album?.scans?9:album?.faces.length===16?8:album?6:5;
+  const size=packets?4:album?.scans?9:album?.faces.length===16?8:album?6:5;
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
   const header=`<header class="deck-heading">
     <h1>${name}</h1>${count}

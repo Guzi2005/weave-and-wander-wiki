@@ -14,10 +14,10 @@
 #view .deck-page .deck-heading h1 :is(i,span){font-size:inherit}
 .deck-heading .mp-asset-links,.deck-info .mp-asset-links{margin:0}
 .deck-options{margin-left:auto;gap:1.25rem}
-.deck-size{flex-wrap:nowrap}
+.deck-size{flex-wrap:nowrap;gap:.45rem}
 .deck-size svg,.deck-info-toggle svg{width:18px;height:18px}
-.deck-size input{width:clamp(5rem,10vw,9rem)}
-.deck-size output{min-width:3.45rem;text-align:right;font-variant-numeric:tabular-nums}
+.deck-size input{width:clamp(7rem,10vw + 2rem,11rem)}
+.deck-size output{min-width:2.35em;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .deck-info-toggle{border:0;padding:5px 0;background:none;color:var(--ink-soft);cursor:pointer;font:500 .9rem var(--sans);gap:.35rem}
 .deck-info-toggle:is(:hover,[aria-expanded=true]){color:var(--sage)}
 .deck-list,.deck-grid,.deck-extras,.deck-samples{display:grid;gap:var(--deck-gap);grid-template-columns:repeat(var(--columns),minmax(0,1fr))}

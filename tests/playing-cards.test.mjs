@@ -212,6 +212,7 @@ test('蒙古套牌按国别陈列，厂商前嵌套中国与浙江，原套和�
 test('卡牌封面与标题共用圆形计数和套牌地域，每套简介有署名及原文链接',()=>{
   const view=query=>cardView(new URLSearchParams(query)).html;
   const directory=view('category=playing');
+  assert.match(directory,/<input aria-label="每行列数"[^>]*value="4"><output>4 列<\/output>/);
   const playing=cardSets.filter(s=>s.category?.id==='playing');
   assert.equal(directory.match(/class="deck-count"/g).length,playing.length+1);
   assert.doesNotMatch(directory,/>\d+ (张|套)</);
