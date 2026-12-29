@@ -18,7 +18,11 @@ test('日文图案书按辑、卷及同馆图录著录，样页与馆藏目录�
   assert.equal(books.length,42);
   const museum=books.filter(b=>b.id.startsWith('WW-BIB-REKIHAKU-CATALOG-'));
   assert.deepEqual(museum.map(b=>Number(b.id.split('-').pop())).sort((a,b)=>a-b),Array.from({length:14},(_,i)=>i+1));
-  assert.deepEqual(museum.filter(b=>b.media.length&&b.coverNote!=='本站题签').map(b=>Number(b.id.split('-').pop())).sort((a,b)=>a-b),[6,7,8,9,10,11,12,13,14]);
+  for(const b of museum){
+    assert.equal(b.media[0].path,'/library/book-covers/rekihaku-'+b.id.split('-').pop()+'.webp');
+    assert.match(b.coverSource,/^https:\/\/(rekihakushop\.shop-pro\.jp|hamonika-koshoten\.com)\/\?pid=\d+$/);
+    assert.ok(b.readingLinks.some(([label,url])=>url===b.coverSource&&label===b.coverNote));
+  }
   assert.doesNotMatch(books.find(b=>b.id==='WW-BIB-SHINIE-2016').notes,/册次：/);
   const swatches=books.filter(b=>b.id.startsWith('WW-BIB-SHIKISAI-TAIKAN-'));
   assert.equal(swatches.length,6);

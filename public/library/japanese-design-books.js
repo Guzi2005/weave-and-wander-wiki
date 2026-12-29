@@ -28,6 +28,7 @@ function record({key,title,original,author,credits,place,publisher,date,descript
     record_type:'object',revision:1,tagIds:[...format],aiSections:['intro','catalog'],
     source:{title:original,author,year:date.slice(0,4),place,language:'ja',documentType:reader?'M/OL':'M',url:reader||catalogUrl,...(reader?{readerPath:reader}:{})},
     media:cover?[{path:'/library/book-covers/'+cover+'.webp',label:'封面',role:'source'}]:[],
+    ...(key.startsWith('REKIHAKU-CATALOG-')?{coverNote:links.at(-1)[0],coverSource:links.at(-1)[1]}:{}),
     catalogUrl,readingLinks:links,notes:fields.filter(([,value])=>value).map(([k,v])=>k+'：'+v).join('\n')
   };
 }
@@ -57,6 +58,8 @@ const edo=[
     catalogUrl:'https://ndlsearch.ndl.go.jp/books/R100000039-I'+pid,
     links:[['图版 · 第 '+scan+' 幅扫描',reader+'/1/'+scan],['版权页',reader+'/1/'+imprint],['全 4 辑书目',ndl('000000581342')]]});
 });
+// 振兴会旧目录中已售罄的几册，按旧书店逐册的封面、原题、编号及出版年核对。
+const catalogUsed={1:83211846,2:76180867,3:83211750,4:83211684,5:46669759};
 const catalogShop={6:152965101,7:152965332,8:152965347,9:152965358,10:152965364,11:152965382,12:167439355,13:180229578,14:186517078};
 const history=[
   [1,'落合計策縄文時代遺物コレクション','落合计策收藏 · 绳文时代遗物','2001-03',341,'000003576308','第一册以落合计策收藏为单位编排绳文时代遗物。同系列第十一、十二册则按出土遗址查找。'],
@@ -85,9 +88,10 @@ const history=[
   key:'REKIHAKU-CATALOG-'+n,title,original,author:'国立歴史民俗博物館',credits:[['编者','国立歴史民俗博物館']],
   place:'佐仓',publisher:n===5?'歴史民俗博物館振興会':(n>=6&&n!==13?'人間文化研究機構':'')+'国立歴史民俗博物館',
   date,pages,description,series:'国立历史民俗博物馆资料图录',part:'第 '+n+' 册',
-  cover:catalogShop[n]?'rekihaku-'+n:undefined,catalogUrl:ndl(id),extra:['国立歴史民俗博物館資料図録 '+n],
+  cover:'rekihaku-'+n,catalogUrl:ndl(id),extra:['国立歴史民俗博物館資料図録 '+n],
   links:[...links,['国会图书馆 · 分册书目',ndl(id)],['大学图书馆 · 丛书总目','https://ci.nii.ac.jp/ncid/BA56769390'],
-    ...(catalogShop[n]?[['馆方书店 · 封面','https://rekihakushop.shop-pro.jp/?pid='+catalogShop[n]]]:[])]
+    catalogShop[n]?['馆方书店 · 封面','https://rekihakushop.shop-pro.jp/?pid='+catalogShop[n]]:
+      ['ハモニカ古書店 · 书影','https://hamonika-koshoten.com/?pid='+catalogUsed[n]]]
 }));
 // The 2016 catalogue has no volume number and supplements the holdings in volume 7.
 const shinie=record({

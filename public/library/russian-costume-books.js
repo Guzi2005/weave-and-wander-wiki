@@ -78,8 +78,15 @@ const editions=[
 ];
 
 // 书目 PDF 仅作著录依据，在线阅读按书号与版本在 book-readings.js 中单列。
+const documentedCovers={
+  'TRKPK-R-2021':['彼尔姆博物馆 · 新书发布会书影','https://museumperm.ru/event/116'],
+  'RNK-PARMON-1994':['在线本封面 · 印次待核','https://djvu.online/jpg/A/Q/U/AQUwMoqR0CQKd/001.webp'],
+  'RNK-GIM':['博物馆图册 · 扫描本封面','https://djvu.online/jpg/S/I/t/SItTE6tm0MLrr/001.webp'],
+  'RK-MUD-2020':['Эксмо · 出版社封面','https://eksmo.ru/book/bolshaya-illyustrirovannaya-entsiklopediya-russkogo-kostyuma-ITD1107024/']
+};
 export const russianCostumeBooks=editions.map(({key,chinese,title,subtitle,author,year,city,publisher,pages,format,isbn,fields,contents,catalog,links})=>{
   const suppliedCover=['TRNK-1997','SKIZHI-2020','POV-2022','TRKPK-S-2024','RIKS-2014'].includes(key);
+  const cover=documentedCovers[key];
   const fullTitle=[title,subtitle].filter(Boolean).join('. ');
   return {
     id:'WW-BIB-'+key,title:fullTitle,collection_id:'costume_books',category:'其他',record_type:'object',
@@ -87,7 +94,8 @@ export const russianCostumeBooks=editions.map(({key,chinese,title,subtitle,autho
     bookTitles:{chinese,foreign:title,subtitle,language:'ru'},
     source:{title:fullTitle,author,year,place:city,language:'ru',documentType:'M',regionHref:'#/region/world-643',regionLabel:'俄罗斯',accessed:suppliedCover&&key!=='TRKPK-S-2024'?'2026-12-29':'2026-12-30'},
     notes:[publisher&&'出版社：'+publisher,'出版年：'+year,'页数：'+pages,format&&'开本：'+format,isbn&&'ISBN：'+isbn,...fields,'语言：俄语'].filter(Boolean).join('\n'),
-    catalogUrl:catalog,readingLinks:links,contents,aiSections:contents?['catalog','contents']:['catalog'],
-    media:suppliedCover?[{path:'/library/book-covers/'+key.toLowerCase()+'.webp',role:'source',label:'封面'}]:[]
+    catalogUrl:catalog,readingLinks:cover&&!links.some(([,url])=>url===cover[1])?[...links,cover]:links,contents,aiSections:contents?['catalog','contents']:['catalog'],
+    ...(cover?{coverNote:cover[0],coverSource:cover[1]}:{}),
+    media:suppliedCover||cover?[{path:'/library/book-covers/'+key.toLowerCase()+'.webp',role:'source',label:'封面'}]:[]
   };
 });
