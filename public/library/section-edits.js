@@ -354,7 +354,8 @@ export async function mountSectionEdits(view,canEdit){
       metadataIndex++;
       if(mounted.has(metadata))continue;
       mounted.add(metadata);
-      const id=route.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata'+suffix;
+      const scope=metadata.dataset.magazine?route+'/magazine/'+metadata.dataset.magazine:route;
+      const id=scope.replace(/^#\/(?:asset|record)\/(?:images-|drawing-)?/,'#/asset/')+'|metadata'+suffix;
       const state=applySection(metadata,null,id);
       if(canEdit && (state.nodes.length||state.editBook))editor(view,metadata,null,id,state,editable);
       changed=true;

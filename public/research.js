@@ -20,7 +20,7 @@ import {catalogText,indexNativeNames} from './library/catalog-type.js';
 import {additionalNames,namedTitle,webReference,nameLines,readNameLines,nameFieldLabel,nameFieldExample} from './library/web-reference.js';
 import {externalLinkMark} from './library/external-link.js';
 import {enableWheelPan} from './library/wheel-pan.js';
-import {mountBookIndex,createBookIndex,groupIssues} from './library/book-index.js';
+import {mountBookIndex,createBookIndex,groupIssues,magazineMetadata} from './library/book-index.js';
 import {isBookRecord} from './library/book-subjects.js';
 import {researchCode,researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
@@ -324,7 +324,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.classList.add('magazine-directory');
       heading(magazine.name);
       const issues=magazine.issues;
-      page.append(el('p',{text:[magazine.chinese,issues[0].date+' — '+issues.at(-1).date,'共 '+issues.length+' 期'].filter(Boolean).join('　·　')}));
+      const facts=el('dl',{class:'research-info','aria-label':'元数据','data-toc-title':'著录项','data-magazine':magazine.key},
+        magazineMetadata(magazine).flatMap(([label,value])=>[el('dt',{text:label}),el('dd',{text:value})]));
       const grid=el('div',{class:'issue-grid'});
       for(const {item,date} of issues){
         const anchor=link(assetHref(item.id),'');
@@ -341,7 +342,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         anchor.append(face,el('time',{datetime:date,text:date}));
         grid.append(anchor);
       }
-      page.append(grid);
+      page.append(el('div',{class:'magazine-overview'},[
+        el('aside',{'aria-label':'期刊基本信息'},[facts]),grid
+      ]));
     }
   }else if(!section||Object.hasOwn(directories,section)){
     if(section)crumb(directories[section]);

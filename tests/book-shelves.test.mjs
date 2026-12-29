@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookShelfRows, defaultBookShelves, groupIssues} from '../public/library/book-index.js';
+import {bookShelfRows, defaultBookShelves, groupIssues, magazineMetadata} from '../public/library/book-index.js';
 import {renderBookshelf} from '../public/library/asset-preview.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
 
@@ -9,6 +9,20 @@ const books=[
   {id:'b',title:'日本刺绣',record:{bookTitles:{language:'ja'},notes:'出版年：2018'}},
   {id:'c',title:'Textiles',record:{source:{language:'zh'}}}
 ];
+test('期刊元数据按各期书目合并，收录时间与期数随目录变化',()=>{
+  const all=groupIssues(stickerBooks.map(record=>({id:record.id,title:record.title,record})));
+  const pr=all.find(group=>group.key==='PR');
+  const info=Object.fromEntries(magazineMetadata(pr));
+  assert.equal(info.中文刊名,'图画评论');
+  assert.equal(info.原刊名,'Pictorial Review');
+  assert.equal(info.出版社,'The Pictorial Review Company');
+  assert.equal(info.语言,'英语');
+  assert.equal(info.收录期数,pr.issues.length+' 期');
+  assert.equal(Object.fromEntries(magazineMetadata({issues:pr.issues.slice(0,1)})).收录范围,'1913-03');
+  const home=Object.fromEntries(magazineMetadata(all.find(group=>group.key==='LHJ')));
+  assert.equal(home.中文刊名,'妇女家庭杂志');
+  assert.equal(home.出版地,'Philadelphia');
+});
 test('两排默认书架互补，显式语种优先于书名文字',()=>{
   const rows=bookShelfRows(books);
   assert.deepEqual(rows.map(row=>row.items.map(b=>b.id)),[['a','c'],['b']]);

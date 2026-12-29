@@ -1,5 +1,6 @@
 import {recordIps} from './ip-tags.js';
 import {bookLanguages} from './book-languages.js';
+import {bookMetadata} from './book-metadata.js';
 import bibliography from './research/book-bibliography.json' with {type:'json'};
 import {canonicalBookId} from './book-identifiers.js';
 import {bookSubjects,bookKeywords,isPaper} from './book-subjects.js';
@@ -46,6 +47,21 @@ export function groupIssues(items){
   }
   for(const group of groups.values())group.issues.sort((a,b)=>a.date.localeCompare(b.date));
   return slots;
+}
+
+export function magazineMetadata({issues}){
+  const fields=new Map(['中文书名','外文书名','出版地','出版社','语言'].map(label=>[label,new Set()]));
+  for(const {item} of issues){
+    for(const [label,value] of bookMetadata(item.record).main)fields.get(label)?.add(value);
+  }
+  const labels={'中文书名':'中文刊名','外文书名':'原刊名'};
+  const rows=[];
+  for(const [label,values] of fields){
+    if(values.size)rows.push([labels[label]||label,[...values].join('；')]);
+  }
+  const first=issues[0].date,last=issues.at(-1).date;
+  rows.push(['收录范围',first===last?first:first+' 至 '+last],['收录期数',issues.length+' 期']);
+  return rows;
 }
 
 export const defaultBookShelves=[
