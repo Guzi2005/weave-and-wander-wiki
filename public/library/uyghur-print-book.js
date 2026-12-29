@@ -14,6 +14,7 @@ import {includeTextileBooks} from './textile-books.js';
 import {beadAndLacquerBooks} from './bead-and-lacquer-books.js';
 import {japaneseDesignBooks} from './japanese-design-books.js';
 import {japanesePatternBooks} from './japanese-pattern-books.js';
+import {homespunBooks} from './homespun-books.js';
 import {researchPapers} from './research-papers.js';
 import {includeBookSeries} from './book-series.js';
 import {stickerBooks} from './stickers/books.js';
@@ -50,7 +51,7 @@ export function includePrintBook(db){
   for(const book of knotBooks){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   }
-  for(const book of [skirtBook,kizhiBook,...russianCostumeBooks,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks,...paperDollBooks,...heritageBooks]){
+  for(const book of [skirtBook,kizhiBook,...russianCostumeBooks,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...homespunBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks,...paperDollBooks,...heritageBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;

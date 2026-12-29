@@ -4,6 +4,7 @@ import {draftFace} from '../public/experience/plaid/loom.js';
 import {threadSequence} from '../public/experience/plaid/weave.js';
 
 for(const row of ballFlowers){
+  if(process.argv.includes('--nantong')&&row.region!=='320600')continue;
   if(process.argv.includes('--registered')&&!row.frame)continue;
   if(process.argv.includes('--jiaxing')&&row.region!=='330400')continue;
   if(process.argv.includes('--chongming')&&row.region!=='310151')continue;

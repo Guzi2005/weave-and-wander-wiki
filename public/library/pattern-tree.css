@@ -99,6 +99,14 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 .sett-gallery small{font: .84rem/1.4 var(--sans);color:var(--muted)}
 .sett-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,4vw,4rem);align-items:start;margin:2rem auto;max-width:68rem}
 .cloth-yarn{display:inline-block;min-width:1.5em;border-bottom:.42em solid var(--yarn);text-align:center}
+.cloth-grades{margin-block:1rem;line-height:1.7}
+.cloth-grades summary{cursor:pointer;color:var(--accent)}
+.cloth-grades dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1em}
+.cloth-grades dd,.cloth-pair figure{margin:0}
+.cloth-pair{max-width:26rem;display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.65rem;text-align:center;font-size:.86rem}
+.cloth-pair figure{display:flex;flex-direction:column;min-width:0;gap:.3rem}
+.cloth-pair a{position:relative;overflow:hidden;flex:1}
+.cloth-pair a img{position:absolute;inset:0;height:100%!important}
 .cloth-proof{width:100%;max-width:26rem}
 .cloth-proof summary{display:block;position:relative;cursor:zoom-in;overflow:hidden}
 .cloth-proof summary::-webkit-details-marker{display:none}

@@ -1,9 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {draftFace} from '../public/experience/plaid/loom.js';
 import sharp from 'sharp';
 import {originInfo} from '../public/experience/plaid/catalogue.js';
 import {patternBrowser} from '../public/library/pattern-tree.js';
 import {ballFlowers,fromBallFlower} from '../public/experience/plaid/ball-flower.js';
+
+test('南通芦扉花按图版区分实测、推演和照片，图 17 保留全部交织点',async()=>{
+  const root='WW-PAT-CN-JIANGNAN-NANTONG';
+  const browser=patternBrowser({settReference:r=>r.record_id},n=>n.id);
+  const list=browser.render(root,[]);
+  const rows=ballFlowers.filter(r=>r.region==='320600');
+  assert.deepEqual(rows.map(r=>[r.figure,r.grade]),[[15,'A'],[19,'A'],[8,'C'],[7,'D'],[20,'C'],[21,'C']]);
+  for(const r of rows){
+    assert.ok(list.includes(r.id));
+    const html=browser.render(r.id,[]);
+    assert.match(html,/WW-BIB-SHAO-NANTONG-2019/);
+    assert.doesNotMatch(html,/跟头|嘉兴|cnacs/);
+    assert.ok(html.includes('图 '+r.figure+'　'));
+    const [iw,ih,x,y,a,b,w,h]=r.frame;
+    const m=await sharp('public/assets/patterns/jiangnan/'+r.photo).metadata();
+    assert.deepEqual([iw,ih],[m.width,m.height]);
+    for(const u of [0,w])for(const v of [0,h]){
+      assert.ok(x+u+a*v>=0&&x+u+a*v<=iw&&y+v+b*u>=0&&y+v+b*u<=ih);
+    }
+    const project=fromBallFlower(r.preset);
+    assert.ok(originInfo(project).entry.description.includes(r.note));
+    const count=axis=>axis.reduce((n,c)=>n+c.width,0);
+    if(r.figure===15){
+      assert.deepEqual([count(r.warp),count(r.weft)],[14,14]);
+      assert.deepEqual(r.warp,r.weft);
+      assert.deepEqual(r.warp.map(c=>c.width),[1,1,1,1,1,1,2,1,1,1,1,1,1]);
+    }
+    if(r.figure===19){
+      const f=draftFace(project.draft);
+      assert.deepEqual([count(r.warp),count(r.weft)],[47,49]);
+      for(let y=0;y<49;y++)for(let x=0;x<47;x++){
+        assert.equal(f(x,y),(x+y+Number(x>=35)+Number(y>=37))%2===0);
+      }
+    }
+  }
+});
 
 test('嘉兴土布试配保留经纬色序，原图对照不越界',async()=>{
   const figures=new Set();
@@ -40,7 +77,7 @@ test('崇明六件样本独立归档并对应三张原照，试织不沿用嘉�
     assert.equal(row.id,root+'-'+row.figure);
     assert.ok(list.includes(row.id));
     const html=browser.render(row.id,[]);
-    assert.match(html,/据图试配/);
+    assert.match(html,row.figure==='A-84'?/B　据样卡复原/:row.figure==='D-79'?/C　据资料试织/:/D　据图试配/);
     assert.match(html,/data-weave-locator="310151"/);
     assert.doesNotMatch(html,/嘉兴|cnacs/);
     const project=fromBallFlower(row.preset);

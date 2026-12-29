@@ -10,7 +10,9 @@ export const ballPaper={
   fullText:'https://jf2.hep.com.cn/4795f53209fe47aa81c0a8b7e4d2d7ff.pdf',
   links:[['期刊原页','https://cjournal.hep.com.cn/1004-7093/CN/1159973691040915877']]
 };
+import {nantongPaper,clothCitations} from './homespun-books.js';
 export const clothPapers=[
+  nantongPaper,...clothCitations,
   {key:'ZHANG-YUYAO-2024',title:'越文化视阈下余姚土布制作技艺研究',
     creator:['张励清','鲁佳亮','苏淼','潘爱芬','王迪佳'],issued:'2024-09',publisher:'杭州《丝绸》杂志社有限公司',venue:'丝绸',pages:'61(9), 110–119',
     subject:['余姚土布','越文化','手工棉纺织'],doi:'10.3969/j.issn.1001-7003.2024.09.013',
@@ -145,10 +147,10 @@ const articles=[
   }
 ];
 
-export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,catalog,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
-  const identifier=doi?'https://doi.org/'+doi:fullText||catalog||abstract;
+export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,catalog,ref,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
+  const identifier=ref?'https://ww-wiki.fluorescentmice.fun/#/asset/WW-BIB-'+key:doi?'https://doi.org/'+doi:fullText||catalog||abstract;
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
-  const resources=[[fullText?(version||'全文'):catalog?'题录':'摘要',fullText||abstract||catalog],...links];
+  const resources=[[fullText?(version||'全文'):ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':catalog?'题录':'摘要',fullText||abstract||catalog],...links];
   const dc={
     title,alternative:zh,creator,subject,description,publisher,issued,language,identifier,isPartOf:venue,
     type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+(student?'c_46ec':working?'c_8042':conference?'c_5794':'c_6501')],

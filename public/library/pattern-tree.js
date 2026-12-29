@@ -1,7 +1,7 @@
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
 import {workReference} from './cited-works.js';
-import {jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
+import {clothStudies,jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
 import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
@@ -176,7 +176,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       return `<section data-ai-section="${slug}:${g.id}"><h2>${g.title} <small lang="ru">${g.native}</small></h2>
         <div class="by-grid ap-filter-results">${entries.map(n=>card(n)).join('')}</div></section>`;
     }).join('')+sheetReference():current?.settGroup?groupInfo(current.settGroup,settReference)+tartanAlbum(nestedSetts(current)):loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
-    return (slug?'':subjectLinks())+head+note+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}
+    return (slug?'':subjectLinks())+head+note+clothStudies(slug,settReference)+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }
   function mount(root,signal){

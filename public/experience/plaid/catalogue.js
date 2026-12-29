@@ -246,13 +246,14 @@ export function fromClan(id) {
   }
   return validateProject({ version: 1, name: `${entry.name} · 公开配方示意`, warp: bands, weft: bands.map(b => ({ ...b })), linked: true, mirror: entry.mirror !== false, weave: 'twill', texture: 0.3, scale: 1, palette: 0, origin: `clan:${id}` });
 }
-import {fromBallFlower,ballFlowers} from './ball-flower.js';
+import {fromBallFlower,ballFlowers,gradeLabels} from './ball-flower.js';
 export function originInfo(project) {
   const [type, id] = (project.origin ?? '').split(':');
   if(type==='folio'&&id.startsWith('ball-')){
     const row=ballFlowers.find(r=>r.preset===id);
     if(!row)return null;
-    const description=row.region==='310151'?`崇明木棉花开工作坊 ${row.figure}，据图试配。平纹与经纬各 20 根/cm 为试织设置。`:row.tiles?'嘉兴土布图 '+row.figure+'，据图试配。上机密度暂按经纬各 20 根/cm。':'据《产业用纺织品》2024 年第 5 期图 '+row.figure+' 和表 2 复原，纱色近似，上机方案为推演。';
+    const basis=row.grade+' '+gradeLabels[row.grade];
+    const description=row.region==='320600'?basis+'。《丝绸》2019 年第 4 期，'+row.location+'。'+row.note:row.region==='310151'?`崇明木棉花开工作坊 ${row.figure}，${basis}。平纹与经纬各 20 根/cm 为试织设置。`:row.tiles?'嘉兴土布图 '+row.figure+'，'+basis+'。上机密度暂按经纬各 20 根/cm。':basis+'。据《产业用纺织品》2024 年第 5 期图 '+row.figure+' 和表 2 复原，纱色近似，上机方案为推演。';
     return {type,entry:{...row,name:row.title,description,countSource:description},unchanged:structureKey(project)===structureKey(fromBallFlower(id))};
   }
   if(type==='folio'){

@@ -1,0 +1,35 @@
+// 仅据引文收录的版本，页码指向邓璐瑶等文末参考文献。
+const catalogue='https://cjournal.hep.com.cn/1004-7093/CN/1159973691040915877';
+const refs='https://jf2.hep.com.cn/4795f53209fe47aa81c0a8b7e4d2d7ff.pdf#page=7';
+const books=[
+  ['WANG-TUZHIBU-2022','中国传统土织布手工技艺与复原','王宏付；柯莹；白艳惠','东华大学出版社','2022-01','9787566920225','https://dhupress.dhu.edu.cn/2022/0706/c17124a297134/page.psp','tu'],
+  ['LIANG-HUICHANG-2024','惠畅土布制作技艺','梁孟华；胡精杰','北岳文艺出版社','2024-09-01','9787537869553','https://m.dushu.com/book/14149676/'],
+  ['JIANG-NANTONG-2012','南通土布：江海耕织文化之根','姜平','苏州大学出版社','2012','',refs,null,3],
+  ['XU-JIANGNAN-2018','江南土布史','徐新吾','科学出版社','2018','',refs,null,2],
+  ['SHEN-ZHIWU-2014','织物组织与设计','沈兰萍','化学工业出版社','2014-09','9787122208330','https://aijiaocai.com/textbook/details?textbook_id=526550','shen',null,1],
+  ['LIN-ZHIWU-2017','织物组织分析与设计','林晓云；马旭红','东华大学出版社','2017-08','9787566912435','https://dhupress.dhu.edu.cn/2019/0803/c17124a219314/page.htm','fen',null,2]
+];
+export const homespunBooks=books.map(([key,title,author,publisher,date,isbn,url,cover,ref,edition])=>({
+  id:'WW-BIB-'+key,title,record_type:'object',category:'其他',collection_id:'costume_books',
+  status:'已整理',revision:1,tagIds:edition?['book-format-textbook']:[],aiSections:['catalog'],
+  bookTitles:{chinese:title,foreign:'',language:'zh'},
+  source:{author,title,language:'zh',year:date.slice(0,4),url:ref?catalogue:url},catalogUrl:ref?catalogue:url,coverSource:cover?url:undefined,
+  readingLinks:[[ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':'书目',url]],
+  notes:['出版社：'+publisher,'出版日期：'+date,'语言：中文',isbn&&'ISBN：'+isbn,edition&&'版次：第'+edition+'版',edition&&'主编：'+author,cover==='shen'&&'副主编：白燕；陈益人',cover==='fen'&&'页数：102'].filter(Boolean).join('\n'),
+  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(cover==='shen'?'.jpg':'.png')}]:[]
+}));
+const plates='https://img.resource.qikan.cn/qkimages/sich/sich201904/sich20190411-';
+export const nantongPaper={
+  key:'SHAO-NANTONG-2019',title:'南通色织土布芦扉花布机织复原数据分析和研究',
+  creator:['邵卓尔','张毅'],issued:'2019',venue:'丝绸',pages:'56(4), 63–71',area:'NANTONG',
+  subject:['南通色织土布','芦扉花','机织复原'],abstract:'https://www.fx361.com/page/2019/0910/9942277.shtml',
+  links:[[5,'图 7'],[6,'图 8、9'],[7,'表 1、图 10、11'],[8,'表 2、图 12、13'],[9,'表 3、图 14–16'],[10,'图 17'],[11,'图 18、19'],[2,'图 20'],[3,'图 21']].map(([n,label])=>[label,plates+n+'-l.jpg'])
+};
+export const clothCitations=[
+  ['WANG-NANTONG-2017','南通色织土布中组织与纹样关系的特色分析',['王丽','王越平','刘琦','等'],'2017','北京服装学院学报（自然科学版）','37(2), 1–7',8,'NANTONG'],
+  ['ZHANG-JIANGNAN-2012','民国时期江南土布流行纹样研究',['张茹'],'2012','江苏地方志','(6), 10–13',10,'JIANGNAN'],
+  ['WANG-CHONGMING-2021','崇明色织土布经典芦菲花纹样变迁探究',['王悦','马誉珂'],'2021','装饰','(3), 116–119',11,'CHONGMING'],
+  ['WANG-JIANGNAN-2020','江南土布中格纹的艺术特征探究',['汪溪'],'2020','流行色','(12), 25–26',13,'JIANGNAN']
+].map(([key,title,creator,issued,venue,pages,ref,area])=>({
+  key,title,creator,issued,venue,pages,area,subject:['色织土布','纹样'],catalog:refs,ref
+}));

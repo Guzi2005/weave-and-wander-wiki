@@ -1,3 +1,5 @@
+import {nantong} from './nantong.js';
+export const gradeLabels={A:'据实测复原',B:'据样卡复原',C:'据资料试织',D:'据图试配'};
 import {validateProject} from './weave.js';
 
 // 邓璐瑶等，《产业用纺织品》2024(5)，图 4、5 及表 2。由上至下读取图版。
@@ -70,8 +72,8 @@ export const ballFlowers=[
       tieup:[1,2,4,8,16,32,64,128],
       treadling:repeats([4,5,6,8,12,20,12,8,6,5,4],
         [0x4d,0x2b,0x17,0x8e],[0x74,0xb2,0xd1,0xe8]),ends:45.5,picks:43,unit:'cm'}},
-  ...jiaxing,...chongming
-].map(r=>({...r,id:'WW-PAT-CN-JIANGNAN-'+(r.region==='310151'?'CHONGMING-':r.tiles?'JIAXING-':'BALL-')+r.key.toUpperCase(),preset:'ball-'+r.key,cover:'/assets/patterns/jiangnan/'+r.key+'.webp'}));
+  ...jiaxing,...chongming,...nantong
+].map(r=>({...r,grade:r.grade||(r.figure==='A-84'?'B':r.figure==='D-79'||!r.tiles?'C':'D'),id:'WW-PAT-CN-JIANGNAN-'+(r.region==='320600'?'NANTONG-':r.region==='310151'?'CHONGMING-':r.tiles?'JIAXING-':'BALL-')+r.key.toUpperCase(),preset:'ball-'+r.key,cover:'/assets/patterns/jiangnan/'+r.key+'.webp'}));
 
 export function fromBallFlower(key){
   const row=ballFlowers.find(r=>r.preset===key);

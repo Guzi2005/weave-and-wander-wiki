@@ -2,7 +2,8 @@ import {note,projectPhoto,projectReference} from './ich/project-citations.js';
 import projectImages from './ich/project-images.json' with {type:'json'};
 import {ballPaper,clothPapers} from './research-papers.js';
 import {settReference} from './sett-references.js';
-import {ballFlowers} from '../experience/plaid/ball-flower.js';
+import {nantongPaper,homespunBooks} from './homespun-books.js';
+import {ballFlowers,gradeLabels} from '../experience/plaid/ball-flower.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
 export const wovenId='WW-PAT-YARN-DYED';
 export const jiangnanId='WW-PAT-CN-JIANGNAN';
@@ -36,7 +37,8 @@ export function mountClothFilters(ui,rows){
 }
 export function addJiangnan(add){
   add({id:jiangnanId,title:'江南土布',cover:images+'yuyao.jpg'},wovenId,true);
-  for(const ball of ballFlowers)add({id:ball.id,title:ball.title,cover:ball.cover,ball},ball.region==='310151'?jiangnanId+'-CHONGMING':jiangnanId);
+  add({id:jiangnanId+'-NANTONG',title:'江苏 · 南通土布',cover:images+'three.webp'},jiangnanId,true);
+  for(const ball of ballFlowers)add({id:ball.id,title:ball.title,cover:ball.cover,ball},ball.region==='320600'?jiangnanId+'-NANTONG':ball.region==='310151'?jiangnanId+'-CHONGMING':jiangnanId);
   add({id:jiangnanId+'-YUYAO',title:'浙江 · 余姚土布',cover:images+'yuyao.jpg',yuyao:true,traits:clothTraits.map(t=>t.id)},jiangnanId,true);
   add({id:jiangnanId+'-CHONGMING',title:'上海 · 崇明土布',cover:images+'chongming.jpg',cloth:true},jiangnanId,true);
 }
@@ -63,24 +65,64 @@ function clothReference(ball){
     <a class="rm-site-original" href="${url}" target="_blank" rel="noopener">查看原文</a>
     <span class="ref-location">${location} ${ball.figure}</span></div></template>`;
 }
+function nantongReference(ball,reference){
+  const url=nantongPaper.links.find(([,url])=>url.endsWith('-'+ball.plate+'-l.jpg'))[1];
+  return '<template data-source-site><div class="rm-toc-site" data-weave-locator="320600"></div></template>'+
+    settReference({record_id:'WW-BIB-'+nantongPaper.key,title:nantongPaper.title,pages:ball.location,url},reference);
+}
+export function clothStudies(slug,reference){
+  const nt=slug===jiangnanId+'-NANTONG';
+  if(!nt&&slug!==jiangnanId)return '';
+  const refs=homespunBooks.filter(b=>nt?b.id.includes('NANTONG'):b.id.includes('JIANGNAN')||b.id.includes('TUZHIBU'));
+  return (nt?'<template data-source-site><div class="rm-toc-site" data-weave-locator="320600"></div></template>':'')+
+    studies(nt?'NANTONG':'JIANGNAN',reference)+refs.map(b=>reference?.({record_id:b.id,title:b.title})||'').join('')+
+    `<details class="cloth-grades"><summary>配方可信度</summary>
+      <dl><dt>A　据实测复原</dt><dd>实测参数、组织图和经纬色序齐全。</dd>
+      <dt>B　据样卡复原</dt><dd>工坊样卡或原始织造记录可读。</dd>
+      <dt>C　据资料试织</dt><dd>部分参数有据，其余由同类样本推演。</dd>
+      <dt>D　据图试配</dt><dd>仅据布样外观估算色带与根数。</dd></dl>
+      <p>分级说明配方依据，屏幕用色均为近似色。</p></details>`;
+}
+function trialNotes(ball){
+  const d=ball.draft;
+  const parameters=ball.tex?`<tr><th>线密度<br>（tex）</th><td>${ball.tex[0]}</td><td>${ball.tex[1]}</td></tr>
+    <tr><th>织缩率（%）</th><td>${ball.shrink[0]}</td><td>${ball.shrink[1]}</td></tr>`:'';
+  return `<tr><th>${ball.tex?'实测':'试设'}密度<br>（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>${parameters}
+    <tr><th>组织</th><td colspan="2">${ball.key==='modern'?'平纹变化':'平纹'}</td></tr>`;
+}
+function trialPair(ball,style){
+  const label=ball.figure<10?'原布':'试织';
+  return `<div class="cloth-pair">
+    <figure><img src="${ball.cover}" alt=""><figcaption>数字织样</figcaption></figure>
+    <figure><a href="${images+ball.photo}" target="_blank" rel="noopener" aria-label="查看图 ${ball.figure} 所在图版">
+    <img src="${images+ball.photo}" alt="论文${label}局部"${style}></a><figcaption>图 ${ball.figure}　${label}</figcaption></figure></div>`;
+}
 export function ballPage({ball},reference){
   const {draft:d}=ball;
   const count=b=>b.reduce((sum,x)=>sum+x.width,0);
   const weft=count(ball.weft),warp=count(ball.warp);
+  const nt=ball.region==='320600';
+  const ratio=nt?warp*ball.tiles*d.picks/(weft*ball.rows*d.ends):ball.photo&&ball.tiles/ball.rows;
+  const style=photoStyle(ball.frame,ratio);
   const sequence=bands=>bands.map(b=>`<span class="cloth-yarn" style="--yarn:${b.color}">${b.width}</span>`).join(' ');
   const source={record_id:'WW-BIB-'+ballPaper.key,title:ballPaper.title,url:ballPaper.fullText+'#page=4',
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
-    <div class="sett-sheet"><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${photoStyle(ball.frame,ball.photo&&ball.tiles/ball.rows)}></summary></details>
+    <div class="sett-sheet"><div><details class="cloth-proof"><summary aria-label="对照原图，点击固定"><img src="${ball.cover}" alt="${ball.title}织样"><img class="cloth-original" src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${style}></summary></details>
+      ${nt?trialPair(ball,style):''}</div>
       <section data-ai-section="${ball.id}:draft"><h2>经纬配方</h2>
-      <table class="cloth-table"><thead><tr><th scope="col">${ball.tiles?'据图试配':'据图复原'}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
+      <table class="cloth-table"><thead><tr><th scope="col">${ball.grade}　${gradeLabels[ball.grade]}</th><th scope="col">经线</th><th scope="col">纬线</th></tr></thead>
       <tbody><tr><th scope="row">${ball.tiles?'色序（根）':'纱色'}</th><td>${ball.tiles?sequence(ball.warp):ball.key==='pointed'?'蓝、白':'蓝'}</td><td>${ball.tiles?sequence(ball.weft):ball.key==='pointed'?'红':'白'}</td></tr>
       <tr><th scope="row">一循环</th><td>${warp} 根</td><td>${weft} 梭</td></tr>
-      ${ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
+      ${nt?trialNotes(ball):ball.tiles?'<tr><th scope="row">组织</th><td colspan="2">平纹</td></tr>':`<tr><th scope="row">密度（根/cm）</th><td>${d.ends}</td><td>${d.picks}</td></tr>`}</tbody></table>
+      ${nt?`<h3>图 ${ball.figure}　${ball.figure<10?'原布':'试织'}对照</h3><p>${ball.note}</p>
+      <details><summary>上机推演</summary><p>两综直提，色序按图版从左到右、从上到下读。综号自 1 起算。</p>
+      <p>穿综　${d.threading.map(i=>i+1).join(' ')}</p><p>提综　${d.treadling.join(' ')}</p>
+      ${ball.key==='three'?'<p>表 1、2 所列五组纬线长度均值为 22.04 cm，刊表均值栏作 20.04 cm。线密度沿用表 3 刊值。</p>':''}</details>`:''}
       ${ball.figure==='A-84'?'<p>样卡记一组色序，合计 44 根。经纬暂按同序试织。</p>':''}
       </section></div>
-    ${ball.tiles?clothReference(ball):settReference(source,reference)}
+    ${nt?nantongReference(ball,reference):ball.tiles?clothReference(ball):settReference(source,reference)}
     </article>`;
 }
 function studies(area,reference){
@@ -93,7 +135,7 @@ export function chongmingPage(row,reference,card){
     <div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/region/310000">上海市</a><a class="ap-bookmark-tag" href="#/region/310151">崇明区</a></div>
     <template data-source-site><div class="rm-toc-site" data-weave-locator="310151"></div></template>
     ${studies('CHONGMING',reference)}
-    <section data-ai-section="${row.id}:recipes"><h2>据图试配</h2>
+    <section data-ai-section="${row.id}:recipes"><h2>经纬配方</h2>
       <div class="lr-masonry ap-filter-results">${row.children.map(n=>card(n)).join('')}</div>
     </section>
     ${projectPhoto({src:row.cover,caption:'木棉花开工坊的二页综纹样本',site:'上观新闻',title:'织土布只能靠口传心授？上海崇明，两位“淡人”为土布打造纹样数据库',url:photos,date:'2024-06-05'})}
