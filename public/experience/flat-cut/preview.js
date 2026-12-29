@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
-import {OrbitControls} from '../../vendor/three/addons/controls/OrbitControls.js';
+import {OrbitControls} from '../../library/preview-orbit.js';
 import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
 import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
@@ -346,7 +346,8 @@ export function preview(host,signal,select,notice,onReady){
   // Keep the targets in screen space for touch, even at wide zoom.
   let start;
   const joints=jointControls(host,camera,signal,()=>pose(angles));
-  host.addEventListener('pointerdown',e=>start=e.target===renderer.domElement?[e.clientX,e.clientY]:null,{signal});
+  host.addEventListener('pointerdown',e=>start=e.button===0&&e.isPrimary&&e.target===renderer.domElement?[e.clientX,e.clientY]:null,{signal});
+  host.addEventListener('pointercancel',()=>{start=null},{signal});
   host.addEventListener('pointerup',e=>{
     if(e.target!==renderer.domElement||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>4)return;
     start=null;

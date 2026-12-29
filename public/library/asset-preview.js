@@ -1343,7 +1343,7 @@ export function createAssetPreview(data,options={}){
       ? media(item).find(entry => entry.label === '纹样概览' && entry.path.startsWith('/assets/patterns/'))
       : null;
     const isModel=mode==='model'&&item.asset?.modelAvailable;
-    const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
+    const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager" draggable="false"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
@@ -1701,6 +1701,11 @@ export function createAssetPreview(data,options={}){
       const anchor=document.createElement('a');anchor.href=url;anchor.download=current.entry.id+(model?'.glb':'.json');anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       link.closest('details').open=false;
     },{signal:events.signal});
+    for(const type of ['contextmenu','dragstart','selectstart','pointerdown']){
+      root.addEventListener(type,event=>{
+        if(mode==='model'&&event.target.closest('.ap-stage>img,.ap-model-loading'))event.preventDefault();
+      },{signal:events.signal});
+    }
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
     const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();lightboxTrigger?.setAttribute('aria-expanded','false');if(lightboxTrigger?.isConnected)lightboxTrigger.focus({preventScroll:true});lightboxTrigger=null;},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detailWithReferences(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
@@ -1714,7 +1719,7 @@ export function createAssetPreview(data,options={}){
         model.traverse(o=>{
           if(o.isMesh&&(/^PreviewThigh/.test(o.name)||/^Ukr/.test(o.name)&&!keep.test(o.name)))o.visible=false;
         });
-      }:undefined,onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title)}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
+      }:undefined,onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title,'draggable="false"')}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title,'draggable="false"')}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
     function imageDetails(file,illustration){
       const figure=illustration?.closest('[data-illustration]');
       const picture=current.pictures?.find(p=>p.plate.id===figure?.dataset.illustration);

@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 import {mountRoster} from './roster.js';
 import {createFigureView} from './figure.js';
 import {createAnchorFilter,shoulderAnchor} from './anchors.js';
@@ -242,6 +243,7 @@ try {
     fullscreen.setAttribute('aria-label',label);
   });
   let drag=null;
+  guardPreview(stage);
   stage.addEventListener('pointerdown',e=>{
     if (!e.isPrimary || e.button!==0) return;
     drag={id:e.pointerId,x:e.clientX,yaw,slide:!session&&!e.shiftKey};
@@ -262,7 +264,7 @@ try {
     const distance=drag.x-e.clientX;
     if(Math.abs(distance)>Math.min(65,stage.clientWidth*.12))roster.step(Math.sign(distance));
   });
-  stage.addEventListener('lostpointercapture',()=>{
+  for(const type of ['pointercancel','lostpointercapture'])stage.addEventListener(type,()=>{
     $('canvas').style.transform='';
     drag=null;
     stage.classList.remove('dragging');

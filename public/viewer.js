@@ -3,7 +3,7 @@ import {ukrainianCloth} from './library/ukrainian-cloth.js';
 import {applyAvatarFlat} from './library/avatar-flat.js';
 import * as T from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from './vendor/three/addons/controls/OrbitControls.js';
+import { OrbitControls } from './library/preview-orbit.js';
 import { createTurnSpring, createWearableLag } from './library/wearable-lag.js';
 import { createBeadPhysics } from './bead-physics.js';
 import { seatedClip } from './experience/character-sit.js';

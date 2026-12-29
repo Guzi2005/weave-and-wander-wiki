@@ -157,7 +157,7 @@ export async function mountWaistBand(root,signal){
   const read=bindBeltFields(form,signal,()=>refresh(),true);
   try{
     const [T,{OrbitControls},{waistTieGeometry}]=await Promise.all([
-      import('../vendor/three/build/three.module.js'),import('../vendor/three/addons/controls/OrbitControls.js'),import('./tied-strip.js')
+      import('../vendor/three/build/three.module.js'),import('./preview-orbit.js'),import('./tied-strip.js')
     ]);
     if(signal.aborted)return;
     const build=p=>p.preset==='kirivoo'?buildKirivoo(p):new T.Mesh(waistTieGeometry(p.style,'mosuo',p),

@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 import {createShelf} from '../shelf-store.js';
 import {fromBallFlower} from './ball-flower.js';
 import {fromPlaid} from './hickman.js';
@@ -1267,6 +1268,8 @@ $('zoom-in').onclick = () => setZoom(zoom + 0.15); $('zoom-out').onclick = () =>
 $('fit').onclick = () => { zoom = 1; pan = { x: 0, y: 0 }; preview3d().reset(workspaceMode === 'crochet'); scheduleDraw(false); };
 $('repeat').onclick = () => { showRepeat = !showRepeat; $('repeat').classList.toggle('active', showRepeat); $('repeat').setAttribute('aria-pressed', String(showRepeat)); scheduleDraw(false); };
 $('pan').onclick = () => { toast(previewMode === 'avatar' ? '拖动旋转 · 滚轮缩放' : '在布料上拖动可以平移，滚轮可以缩放'); };
+guardPreview($('stage'), {enabled: () => previewIs3d});
+guardPreview($('draft'), {enabled: () => workspaceMode === 'crochet' && crochetStudio.is3d});
 $('stage').onpointerdown = e => {
   if (e.button !== 0 || e.isPrimary === false || dragging) return;
   if (previewIs3d) {

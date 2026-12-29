@@ -4,7 +4,7 @@ import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor,shapeFlower} from './flower-shape.js';
 import {wearableGLB} from './garment-patterns-model.js';
 import * as T from '../vendor/three/build/three.module.js';
-import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {OrbitControls} from './preview-orbit.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {nodeDownloads} from './asset-detail-ui.js';
@@ -164,7 +164,8 @@ async function mount(root,signal,f){
     };
   }
   let down;
-  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]};
+  canvas.onpointerdown=e=>{down=e.button===0&&e.isPrimary?[e.clientX,e.clientY]:null};
+  canvas.onpointercancel=()=>{down=null};
   canvas.onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)pick(e,cam)};
   desk.querySelectorAll('[data-pouch]').forEach(b=>b.onclick=()=>{Object.assign(state,presetFields(b.dataset.pouch));sync()});
   desk.oninput=e=>{

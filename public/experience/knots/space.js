@@ -1,6 +1,6 @@
 import {buildCord} from './plies.js';
 import * as T from '../../vendor/three/build/three.module.js';
-import {OrbitControls} from '../../vendor/three/addons/controls/OrbitControls.js';
+import {OrbitControls} from '../../library/preview-orbit.js';
 import {point} from './weave.js';
 import {simulate} from './physics.js';
 export {relax} from './physics.js';

@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 import {clamp,wrap} from './model.js';
 import {bitmapSize,paramsFor,maxPull} from './roll-model.js';
 import {unit,rawSvg} from './art.js';
@@ -136,6 +137,7 @@ export function studio(doc,images,name,initial,signal,view){
   function distance(){
     const [a,b]=touch.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   }
+  const releaseInput=guardPreview(stage);
   stage.onpointerdown=e=>{
     if(!roll||e.button!==0)return;
     e.preventDefault();cancelAnimationFrame(animation);
@@ -162,7 +164,7 @@ export function studio(doc,images,name,initial,signal,view){
     }
     sync();
   };
-  stage.onlostpointercapture=e=>{
+  stage.onpointercancel=stage.onlostpointercapture=e=>{
     touch.delete(e.pointerId);
     if(!dragging()){drag=null;stage.classList.remove('wr-drag')}
   };
@@ -187,7 +189,7 @@ export function studio(doc,images,name,initial,signal,view){
   const close=()=>modal.close();
   signal.addEventListener('abort',close,{once:true});
   modal.onclose=()=>{
-    cancelAnimationFrame(animation);observer.disconnect();roll?.dispose();modal.remove();
+    releaseInput();cancelAnimationFrame(animation);observer.disconnect();roll?.dispose();modal.remove();
     signal.removeEventListener('abort',close);
   };
   modal.showModal();switchMode(initial);

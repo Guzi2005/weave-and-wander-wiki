@@ -1,3 +1,4 @@
+import {guardPreview} from './preview-input.js';
 import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
@@ -116,6 +117,7 @@ function mount(root,signal){
     if(queued){queued=false;draw()}else if(!drag?.moved)select(selected);
   };
   draw();
+  guardPreview(stage,{signal});
   stage.onpointerdown=e=>{
     if(e.button||drag)return;
     stage.setPointerCapture(e.pointerId);
@@ -140,7 +142,7 @@ function mount(root,signal){
     });
     if(nearest>=0)select(nearest);
   };
-  stage.onlostpointercapture=()=>{const moved=drag?.moved;drag=null;if(moved)draw()};
+  stage.onpointercancel=stage.onlostpointercapture=()=>{const moved=drag?.moved;drag=null;if(moved)draw()};
   stage.ondblclick=()=>{yaw=tilt=0;draw()};
 }
 export const shibaziEditor={page,mount};

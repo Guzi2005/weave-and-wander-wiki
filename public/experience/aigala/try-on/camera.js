@@ -1,3 +1,4 @@
+import {guardPreview} from '../../../library/preview-input.js';
 import { defaultAigala, parseAigala } from '../model.js';
 import { resolveArTarget, trackNecklacePose } from './tracker.js';
 import { disposeArRuntime, getArDetector, onArProgress, prefetchArRuntime, prewarmArDetectors } from '../../ar-runtime.js';
@@ -242,11 +243,13 @@ function back() {
 }
 
 // Interactive horizontal drag spin & tap flick both before and during live AR
+guardPreview(stageEl);
 let dragging = false;
 let lastX = 0;
 let startX = 0;
 stageEl.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('header, .dock')) return;
+  if (e.button !== 0 || !e.isPrimary || e.target.closest('header, .dock')) return;
+  stageEl.setPointerCapture(e.pointerId);
   dragging = true;
   lastX = e.clientX;
   startX = e.clientX;
@@ -260,10 +263,11 @@ stageEl.addEventListener('pointermove', e => {
 const endDrag = e => {
   if (!dragging) return;
   dragging = false;
-  if (Math.abs(e.clientX - startX) < 6) ar?.flick();
+  if (e.type === 'pointerup' && Math.abs(e.clientX - startX) < 6) ar?.flick();
 };
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
+stageEl.addEventListener('lostpointercapture', endDrag);
 
 document.querySelectorAll('[data-ar-mode]').forEach(btn => {
   btn.addEventListener('click', () => setMode(btn.dataset.arMode));

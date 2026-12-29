@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 import {mountWeaveModel} from './weave-fit.js';
 import {rocailles} from './rocailles.js';
 import {canShiftRow} from './weave-model.js';
@@ -613,6 +614,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     return {x:(a.clientX+b.clientX)/2-r.left-r.width/2,y:(a.clientY+b.clientY)/2-r.top-r.height/2,
       distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
   }
+  guardPreview(stage,{signal,enabled:()=>volume});
   stage.addEventListener('pointerdown',e=>{
     skipPick=false;
     if(e.pointerType==='touch'){

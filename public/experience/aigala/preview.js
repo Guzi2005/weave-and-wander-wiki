@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/build/three.module.js';
-import { OrbitControls } from '../../vendor/three/addons/controls/OrbitControls.js';
+import { OrbitControls } from '../../library/preview-orbit.js';
 import { computeAigalaLayout } from './model.js';
 import { createAigalaPhysics } from './physics.js';
 import { applyAigalaPhysics, buildAigalaMesh } from './mesh.js';

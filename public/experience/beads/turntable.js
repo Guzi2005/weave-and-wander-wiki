@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 // Pan offsets are fractions of the viewport's short side. Keep the point
 // under the wheel or pinch centroid fixed as magnification changes.
 export function zoomAt(camera,zoom,x=0,y=0,dx=0,dy=0){
@@ -10,6 +11,7 @@ export function zoomAt(camera,zoom,x=0,y=0,dx=0,dy=0){
 }
 export function mountTurntable(stage,signal,render){
   const canvas=stage.querySelector('canvas'),pointers=new Map();
+  guardPreview(canvas,{signal});
   const camera={zoom:1,panX:0,panY:0,yaw:0,pitch:.13,perspective:.018,freePan:true};
   const update=quick=>{
     stage.querySelector('[data-zoom=reset]').textContent=Number(camera.zoom.toFixed(2))+'×';

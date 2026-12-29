@@ -1,3 +1,4 @@
+import {guardPreview} from '../../library/preview-input.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {buildCord} from './plies.js';
 
@@ -50,9 +51,10 @@ export function inspectCords(root,state,signal){
   }
   function magnify(by){zoom=T.MathUtils.clamp(zoom*by,.65,1.5);render();}
   canvas.onwheel=e=>{e.preventDefault();magnify(e.deltaY>0?.9:1.1);};
-  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,angle};canvas.setPointerCapture(e.pointerId);};
+  const releaseInput=guardPreview(canvas);
+  canvas.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;drag={x:e.clientX,y:e.clientY,angle};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(drag){angle=drag.angle+(e.clientX-drag.x+e.clientY-drag.y)*.019;render();}};
-  canvas.onlostpointercapture=()=>{drag=null;};
+  canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;};
   button('colorize').onclick=()=>{color=!color;paint();};
   button('endface').onclick=()=>{ends=!ends;paint();};
   button('reset').onclick=()=>{zoom=1;angle=.22;color=ends=false;paint();};
@@ -60,7 +62,7 @@ export function inspectCords(root,state,signal){
   button('close').onclick=()=>dialog.close();
   const obs=new ResizeObserver(()=>{if(dialog.open){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);render();}});
   function destroy(){
-    obs.disconnect();signal.removeEventListener('abort',destroy);
+    releaseInput();obs.disconnect();signal.removeEventListener('abort',destroy);
     for(const c of cords)c.dispose();
     renderer.dispose();dialog.remove();
   }

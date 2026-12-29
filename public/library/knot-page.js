@@ -34,7 +34,7 @@ export function knotScene(T){
 }
 async function mount(root,signal){
   const [T,{OrbitControls},{buildOrnament}]=await Promise.all([
-    import('../vendor/three/build/three.module.js'),import('../vendor/three/addons/controls/OrbitControls.js'),import('./knot-model.js')
+    import('../vendor/three/build/three.module.js'),import('./preview-orbit.js'),import('./knot-model.js')
   ]);
   if(signal.aborted)return;
   const desk=root.querySelector('.knot-desk'),canvas=desk.querySelector('canvas');

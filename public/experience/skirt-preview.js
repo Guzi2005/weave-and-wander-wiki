@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/build/three.module.js';
-import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {OrbitControls} from '../library/preview-orbit.js';
 import {createFigureViews} from '../library/figure-views.js';
 import {createProfileModelRig,mountProfileWardrobe} from '../library/profile-wardrobe.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';

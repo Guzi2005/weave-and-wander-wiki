@@ -1,5 +1,5 @@
 import * as T from '../vendor/three/build/three.module.js';
-import {OrbitControls} from '../vendor/three/addons/controls/OrbitControls.js';
+import {OrbitControls} from './preview-orbit.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
 
 // The GLB clip is also usable in Godot. Scrub its translation directly so
