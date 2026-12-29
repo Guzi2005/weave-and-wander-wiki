@@ -496,7 +496,10 @@ test('纹样展开图鉴的全部总目，按家纹分类穷举题材，禁止�
     return draw().nodes.find(n=>n.label===label).children;
   };
   assert.ok(!draw().nodes.some(n=>n.label==='日本家纹'));
-  assert.deepEqual(open('纹样').map(n=>n.label),['格纹与色织','白俄罗斯纹样','日本家纹','中国经典纹样图鉴','凉山彝族服饰纹样']);
+  assert.deepEqual(open('纹样').map(n=>n.label),['格纹与色织','卡舒比刺绣','白俄罗斯纹样','日本家纹','中国经典纹样图鉴','凉山彝族服饰纹样']);
+  assert.deepEqual(open('卡舒比刺绣').map(n=>n.label),['花卉纹','枝叶与果实纹','动物纹','自然与装饰纹','原图未题名']);
+  assert.equal(open('花卉纹').length,12);
+  assert.equal(open('郁金香').length,11);
   assert.deepEqual(open('日本家纹').map(n=>n.label),['自然纹','植物纹','动物纹','建筑纹','器物纹','几何纹','文字纹']);
   assert.equal(open('植物纹').length,61);
   assert.equal(open('植物0').length,73);

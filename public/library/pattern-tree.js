@@ -1,3 +1,5 @@
+import {kashubianNodes} from './kashubian.js';
+import {kashubianPage,mountKashubian} from './kashubian-pages.js';
 import {workReference} from './cited-works.js';
 import {jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
 import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
@@ -49,6 +51,7 @@ export function patternTree(items,folders=[]){
   addTartanTree(add,wovenId);
   addJiangnan(add);
   for(const p of plaids)add({id:p.id,title:p.key+' '+p.name,cover:p.cover,plaid:p},wovenId);
+  for(const row of kashubianNodes)add(row,row.parent||'',row.kindPL!=='variant');
   add(belarusRoot,'',true);
   add(belarusAlbum,belarusRoot.id,true);
   add(folkAlbum,belarusRoot.id,true);
@@ -126,6 +129,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     const subject=motifSubject(slug,settReference);
     if(subject){here=slug;return subject}
     const current=tree.nodes.get(slug);
+    if(current?.kindPL){here=slug;return crumbs(current)+kashubianPage(current,tree)}
     if(current?.ball){here=slug;return crumbs(current)+ballPage(current,settReference)}
     if(current?.cloth){here=slug;return crumbs(current)+chongmingPage(current,settReference,card)}
     if(current?.yuyao){here=slug;return crumbs(current)+yuyaoPage(current,settReference)}
@@ -178,6 +182,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
   function mount(root,signal){
     const ui=root.querySelector('[data-pattern-browser]');
     if(!ui)return;
+    if(ui.classList.contains('kas-catalog'))return mountKashubian(ui);
     if(ui.querySelector('[data-cloth-trait]'))mountClothFilters(ui,children(here));
     mountSubjects(ui,signal);
     mountTartan(ui);

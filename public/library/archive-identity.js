@@ -49,7 +49,7 @@ export function routeCode(href){
   if(path.startsWith('#/research/calendar/entries/'))return 'WW-CAL-'+clean(id);
   if(path.startsWith('#/asset/node-'))return 'WW-'+clean(id)+(params.has('preset')?'-PRESET-'+clean(params.get('preset')):'');
   if(path.startsWith('#/asset/by-ornament'))return 'WW-PAT-M49-112-'+clean(id);
-  if(path.startsWith('#/asset/WW-PAT-CN-'))return id;
+  if(path.startsWith('#/asset/WW-PAT-CN-')||path.startsWith('#/asset/WW-PAT-PL-KASZUBY'))return id;
   if(path==='#/asset/jp-kamon')return 'WW-PAT-JP-KAMON';
   if(path.startsWith('#/ethnic/ethnic-07-liangshan-')&&!id.includes('-branch-'))return 'WW-GEO-GBT3304-07-YI-'+clean(id.slice(10));
   if(path.startsWith('#/culture/topic-'))return 'WW-'+clean(id);

@@ -1,3 +1,4 @@
+import {kashubianNodes,kashubianRoot} from './kashubian.js';
 import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
 import {garmentTags,isLatgale,latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {recordIps} from './ip-tags.js';
@@ -93,6 +94,10 @@ export function loadSiteIndex() {
       items.push({group:'服饰与纹样',sub:'节点样式',title:style.title,cover:style.image||node.image,
         href:'#/asset/node-'+node.id+'?preset='+style.id,rich:true,wanderBucket:'costume',
         search:fold([style.title,...style.aliases].join(' '))});
+    }
+    for(const p of kashubianNodes){
+      items.push({group:'服饰与纹样',sub:kashubianRoot.title,title:p.title,href:recordHref(p.id),cover:p.cover,wanderBucket:'motifs',rich:true,
+        search:fold(['波兰 卡舒布 Kaszuby',kashubianRoot.title,kashubianRoot.native,p.native,p.title,p.id].join(' '))});
     }
     for(const p of [belarusRoot,symbolAlbum,...symbols]){
       items.push({group:'服饰与纹样',sub:p.group||'纹样',title:p.title,href:recordHref(p.id),

@@ -1,0 +1,12 @@
+.kas-catalog [hidden]{display:none!important}
+.kas-catalog h1 small{font:400 .6em var(--sans);color:var(--ink-soft)}
+.kas-catalog h2{font-size:1.2rem;margin:1.45rem 0 .9rem}
+.kas-catalog h2 a{color:inherit;text-decoration:none}
+.kas-catalog .kamon-family-links{margin:1rem 0;grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr))}
+.kas-catalog .kamon-family small,.kas-drawing figcaption{font:400 .85rem/1.4 var(--sans);color:var(--ink-soft)}
+.kas-catalog .kamon-family img{width:5rem}
+.kas-drawing{text-align:center;margin:1rem auto}
+.kas-drawing img{width:min(100%,23rem);aspect-ratio:1}
+.kas-compare summary{cursor:pointer;color:var(--sage)}
+.kas-compare>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1rem;margin:1rem auto;max-width:42rem}
+.kas-compare :is(svg,img){display:block;width:100%;height:auto;overflow:hidden}

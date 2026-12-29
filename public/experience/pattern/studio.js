@@ -1,3 +1,4 @@
+import {kaszubianEntries} from '../../library/kashubian.js';
 import {frames,framePath,frameName,frameButtons,validFrame} from './frames.js';
 import {bindNumbers} from './numbers.js';
 import {setupPicker} from './picker.js';
@@ -49,6 +50,7 @@ export function mountStudio({root,frame,shelf,drawing,preset,signal,notice,downl
     u=parseUnit(row?.payload);saved=row;
   }catch{warning='无法打开此纹样，已载入新的棋盘格。'}
   else if(preset==='by1953-16'||Object.hasOwn(lineTemplates,preset))u=templateUnit(preset);
+  else if(kaszubianEntries.has(preset)){u.grid=false;u.marks.push(placed(u,preset,92));}
   else if(preset==='leaf')sample(u);
   else if(preset!=='checker')u.grid=false;
   const past=[],future=[];
