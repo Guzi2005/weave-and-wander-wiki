@@ -57,7 +57,7 @@ test('卡牌分类、发行地层级、随附资料和说明书各条',()=>{
   const set=cardSets[0],{html}=cardView(new URLSearchParams('set='+set.id));
   assert.equal(findTags(placeTags,'London')[0].id,set.cityId);
   assert.deepEqual(bookmarkChains(['tag:'+set.region,'tag:'+set.cityId],placeTags),[[0,1]]);
-  assert.match(html,/class="ap-bookmark-tag" href="[^"]+topic=cards&category=playing">卡牌/);
+  assert.match(html,/class="ap-bookmark-tag" data-primary-tag href="[^"]+topic=cards&amp;category=playing">卡牌/);
   const extras=html.match(/<nav class="deck-strip deck-extras"[^>]*>(.*?)<\/nav>/s)[1];
   assert.deepEqual([...extras.matchAll(/&plate=([^"]+)/g)].map(m=>m[1]),['box','back','rules']);
   assert.equal(set.rules.length,6);
@@ -78,7 +78,7 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
   const labels=cardSets.find(s=>s.id==='ussr-1965');
   assert.equal(labels.faces.length,18);
   assert.equal(labels.category,undefined);
-  assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿 · 蓝版/);
+  assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿（蓝版）/);
   assert.doesNotMatch(view('set=ussr-1965'),/卡牌|明信片/);
   assert.equal(cardSets.filter(s=>s.category?.id==='postcards').length,5);
   assert.equal(cardPictures.size,cardSets.flatMap(s=>s.images).length);

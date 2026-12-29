@@ -1,4 +1,5 @@
 import {paperBooksHref,paperPlates} from './paper-directory.js';
+import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {paperGroupId,imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
@@ -185,7 +186,8 @@ export function dollDirectory(params,items,records,requested){
   }:physicalDirectory(params,dolls,series,items);
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
-      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name+' · ':'')+topic.name+'</h1>'+
+      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name:topic.name)+'</h1>'+
+      (current?'<div class="mp-asset-links">'+titleTags([['影像',imageLibraryHref],[topic.name,topic.href]])+'</div>':'')+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
       content+'</section>',
     async mount(root,signal){

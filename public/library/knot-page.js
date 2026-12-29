@@ -1,9 +1,10 @@
+import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
 
 const base='https://www.knotplot.com/deco/t0/';
 function page(o){
-  return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绳结','#/asset/node-knots'],o.label)}<h1>装饰结 · ${o.label}</h1>
+  return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绳结','#/asset/node-knots'],o.label)}<h1>${o.label}</h1><div class="mp-asset-links">${titleTags([['绳结','#/asset/node-knots'],'装饰结'])}</div>
     <div class="knot-desk">
       <div data-knot-stage><canvas aria-label="等径装饰结，拖动旋转，滚轮缩放"></canvas></div>
       <section class="knot-options" aria-label="编结参数">

@@ -1,3 +1,4 @@
+import {titleTags,compactTags} from './title-tags.js';
 import {placeTags} from './place-tags.js';
 import {joinBookmarks} from './bookmark-tags.js';
 import {cardsHref,cardCategories,imageLibraryHref,imageNavigation} from './image-navigation.js';
@@ -35,10 +36,17 @@ function caption(pic){
   return `${name}<span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
 }
 
+function locationPath(set){
+  return set.locations?.length?set.locations.map(id=>{
+    const {label,href}=places.get(id);
+    return [label,href,id];
+  }):set.place?[set.place]:[];
+}
+
 function metadata(set){
   const source=sourceLink(set.credit,set.source);
-  const fields=set.author?[['画面地点',set.place],['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
-    set.scans?[['系列',set.series+' · '+set.original],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
+  const fields=set.author?[['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
+    set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
     [[set.publisherRole||'发行',set.publisher],[set.publisherRole==='印制'?'印制地':set.publisherRole?'委托地':'发行地',`<span class="mp-asset-links" aria-label="发行地">${placeTagsHTML([set.region,set.cityId].filter(Boolean))}</span>`],
       ['系列',set.seriesName],['编号',set.number],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
   return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
@@ -49,7 +57,7 @@ function tile(set){
   const cover=set.featured?`<div class="deck-cover" data-cover-set="${set.id}">${cardPicture(pic)}${set.featured.map(id=>
     `<span>${cardPicture(set.faces.find(p=>p.id===id))}</span>`).join('')}</div>`:
     `<div class="deck-sample">${cardPicture(pic)}</div>`;
-  return `<div data-card-edit="${pic.key}"><a href="${set.href}">${cover}<strong>${set.title}</strong><small>${[set.series||set.place,set.year].filter(Boolean).join(' · ')}</small></a></div>`;
+  return `<div data-card-edit="${pic.key}"><a href="${set.href}">${cover}<strong>${set.title}</strong><small>${set.author?compactTags(locationPath(set)):set.series||set.place||''}<time>${set.year||''}</time></small></a></div>`;
 }
 
 function directory(category){
@@ -64,9 +72,9 @@ function directory(category){
 }
 
 function detail(set,current){
-  const group=set.category||{name:'卡片',href:cardsHref};
+  const group=titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
   const strip=images=>images.map(pic=>`<div data-card-edit="${pic.key}"><a href="${pic.href}" ${pic===current?'aria-current="true"':''}><span class="deck-thumb">${cardPicture(pic)}</span><span>${pic.printed&&set.id==='trachten-quartett'?pic.printed:pic.title}</span></a></div>`).join('');
-  const place=set.region?'':`<span class="ap-bookmark-tag ap-community-tag">${set.place}</span>`;
+  const place=set.region?'':titleTags(locationPath(set));
   const info=set.description?`<section data-ai-section="cards-${set.id}:edition"><h2>版本</h2><p>${set.description}</p></section>
         ${set.rules?`<section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2>
           <ol>${set.rules.map(([title,text])=>`<li><strong>${title}</strong>　${text}</li>`).join('')}</ol>
@@ -75,7 +83,7 @@ function detail(set,current){
   const other=set.author?cardSets.filter(s=>s.author&&s!==set):[];
   return `<header class="ap-detail-heading"><div class="ap-heading-copy">
       <h1>${set.title}</h1>
-      <div class="mp-asset-links"><a class="ap-bookmark-tag" href="${group.href}">${group.name}</a>${place}</div>
+      <div class="mp-asset-links">${group}${place}</div>
     </div></header>
     ${set.author?'':metadata(set)}
     <div data-deck="${set.id}" class="deck-view ${set.author?'deck-postcard':set.scans?'deck-labels':''}">

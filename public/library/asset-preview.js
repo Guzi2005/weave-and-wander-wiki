@@ -1,3 +1,4 @@
+import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
 import {bookLinks,volumeContents} from './stickers/catalog.js';
 import {folkPlates} from './by-weaving.js';
@@ -301,13 +302,22 @@ export function createAssetPreview(data,options={}){
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
   const stopViewers=()=>{restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
+  function itemHeading(item){
+    const drawing=item.kind==='drawings',reference=item.kind==='images'&&item.record?.record_type==='ensemble';
+    if(item.record?.title&&(drawing||reference)){
+      const {title,path}=displayTitle(item.record.title,item.record);
+      return {title:drawing?'UV':'参考影像',path:[...path,[title,assetHref(item.record.id)]]};
+    }
+    return displayTitle(item.title,item.record);
+  }
   function card(item){
+    const shown=itemHeading(item);
     const cover = item.record?.media?.find(entry => sameMedia(entry.path,item.cover));
     const size = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(item.title):item.title,item.record?.names)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function nodeResults(query='',family=''){
@@ -349,7 +359,7 @@ export function createAssetPreview(data,options={}){
       const look=byId.get('node-simuna');
       if(look){
         const source=data.records.find(r=>r.id===look.entry.record_id);
-        filtered.unshift({...look,title:'Simuna 套装 · 西穆纳女装',record:{record_type:'ensemble',media:source?.media}});
+        filtered.unshift({...look,title:'西穆纳女装（Simuna）',record:{record_type:'ensemble',media:source?.media}});
         for(const key of simunaParts){
           const part=byId.get('node-'+key);
           if(part)filtered.push({...part,record:{parent_id:look.id}});
@@ -1127,7 +1137,8 @@ export function createAssetPreview(data,options={}){
       path.push(['樱纹',assetHref('images-'+sakuraPlateId)]);
     const chineseBook=item.kind==='books' && isChineseEdition(item);
     const alias=sakuraIndex && variant && items.find(other=>other.record?.collection_id==='jp_sakura' && other.record.blackSilkNumber===variant[0]);
-    const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(item.title):item.title;
+    const shown=itemHeading(item);
+    const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
     // Retain earlier catalog titles in the search index, without repeating
     // the heading for a subtitle or a language note already in the catalog.
     const titleNames=variant?[{lang:'ja',text:variant[1]}]:item.record?.media?.some(m=>m.coverId)
@@ -1151,7 +1162,7 @@ export function createAssetPreview(data,options={}){
     const sampler=isSampler(item.record);
     const attribute=isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
-      primaryTag+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+      primaryTag+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates??(['sarafan-fit','grm-costume'].includes(item.record?.collection_id)
@@ -1376,7 +1387,7 @@ export function createAssetPreview(data,options={}){
       const edition=obj?.catalog?[target.record.date_text,obj.variant].filter(Boolean).map(escape).map(text=>text+'　').join(''):'';
       const local=[target.cover,...(target.record?.media||[]).map(entry=>entry.path)]
         .find(path=>typeof path==='string'&&/^\/(?!\/)/.test(path)&&!illustratedPaths.has(mediaIdentity(path)));
-      return `<li><a class="ap-related-link${local?'':' ap-related-link-text'}" href="${assetHref(id)}">${local?`<span class="ap-related-thumb">${image(local,'')}</span>`:''}<span class="ap-related-copy">${edition?`<span class="ap-related-edition">${edition}</span>`:''}<span class="ap-related-title">${catalogText(target.title,target.record?.names)}</span></span></a></li>`;
+      return `<li><a class="ap-related-link${local?'':' ap-related-link-text'}" href="${assetHref(id)}">${local?`<span class="ap-related-thumb">${image(local,'')}</span>`:''}<span class="ap-related-copy">${edition?`<span class="ap-related-edition">${edition}</span>`:''}<span class="ap-related-title">${catalogText(itemHeading(target).title,target.record?.names)}${compactTags(itemHeading(target).path)}</span></span></a></li>`;
     }).join('');
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'

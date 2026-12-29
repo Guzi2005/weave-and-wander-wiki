@@ -1,3 +1,4 @@
+import {displayTitle,compactTags} from './title-tags.js';
 import {esc} from './region-entry-cards.js';
 import {isSampler,samplerPeople,samplerPlace} from './image-navigation.js';
 import {samplerCredit} from './sampler-directory.js';
@@ -33,8 +34,9 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   const name=record.title||title||entry.title;
   const view=entry.label||entry.title||'';
   const short=view.length<=24&&!/[。！？]/u.test(view);
-  const heading=view.startsWith(name+' · ')?view:unique([name,short&&view]).join(' · ');
-  const note=unique([view,caption,entry.description]).filter(text=>!heading.includes(text));
+  const {title:heading,path}=displayTitle(name,record);
+  const detail=view.startsWith(name+' · ')?view.slice(name.length+3):short&&view!==name?view:'';
+  const note=unique([view,caption,entry.description]).filter(text=>text!==name&&!(detail&&text===view));
   const locality=isSampler(record)?[samplerPeople(record),samplerPlace(record)]:[object.people,record.place];
   const facts=unique([...note,object.maker,record.date_text,...locality,object.technique,object.stitch,
     object.material,object.dimensions,object.photographed&&'拍摄于 '+object.photographed]);
@@ -45,7 +47,7 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   const label=sourceLabel||(origin&&!credit.includes(esc(origin))?origin:'来源');
   const links=[link(url,label+' ↗')||(label===origin&&esc(origin)),
     entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
-  return '<div class="ap-image-title"><strong>'+esc(heading)+'</strong>'+
+  return '<div class="ap-image-title"><strong>'+esc(heading)+'</strong>'+compactTags(path)+compactTags(detail?[detail]:[])+
     (number&&number!==name?'<span>'+esc(number)+'</span>':'')+'</div>'+
     (facts.length?'<div class="ap-image-description">'+facts.map(esc).join(' · ')+'</div>':'')+
     (credit||links.some(Boolean)?'<div class="ap-image-rights">'+[credit,...links].filter(Boolean).join('　')+'</div>':'');

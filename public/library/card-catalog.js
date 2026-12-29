@@ -50,11 +50,12 @@ const windows={bukovina:{width:1600,height:1063,rect:[31,48,1538,998]}};
 const postcards=[
   ['bukovina','布科维纳的鲁塞尼亚舞蹈','布科维纳','1899 年','作者不详','2_Буковина._Bukovina_1899.jpg','Ruthenischer Nationaltanz'],
   ['ukraine','身穿传统服饰的乌克兰女子','乌克兰','20 世纪初','作者不详','Ukrpostcard.jpg',''],
-  ['treal','特雷阿勒的布列塔尼服饰','法国 · 布列塔尼','约 1910 年','Le Kernec','Tréal_costumes_bretons.jpg','Tréal'],
-  ['locmine','洛克米内的布列塔尼服饰','法国 · 布列塔尼','约 1910 年','Émile Gervais','Locminé_Costumes_bretons_Gervais_1910.jpg','Locminé'],
-  ['quimerch','基梅尔克的传统女装','法国 · 布列塔尼','约 1930 年','Joseph-Marie Villard','Quimerch_Femme_en_costume.jpg','Quimerch']
+  ['treal','特雷阿勒的布列塔尼服饰','布列塔尼','约 1910 年','Le Kernec','Tréal_costumes_bretons.jpg','Tréal'],
+  ['locmine','洛克米内的布列塔尼服饰','布列塔尼','约 1910 年','Émile Gervais','Locminé_Costumes_bretons_Gervais_1910.jpg','Locminé'],
+  ['quimerch','基梅尔克的传统女装','布列塔尼','约 1930 年','Joseph-Marie Villard','Quimerch_Femme_en_costume.jpg','Quimerch']
 ].map(([id,title,place,year,author,file,keywords])=>({
   id:'postcard-'+id,folder:'postcards',category:'postcards',title,place,year,author,keywords,
+  locations:place==='布列塔尼'?['world-250','fr-bretagne']:place==='乌克兰'?['world-804']:[],
   credit:'Wikimedia Commons',source:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file),
   photoTone:['treal','locmine','ukraine'].includes(id)?'monochrome':'color',
   faces:[[id,title]],plates:[]
@@ -73,7 +74,7 @@ const labels={
     ['kyrgyzstan','吉尔吉斯斯坦'],['kazakhstan','哈萨克斯坦'],['latvia','拉脱维亚'],['tajikistan','塔吉克斯坦'],
     ['lithuania','立陶宛'],['azerbaijan','阿塞拜疆']
   ],
-  plates:[['karelia-blue','卡累利阿 · 蓝版']]
+  plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
 export const cardSets=[playing,...costumeCards,...postcards,labels].map(set=>{

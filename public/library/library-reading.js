@@ -1,3 +1,4 @@
+import {displayTitle,titleTags} from './title-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {splitBookmarks} from './bookmark-tags.js';
 import {culturalGroups,groupArticle} from './cultural-groups.js';
@@ -30,7 +31,8 @@ export function createLibraryReading(store,knowledge){
   const recordTags=record=>store.snapshot.nodes.filter(n=>record._tagIds?.includes(n.id)&&(n.dimension!=='group'||n.id==='tree-ip'));
   function topicCard(record) {
     const tags = recordTags(record).map(n=>`<span class="ap-bookmark-tag" data-tag-id="${esc(n.id)}">${esc(n.label)}</span>`).join('');
-    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(record.title):record.title)}</h3><div class="mp-card-tags">${tags}</div></a>`;
+    const shown=displayTitle(record.title,record);
+    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(shown.title):shown.title)}</h3><div class="mp-card-tags">${titleTags(shown.path,false)}${tags}</div></a>`;
   }
   const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)}</a>`;
   function render(id,options={}){
@@ -118,7 +120,7 @@ export function createLibraryReading(store,knowledge){
       else root.insertAdjacentHTML('beforeend',cards);
     }
     const topics=store.topicsFor(id);if(!topics.length)return;
-    const previews='<section class="rm-knowledge-section"><h2>文化专题</h2>'+topics.map(t=>{const rows=store.records(t.id).slice(0,3);return `<section class="mp-topic-preview"><div class="mp-preview-heading"><div><h3>${esc(t.name)}</h3></div><a href="${topicRoute(t.id)}">展开专题</a></div>${t.note?`<p>${esc(t.note)}</p>`:''}${rows.length?`<div class="mp-preview-cards">${rows.map(r=>`<div class="mp-preview-item"><div>${image(r)}</div><span>${esc(r.title)}</span></div>`).join('')}</div>`:'<p>等待添加资料。</p>'}</section>`;}).join('')+'</section>';
+    const previews='<section class="rm-knowledge-section"><h2>文化专题</h2>'+topics.map(t=>{const rows=store.records(t.id).slice(0,3);return `<section class="mp-topic-preview"><div class="mp-preview-heading"><div><h3>${esc(t.name)}</h3></div><a href="${topicRoute(t.id)}">展开专题</a></div>${t.note?`<p>${esc(t.note)}</p>`:''}${rows.length?`<div class="mp-preview-cards">${rows.map(r=>`<div class="mp-preview-item"><div>${image(r)}</div><span>${esc(displayTitle(r.title,r).title)}</span></div>`).join('')}</div>`:'<p>等待添加资料。</p>'}</section>`;}).join('')+'</section>';
     const footer=root.querySelector('.rm-actions')||root.querySelector('.rm-reference-footer');if(footer)footer.insertAdjacentHTML('beforebegin',previews);else root.insertAdjacentHTML('beforeend',previews);
   }
   return {render,mount,cleanup:()=>events?.abort()};

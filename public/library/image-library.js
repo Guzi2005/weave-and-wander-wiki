@@ -1,3 +1,4 @@
+import {displayTitle,compactTags} from './title-tags.js';
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
@@ -40,6 +41,15 @@ export const hasSourceImages=record=>record?.media?.some((entry,index)=>collecte
 export function mediaKey(record,entry){
   return record._files?.find(file=>sameMedia(file.path,entry.path))?.id||mediaIdentity(entry.path);
 }
+function imageHeading(title,record){
+  const base=record.title;
+  if(base&&title.startsWith(base+' · ')){
+    const shown=displayTitle(base,record);
+    return {title,leaf:title.slice(base.length+3),titlePath:[...shown.path,shown.title]};
+  }
+  const shown=displayTitle(title,record);
+  return {title,leaf:shown.title,titlePath:shown.path};
+}
 export function recordImages(records,annotations={}){
   const byPath=new Map();
   for(const record of records){
@@ -53,7 +63,7 @@ export function recordImages(records,annotations={}){
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
       const source=record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
       const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[mediaIdentity(entry.path)]});
-      byPath.set(mediaIdentity(entry.path),{plate,cover:entry.path,title:meta.titleOverride||baseTitle,recordId:record.id,recordTitle:record.title,
+      byPath.set(mediaIdentity(entry.path),{plate,cover:entry.path,...imageHeading(meta.titleOverride||baseTitle,record),recordId:record.id,recordTitle:record.title,
         width:entry.width,height:entry.height,source,imageKind:meta.imageKind,photoTone:meta.photoTone,
         festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:plate?href:href+'?media='+encodeURIComponent(media)});
@@ -64,9 +74,9 @@ export function recordImages(records,annotations={}){
 export function exhibitionImages(resources,annotations={}){
   return resources.flatMap(resource=>{
     const imageRow=(path,label)=>{
-      const baseTitle=resource.title+' · '+label;
+      const baseTitle=label;
       const meta=classifyImage({source:'exhibitions',path,title:baseTitle,label,annotation:annotations[mediaIdentity(path)]});
-      return {cover:path,title:meta.titleOverride||baseTitle,source:'exhibitions',
+      return {cover:path,title:meta.titleOverride||baseTitle,titlePath:[resource.title],source:'exhibitions',
         imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:researchEntryHref(resource)+'?photo='+encodeURIComponent(path)};
     };
@@ -79,9 +89,9 @@ export function heritageImages(photos,entries,annotations={}){
   for(const entry of entries){
     for(const [i,photo] of (photos[entry.id]||[]).entries()){
       const path='/assets/ich-photos/images/'+photo.id+'.webp';
-      const baseTitle=(entry.titleZh||entry.title)+' · '+(i+1);
+      const baseTitle=entry.titleZh||entry.title;
       const meta=classifyImage({source:'unesco',path,title:baseTitle,annotation:annotations[mediaIdentity(path)]});
-      rows.push({cover:path,title:meta.titleOverride||baseTitle,
+      rows.push({cover:path,title:meta.titleOverride||baseTitle,titlePath:['图 '+(i+1)],
         source:'unesco',imageKind:meta.imageKind,photoTone:meta.photoTone,festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated,
         href:'#/research/techniques/element/'+encodeURIComponent(entry.id)+'?photo='+encodeURIComponent(photo.id)});
     }
@@ -135,7 +145,7 @@ function applyAnnotations(rows,annotations){
     const ann=annotations[mediaIdentity(row.cover)];
     if(!ann)return row;
     const meta=classifyImage({source:row.source,path:row.cover,title:row.title,annotation:ann});
-    return {...row,title:meta.titleOverride||row.title,imageKind:meta.imageKind,photoTone:meta.photoTone,
+    return {...row,...(meta.titleOverride?{title:meta.titleOverride,leaf:meta.titleOverride,titlePath:[]}:{}),imageKind:meta.imageKind,photoTone:meta.photoTone,
       festivalIds:meta.festivalIds,note:meta.note,annotated:meta.annotated};
   });
 }
@@ -146,10 +156,11 @@ export function imageCatalog(data,items=[]){
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
   for(const set of cardSets)for(const pic of set.images){
-    const title=set.title===pic.title?'明信片 · '+pic.title:set.title+' · '+pic.title;
+    const title=pic.title;
+    const titlePath=['卡片',set.category?.name,set.title!==title&&set.title].filter(Boolean);
     const meta=classifyImage({source:'cards',path:pic.cover,title});
     if(set.photoTone)meta.photoTone=set.photoTone;
-    rows.push({...meta,title,source:'cards',card:pic,cover:pic.cover,href:pic.href});
+    rows.push({...meta,title,titlePath,source:'cards',card:pic,cover:pic.cover,href:pic.href});
   }
   return {resources,rows};
 }
@@ -181,10 +192,10 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const matches=merged.filter(row=>(!source||row.source===source) && matchesKind(row,kind));
     const numPages=Math.max(1,Math.ceil(matches.length/pageSize));
     const page=Math.max(1,Math.min(numPages,parseInt(params.get('page'),10)||1));
-    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height,imageKind,photoTone,card})=>{
+    const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,leaf,titlePath,href,width,height,imageKind,photoTone,card})=>{
       const badge=imageKindBadge(imageKind,photoTone);
       const badgeHtml=badge?`<em class="ap-img-badge is-${esc(imageKind)}${photoTone?' is-'+esc(photoTone):''}">${esc(badge)}</em>`:'';
-      const content=`<div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div>`;
+      const content=`<div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(leaf||title)}${compactTags(titlePath)}</span>${badgeHtml}</div>`;
       if(card)return `<div class="ap-card ap-kind-images" data-card-edit="${card.key}"><a href="${esc(href)}">${content}</a></div>`;
       return `<a class="ap-card ap-kind-images" href="${esc(href)}">${content}</a>`;
     }).join('');

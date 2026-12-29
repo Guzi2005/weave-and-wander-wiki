@@ -1,3 +1,4 @@
+import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {referenceSkirt,parseSkirt,buildLayerMesh,paintLayer,exportSkirtSvg} from '../experience/skirt-model.js';
@@ -7,7 +8,7 @@ function page(){
   const s=referenceSkirt('meigu');
   return `<article class="shell-band-page yi-skirt">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['半身裙','#/asset/node-skirts'],'彝族百褶裙')}
-    <header class="ap-detail-heading"><div><h1>彝族百褶裙</h1><span>四川 · 凉山 · 美姑</span></div>
+    <header class="ap-detail-heading"><div><h1>彝族百褶裙</h1><div class="mp-asset-links">${titleTags([['四川','#/region/510000'],['凉山','#/region/513400'],['美姑','#/region/513436']])}</div></div>
       ${nodeActions(editorButton('skirt?preset=meigu','data-yi-open'),nodeDownloads('data-yi-file','',true))}</header>
     <div class="shell-band-editor outfit-editor">
       <div class="ap-stage" data-yi-stage></div>

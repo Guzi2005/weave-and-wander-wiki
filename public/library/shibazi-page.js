@@ -1,3 +1,4 @@
+import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {nodeDownloads,nodeActions,editorButton} from './asset-detail-ui.js';
 import {beadReadings,notes} from './shibazi-notes.js';
@@ -34,7 +35,7 @@ function page(params){
         <div><strong></strong><p></p><a target="_blank" rel="noreferrer"></a></div></div>
       <div class="sz-index" aria-label="十八颗环珠">${beads.map(({name,meaning},i)=>`<button type="button" aria-label="第${i+1}颗，${name}，${meaning}" data-sz="${i}">${i+1}</button>`).join('')}</div></div>
     </div>
-    <section data-ai-section="node-shibazi:${jiming?'jiming':'daci'}-beads"><h2>${jiming?'鸡鸣寺':'大慈寺'} · 逐珠寓意</h2>
+    <section data-ai-section="node-shibazi:${jiming?'jiming':'daci'}-beads"><h2>逐珠寓意</h2><div class="mp-asset-links">${titleTags([['十八籽','#/asset/node-shibazi'],jiming?'鸡鸣寺':'大慈寺'])}</div>
       <p>从佛塔旁的红玛瑙起，顺时针编号。${jiming?'珠名参照<a target="_blank" rel="noreferrer" href="https://kknews.cc/zh-sg/travel/bn5x6po.html">知事南京工作室的清单</a>，珠位为试排。':'珠名采用又 又的图解。'}下列祝愿取自民间记录${jiming?'和当代首饰设计说明':''}，未见寺方逐珠定说。</p>
       <ol class="sz-list">${beads.map(({name,meaning},i)=>`<li><button type="button" data-sz="${i}"><small>${String(i+1).padStart(2,'0')}</small><canvas width="84" height="84" aria-hidden="true"></canvas><span><b>${name}</b>${meaning}</span></button></li>`).join('')}</ol>
     </section>

@@ -50,7 +50,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     const address=places.length===2&&places[1].parent===places[0].id&&
       row.protectionUnit?.includes(places[0].name+places[1].name);
     const group=el('div',{class:'mp-asset-links'},[
-      ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('a',{class:'ap-bookmark-tag',href:g.href,text:'族群 · '+g.name})),
+      ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('span',{class:'ap-bookmark-chain','data-title-path':''},[el('span',{class:'ap-bookmark-tag',text:'族群'}),el('a',{class:'ap-bookmark-tag',href:g.href,text:g.name})])),
       ...[...row.ethnicIds,...row.regionIds].map(id=>{
         const ethnic=id.startsWith('ethnic-');
         return el('a',{class:'ap-bookmark-tag'+(ethnic?' ap-community-tag':''),href:(ethnic?'#/ethnic/':'#/region/')+id,text:catalog.tagNames[id]});

@@ -1,3 +1,4 @@
+import {displayTitle,titleTags} from './title-tags.js';
 import {colorChip,syncChip} from './color-chip.js';
 import {braidMaterial,matchBraidHair} from './avatar-flat.js';
 import {frontTwinBraid} from './braid-catalog.js';
@@ -119,7 +120,7 @@ function garmentControls(id){
 }
 function page(id,params){
   const look=id==='chaobu'&&params?.get('look')==='buryat';
-  const heading=look?'布里亚特雨具 · 朝布与尤登帽':titles[id];
+  const {title:heading,path}=displayTitle(look?'布里亚特雨具 · 朝布与尤登帽':titles[id]);
   const winter=id==='buryat-tassel',robe=id==='chaobu';
   const parent=robe?['服装版型','#/asset/node-garment-patterns']:['帽子','#/asset/node-hats'];
   const modes=yudenModes.map(([key,label])=>`<button type="button" data-mode="${key}" aria-pressed="${key===(robe?rainLook.yudenMode:'chin')}">${label}</button>`).join('');
@@ -137,7 +138,7 @@ function page(id,params){
     <p><a href="${photoLink}" target="_blank" rel="noreferrer">蒙古族摄影师 srgleng《☄️草原尤登帽～》</a> · <a href="#/asset/WW-BUR-001">查看摄影原图</a></p>
     <img width="145" src="/assets/research/buryat/source-qr.png" alt="草原尤登帽原帖二维码">`;
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],parent,heading)}
-    <header class="ap-detail-heading"><h1>${heading}</h1>${nodeActions(winter?'':editorButton('cut'),nodeDownloads('data-buryat-download'))}</header><div class="mp-asset-links"><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-02">蒙古族</a><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></div>
+    <header class="ap-detail-heading"><h1>${heading}</h1>${nodeActions(winter?'':editorButton('cut'),nodeDownloads('data-buryat-download'))}</header><div class="mp-asset-links">${titleTags(path)}<a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-02">蒙古族</a><a class="ap-bookmark-tag ap-community-tag" data-primary-tag href="#/ethnic/ethnic-buryat">布里亚特蒙古族</a></div>
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-bur-stage${winter&&params?.get('cut')==='lobe'?' data-ear-lobe':''}${winter&&params?.get('flaps')==='down'?' data-flaps-down':''}></div>
     <div class="outfit-fields"><div class="modern-acc-actions"><button data-frame>${lineIcon('crosshair')}<span>${robe?'帽饰特写':'全身'}</span></button><button data-spin>${lineIcon('rotate')}转身</button><button data-bur-reset title="还原所有参数和视角">还原</button></div>
     ${winter?'':rain+hatFitControls()}${garmentControls(id)}${winter?'':`<details data-partner${look?' open':''}><summary>调整配套${robe?'尤登帽':'朝布雨袍'}</summary>${garmentControls(robe?'yuden':'chaobu')}</details>`}

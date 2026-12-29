@@ -1,3 +1,4 @@
+import {stampTitle,titleTags,compactTags} from '../title-tags.js';
 import {workReference,citedWork} from '../cited-works.js';
 import {refreshFootnotes} from '../section-sources.js';
 import {documentation} from '../russian-costume.js';
@@ -40,15 +41,16 @@ function seriesName(g){
 }
 const variant=s=>s.motif||s.number||s.value;
 function heading(path,row,tags='',group){
-  const {title,names,group:parent,issueTitle}=row;
-  const displayTitle=issueTitle?'《'+title+'》':parent&&!parent.single&&!parent.setKey?'《'+parent.title+'》· '+title:title;
+  const {names,issueTitle}=row;
+  const {title}=stampTitle(row);
+  const displayTitle=issueTitle?'《'+title+'》':title;
   return breadcrumbHTML(...path,issueTitle?variant(row):title)+
     `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title"><span data-entry-title>${namedTitle(displayTitle,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
-  <img src="${s.cover}" alt="" loading="lazy"><strong>${s.title}</strong>
+  <img src="${s.cover}" alt="" loading="lazy"><strong>${stampTitle(s).title}</strong>${compactTags(stampTitle(s).path)}
   <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':s.issueTitle||s.group.code==='112'?'<small class="stamp-variant">'+variant(s)+'</small>':''}</a>`).join('')}</div>`;
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
@@ -114,7 +116,7 @@ function stampPage(s){
   const examples=clothing.filter(d=>d.examples.includes(s));
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const depicted=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
-  const tags=tag('#/assets?type=images','图像')+tag(topic,'民族服饰邮票')+
+  const tags=titleTags([['图像','#/assets?type=images'],['民族服饰邮票',topic],...(!g.single?[[g.title,g.href]]:[])])+titleTags(stampTitle(s).path)+
     (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
@@ -148,7 +150,7 @@ function seriesPath(group){
 function seriesCard(g){
   if(g.group?.single||g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
     <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-    <strong>${g.title}</strong><small>${g.group.country}${g.date?' · '+g.date:''}${g.number?' · '+g.number:''}</small></a>`;
+    <strong>${stampTitle(g).title}</strong>${compactTags(stampTitle(g).path)}<small>${g.group.country}${g.date?' · '+g.date:''}${g.number?' · '+g.number:''}</small></a>`;
   const rows=stamps.filter(s=>s.group===g);
   const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
   const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);

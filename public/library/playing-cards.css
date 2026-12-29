@@ -45,6 +45,8 @@
 .deck-thumb>img{height:auto;max-height:100%;object-fit:contain}
 .deck-strip a{min-width:0;grid-template-columns:minmax(0,1fr)}
 
+.deck-list small,.deck-related small{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem .6rem}
+.deck-list time,.deck-related time{white-space:nowrap}
 .deck-tabs{margin-block:0 1.25rem}
 .deck-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:2rem 1.4rem}
 .deck-sample,.deck-cover{height:clamp(12rem,19vw,17rem);margin:0 0 .55rem;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}

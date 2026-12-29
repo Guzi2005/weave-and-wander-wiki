@@ -90,7 +90,7 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
       for(const ext of ['glb','json'])assert.ok(detail.includes(`data-fez-download="${ext}"`));
       continue;
     }
-    assert.match(detail,new RegExp(`<h1>${hat.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</h1>`),hat.id);
+    assert.match(detail,new RegExp(`<h1>${(hat.id==='buryat-tassel'?'红缨角帽':hat.label).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}</h1>`),hat.id);
     if(hat.model){
       assert.match(detail,/data-view-mode="model"/,hat.id);
       assert.match(detail,/data-expand-media="model"/,hat.id);
@@ -263,8 +263,8 @@ test('模型库展示西穆纳整套、参考影像与可编辑部件，沿用�
   const preview=createAssetPreview({...data,records:[...data.records,record]});
   const html=preview.render('assets','models');
   assert.ok(html.includes('href="#/asset/node-simuna"'));
-  assert.equal(html.match(/<h2>(.*?)<\/h2>/)?.[1],'Simuna 套装 · 西穆纳女装');
-  assert.equal(html.match(/<h2>Simuna 套装/g)?.length,1);
+  assert.equal(html.match(/<h2>(.*?)<\/h2>/)?.[1],'西穆纳女装（Simuna）');
+  assert.equal(html.match(/<h2>西穆纳女装/g)?.length,1);
   assert.ok(html.includes('src="/source.webp"'));
   for(const key of ['simuna-hat','simuna-braid','simuna-apron','simuna-beads','kaised','kirivoo','estonian-skirt']){
     assert.ok(html.includes('href="#/asset/node-'+key+'"'),key);

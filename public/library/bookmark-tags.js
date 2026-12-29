@@ -22,6 +22,7 @@ function parentKey(key){
   }
   if(key.startsWith('#/assets?')){
     const query=new URLSearchParams(key.slice(9));
+    if(query.get('topic')==='cards'&&query.has('category'))return '#/assets?type=images&topic=cards';
     if(query.has('type')&&query.has('topic'))return '#/assets?type='+encodeURIComponent(query.get('type'));
   }
 }
@@ -61,7 +62,7 @@ export function bookmarkChains(keys,hierarchy=new Map()){
 }
 
 export function splitBookmarks(row){
-  row?.querySelectorAll(':scope > .ap-bookmark-chain').forEach(chain=>chain.replaceWith(...chain.children));
+  row?.querySelectorAll(':scope > .ap-bookmark-chain:not([data-title-path])').forEach(chain=>chain.replaceWith(...chain.children));
 }
 
 export function joinBookmarks(root,nodes=[]){

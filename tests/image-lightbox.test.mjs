@@ -10,7 +10,8 @@ test('全屏著录跟随当前正背面、原图和馆藏号，分开图像与�
   for(const [i,view] of ['正面','背面'].entries()){
     const entry=record.media[i];
     const html=imageInfo({record,entry});
-    assert.ok(html.includes(record.title+' · '+view));
+    assert.ok(html.includes('<strong>'+record.title+'</strong>'));
+    assert.ok(html.includes('data-primary-tag>'+view+'</span>'));
     assert.ok(html.includes('20070800018'));
     assert.ok(html.includes('苗族 · 采集地 '+record.museumObject.acquisitionPlace));
     assert.ok(html.includes(entry.originalUrl.replaceAll('&','&amp;')));

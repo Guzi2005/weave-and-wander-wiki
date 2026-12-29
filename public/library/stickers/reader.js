@@ -1,3 +1,4 @@
+import {compactTags} from '../title-tags.js';
 import {albumBook,albumPage,albumKey,world,lane,early,stickerBooks,plateLabel} from './books.js';
 import {paperDollsHref,imageLibraryHref,paperIpHref} from '../image-navigation.js';
 import {series,albumPlates,byId,pageHref,people,players,wearable,movable,pieceKind,fitting,wearers} from './plates.js';
@@ -118,7 +119,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     };
   }
   action('index',()=>{
-    const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+' · '+albumPage(album,p)+'</a>').join('')+'</div>';
+    const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+compactTags([album.title,albumPage(album,p)])+'</a>').join('')+'</div>';
     const source=album.museum?
       grid+'<dl><dt>馆藏图像</dt><dd><a href="#/asset/'+page.recordId+'">'+page.title+' · '+page.accession+'</a></dd>'+
       '<dt>图像署名</dt><dd>Staatliche Museen zu Berlin, Museum Europäischer Kulturen</dd>'+
@@ -272,7 +273,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     });
     lines.observe(orbit);
     const p=selected,strips=pieceNoteStrips(p),info=q('.sb-evidence');
-    info.innerHTML=(strips.length?'<div class="sb-captions"></div>':'')+'<div><strong>'+esc(p.name)+' · '+pieceKind(p)+(p.inferred?'（推定）':'')+'</strong><p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
+    info.innerHTML=(strips.length?'<div class="sb-captions"></div>':'')+'<div><strong>'+esc(p.name)+'</strong>'+compactTags([pieceKind(p)+(p.inferred?'（推定）':'')])+'<p lang="en">'+esc(p.instruction||p.caption)+'</p></div>'+btn('locate','定位图版');
     if(strips.length)renderCaptions(info.querySelector('.sb-captions'),img,strips);
     action('locate',()=>{mode='read';render();bubble.reveal(selected)});
   }
@@ -410,7 +411,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     if(!requested&&read)selected=byId(page,state.looks[state.actor].outfit)||page.pieces.find(p=>fitting(p,state.actor))||selected;
     root.dataset.page=page.id;
     root.toggleAttribute('data-spread',!!page.end);
-    document.title=album.ip+' · '+album.title+' · '+plateLabel(page)+' · W&W Wiki';
+    document.title=plateLabel(page)+' · W&W Wiki';
     if(album.museum){
       const ip=q('.rm-breadcrumb a:last-of-type');
       ip.href=paperIpHref(page.id);

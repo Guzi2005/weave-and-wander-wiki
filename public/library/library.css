@@ -763,6 +763,9 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 }
 .mp-card-tags .ap-bookmark-tag{font-size:inherit}
 .mp-card-tags .ap-bookmark-chain{padding:0;border:0}
+.mp-card-tags.title-tags{display:flex;flex-wrap:wrap;align-items:center;max-width:100%;gap:.25em;font:400 .74rem/1.5 var(--sans);margin:.25em 0}
+.ap-image-title .title-tags span{margin-left:0;opacity:1}
+.mp-card-tags.title-tags .ap-bookmark-tag{white-space:normal;overflow-wrap:anywhere;text-align:start}
 .ap-bookmark-chain{display:inline-flex;max-width:100%;align-items:stretch}
 :is(.mp-asset-links,.mp-card-tags) .ap-bookmark-chain > .ap-bookmark-tag:is(a,span){
   display:flex;align-items:center;min-width:0;overflow-wrap:anywhere;

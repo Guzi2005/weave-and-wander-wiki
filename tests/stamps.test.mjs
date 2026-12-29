@@ -68,7 +68,9 @@ test('邮票专题按发行地和版别分组，保留票图、来源和地区�
     for(const s of stamps.filter(s=>s.group===group)){
       assert.ok(page.includes(s.href));
       const html=render(s.href);
-      const expected=s.issueTitle?'《'+s.title+'》':(group.setKey?'':'《'+group.title+'》· ')+s.title;
+      const leaf=s.title.replace(/ · 带边纸$/,'').split(' · ').at(-1);
+      const expected=s.issueTitle?'《'+leaf+'》':leaf;
+      if(!group.single)assert.ok(html.includes('>'+group.title+'</a>'),s.id);
       assert.ok(html.includes('data-entry-title>'+expected+'<'),s.id);
       assert.match(s.source,/^https:\/\//);
       for(const field of [s.source.replaceAll('&','&amp;'),s.date,s.title,s.value,s.issuer||group.issuer,s.cover])assert.ok(html.includes(field),field);
@@ -121,7 +123,7 @@ test('专题词条使用站内面包屑和多语标题，目录与影像路径�
     assert.equal(html.match(/aria-label="当前位置"/g).length,1);
     assert.equal(html.match(/<h1\b/g).length,1);
     const heading=html.match(/<h1\b.*?<\/h1>/s)[0];
-    const display=query.startsWith('stamp=')?'《白俄罗斯民族服装》· '+title:title;
+    const display=title;
     assert.ok(heading.includes('data-entry-title>'+display+'<'));
     assert.ok(heading.includes('entry-inline-names'));
     assert.ok(heading.includes('lang="'+lang+'"'));

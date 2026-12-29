@@ -1,4 +1,5 @@
 import {kashubianNodes,kashubianRoot} from './kashubian.js';
+import {displayTitle,stampTitle,compactTags} from './title-tags.js';
 import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
 import {garmentTags,isLatgale,latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {recordIps} from './ip-tags.js';
@@ -129,19 +130,21 @@ export function loadSiteIndex() {
     }
     const cardPlaces=new Map(placeTags.map(n=>[n.id,n.label]));
     for(const set of cardSets){
-      const sub=[set.category?.name||'卡片',set.place,set.year].filter(Boolean).join(' · ');
-      const search=fold(['卡片',set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
-      items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
+      const titlePath=['卡片',set.category?.name].filter(Boolean);
+      const locationPath=set.locations?.map(id=>cardPlaces.get(id))||[];
+      const sub=[!locationPath.length&&set.place,set.year].filter(Boolean).join(' · ');
+      const search=fold([...titlePath,...locationPath,set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
+      items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
       if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
         const depicted=(pic.depicted||[]).map(id=>cardPlaces.get(id));
-        items.push({group:'研究资料',title:pic.title,sub:[set.title,...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
+        items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
           search:fold([search,pic.title,pic.printed,...depicted].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0]?.group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':row.setKey?'套票':'邮票系列',issuer.country,row.date,row.value,row.number,row.motif].filter(Boolean).join(' · ');
-      items.push({group:'服饰与纹样',title:row.title,sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
+      items.push({group:'服饰与纹样',title:stampTitle(row).title,titlePath:[row.group&&!row.group.single&&row.group.title,...stampTitle(row).path].filter(Boolean),sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,
         search:fold([row.title,row.names?.map(n=>n.text).join(' '),sub,issuer.title,row.issuer||issuer.issuer,row.registeredTitle,row.id,row.place,row.wns?.join(" "),row.number,row.edition,row.artist,row.artwork,row.ethnicName,row.subject,row.description].filter(Boolean).join(' '))});
     }
     if(records.some(isLatgale))items.push({group:'服饰与纹样',title:latgaleTitle,sub:'Textilebase · Q141',href:latgaleHref,
@@ -150,6 +153,7 @@ export function loadSiteIndex() {
     for (const r of records) {
       const isBook = r.collection_id === 'costume_books' || r.collection_id === 'bibliography';
       const isKamon = Boolean(r.blackSilk);
+      const shown=displayTitle(r.title||r.id,r);
       const group = geography(r.id)?'地域与民族':isKamon ? '日本家纹' : isBook ? '图书与文献' : '服饰与纹样';
       const names = (r.names || []).map(n => n.text).join(' ');
       const cover = coverForRecord(r, assets);
@@ -159,7 +163,8 @@ export function loadSiteIndex() {
         r.paper ? ['论文',r.dc.isPartOf,r.dc.issued].join(' · ') : [r.place || r.source?.country, geography(r.id)?.label||r.category, archiveCode(r.id,r.category)].filter(Boolean).join(' · ');
       items.push({
         group,
-        title: r.title || r.id,
+        title: shown.title,
+        titlePath: shown.path,
         sub,
         href: entryHrefForRecord(r),sourceId:r.id, code:archiveCode(r.id,r.category),
         cover,
@@ -221,8 +226,8 @@ export function loadSiteIndex() {
     }
     const stickerEdits=await readPageJSON('/api/section-edits').catch(()=>[]);
     for(const album of albums)for(const p of editions(stickerEdits,album)){
-      items.push({group:p.recordId?'纸偶':'图书与文献',title:title(p),sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
-        wanderBucket:'research',rich:true,search:fold(plateTerms(p))});
+      items.push({group:p.recordId?'纸偶':'图书与文献',title:p.recordId?p.title:p.title+'篇',titlePath:p.recordId?['纸偶','换装']:[album.ip,album.title],sub:albumPage(album,p)+' · '+p.original,href:pageHref(p),cover:p.src,
+        wanderBucket:'research',rich:true,search:fold(title(p)+' '+plateTerms(p))});
     }
     for(const t of techniques){
       const entry=authority(t.href);
@@ -348,6 +353,11 @@ export function loadSiteIndex() {
       });
     }
     for(const item of items){
+      if(!item.titlePath){
+        const shown=displayTitle(item.title);
+        item.title=shown.title;
+        item.titlePath=shown.path;
+      }
       const linked=mappedEntry(item.href);
       if(linked?.subject)item.search+=' '+fold(linked.refs.filter(r=>r.status==='verified')
         .map(r=>[r.system,r.value,r.original].join(' ')).join(' '));
@@ -422,7 +432,7 @@ export function mountGlobalSearch() {
       const sample = pickWanderItems(index, {count: 6});
       status.textContent = `已索引 ${index.length.toLocaleString('zh-CN')} 条资料 · 推荐漫游`;
       results.innerHTML = `<div class="wiki-search-group"><h3>随手翻阅</h3>${sample.map(item =>
-        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.group)}${item.sub ? ' · ' + esc(item.sub) : ''}</span></a>`
+        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}${compactTags(item.titlePath)}${compactTags(item.locationPath)}</strong><span>${esc(item.group)}${item.sub ? ' · ' + esc(item.sub) : ''}</span></a>`
       ).join('')}</div>`;
       links = [...results.querySelectorAll('.wiki-search-item')];
       active = -1;
@@ -451,7 +461,7 @@ export function mountGlobalSearch() {
     }
     results.innerHTML = [...grouped].map(([group, rows]) =>
       `<div class="wiki-search-group"><h3>${esc(group)}</h3>${rows.map(item =>
-        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}</strong><span>${esc(item.sub)} ${badgeHTML(item.code)}</span></a>`
+        `<a class="wiki-search-item" role="option" aria-selected="false" href="${esc(item.href)}"><strong>${esc(item.title)}${compactTags(item.titlePath)}${compactTags(item.locationPath)}</strong><span>${esc(item.sub)} ${badgeHTML(item.code)}</span></a>`
       ).join('')}</div>`
     ).join('');
     links = [...results.querySelectorAll('.wiki-search-item')];

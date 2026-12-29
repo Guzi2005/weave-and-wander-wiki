@@ -462,17 +462,17 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     const footerCols = [];
     if (worldThisMonth.length || filter === '世界节庆') {
       footerCols.push(el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: `世界节庆（馆藏非遗） · ${month} 月`}),
+        el('h2', {text: '世界节庆（馆藏非遗）'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
         renderSummaryList(worldThisMonth),
       ]));
     }
     footerCols.push(
       el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: `中国传统节日 · ${month} 月`}),
+        el('h2', {text: '中国传统节日'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
         renderSummaryList(festivalsThisMonth),
       ]),
       el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: `二十四节气 · ${month} 月`}),
+        el('h2', {text: '二十四节气'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
         renderSummaryList(termsThisMonth),
       ])
     );

@@ -1,3 +1,4 @@
+import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {esc} from './region-entry-cards.js';
 import {facets,garmentTags,groups,isLatgale,latgaleHref,latgaleMap,latgalePhotos,latgaleSource,latgaleTitle} from './latgale-tags.js';
@@ -34,7 +35,7 @@ export function latgaleDirectory(records,params){
     html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/latgale.css">
       <div class="lg-directory">${breadcrumbHTML(['服饰图鉴','#/assets'],['影像','#/assets?type=images'],latgaleTitle)}
       <h1>${latgaleTitle}</h1>
-      <div class="lg-links"><a href="${esc(latgaleMap)}">拉脱维亚 · Latgale</a><span>19 世纪</span><a href="${esc(latgalePhotos)}">查看全部照片</a></div>
+      <div class="lg-links"><span class="mp-asset-links">${titleTags([['拉脱维亚','#/region/world-428'],['Latgale',latgaleMap]])}</span><span>19 世纪</span><a href="${esc(latgalePhotos)}">查看全部照片</a></div>
       ${plates.length?`<div class="lg-plates">${plates.join('')}</div><div class="lg-byline">摄影　Ieva Pīgozne　<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>`:''}
       <div class="image-toolbar"><nav class="image-tabs" aria-label="服饰分集">${tabs.join('')}</nav>
         <small>${filters.size?'<a href="'+latgaleHref+'">清除筛选</a>　':''}${matches.length} 件 · ${photos.length} 幅照片</small></div>
