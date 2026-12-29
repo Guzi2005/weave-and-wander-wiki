@@ -9,6 +9,12 @@ import {stage,tile} from './paint.js';
 
 // Curated combinations by plate. Do not read or overwrite a visitor's saved outfit.
 const looks={
+  'mckim-arctic':['girl-coat','boy-coat','woman-coat'],
+  'mckim-orient':['robe','cap','baby','hair'],
+  'mckim-japan':['kimono','hakama','hat'],
+  'mckim-holland':['dress','bonnet','jacket','cap'],
+  'mckim-balkans':['dress','scarf','coat','hat'],
+  'mckim-sweden':['scarf','vest','hat'],
   ...Object.fromEntries(sheets.map(({id,looks})=>[id,looks])),
   'inge-maria':['satin','plumes'],
   elfchen:['flowers','bow'],
@@ -49,7 +55,7 @@ const looks={
 };
 export function portraitScene(page,doll){
   const look={};
-  for(const id of looks[page.id]||[]){
+  for(const id of looks[page.id]||page.displayLook||[]){
     const part=byId(page,id);
     if(part?.owner===doll.id&&fitting(part,doll.id))look[slot(part)]=id;
   }
@@ -68,6 +74,9 @@ export function portraitGroup(p,page){
 export function coverCast(ip,pages){
   const cast=[];
   for(const page of pages){
+    // Keep the index compact. The IP page still displays the complete cast.
+    if(ip==='world-traveler'&&page.id!=='mckim-japan')continue;
+    if(ip==='little-americans'&&page.id!=='lands-mina')continue;
     for(const doll of page.pieces){
       const group=portraitGroup(doll,page);
       if(group==='friends'||(group==='lead'&&(ip!=='dolly'||page.id==='holland')))cast.push({page,doll});
@@ -134,6 +143,7 @@ export function showCovers(covers,edits,signal){
 }
 
 function portraitLabel(page,p){
+  if(page.sourceId)return page.title+' · '+p.name;
   if(page.album!=='world'&&!p.toy&&!p.pet)return p.name;
   if(p.id==='dolly'||(p.toy&&['玩偶','小人玩偶'].includes(p.name)))return page.title+'篇';
   if(p.id==='wagon-doll')return '车上玩偶';

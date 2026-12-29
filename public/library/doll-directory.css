@@ -139,6 +139,8 @@
 @media(max-width:560px){
   .doll-heading small{flex-basis:100%}
   .doll-line figure{font-size:1rem}
+  [data-doll-album]:is([data-doll-album=mckim],[data-doll-album=many-lands]) .doll-lead .doll-line{--columns:2}
+  :is([data-doll-album=mckim],[data-doll-album=many-lands]) .doll-line figure{font-size:.95rem;text-wrap:balance}
   :is(.doll-toys,.doll-pets) .doll-line{--columns:3}
   .doll-friends canvas{width:100%}
   :is(.doll-toys,.doll-pets) .doll-line figure{font-size:.9rem;text-wrap:balance}

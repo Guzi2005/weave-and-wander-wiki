@@ -153,7 +153,7 @@ function groupSection(group,items){
   const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
   if(group.albums||group.portrait){
     const editions=books.map(book=>editionCard(book)).join('');
-    const shelves=(group.albums||[]).map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small><a href="'+albumBook(album)+'">'+album.stamp+'</a></small></h3>'+
+    const shelves=(group.albums||[]).map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small>'+(album.collectionHref?album.stamp:'<a href="'+albumBook(album)+'">'+album.stamp+'</a>')+'</small></h3>'+
       '<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>').join('');
     return '<section class="doll-journey"><div class="doll-heading">'+heading+(group.albums?'<small>点人物换装，点名字看图版</small>':'')+'</div>'+
       (books.length?'<h3>'+(group.albums?'原刊与选本':'原刊')+'</h3><nav class="doll-editions" aria-label="'+group.name+' 版本">'+editions+'</nav>':'')+shelves+'</section>';

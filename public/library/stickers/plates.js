@@ -9,6 +9,8 @@ import {albums,world,albumFor,series,lane} from './books.js';
 import {firstPlates} from './first-plates.js';
 import {issuePlates} from './issue-plates.js';
 import {daisyPlate} from './daisy.js';
+import {littlePlates} from './lands-plates.js';
+import {travelerPlates} from './mckim-plates.js';
 import {berlinPlates} from './berlin-plates.js';
 export {rootHref,collection,series} from './books.js';
 export const kindNames={person:'纸偶',faceplate:'替换头像',full:'整身装',body:'衣装',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
@@ -201,7 +203,7 @@ applyWorldCuts(plates);
 // Storage and photo references are keyed by id. Navigation follows the print order.
 export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane}),
   ...berlinPlates({plate,person,part,prop}),daisyPlate({plate,person,part}),
-  ...issuePlates({plate,person,part,prop})];
+  ...issuePlates({plate,person,part,prop}),...travelerPlates(plate),...littlePlates(plate)];
 export const albumPlates=(album=world)=>allPlates.filter(p=>p.album===album.key).sort((a,b)=>a.number-b.number);
 export const bookPlates=albumPlates();
 export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);

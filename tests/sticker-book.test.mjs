@@ -184,7 +184,7 @@ test('face cutouts and separate hats are exclusive, ordinary clothes respect the
 test('global graph orbits only worn pieces and retains page and scenery links',()=>{
   const nodes=new Map([['#/research/books',{edges:[]}]]);
   connectAlbum(nodes);connectAlbum(nodes);
-  const publications=new Set(albums.filter(a=>!a.museum).map(albumBook));
+  const publications=new Set(albums.filter(a=>a.bookId).map(albumBook));
   assert.deepEqual(nodes.get('#/research/books').edges.map(e=>e.href),[...publications]);
   assert.equal(nodes.get(rootHref).edges.length,13);
   for(const p of plates)for(const item of p.pieces){

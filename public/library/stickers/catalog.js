@@ -1,5 +1,5 @@
 import {ivesGallery,ivesImage} from '../paper-issues.js';
-import {pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
+import {allPlates,pageHref,plateNumber,series,albumPlates,wearable,byId,pieceKind,wearers} from './plates.js';
 import {albums,albumFor,albumBook,albumPage,world,early,lane,bookHref,bookId,contents,daisy,issueAlbums,firstIssue,flightIssue} from './books.js';
 import {currentPage} from './model.js';
 import {paperIpHref} from '../image-navigation.js';
@@ -16,6 +16,7 @@ export const plateTerms=p=>[p.recordId?p.title+' 换装纸偶 柏林 '+p.accessi
   piece.kind==='person'||piece.pet?[piece.name,piece.caption]:[piece.name])].join(' ');
 export function keywords(p){
   const a=albumFor(p);
+  if(p.sourceId)return [a.ip,a.title,a.artist,a.stamp,'纸偶 换装',plateTerms(p)].join(' ');
   if(a.museum)return plateTerms(p);
   return ['贴纸书','纸娃娃','换装','人偶','图鉴画册',a.ip,a.title,a.artist,a.original,a.year,a.book,plateTerms(p),
     ...(a.unit==='页'?[a.book.startsWith(series.magazine)?'图画评论':'妇女家庭杂志']: [series.magazine,series.publisher,series.edition,series.isbn])].join(' ');
@@ -24,6 +25,9 @@ export function keywords(p){
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
+  const sheet=allPlates.find(p=>p.sourceId===id);
+  if(sheet)return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
+    '<a href="'+pageHref(sheet)+'"><img src="'+sheet.src+'" alt=""><span>'+sheet.title+' · 换装</span></a></div></template>';
   const play=albums.filter(a=>a.bookId===id||a.imageId===id).map(a=>{
     const cover=a===world?screenshot:'/library/stickers/'+a.key+'-room.jpg';
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
@@ -112,7 +116,7 @@ export function connectAlbum(nodes,edits){
     book.edges.push({href:museum.href,label:'馆藏机构'});
   }
   for(const album of albums){
-    if(!album.museum){
+    if(!album.collectionHref){
       const parent=albumBook(album),first=albumPlates(album)[0];
       if(!nodes.has(parent))put(parent,album.book,'book',books,['收录图书','所属栏目']);
       const container=nodes.get(parent);
@@ -121,21 +125,21 @@ export function connectAlbum(nodes,edits){
         ['收录图集','收录于'],{cover:album===world?screenshot:first.src});
     }
     for(const page of editions(edits,album)){
-      const url=pageHref(page),owner=page.recordId?paperIpHref(page.id):album.href;
+      const url=pageHref(page),owner=page.sourceId?album.collectionHref:page.recordId?paperIpHref(page.id):album.href;
       if(!nodes.has(owner))continue;
-      if(page.recordId)nodes.get(owner).edges=nodes.get(owner).edges.filter(e=>e.href!==url);
+      if(page.recordId||page.sourceId)nodes.get(owner).edges=nodes.get(owner).edges.filter(e=>e.href!==url);
       put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',owner,
-        page.recordId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
+        page.recordId||page.sourceId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
       const original='#/asset/'+firstIssue;
       if(page.id==='dingle'&&nodes.has(original)){
         const from=nodes.get(original);
         if(!from.edges.some(e=>e.href===url))from.edges.push({href:url,label:'再版图版'});
         nodes.get(url).edges.push({href:original,label:'初刊'});
       }
-      if(page.recordId||album.imageId){
-        const asset='#/asset/'+(page.recordId||album.imageId),record=nodes.get(asset);
+      if(page.recordId||page.sourceId||album.imageId){
+        const asset='#/asset/'+(page.recordId||page.sourceId||album.imageId),record=nodes.get(asset);
         if(record){
-          nodes.get(url).edges.push({href:asset,label:album.imageId?'原刊图版':'馆藏图像'});
+          nodes.get(url).edges.push({href:asset,label:page.sourceId?'纸偶图版':album.imageId?'原刊图版':'馆藏图像'});
           if(!record.edges.some(e=>e.href===url))record.edges.push({href:url,label:'换装游戏'});
         }
       }

@@ -17,6 +17,8 @@ import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isJournal=album=>album.unit==='页';
 export function albumCitation(album,page){
+  if(page.sourceId)return '<cite>'+esc(page.original)+'</cite> · '+esc(album.artist?album.artist+' · '+album.stamp:album.ip)+
+    ' · <a href="#/asset/'+page.sourceId+'">'+esc(albumPage(album,page))+'</a>';
   if(album.museum)return '<cite>'+esc(page.title)+'</cite>，'+esc(page.date)+'，柏林欧洲文化博物馆藏，<span class="sb-locator">'+esc(page.accession)+'</span>。';
   const book=stickerBooks.find(b=>b.id===album.bookId);
   const title='<cite>'+esc(book.bookTitles.foreign)+'</cite>';
@@ -59,7 +61,9 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   const root=document.createElement('article');root.className='sb-reader';
   const q=selector=>root.querySelector(selector);
   const btn=(key,label,icon='')=>'<button type="button" data-cmd="'+key+'">'+(icon?lineIcon(icon):'')+label+'</button>';
-  const trail=album.museum?
+  const trail=page.sourceId?
+    breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['纸偶',paperDollsHref],[album.ip,bookHref],'换装'):
+    album.museum?
     breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['纸偶',paperDollsHref],[page.title,paperIpHref(page.id)],'换装'):
     breadcrumbHTML(['研究资料','#/research'],['图书与文献','#/research/books'],[album.book,bookHref,true],album.title);
   root.innerHTML=trail+
@@ -120,7 +124,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
   }
   action('index',()=>{
     const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'"><img src="'+p.src+'" alt="">'+plateLabel(p)+compactTags([album.title,albumPage(album,p)])+'</a>').join('')+'</div>';
-    const source=album.museum?
+    const source=page.sourceId?
+      grid+'<dl><dt>图版资料</dt><dd><a href="#/asset/'+page.sourceId+'">'+esc(page.original)+'</a></dd>'+
+      '<dt>来源</dt><dd><a href="'+page.source+'" target="_blank" rel="noreferrer">'+esc(page.credit)+' · '+esc(albumPage(album,page))+'</a></dd>'+
+      (page.pencil?'<dt>手写改题</dt><dd>'+esc(page.pencil)+'</dd>':''):
+      album.museum?
       grid+'<dl><dt>馆藏图像</dt><dd><a href="#/asset/'+page.recordId+'">'+page.title+' · '+page.accession+'</a></dd>'+
       '<dt>图像署名</dt><dd>Staatliche Museen zu Berlin, Museum Europäischer Kulturen</dd>'+
       (page.id==='hans-lutz'?'<dt>纸偶</dt><dd><a href="https://search.smb.museum/object/obj-549324" target="_blank" rel="noreferrer">馆方记录</a>称头背面用铅笔写着 Hans-Lutz，底偶穿白色内衣、白袜和白鞋。照片中绿衣遮住了底偶，换装沿用照片中可见的腿脚。</dd>':''):

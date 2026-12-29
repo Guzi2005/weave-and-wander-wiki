@@ -39,7 +39,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length+products.length+116);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length+120);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
@@ -71,7 +71,7 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
   assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
   assert.doesNotMatch(paper,/旅行纪念品|Jenny|换装纸偶|data-doll-album|#\/asset\/WW-BIB-|&kind=paper/);
   assert.deepEqual([...paper.matchAll(/<h2 class="doll-cover" data-ip="([^"]+)"/g)].map(m=>m[1]),
-    ['dolly','lettie','betty','perkins','inge-maria','elfchen-hans-lutz','hildegard']);
+    ['dolly','lettie','betty','perkins','world-traveler','little-americans','inge-maria','elfchen-hans-lutz','hildegard']);
   assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
   assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
   assert.equal(render(dollsHref+'&kind=unknown'),dolls);

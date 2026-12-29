@@ -257,7 +257,7 @@ export function readIndex() {
         href:item.href,search:fold(item.text),cover:'',rich:true});
     }
     if(catalog&&plates)for(const album of albums)for(const p of catalog.editions(stickerEdits,album)){
-      items.push({group:p.recordId?'纸偶':'图书与文献',title:p.recordId?p.title:p.title+'篇',titlePath:p.recordId?['纸偶','换装']:[album.ip,album.title],sub:albumPage(album,p)+' · '+p.original,href:plates.pageHref(p),cover:p.src,
+      items.push({group:p.recordId||p.sourceId?'纸偶':'图书与文献',title:p.recordId?p.title:p.title+'篇',titlePath:p.recordId?['纸偶','换装']:[album.ip,album.title],sub:albumPage(album,p)+' · '+p.original,href:plates.pageHref(p),cover:p.src,
         wanderBucket:'research',rich:true,search:fold(catalog.title(p)+' '+catalog.plateTerms(p))});
     }
     for(const t of techniques){

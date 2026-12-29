@@ -28,9 +28,9 @@ const items=createAssetItems(db);
 const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),items).html.replaceAll('&amp;','&');
 
 test('图版按纸页合并，保留每个 Pin、不同图像和已校订条目',async()=>{
-  assert.equal(sheets.length,116);
+  assert.equal(sheets.length,120);
   const images=recordImages(sheets);
-  assert.equal(images.length,143);
+  assert.equal(images.length,149);
   const pins=new Set(),preview=createAssetPreview(db);
   for(const sheet of sheets){
     const html=preview.render('asset:'+sheet.id);
@@ -59,9 +59,9 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   assert.ok(index.includes(paperBooksHref));
   assert.doesNotMatch(index,/零散纸偶|图书与研究|分组|&shelf=|&set=|WW-BIB-/);
   assert.equal(render(paperDollsHref+'&shelf=sheets'),index);
-  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,57);
+  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,43);
   assert.doesNotMatch(render(dollsHref),/WW-PD-|零散纸偶/);
-  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1]]){
+  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1],['world-traveler',6],['little-americans',12]]){
     const page=render(paperIpHref(ip));
     assert.equal((page.match(/href="#\/asset\/WW-PD-/g)||[]).length,count);
     for(const r of sheets.filter(r=>r.museumObject.paperIp===ip)){
