@@ -64,7 +64,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   const filter=el('input',{type:'checkbox',id:'adopted-only'});
   filter.checked=!!state?.adopted;
   const types=['工艺排序','情境选择','文化对照'];
-  const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习','公基民族文化'];
+  const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习','公基民族文化','民族服饰与手工艺'];
   const selector=(label,values)=>el('select',{'aria-label':label},[el('option',{value:'',text:label}),...values.map(text=>el('option',{value:text,text}))]);
   const topic=selector('全部主题',topics),type=selector('全部互动题型',types);
   if(topics.includes(state?.topic))topic.value=state.topic;
@@ -349,7 +349,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
       if(q.original)feedback.append(el('div',{},[source(q,q.comparison?'资料一':'核对资料'),
-        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},'题库原页')]));
+        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},q.category==='民族服饰与手工艺'?'专题来源':'题库原页')]));
       feedback.append(el('div',{},grid||q.original?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');
