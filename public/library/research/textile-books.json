@@ -112,7 +112,10 @@
     "year": "2014",
     "isbn": "9787507741353",
     "tag": "图鉴画册",
-    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=2525909"
+    "url": "https://www.megbook.com.hk/mall/detail.jsp?proID=2525909",
+    "coverSource": "https://book.kongfz.com/241320/4087981890/",
+    "coverPath": "/library/book-covers/tudian-3.svg",
+    "editionNote": "版次：第1版"
   },
   {
     "id": "WW-BIB-GZCXZF-1959",
@@ -356,7 +359,10 @@
     "year": "2011",
     "isbn": "9787302253280",
     "tag": "图鉴画册",
-    "url": "https://www.tup.com.cn/bookscenter/book_03445501.html"
+    "url": "https://www.tup.com.cn/bookscenter/book_03445501.html",
+    "coverSource": "https://book.kongfz.com/775743/10022332882/",
+    "coverPath": "/library/book-covers/fushi-2.svg",
+    "editionNote": "版次：第1版"
   },
   {
     "id": "WW-BIB-FSZH-2011-3",
@@ -376,7 +382,10 @@
     "year": "2011",
     "isbn": "9787302253280",
     "tag": "图鉴画册",
-    "url": "https://www.tup.com.cn/bookscenter/book_03445501.html"
+    "url": "https://www.tup.com.cn/bookscenter/book_03445501.html",
+    "coverSource": "https://book.kongfz.com/1099483/9922169535/",
+    "coverPath": "/library/book-covers/fushi-4.svg",
+    "editionNote": "版次：第1版"
   },
   {
     "id": "WW-BIB-ZGLDFZCD-2011",

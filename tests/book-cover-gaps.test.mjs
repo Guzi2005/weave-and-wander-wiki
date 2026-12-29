@@ -51,6 +51,10 @@ test('原书影对应分册和版次，管理员上传仍优先',()=>{
     assert.equal(bookCoverPath(book),'/library/book-covers/'+key.toLowerCase()+'.jpg');
     assert.notEqual(book.coverNote,'本站题签');
   }
+  for(const [id,view] of [['ZGWYTD-2014-3','tudian-3'],['FSZH-2011-2','fushi-2'],['FSZH-2011-4','fushi-4']]){
+    assert.equal(bookCoverPath(find(id)),'/library/book-covers/'+view+'.svg');
+    assert.match(find(id).coverSource,/^https:\/\/book\.kongfz\.com\//);
+  }
   assert.equal(find('HJK-YUE-2002').source.author,'邵黎明');
   assert.equal(find('HJK-SHEN-2002').source.author,'张蕾');
   assert.match(find('MONGOL-IX-2019').notes,/第3版/);
