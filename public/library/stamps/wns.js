@@ -236,6 +236,11 @@ export const selections=[
   ["LT","440","立陶宛",[
     ["LT014.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——谢拉亚·沙普沙尔（1873—1961）","Lithuanian National Minorities - The Karaites - Seraya Shapshal (1873-1961)","2.15 LTL","Public Limited Company Lietuvos Pastas"],
     ["LT015.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——维尔纽斯礼拜堂","Lithuanian National Minorities - The Karaites - Vilnius Kenesa","2.15 LTL","Public Limited Company Lietuvos Pastas"],
+    ["LT020.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT021.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT022.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT023.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT024.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT023.2017","2017-09-23","立陶宛少数民族与社群——犹太人","Ethnic Minorities and Communities in Lithuania","0.94 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT014.2018","2018-06-08","立陶宛少数民族与社群——鞑靼人","Ethnic Minorities and Communities in Lithuania - Tatars","1.00 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT016.2019","2019-08-09","立陶宛少数民族与社群——波兰人——斯·莫纽什科（1819—1872）","Ethnic Minorities and Communities in Lithuania - The Poles - S. Moniuška (1819-1872)","0.49 EUR","Public Limited Company Lietuvos Pastas"],

@@ -1,3 +1,4 @@
+import {cover2015} from './lt-postal.js';
 import {postcardAlbums} from './postcard-albums.js';
 import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards,misfitzBack} from './costume-cards.js';
@@ -81,7 +82,7 @@ const labels={
   plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
-export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcardAlbums,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcardAlbums,...postcards,cover2015,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id,folder=set.folder||set.id){

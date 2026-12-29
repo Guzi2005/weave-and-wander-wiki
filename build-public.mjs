@@ -487,7 +487,7 @@ await writeFile(path.join(output, '_headers'), [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
-  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
   '/index.html',
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/account.html',

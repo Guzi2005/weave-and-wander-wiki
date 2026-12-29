@@ -131,11 +131,14 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
   assert.equal(labels.category,undefined);
   assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿（蓝版）/);
   assert.doesNotMatch(view('set=ussr-1965'),/卡牌|明信片/);
-  assert.equal(cardSets.filter(s=>s.category?.id==='postcards'&&!s.postcardSeries).length,5);
+  assert.equal(cardSets.filter(s=>s.category?.id==='postcards'&&!s.postcardSeries).length,6);
   assert.equal(cardPictures.size,cardSets.flatMap(s=>s.images).length);
   for(const set of cardSets){
     assert.ok(view(set.href.split('?')[1]).includes(set.source));
-    for(const pic of set.images)assert.ok(existsSync('public'+pic.original),pic.original);
+    for(const pic of set.images){
+      if(set.postalCover)assert.equal(pic.original,'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false');
+      else assert.ok(existsSync('public'+pic.original),pic.original);
+    }
   }
 });
 

@@ -1,3 +1,4 @@
+import {cover2015,coverHref} from './lt-postal.js';
 import {props,propsHref,propFilter} from './prop-catalog.js';
 import {tagRows} from './entry-tags.js';
 import {applyMediaOrder} from './record-media.js';
@@ -331,6 +332,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   }
 
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。
+  add(coverHref,cover2015.title,'postcard');
+  nodes.get(coverHref).cover=cover2015.scansByFace[0].original;
+  reference(coverHref,researchPage('vdkm'),'收藏机构','馆藏首日封');
+  reference(coverHref,researchPage('limis'),'来源站点','馆藏首日封');
   add(stampTopic,'民族服饰邮票','topic');
   for(const group of series){
     add(group.href,group.title,'stampSeries');
@@ -351,6 +356,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }else{
       nodes.get(g.href).cover??=stamp.cover;
       connect(stamp.href,g.href,g.setKey?'所属套票':'所属系列',g.setKey?'同套邮票':'系列邮票');
+    }
+    if(stamp.district){
+      reference(stamp.href,assetPage(stamp.district.record),'民族志区域','相关邮票');
+      reference(coverHref,stamp.href,'贴用邮票','关联首日封');
     }
     if(stamp.museum)reference(stamp.href,researchPage(stamp.museum.id),'收藏机构','馆藏邮票');
     if(stamp.portal)reference(stamp.href,researchPage(stamp.portal),'来源站点','馆藏邮票');

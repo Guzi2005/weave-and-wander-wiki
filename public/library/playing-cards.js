@@ -1,3 +1,7 @@
+import {sheetRegions,sheetHref} from './lt-postal.js';
+import {refreshFootnotes} from './section-sources.js';
+import {additionalNames,webReference,paragraphNote} from './web-reference.js';
+import {openImageReader} from './image-reader.js';
 import {wopcSite} from './wopc-site.js';
 import {researchEntryHref} from './research-routes.js';
 import {lineIcon} from './line-icons.js';
@@ -127,9 +131,10 @@ function metadata(set){
 
 
 const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
-const postcards=cardSets.filter(isSinglePostcard);
+const postcards=cardSets.filter(s=>isSinglePostcard(s)&&!s.postalCover);
+const covers=cardSets.filter(s=>s.postalCover);
 const editions=cardSets.filter(s=>s.postcardSeries);
-const postcardCount=postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
+const postcardCount=postcards.length+covers.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
@@ -163,7 +168,7 @@ function albumRows(set){
 function postcardShelf(rows){
   return `<h2 class="deck-group">套系</h2><div class="deck-list deck-series">${editions.map(packet).join('')}</div>
     <h2 class="deck-group">散张</h2>
-    <div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
+    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${covers.map(set=>`<div><a href="${set.href}"><span class="deck-print" data-print-ratio="${set.faces[0].ratio}">${cardPicture(set.faces[0],false,true)}</span><span class="deck-label">${set.title}</span></a></div>`).join('')}</div>`;
 }
 
 function countDot(value,unit){
@@ -296,6 +301,7 @@ function lightbox(rows,index){
 export function cardView(params,{canEditPictures=false}={}){
   const set=cardSets.find(s=>s.id===params.get('set'));
   const category=set?set.category:cardCategories.find(c=>c.id===params.get('category'));
+  if(set?.postalCover)return postalEntry(set);
   const album=set&&!isSinglePostcard(set)?set:null;
   const home=!set&&!category;
   const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
@@ -317,5 +323,42 @@ export function cardView(params,{canEditPictures=false}={}){
       const editors=()=>mountCardEditors(page,signal,canEditPictures);
       mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack});
       editors();
+    }};
+}
+
+function postalEntry(set){
+  const pic=set.faces[0];
+  const trail=breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['卡片',cardsHref],[set.category.name,set.category.href],set.title);
+  const ref={author:'A. Navickienė',title:set.original,url:set.source,language:'lt',figure:'VDKM S 26337/2',accessed:'2026-12-30'};
+  const citation=webReference(ref);
+  const cells=sheetRegions.map(r=>`<div><a href="${r.stamp}" title="${r.code} · ${r.lt}"><img src="${r.image}" alt="${r.name}邮票"></a>
+    <a class="wiki-link" href="${r.href}">${r.name}</a></div>`).join('');
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
+    <article class="ich-page stamp-album postal-entry">${trail}
+    <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
+      <h1 class="page-title"><span data-entry-title>${set.title}</span>${additionalNames(set.title,[{lang:'lt',text:set.original}],{inline:true})}</h1>
+    </div><div class="mp-asset-links">${categoryTags(set)}${titleTags(locationPath(set))}</div></div></header>
+    <div class="stamp-issue"><div class="stamp-detail">
+      <button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="放大首日封正面">${cardPicture(pic)}</button>
+      <dl class="ich-facts">
+        <dt>馆藏号</dt><dd><a class="wiki-link" href="${set.source}" target="_blank" rel="noopener noreferrer"><code class="archive-badge">VDKM S 26337/2</code></a></dd>
+        <dt>收藏机构</dt><dd><a class="wiki-link" href="#/research/item/vdkm">维陶塔斯大帝战争博物馆</a></dd>
+        <dt>类型</dt><dd>首日封（无预印邮资符志）</dd>
+        <dt>编号</dt><dd>FDC 2015–11</dd><dt>首日邮戳</dt><dd>维尔纽斯 · ${set.year}</dd>
+        <dt>设计</dt><dd>${set.designer}</dd><dt>印量</dt><dd>900 封</dd>
+        <dt>尺寸</dt><dd>16.3 × 11.3 cm</dd><dt>印制</dt><dd>铜版纸，彩色胶印</dd>
+        <dt>正面图像</dt><dd>${sourceLink('LIMIS 馆藏原图',set.source)}</dd>
+      </dl></div></div>
+    <section data-ai-section="cards-${set.id}:sheet"><h2>贴用邮票</h2>
+      <p>封面贴有一张面值 3.75 欧元的<a class="wiki-link" href="${sheetHref}">《2015年——民族志区域年》小全张</a>，盖维尔纽斯首日戳。${paragraphNote(set.id+'-sheet',ref,'封面贴有一张面值 3.75 欧元的《2015年——民族志区域年》小全张，盖维尔纽斯首日戳。')}</p>
+      <div class="postal-strip">${cells}</div></section>
+    <section data-ai-section="cards-${set.id}:sources"><h2>参考资料</h2><ol><li>${citation} · <a class="wiki-link" href="#/research/item/limis">LIMIS</a></li></ol></section>
+    <template data-source-site><div class="rm-toc-site postal-list"><small>贴用邮票</small>
+      ${sheetRegions.map(r=>`<a href="${r.stamp}"><img src="${r.image}" alt=""><b>${r.name}</b></a>`).join('')}
+    </div></template>
+    </article>`,mount(root,signal){
+      const zoom=root.querySelector('.stamp-zoom');
+      zoom.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
+      refreshFootnotes(root);
     }};
 }

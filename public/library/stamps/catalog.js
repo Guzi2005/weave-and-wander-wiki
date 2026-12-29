@@ -1,3 +1,4 @@
+import {sheetRegions} from '../lt-postal.js';
 import {lithuanianIssues} from './lithuania.js';
 import {nmpStamps} from './nmp.js';
 import {anniversaries} from './anniversaries.js';
@@ -390,6 +391,16 @@ for(const [setKey,setSize,numbers,title,original] of wnsSets){
   series.push(group);
   postalCodes.set('WW-POST-SERIES-'+id.toUpperCase(),'WW-POST-SET-'+postalKey);
   for(const s of members)s.group=group;
+}
+for(const district of sheetRegions){
+  const s=byRegistration.get(district.code);
+  s.district=district;
+  s.motif=district.name+' · '+district.lt;
+  s.scanSource={url:'https://www.wnsstamps.post/images/O/'+district.code+'.jpg',title:'WNS · '+district.code+' 票图'};
+  s.artist='R. Auškalnytė';
+  s.size='25 × 35 mm';
+  s.format='小全张 № 707（5 枚，发行 5 万张）';
+  s.reading={title:'立陶宛邮政 · Ekspresinformacija № 94 · № 707',url:'https://www.post.lt/sites/default/files/2018-08/expresinformacija/lt94_pdf_internet1.pdf#page=9'};
 }
 const communities=lithuanianIssues(byRegistration,topic);
 series.push(communities);

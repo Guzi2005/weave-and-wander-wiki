@@ -1,3 +1,4 @@
+import {sheetRegions,postalSidebar} from './lt-postal.js';
 import {mountRegionalEmblem} from './regional-emblems.js';
 import {projectThumbnail} from './ich/project-covers.js';
 import {workReference,citedWork} from './cited-works.js';
@@ -155,6 +156,12 @@ export function createArticleToc(resources,compositions){
       if(!groups.length)toc.querySelector('summary span').textContent='上级地图';
     }
     const templates=[...article.querySelectorAll('template[data-source-site]')];
+    const district=sheetRegions.find(r=>r.record===recordId);
+    if(district){
+      const holder=document.createElement('div');
+      holder.innerHTML=postalSidebar('相关邮票',district.stamp,'民族志区域年 · '+district.name,district.image);
+      templates.push(holder.firstElementChild);
+    }
     let paperHeading=false;
     const seenWorks=new Set();
     function addReference(url){

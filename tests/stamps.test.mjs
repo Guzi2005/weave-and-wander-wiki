@@ -557,3 +557,25 @@ test('立陶宛少数民族邮票保留首发双枚套票、后续五次发行�
     assert.ok(graph.get(link).edges.some(e=>e.href===stamp.href));
   }
 });
+
+test('民族志区域年首日封只列正面，贴票按小全张顺序分别关联五个区域',async()=>{
+  const {coverHref,sheetHref,sheetRegions}=await import('../public/library/lt-postal.js');
+  const {cardSets}=await import('../public/library/card-catalog.js');
+  const card=cardSets.find(s=>s.href===coverHref);
+  assert.deepEqual(card.images.map(p=>p.id),['front']);
+  assert.deepEqual(card.faces[0].backs,[]);
+  const page=render(coverHref);
+  assert.match(page,/VDKM S 26337\/2/);
+  const strip=page.split('class="postal-strip">')[1].split('</section>')[0];
+  assert.equal(strip.match(/<img /g).length,5);
+  assert.deepEqual(sheetRegions.map(r=>r.lt),['Mažoji Lietuva','Žemaitija','Aukštaitija','Suvalkija','Dzūkija']);
+  assert.ok(render(sheetHref).includes(coverHref));
+  for(const [i,r] of sheetRegions.entries()){
+    const stamp=stamps.find(s=>s.href===r.stamp);
+    assert.equal(stamp.number,'LT0'+(20+i)+'.2015');
+    assert.equal(stamp.group.href,sheetHref);
+    assert.equal(stamp.cover,r.image);
+    assert.ok(strip.includes(r.image)&&strip.includes(r.stamp)&&strip.includes(r.href));
+    assert.ok(render(stamp.href).includes(coverHref)&&render(stamp.href).includes(r.href));
+  }
+});

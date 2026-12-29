@@ -173,3 +173,16 @@
 .stamp-family .stamp-samples,.stamp-siblings .stamp-samples{align-items:center;flex-wrap:nowrap;height:6rem}
 #view :is(.stamp-family,.stamp-siblings) .stamp-samples img{flex:0 1 auto;min-width:0;height:auto;max-height:100%;object-fit:contain}
 @media(max-width:600px){.stamp-family>.stamp-series-grid,.stamp-siblings{grid-template-columns:repeat(2,minmax(0,1fr))}#view .stamp-album :is(.stamp-family,.stamp-siblings) .stamp-series-card{min-width:0}.stamp-family .stamp-samples,.stamp-siblings .stamp-samples{height:4rem}}
+
+.postal-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,16px);padding:1.5%;border:1px solid var(--line,#ddd);text-align:center;font-size:clamp(.72rem,1.3vw,.9rem)}
+.postal-strip img{display:block;width:100%;height:auto;margin-bottom:.45rem}
+#view .postal-entry .stamp-detail .stamp-zoom img{width:min(100%,29rem);height:auto;aspect-ratio:1888/1336}
+
+@container stamp-issue (width > 32rem){
+  #view .postal-entry .stamp-detail .stamp-zoom{flex:0 0 46%}
+  #view .postal-entry .stamp-detail .ich-facts{flex:1 1 46%}
+}
+.rm-toc-site.postal-list a{display:flex;gap:.55rem;align-items:center;text-decoration:none}
+.rm-toc-site.postal-list img{width:clamp(1.6rem,28%,3.4rem);height:auto}
+.rm-toc-site.postal-list b{font:400 .84rem/1.4 var(--sans)}
+.rm-toc-site.postal-list a:hover{color:var(--sage)}

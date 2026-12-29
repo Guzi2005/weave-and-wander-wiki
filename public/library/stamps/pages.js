@@ -1,3 +1,4 @@
+import {cover2015,coverHref,postalSidebar} from '../lt-postal.js';
 import {stampTitle,titleTags,compactTags} from '../title-tags.js';
 import {workReference,citedWork} from '../cited-works.js';
 import {refreshFootnotes} from '../section-sources.js';
@@ -44,13 +45,13 @@ function heading(path,row,tags='',group){
   const {names,issueTitle}=row;
   const {title}=stampTitle(row);
   const displayTitle=issueTitle?'《'+title+'》':title;
-  return breadcrumbHTML(...path,issueTitle?variant(row):title)+
-    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title"><span data-entry-title>${namedTitle(displayTitle,names)}</span>${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
+  return breadcrumbHTML(...path,row.district?row.district.name:issueTitle?variant(row):title)+
+    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title">${row.district?'《':''}<span data-entry-title>${namedTitle(displayTitle,names)}</span>${row.district?'》 · '+row.district.name:''}${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
-  <img src="${s.cover}" alt="" loading="lazy"><strong>${stampTitle(s).title}</strong>${compactTags(stampTitle(s).path)}
+  <img src="${s.cover}" alt="" loading="lazy"><strong>${s.district?.name||stampTitle(s).title}</strong>${compactTags(stampTitle(s).path)}
   <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':s.issueTitle||s.group.code==='112'?'<small class="stamp-variant">'+variant(s)+'</small>':''}</a>`).join('')}</div>`;
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
@@ -118,6 +119,7 @@ function stampPage(s){
   const depicted=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
   const tags=titleTags([['图像','#/assets?type=images'],['民族服饰邮票',topic],...(!g.single?[[g.title,g.href]]:[])])+titleTags(stampTitle(s).path)+
     (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
+    (s.district?tag(s.district.href,s.district.name):'')+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
   const facts=membership+(s.accession?field('馆藏登录号',wikiLink('#/asset/images-WW-NMP-'+s.accession,s.accession)):'')+field('组别',s.issueGroup)+
@@ -126,7 +128,7 @@ function stampPage(s){
     (s.holding?field('馆藏号',`<a class="wiki-link" href="${s.reference}" target="_blank" rel="noopener noreferrer"><code class="archive-badge">${s.holding}</code></a>`)+
       field('收藏机构',wikiLink('#/research/item/'+s.museum.id,s.museum.title)+ ' · '+wikiLink('#/research/item/'+s.portal,'LIMIS'))+
       field('邮政编号',s.localNumber)+field('印制',s.printing):'')+
-    field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+field('票面图案',s.motif)+
+    field('题名依据',s.titleBasis)+field('著录差异',s.catalogNote)+(s.district?field('民族志区域',wikiLink(s.district.href,s.motif)):field('票面图案',s.motif))+
     field('面值',s.value)+field('版式',s.format)+(s.wnsOnly?'':field(g.code==='112'?'本国目录号':'原始编号',s.number))+
     field('WNS',s.wns?.map(wnsTrigger).join(' '))+
     field('描绘地区',depicted.length?'':s.place)+field('现代地域索引',s.area?.map(district).join(' '))+
@@ -139,6 +141,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading(g.single?albumPath:[...seriesPath(g),crumb(g)],s,tags,g)+
     `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
+    (s.district?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
     (s.wns||[]).map(wnsCard).join('')+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
@@ -205,6 +208,7 @@ function album(group,issuer,cross){
     const seriesInfo=group.seriesTitle?`<dt>发行系列</dt><dd>《${group.seriesTitle}》 <i lang="ru">${group.seriesOriginal}</i></dd><dt>发行主题</dt><dd>${group.theme}</dd>`:'';
     return heading(seriesPath(group),group,'',group)+
       `<dl class="ich-facts">${seriesInfo}<dt>题名依据</dt><dd>WNS 登记题名节译</dd><dt>套票编号</dt><dd>${wikiLink('#/research/standards/wns?code='+group.setKey,group.setKey)}</dd></dl>`+
+      (group.setKey==='LT020.2015'?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
       section('set-'+group.setKey,'members','同套邮票',`<p>全套 ${group.setSize} 枚，本站收录 ${rows.length} 枚</p>`+pictures(rows))+
       other+references('set-'+group.setKey,rows);
   }

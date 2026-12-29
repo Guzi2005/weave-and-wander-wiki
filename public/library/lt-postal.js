@@ -1,0 +1,32 @@
+import {cardCategories,stampsHref} from './image-navigation.js';
+
+const front='https://www.limis.lt/api/media/image/190000006889891/190000007173278/false';
+const title='2015年——民族志区域年';
+export const cover2015={
+  id:'postcard-lt-2015',category:'postcards',title:title+'首日封',postalCover:true,
+  original:'Neženklinis pirmos dienos vokas „2015-ieji Etnografinių regionų metai“, 2015 m. liepos 18 d.',
+  place:['立陶宛','#/region/world-440'],year:'2015-07-18',designer:'Roma Auškalnytė',
+  keywords:'民族学地区 民族志地区 VDKM S 26337/2 VDKM GEK 25307/2 FDC 2015–11 维尔纽斯',
+  credit:'维陶塔斯大帝战争博物馆 · LIMIS',
+  source:'https://www.limis.lt/valuables/e/805446/190000006889891?digitalObjectId=190000007173276',
+  scansByFace:[{id:'front',title:title+'首日封正面',original:front,cover:front,ratio:'1888/1336'}],plates:[]
+};
+export const coverHref=cardCategories.find(c=>c.id==='postcards').href+'&set='+cover2015.id;
+export const sheetHref=stampsHref+'&series=set-lt020-2015';
+// Transcribed from the lower margin of each WNS scan, in sheet order.
+export const sheetRegions=[
+  ['LT020.2015','MINOR','小立陶宛','Mažoji Lietuva'],
+  ['LT021.2015','ZEMAITIJA','萨莫吉希亚','Žemaitija'],
+  ['LT022.2015','AUKSTAITIJA','奥克施泰蒂亚','Aukštaitija'],
+  ['LT023.2015','SUVALKIJA','苏瓦尔基亚','Suvalkija'],
+  ['LT024.2015','DZUKIJA','祖基亚','Dzūkija']
+].map(([code,key,name,lt])=>({
+  code,name,lt,record:'WW-4DC-LT-'+key,href:'#/asset/WW-4DC-LT-'+key,
+  stamp:stampsHref+'&stamp=wns-lt-'+code.slice(2).replace('.','-'),
+  image:'/library/stamps/wns-'+code+'.webp'
+}));
+
+export function postalSidebar(label,href,text,src){
+  return `<template data-source-site><div class="rm-toc-site"><small>${label}</small>
+    <a class="rm-site-brand" href="${href}"><img src="${src}" alt="${text}"><span>${text}</span></a></div></template>`;
+}
