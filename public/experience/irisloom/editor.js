@@ -73,7 +73,7 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
       <div class="il-compare">
         <canvas class="il-detail" aria-label="矫正的参考图局部，点击取色"></canvas>
         <div class="il-stage"><canvas aria-label="选取条带或拖动分界以调整宽度"></canvas>
-          <div class="il-handles"></div><div class="il-guide"></div></div>
+          <div class="il-pane-edit"><div class="il-handles"></div><div class="il-guide"></div></div></div>
       </div>
       <div class="il-tools">
         <div class="il-values">
@@ -118,6 +118,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   };
   const source=q('.il-frame'),original=q('.il-frame canvas'),detailCanvas=q('.il-detail'),box=q('.il-reference');
   const stage=q('.il-stage'),canvas=q('.il-stage canvas'),handles=q('.il-handles'),list=q('.il-band-list');
+  const paneEdit=q('.il-pane-edit');
   const color=q('[type=color]'),hex=q('.il-hex'),weightInput=q('.il-weight'),slider=q('[type=range]'),threshold=q('.il-threshold [type=number]');
   if(initial.merge!==undefined)slider.value=threshold.value=initial.merge;
   const total=()=>stripes.reduce((sum,b)=>sum+b.weight,0);
@@ -171,20 +172,27 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     selected=history[cursor].selected=i;
     render();
   }
+  // Match the integer column boundaries used by paintRecipe, even at
+  // fractional display scales and when the canvas width isn't divisible by 3.
+  const paneEdge=i=>Math.round(canvas.width*i/panes.length)/canvas.width;
   function paint(){
     const r=Math.min(3,devicePixelRatio||1);
-    const w=canvas.width=Math.max(1,Math.round(stage.clientWidth*r));
-    const h=canvas.height=Math.max(1,Math.round(stage.clientHeight*r));
-    const ctx=canvas.getContext('2d'),sum=total(),axis=vertical?w:h;
+    canvas.width=Math.max(panes.length,Math.round(stage.clientWidth*r));
+    canvas.height=Math.max(1,Math.round(stage.clientHeight*r));
+    const sum=total();
+    // Use the export renderer for the entire cloth, including unsaved edits.
+    const parts=panes.map((p,i)=>{
+      const pane=i===active?{stripes,vertical}:p;
+      return {stripes:pane.stripes,direction:pane.vertical?'vertical':'horizontal'};
+    });
+    paintRecipe(canvas,{panels:parts});
+    paneEdit.style.left=paneEdge(active)*100+'%';
+    paneEdit.style.right=(1-paneEdge(active+1))*100+'%';
     let pos=0;
     stripes.forEach((band,i)=>{
       const start=pos/sum;
       pos+=band.weight;
       const end=pos/sum;
-      const a=Math.round(start*axis),n=Math.round(end*axis)-a;
-      ctx.fillStyle=band.color;
-      if(vertical)ctx.fillRect(a,0,n,h);
-      else ctx.fillRect(0,a,w,n);
       const grip=(i===selected||i===selected-1)&&handles.querySelector('[data-il-seam="'+i+'"]');
       if(grip){
         grip.style.setProperty('--stop',100*end+'%');
@@ -199,11 +207,9 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     drawRows(sum);
     const band=stripes[selected];
     if(document.activeElement!==weightInput)weightInput.value=adjustment(band);
-    if(mode==='bangdian'){
+    if(mode==='bangdian'&&root.classList.contains('il-focus')){
       for(const button of q('.il-pieces').children){
-        const i=Number(button.dataset.pane);
-        const p=i===active?{stripes,vertical}:panes[i];
-        paintRecipe(button.firstElementChild,{stripes:p.stripes,direction:p.vertical?'vertical':'horizontal'});
+        paintRecipe(button.firstElementChild,parts[button.dataset.pane]);
       }
     }
   }
@@ -276,6 +282,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   function renderMode(){
     const bang=mode==='bangdian',skirt=mode==='skirt',focus=focused&&manual&&!!pixels;
     root.dataset.type=mode;
+    stage.style.setProperty('--il-panels',panes.length);
+    canvas.setAttribute('aria-label',panes.length>1?'邦典拼合预览，点击任一幅编辑条带':'选取条带或拖动分界以调整宽度');
     root.classList.toggle('il-focus',focus);
     root.style.setProperty('--il-zoom',focus?zoom:1);
     for(const btn of bar.querySelectorAll('[data-type]'))btn.setAttribute('aria-pressed',btn.dataset.type===mode);
@@ -316,7 +324,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     act('manual').setAttribute('aria-pressed',manual);
     act('sequence').hidden=!manual;
     act('sequence').textContent=startNew?'接续当前':'从头取色';
-    q('.il-note').textContent=manual?(startNew?'点击取色，开始新色序':'点击追加到色序'):'点图取色 · 拖动分界调宽';
+    q('.il-note').textContent=manual?(startNew?'点击取色，开始新色序':'点击追加到色序'):panes.length>1?'点选各幅 · 拖动分界调宽':'点图取色 · 拖动分界调宽';
     root.dataset.direction=vertical?'vertical':'horizontal';
     for(const btn of root.querySelectorAll('[data-il-dir]'))btn.setAttribute('aria-pressed',btn.dataset.ilDir===root.dataset.direction);
     const band=stripes[selected],count=stripes.length;
@@ -348,12 +356,35 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     stripes[i].weight=v;stripes[i+1].weight=pair-v;
     paint();
   }
+  function switchPane(next,point){
+    if(active===next)return;
+    const wasFocused=focused;
+    panes=currentPanes();active=next;restore(panes[active]);
+    // Keep the assembled view open when returning to a manually sampled panel.
+    focused=manual&&wasFocused;
+    if(point){
+      const t=vertical?(point[0]-paneEdge(active))/(paneEdge(active+1)-paneEdge(active)):point[1];
+      let remaining=clamp(t)*total();
+      selected=0;
+      while(selected+1<stripes.length&&remaining>=stripes[selected].weight){
+        remaining-=stripes[selected].weight;
+        selected++;
+      }
+    }
+    publish(false,true);
+  }
   const fraction=e=>{
-    const rect=canvas.getBoundingClientRect();
+    const rect=paneEdit.getBoundingClientRect();
     return vertical?(e.clientX-rect.left)/rect.width:(e.clientY-rect.top)/rect.height;
   };
   listen(stage,'pointerdown',e=>{
-    if(drag||e.button!==0)return;
+    if(drag||selection||e.button!==0)return;
+    if(panes.length>1&&!e.target.closest('[data-il-seam]')){
+      const at=point(e,canvas);
+      let next=0;
+      while(next+1<panes.length&&at[0]>=paneEdge(next+1))next++;
+      if(next!==active){switchPane(next,at);return}
+    }
     const f=fraction(e),sum=total();
     let pos=0,index=0,near=-1,best=Infinity;
     for(let i=0;i<stripes.length;i++){
@@ -362,7 +393,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       if(i<stripes.length-1&&Math.abs(f-pos)<best){best=Math.abs(f-pos);near=i}
     }
     const button=e.target.closest('[data-il-seam]');
-    const i=button?Number(button.dataset.ilSeam):best*(vertical?stage.clientWidth:stage.clientHeight)<5?near:-1;
+    const i=button?Number(button.dataset.ilSeam):best*(vertical?paneEdit.clientWidth:paneEdit.clientHeight)<5?near:-1;
     if(i<0){select(index);return}
     if(selected!==i&&selected!==i+1)select(i);
     e.preventDefault();
@@ -744,13 +775,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       switchMode(b.dataset.type,b.dataset.type==='bangdian'?lastCount:1);return;
     }
     if(b.dataset.count){switchMode('bangdian',Number(b.dataset.count));return}
-    if(b.dataset.pane!==undefined){
-      const next=Number(b.dataset.pane);
-      if(active!==next){
-        panes=currentPanes();active=next;restore(panes[active]);publish(false,true);
-      }
-      return;
-    }
+    if(b.dataset.pane!==undefined){switchPane(Number(b.dataset.pane));return}
     if(b.dataset.zoom){
       const view=q('.il-compare'),offset=vertical?'scrollLeft':'scrollTop',size=vertical?view.clientWidth:view.clientHeight;
       const center=(view[offset]+size/2)/zoom;
