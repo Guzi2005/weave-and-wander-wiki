@@ -86,7 +86,7 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false}={}){
+export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false,card=false}={}){
   if(!src)return;
   if(!document.querySelector('link[data-image-tools]')){
     const css=document.createElement('link');
@@ -99,7 +99,11 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   dialog.className='image-tools';dialog.setAttribute('aria-label','编辑图片');
   dialog.innerHTML=markup;
   if(cutout)dialog.querySelector('[data-tool=crop]').remove();
-  if(!photo)dialog.querySelector('[data-tool=correct]').remove();
+  if(card){
+    dialog.setAttribute('aria-label','矫正卡片');
+    dialog.querySelector('[data-done]').textContent='保存';
+  }
+  if(!photo&&!card)dialog.querySelector('[data-tool=correct]').remove();
   const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
   const canvas=$('canvas'),note=$('[role=status]'),file=$('[type=file]');
   if(stamp){
@@ -132,7 +136,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   // Stamp brush strokes store full-resolution RGBA masks. Target 192 MB of history.
   const historyLimit=stamp?Math.max(2,Math.min(24,Math.floor(48000000/(frame.w*frame.h)))):24;
   const undo=[],redo=[],cache=new Map();
-  const startTool=photo||cutout||stamp?'cut':'layers';
+  const startTool=card?'correct':photo||cutout||stamp?'cut':'layers';
   let state=initial,tool=startTool,mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.

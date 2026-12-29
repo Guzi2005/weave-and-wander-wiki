@@ -12,14 +12,14 @@ import {badgeHTML} from './archive-badge.js';
 import {codeIndex} from './archive-identity.js';
 import {authorities,authority,mappedEntry,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
-import {cardSets} from './playing-cards.js';
+import {cardSets} from './card-catalog.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
 import {bookKeywords} from './book-subjects.js';
 import {albums,albumPage,isStickerBook} from './stickers/books.js';
 import {paperBooksHref} from './paper-directory.js';
 import {dollGroups,dollHref,dollKinds,dollKind,dollTopic} from './doll-directory.js';
-import {isSampler,samplerTopic,isPatternModel,textileSamplesHref,isDoll,dollTopics,samplerPeople,samplerPlace} from './image-navigation.js';
+import {isSampler,samplerTopic,isPatternModel,textileSamplesHref,isDoll,dollTopics,samplerPeople,samplerPlace,cardsHref,cardCategories} from './image-navigation.js';
 import {series,stamps,clothing} from './stamps/catalog.js';
 import {patternDirectories,directoryCover,groupPatterns} from './pattern-directories.js';
 import {adminCountries,divisionType,divisionHref} from './adm1.js';
@@ -117,10 +117,17 @@ export function loadSiteIndex() {
       }
     }
     items.push({group:'研究资料',title:'WNS 邮票编号系统',sub:'编码方案',href:'#/research/standards/wns',search:fold('WNS WADP Numbering System 邮票编号系统 万国邮政联盟 编码方案')});
+    for(const {name,href} of [{name:'卡片',href:cardsHref},...cardCategories]){
+      items.push({group:'研究资料',title:name,sub:'影像',href,search:fold('影像 卡片 '+name)});
+    }
     for(const set of cardSets){
-      const sub='卡牌 · '+set.place+' · '+set.year;
-      items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:set.images[0].cover,
-        search:fold([set.title,sub,set.city,set.publisher,'拼人纸牌'].join(' '))});
+      const sub=[set.category?.name||'卡片',set.place,set.year].join(' · ');
+      const search=fold(['卡片',set.title,sub,set.city,set.publisher,set.author,set.series,set.original,set.keywords].join(' '));
+      items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
+      if(set.scans)for(const pic of set.images){
+        items.push({group:'研究资料',title:pic.title,sub:set.title+' · '+set.year,href:pic.href,cover:pic.cover,
+          search:fold(search+' '+pic.title)});
+      }
     }
     for(const row of [...series,...stamps,...clothing]){
       const issuer=row.group||row.examples?.[0]?.group||row;

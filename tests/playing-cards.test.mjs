@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {applyCardPictures,cardPictures} from '../public/library/card-catalog.js';
+import {cardCategories,imageNavigation} from '../public/library/image-navigation.js';
+import {validSection,sectionPayload} from '../cloud/accounts.mjs';
 import {placeTags,findTags} from '../public/library/place-tags.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
 import {cardSets,cardView} from '../public/library/playing-cards.js';
@@ -43,9 +47,53 @@ test('卡牌分类、发行地层级、随附资料和说明书各条',()=>{
   const set=cardSets[0],{html}=cardView(new URLSearchParams('set='+set.id));
   assert.equal(findTags(placeTags,'London')[0].id,set.cityId);
   assert.deepEqual(bookmarkChains(['tag:'+set.region,'tag:'+set.cityId],placeTags),[[0,1]]);
-  assert.match(html,/class="ap-bookmark-tag" href="[^"]+topic=cards">卡牌/);
+  assert.match(html,/class="ap-bookmark-tag" href="[^"]+topic=cards&category=playing">卡牌/);
   const extras=html.match(/<nav class="deck-strip deck-extras"[^>]*>(.*?)<\/nav>/s)[1];
   assert.deepEqual([...extras.matchAll(/&plate=([^"]+)/g)].map(m=>m[1]),['box','back','rules']);
   assert.equal(set.rules.length,6);
   for(const word of ['12 枚','半副牌','换牌','出错牌','平分','变体玩法','整副牌'])assert.ok(html.includes(word));
+});
+
+test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进入',()=>{
+  const view=query=>cardView(new URLSearchParams(query)).html;
+  assert.match(imageNavigation(),/>卡片<\/a>/);
+  assert.doesNotMatch(imageNavigation(),/>卡牌<\/a>/);
+  assert.deepEqual(cardCategories.map(c=>c.name),['卡牌','明信片']);
+  assert.match(view(''),/火柴盒贴纸/);
+  for(const category of cardCategories){
+    const html=view('category='+category.id);
+    assert.doesNotMatch(html,/火柴盒贴纸/);
+    for(const set of cardSets)assert.equal(html.includes('href="'+set.href+'"'),set.category===category);
+  }
+  const labels=cardSets.find(s=>s.id==='ussr-1965');
+  assert.equal(labels.faces.length,18);
+  assert.equal(labels.category,undefined);
+  assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿 · 蓝版/);
+  assert.doesNotMatch(view('set=ussr-1965'),/卡牌|明信片/);
+  assert.equal(cardSets.filter(s=>s.category?.id==='postcards').length,5);
+  assert.equal(cardPictures.size,cardSets.flatMap(s=>s.images).length);
+  for(const set of cardSets){
+    assert.ok(view(set.href.split('?')[1]).includes(set.source));
+    for(const pic of set.images)assert.ok(existsSync('public'+pic.original),pic.original);
+  }
+});
+
+test('同底图卡牌独立矫正，保存后不二次裁切，恢复时保留版本',()=>{
+  const [a,b]=cardSets[0].faces;
+  const render=()=>cardView(new URLSearchParams(a.href.split('?')[1])).html;
+  assert.equal(a.original,b.original);
+  try{
+    const input={id:a.key,revision:0,changes:[[0,'cover','/media/test.png']]};
+    assert.ok(validSection(input));
+    const apply=(changes,revision)=>applyCardPictures([{id:a.key,changes,revision}]);
+    apply(sectionPayload(input),1);
+    assert.match(render(),/<img data-card-image="card-picture:golly-misfitz:1-3" src="\/media\/test.png"/);
+    assert.equal(b.cover,b.original);
+    for(const changes of ['[[0,"cover",""]]','{','[[0,"cover","/media/../other.png"]]']){
+      apply(changes,2);
+      assert.equal(a.cover,a.original);
+      assert.equal(a.revision,2);
+      assert.match(render(),/<svg data-card-image="card-picture:golly-misfitz:1-3"/);
+    }
+  }finally{applyCardPictures([]);}
 });

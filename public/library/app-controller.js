@@ -1,3 +1,4 @@
+import {applyCardPictures} from './card-catalog.js';
 import {applyStampPictures} from './stamps/pictures.js';
 import {withResearchPresets} from './research-presets.js';
 import {decorateArchive} from './archive-badge.js';
@@ -50,6 +51,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
  async function initialize(){
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
   applyStampPictures(covers);
+  applyCardPictures(covers);
   // 和研究资料页一样保留动态导入，避免打包器把联想词库内联成独立副本。
   // 直达图像页时身份确认可能晚于资料加载，沿用同一内容权限的异步结果。
   void Promise.resolve(canEditPictures).then(async allowed=>{

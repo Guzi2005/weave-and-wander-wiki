@@ -1,0 +1,67 @@
+import {cardPictures} from './card-catalog.js';
+import {editImage} from './image-tools.js';
+import {lineIcon} from './line-icons.js';
+import {write,upload} from './picture-storage.js';
+
+// A scan may contain six figures. Give the editor only the selected face.
+async function editSource(pic){
+  if(!pic.rect||pic.cover!==pic.original)return pic.cover;
+  const scan=new Image();
+  scan.src=pic.original;
+  await scan.decode();
+  const [x,y,w,h]=pic.rect;
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  canvas.getContext('2d').drawImage(scan,x,y,w,h,0,0,w,h);
+  return canvas.toDataURL();
+}
+
+export function attachCardEditors(root,signal,render){
+  for(const host of root.querySelectorAll('[data-card-edit]')){
+    if(host.querySelector('.card-tools'))continue;
+    const panel=document.createElement('div');
+    panel.className='card-tools';
+    panel.innerHTML=`<button type="button" class="ap-expand" data-card-correct title="编辑图片" aria-label="编辑图片" aria-haspopup="dialog">${lineIcon('scissors')}</button>
+      <button type="button" class="ap-expand" data-card-restore title="恢复原图" aria-label="恢复原图">${lineIcon('restore')}</button>
+      <output role="status"></output>`;
+    host.append(panel);
+    const status=panel.querySelector('output');
+    const current=()=>cardPictures.get(host.dataset.cardEdit);
+    const restore=panel.querySelector('[data-card-restore]');
+    restore.hidden=current().cover===current().original;
+    const active=pic=>!signal.aborted&&host.isConnected&&current()===pic;
+    async function save(pic,file){
+      if(!active(pic))throw Error('当前图片已切换');
+      const revision=pic.revision||0;
+      panel.inert=true;
+      status.textContent='正在保存…';
+      try{
+        const path=file?await upload(file):'';
+        if(!active(pic))throw Error('当前图片已切换');
+        const result=await write('/api/admin/section-edits','PUT',{id:pic.key,revision,changes:[[0,'cover',path]]});
+        pic.cover=path||pic.original;
+        pic.revision=result.revision;
+        if(signal.aborted)return;
+        for(const image of root.querySelectorAll(`[data-card-image="${pic.key}"]`)){
+          image.outerHTML=render(pic,image.hasAttribute('data-preview'));
+        }
+        for(const button of root.querySelectorAll(`[data-card-edit="${pic.key}"] [data-card-restore]`))button.hidden=!path;
+        status.textContent='';
+      }catch(error){status.textContent=error.message;throw error;}
+      finally{panel.inert=false;}
+    }
+    const edit=panel.querySelector('[data-card-correct]');
+    edit.onclick=async()=>{
+      const pic=current();
+      edit.disabled=true;
+      try{
+        const src=await editSource(pic);
+        if(active(pic))await editImage(src,file=>save(pic,file),status,{card:true});
+      }catch{status.textContent='无法打开图片编辑工具，请重新加载图片';}
+      finally{edit.disabled=false;}
+    };
+    restore.onclick=()=>{
+      if(confirm('恢复这张卡片的原图？已保存的图片仍保留在编辑历史中。'))save(current(),null).catch(()=>{});
+    };
+  }
+}

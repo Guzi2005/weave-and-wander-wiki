@@ -1,6 +1,6 @@
 import {mediaIdentity,sameMedia} from './media-identity.js';
 import {catalogText} from './catalog-type.js';
-import {cardView,cardSets,cardPicture} from './playing-cards.js';
+import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stampView} from './stamps/pages.js';
 import {imageNavigation,imageLibraryHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -144,8 +144,9 @@ export function imageCatalog(data,items=[]){
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
   const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
   for(const set of cardSets)for(const pic of set.images){
-    const title=set.title+' · '+pic.title;
+    const title=set.title===pic.title?'明信片 · '+pic.title:set.title+' · '+pic.title;
     const meta=classifyImage({source:'cards',path:pic.cover,title});
+    if(set.photoTone)meta.photoTone=set.photoTone;
     rows.push({...meta,title,source:'cards',card:pic,cover:pic.cover,href:pic.href});
   }
   return {resources,rows};
@@ -154,7 +155,7 @@ export function galleryImages(rows,extra=[],annotations={}){
   return applyAnnotations(unique([...rows,...extra]),annotations);
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
-  if(params.get('topic')==='cards')return cardView(params);
+  if(params.get('topic')==='cards')return cardView(params,permissions);
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
@@ -166,7 +167,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const samples=samplerTopics.find(row=>row.id===params.get('topic'));
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
-  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡牌'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);
   const source=sources.has(params.get('source'))?params.get('source'):'';
@@ -179,7 +180,9 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const cards=matches.slice((page-1)*pageSize,page*pageSize).map(({cover,title,href,width,height,imageKind,photoTone,card})=>{
       const badge=imageKindBadge(imageKind,photoTone);
       const badgeHtml=badge?`<em class="ap-img-badge is-${esc(imageKind)}${photoTone?' is-'+esc(photoTone):''}">${esc(badge)}</em>`:'';
-      return `<a class="ap-card ap-kind-images" href="${esc(href)}"><div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div></a>`;
+      const content=`<div class="ap-card-image">${card?cardPicture(card,true):`<img loading="lazy" decoding="async" src="${esc(cover)}" alt="" ${width>0&&height>0?`width="${Number(width)}" height="${Number(height)}"`:''}>`}</div><div class="ap-card-caption"><span>${catalogText(title)}</span>${badgeHtml}</div>`;
+      if(card)return `<div class="ap-card ap-kind-images" data-card-edit="${card.key}"><a href="${esc(href)}">${content}</a></div>`;
+      return `<a class="ap-card ap-kind-images" href="${esc(href)}">${content}</a>`;
     }).join('');
     const link=(target,text)=>`<a href="${esc(galleryHref(source,kind,target))}">${text}</a>`;
     const paging=numPages>1?`<nav class="ap-image-pages" aria-label="影像分页">${page>1?link(page-1,'上一页'):''}<span>第 ${page} / ${numPages} 页</span>${page<numPages?link(page+1,'下一页'):''}</nav>`:'';
@@ -188,7 +191,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const options=(entries,current)=>[...entries].map(([id,label])=>
     `<option value="${esc(id)}"${id===current?' selected':''}>${esc(label)}</option>`).join('');
   return {
-    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library">
+    html:`<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/playing-cards.css"><section class="ap-image-library">
       ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
       <h1 class="image-heading">影像</h1>
       <div class="image-toolbar">${imageNavigation()}
@@ -219,6 +222,8 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
         retry.type='button';retry.textContent='重新加载非遗照片';
         retry.onclick=()=>{retry.remove();this.mount(root,signal);};
         target.querySelector('[role="status"]')?.remove();target.append(retry);
+      }finally{
+        if(!signal.aborted)mountCardEditors(target,signal,permissions.canEditPictures);
       }
     }
   };

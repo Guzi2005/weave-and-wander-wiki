@@ -1,4 +1,5 @@
 import {isDoll} from './image-navigation.js';
+import {validPicturePath} from './picture-storage.js';
 
 export function canCutDoll(record){
   const object=record?.museumObject;
@@ -11,7 +12,7 @@ export function dollPictureKey(record,entry){
   if(!canCutDoll(record)||entry?.role!=='source'||!/^\/assets\/.+\.(?:webp|png|jpe?g)$/i.test(raw))return '';
   return 'doll-picture:'+record.id+':'+raw;
 }
-export const validCutout=path=>typeof path==='string'&&/^\/media\/[a-z0-9_-]+\.(?:webp|png)$/i.test(path);
+export {validPicturePath as validCutout};
 
 export function applyDollPictures(records,rows){
   const edits=new Map(rows.filter(r=>r.id?.startsWith('doll-picture:')).map(r=>[r.id,r]));
@@ -24,7 +25,7 @@ export function applyDollPictures(records,rows){
       let path=rawPath;
       try{
         const [change]=JSON.parse(row?.changes||'[]');
-        if(change?.[1]==='cover'&&validCutout(change[2]))path=change[2];
+        if(change?.[1]==='cover'&&validPicturePath(change[2]))path=change[2];
       }catch{/* Ignore malformed revisions and keep the source photograph. */}
       return {...entry,rawPath,path,pictureRevision:row?.revision||0};
     });
