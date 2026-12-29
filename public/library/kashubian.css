@@ -6,7 +6,5 @@
 .kas-catalog .kamon-family small,.kas-drawing figcaption{font:400 .85rem/1.4 var(--sans);color:var(--ink-soft)}
 .kas-catalog .kamon-family img{width:5rem}
 .kas-drawing{text-align:center;margin:1rem auto}
-.kas-drawing img{width:min(100%,23rem);aspect-ratio:1}
-.kas-compare summary{cursor:pointer;color:var(--sage)}
-.kas-compare>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1rem;margin:1rem auto;max-width:42rem}
-.kas-compare :is(svg,img){display:block;width:100%;height:auto;overflow:hidden}
+.kas-drawing button{display:block;margin:auto;width:min(100%,23rem);background:none;border:0;padding:0;cursor:zoom-in}
+.kas-catalog .kamon-family .trace-pair{width:5rem;margin:auto}

@@ -27,7 +27,20 @@ export const polishSociety={
     ]
 };
 
+export const leborkMuseum={
+  ...base,id:'muzeum-lebork',title:'伦堡博物馆',native:'Muzeum w Lęborku',lang:'pl',institutionType:'博物馆',
+  names:[{lang:'pl',text:'Muzeum w Lęborku'}],place:'波兰 · Lębork',address:'ul. Młynarska 14–15, 84-300 Lębork',
+  url:'https://www.muzeum.lebork.pl/',logo:'/assets/research/lebork.svg',cover:'/assets/research/lebork.jpg',
+  summary:'伦堡博物馆位于波兰伦堡市。馆方在民族志栏目中介绍卡舒比刺绣，刊有一幅带波兰语题名的纹样图表。',
+  sections:[],relatedLinks:[
+    {href:'#/asset/WW-IMG-PL-KASZUBY',label:'卡舒比刺绣纹样图表',category:'影像'},
+    {href:'#/asset/WW-PAT-PL-KASZUBY',label:'卡舒比刺绣',category:'纹样'}
+  ],
+  sources:[{author:'Tomasz Górny (Nemo5576)',title:'馆舍照片 · Lebork Muzeum DSC 2514 · 2012-07-11 · CC BY-SA 3.0 PL',url:'https://commons.wikimedia.org/wiki/File:Lebork_Muzeum_DSC_2514.jpg',accessed:'2026-12-29'},
+    ...[['Kontakt','https://www.muzeum.lebork.pl/dane-kontaktowe/'],['Haft kaszubski','https://www.app.muzeum.lebork.pl/etnografia/haft-kaszubski-2/']].map(([title,url])=>({author:'Muzeum w Lęborku',title,url,accessed:'2026-12-29'}))]
+};
 export const polishInstitutions=[
+  leborkMuseum,
   {
     ...base,id:'jan-czekanowski-library',title:'扬·切卡诺夫斯基图书馆',institutionType:'专题图书馆',
     names:[{lang:'pl',text:'Biblioteka Naukowa im. Jana Czekanowskiego'},{lang:'en',text:'The Jan Czekanowski Library of PES'}],

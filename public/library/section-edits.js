@@ -306,6 +306,10 @@ export async function mountSectionEdits(view,canEdit){
   view.addEventListener('catalog-saved',({detail:{id,extra}})=>references.set(id,catalogEdges(id,extra)));
   try{
     const rows=await readPageJSON('/api/section-edits',{cache:'no-store'});
+    if(rows.some(r=>r.id?.startsWith('tag-membership:')||r.id==='tag-registry:v1')){
+      const {watchTagEdits}=await import('./tag-rules.js');
+      watchTagEdits(view,rows);
+    }
     for(const row of rows){
       const saved=JSON.parse(row.changes);
       edits.set(row.id,{revision:row.revision,...(Array.isArray(saved)?{changes:saved}:saved)});

@@ -1,3 +1,4 @@
+import {symbolPair} from './by-symbols.js';
 import {limisDetails} from './limis.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
@@ -294,6 +295,19 @@ const indexPresets=list=>{
 const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:preset.cover,
   asset:preset.asset,entry:preset.entry,record:preset.record,lhasaOutfit:preset.lhasaOutfit,
   presetHost:item.id,presetId:preset.id});
+export function itemHeading(item){
+    const drawing=item.kind==='drawings',reference=item.kind==='images'&&item.record?.record_type==='ensemble';
+    if(item.record?.title&&(drawing||reference)){
+      const {title,path}=displayTitle(item.record.title,item.record);
+      return {title:drawing?'UV':'参考影像',path:[...path,[title,assetHref(item.record.id)]]};
+    }
+    return displayTitle(item.title,item.record);
+  }
+export function detailTag(item){
+  const category=item.record?.category;
+  return geography(item.record?.id||'')?.label || (item.kind==='books'?labels.books:category&&!['其他','待分类'].includes(category)?category:labels[item.kind]);
+}
+
 export function createAssetPreview(data,options={}){
   const patterns=patternBrowser({...options,bookCover:id=>byId.get(id)?.cover,settReference:source=>sourceFooter({kind:'motifs',record:{source}},true)},card);
   for(const record of data.records)indexNativeNames(record.names);
@@ -307,14 +321,6 @@ export function createAssetPreview(data,options={}){
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
   const stopViewers=()=>{restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
-  function itemHeading(item){
-    const drawing=item.kind==='drawings',reference=item.kind==='images'&&item.record?.record_type==='ensemble';
-    if(item.record?.title&&(drawing||reference)){
-      const {title,path}=displayTitle(item.record.title,item.record);
-      return {title:drawing?'UV':'参考影像',path:[...path,[title,assetHref(item.record.id)]]};
-    }
-    return displayTitle(item.title,item.record);
-  }
   function card(item){
     const shown=itemHeading(item);
     const cover = item.record?.media?.find(entry => sameMedia(entry.path,item.cover));
@@ -322,7 +328,7 @@ export function createAssetPreview(data,options={}){
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function nodeResults(query='',family=''){
@@ -1192,8 +1198,7 @@ export function createAssetPreview(data,options={}){
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
-    const category = item.record?.category;
-    const detailLabel = geo?.label || (item.kind === 'books' ? labels.books : category && !['其他','待分类'].includes(category) ? category : labels[item.kind]);
+    const detailLabel = detailTag(item);
     const imageTagged=hasSourceImages(item.record);
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag>${escape(detailLabel)}</span>`;

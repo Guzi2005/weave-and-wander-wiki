@@ -182,3 +182,11 @@ button.sett-compare{cursor:crosshair}
 [data-pattern-browser] .cloth-filter + .ap-pattern-directories{border-bottom:1px solid var(--line);padding:1rem 0 1.4rem;gap:1rem;margin-bottom:1.4rem}
 [data-pattern-browser] .cloth-filter + .ap-pattern-directories .ap-card-image{aspect-ratio:3/2}
 [data-pattern-browser] .cloth-filter + .ap-pattern-directories .ap-card-image img{object-fit:cover}
+
+.by-grid .trace-pair{width:88%}
+.trace-pair{display:grid;position:relative;aspect-ratio:1}
+:is(.kas-catalog,.by-plate,.by-grid) .trace-pair :is(img,svg){grid-area:1/1;width:100%;height:100%;display:block;overflow:hidden}
+.trace-pair>svg{position:absolute;inset:0;opacity:0;background:var(--paper,#faf8f0)}
+.by-plate>.trace-pair{width:min(100%,25rem);margin:1.4rem auto}
+.trace-pair:focus>svg,:focus-visible>.trace-pair>svg,button[aria-pressed=true]>.trace-pair>svg{opacity:1}
+@media(hover:hover){.trace-pair:hover>svg{opacity:1}}

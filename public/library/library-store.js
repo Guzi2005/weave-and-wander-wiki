@@ -1,5 +1,6 @@
 import {placeTags} from './place-tags.js';
 import {resolveIpTags} from './ip-tags.js';
+import {tagRules} from './tag-rules.js';
 import {applyEntryTags} from './entry-tags.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {applyDollPictures} from './doll-pictures.js';
@@ -37,6 +38,7 @@ export function deriveLibrary(base,tags,read,saved=[]){
   return {topics,nodes,records,edits};
 }
 export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eventTarget=window,coverRows=[],entryTags=new Map()}){
+  const registry=tagRules(coverRows);
   const base=structuredClone(data),listeners=new Set(),urls=new Map();let saved=[],snapshot;
   includePrintBook(base);
   includeMapBooks(base);
@@ -56,6 +58,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
     for(const [key,url] of urls)if(!activeURLs.has(key)){URL.revokeObjectURL(url);urls.delete(key);}
     applyEntryTags(snapshot.records,snapshot.nodes,entryTags);
     resolveIpTags(snapshot.records,snapshot.nodes);
+    registry.update(snapshot.nodes,snapshot.records);
     applyBookCovers(snapshot.records,coverRows);
     applyDollPictures(snapshot.records,coverRows);
     data.records.splice(0,data.records.length,...snapshot.records);
@@ -69,7 +72,7 @@ export function createLibraryStore(data,{tags,readFiles,storage=localStorage,eve
   if(channel)channel.onmessage=e=>{refresh('external');if(e.data?.files)syncFiles('external');};
   refresh('initial');
   return {
-    data,entryTags,changedExternal(){refresh('external');syncFiles('external');},get snapshot(){return snapshot;},read,
+    data,entryTags,registry,changedExternal(){refresh('external');syncFiles('external');},get snapshot(){return snapshot;},read,
     changed({files=false}={}){refresh('editor');channel?.postMessage({files});if(files)syncFiles('editor');},
     ready:()=>syncFiles('initial'),subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener);},
     topic(id){return snapshot.topics.find(t=>t.id===id);},

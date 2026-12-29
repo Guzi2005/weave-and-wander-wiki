@@ -6,7 +6,7 @@ const source='https://www.app.muzeum.lebork.pl/etnografia/haft-kaszubski-2/';
 export const kashubianSheet={
   id:'WW-IMG-PL-KASZUBY',title:'卡舒比刺绣纹样图表',category:'图像',record_type:'object',status:'已整理',revision:1,
   collection_id:'pl-kashubian-embroidery',
-  source:{site:'Muzeum w Lęborku',title:kashubianRoot.native,url:source,regionHref:'#/region/world-616',regionLabel:'波兰',accessed:'2026-12-29'},
+  tagIds:['world-616'],native:'Haft kaszubski',source:{site_id:'muzeum-lebork',language:'pl',site:'Muzeum w Lęborku',title:kashubianRoot.native,url:source,regionHref:'#/region/world-616',regionLabel:'波兰',accessed:'2026-12-29'},
   media:[{role:'source',label:'Haft kaszubski',path:'/assets/patterns/kashubia/haft.jpg',originalUrl:'https://www.app.muzeum.lebork.pl/files/gallery/621/haft.jpg',width:1840,height:2560}]
 };
 const labels={
@@ -25,8 +25,8 @@ const labels={
 const subjects=[
   ['flowers','花卉纹','tulipan pak dzwonek niezapominajka modrak koniczynka slonecznik margaretka bratek lilia gozdzik roza'],
   ['plants','枝叶与果实纹','wasy wisienka granat oset dab asparagus'],
-  ['animals','动物纹','zuk pawie-oczko pszczolka ptasi-dziobek motylek'],
-  ['ornaments','自然与装饰纹','plomyk gwiazda palmeta rozeta serce sloneczko'],
+  ['animals','小型构件','zuk pawie-oczko pszczolka sloneczko'],
+  ['ornaments','其他题名','ptasi-dziobek motylek plomyk gwiazda palmeta rozeta serce'],
   ['unnamed','原图未题名','x1 x2']
 ];
 const nodes=[kashubianRoot];

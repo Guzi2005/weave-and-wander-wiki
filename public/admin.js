@@ -9,10 +9,10 @@ const permissionLabels={content:'内容编辑',reviews:'图书验收',invites:'�
 const labels={records:'档案条目',media:'图像管理',users:'人员账户',applications:'权限申请',invites:'邀请码'};
 const columns={records:['条目','类别','状态','操作'],users:['账户','权限','操作'],applications:['申请人','申请说明','申请时间','操作'],invites:['编号','到期时间','使用状态','操作']};
 const placeholders={records:'搜索标题或条目编号',users:'搜索用户名或邮箱',applications:'搜索申请人或申请说明',invites:'搜索邀请编号或状态'};
-const tabPermissions={pages:'content',records:'content',media:'content',users:'users',applications:'users',invites:'invites'};
+const tabPermissions={pages:'content',records:'content',tags:'content',media:'content',users:'users',applications:'users',invites:'invites'};
 const production=document.querySelector('meta[name="ww-public"]')?.content==='true';
 const data={records:[],media:[],users:[],applications:[],invites:[]};
-let self,tab,page=0,editing,accessTarget,loadVersion=0,mediaTable,pageWorkspace;
+let self,tab,page=0,editing,accessTarget,loadVersion=0,mediaTable,pageWorkspace,tagsWorkspace;
 const pageSize = 20;
 async function api(path,method='GET',body) {
   const response = await fetch(path,{method,cache:'no-store',headers:body && {'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -31,6 +31,27 @@ async function load() {
   $('#list-panel').hidden=true;
   $('#media-panel').hidden=true;
   $('#pages-panel').hidden=true;
+  $('#tags-panel').hidden=true;
+  if(tab==='tags'){
+    for(const button of document.querySelectorAll('[data-tab]')){
+      button.setAttribute('aria-current',button.dataset.tab==='tags'?'page':'false');
+    }
+    $('#tags-panel').hidden=false;
+    if(!tagsWorkspace){
+      const {mountAdminTags}=await import('./library/admin-tags.js');
+      if(version!==loadVersion)return;
+      tagsWorkspace=mountAdminTags({
+        container: $('#tags-panel'), api, notice,
+        onCount: count => {
+          if(tab!=='tags')return;
+          const badge = document.querySelector('[data-tab="tags"] b');
+          if (badge) badge.textContent = String(count);
+        },
+      });
+    }
+    await tagsWorkspace.load();
+    return;
+  }
   if(tab==='pages'){
     for(const button of document.querySelectorAll('[data-tab]')){
       button.setAttribute('aria-current',button.dataset.tab==='pages'?'page':'false');
@@ -81,11 +102,16 @@ async function initialize(){
   self=user?.id;
   $('#review-link').hidden=!hasPermission(user,'reviews');
   $('#book-link').hidden=production||!hasPermission(user,'content');
+  const requestedTab=location.hash.replace(/^#/,'');
   for(const button of document.querySelectorAll('[data-tab]')){
     const key=button.dataset.tab;
     button.hidden=!hasPermission(user,tabPermissions[key]) || (production && key==='records');
-    if(!tab&&!button.hidden)tab=key;
+    if(!button.hidden&&key===requestedTab)tab=key;
   }
+  if(!tab)for(const button of document.querySelectorAll('[data-tab]')){
+    if(!button.hidden){tab=button.dataset.tab;break;}
+  }
+  if(tab)syncTabHash();
   if(!tab && $('#review-link').hidden){
     $('#login').hidden=Boolean(user);
     notice(user?'此账户没有可用的后台功能。':'请先登录管理员账户。');return;
@@ -170,8 +196,16 @@ function render() {
   $('#prev').disabled=!page;
   $('#next').disabled=page+1>=pages;
 }
+function syncTabHash(){
+  try{
+    const next=tab==='tags'?'#tags':'';
+    if(next){if(location.hash!==next)history.replaceState(null,'',next);}
+    else if(location.hash==='#tags')history.replaceState(null,'',location.pathname+location.search);
+  }catch{}
+}
 for(const button of document.querySelectorAll('[data-tab]')) button.onclick=async()=>{
   tab=button.dataset.tab;page=0;$('#query').value='';$('#issued').hidden=true;notice('');
+  syncTabHash();
   try{await load();}catch(error){notice(error.message);}
 };
 $('#query').oninput=()=>{page=0;render();};

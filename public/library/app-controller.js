@@ -4,6 +4,7 @@ import {withResearchPresets} from './research-presets.js';
 import {decorateArchive} from './archive-badge.js';
 import {authority,routeMapping} from './authority.js';
 import {mountAuthority,mountSubjects} from './authority-view.js';
+import {renderManagedTags} from './tag-rules.js';
 import {joinBookmarks} from './bookmark-tags.js';
 import {tagRows} from './entry-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
@@ -79,6 +80,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
      const mountArticleDetails=()=>{
        instance.libraryView.mount(id,root);
        mountAuthority(root,authority(id.replace(/^culture:/,'culture-')));
+       renderManagedTags(root,location.hash,instance.store);
        joinBookmarks(root,instance.store.snapshot.nodes);
        const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord && r.record_type==='ensemble')){
