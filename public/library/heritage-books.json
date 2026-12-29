@@ -56,6 +56,7 @@
   },
   {
     "key": "SVL-1909",
+    "coverSource": "https://archive.org/download/sima-1909-studie-vysiviek/page/cover_medium.jpg",
     "title": "波希米亚、摩拉维亚与斯洛伐克民间刺绣研究",
     "original": "Studie výšivek lidových z Čech, Moravy a Uher. Slovenska",
     "year": "1909",
@@ -232,6 +233,7 @@
   },
   {
     "key": "NW-1968",
+    "coverSource": "https://archive.org/download/navajoweavers00matt/page/cover_medium.jpg",
     "title": "纳瓦霍织工",
     "original": "Navajo Weavers",
     "author": "Washington Matthews",

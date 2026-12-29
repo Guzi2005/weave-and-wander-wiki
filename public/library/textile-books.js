@@ -10,7 +10,7 @@ const aliases={
 const translators={'WW-BIB-RSZW-2018':'林苑','WW-BIB-RBCTSMX-2025':'邱香凝','WW-BIB-RBCTS-2019':'陶然'};
 const roles={'WW-BIB-JP-TSURUSHI-2011':'监修','WW-BIB-JP-CHIRIMEN-2002':'监修','WW-BIB-ZGYSMC-1997':'主编','WW-BIB-LSBF-2006':'主编','WW-BIB-GZCXZF-1959':'编著','WW-BIB-CZXYY-1988':'编著'};
 
-function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,titlePage,setISBN,setCover,language,translator,annotation,editionNote,regionHref,regionLabel}) {
+function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,coverPath,additionalCatalog,titlePage,setISBN,setCover,language,translator,annotation,editionNote,regionHref,regionLabel}) {
   const original=id==='WW-BIB-GSZM';
   const set=setISBN||/^WW-BIB-(ZGWYTD|FSZH|ZGLYHB)-/.test(id);
   const role=id.startsWith('WW-BIB-HJK-')?'编绘':roles[id];
@@ -26,13 +26,14 @@ function makeRecord({id,title,author,publisher,year,isbn,tag,url,coverSource,tit
     editionNote,
     '语言：'+({ja:'日语',en:'英语',zh:'中文'})[lang]
   ].filter(Boolean).join('\n');
-  const path=coverSource?.startsWith('/')?coverSource:original?'/assets/zotero-c2vl4pnk.webp':'/library/book-covers/textiles/'+id+'.webp';
+  const path=coverPath||(coverSource?.startsWith('/')?coverSource:original?'/assets/zotero-c2vl4pnk.webp':'/library/book-covers/textiles/'+id+'.webp');
   const coverNote=!coverSource&&!original?'本站题签':setCover?'套书书影':'';
   return {
     id,title,collection_id:'costume_books',record_type:'object',category:'其他',revision:1,
     ...(aliases[id]&&{names:aliases[id].map(text=>({lang:'zh-Hans',text}))}),
     status:url&&year&&publisher?'已整理':'待整理',date_text:year,notes,tagIds:tag?[tags[tag]]:[],
     source:{title,author,year,language:lang,...(url?.startsWith('https://www2.cs.arizona.edu/patterns/weaving/')&&{site_id:'arizona-weaving',url}),...(regionHref&&{regionHref,regionLabel})},catalogUrl:url,coverSource:id==='WW-BIB-JP-TSURUSHI-2011'?'https://japan-toy-museum.org/archives/5989':coverSource,
+    ...(additionalCatalog&&{readingLinks:[['书目',url],['补充来源',additionalCatalog]]}),
     media:[{role:'source',path,label:bookLinkTitle(title)+(coverNote||'封面')},
       ...(titlePage?[{role:'title-page',path:titlePage.path,originalUrl:titlePage.source,label:bookLinkTitle(title)+'扉页'}]:[])],
     ...(coverNote&&{coverNote})

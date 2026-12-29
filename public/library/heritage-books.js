@@ -28,7 +28,10 @@ export const heritageBooks=books.map(book=>{
     source:{title:original,author,year,place:book.place,language,url:pdf,documentType:'M/OL',accessed:book.accessed||'2026-12-27',license:license||book.rights||book.notice},
     catalogUrl:catalog,readingLinks:links,
     notes:notes.filter(([,value])=>value).map(([label,value])=>label+'：'+value).join('\n'),
-    ...(license||book.notice?{coverNote:'本站题签',media:[]}:{
+    ...(book.coverSource?{
+      coverNote:'Internet Archive',coverSource:book.coverSource,
+      media:[{role:'source',label:'封面',path:'/library/book-covers/'+key.toLowerCase()+'.jpg'}]
+    }:license||book.notice?{coverNote:'本站题签',media:[]}:{
       coverNote:'原书题名页',coverSource:pdf+'#page='+titlePage,
       media:[{role:'source',label:'原书题名页',path:'/library/book-covers/'+key.toLowerCase()+'.webp'}]
     })

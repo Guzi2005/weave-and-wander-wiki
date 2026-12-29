@@ -33,6 +33,29 @@ test('增补书目须有可读书影或本站题签，缺首页的论文保留�
   assert.equal(book.media.length,2);
   assert.equal(book.coverNote,'');
 });
+test('原书影对应分册和版次，管理员上传仍优先',()=>{
+  const db={records:[]};
+  includePrintBook(db);
+  includePrintBook(db);
+  const find=key=>db.records.find(r=>r.id==='WW-BIB-'+key);
+  const ids=['CZXYY-1988','HJK-XX-2002','HJK-YUE-2002','HJK-SHEN-2002','SYHFCXTA-2005',
+    'ZGLDNW-1985','ZGYWTAJ-1996','DDNCF-1979','MONGOL-IX-2019','EVM-GUIDE','NW-1968','SVL-1909'];
+  for(const key of ids){
+    const book=find(key);
+    assert.match(book.coverSource,/^https:\/\//,key);
+    assert.equal(bookCoverPath(book),'/library/book-covers/'+key.toLowerCase()+'.jpg');
+    assert.notEqual(book.coverNote,'本站题签');
+  }
+  assert.equal(find('HJK-YUE-2002').source.author,'邵黎明');
+  assert.equal(find('HJK-SHEN-2002').source.author,'张蕾');
+  assert.match(find('MONGOL-IX-2019').notes,/第3版/);
+  assert.equal(find('EVM-GUIDE').source.language,'et');
+  const book=find('HJK-XX-2002'),path='/media/book-verified.webp';
+  applyBookCovers([book],[{id:'book-cover:'+book.id,changes:JSON.stringify([[0,'cover',JSON.stringify({path,original:path})]])}]);
+  includePrintBook(db);
+  assert.equal(bookCoverPath(book),path);
+});
+
 test('同底色题签不产生封面误报，题名比对继续生效',()=>{
   const b={id:'A',titles:['甲'],authors:[],isbn:[],placeholder:true,covers:[{gray:[1,2],color:[0,1,2]}]};
   assert.equal(matchBooks([b],{...b,id:'B',titles:['乙']}).matches.length,0);

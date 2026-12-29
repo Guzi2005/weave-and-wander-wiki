@@ -131,7 +131,10 @@
     "publisher": "轻工业出版社",
     "year": "1988",
     "tag": "工艺教程",
-    "url": "https://xianzhi8.com/m/article.php?id=1079"
+    "url": "https://product.dangdang.com/12376362914.html",
+    "additionalCatalog": "https://xianzhi8.com/m/article.php?id=1079",
+    "coverSource": "https://img3m4.ddimg.cn/80/36/12376362914-1_o_1783090867.jpg",
+    "coverPath": "/library/book-covers/czxyy-1988.jpg"
   },
   {
     "id": "WW-BIB-ZGFZZZQS-1987",
@@ -150,7 +153,11 @@
     "publisher": "上海人民美术出版社",
     "year": "2002",
     "tag": "图鉴画册",
-    "url": "https://memory.nlc.cn/topic/resource/131"
+    "url": "https://book.douban.com/subject/1133544/",
+    "additionalCatalog": "https://memory.nlc.cn/topic/resource/131",
+    "isbn": "9787532232253",
+    "coverSource": "https://img3m5.ddimg.cn/45/32/8739765-1_o_0.jpg",
+    "coverPath": "/library/book-covers/hjk-xx-2002.jpg"
   },
   {
     "id": "WW-BIB-HJK-SHU-2002",
@@ -166,11 +173,14 @@
   {
     "id": "WW-BIB-HJK-YUE-2002",
     "title": "粤绣",
-    "author": "胡家康",
+    "author": "邵黎明",
     "publisher": "上海人民美术出版社",
     "year": "2002",
     "tag": "图鉴画册",
-    "url": "https://books.google.com/books/about/%E8%9C%80%E7%BB%A3.html?id=OVLaOwAACAAJ"
+    "url": "https://book.douban.com/subject/1130856/",
+    "isbn": "9787532232017",
+    "coverSource": "https://img3m1.ddimg.cn/84/13/8726241-1_o_0.jpg",
+    "coverPath": "/library/book-covers/hjk-yue-2002.jpg"
   },
   {
     "id": "WW-BIB-HJK-SU-2002",
@@ -184,17 +194,26 @@
   {
     "id": "WW-BIB-HJK-SHEN-2002",
     "title": "沈绣",
-    "author": "胡家康",
+    "author": "张蕾",
     "publisher": "上海人民美术出版社",
     "year": "2002",
     "tag": "图鉴画册",
-    "url": "https://books.google.com/books/about/%E8%9C%80%E7%BB%A3.html?id=OVLaOwAACAAJ"
+    "url": "https://book.douban.com/subject/1133545/",
+    "isbn": "9787532232260",
+    "coverSource": "https://img3m6.ddimg.cn/46/33/8739766-1_o_0.jpg",
+    "coverPath": "/library/book-covers/hjk-shen-2002.jpg"
   },
   {
     "id": "WW-BIB-SYHFCXTA-2005",
     "title": "实用华服刺绣图案",
     "year": "2005",
-    "tag": "图鉴画册"
+    "tag": "图鉴画册",
+    "isbn": "9787530529645",
+    "author": "姜啸然",
+    "publisher": "天津人民美术出版社",
+    "url": "https://book.douban.com/subject/1679579/",
+    "coverSource": "https://img3m5.ddimg.cn/9/25/12462622335-1_o_1797868435.jpg",
+    "coverPath": "/library/book-covers/syhfcxta-2005.jpg"
   },
   {
     "id": "WW-BIB-GSZM",
@@ -836,7 +855,10 @@
     "year": "1985",
     "isbn": "",
     "tag": "图鉴画册",
-    "url": "https://ci.nii.ac.jp/ncid/BA84301251"
+    "url": "https://book.douban.com/subject/4823564/",
+    "additionalCatalog": "https://ci.nii.ac.jp/ncid/BA84301251",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s34276237.jpg",
+    "coverPath": "/library/book-covers/zgldnw-1985.jpg"
   },
   {
     "id": "WW-BIB-ZGGDWD-1986",
@@ -983,9 +1005,12 @@
     "author": "郑军、徐丽慧",
     "publisher": "上海书店出版社",
     "year": "1996",
-    "isbn": "",
+    "isbn": "9787806220863",
     "tag": "图鉴画册",
-    "url": "https://ilovehsiangbao.cumt.edu.cn/info/1012/1911.htm"
+    "url": "https://book.douban.com/subject/1647297/",
+    "additionalCatalog": "https://ilovehsiangbao.cumt.edu.cn/info/1012/1911.htm",
+    "coverSource": "https://img3.doubanio.com/view/subject/l/public/s2337012.jpg",
+    "coverPath": "/library/book-covers/zgywtaj-1996.jpg"
   },
   {
     "id": "WW-BIB-JENNY-13-2002",
@@ -1103,8 +1128,10 @@
     "year": "1979",
     "isbn": "9780870692758",
     "tag": "人偶",
-    "url": "https://openlibrary.org/books/OL9311380M/Dressing_Dolls_in_Nineteenth_Century_Fashions",
-    "language": "en"
+    "url": "https://www.abebooks.com/9780870692758/Dressing-Dolls-Nineteenth-Century-Fashions-0870692755/plp",
+    "language": "en",
+    "coverSource": "https://pictures.abebooks.com/isbn/9780870692758-us.jpg",
+    "coverPath": "/library/book-covers/ddncf-1979.jpg"
   },
   {
     "id": "WW-BIB-TCBDC-1976",

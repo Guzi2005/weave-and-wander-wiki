@@ -31,10 +31,12 @@ test('两批老书保留独立题名、扫描本、图版定位与许可说明',
     if(b.id==='WW-BIB-SVL-1909'){
       assert.match(html,/CC BY-NC-ND 4.0/);
       assert.match(html,/不得分发改编版本/);
-      assert.equal(b.media.length,0);
+      assert.match(b.coverSource,/^https:\/\/archive\.org\/download\/.+\/page\/cover_medium\.jpg$/);
+      assert.ok(existsSync(new URL('../public'+b.media[0].path,import.meta.url)));
     }else if(b.id==='WW-BIB-NW-1968'){
       assert.match(html,/© 1968 Filter Press/);
-      assert.equal(b.media.length,0);
+      assert.match(b.coverSource,/^https:\/\/archive\.org\/download\/.+\/page\/cover_medium\.jpg$/);
+      assert.ok(existsSync(new URL('../public'+b.media[0].path,import.meta.url)));
     }else assert.ok(existsSync(new URL('../public'+b.media[0].path,import.meta.url)),b.id);
   }
 });
