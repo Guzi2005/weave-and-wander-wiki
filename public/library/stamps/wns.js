@@ -234,8 +234,11 @@ export const selections=[
     ["LB008.2019","2019-07-08","2019年欧洲地中海邮政联盟发行——地中海服饰：19世纪佩戴塔尔布什帽的埃米尔","EUROMED Postal 2019 - Costumes of the Mediterranean - Emir of the 19th Century, wearing a \"Tarboush\"","2000 LBP","LibanPost"]
   ]],
   ["LT","440","立陶宛",[
+    ["LT011.2024","2024-06-28","立陶宛歌唱节100周年","The 100th Anniversary of the Lithuanian Song Celebration","1.55 EUR","Public Limited Company Lietuvos Pastas"],
+    ["LT012.2024","2024-06-28","立陶宛歌唱节100周年","The 100th Anniversary of the Lithuanian Song Celebration","1.55 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT014.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——谢拉亚·沙普沙尔（1873—1961）","Lithuanian National Minorities - The Karaites - Seraya Shapshal (1873-1961)","2.15 LTL","Public Limited Company Lietuvos Pastas"],
     ["LT015.2014","2014-06-07","立陶宛少数民族——卡拉伊姆人——维尔纽斯礼拜堂","Lithuanian National Minorities - The Karaites - Vilnius Kenesa","2.15 LTL","Public Limited Company Lietuvos Pastas"],
+    ["LT016.2014","2014-06-28","立陶宛首届歌唱节90周年","90th Anniversary of the first Lithuania Song Festival","1.35 LTL","Public Limited Company Lietuvos Pastas"],
     ["LT020.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT021.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
     ["LT022.2015","2015-07-18","2015年——民族志区域年","2015 - Year of Ethnographic Regions","0.75 EUR","Public Limited Company Lietuvos Pastas"],
@@ -248,6 +251,8 @@ export const selections=[
     ["LT011.2021","2021-06-11","立陶宛少数民族与社群——俄罗斯人","Ethnic minorities and communities in Lithuania - The Russians","0.81 EUR","Public Limited Company Lietuvos Pastas"]
   ]],
   ["LV","428","拉脱维亚",[
+    ["LV016.2013","2013-06-28","第25届歌唱节和第15届舞蹈节","XXV Dance and XV Song Festivals","0.35 LVL","Latvia Post"],
+    ["LV017.2013","2013-06-28","第25届歌唱节和第15届舞蹈节","XXV Dance and XV Song Festivals","0.35 LVL","Latvia Post"],
     ["LV021.2007","2007-10-20","民族服装饰物","National Costume Decorations","0.60 LVL","Latvia Post"],
     ["LV028.2008","2008-10-25","民族服装——装饰","National Costumes - Decorations","0.28 LVL","Latvia Post"],
     ["LV004.2009","2009-01-27","民族服装与饰物","National Costumes &amp; Decorations","0.98 LVL","Latvia Post"]

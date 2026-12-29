@@ -186,3 +186,9 @@
 .rm-toc-site.postal-list img{width:clamp(1.6rem,28%,3.4rem);height:auto}
 .rm-toc-site.postal-list b{font:400 .84rem/1.4 var(--sans)}
 .rm-toc-site.postal-list a:hover{color:var(--sage)}
+
+.stamp-album:has(.stamp-chronology){container-type:inline-size}
+@container (min-width:60rem){
+  .stamp-chronology{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .stamp-chronology img{height:min(9rem,10.5cqi)}
+}

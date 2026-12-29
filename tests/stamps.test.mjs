@@ -162,7 +162,7 @@ test('非遗关联按项目和表现内容双向索引，区分题材和延伸�
   assert.equal(stampLinksFor('00213').project.context,true);
   assert.ok(stampKeywords('02090').includes('可峇雅'));
   for(const id of ['pe-pallas','by-kalinkavichy','cn-12','cn-53','ua-2140'])assert.deepEqual(ids(lookup(stamps,id)),[]);
-  for(const [id,size] of [['02090',10],['02139',8],['00575',7],['01108',1],['00213',1]]){
+  for(const [id,size] of [['00087',10],['02090',10],['02139',8],['00575',7],['01108',1],['00213',1]]){
     const {project,rows}=stampLinksFor(id);
     assert.equal(rows.length,size);
     const source=lookup(catalog.entries,id);
@@ -578,4 +578,17 @@ test('民族志区域年首日封只列正面，贴票按小全张顺序分别�
     assert.ok(strip.includes(r.image)&&strip.includes(r.stamp)&&strip.includes(r.href));
     assert.ok(render(stamp.href).includes(coverHref)&&render(stamp.href).includes(r.href));
   }
+});
+
+test('波罗的海歌舞庆典只纳入可见服饰的七枚票，保留原始届次与馆藏来源',async()=>{
+  const {stampLinksFor,stampKeywords}=await import('../public/library/stamps/heritage.js');
+  const {plates,project}=stampLinksFor('00087');
+  assert.equal(project.heading,'相关邮票');
+  assert.ok(stampKeywords('00087').includes('歌唱节'));
+  assert.deepEqual(plates.map(s=>s.number||s.original),['LV016.2013','LV017.2013','LT016.2014','Dziesma','Deja','LT011.2024','LT012.2024']);
+  assert.equal(plates[0].registeredTitle,'XXV Dance and XV Song Festivals');
+  assert.match(render(plates[0].href),/届次对调/);
+  assert.equal(plates[2].holding,'VDKM S 25636');
+  assert.match(render(plates[2].href),/805446\/190000003860897/);
+  assert.equal(plates[6].group.setSize,4);
 });

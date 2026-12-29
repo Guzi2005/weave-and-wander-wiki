@@ -9,9 +9,11 @@ import sources from './sources.json' with {type:'json'};
 import {stampsHref as topic} from '../image-navigation.js';
 
 export {topic};
-const seriesLanguage={cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',by4:'ru',by01:'ru',ru:'ru',ua:'uk'};
+const seriesLanguage={lv150:'lv',cn:'zh-Hans',hk:'zh-Hant',sg:'en',dz:'fr',pe:'es',us:'en',fo:'en',by:'be',by4:'ru',by01:'ru',ru:'ru',ua:'uk'};
 const names=(lang,text)=>text?[{lang,text}]:[];
 export const series=[
+  {id:'lv150',title:'拉脱维亚歌唱节150周年',original:'Dziesmu svētkiem Latvijā – 150',country:'拉脱维亚',code:'428',prefix:'LV',issuer:'Latvijas Pasts',
+    reading:{title:'拉脱维亚交通部 · 歌唱节150周年发行公告',url:'https://www.sam.gov.lv/lv/jaunums/latvijas-pasts-ar-kori-dziesmu-pasts-9junija-prezentes-dziesmu-svetku-150gadskartai-veltitas-pastmarkas'} },
   {id:'by4',selection:true,title:'第四套普通邮票',original:'Четвертый стандартный выпуск',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'by01',title:'白俄罗斯民间服装',original:'Белорусская народная одежда',issuer:'Белпошта',country:'白俄罗斯',code:'112'},
   {id:'cn',title:'民族大团结',original:'中华人民共和国成立五十周年——民族大团结',issuer:'国家邮政局',country:'中国',region:'china'},
@@ -50,6 +52,13 @@ function issue(key,date,edition,rows,extra={}){
     stamps.push({id,group,names:names(key==='sg'?'ms':seriesLanguage[key],original),date,edition,title,value,place,area,original,source:sources[id],
       cover:'/library/stamps/'+id+'.webp',href:topic+'&stamp='+id,...extra});
   }
+}
+for(const [slug,title,original] of [['song','歌唱','Dziesma'],['dance','舞蹈','Deja']]){
+  issue('lv150','2023-06-09','2023-06-09 发行',[[slug,title,'1.65 EUR','拉脱维亚',[],original]],{
+    source:'https://www.sam.gov.lv/lv/jaunums/latvijas-pasts-ar-kori-dziesmu-pasts-9junija-prezentes-dziesmu-svetku-150gadskartai-veltitas-pastmarkas',credit:'拉脱维亚交通部',sourceTitle:'Latvijas Pasts · Dziesmu svētku 150. gadskārta',
+    artist:'Arta Ozola-Jaunarāja',volume:'2',depicts:'world-428',format:'单枚，另有双枚小全张（4,000 张）',
+    scanSource:{title:'拉脱维亚公共媒体 LSM · Dziesma un Deja · 发行宣传图，2023-06-05',url:'https://www.lsm.lv/raksts/kultura/dziesmu-un-deju-svetki/05.06.2023-dziesmu-svetku-150-gadskartai-velta-jaunas-pastmarkas-dziesma-un-deja.a511453/'}
+  });
 }
 function sharedTitle(key,suffix='',originalSuffix=''){
   const group=series.find(g=>g.id===key);
@@ -227,6 +236,7 @@ issue('ua','2025','第 215 号小全张 · M',festivals.map(([name,place,area,or
 // Country is the issuing postal territory, independent of the depicted place.
 // Series spanning multiple issues use explicit ranges of the catalogued selections.
 const seriesKeys={
+  lv150:'LV-2023-SONG-FESTIVAL',
   ...Object.fromEntries(anniversaries.map(({group:g})=>[g.id,'CN-'+g.code])),
   cn:'CN-1999-11-J',dance:'CN-S49-S53-S55',xz47:'CN-S47',nx29:'CN-J29',gx33:'CN-J33',xj119:'CN-J119',
   by:'BY-1995-COSTUMES',by4:'BY-DEFINITIVE-4',by01:'BY-419TO420',ru:'RU-1356TO1359',ua:'UA-2139TO2147',
@@ -242,6 +252,7 @@ const nationalNumbers={
 // Explicit, provisional design keys only where a single-stamp number is not verified.
 // Never treat a retail SKU, face value or website record ID as an issue number.
 const provisional={
+  'lv150-song':'DZIESMA','lv150-dance':'DEJA',
   'dz-2086':'MELEHFA','dz-2087':'CAFTAN','dz-2088':'GANDOURA','dz-2089':'SHEET',
   'hk-140':'CEREMONY','hk-240':'BETROTHAL','hk-300':'DOUBLE-HAPPINESS','hk-1000':'SHEET',
   'sg-panjang':'PANJANG','sg-kotabaru':'KOTABARU','sg-sulam':'SULAM','sg-pendek':'PENDEK',
@@ -401,6 +412,34 @@ for(const district of sheetRegions){
   s.size='25 × 35 mm';
   s.format='小全张 № 707（5 枚，发行 5 万张）';
   s.reading={title:'立陶宛邮政 · Ekspresinformacija № 94 · № 707',url:'https://www.post.lt/sites/default/files/2018-08/expresinformacija/lt94_pdf_internet1.pdf#page=9'};
+}
+// Only the two costume views from the four-design Lithuanian centenary sheet.
+for(const code of ['LT016.2014','LT011.2024','LT012.2024','LV016.2013','LV017.2013']){
+  const s=byRegistration.get(code);
+  s.scanSource={url:'https://www.wnsstamps.post/images/O/'+code+'.jpg',title:'万国邮联 WNS · '+code+' 原始票图'};
+  if(code==='LT016.2014'){
+    s.names.push({lang:'lt',text:'Pirmajai Dainų šventei Lietuvoje – 90 metų'});
+    Object.assign(s,{
+      holding:'VDKM S 25636',localNumber:'681',artist:'A. Ratkevičienė',size:'30 × 35.5 mm',volume:'8',format:'50 枚（10 × 5）',
+      printing:'维尔纽斯 · Garsų pasaulis · 铜版纸，胶印',
+      museum:{id:'vdkm',title:'维陶塔斯大帝战争博物馆（考纳斯）'},portal:'limis',
+      reference:'https://www.limis.lt/valuables/e/805446/190000003860897',
+      referenceTitle:'LIMIS · Vytauto Didžiojo karo muziejus · VDKM S 25636 · VDKM GEK 23833/1',
+      reading:{title:'立陶宛邮政 · Ekspresinformacija 第 90 期，第 681 号邮票',url:'https://www.post.lt/sites/default/files/2018-08/expresinformacija/ekspresinformacija-90.pdf#page=11'}
+    });
+  }else if(code.startsWith('LT')){
+    s.names.push({lang:'lt',text:'Lietuvos dainų šventei – 100 metų'});
+    s.size='37.5 × 30 mm';
+    s.format='四枚小全张';
+    s.reading={title:'立陶宛邮政 · Lietuvos dainų šventei – 100 metų · 整张图版',url:'https://eparduotuve.post.lt/products/2024-06-28-lietuvos-dainu-sventei-100-metu'};
+  }else{
+    s.names.push({lang:'lv',text:'XXV Vispārējie latviešu Dziesmu un XV Deju svētki'});
+    s.size='30 × 37 mm';
+    s.format='双枚小全张';
+    s.catalogNote='WNS 英文题名将两项庆典的届次对调。中文按当届活动名称标示，第 25 届歌唱节、第 15 届舞蹈节。';
+    s.reading={title:'Latvijas Avīze · Dziesmu svētkiem – markas · 歌舞节届次与发行报道',url:'https://www.la.lv/dziesmu-svetkiem-markas-2'};
+    s.group.titleBasis='WNS 登记题名节译，按当届活动名称校正歌唱节与舞蹈节届次';
+  }
 }
 const communities=lithuanianIssues(byRegistration,topic);
 series.push(communities);

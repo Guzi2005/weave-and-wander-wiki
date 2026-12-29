@@ -3,6 +3,8 @@ import {clothing,series,stamps} from './catalog.js';
 // Reviewed matches use the practice and the depicted community, never the issuer alone.
 // Only a series devoted to a single practice passes its link to every stamp and garment.
 const matches=[
+  {id:'00087',year:2008,title:'波罗的海歌舞庆典',heading:'相关邮票',
+    seriesIds:['set-lv016-2013','lv150','set-lt010-2024'],stamp:'wns-lt-016-2014',keywords:['歌唱节','歌舞节','合唱节']},
   {id:'02090',year:2024,title:'可峇雅：知识、技艺、传统与实践',series:'sg',
     note:'新加坡邮政于 2025-04-04 发行纪念邮票，展示长款、刺绣、Kotabaru式和短款可峇雅。'},
   {id:'02139',year:2024,title:'阿尔及利亚东部地区的妇女礼仪服饰',series:'dz',
@@ -19,8 +21,12 @@ const byPage=new Map();
 const byElement=new Map();
 for(const match of matches){
   const project={...match,href:'#/research/techniques/element/'+match.id};
-  const groups=series.filter(g=>g.id===match.series);
+  const groups=series.filter(g=>g.id===match.series||match.seriesIds?.includes(g.id));
   const plates=stamps.filter(s=>groups.includes(s.group)||s.id===match.stamp);
+  if(match.seriesIds){
+    groups.sort((a,b)=>match.seriesIds.indexOf(a.id)-match.seriesIds.indexOf(b.id));
+    plates.sort((a,b)=>a.date.localeCompare(b.date));
+  }
   const garments=clothing.filter(d=>d.id===match.dress||
     (groups.length&&d.examples.length&&d.examples.every(s=>groups.includes(s.group))));
   const rows=[...groups,...garments,...plates];
@@ -34,7 +40,7 @@ export const heritageFor=row=>byPage.get(row.href)||[];
 export const stampLinksFor=id=>byElement.get(id);
 export function stampKeywords(id){
   const match=byElement.get(id);
-  return match?[match.project.title,...match.rows.flatMap(row=>[row.title,...row.names.map(n=>n.text)])]:[];
+  return match?[match.project.title,...(match.project.keywords||[]),...match.rows.flatMap(row=>[row.title,...row.names.map(n=>n.text)])]:[];
 }
 
 // Keep searchable titles plain and apply emphasis only to rendered text.

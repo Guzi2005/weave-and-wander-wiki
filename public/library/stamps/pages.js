@@ -121,7 +121,7 @@ function stampPage(s){
     (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
     (s.district?tag(s.district.href,s.district.name):'')+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
-  const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（WNS 题名节译，全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
+  const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（'+(g.titleBasis?'':'WNS 题名节译，')+'全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
   const facts=membership+(s.accession?field('馆藏登录号',wikiLink('#/asset/images-WW-NMP-'+s.accession,s.accession)):'')+field('组别',s.issueGroup)+
     field('发行地',wikiLink(g.issuerHref||(g.region==='china'?'#/regions':'#/region/'+g.region),g.country))+
     field('发行者',s.issuer||g.issuer)+field('发行时间',s.date)+
@@ -207,7 +207,8 @@ function album(group,issuer,cross){
   if(group.setKey){
     const seriesInfo=group.seriesTitle?`<dt>发行系列</dt><dd>《${group.seriesTitle}》 <i lang="ru">${group.seriesOriginal}</i></dd><dt>发行主题</dt><dd>${group.theme}</dd>`:'';
     return heading(seriesPath(group),group,'',group)+
-      `<dl class="ich-facts">${seriesInfo}<dt>题名依据</dt><dd>WNS 登记题名节译</dd><dt>套票编号</dt><dd>${wikiLink('#/research/standards/wns?code='+group.setKey,group.setKey)}</dd></dl>`+
+      `<dl class="ich-facts">${seriesInfo}<dt>题名依据</dt><dd>${group.titleBasis||'WNS 登记题名节译'}</dd><dt>套票编号</dt><dd>${wikiLink('#/research/standards/wns?code='+group.setKey,group.setKey)}</dd></dl>`+
+      heritageSection(group)+
       (group.setKey==='LT020.2015'?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
       section('set-'+group.setKey,'members','同套邮票',`<p>全套 ${group.setSize} 枚，本站收录 ${rows.length} 枚</p>`+pictures(rows))+
       other+references('set-'+group.setKey,rows);

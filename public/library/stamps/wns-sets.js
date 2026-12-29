@@ -4,6 +4,8 @@
 export const wnsSets=[
   ["LT014.2014",2,["LT014.2014","LT015.2014"],"立陶宛少数民族——卡拉伊姆人","Lithuanian National Minorities - The Karaites"],
   ["LT020.2015",5,["LT020.2015","LT021.2015","LT022.2015","LT023.2015","LT024.2015"],"2015年——民族志区域年","2015 - Year of Ethnographic Regions"],
+  ["LT010.2024",4,["LT011.2024","LT012.2024"],"立陶宛歌唱节100周年","The 100th Anniversary of the Lithuanian Song Celebration"],
+  ["LV016.2013",2,["LV016.2013","LV017.2013"],"第25届歌唱节和第15届舞蹈节","XXV Dance and XV Song Festivals"],
   ["BY010.2023",2,["BY010.2023","BY011.2023"],"白俄罗斯民间游戏","Belarusian folk games"],
   ["BY015.2015",2,["BY015.2015","BY016.2015"],"欧洲邮票——老玩具","EUROPA 2015 - Old toys"],
   ["BY025.2007",2,["BY025.2007","BY026.2007"],"锻造与织造","Blacksmith's Work / Weaving"],
