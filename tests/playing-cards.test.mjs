@@ -81,7 +81,7 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
   assert.equal(labels.category,undefined);
   assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿（蓝版）/);
   assert.doesNotMatch(view('set=ussr-1965'),/卡牌|明信片/);
-  assert.equal(cardSets.filter(s=>s.category?.id==='postcards').length,5);
+  assert.equal(cardSets.filter(s=>s.category?.id==='postcards'&&!s.postcardSeries).length,5);
   assert.equal(cardPictures.size,cardSets.flatMap(s=>s.images).length);
   for(const set of cardSets){
     assert.ok(view(set.href.split('?')[1]).includes(set.source));
@@ -200,7 +200,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   const view=query=>cardView(new URLSearchParams(query)).html;
   const root=view('');
   assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
-  assert.equal(root.match(/data-cover-set=/g).length,49);
+  assert.equal(root.match(/data-cover-set=/g).length,51);
   const prints=view('category=postcards');
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);

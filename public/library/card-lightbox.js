@@ -6,7 +6,7 @@ let returning;
 function density(page,signal){
   const axis=page.querySelector('.deck-size input');
   if(!axis)return;
-  const grid=page.querySelector('.deck-grid,.deck-list');
+  const grid=page.querySelector('.deck-postcards')||page.querySelector('.deck-grid,.deck-list');
   const preferred=Number(axis.defaultValue);
   let key;
   function resize(){
@@ -38,7 +38,7 @@ function toggle(button,panel){
   button.setAttribute('aria-expanded',String(!panel.hidden));
 }
 
-export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors}){
+export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack}){
   density(page,signal);
   for(const print of page.querySelectorAll('[data-print-ratio]'))print.style.aspectRatio=print.dataset.printRatio;
   const info=page.querySelector('#deck-info');
@@ -75,7 +75,7 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     image.setAttribute('aria-label','放大'+pic.title);
     image.innerHTML=cardPicture(pic);
     focus.querySelector('figcaption').innerHTML=caption(row);
-    turns.bind(stage,pic,page.querySelector('[data-open-plate="'+current+'"]')?.parentElement);
+    turns.bind(stage,pic,page.querySelector('[data-open-plate="'+current+'"]')?.parentElement,initialBack);
     q('.deck-index').textContent=(current+1)+' / '+rows.length;
     thumbs.forEach((thumb,n)=>{
       if(n===current)thumb.setAttribute('aria-current','true');
@@ -85,7 +85,8 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
     if(!info)notes.innerHTML=metadata(set);
     joinBookmarks(dialog,placeTags);
     viewport.select(image,thumbs[current],direction);
-    history.replaceState(history.state,'',info?pic.href:set.href);
+    history.replaceState(history.state,'',initialBack?.href||(info?pic.href:set.href));
+    initialBack=undefined;
   }
   function step(direction){
     let next=(current+direction+rows.length)%rows.length;

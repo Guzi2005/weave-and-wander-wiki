@@ -14,7 +14,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
       host.dataset.cardEdit=pic.key;
       const restore=host.querySelector('[data-card-restore]');
       if(restore)restore.hidden=pic.cover===pic.original;
-      media.innerHTML=picture(pic);
+      media.innerHTML=picture(pic,false,media.matches('.deck-print'));
     }
     host.classList.toggle('is-turned',turned&&!back);
     for(const button of controls.querySelectorAll('[data-side]')){
@@ -40,7 +40,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
       host.querySelector('[data-open-plate]').setAttribute('aria-label','放大'+label);
     }
   }
-  function bind(host,face,from){
+  function bind(host,face,from,initialBack){
     const previous=displays.get(host);
     previous?.animation?.cancel();
     previous?.controls.remove();
@@ -57,7 +57,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
     controls.innerHTML=sides+rotate+zoom;
     host.append(controls);
     const seed=displays.get(from);
-    const display={host,face,media,controls,back:seed?.back,lastBack:seed?.lastBack,turned:seed?.turned||false};
+    const display={host,face,media,controls,back:initialBack||seed?.back,lastBack:initialBack||seed?.lastBack,turned:seed?.turned||false};
     displays.set(host,display);
     show(display);
   }

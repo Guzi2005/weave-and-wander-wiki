@@ -26,8 +26,8 @@
 #view .deck-intro blockquote{padding:0;margin:0;border:0;font:400 1.2rem/1.4 var(--entry-text)}
 #view .deck-intro figcaption{margin-top:.3rem;font:400 .88rem/1.5 var(--entry-text)}
 #view .deck-intro a{color:var(--ink-soft)}
-#view .deck-view h2.deck-group{display:flex;align-items:center;gap:.85rem;margin:1.8rem 0 1rem;font-size:1.2rem;line-height:1.45}
-#view .deck-view h2.deck-group::after{content:"";flex:1;min-width:1rem;height:1px;background:var(--line)}
+#view .deck-page h2.deck-group{display:flex;align-items:center;gap:.85rem;margin:1.8rem 0 1rem;font-size:1.2rem;line-height:1.45}
+#view .deck-page h2.deck-group::after{content:"";flex:1;min-width:1rem;height:1px;background:var(--line)}
 .deck-shelf .deck-list{grid-template-columns:repeat(6,minmax(0,1fr))}
 .deck-shelf .deck-postcards{grid-template-columns:repeat(5,minmax(0,1fr))}
 .deck-samples{grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -64,6 +64,14 @@
 .deck-print{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:2/3;min-width:0}
 .deck-postcards .deck-print{aspect-ratio:1/1}
 .deck-labels .deck-print{aspect-ratio:5/7}
+.deck-page .deck-list.deck-series{grid-template-columns:repeat(2,minmax(0,1fr));max-width:48rem;margin:1.4rem auto 2rem}
+.deck-series .deck-cover{margin:.3rem 0;aspect-ratio:1.53}
+.deck-series .deck-cover>img{left:5%;height:83%;top:10%}
+.deck-series .deck-cover span{height:84%;width:40%;left:20%;bottom:5%}
+.deck-series .deck-cover span:nth-child(3){left:38%;bottom:10%}
+.deck-series .deck-cover span:last-child{left:55%;transform:rotate(9deg)}
+.deck-inscription small{display:flex;justify-content:center;gap:0 .75rem;flex-wrap:wrap;color:#dedad5;font:400 .8rem/1.4 var(--sans)}
+.deck-pair:has(.deck-inscription){--caption:62px}
 .deck-grid>[data-card-edit]{align-self:start}
 .deck-grid>[data-card-edit]:has(.deck-turn){display:grid;grid-template-columns:minmax(0,1fr)}
 .deck-turn{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}

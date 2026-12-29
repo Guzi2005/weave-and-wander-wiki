@@ -164,10 +164,11 @@ export function readIndex() {
       const search=fold([...titlePath,...locationPath,set.title,sub,...tags,...makers,...places,set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.designer,set.original,set.keywords].join(' '));
       items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,
         search:set.context?fold([search,...set.context].join(' ')):search});
-      if(set.scans||set.category?.id==='playing')for(const pic of set.images){
+      if(set.scans||set.postcardSeries||set.category?.id==='playing')for(const pic of set.images){
+        if(pic.pairedWith)continue;
         const depicted=(Array.isArray(pic.depicted)?pic.depicted:[]).map(id=>cardPlaces.get(id)).filter(Boolean);
-        items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[pic.group,...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
-          search:fold([search,pic.title,pic.printed,pic.group,...depicted].join(' '))});
+        items.push({group:'研究资料',title:pic.title,titlePath:[...titlePath,set.title],sub:[pic.group,...depicted.filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:(pic.cover===pic.original&&pic.thumbnail)||pic.cover,
+          search:fold([search,pic.title,pic.printed,pic.group,...(pic.inscriptions||[]),...(pic.aliases||[]),...depicted].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){

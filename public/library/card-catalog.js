@@ -1,3 +1,4 @@
+import {postcardAlbums} from './postcard-albums.js';
 import {estonianOutline} from './estonian-card-outlines.js';
 import {costumeCards} from './costume-cards.js';
 import {wopcEditions} from './wopc-editions.js';
@@ -80,7 +81,7 @@ const labels={
   plates:[['karelia-blue','卡累利阿（蓝版）']]
 };
 
-export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcardAlbums,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id){
@@ -88,7 +89,7 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wop
     return {id,title,original,cover:original,key:'card-picture:'+set.id+':'+id,href:href+'&plate='+id};
   }
   const faces=set.scansByFace?set.scansByFace.map(pic=>({
-    ...image(pic.sheet+'-'+pic.slot,pic.title,pic.sheet),...pic
+    ...image(pic.id??(pic.sheet+'-'+pic.slot),pic.title,pic.sheet),...pic
   })):set.faces.map(([first,second,title,x,y,w,h])=>{
     if(!set.sheets)return {...image(first,second),...windows[first]};
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};

@@ -99,7 +99,11 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
     if(set.continent)common.push(set.continent);
     if(!places.length&&set.place)places.push(name(set.place,'发行地'));
     add(set.href,set.title,[...places,...set.subjectPlaces||[],...common,...(set.topics||[]).map(t=>name(t.label,'卡片主题'))]);
-    for(const p of set.images)add(p.href,set.title+' · '+p.title,[...p.depicted||[],...common,...(p.group?[name(p.group,'牌面分组')]:[])]);
+    for(const p of set.images){
+      const people=(p.people||[]).map(label=>name(label,'民族'));
+      const group=p.group&&!set.postcardSeries?[name(p.group,'牌面分组')]:[];
+      add(p.href,set.postcardSeries?p.title:set.title+' · '+p.title,[...p.depicted||[],...common,...people,...group]);
+    }
   }
   for(const s of stamps){
     const g=s.group;

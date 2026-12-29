@@ -13,8 +13,9 @@ export {cardSets};
 
 let clipSequence=0;
 // Keep the archive scans intact. Never apply the sheet window to an edited face.
-export function cardPicture(pic,preview=false){
+export function cardPicture(pic,preview=false,small=false){
   const attrs=`data-card-image="${pic.key}"${preview?' data-preview':''}`;
+  if(small&&pic.thumbnail&&pic.cover===pic.original)return `<img ${attrs} src="${pic.thumbnail}" loading="lazy" alt="${pic.title}">`;
   if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}">`;
   const [x,y,w,h]=pic.rect;
   const clipId=pic.path?'card-cut-'+(++clipSequence):'';
@@ -35,7 +36,11 @@ function placeTagsHTML(ids){
 }
 
 function caption({pic,set}){
-  if(isPostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
+  if(pic.inscriptions){
+    const words=pic.inscriptions.map((text,i)=>`<span lang="${['ru','en','ja'][i]}">${text}</span>`).join(' ');
+    return `<span class="deck-inscription">${pic.title}<small>${words}</small></span>`;
+  }
+  if(isSinglePostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
   if(pic.group&&pic.title.length>14)return `<span title="${pic.title}">${pic.title}</span>`;
   if(pic.group&&pic.depicted?.length>1){
     const title=pic.printed&&!pic.depicted.some(id=>places.get(id).label===pic.printed)?pic.title+'　'+pic.printed:pic.title;
@@ -103,8 +108,10 @@ function metadata(set){
 }
 
 
-const isPostcard=set=>set.category?.id==='postcards';
-const postcards=cardSets.filter(isPostcard);
+const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
+const postcards=cardSets.filter(isSinglePostcard);
+const editions=cardSets.filter(s=>s.postcardSeries);
+const postcardCount=postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
@@ -130,10 +137,15 @@ export function mountCardEditors(root,signal,allowed){
   });
 }
 
-// The archive still stores one record per postcard. Its neighbouring postcards
-// are the other prints on the shelf, regardless of which permalink opened it.
+// Loose prints share a reel. Paired address sides travel with their fronts.
 function albumRows(set){
-  return !set||isPostcard(set)?postcards.map(set=>({set,pic:set.faces[0]})):set.images.map(pic=>({set,pic}));
+  if(!set||isSinglePostcard(set))return postcards.map(set=>({set,pic:set.faces[0]}));
+  return set.images.filter(pic=>!pic.pairedWith).map(pic=>({set,pic}));
+}
+function postcardShelf(rows){
+  return `<h2 class="deck-group">套系</h2><div class="deck-list deck-series">${editions.map(packet).join('')}</div>
+    <h2 class="deck-group">散张</h2>
+    <div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
 }
 
 function countDot(value,unit){
@@ -145,17 +157,18 @@ function packet(set){
   const box=set.extras.find(p=>p.id==='box');
   const [lead,...samples]=box?[box,...set.coverFaces]:set.coverFaces;
   return `<div data-card-edit="${lead.key}"><a href="${set.href}">
-    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead)}${samples.map(pic=>`<span>${cardPicture(pic)}</span>`).join('')}</div>
+    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead,false,true)}${samples.map(pic=>`<span>${cardPicture(pic,false,true)}</span>`).join('')}</div>
     <strong>${set.title}</strong><small>${compactTags(locationPath(set))}${countDot(set.faces.length,'张')}</small>
   </a></div>`;
 }
 
 function print({set,pic},index){
-  const single=isPostcard(set);
+  const single=isSinglePostcard(set);
   const name=single?compactTags(locationPath(set)):pic.printed||pic.title;
   const wide=pic.rect&&pic.rect[2]>pic.rect[3]*.9;
+  const ratio=wide?pic.rect[2]+'/'+pic.rect[3]:pic.ratio;
   return `<div data-card-edit="${pic.key}"><a href="${single?set.href:pic.href}" data-open-plate="${index}" aria-label="放大${pic.title}" aria-haspopup="dialog">
-    <span class="deck-print"${wide?' data-print-ratio="'+pic.rect[2]+'/'+pic.rect[3]+'"':''}>${cardPicture(pic)}</span><span class="deck-label">${name}</span>
+    <span class="deck-print"${ratio?' data-print-ratio="'+ratio+'"':''}>${cardPicture(pic,false,true)}</span><span class="deck-label">${name}</span>
   </a></div>`;
 }
 
@@ -166,10 +179,10 @@ function sizeAxis(size){
 function directory(){
   const shelves=cardGroups.map(({category,sets})=>{
     const playing=category.id==='playing';
-    const content=playing?sets.map(packet).join(''):albumRows().map(print).join('');
+    const content=playing?`<div class="deck-list">${sets.map(packet).join('')}</div>`:postcardShelf(albumRows());
     return `<nav class="deck-shelf" aria-label="${category.name}">
-      <h2><a href="${category.href}">${category.name}${countDot(sets.length,playing?'套':'张')}${lineIcon('chevron-right')}</a></h2>
-      <div class="${playing?'deck-list':'deck-grid deck-postcards'}">${content}</div></nav>`;
+      <h2><a href="${category.href}">${category.name}${countDot(playing?sets.length:postcardCount,playing?'套':'张')}${lineIcon('chevron-right')}</a></h2>
+      ${content}</nav>`;
   });
   for(const set of cardSets.filter(s=>!s.category)){
     shelves.push(`<nav class="deck-shelf deck-direct" aria-label="${set.title}">
@@ -205,12 +218,12 @@ function faceGrid(rows){
 }
 
 function shelf(category,set,rows){
-  const album=set&&!isPostcard(set)?set:null;
+  const album=set&&!isSinglePostcard(set)?set:null;
   const packets=!album&&category?.id==='playing';
   const sets=cardGroups.find(group=>group.category===category)?.sets;
-  const count=countDot(packets?sets.length:album?.faces.length||rows.length,packets?'套':album?.scans?'枚':'张');
+  const count=countDot(packets?sets.length:album?.faces.length||postcardCount,packets?'套':album?.scans?'枚':'张');
   const name=album?.title||category.name;
-  const size=packets?4:album?.columns|| (album?.scans?9:album?.faces.length===16?8:album?6:5);
+  const size=packets?4:album?.columns|| (album?.scans?9:album?.faces.length===16?8:album?6:4);
   const doc=album?.reading&&album.extras.find(p=>p.id===album.reading[0]);
   const reading=doc?`<a class="deck-reading" href="${doc.href}" data-open-document="${album.images.indexOf(doc)}" title="${doc.title}" aria-haspopup="dialog">${lineIcon('book-2')}<span>${album.reading[1]}</span></a>`:'';
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
@@ -219,19 +232,19 @@ function shelf(category,set,rows){
     ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${subjectTags(album)}${topicTags(album)}</div>`:''}
     <div class="deck-options">${sizeAxis(size)}${reading}${controls}</div></header>`;
   if(packets)return header+sourceSidebar(playingIntro)+intro()+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
-  if(!album)return header+`<div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
+  if(!album)return header+postcardShelf(rows);
   const n=album.faces.length;
   return header+sourceSidebar(album)+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
     <div data-deck="${album.id}" class="deck-view${album.scans?' deck-labels':''}">
       ${faceGrid(rows.slice(0,n))}
-      ${album.extras.length?`<nav class="deck-strip deck-extras" aria-label="${album.scans?'异版':'随附资料'}">
+      ${rows.length>n?`<nav class="deck-strip deck-extras" aria-label="${album.scans?'异版':'随附资料'}">
         <strong>${album.scans?'异版':'随附资料'}</strong>${rows.slice(n).map((row,i)=>print(row,i+n)).join('')}</nav>`:''}
     </div>`;
 }
 
 function lightbox(rows,index){
   const row=rows[index],{set,pic}=row;
-  const single=isPostcard(set);
+  const single=isSinglePostcard(set);
   const button=(action,name,icon)=>`<button type="button" data-action="${action}" aria-label="${name}" title="${name}">${lineIcon(icon)}</button>`;
   return `<dialog class="deck-zoom" aria-label="卡片灯箱">
     <div class="deck-bar">
@@ -255,7 +268,7 @@ function lightbox(rows,index){
     </div>
     <nav class="deck-film" aria-label="逐张浏览">
       ${button('prev','上一张','chevron-left')}
-      <div class="deck-reel">${rows.map(({pic},i)=>`<button type="button" data-thumb="${i}" aria-label="${pic.title}"${i===index?' aria-current="true"':''}>${cardPicture(pic)}</button>`).join('')}</div>
+      <div class="deck-reel">${rows.map(({pic},i)=>`<button type="button" data-thumb="${i}" aria-label="${pic.title}"${i===index?' aria-current="true"':''}>${cardPicture(pic,false,true)}</button>`).join('')}</div>
       ${button('next','下一张','chevron-right')}
     </nav>
   </dialog>`;
@@ -264,7 +277,7 @@ function lightbox(rows,index){
 export function cardView(params,{canEditPictures=false}={}){
   const set=cardSets.find(s=>s.id===params.get('set'));
   const category=set?set.category:cardCategories.find(c=>c.id===params.get('category'));
-  const album=set&&!isPostcard(set)?set:null;
+  const album=set&&!isSinglePostcard(set)?set:null;
   const home=!set&&!category;
   const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
   if(!home)trail.push(['卡片',cardsHref]);
@@ -272,7 +285,8 @@ export function cardView(params,{canEditPictures=false}={}){
   const heading=breadcrumbHTML(...trail,album?.title||category?.name||'卡片');
   const rows=!set&&category?.id==='playing'?[]:albumRows(set);
   const requested=params.get('plate');
-  const start=rows.findIndex(row=>row.set===set&&(isPostcard(set)||row.pic.id===requested));
+  const initialBack=album?.extras.find(p=>p.pairedWith&&p.id===requested);
+  const start=rows.findIndex(row=>row.set===set&&(isSinglePostcard(set)||row.pic.id===(initialBack?.pairedWith||requested)));
   const index=start<0&&album&&requested?rows.findIndex(({pic})=>pic.sheet!=null&&String(pic.sheet)===requested):start;
   const gridHref=home?cardsHref:album?.href||category.href;
   return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
@@ -282,7 +296,7 @@ export function cardView(params,{canEditPictures=false}={}){
       const page=root.querySelector('.deck-page');
       if(!page)return;
       const editors=()=>mountCardEditors(page,signal,canEditPictures);
-      mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors});
+      mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack});
       editors();
     }};
 }

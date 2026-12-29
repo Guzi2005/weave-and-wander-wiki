@@ -23,6 +23,8 @@ for(const [state,zh,en,city,name] of [
 place('city-lv-riga','里加','world-428','Riga');
 place('city-lt-vilnius','维尔纽斯','world-440','Vilnius');
 place('pf-tahiti','塔希提岛','world-258','Tahiti');
+place('ru-far-east','远东','world-643','Russian Far East');
+place('city-ru-vladivostok','符拉迪沃斯托克','ru-far-east','Владивосток');
 place('ru-buryatia','布里亚特','world-643','Buryatia');
 place('ru-kuban','库班','world-643','Kuban');
 place('lapland','拉普兰','area-150','Lapland');
