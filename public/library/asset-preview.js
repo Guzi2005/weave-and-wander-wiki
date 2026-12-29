@@ -1,5 +1,6 @@
 import {symbolPair} from './by-symbols.js';
 import {limisDetails} from './limis.js';
+import {skirtViews} from './lem-study.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
 import {bookLinks,volumeContents} from './stickers/catalog.js';
@@ -591,6 +592,10 @@ export function createAssetPreview(data,options={}){
         return '<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+escape(label)+'</a>';
       });
       if(anchors.length)rows.push('<dt>'+title+'</dt><dd>'+anchors.join('<br>')+'</dd>');
+    }
+    for(const show of exhibitions){
+      if(!show.sources?.some(source=>source.bookId===item.record.id))continue;
+      rows.push('<dt>引用展览</dt><dd><a href="'+researchEntryHref(show)+'">'+escape(show.title)+'</a></dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
     readingRow('著录参照',entry?.catalogLinks);
@@ -1683,8 +1688,8 @@ export function createAssetPreview(data,options={}){
         return;
       }
       if(button.dataset.skirtView){
-        const views={front:[0],back:[180],waist:[180,.85,4],silk:[0,.17,8],lining:[0,.07,2.2,-1.3]};
-        viewer?.inspect(...views[button.dataset.skirtView]);
+        const view=skirtViews(current.asset?.model)?.[button.dataset.skirtView];
+        if(view)viewer?.inspect(...view.slice(1));
         return;
       }
       if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}

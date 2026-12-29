@@ -1,3 +1,4 @@
+import {skirtStudy} from './lem-study.js';
 export function limisDetails(record,escape){
   const v=record.museumObject.limis;
   const fields=rows=>'<dl class="lem-fields">'+rows.filter(([,value])=>value).map(([name,value])=>
@@ -31,7 +32,11 @@ export function limisDetails(record,escape){
   const model=record.id==='WW-LIMIS-LEM-AD-1138'?'<section class="ap-detail-section" data-ai-section="'+record.id+':reconstruction"><h2>三维复原依据</h2>'+
     '<p>背面照可见后腰细褶向下汇成宽褶，正面较平。裙摆金色来自黄色丝线。模型沿着布面分三组排针，每组三道，最下组的间距略窄。放大“丝线针脚”可查看线段如何斜穿布面。</p>'+
     '<p>裙长、裙幅和腰长采用馆方尺寸。褶形、织纹、内贴边的宽度和颜色、线径及针距按照片估算。馆方未注明具体针法，模型的 6,714 针用于表现可见的装饰缝线。</p></section>':'';
-  return model+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  const study=skirtStudy(record.id);
+  const assessment=study&&!model?'<section class="ap-detail-section" data-ai-section="'+record.id+':reconstruction"><h2>'+
+    (study.modeled?'三维复原依据':'三维复原评估')+'</h2><p>难度'+study.level+'。'+study.detail+'</p>'+
+    (study.dimensions?'<p>'+study.dimensions+'</p>':'')+'</section>':'';
+  return model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>'+
     photos+'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p></details>';
 }

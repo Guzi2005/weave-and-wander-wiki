@@ -91,7 +91,7 @@ test('LIMIS 展览按馆方顺序、选图和藏品编号收录，末页图版�
     const display=record.media.find(m=>m.path===cover);
     assert.ok(display.originalUrl.endsWith('/'+slide.image.relatedObjectFileId+'/false'));
     const html=limisDetails(record,String);
-    assert.equal(html.includes('三维复原依据'),recordId===r.id);
+    assert.equal(html.includes('三维复原依据'),Boolean(catalog.assets[recordId]));
     assert.ok(html.includes(object.metadataPath));
     for(const [j,d] of raw.digitalObjectDataList.entries()){
       const m=record.media[j],meta=await sharp(file(m.path)).metadata();
@@ -119,4 +119,66 @@ test('展览、机构、站点互链，十三件藏品与三者各有且只有�
       check('#/asset/'+r.id,href(id));
     }
   }
+});
+
+test('四件裙子的独立裁片、实测腰摆、饰带与工艺细节可从 GLB 复核',()=>{
+  const specs=[
+    [1065,3,.8,2.6,.75,2,['Brush fringe','Inside hem facing']],
+    [1246,6,.8,2.4,.72,3,['Slit welt','Inset pocket bag','Brush fringe']],
+    [1045,5,.8,2.5,.86,2,['Coiled cord rosettes 1','Coiled cord rosettes 2','Inside hem facing']],
+    [1062,4,.95,3.04,.8,1,['Skaistgijos · crimson','Skaistgijos · ivory','Yellow pick']]
+  ];
+  for(const [n,count,length,hem,waist,bands,features] of specs){
+    const id='WW-LIMIS-LEM-AD-'+n,record=db.records.find(row=>row.id===id);
+    const asset=catalog.assets[id],bytes=file('/assets/models/'+asset.model+'.glb');
+    assert.equal(bytes.toString('ascii',0,4),'glTF');
+    assert.equal(bytes.readUInt32LE(8),bytes.length);
+    assert.ok(asset.staticPreview&&asset.physicalMaterials&&file(asset.cover).length);
+    const end=20+bytes.readUInt32LE(12),g=JSON.parse(bytes.toString('utf8',20,end));
+    const meta=g.asset.extras;
+    assert.deepEqual(meta.measurements,record.museumObject.limis.measurements);
+    assert.equal(meta.waistSource==='measured',n===1065);
+    const panels=g.meshes.filter(m=>m.name.startsWith('Panel '));
+    assert.equal(panels.length,count);
+    assert.equal(g.meshes.filter(m=>m.name.startsWith('Applied ribbon')).length,bands);
+    for(const name of [...features,'Vertical panel joins'])assert.ok(g.meshes.some(m=>m.name===name),name);
+    function vertices(m){
+      const acc=g.accessors[m.primitives[0].attributes.POSITION];
+      const points=new Float32Array(bytes.buffer,bytes.byteOffset+end+8+g.bufferViews[acc.bufferView].byteOffset,acc.count*3);
+      assert.ok(points.every(Number.isFinite),m.name);
+      return points;
+    }
+    const edge=row=>{
+      let total=0;
+      for(let i=3;i<row.length;i+=3)total+=Math.hypot(row[i]-row[i-3],row[i+1]-row[i-2],row[i+2]-row[i-1]);
+      return total;
+    };
+    const top=vertices(g.meshes.find(m=>m.name==='Waistband')).slice(0,601*3);
+    const bottom=panels.map(m=>vertices(m).slice(-(600/count+1)*3));
+    const avg=row=>row.filter((_,i)=>i%3===1).reduce((x,y)=>x+y)*3/row.length;
+    assert.ok(Math.abs(edge(top)-waist)<.0001);
+    assert.ok(Math.abs(bottom.reduce((sum,p)=>sum+edge(p),0)-hem)<.0001);
+    assert.ok(Math.abs(avg(top)-bottom.reduce((sum,p)=>sum+avg(p),0)/count-length)<.001);
+    assert.ok(g.materials.some(m=>m.normalTexture));
+  }
+});
+
+test('展览对每件藏品给出评估或复原说明，引用的书目可反查展览',async()=>{
+  const {includePrintBook}=await import('../public/library/uyghur-print-book.js');
+  const {skirtViews,skirtStudy}=await import('../public/library/lem-study.js');
+  for(const row of db.records){
+    const study=skirtStudy(row.id),asset=catalog.assets[row.id];
+    assert.equal(study.modeled,Boolean(asset));
+    if(asset)assert.ok(Object.keys(skirtViews(asset.model)).length>=5);
+    assert.ok(limisDetails(row,String).includes(row.id+':reconstruction'));
+  }
+  assert.equal(db.records.filter(r=>skirtStudy(r.id).modeled).length,5);
+  const data={records:[]};
+  includePrintBook(data);
+  const id=lemExhibition.sources.find(s=>s.bookId).bookId,book=data.records.find(r=>r.id===id);
+  assert.equal(book.bookTitles.foreign,'11 sijonų');
+  assert.match(book.notes,/978-609-96110-0-6/);
+  assert.doesNotMatch(book.notes,/简介：/);
+  const graph=buildRelations({data:{records:[book]}}),a='#/research/item/limis-sijonai',b='#/asset/'+id;
+  for(const [from,to] of [[a,b],[b,a]])assert.ok(graph.get(from).edges.some(e=>e.href===to));
 });

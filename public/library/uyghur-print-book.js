@@ -1,3 +1,4 @@
+import {skirtBook} from './lem-book.js';
 import {kashubianSheet} from './kashubian.js';
 import {heritageBooks,enrichOldBooks} from './heritage-books.js';
 import {paperDollBooks} from './paper-doll-books.js';
@@ -48,7 +49,7 @@ export function includePrintBook(db){
   for(const book of knotBooks){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   }
-  for(const book of [kizhiBook,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks,...paperDollBooks,...heritageBooks]){
+  for(const book of [skirtBook,kizhiBook,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...stickerBooks,...paperDollBooks,...heritageBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;

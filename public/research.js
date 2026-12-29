@@ -1,3 +1,4 @@
+import {skirtStudy} from './library/lem-study.js';
 import {paperCollections} from './library/paper-collections.js';
 import {paperDollsHref} from './library/image-navigation.js';
 import {mappedEntry} from './library/authority.js';
@@ -652,10 +653,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         const record=byId.get(recordId);
         if(!record)return [];
         const item=recordCard(record);
+        const study=skirtStudy(recordId);
+        const status=study?(study.modeled?'3D 复原':'待补资料')+' · 难度'+study.level:'';
         return [{...item,cover:cover||item.cover,title:String(i+1).padStart(2,'0')+' · '+item.title,
-          category:[record.date_text,record.museumObject?.accession].filter(Boolean).join(' · ')}];
+          category:[record.date_text,record.museumObject?.accession].filter(Boolean).join(' · ')+(status?'\n'+status:'')}];
       });
-      const list=el('section',{class:'exhibition-objects'},[
+      const list=el('section',{class:'exhibition-objects','data-ai-section':entry.id+':objects'},[
         el('h2',{text:'展出藏品（'+cards.length+' 件）'})
       ]);
       list.insertAdjacentHTML('beforeend',regionCardGrid(cards));

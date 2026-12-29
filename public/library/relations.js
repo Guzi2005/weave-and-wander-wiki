@@ -253,6 +253,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         connect(href,target,resourceKindLabel(nodes.get(target)?.kind),resourceKindLabel(resource.kind));
       }
     }
+    if(resource.kind==='exhibitions')for(const source of resource.sources||[]){
+      if(source.bookId)reference(href,assetPage(source.bookId),'展览引书','引用展览');
+    }
     for(const {recordId} of resource.exhibits||[])reference(href,assetPage(recordId),'展出藏品','参展记录');
     for (const id of resource.ensembleIds || []) reference(href,assetPage(id),'关联套装','研究资料');
     // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，

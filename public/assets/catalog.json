@@ -1,6 +1,38 @@
 {
   "version": 1,
   "assets": {
+    "WW-LIMIS-LEM-AD-1062": {
+      "model": "lem_ad_1062",
+      "label": "彩毛线点纹亚麻裙",
+      "cover": "/assets/research/limis/lem-ad-1062-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
+    "WW-LIMIS-LEM-AD-1246": {
+      "model": "lem_ad_1246",
+      "label": "三道黑带六片礼裙",
+      "cover": "/assets/research/limis/lem-ad-1246-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 179
+    },
+    "WW-LIMIS-LEM-AD-1045": {
+      "model": "lem_ad_1045",
+      "label": "绿色花纹五片裙",
+      "cover": "/assets/research/limis/lem-ad-1045-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
+    "WW-LIMIS-LEM-AD-1065": {
+      "model": "lem_ad_1065",
+      "label": "双黑缎带格纹毛裙",
+      "cover": "/assets/research/limis/lem-ad-1065-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-AD-1138": {
       "model": "lem_ad_1138",
       "label": "金色丝线绣边抽褶裙",
