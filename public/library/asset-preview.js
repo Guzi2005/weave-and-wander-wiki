@@ -1,3 +1,4 @@
+import {regionalHeading} from './regional-emblems.js';
 import {issueReferences} from './mudragel-index.js';
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
@@ -1323,7 +1324,7 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${entryArchiveMetadata(item,variantCode)}${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1>${attribute?`<div class="mp-asset-links">${attribute}</div>`:''}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div>${regionalHeading(item.id,heading+names)}${attribute?`<div class="mp-asset-links">${attribute}</div>`:''}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);

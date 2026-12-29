@@ -1,10 +1,11 @@
-export function openImageReader({thumbs,index=0,continuous=false,trigger,signal}){
+export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,caption}){
   if(signal?.aborted || !thumbs[index] || document.querySelector('dialog.contents-reader[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='contents-reader'+(continuous?' is-book':'');
   dialog.setAttribute('aria-label',continuous?'原书目录页':thumbs[index].alt || '图片');
   dialog.innerHTML='<button class="contents-reader-close" type="button" aria-label="关闭看图" autofocus>×</button><div class="contents-reader-pages" tabindex="0"><div class="reader-stage"><div class="reader-strip"></div></div></div>';
   const pages=dialog.querySelector('.contents-reader-pages');
+  if(caption)dialog.append(caption);
   const strip=pages.querySelector('.reader-strip');
   const images=(continuous?thumbs:[thumbs[index]]).map((thumb,i)=>{
     const img=new Image();

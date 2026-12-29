@@ -1,3 +1,4 @@
+import {mountRegionalEmblem} from './regional-emblems.js';
 import {projectThumbnail} from './ich/project-covers.js';
 import {workReference,citedWork} from './cited-works.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
@@ -90,6 +91,7 @@ export function createArticleToc(resources,compositions){
   function mount(id,article){
     dispose();
     if(id==='contribute')return;
+    mountRegionalEmblem(article);
     const shell=article.closest('.rm-shell,.research-article-layout'),h1=article.querySelector('h1');if(!shell||!h1)return;
     const entries=[],groups=[];
     function collect(){
