@@ -104,3 +104,23 @@ test('拖动只移动铺满后被裁掉的方向，取景限制在画面两端',
   assert.deepEqual(panPosition([50,75],-150,50,200,100,3),[100,75]);
   assert.deepEqual(panPosition([50,0],200,200,200,100,2),[50,0]);
 });
+
+import {mainColors} from '../public/library/website-palette.js';
+
+test('缩略图主色按面积排序，排除透明像素并合并相近色',()=>{
+  const pixels=[0,0,0,0,255,255,255,0,255,0,0,255,250,0,0,255,225,0,0,255,0,0,255,255];
+  assert.deepEqual(mainColors(pixels),['#fd0000','#0000ff']);
+  assert.deepEqual(mainColors([255,255,255,0]),[]);
+});
+
+test('无预设时保留首页与标志两个槽位，两个上传路径独立保存',()=>{
+  const entry={id:'empty'};
+  const empty=websiteCardSources(entry,{});
+  assert.deepEqual(empty.map(item=>item.kind),['home','logo']);
+  assert.ok(empty.every(item=>!item.src));
+  const config={src:'/media/new.png',fit:'contain',background:'#445566',homepage:'/media/page.jpg',logo:'/media/new.png'};
+  const saved=websiteCardConfig(entry,row('cover',config));
+  assert.deepEqual(saved,config);
+  assert.deepEqual(websiteCardSources(entry,saved).map(item=>item.src),[config.homepage,config.logo]);
+  assert.equal(websiteCardConfig(entry,row('cover',{...config,logo:'https://example.org/x.png'})).logo,undefined);
+});

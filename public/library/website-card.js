@@ -23,12 +23,13 @@ export function websiteCardConfig(entry,row){
   const initial={src:entry.wallCover||entry.cover,fit:entry.coverFit||'cover',background:entry.coverBackground};
   try{
     const config=JSON.parse(JSON.parse(row.changes)[0][2]);
-    const {src,fit,background,caption,position,homepage}=config;
+    const {src,fit,background,caption,position,homepage,logo}=config;
     if(typeof src!=='string'||!src||!knownSource(entry,src)||!validBackground(background)||!['contain','cover'].includes(fit))return initial;
     const result={src,fit,background};
     if(typeof caption==='boolean')result.caption=caption;
     if(Array.isArray(position)&&position.length===2&&position.every(x=>Number.isFinite(x)&&x>=0&&x<=100))result.position=position;
     if(typeof homepage==='string'&&homepage&&knownSource(entry,homepage)&&homepage!==entry.logo)result.homepage=homepage;
+    if(isCardMedia(logo))result.logo=logo;
     return result;
   }catch{return initial;}
 }
@@ -38,14 +39,16 @@ export function websiteCardConfig(entry,row){
 export function websiteCardSources(entry,saved,extra=[]){
   const pictures=entry.siteImages||[];
   const homepage=saved.homepage||pictures.find(item=>item.homepage)?.src;
-  const items=[{src:homepage,kind:'home',label:'首页截图'}];
+  const logo=saved.logo||entry.logo;
+  const items=[{src:homepage,kind:'home',label:'首页截图'},
+    {src:logo,kind:'logo',label:'站点标志',fit:'contain',background:pictures.find(item=>item.src===logo)?.background}];
   function add(src,kind,label,alt){
     if(!src||items.some(item=>item.src===src))return;
     const photo=pictures.find(item=>item.src===src);
-    const fit=kind==='logo'?'contain':src===entry.cover?entry.coverFit:'cover';
+    const fit=src===entry.logo?'contain':src===entry.cover?entry.coverFit:'cover';
     items.push({src,kind,label,fit,alt:alt||photo?.alt,background:photo?.background});
   }
-  add(entry.logo,'logo','站点标志');
+  add(entry.logo,'picture','原站点标志');
   add(entry.wallCover||entry.cover,'picture','原封面');
   for(const image of pictures)add(image.src,'picture',image.homepage?'原首页截图':'站点配图');
   add(saved.src,'picture','已存封面');
