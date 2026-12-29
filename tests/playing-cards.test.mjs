@@ -165,11 +165,34 @@ test('爱沙尼亚牌盒和十六张牌各自透明裁切，扇排封面与管�
 });
 
 
+test('卡片和卡牌两级封面用选定的服饰牌，牌盒垫底，展示牌不重复',()=>{
+  const sets=cardSets.filter(s=>s.category?.id==='playing');
+  for(const query of ['','category=playing']){
+    const {html}=cardView(new URLSearchParams(query));
+    for(const set of sets){
+      const box=set.extras.find(p=>p.id==='box');
+      const faces=set.coverFaces;
+      assert.equal(faces.length,box?3:4,set.id);
+      assert.equal(new Set(faces).size,faces.length,set.id);
+      assert.ok(faces.every(p=>set.faces.includes(p)&&p.title!=='风景'),set.id);
+      const cover=html.split('data-cover-set="'+set.id+'">')[1].split('</div>')[0];
+      const keys=[...cover.matchAll(/data-card-image="([^"]+)"/g)].map(m=>m[1]);
+      assert.deepEqual(keys,[box,...faces].filter(Boolean).map(p=>p.key),set.id);
+    }
+  }
+  const front=id=>sets.find(s=>s.id===id).coverFaces.at(-1).title;
+  assert.equal(front('trachten-quartett'),'女子');
+  assert.match(front('african-renaissance'),/ Q$/);
+  assert.match(front('bretagne'),/Pont-Aven/);
+});
+
 test('影像首页以代表图进入各栏目，筛选时保留紧凑的栏目导航',()=>{
   const page=query=>imageLibrary({records:[]},new URLSearchParams(query)).html;
   const nav=page('').match(/<span class="image-shelves"[\s\S]*?<\/nav>/)[0];
   assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','cards','paper-dolls','dolls','textile-samples']);
-  assert.ok(nav.includes('data-card-image'));
+  for(const set of cardSets.filter(s=>['golly-misfitz','ethnographic'].includes(s.id))){
+    assert.ok(nav.includes('data-card-image="'+set.coverFaces.at(-1).key+'"'));
+  }
   assert.doesNotMatch(page('source=cards'),/image-shelves/);
 });
 

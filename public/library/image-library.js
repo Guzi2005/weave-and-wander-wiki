@@ -174,7 +174,7 @@ function imageShelves(records){
     return scans(records.filter(r=>matches(r)&&r.media?.[0]?.path).slice(0,3).map(r=>r.media[0].path));
   }
   const prints=['golly-misfitz','postcard-quimerch','ethnographic'].map(id=>cardSets.find(s=>s.id===id))
-    .filter(Boolean).map(s=>cardPicture(s.faces[0])).join('');
+    .filter(Boolean).map(s=>cardPicture(s.coverFaces?.at(-1)??s.faces[0])).join('');
   return imageNavigation(imageLibraryHref,new Map([
     [stampsHref,scans(stamps.slice(0,3).map(s=>s.cover))],
     [cardsHref,prints],

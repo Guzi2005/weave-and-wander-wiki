@@ -39,7 +39,7 @@ export const costumeCards=[
       '澳大利亚 法国 布洛涅 印度 爱尔兰 意大利 祖国 中国 荷兰人 土耳其帕夏 山姆大叔 威尔士 阳光南方 瑞士 吟游诗人 挪威 波斯 苏格兰 日本 Jappie_Chappie 约翰牛 加拿大 荷兰 东方'.split(' ').map(s=>s.replace('_',' ')),
       '036 250 250/city-fr-boulogne 356 372 380 - 156 528 792 840 826/gb-wls - 756 - 578 area-145/persia 826/gb-sct 392 392 826 124 528 -'.split(' '),
       ['Advance Australia','La Belle France','Boulogne','The Star of India','Old Ireland','From Italy','The Fatherland','The Heathen Chinee','A Hollander','A Turkish Pasha','Uncle Sam','Pretty Little Wales','The Sunny South','Switzerland','Troubador','Norway','From Persia','Scottie','From Far Japan','Jappie Chappie','John Bull','Canada','Dutch Land','From the East'])},
-  {id:'trachten-quartett',title:'Österreichisches Trachten-quartett',keywords:'奥地利 民族服饰 四联牌',locations:['world-040'],publisherPlaces:['world-040','at-9'],
+  {id:'trachten-quartett',featured:['4-1','4-3','2-4'],title:'Österreichisches Trachten-quartett',keywords:'奥地利 民族服饰 四联牌',locations:['world-040'],publisherPlaces:['world-040','at-9'],
     publisher:'Ferd Piatnik & Söhne',number:'282',year:'约 1960 年',source:wopc+'austria/piatnik/osterreichisches-trachten-quartett',
     plates:[box,rules],pack:'36 张（9 组，每组 4 张）',
     excerptBy:'Rex Pitts',excerpt:'Each set shows a landscape, a man, woman and children, and the shield from the community or region of origin.',
@@ -54,7 +54,7 @@ export const costumeCards=[
       const rows=austrianPlaces.slice(i*2,i*2+y.length).flatMap((group,j)=>group.map(({tags,label},k)=>[kinds[i*2+j].split(' ')[k],tags,label]));
       return sheet(i+1,x,y,rows);
     })},
-  {id:'ethnographic',featured:['1-4','2-5','2-2'],title:'Estonian Ethnographic Playing Cards',keywords:'爱沙尼亚 民族服饰 服饰纹样',locations:['world-233'],publisherPlaces:['world-233','city-ee-tallinn'],
+  {id:'ethnographic',featured:['1-2','2-5','2-2'],title:'Estonian Ethnographic Playing Cards',keywords:'爱沙尼亚 民族服饰 服饰纹样',locations:['world-233'],publisherPlaces:['world-233','city-ee-tallinn'],
     publisher:'Vprojekt',publisherRole:'委托方',year:'约 2005 年或更早',source:wopc+'estonia/estonian-ethnographic-playing-cards',plates:[box],
     pack:'52 张正牌、2 张 BUCK 牌、1 张标题牌',
     excerptBy:'Roddy Somerville',excerpt:'The court cards depict men, women, maids and boys in various traditional costumes from around Estonia.',
@@ -63,7 +63,7 @@ export const costumeCards=[
         const place=i?[8,9,10,2,12,12,11,12][j]:j;
         return [kind,estonianCardPaths[place],estonianPlaces[place]];
       })))},
-  {id:'national-costume',title:'National Costumes of Mongolia',locations:['world-496'],keywords:'蒙古国 民族服饰 摄影 面具',publisher:'Wuyi Giant Colour Printing Co., Ltd.',publisherRole:'印制',publisherPlaces:['world-156','cn-zj'],
+  {id:'national-costume',featured:['2-5','3-5','1-5','2-3'],title:'National Costumes of Mongolia',locations:['world-496'],keywords:'蒙古国 民族服饰 摄影 面具',publisher:'Wuyi Giant Colour Printing Co., Ltd.',publisherRole:'印制',publisherPlaces:['world-156','cn-zj'],
     source:wopc+'mongolia/national-costumes-of-mongolia',plates:[],pack:'54 张',
     excerptBy:'Peter Burnett',excerpt:'All 54 cards in this pack display different photographic examples of Mongolian national costume. The Aces of each suit portray characters wearing a mask, and perhaps performing a religious Mongolian dance.',
     scansByFace:['♦A Joker（黑） Joker（红）','♠A ♠2 ♠3 ♠8 ♠9 ♠10','♠J ♥K ♥Q ♥9 ♥8 ♥7','♥6 ♥5 ♥4 ♥A ♣K ♣Q','♣7 ♣6 ♣5 ♣2 ♣A ♦K','♦J ♦10 ♦9 ♦6 ♦5 ♦4'].flatMap((line,i)=>

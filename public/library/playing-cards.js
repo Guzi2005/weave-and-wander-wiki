@@ -114,9 +114,7 @@ function countDot(value,unit){
 
 function packet(set){
   const box=set.extras.find(p=>p.id==='box');
-  const lead=box||set.faces[0];
-  const samples=set.featured?.map(id=>set.faces.find(pic=>pic.id===id))||
-    [1,Math.floor(set.faces.length/2),set.faces.length-1].map(i=>set.faces[i]);
+  const [lead,...samples]=box?[box,...set.coverFaces]:set.coverFaces;
   return `<div data-card-edit="${lead.key}"><a href="${set.href}">
     <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead)}${samples.map(pic=>`<span>${cardPicture(pic)}</span>`).join('')}</div>
     <strong>${set.title}</strong><small>${compactTags(locationPath(set))}${countDot(set.faces.length,'张')}</small>

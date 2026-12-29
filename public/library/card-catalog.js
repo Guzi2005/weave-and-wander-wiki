@@ -95,7 +95,9 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...postcards,labels]
   if(set.id==='ethnographic')for(const pic of [...faces,...extras])Object.assign(pic,estonianOutline(pic.id));
   for(const pic of faces)pic.depicted??=set.depicted?.[pic.id]||[];
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
-  return {...set,...shared,href,category,faces,extras,images:[...faces,...extras]};
+  // Cover faces run from back to front. Keep the clearest costume unobscured.
+  const coverFaces=set.featured?.map(id=>faces.find(pic=>pic.id===id));
+  return {...set,...shared,href,category,faces,extras,coverFaces,images:[...faces,...extras]};
 });
 
 export const cardPictures=new Map(cardSets.flatMap(set=>set.images.map(pic=>[pic.key,pic])));
