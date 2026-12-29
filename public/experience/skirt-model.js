@@ -15,6 +15,7 @@ export function parsePalette(input){
     return {color,weight};
   });
   const result={schema:'ww-stripe-palette',version:1,stripes};
+  if(input.level===true)result.level=true;
   if(input.manual===true)result.manual=true;
   if(input.direction==='vertical')result.direction='vertical';
   const source=assetImagePath(input.sourceImage);

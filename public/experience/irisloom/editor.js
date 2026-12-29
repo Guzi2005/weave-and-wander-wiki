@@ -2,6 +2,7 @@ import {parsePalette} from '../skirt-model.js';
 import {assetImagePath} from '../../library/asset-color-source.js';
 import {lineIcon} from '../../library/line-icons.js';
 import {openDrawer} from './drawer.js';
+import {levelBands} from './level.js';
 import {scanColors,mergeBands} from './extract.js';
 import {rectangle,rectify,validRegion,withShare,sampleLine,validLine,moveEdge,centerLine,linePosition,translateSelection} from './region.js';
 
@@ -60,12 +61,12 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
     </section>
     <section class="il-work">
       <header><div class="il-modes"><button data-il-dir="horizontal">横纹</button><button data-il-dir="vertical">竖纹</button></div>
+        <button data-il-act="level" aria-pressed="false" title="按选区中线校正倾斜和弯曲的条纹">智能取平</button>
         <span class="il-note">点图取色 · 拖动分界调宽</span></header>
       <div class="il-compare">
         <canvas class="il-detail" aria-label="矫正的参考图局部，点击取色"></canvas>
         <div class="il-stage"><canvas aria-label="选取条带或拖动分界以调整宽度"></canvas>
-          <div class="il-handles"></div></div>
-        <div class="il-guide"></div>
+          <div class="il-handles"></div><div class="il-guide"></div></div>
       </div>
       <div class="il-tools">
         <div class="il-line il-selected"><strong data-il-title></strong><span data-il-limits></span></div>
@@ -90,7 +91,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   let region=initial.region||rectangle(),pixels=null,detail=null,sourcePath=null,label='';
   let drag=null,selection=null,revision=0,frameId=0;
   let demoVisible=example,dirty=false,line=null,messageTimer;
-  let manual=!!initial.manual,startNew=false,previewFrame=0,scan=null;
+  let level=!!initial.level,manual=!!initial.manual,startNew=false,previewFrame=0,scan=null;
   const abort=new AbortController(),signal=abort.signal;
   const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal});
   host.innerHTML=template;
@@ -107,8 +108,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   const color=q('[type=color]'),hex=q('.il-hex'),percent=q('.il-percent'),slider=q('[type=range]'),threshold=q('.il-threshold [type=number]');
   if(initial.merge!==undefined)slider.value=threshold.value=initial.merge;
   const total=()=>stripes.reduce((sum,b)=>sum+b.weight,0);
-  const result=()=>parsePalette({stripes,manual:manual&&!startNew,direction:vertical?'vertical':'horizontal',region,sampleLine:line,merge:Number(slider.value),sourceImage:sourcePath,sourceName:label});
-  const snapshot=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,revision,manual,startNew,merge:slider.value});
+  const result=()=>parsePalette({stripes,level,manual:manual&&!startNew,direction:vertical?'vertical':'horizontal',region,sampleLine:line,merge:Number(slider.value),sourceImage:sourcePath,sourceName:label});
+  const snapshot=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,revision,level,manual,startNew,merge:slider.value});
   const history=[snapshot()];
   let cursor=0,editing=false;
   function publish(continuous=false){
@@ -125,7 +126,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     if(!history[cursor+step]||drag||selection)return;
     editing=false;
     const entry=history[cursor+=step];
-    manual=entry.manual;startNew=entry.startNew;
+    level=entry.level;manual=entry.manual;startNew=entry.startNew;
     vertical=entry.vertical;stripes=entry.stripes.map(s=>({...s}));selected=entry.selected;
     slider.value=threshold.value=entry.merge;
     if(entry.revision===revision){line=entry.line;region=entry.region}
@@ -174,8 +175,17 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     percent.disabled=stripes.length===1;
   }
   // Only mount visible rows plus a small scroll buffer.
-  const rows=q('.il-rows'),rowHeight=matchMedia('(pointer:coarse)').matches?32:24;
-  rows.style.setProperty('--il-row-height',rowHeight+'px');
+  const rows=q('.il-rows'),coarse=matchMedia('(pointer:coarse)');
+  let rowHeight;
+  function sizeRows(){
+    const min=coarse.matches?24:16;
+    const available=list.clientHeight||min*stripes.length;
+    rowHeight=Math.max(min,Math.min(min+8,Math.floor(available/stripes.length)));
+    rows.style.setProperty('--il-row-height',rowHeight+'px');
+    rows.style.height=stripes.length*rowHeight+'px';
+    if(selected*rowHeight<list.scrollTop||(selected+1)*rowHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=(selected+.5)*rowHeight-list.clientHeight/2;
+  }
   function drawRows(sum){
     const start=Math.max(0,Math.floor(list.scrollTop/rowHeight)-4);
     const end=Math.min(stripes.length,start+Math.ceil(list.clientHeight/rowHeight)+9);
@@ -217,6 +227,9 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   });
   function render(){
     root.classList.toggle('il-manual',manual);
+    act('level').disabled=!pixels||!!line||manual;
+    act('level').setAttribute('aria-pressed',level&&!act('level').disabled);
+    act('level').title=line||manual?'在自动框选模式下取平':'按选区中线校正倾斜和弯曲的条纹';
     act('extract').setAttribute('aria-pressed',!manual);
     act('manual').setAttribute('aria-pressed',manual);
     act('sequence').hidden=!manual;
@@ -225,6 +238,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     root.dataset.direction=vertical?'vertical':'horizontal';
     for(const btn of root.querySelectorAll('[data-il-dir]'))btn.setAttribute('aria-pressed',btn.dataset.ilDir===root.dataset.direction);
     const band=stripes[selected],count=stripes.length;
+    stage.style.setProperty('--il-boundary',bandInk(band.color)==='#fff'?'#ffdc58':'#103e48');
     color.value=band.color.toLowerCase();hex.value=band.color.toUpperCase();
     q('.il-chip').style.background=band.color;
     q('[data-il-title]').textContent='第 '+(selected+1)+' / '+count+' 条';
@@ -232,9 +246,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     for(const [k,off] of Object.entries({undo:!cursor,redo:cursor===history.length-1,back:!selected,forward:selected===count-1,remove:count===1,reverse:count===1,extract:!detail,manual:!detail,reset:!pixels}))act(k).disabled=off;
     handles.replaceChildren();
     rows.style.setProperty('--il-digits',String(count).length);
-    rows.style.height=count*rowHeight+'px';
-    if(selected*rowHeight<list.scrollTop||(selected+1)*rowHeight>list.scrollTop+list.clientHeight)
-      list.scrollTop=(selected+.5)*rowHeight-list.clientHeight/2;
+    sizeRows();
     for(const i of [selected-1,selected]){
       if(i<0||i>=count-1)continue;
       const grip=document.createElement('button');
@@ -330,10 +342,12 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     q('.il-probe').hidden=true;
     const axis=line||(manual?centerLine(region,vertical):null);
     detail=axis?sampleLine(pixels,axis,vertical):rectify(pixels,region,vertical);
+    const before=detail;
+    if(level&&!axis)detail=levelBands(before,vertical);
     scan=null;
     detailCanvas.width=detail.width;detailCanvas.height=detail.height;
     detailCanvas.getContext('2d').putImageData(new ImageData(detail.data,detail.width,detail.height),0,0);
-    q('.il-size').textContent=(vertical?detail.width:detail.height)+' px · '+(line?'A → B':vertical?'从左至右':'从上至下');
+    q('.il-size').textContent=(vertical?detail.width:detail.height)+' px · '+(line?'A → B':!axis&&level?(detail===before?'未调整':'已取平'):vertical?'从左至右':'从上至下');
     fit();
   }
   // Preview at most once per frame. Only a completed gesture enters history.
@@ -425,6 +439,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   }
   listen(source,'pointerdown',e=>{
     if(selection||!pixels||e.button!==0)return;
+    source.classList.add('il-active');
     e.preventDefault();
     e.target.closest('button')?.focus({preventScroll:true});
     const {corner,edge,end,shift}=e.target.dataset;
@@ -450,6 +465,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   });
   for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(source,type,e=>{
     if(selection?.id!==e.pointerId)return;
+    source.classList.remove('il-active');
     const {old,oldLine,oldVertical,at,corner,edge,end,moved}=selection;selection=null;
     cancelAnimationFrame(previewFrame);
     if(type!=='pointerup'){
@@ -638,6 +654,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       case 'drawer':drawer();return;
       case 'recipe':download();return;
       case 'png':exportImage();return;
+      case 'level':level=!level;changedRegion();return;
       case 'reset':line=null;region=rectangle();changedRegion();return;
       case 'extract':manual=false;startNew=false;changedRegion();return;
       case 'manual':
@@ -668,7 +685,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   listen(bar,'click',command);
   const observer=new ResizeObserver(()=>{
     cancelAnimationFrame(frameId);
-    frameId=requestAnimationFrame(()=>{fit();paint()});
+    frameId=requestAnimationFrame(()=>{fit();sizeRows();paint()});
   });
   observer.observe(box);observer.observe(stage);
   render();

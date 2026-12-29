@@ -197,3 +197,46 @@ test('条带 · 整体平移选框和取样线保持尺寸及方向',()=>{
   assert.deepEqual(translateSelection(box,-1,.125),rectangle(0,.375,.5,.5));
   assert.deepEqual(translateSelection([[.25,.75],[.5,.25]],2,-2),[[.75,.5],[1,0]]);
 });
+
+import {levelBands} from '../public/experience/irisloom/level.js';
+
+test('条带 · 横竖取平对齐倾斜和起伏边界，原图不变，边缘不填杂色',()=>{
+  const across=121,along=240;
+  for(const vertical of [false,true]){
+    const width=vertical?along:across,height=vertical?across:along;
+    const offset=(x,y)=>4*(vertical?x*width+y:y*width+x);
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let x=0;x<across;x++)for(let y=0;y<along;y++){
+      const shift=Math.round((x-60)*.18+Math.sin((x-60)/17)*3);
+      const band=Math.floor((y-shift+44)/11);
+      data.set([band%2*205,30,band%3*74,255],offset(x,y));
+    }
+    const image={width,height,data},copy=data.slice();
+    const out=levelBands(image,vertical);
+    assert.deepEqual(data,copy);
+    assert.equal(out.width,width);
+    assert.equal(out.height,height);
+    let before=0,after=0;
+    for(let x=0;x<across;x++)for(let y=24;y<along-24;y++){
+      const i=offset(x,y),ref=data[offset(60,y)];
+      assert.equal(out.data[i+3],255);
+      if(data[i]!==ref)before++;
+      if(out.data[i]!==ref)after++;
+    }
+    assert.ok(after<before*.15);
+    assert.deepEqual(levelBands(image,vertical).data,out.data);
+    assert.ok(extractBands(out,vertical,22,{x:0,y:0,w:1,h:1}).every(s=>s.color!=='#000000'));
+  }
+});
+
+test('条带 · 已取平、透明或过窄的选区原样返回，取平开关随配方保存',()=>{
+  const width=80,height=90,data=new Uint8ClampedArray(width*height*4),image={width,height,data};
+  assert.equal(levelBands(image),image);
+  for(let i=0;i<width*height;i++)data.set([Math.floor(i/width)%3*80,30,80,255],i*4);
+  assert.equal(levelBands(image),image);
+  const narrow={width:1,height,data:data.slice(0,height*4)};
+  assert.equal(levelBands(narrow),narrow);
+  const stripes=[{color:'#0099aa',weight:1}];
+  assert.equal(parsePalette({stripes,level:true}).level,true);
+  assert.equal(parsePalette({stripes,level:'false'}).level,undefined);
+});
