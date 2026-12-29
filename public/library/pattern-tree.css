@@ -99,8 +99,13 @@ main.wrap:has(.sett-tools){max-width:116rem;padding-inline:clamp(.8rem,2.5vw,2.5
 .sett-gallery small{font: .84rem/1.4 var(--sans);color:var(--muted)}
 .sett-sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,4vw,4rem);align-items:start;margin:2rem auto;max-width:68rem}
 .cloth-yarn{display:inline-block;min-width:1.5em;border-bottom:.42em solid var(--yarn);text-align:center}
-.cloth-grades{margin-block:1rem;line-height:1.7}
-.cloth-grades summary{cursor:pointer;color:var(--accent)}
+.cloth-grades{position:relative;line-height:1.6}
+.cloth-grades button.by-tool{background:none;color:var(--ink-soft);border:none;cursor:pointer;padding:0}
+.cloth-grades button.by-tool:is(:hover,[aria-expanded=true]){color:var(--sage);background:color-mix(in srgb,var(--sage) 10%,transparent)}
+.cloth-grades button svg{width:1.3rem;height:1.3rem}
+#cloth-grade-key{position:absolute;right:0;top:100%;z-index:12;width:min(25rem,calc(100vw - 3rem));padding:1rem;background:var(--paper,#faf8f1);box-shadow:0 5px 20px #17262124;border:1px solid var(--line);font:normal .9rem/1.6 var(--sans,sans-serif);color:var(--ink);text-align:left;white-space:normal}
+#cloth-grade-key p{font-size:.85rem;margin:0;color:var(--ink-soft)}
+#cloth-grade-key dt{color:var(--sage);white-space:nowrap}
 .cloth-grades dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1em}
 .cloth-grades dd,.cloth-pair figure{margin:0}
 .cloth-pair{max-width:26rem;display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.65rem;text-align:center;font-size:.86rem}

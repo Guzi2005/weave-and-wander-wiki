@@ -153,6 +153,7 @@ export function createArticleToc(resources,compositions){
       if(!groups.length)toc.querySelector('summary span').textContent='上级地图';
     }
     const templates=[...article.querySelectorAll('template[data-source-site]')];
+    let paperHeading=false;
     const seenWorks=new Set();
     function addReference(url){
       const ref=citedWork(url);
@@ -200,6 +201,10 @@ export function createArticleToc(resources,compositions){
         }
       }
       const label=group?.querySelector(':scope > small')?.textContent.trim();
+      if(label==='参考论文'&&group.querySelector('.ap-paper')){
+        if(paperHeading)group.querySelector(':scope > small').remove();
+        paperHeading=true;
+      }
       const card=group?.querySelector(':scope > a.org-reference');
       if(card&&label){
         const existing=groupsByLabel.get(label);
@@ -365,10 +370,10 @@ export function createArticleToc(resources,compositions){
       for(const {target:sheet,contentRect} of entries){
         if(!contentRect.width)continue;
         const title=sheet.querySelector('strong');
-        let px=contentRect.width*.155;
+        let px=Math.min(15,contentRect.width*.112);
         title.style.fontSize=px+'px';
         const room=contentRect.height-sheet.firstElementChild.offsetHeight-sheet.lastElementChild.offsetHeight;
-        while(px>5 && title.scrollHeight+px*.8>room){
+        while(px>6 && (title.scrollHeight+px*1.4>room||title.scrollWidth>title.clientWidth+1)){
           px-=.5;
           title.style.fontSize=px+'px';
         }

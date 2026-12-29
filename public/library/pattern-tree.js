@@ -2,7 +2,7 @@ import {proofPage,mountProof,albums,accepted,plateReferences,proofId} from './lt
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
 import {workReference} from './cited-works.js';
-import {clothStudies,jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
+import {clothHeading,mountGradeKey,clothStudies,jiangnanId,yuyaoPage,clothFilters,mountClothFilters,addJiangnan,ballPage,chongmingPage,wovenId} from './jiangnan.js';
 import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
@@ -170,6 +170,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       const label=esc('来源图书 · '+folkAlbum.native);
       heading=patternHeading(heading,`<a class="by-album-book" href="${href(folkBookId)}" title="${label}" aria-label="${label}"><img src="${esc(cover)}" alt=""></a>`);
     }
+    if(slug===jiangnanId||slug===jiangnanId+'-NANTONG')heading=clothHeading(heading);
     if(current?.sheet)heading+=plateReferences(current.sheet,settReference);
     const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
@@ -190,6 +191,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     if(!ui)return;
     if(ui.classList.contains('lop'))return mountProof(ui);
     if(ui.classList.contains('kas-catalog'))return mountKashubian(ui);
+    if(here===jiangnanId||here===jiangnanId+'-NANTONG')mountGradeKey(root,signal);
     if(ui.querySelector('[data-cloth-trait]'))mountClothFilters(ui,children(here));
     mountSubjects(ui,signal);
     mountTartan(ui);

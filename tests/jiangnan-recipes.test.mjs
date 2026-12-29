@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import {threadSequence} from '../public/experience/plaid/weave.js';
 import {draftFace} from '../public/experience/plaid/loom.js';
 import sharp from 'sharp';
+import {homespunBooks} from '../public/library/homespun-books.js';
+
+test('南通土布书目使用对应版本书影',async()=>{
+  const book=homespunBooks.find(b=>b.id==='WW-BIB-JIANG-NANTONG-2012');
+  assert.match(book.notes,/9787567201736/);
+  assert.match(book.notes,/江海文化丛书/);
+  const {width,height}=await sharp('public'+book.media[0].path).metadata();
+  assert.deepEqual([width,height],[600,878]);
+});
 import {originInfo} from '../public/experience/plaid/catalogue.js';
 import {patternBrowser} from '../public/library/pattern-tree.js';
 import {ballFlowers,fromBallFlower} from '../public/experience/plaid/ball-flower.js';
@@ -11,6 +20,8 @@ test('南通芦扉花按图版区分实测、推演和照片，图 17 保留全�
   const root='WW-PAT-CN-JIANGNAN-NANTONG';
   const browser=patternBrowser({settReference:r=>r.record_id},n=>n.id);
   const list=browser.render(root,[]);
+  assert.match(list,/aria-label="配方可信度"/);
+  assert.doesNotMatch(list,/<summary[^>]*>配方可信度/);
   const rows=ballFlowers.filter(r=>r.region==='320600');
   assert.deepEqual(rows.map(r=>[r.figure,r.grade]),[[15,'A'],[19,'A'],[8,'C'],[7,'D'],[20,'C'],[21,'C']]);
   for(const r of rows){

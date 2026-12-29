@@ -1,6 +1,6 @@
 // 题签是本站书架的替代图。不要写回原书图版或覆盖管理员书影。
 const slips=new Set([
-  'JIANG-NANTONG-2012','XU-JIANGNAN-2018','MAE-58','MONGOL-IX-2019','EVM-GUIDE','ADV-DE','PDTA-1975','SVL-1909','NW-1968',
+  'XU-JIANGNAN-2018','MAE-58','MONGOL-IX-2019','EVM-GUIDE','ADV-DE','PDTA-1975','SVL-1909','NW-1968',
   ...[1,2,3,4,5,6].map(n=>'SHIKISAI-TAIKAN-'+n)
 ].map(key=>'WW-BIB-'+key));
 

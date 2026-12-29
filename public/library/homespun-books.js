@@ -5,7 +5,7 @@ const huichang='https://search.megbook.com.tw/mall/detail.jsp?proID=4065317';
 const books=[
   ['WANG-TUZHIBU-2022','中国传统土织布手工技艺与复原','王宏付；柯莹；白艳惠','东华大学出版社','2022-01','9787566920225','https://dhupress.dhu.edu.cn/2022/0706/c17124a297134/page.psp','tu'],
   ['LIANG-HUICHANG-2024','惠畅土布制作技艺','梁孟华；胡精杰','北岳文艺出版社','2024-09-01','9787537869553','https://m.dushu.com/book/14149676/','huichang'],
-  ['JIANG-NANTONG-2012','南通土布：江海耕织文化之根','姜平','苏州大学出版社','2012','',refs,null,3],
+  ['JIANG-NANTONG-2012','南通土布：江海耕织文化之根','姜平','苏州大学出版社','2012-08-01','9787567201736','https://product.dangdang.com/23041971.html','nantong'],
   ['XU-JIANGNAN-2018','江南土布史','徐新吾','科学出版社','2018','',refs,null,2],
   ['SHEN-ZHIWU-2014','织物组织与设计','沈兰萍','化学工业出版社','2014-09','9787122208330','https://aijiaocai.com/textbook/details?textbook_id=526550','shen',null,1],
   ['LIN-ZHIWU-2017','织物组织分析与设计','林晓云；马旭红','东华大学出版社','2017-08','9787566912435','https://dhupress.dhu.edu.cn/2019/0803/c17124a219314/page.htm','fen',null,2]
@@ -15,10 +15,11 @@ export const homespunBooks=books.map(([key,title,author,publisher,date,isbn,url,
   status:'已整理',revision:1,tagIds:edition?['book-format-textbook']:[],aiSections:['catalog'],
   bookTitles:{chinese:title,foreign:'',language:'zh'},
   source:{author,title,language:'zh',year:date.slice(0,4),url:ref?catalogue:url},catalogUrl:ref?catalogue:url,coverSource:cover==='huichang'?huichang:cover?url:undefined,
+  ...(cover==='nantong'?{coverNote:'当当书影',coverSource:'https://img3m1.ddimg.cn/18/36/23041971-1_o_1.jpg'}:{}),
   ...(cover==='huichang'?{coverNote:'台灣大書城书影'}:{}),
-  readingLinks:[[ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':'书目',url],...(cover==='huichang'?[['台灣大書城 · 书影',huichang]]:[])],
-  notes:['出版社：'+publisher,'出版日期：'+date,'语言：中文',isbn&&'ISBN：'+isbn,edition&&'版次：第'+edition+'版',edition&&'主编：'+author,cover==='shen'&&'副主编：白燕；陈益人',cover==='fen'&&'页数：102'].filter(Boolean).join('\n'),
-  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(cover==='shen'?'.jpg':'.webp')}]:[]
+  readingLinks:[[ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':'书目',url],...(cover==='nantong'?[['邓璐瑶等，第 44 页参考文献 [3]',refs]]:[]),...(cover==='huichang'?[['台灣大書城 · 书影',huichang]]:[])],
+  notes:['出版社：'+publisher,'出版日期：'+date,'语言：中文',isbn&&'ISBN：'+isbn,cover==='nantong'&&'丛书：江海文化丛书',edition&&'版次：第'+edition+'版',edition&&'主编：'+author,cover==='shen'&&'副主编：白燕；陈益人',cover==='fen'&&'页数：102'].filter(Boolean).join('\n'),
+  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(['shen','nantong'].includes(cover)?'.jpg':'.webp')}]:[]
 }));
 const plates='https://img.resource.qikan.cn/qkimages/sich/sich201904/sich20190411-';
 export const nantongPaper={

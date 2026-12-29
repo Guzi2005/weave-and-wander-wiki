@@ -4,6 +4,7 @@ import {ballPaper,clothPapers} from './research-papers.js';
 import {settReference} from './sett-references.js';
 import {nantongPaper,homespunBooks} from './homespun-books.js';
 import {ballFlowers,gradeLabels} from '../experience/plaid/ball-flower.js';
+import {lineIcon} from './line-icons.js';
 import {patternHeading,plaidTool} from './pattern-heading.js';
 export const wovenId='WW-PAT-YARN-DYED';
 export const jiangnanId='WW-PAT-CN-JIANGNAN';
@@ -91,13 +92,34 @@ export function clothStudies(slug,reference){
   if(!nt&&slug!==jiangnanId)return '';
   const refs=homespunBooks.filter(b=>nt?b.id.includes('NANTONG'):b.id.includes('JIANGNAN')||b.id.includes('TUZHIBU'));
   return (nt?'<template data-source-site><div class="rm-toc-site" data-weave-locator="320600"></div></template>':'')+
-    studies(nt?'NANTONG':'JIANGNAN',reference)+refs.map(b=>reference?.({record_id:b.id,title:b.title})||'').join('')+
-    `<details class="cloth-grades"><summary>配方可信度</summary>
+    studies(nt?'NANTONG':'JIANGNAN',reference)+refs.map(b=>reference?.({record_id:b.id,title:b.title})||'').join('');
+}
+export function mountGradeKey(root,signal){
+  const box=root.querySelector('.cloth-grades');
+  if(!box)return;
+  const button=box.querySelector('button'),key=button.nextElementSibling;
+  let pinned=false;
+  function show(open){
+    key.hidden=!open;
+    button.setAttribute('aria-expanded',String(open));
+    if(!open)pinned=false;
+  }
+  box.onpointerenter=e=>{if(e.pointerType==='mouse')show(true);};
+  box.onpointerleave=()=>{if(!pinned)show(false);};
+  button.onclick=()=>{pinned=!pinned;show(pinned);};
+  box.onfocusout=e=>{if(!box.contains(e.relatedTarget))show(false);};
+  document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))show(false);},{signal});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!key.hidden)show(false);},{signal});
+}
+export function clothHeading(heading){
+  return patternHeading(heading,`<div class="cloth-grades">
+    <button type="button" class="by-tool" aria-label="配方可信度" aria-controls="cloth-grade-key" aria-expanded="false">${lineIcon('info-circle')}</button>
+    <div id="cloth-grade-key" hidden><b>配方可信度</b>
       <dl><dt>A　据实测复原</dt><dd>实测参数、组织图和经纬色序齐全。</dd>
       <dt>B　据样卡复原</dt><dd>工坊样卡或原始织造记录可读。</dd>
       <dt>C　据资料试织</dt><dd>部分参数有据，其余由同类样本推演。</dd>
       <dt>D　据图试配</dt><dd>仅据布样外观估算色带与根数。</dd></dl>
-      <p>分级说明配方依据，屏幕用色均为近似色。</p></details>`;
+      <p>分级说明配方依据，屏幕用色均为近似色。</p></div></div>`);
 }
 function trialNotes(ball){
   const d=ball.draft;
