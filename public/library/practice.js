@@ -64,7 +64,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   const filter=el('input',{type:'checkbox',id:'adopted-only'});
   filter.checked=!!state?.adopted;
   const types=['工艺排序','情境选择','文化对照'];
-  const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习'];
+  const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习','公基民族文化'];
   const selector=(label,values)=>el('select',{'aria-label':label},[el('option',{value:'',text:label}),...values.map(text=>el('option',{value:text,text}))]);
   const topic=selector('全部主题',topics),type=selector('全部互动题型',types);
   if(topics.includes(state?.topic))topic.value=state.topic;
@@ -139,6 +139,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     close.focus({preventScroll:true});
   }
   function source(q,label='查看出处'){
+    if(q.href.startsWith('https://'))return el('a',{class:'pr-source',href:q.href,text:label+' ↗',target:'_blank',rel:'noopener noreferrer'});
     const button=btn(label,()=>preview(q.href,label),'pr-source');
     button.setAttribute('aria-haspopup','dialog');
     return button;
@@ -347,7 +348,9 @@ export async function practice({view,el,api,isStale,token,canEdit}){
         }
       }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
-      feedback.append(el('div',{},grid?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
+      if(q.original)feedback.append(el('div',{},[source(q,q.comparison?'资料一':'核对资料'),
+        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},'题库原页')]));
+      feedback.append(el('div',{},grid||q.original?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');
         if(img)img.alt=q.title;

@@ -67,7 +67,7 @@ export function exercises({stamps=[],families=[],plates={},entries=[],approved=[
     if(q.status!=='approved'||q.needs_review||(q.ordering?!q.options?.length:!q.options?.[q.correct_index]))continue;
     deck.push({id:'approved:'+q.id,kind:'approved',prompt:q.prompt,answers:q.options,image:q.image,title:q.theme||(q.image?'档案插图':'服饰文化'),
       aiChecked:q.ai_checked||q.reviewed_by==='Codex（AI 核对）',
-      category:q.category,ordering:q.ordering,comparison:q.comparison,
+      category:q.category,original:q.original,ordering:q.ordering,comparison:q.comparison,
       answer:q.ordering?JSON.stringify(q.options):q.options[q.correct_index],adopted:!!q.game_versions?.length,
       explanation:q.explanation,detail:q.evidence_note,href:q.source_href||'#/record/'+encodeURIComponent(q.record_id)});
   }
