@@ -107,3 +107,31 @@ test('同底图卡牌独立矫正，保存后不二次裁切，恢复时保留�
     }
   }finally{applyCardPictures([]);}
 });
+
+test('两套 Misfitz、奥地利九州和爱沙尼亚、蒙古服饰牌逐图对照原始扫描',async()=>{
+  const sharp=(await import('sharp')).default;
+  const tags=new Map(placeTags.map(n=>[n.id,n]));
+  for(const [id,count] of Object.entries({'many-folk-misfitz':24,'national-misfitz':24,'trachten-quartett':36,ethnographic:16,'national-costume':33})){
+    const deck=cardSets.find(s=>s.id===id);
+    assert.equal(deck.faces.length,count);
+    assert.equal(new Set(deck.faces.map(pic=>pic.key)).size,count);
+    for(const pic of deck.faces){
+      const {width,height}=await sharp('public'+pic.original).metadata();
+      assert.deepEqual([width,height],[pic.width,pic.height]);
+      const [x,y,w,h]=pic.rect;
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height);
+      for(const [i,key] of pic.depicted.entries()){
+        assert.ok(tags.has(key),key);
+        if(i)assert.equal(tags.get(key).parentId,pic.depicted[i-1]);
+      }
+      const {html}=cardView(new URLSearchParams(pic.href.split('?')[1]));
+      assert.ok(html.includes('aria-label="放大'+pic.title+'"'));
+      assert.ok(!html.includes('undefined'));
+    }
+  }
+  const many=cardSets.find(s=>s.id==='many-folk-misfitz');
+  assert.deepEqual(many.faces[5].depicted,['world-826','gb-eng']);
+  assert.deepEqual(many.faces[6].depicted,['area-150','lapland']);
+  assert.equal(many.rules.length,6);
+  assert.deepEqual(cardSets.find(s=>s.id==='trachten-quartett').faces[24].depicted,['world-040','at-7','at-7-local-1']);
+});

@@ -1,7 +1,9 @@
+import {costumeCards} from './costume-cards.js';
 import {cardsHref,cardCategories} from './image-navigation.js';
 import {validPicturePath} from './picture-storage.js';
 
 const playing={
+  seriesName:'Misfitz',
   category:'playing',credit:'The World of Playing Cards',keywords:'拼人纸牌',
   id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',place:'英国',city:'伦敦',cityId:'city-gb-london',region:'world-826',
   publisher:'C. W. Faulkner & Co., Ltd.',
@@ -73,20 +75,23 @@ const labels={
   plates:[['karelia-blue','卡累利阿 · 蓝版']]
 };
 
-export const cardSets=[playing,...postcards,labels].map(set=>{
+export const cardSets=[playing,...costumeCards,...postcards,labels].map(set=>{
   const category=cardCategories.find(c=>c.id===set.category);
   const href=(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id){
     const original='/assets/research/cards/'+(set.folder||set.id)+'/'+file+'.jpg';
     return {id,title,original,cover:original,key:'card-picture:'+set.id+':'+id,href:href+'&plate='+id};
   }
-  const faces=set.faces.map(([first,second,title,x,y,w,h])=>{
+  const faces=set.scansByFace?set.scansByFace.map(pic=>({
+    ...image(pic.sheet+'-'+pic.slot,pic.title,pic.sheet),...pic
+  })):set.faces.map(([first,second,title,x,y,w,h])=>{
     if(!set.sheets)return {...image(first,second),...windows[first]};
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};
   });
   const extras=set.plates.map(([id,title])=>image(id,title));
-  for(const pic of faces)pic.depicted=set.depicted?.[pic.id]||[];
-  return {...set,href,category,faces,extras,images:[...faces,...extras]};
+  for(const pic of faces)pic.depicted??=set.depicted?.[pic.id]||[];
+  const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
+  return {...set,...shared,href,category,faces,extras,images:[...faces,...extras]};
 });
 
 export const cardPictures=new Map(cardSets.flatMap(set=>set.images.map(pic=>[pic.key,pic])));

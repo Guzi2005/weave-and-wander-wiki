@@ -93,21 +93,9 @@ for(const tab of navigation.querySelectorAll('[data-nav]')){
 }
 document.addEventListener('pointerdown',event=>{if(opened&&!opened.group.contains(event.target))close();});
 document.addEventListener('focusin',event=>{if(opened&&!opened.group.contains(event.target))close();});
-const header=navigation.closest('.site-header');
-document.addEventListener('pointermove',event=>{
-  if(strip.hidden||event.pointerType!=='mouse')return;
-  const bottom=header.getBoundingClientRect().bottom;
-  const near=event.clientY>=bottom-10 && event.clientY<=bottom+8;
-  const inside=strip.contains(event.target);
-  const reveal=!opened && (near||inside);
-  if(reveal&&!strip.classList.contains('is-revealed'))strip.style.setProperty('--strip-height',(strip.scrollHeight+1)+'px');
-  strip.classList.toggle('is-revealed',reveal);
-},{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>strip.classList.remove('is-revealed'));
 let articleContext;
 function sync(){
   close();
-  strip.classList.remove('is-revealed');
   const hash=location.hash||'#/',path=hash.split('?')[0];
   const sectionHref=articleContext?.hash===hash?articleContext.section:null;
   const selected=path==='#/relations'?path:sectionHref||hash;

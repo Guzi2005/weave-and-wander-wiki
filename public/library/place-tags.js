@@ -1,3 +1,4 @@
+import {cardPlaces} from './card-places.js';
 import world from './world-m49.json' with {type:'json'};
 import names from './country-names.json' with {type:'json'};
 
@@ -5,6 +6,7 @@ const area=code=>code?'area-'+code:'places';
 const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordIds:[]});
 export const placeTags=[
   branch('places','地域',null),
+  ...cardPlaces,
   {id:'gb-sct',label:'苏格兰',aliases:['Scotland'],dimension:'region',parentId:'world-826',href:'#/region/world-826/adm1/gb-sct',recordIds:[]},
   {id:'fr-bretagne',label:'布列塔尼',aliases:['Brittany','Bretagne'],dimension:'region',parentId:'world-250',recordIds:[]},
   {id:'city-fr-boulogne',label:'布洛涅',aliases:['Boulogne'],dimension:'city',parentId:'world-250',recordIds:[]},

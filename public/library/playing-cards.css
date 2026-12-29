@@ -78,3 +78,15 @@
   .deck-list strong{font-size:.92rem}
   .deck-labels .deck-strip{grid-template-columns:repeat(auto-fill,minmax(4rem,1fr))}
 }
+
+#view .rm-article:has(>.deck-directory){max-width:none}
+.deck-directory>.image-toolbar{min-height:3.5rem}
+.deck-view[data-deck="trachten-quartett"] .deck-strip:not(.deck-extras),
+.deck-view[data-deck="ethnographic"] .deck-strip:not(.deck-extras){grid-template-columns:repeat(4,minmax(0,1fr))}
+.deck-view[data-deck="trachten-quartett"] .deck-extras .deck-thumb{height:min(7.4rem,calc((100cqi - .8rem)/3.49))}
+.deck-view[data-deck="trachten-quartett"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:1804/1389}
+.deck-view[data-deck="trachten-quartett"] .deck-extras a:has([data-card-image$=":rules"]) .deck-thumb,
+.deck-view[data-deck="trachten-quartett"] .deck-main:has([data-plate="rules"][aria-hidden="false"]){aspect-ratio:1393/639}
+.deck-view[data-deck="ethnographic"] .deck-extras .deck-thumb{aspect-ratio:852/1216}
+.deck-view[data-deck="national-misfitz"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:600/1286}
+.deck-view[data-deck="many-folk-misfitz"] .deck-extras a:has([data-card-image$=":box"]) .deck-thumb{aspect-ratio:198/450}

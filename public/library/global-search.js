@@ -12,6 +12,7 @@ import {badgeHTML} from './archive-badge.js';
 import {codeIndex} from './archive-identity.js';
 import {authorities,authority,mappedEntry,authorityTerms} from './authority.js';
 import {belarusAlbum,belarusPlates} from './belarus-plates.js';
+import {placeTags} from './place-tags.js';
 import {cardSets} from './card-catalog.js';
 import {techniques} from './technique-catalog.js';
 import {kamonVariantCode} from './pattern-code.js';
@@ -120,13 +121,14 @@ export function loadSiteIndex() {
     for(const {name,href} of [{name:'卡片',href:cardsHref},...cardCategories]){
       items.push({group:'研究资料',title:name,sub:'影像',href,search:fold('影像 卡片 '+name)});
     }
+    const cardPlaces=new Map(placeTags.map(n=>[n.id,n.label]));
     for(const set of cardSets){
-      const sub=[set.category?.name||'卡片',set.place,set.year].join(' · ');
-      const search=fold(['卡片',set.title,sub,set.city,set.publisher,set.author,set.series,set.original,set.keywords].join(' '));
+      const sub=[set.category?.name||'卡片',set.place,set.year].filter(Boolean).join(' · ');
+      const search=fold(['卡片',set.title,sub,set.city,set.publisher,set.author,set.series,set.seriesName,set.illustrator,set.original,set.keywords].join(' '));
       items.push({group:'研究资料',title:set.title,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0]).cover,search});
-      if(set.scans)for(const pic of set.images){
-        items.push({group:'研究资料',title:pic.title,sub:set.title+' · '+set.year,href:pic.href,cover:pic.cover,
-          search:fold(search+' '+pic.title)});
+      if(set.scans||set.category?.id==='playing')for(const pic of set.faces.concat(set.scans?set.extras:[])){
+        items.push({group:'研究资料',title:pic.title,sub:[set.title,...pic.depicted.map(id=>cardPlaces.get(id)).filter(name=>name!==pic.title),set.year].filter(Boolean).join(' · '),href:pic.href,cover:pic.rect?undefined:pic.cover,
+          search:fold([search,pic.title,pic.printed,...pic.depicted.map(id=>cardPlaces.get(id))].join(' '))});
       }
     }
     for(const row of [...series,...stamps,...clothing]){

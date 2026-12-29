@@ -1,0 +1,42 @@
+// Place names printed on the cards. Historic and cross-border regions have no modern country parent.
+export const cardPlaces=[];
+function place(id,label,parentId,alias,href){
+  cardPlaces.push({id,label,parentId,aliases:alias?[alias]:[],dimension:'region',recordIds:[],href});
+  return id;
+}
+place('gb-eng','英格兰','world-826','England','#/region/world-826/adm1/gb-eng');
+place('gb-wls','威尔士','world-826','Wales','#/region/world-826/adm1/gb-wls');
+place('lapland','拉普兰','area-150','Lapland');
+place('tyrol','蒂罗尔','area-150','Tyrol');
+place('assyria','亚述','area-145','Assyria');
+place('persia','波斯','area-145','Persia');
+
+export const austrianPlaces=[
+  ['布尔根兰州','Burgenland','Mörbisch|Oberwarth|Burg Forchtenstein|Mörbisch'],
+  ['克恩顿州','Kärnten','Gailtal|Lesachtal|Gailtal|Heiligenblut'],
+  ['下奥地利州','Niederösterreich','Stift Melk|Wachau|Weißenkirchen|Wachau'],
+  ['上奥地利州','Oberösterreich','Hallstatt|Leonding|Innviertel|Ebensee'],
+  ['萨尔茨堡州','Salzburg','Pongau|Pongau|Dorfgastein|Hohensalzburg'],
+  ['施蒂利亚州','Steiermark','Graz, Schloßberg|Ennstal|Leoben|Tragöß'],
+  ['蒂罗尔州','Tirol','Zillertal|Alpach|Hippach|Leiblfing bei Telfs'],
+  ['福拉尔贝格州','Vorarlberg','Bregenzerwald|Rankweil|Bregenzerwald|Lech am Arlberg'],
+  ['维也纳','Wien','Biedermeierzeit|Biedermeierzeit|Biedermeierzeit|Blick auf Stephansdom']
+].map(([name,alias,local],i)=>{
+  const id='at-'+(i+1);
+  place(id,name,'world-040',alias,'#/region/world-040/adm1/'+id);
+  const names=local.split('|');
+  return names.map(label=>{
+    const tags=['world-040',id];
+    // Vienna labels give a period or a view of a building, not a costume district.
+    if(i!==8){
+      const key=id+'-local-'+(names.indexOf(label)+1);
+      if(!cardPlaces.some(n=>n.id===key))place(key,label,id);
+      tags.push(key);
+    }
+    return {label,tags};
+  });
+});
+export const estonianPlaces=['Harju-Jaani','Jõhvi','Jüri','Kadrina','Mihkli','Mustjala','Jämaja','Muhu','Pärnu-Jaagupi','Läänemaa','Pühalepa','爱沙尼亚南部','Setu'];
+for(const [i,name] of estonianPlaces.entries()){
+  place('ee-costume-'+i,name,'world-233',name==='Setu'?'Seto':name==='爱沙尼亚南部'?'South Estonia':null);
+}

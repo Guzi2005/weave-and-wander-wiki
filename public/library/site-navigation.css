@@ -217,10 +217,8 @@ body:has(.braid-page)>.site-header,body:has(.braid-page) #section-nav{display:no
 #main>#section-nav{margin-block:0;row-gap:0}
 #main>#section-nav a{line-height:1.25;padding-block:4px}
 @media(hover:hover) and (pointer:fine){
-  #main>#section-nav{max-height:0;overflow:clip;border-bottom-width:0;opacity:0;transition:max-height .24s cubic-bezier(.2,.75,.25,1),opacity .18s ease}
-  #main>#section-nav:is(.is-revealed,:focus-within){max-height:var(--strip-height,9rem);opacity:1;border-bottom-width:1px}
+  #main>#section-nav{display:none}
 }
-@media(prefers-reduced-motion:reduce){#main>#section-nav{transition:none}}
 
 /* Guide symbols share the category palette used by the other navigation rows. */
 #submenu-guide :is([data-icon=zzz],[data-icon=candy],[data-icon=users-group],[data-icon=tools],[data-icon=camera]) svg{color:#247d72}
