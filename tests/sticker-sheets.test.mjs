@@ -9,8 +9,9 @@ import {portraitScene,coverCast} from '../public/library/stickers/portraits.js';
 import {connectAlbum,bookLinks} from '../public/library/stickers/catalog.js';
 import {paperSheets} from '../lib/paper-sheets.mjs';
 
+const counts={mckim:[2,13,23],'many-lands':[2,13,91],'norske-bunader':[3,3,37],bunad:[2,2,16],popon:[1,1,6]};
 const records=paperSheets();
-test('两套独立纸偶图版按 IP 归档，原图、游戏、知识图谱互通，未增加推定书目',()=>{
+test('独立纸偶图版按 IP 归档，原图、游戏、知识图谱互通，未增加推定书目',()=>{
   const graph=new Map([['#/research/books',{edges:[]}]]);
   for(const album of sheetAlbums){
     graph.set(album.collectionHref,{edges:[]});
@@ -19,9 +20,9 @@ test('两套独立纸偶图版按 IP 归档，原图、游戏、知识图谱互�
   connectAlbum(graph);connectAlbum(graph);
   for(const album of sheetAlbums){
     const pages=albumPlates(album);
-    assert.equal(pages.length,album===traveler?6:12);
-    assert.equal(coverCast(album.ipId,pages).length,2);
-    assert.equal(pages.flatMap(players).length,13);
+    assert.equal(pages.length,album.entries.length);
+    assert.equal(coverCast(album.ipId,pages).length,counts[album.key][0]);
+    assert.equal(pages.flatMap(players).length,counts[album.key][1]);
     assert.equal(graph.get(album.collectionHref).edges.length,pages.length);
     assert.ok(!graph.get('#/research/books').edges.some(e=>e.href===album.collectionHref));
     for(const p of pages){
@@ -46,7 +47,7 @@ test('两套独立纸偶图版按 IP 归档，原图、游戏、知识图谱互�
 test('逐件试穿、存档与纸面注释均按所属图版定位',()=>{
   for(const album of sheetAlbums){
     const pages=albumPlates(album);
-    assert.equal(pages.flatMap(p=>p.pieces.filter(wearable)).length,album===traveler?23:91);
+    assert.equal(pages.flatMap(p=>p.pieces.filter(wearable)).length,counts[album.key][2]);
     for(const page of pages){
       checkedPage(page,page);
       if(album===traveler)assert.ok(page.instructionNote);
@@ -61,7 +62,7 @@ test('逐件试穿、存档与纸面注释均按所属图版定位',()=>{
         }
         if(!wearable(p))continue;
         if(album===little&&['body','full'].includes(p.kind)){
-          assert.equal(p.tabs.length,2,p.name);
+          assert.equal(p.tabs.length,['lands-matsue','lands-keith'].includes(page.id)?4:2,p.name);
           for(const tab of p.tabs)for(let i=0;i<tab.length;i+=2){
             assert.ok(tab[i]>=0&&tab[i]<page.width&&tab[i+1]>=0&&tab[i+1]<page.height);
           }

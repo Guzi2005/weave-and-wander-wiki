@@ -4,6 +4,7 @@ import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wear
 
 import {upgradeWorldCuts} from './world-cuts.js';
 import {priorCuts,priorFolds} from './first-outlines.js';
+import {foldFor,roomFrame} from './fold-room.js';
 import {sets} from './backdrops.js';
 
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -123,6 +124,10 @@ export function scene(page,old={}){
   const actor=actors.some(p=>p.id===old?.actor)?old.actor:actors[0].id;
   const cast=players(page).filter(p=>Array.isArray(old?.cast)&&old.cast.includes(p.id)).map(p=>p.id);
   const state={actor,cast,looks,props,background};
+  if(old?.folded===true&&sets.some(set=>set.id===background&&set.fold)){
+    state.folded=true;
+    state.yaw=Number.isFinite(old.yaw)?clamp(old.yaw,-30,30):0;
+  }
   for(const doll of players(page)){
     const pos=old?.positions?.[doll.id];
     if(numbers(pos,2)&&pos.every(v=>v>=0&&v<=1))(state.positions??={})[doll.id]=pos.slice();
@@ -209,6 +214,16 @@ function centerInView(view,x,y){
 function positionFrames(page,s,frames,view){
   const {width=760,height=940,x=0,y=0}=view||{};
   for(const f of frames){
+    if(s.folded){
+      const {zoom,center}=roomFrame(view,s.background);
+      f.scale*=.68*zoom;
+      f.y=center+230*zoom;
+    }else if(foldFor(s.background)&&view){
+      const aspect=Array.isArray(foldFor(s.background))?752/1024:953/736;
+      const height=Math.min(view.height,view.width*aspect);
+      f.scale*=Math.min(1,height/1010);
+      f.y=view.height/2-view.y+height*.39;
+    }
     const pos=s.positions?.[f.id];
     if(!pos)continue;
     const [cx,cy]=centerInView(view,pos[0]*width-x,pos[1]*height-y);

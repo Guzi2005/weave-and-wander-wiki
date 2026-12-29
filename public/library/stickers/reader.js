@@ -7,6 +7,7 @@ import {tile,sheet} from './paint.js';
 import {plateBubble} from './plate-bubble.js';
 import {pieceNoteStrips,pageInstructionStrip,renderCaptions,drawCaption,noteSize} from './caption.js';
 import {gameMarkup,dressingRoom} from './game.js';
+import {projectRoom} from './fold-room.js';
 import {backdrop,photograph,roomLibrary} from './scenery.js';
 import {loadFurniture} from './furniture.js';
 import {sets,sceneGroups,libraryPlate,pressPlate,kitchenPlate,cambridgePlate} from './backdrops.js';
@@ -351,11 +352,15 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
         if(!card.isConnected)return;
         card.firstChild.disabled=false;
         const key=source.id+'-'+saved.background;
-        if(!backgrounds.has(key)){
-          const bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
+        let bg=backgrounds.get(key);
+        if(saved.folded&&entry.view&&room.images.has(saved.background)){
+          bg=document.createElement('canvas');
+          projectRoom(bg,room.images.get(saved.background),saved.background,saved.yaw,entry.view);
+        }else if(!bg){
+          bg=document.createElement('canvas');backdrop(bg,source.id,saved.background,room);backgrounds.set(key,bg);
         }
         const large=document.createElement('canvas'),thumb=card.querySelector('canvas');
-        photograph(large,backgrounds.get(key),photo,source,saved,entry.view);
+        photograph(large,bg,photo,source,saved,entry.view);
         thumb.width=400;thumb.height=Math.round(400*large.height/large.width);
         thumb.getContext('2d').drawImage(large,0,0,thumb.width,thumb.height);
       };
@@ -408,7 +413,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const read=document.fullscreenElement!==root&&(params.get('view')==='read'||(params.has('piece')&&params.get('view')!=='play'));
     mode=read?'read':'play';
     state=nextState;
-    if(sets.some(set=>set.id===state.background)&&!room.images.has(state.background))state.background='paper';
+    if(sets.some(set=>set.id===state.background)&&!room.images.has(state.background)){state.background='paper';delete state.folded;delete state.yaw}
     const requested=byId(page,params.get('piece'));
     selected=requested||byId(page,state.looks[state.actor].outfit)||byId(page,state.actor);
     const companion=!read&&(requested?.toy||requested?.pet);

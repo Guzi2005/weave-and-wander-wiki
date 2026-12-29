@@ -4,6 +4,7 @@ import {byId,players,movable,toyOutfit,albumPlates,wearable,pageHref,pieceKind,f
 import {placed,clamp,surprise,scene,castFrames,moveActor,leaveStage,worn,stageView,inView,turnAngle} from './model.js';
 import {tile,propAt,actorAt,stage,avatar} from './paint.js';
 import {backdrop} from './scenery.js';
+import {foldFor,nearestFold,projectRoom} from './fold-room.js';
 import {sets} from './backdrops.js';
 import {pieceNoteStrips,renderCaptions} from './caption.js';
 import {lineIcon} from '../line-icons.js';
@@ -41,7 +42,8 @@ export function gameMarkup(page,btn){
           tool('turn-back','向左转','rotate')+tool('turn','向右转','rotate')+tool('remove','收起道具','x')+'</div>'+
       '</div>'+
     '</div>'+
-    '<div class="sb-tools">'+tool('undo','撤回','arrow-back-up')+tool('clear','重来','restore')+
+    '<div class="sb-tools">'+
+      '<button type="button" data-cmd="dimension" aria-label="切换立体布景" aria-pressed="false">3D</button>'+tool('undo','撤回','arrow-back-up')+tool('clear','重来','restore')+
       tool('expand','全屏','maximize')+btn('save','拍照','camera')+'</div>'+
   '</section>';
 }
@@ -51,7 +53,19 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   const game=q('.sb-game'),board=q('.sb-board'),rack=q('.sb-rack');
   const sceneBox=q('.sb-scene'),caption=q('.sb-note-preview');
   const past=[];
-  let sceneRequest=0;
+  let sceneRequest=0,projectionKey;
+  const land=q('.sb-land'),toggle=q('[data-cmd=dimension]');
+  function roomView(yaw){
+    const {state,room,page}=get();
+    if(!state||!board.clientWidth||!board.clientHeight)return;
+    const {background:id,folded}=state;
+    const view=windowView(),angle=yaw??state.yaw??0;
+    const key=folded?[id,angle,view.width,view.height,view.x].join(':'):id+':'+(id==='travel'?page.id:'');
+    if(key===projectionKey)return;
+    if(folded&&room.images.has(id))projectRoom(land,room.images.get(id),id,angle,view);
+    else backdrop(land,page.id,id,room);
+    projectionKey=key;
+  }
   const collection=q('.sb-furniture-guide select');
   collection.onchange=()=>{active=null;lastCategory=null;draw()};
   let category='clothes',lastPage,lastActor,lastCategory,lastToy,drag,active,anim;
@@ -194,7 +208,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       noteBrief=null;noteTimer=0;syncCaption();
     },2600);
   }
-  const observer=new ResizeObserver(()=>{if(board.isConnected){clearCaptions();paint()}else observer.disconnect()});
+  const observer=new ResizeObserver(()=>{if(board.isConnected){clearCaptions();roomView();paint()}else observer.disconnect()});
   observer.observe(board);
   function wear(p,position,target){
     const {page,state}=get();
@@ -414,6 +428,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
           b.setAttribute('aria-label',title+' · '+detail);
         }
         b.dataset.background=id;
+        if(foldFor(id))b.classList.add('sb-foldable');
         b.removeAttribute('title');
         const canvas=scenePreview(b);
         if(id==='paper'||room.images.has(id))backdrop(canvas,page.id,id,room,true);
@@ -423,6 +438,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
           });
         }
         b.onclick=async()=>{
+          toggle.removeAttribute('aria-busy');
           const request=++sceneRequest;
           const current=get().state;
           const status=q('.sb-bottom output'),error='布景未能加载，请重新选择。';
@@ -440,7 +456,9 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
             }
             backdrop(canvas,page.id,id,room,true);
           }
-          remember();current.background=id;render();
+          remember();current.background=id;
+          if(!foldFor(id)){delete current.folded;delete current.yaw}
+          render();
         };
       }
     }else{
@@ -478,10 +496,18 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
     drawCast(page,state,img);
     if((lastPage!==page&&state.background==='travel')||lastBackground!==state.background){
-      backdrop(q('.sb-land'),page.id,state.background,room);
+      projectionKey=null;
       game.dataset.background=state.background;
       lastBackground=state.background;
     }
+    game.dataset.dimension=state.folded?'3d':'2d';
+    game.toggleAttribute('data-net',!!foldFor(state.background)&&!state.folded);
+    toggle.textContent=state.folded?'2D':'3D';
+    toggle.setAttribute('aria-label',state.folded?'切换到 2D，左右键转动房间':'切换到 3D');
+    toggle.title=state.folded?'展开为 2D · 拖动空白处或用左右键转动房间':'折起为 3D';
+    toggle.setAttribute('aria-pressed',!!state.folded);
+    toggle.removeAttribute('aria-busy');
+    board.title=state.folded?'拖动空白处转动房间':'';
     const hat=active&&active===state.looks[state.actor].hat;
     if(!hat&&!state.props.some(a=>a.id===active))active=null;
     const clothes=q('[data-cmd=clothes]');
@@ -542,8 +568,33 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     q('.sb-lucky').hidden=!!active||category!=='clothes'||rack.childElementCount<2;
     q('[data-cmd=undo]').disabled=!past.length;
     q('[data-cmd=clear]').disabled=!state.props.length&&!state.positions?.[state.actor]&&!Object.keys(state.looks[state.actor]).length;
+    roomView();
     paint();
   }
+  action('dimension',async()=>{
+    const {state,room}=get(),request=++sceneRequest;
+    if(state.folded){
+      remember();delete state.folded;delete state.yaw;
+    }else{
+      const id=nearestFold(state.background);
+      const status=q('.sb-bottom output');
+      if(status.textContent==='布景未能加载，请重新选择。')status.textContent='';
+      toggle.setAttribute('aria-busy','true');
+      const image=await room.load(id);
+      if(request!==sceneRequest||get().state!==state||!toggle.isConnected)return;
+      toggle.removeAttribute('aria-busy');
+      if(!image){q('.sb-bottom output').textContent='布景未能加载，请重新选择。';return}
+      remember();state.background=id;state.folded=true;state.yaw=0;
+    }
+    render();
+  });
+  toggle.onkeydown=e=>{
+    const {state}=get();
+    if(!state.folded||!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();remember();
+    state.yaw=e.key==='Home'?0:clamp(state.yaw+(e.key==='ArrowLeft'?-5:5),-30,30);
+    render();
+  };
   for(const [tab] of tabs)action(tab,()=>{
     clearCaptions();
     leaf.hidden=category===tab&&!leaf.hidden&&!lastToy;
@@ -650,7 +701,14 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       const object=front||(!hit&&propAt(ctx,page,state,x,y,windowView(),true));
       if(hit?.hat&&hit.doll.id!==state.actor){chooseActor(hit.doll);return}
       const p=object||hit?.hat||hit?.doll;
-      if(!p){active=null;draw();return}
+      if(!p){
+        active=null;draw();
+        if(state.folded){
+          drag={id:e.pointerId,room:state,x:e.clientX,yaw:state.yaw};
+          target.setPointerCapture(e.pointerId);
+        }
+        return;
+      }
       const prop=!piece&&state.props.find(i=>i.id===p.id);
       const a=prop&&inView(prop,windowView());
       drag={id:e.pointerId,p,person:!!hit&&!hit.hat,start:[x,y],x:e.clientX,y:e.clientY,dx:a?a.x-x:0,dy:a?a.y-y:0};
@@ -667,6 +725,11 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     };
     target.onpointermove=e=>{
       if(!drag||drag.id!==e.pointerId)return;
+      if(drag.room){
+        drag.yaw=clamp(Math.round(drag.room.yaw+90*(e.clientX-drag.x)/board.clientWidth),-30,30);
+        if(drag.room===get().state)roomView(drag.yaw);
+        return;
+      }
       if(!drag.moved){
         if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
         clearTimeout(drag.hold);
@@ -709,6 +772,13 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{
       if(!drag||drag.id!==e.pointerId)return;
       clearTimeout(drag.hold);
+      if(drag.room){
+        const {room:state,yaw}=drag;drag=null;
+        if(e.type==='pointerup'&&state===get().state&&state.yaw!==yaw){
+          remember();state.yaw=yaw;render();
+        }else roomView();
+        return;
+      }
       const peek=target.classList.contains('sb-peek')||drag.previewed;
       target.classList.remove('sb-peek');
       if(noteTouch===target){noteTouch=null;syncCaption()}

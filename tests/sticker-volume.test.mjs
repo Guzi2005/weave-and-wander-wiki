@@ -478,6 +478,7 @@ test('纸房子布景的预览与原画比例一致，保留独立来源',async(
     assert.equal(small.width,320,id);
     assert.equal(small.height,Math.round(320*large.height/large.width),id);
     if(id==='glue-press')assert.deepEqual([large.width,large.height],[388,212]);
+    else if(sets.find(s=>s.id===id).fold)assert.ok(large.width>=736&&large.height>=752,id);
     else assert.ok(large.width>=1150&&large.height>=860,id);
   }
 });

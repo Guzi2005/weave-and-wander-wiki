@@ -1,3 +1,4 @@
+import {costumePlate} from './costume-plates.js';
 import {little} from './sheet-albums.js';
 import {unpackPath} from './ink-coordinates.js';
 import {ink} from './lands-ink.js';
@@ -26,17 +27,6 @@ const data={
     {"id":"yellow","name":"宽檐帽","box":[59,225,88,44],"owner":"manuel","kind":"head","fit":[147,209,1,1]},
     {"id":"hat","name":"黑色宽檐帽","box":[247,214,64,49],"owner":"manuel","kind":"head","fit":[167,211,1,1]},
     {"id":"flag","name":"原页旗帜","box":[143,53,96,87],"kind":"prop"}
-  ]},
-  3:{displayLook:["parasol","hair"],pieces:[
-    {"id":"matsue","name":"松江","box":[135,216,66,211],"kind":"person","neck":271,"legs":355,"note":[140,91,70,31],"caption":"Matsue from Japan"},
-    {"id":"blue","name":"蓝衣格纹裙","box":[32,83,79,137],"owner":"matsue","tabs":[[59,88,68,88,68,62,59,62],[89,88,98,88,98,62,89,62]],"kind":"body","fit":[126,257,1,1],"keep":"M0 0 342 0 342 278 0 278ZM0 348 342 348 342 488 0 488Z"},
-    {"id":"green","name":"绿色外套","box":[228,80,80,101],"owner":"matsue","tabs":[[245,85,254,85,254,60,245,60],[273,85,282,85,282,60,273,60]],"kind":"body","fit":[129,259,1,1],"keep":"M0 0 342 0 342 278 0 278ZM0 348 342 348 342 488 0 488Z"},
-    {"id":"doll","name":"抱玩偶的和服","box":[38,268,79,171],"owner":"matsue","tabs":[[57,270,65,270,65,250,57,250],[88,270,96,270,96,251,88,251]],"kind":"full","fit":[133,260,1,1]},
-    {"id":"parasol","name":"持伞的和服","box":[217,278,111,170],"owner":"matsue","tabs":[[233,289,241,289,256,266,248,266],[280,287,288,287,279,264,270,264]],"kind":"full","fit":[124,249,1,1]},
-    {"id":"hat","name":"绿色帽子","box":[137,128,57,94],"owner":"matsue","kind":"head","fit":[142,192,1,1]},
-    {"id":"hair","name":"发髻与花饰","box":[234,225,51,48],"owner":"matsue","tabs":[[251,226,259,226,259,206,251,206]],"kind":"head","fit":[144,199,1,1]},
-    {"id":"flower","name":"黄色花饰","box":[70,219,44,40],"owner":"matsue","kind":"head","fit":[148,206,1,1]},
-    {"id":"flag","name":"原页旗帜","box":[118,24,100,86],"kind":"prop"}
   ]},
   4:{displayLook:["wrap","red","tiny","tinyhat"],pieces:[
     {"id":"eileen","name":"艾琳","box":[272,412,118,411],"kind":"person","neck":501,"legs":672,"note":[278,186,112,50],"caption":"Eileen from Ireland"},
@@ -89,18 +79,6 @@ const data={
     {"id":"cap","name":"蓝帽","box":[250,209,51,27],"owner":"franz","kind":"head","fit":[149,202,1,1]},
     {"id":"flag","name":"原页旗帜","box":[126,19,100,84],"kind":"prop"}
   ]},
-  8:{displayLook:["kilt","feather"],pieces:[
-    {"id":"keith","name":"基思","box":[135,188,66,236],"kind":"person","neck":242,"legs":343,"note":[145,97,62,31],"caption":"Keith from Scotland","shoeMasks":{"rightShoe":"M124 349 167 349 167 438 124 438Z","leftShoe":"M167 349 208 349 208 438 167 438Z"}},
-    {"id":"coat","name":"褐色呢外套","box":[35,96,80,111],"owner":"keith","tabs":[[52,100,61,100,60,81,51,81],[92,100,100,100,102,83,93,83]],"kind":"body","fit":[128,227,1,1],"keep":"M0 0 341 0 341 248 0 248ZM0 330 341 330 341 486 0 486Z"},
-    {"id":"shirt","name":"黄色衬衫与短裤","box":[234,92,79,112],"owner":"keith","tabs":[[248,99,257,99,246,74,237,74],[277,99,285,99,285,76,277,76]],"kind":"body","fit":[130,227,1,1],"keep":"M0 0 341 0 341 248 0 248ZM0 330 341 330 341 486 0 486Z"},
-    {"id":"kilt","name":"红格裙与披肩","box":[36,264,88,187],"owner":"keith","tabs":[[59,266,67,266,62,244,53,244],[90,266,98,266,100,247,92,247]],"kind":"full","fit":[132,229,1,1]},
-    {"id":"dark","name":"深色外套与格裙","box":[226,324,78,130],"owner":"keith","tabs":[[246,328,254,328,248,309,239,309],[279,328,287,328,294,310,285,310]],"kind":"body","fit":[133,233,1,1],"keep":"M0 0 341 0 341 248 0 248ZM0 337 341 337 341 486 0 486Z"},
-    {"id":"beige","name":"棕色帽","box":[144,132,63,42],"owner":"keith","kind":"head","fit":[139,176,1,1]},
-    {"id":"feather","name":"羽饰帽","box":[236,218,61,47],"owner":"keith","kind":"head","fit":[140,176,1,1]},
-    {"id":"boot1","name":"黑袜与鞋","box":[213,252,19,71],"owner":"keith","kind":"shoe","side":"right","fit":[145,359,1,1]},
-    {"id":"boot2","name":"黑袜与鞋","box":[301,258,22,69],"owner":"keith","kind":"shoe","side":"left","fit":[170,360,1,1]},
-    {"id":"flag","name":"原页旗帜","box":[123,25,103,93],"kind":"prop"}
-  ]},
   9:{displayLook:["blue","ribbon"],pieces:[
     {"id":"sigrid","name":"西格丽德","box":[161,210,67,220],"kind":"person","neck":262,"legs":348,"note":[163,129,56,29],"caption":"Sigrid from Norway"},
     {"id":"red","name":"红裙","box":[59,109,77,98],"owner":"sigrid","tabs":[[79,113,88,113,81,96,72,96],[102,113,112,113,114,94,105,94]],"kind":"body","fit":[155,252,1,1],"keep":"M0 0 371 0 371 269 0 269ZM0 341 371 341 371 529 0 529Z"},
@@ -152,6 +130,7 @@ const data={
 
 export function littlePlates(plate){
   return little.entries.map(row=>{
+    if(['lands-matsue','lands-keith'].includes(row.plate))return costumePlate(plate,row);
     const {plate:id,title,original,number,height,...info}=row;
     const {pieces,displayLook}=data[number];
     return plate(id,title,original,height,pieces.map(p=>({

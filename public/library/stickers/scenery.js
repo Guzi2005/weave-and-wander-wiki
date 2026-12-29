@@ -476,7 +476,13 @@ export function photograph(canvas,background,img,page,state,view){
   const w=canvas.width=view?.width||1600,h=canvas.height=view?.height||940;
   stage(doll,img,page,state,{view:view||{width:w,height:h,x:420,y:0}});
   const ctx=canvas.getContext('2d');
-  if(view&&sets.some(set=>set.id===state.background)){
+  if(state.folded){ctx.fillStyle="#eee8da";ctx.fillRect(0,0,w,h);ctx.drawImage(background,0,0,w,h)}
+  else if(view&&sets.find(set=>set.id===state.background)?.fold){
+    const scale=Math.min(w/background.width,h/background.height);
+    const bw=background.width*scale,bh=background.height*scale;
+    ctx.fillStyle='#eee8da';ctx.fillRect(0,0,w,h);
+    ctx.drawImage(background,view.x+380-bw/2,(h-bh)/2,bw,bh);
+  }else if(view&&sets.some(set=>set.id===state.background)){
     const scale=Math.max(w/background.width,h/background.height);
     const bw=background.width*scale,bh=background.height*scale;
     ctx.drawImage(background,(w-bw)*.5,(h-bh)*.87,bw,bh);

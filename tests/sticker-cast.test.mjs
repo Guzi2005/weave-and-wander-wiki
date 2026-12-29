@@ -8,7 +8,7 @@ import {writePlate} from '../public/library/stickers/editor.js';
 
 const plate=id=>structuredClone(allPlates.find(p=>p.id===id));
 
-test('环球旅行按同页纸偶分别配衣帽鞋袜，不改署名或拉伸原图',()=>{
+test('环球旅行与 Bunad 按同页纸偶分别配衣帽鞋袜，不改署名或拉伸原图',()=>{
   const counts={};
   for(const page of allPlates)for(const p of page.pieces){
     for(const [id,f] of Object.entries(p.fits||{})){
@@ -23,9 +23,9 @@ test('环球旅行按同页纸偶分别配衣帽鞋袜，不改署名或拉伸�
       counts[p.kind]=(counts[p.kind]||0)+1;
     }
   }
-  assert.equal(counts.head,17);
+  assert.equal(counts.head,17+4);
   assert.equal(counts.shoe,2);
-  assert.equal((counts.body||0)+(counts.full||0),7);
+  assert.equal((counts.body||0)+(counts.full||0),7+12);
   const page=plate('scotland'),s=scene(page,{actor:'mary'});
   for(const id of ['right-shoe','left-shoe','bonnet','dress','right-shoe'])playPiece(page,s,byId(page,id));
   assert.deepEqual(s.looks.mary,{leftShoe:'left-shoe',hat:'bonnet',outfit:'dress'});
