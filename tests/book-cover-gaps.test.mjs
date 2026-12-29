@@ -25,7 +25,12 @@ test('增补书目须有可读书影或本站题签，缺首页的论文保留�
   assert.doesNotMatch(html,/ap-paper-scan|阅读原文/);
   const book=db.records.find(r=>r.id==='WW-BIB-SHIKISAI-TAIKAN-3');
   assert.equal(book.media.length,2);
-  assert.equal(book.coverNote,'本站题签');
+  for(let n=1;n<=6;n++){
+    const volume=db.records.find(r=>r.id==='WW-BIB-SHIKISAI-TAIKAN-'+n);
+    assert.equal(bookCoverPath(volume),'/library/book-covers/shikisai-'+n+'.svg');
+    assert.match(volume.coverSource,/r1242123829$/);
+    assert.ok(existsSync(new URL('../public'+bookCoverPath(volume),import.meta.url)));
+  }
   assert.match(book.media[1].label,/全套装帧/);
   const path='/media/book-verified.webp';
   applyBookCovers([book],[{id:'book-cover:'+book.id,changes:JSON.stringify([[0,'cover',JSON.stringify({path,original:path})]])}]);

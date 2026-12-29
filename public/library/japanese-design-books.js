@@ -119,6 +119,13 @@ const colors=[
     date:'1993-11',series:'日本色彩大鉴',part,description,catalogUrl,
     links:[['分册馆藏',catalogUrl],['国会图书馆 · 全套细目',ndl('000002351874')],['出版社 · 全套说明与装帧','https://www.kawade.co.jp/np/isbn/9784309902173']]
   });
-  return {...book,tagIds:[...(n===6?[]:format),'book-subject-color','book-subject-ethnic-color']};
+  // 同一套实物的六个视窗，依照书签上的卷次定位。出版社合照仍作第二张。
+  const coverSource='https://auctions.yahoo.co.jp/jp/auction/r1242123829';
+  return {...book,tagIds:[...(n===6?[]:format),'book-subject-color','book-subject-ethnic-color'],
+    coverSource,coverNote:'Yahoo!オークション · A-0064',
+    media:[
+      {path:'/library/book-covers/shikisai-'+n+'.svg',role:'source',label:'封面',originalUrl:coverSource},
+      {path:'/library/book-covers/shikisai-set.webp',role:'source',label:'河出書房新社 · 全套装帧（五卷及别卷合照）'}
+    ]};
 });
 export const japaneseDesignBooks=[...edo,...designs,cuts,...history,shinie,...colors];
