@@ -65,7 +65,7 @@ async function computePublicVersion() {
   for(const f of files){
     hash.update(f.replaceAll('\\','/')+'\0').update(digest(await readFile(path.join(source,f))));
   }
-  for(const f of ['build-public.mjs','lib/site-questions.mjs','lib/gongji.mjs','lib/craft-questions.mjs','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
+  for(const f of ['build-public.mjs','lib/site-questions.mjs','lib/gongji.mjs','lib/craft-questions.mjs','lib/expanded-craft.mjs','lib/ich-attire-rows.mjs','lib/ich-textile-rows.mjs','lib/nmp-images.json','public/library/ich/china-catalog.json','lib/bundle-public.mjs','lib/versioned-mirror.mjs','package-lock.json']){
     hash.update(digest(await readFile(path.join(root,f))));
   }
   return 'wiki-'+hash.digest('hex').slice(0,20);

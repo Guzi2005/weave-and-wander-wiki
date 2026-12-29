@@ -67,11 +67,19 @@ export async function practice({view,el,api,isStale,token,canEdit}){
   const topics=['历史与传说','婚姻与人生礼俗','服饰里的语言','手艺与原理','互动练习','公基民族文化','民族服饰与手工艺'];
   const selector=(label,values)=>el('select',{'aria-label':label},[el('option',{value:'',text:label}),...values.map(text=>el('option',{value:text,text}))]);
   const topic=selector('全部主题',topics),type=selector('全部互动题型',types);
+  const craftTopic='民族服饰与手工艺';
+  const craftGroups={DRESS:'民族衣饰',LOOM:'织染与刺绣',NMP:'馆藏读图',KY:'京都工艺',AP:'美洲工艺',ORDER:'工艺排序',SCENE:'情境选择',LOCAL:'地方样式辨析',PAIR:'文化对照'};
+  const craftGroup=q=>craftGroups[q.id.match(/^approved:WW-Q-PLUS-([A-Z]+)-/)?.[1]]||
+    (q.category===craftTopic?'六组题源精选':'');
+  const group=selector('全部专题',[...Object.values(craftGroups),'六组题源精选']);
+  if([...group.options].some(o=>o.value===state?.group))group.value=state.group;
+  group.onchange=()=>start('approved');
   if(topics.includes(state?.topic))topic.value=state.topic;
   if(types.includes(state?.type))type.value=state.type;
-  topic.onchange=()=>{type.value='';start('approved')};
+  topic.onchange=()=>{type.value='';group.value='';start('approved')};
   type.onchange=()=>start('approved');
   function matches(q){
+    if(topic.value===craftTopic)return (!filter.checked||q.adopted)&&!!craftGroup(q)&&(!group.value||group.value===craftGroup(q));
     return (!filter.checked||q.adopted)&&(!topic.value||(topic.value==='互动练习'?
       (type.value?q.category===type.value:types.includes(q.category)):q.category===topic.value));
   }
@@ -85,9 +93,19 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       q.kind===mode&&(mode!=='approved'||matches(q)));
   }
   function start(mode,rows=pool(mode)){
+    // 换组时先出尚未出现的题，当前筛选下的题走完一轮才重新抽。
+    const same=mode==='approved'&&state?.mode===mode&&state.topic===topic.value&&
+      state.type===type.value&&(state.group||'')===group.value&&state.adopted===filter.checked;
+    const seen=new Set(same&&Array.isArray(state.seen)?state.seen:[]);
+    if(same){
+      const remaining=rows.filter(q=>!seen.has(q.id));
+      if(remaining.length)rows=remaining;
+      else seen.clear();
+    }
     const intro=mode==='approved'&&state?.mode!=='approved'&&rows.find(q=>q.id==='approved:WW-Q-MOS-RED-LINE');
     const round=intro?[...makeRound([intro]),...makeRound(rows.filter(q=>q!==intro)).slice(0,9)]:makeRound(rows,mode==='mix');
-    state={mode,topic:topic.value,type:type.value,adopted:filter.checked,index:0,round};
+    if(mode==='approved')for(const item of round)seen.add(item.id);
+    state={mode,group:group.value,seen:[...seen],topic:topic.value,type:type.value,adopted:filter.checked,index:0,round};
     draw();
   }
   filter.onchange=()=>start('approved');
@@ -207,6 +225,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
     tools.replaceChildren();
     if(mode==='approved'){
       tools.append(topic);
+      if(topic.value===craftTopic)tools.append(group);
       if(topic.value==='互动练习')tools.append(type);
       tools.append(el('span',{text:'共 '+pool(mode).length+' 题'}),adopted);
     }
@@ -349,7 +368,7 @@ export async function practice({view,el,api,isStale,token,canEdit}){
       }
       if(q.kind==='approved')feedback.append(el('p',{text:q.explanation}),el('small',{text:[q.detail,q.aiChecked?'AI 核对':''].filter(Boolean).join(' · ')}));
       if(q.original)feedback.append(el('div',{},[source(q,q.comparison?'资料一':'核对资料'),
-        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},q.category==='民族服饰与手工艺'?'专题来源':'题库原页')]));
+        ...(q.comparison?[source({href:q.comparison},'资料二')]:[]),source({href:q.original},q.id.startsWith('approved:WW-Q-PLUS-NMP-')?'馆藏原页':craftGroup(q)?'专题来源':'题库原页')]));
       feedback.append(el('div',{},grid||q.original?[next]:q.comparison?[source(q,'出处一'),source({href:q.comparison},'出处二'),next]:[source(q),next]));
       if(q.kind==='motif'){
         const img=visual.querySelector('img');

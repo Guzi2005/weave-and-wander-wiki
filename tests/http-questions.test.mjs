@@ -217,7 +217,7 @@ test('五类文化题的三种互动玩法支持乱序工序和双出处',async(
   const deck=exercises({approved});
   for(const category of ['工艺排序','情境选择','文化对照']){
     const pool=deck.filter(q=>q.category===category);
-    assert.equal(pool.length,4);
+    assert.equal(pool.length,category==='文化对照'?14:16);
     for(const q of pool){
       const [r]=makeRound([q]);
       if(category==='工艺排序'){
