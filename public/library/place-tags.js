@@ -8,6 +8,7 @@ const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordId
 export const placeTags=[
   branch('places','地域',null),
   ...cardPlaces,
+  {id:'city-nl-amsterdam',label:'阿姆斯特丹',aliases:['Amsterdam'],dimension:'city',parentId:'nl-nh',recordIds:[]},
   ...[
     ['fr-bordeaux','波尔多','Bordeaux','250'],['ru-st-petersburg','圣彼得堡','Санкт-Петербург','643'],
     ['pl-krakow','克拉科夫','Kraków','616'],['lt-kaunas','考纳斯','Kaunas','440'],

@@ -54,7 +54,13 @@
 .deck-cover[data-cover-set="ethnographic"] span:last-child{left:65%}
 
 .deck-cover span :is(img,svg),.deck-print :is(img,svg),.deck-samples :is(img,svg),.deck-main :is(img,svg),.deck-reel :is(img,svg){display:block;object-fit:contain;width:100%;height:100%;min-height:0;min-width:0}
-.deck-cover[data-cover-set="trachten-quartett"]>img{width:63%;left:0;top:-16%}
+#view .deck-page .deck-reading{display:flex;align-items:center;gap:.35rem;color:var(--sage);font:500 .9rem var(--sans);text-decoration:none;padding:5px 0}
+#view .deck-page .deck-reading:hover{color:var(--ink)}
+.deck-reading svg{width:18px;height:18px}
+@media(max-width:430px){
+  .deck-options:has(.deck-reading) .deck-size{flex:1;min-width:0}
+  .deck-options:has(.deck-reading) .deck-size input{flex:1;min-width:3rem;width:0}
+}
 .deck-print{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:2/3;min-width:0}
 .deck-postcards .deck-print{aspect-ratio:1/1}
 .deck-labels .deck-print{aspect-ratio:5/7}
@@ -124,6 +130,7 @@
   .deck-samples{grid-template-columns:repeat(4,minmax(0,1fr))}
   .deck-options{width:100%;justify-content:space-between;gap:.45rem}
   .deck-heading{gap:.5rem}
+  #view .deck-page .deck-heading h1{max-width:calc(100% - 2.5rem);text-wrap:balance}
   .deck-extras{grid-template-columns:repeat(2,minmax(0,1fr))}
   .deck-list strong{font-size:.94rem}
   .deck-list small{font-size:.75rem}
@@ -152,7 +159,7 @@ html:has(.deck-zoom[open]){overflow:hidden}
   border:var(--edge);background:var(--glass);backdrop-filter:blur(22px) saturate(1.2);
   box-shadow:0 5px 22px #0002,inset 0 1px #ffffff08;border-radius:16px;
 }
-.deck-actions{padding:2px;gap:2px;border-radius:22px}
+.deck-actions{flex:none;padding:2px;gap:2px;border-radius:22px}
 .deck-zoom button[data-action]{width:32px;height:32px;flex-shrink:0;border-radius:18px;transition:background .16s,color .16s}
 .deck-zoom button[data-action=compare]{min-width:3.15rem;font-size:.84rem}
 .deck-zoom button[data-action] svg{width:19px;height:19px}

@@ -1,5 +1,17 @@
 // Unaltered source scans. Local file names use the original sheet index, including gaps.
 export const wopcScans={
+  'kostuum-kwartet':{
+    0:[1200,1736,'images/galleries/6690/3815_kostuum_kwartet_1.jpg'],
+    1:[1200,1736,'images/galleries/6690/3816_kostuum_kwartet_2.jpg'],
+    2:[1200,1736,'images/galleries/6690/3817_kostuum_kwartet_3.jpg'],
+    3:[1200,1736,'images/galleries/6690/3820_kostuum_kwartet_4.jpg'],
+    4:[1200,1736,'images/galleries/6690/3818_kostuum_kwartet_5.jpg'],
+    5:[1200,1736,'images/galleries/6690/3822_kostuum_kwartet_6.jpg'],
+    6:[1200,1736,'images/galleries/6690/3821_kostuum_kwartet_7.jpg'],
+    7:[1200,1736,'images/galleries/6690/3819_kostuum_kwartet_8.jpg'],
+    8:[1427,1056,'images/countries/netherlands/kostuum-kwartet-box.jpg'],
+    9:[2474,957,'images/countries/netherlands/kostuum-kwartet-leaflet.jpg'],
+  },
   'tahiti':{
     0:[1200,886,'images/countries/france/heron/tahiti-1.jpg'],
     1:[1200,886,'images/countries/france/heron/tahiti-2.jpg'],

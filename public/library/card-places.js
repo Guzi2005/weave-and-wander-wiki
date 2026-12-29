@@ -17,6 +17,21 @@ place('tyrol','蒂罗尔','area-150','Tyrol');
 place('assyria','亚述','area-145','Assyria');
 place('persia','波斯','area-145','Persia');
 
+// Map tags use current provinces. The eight place names themselves come from the cards.
+for(const [code,name,alias] of [
+  ['ze','泽兰省','Zeeland'],['nh','北荷兰省','Noord-Holland'],['zh','南荷兰省','Zuid-Holland'],
+  ['ut','乌得勒支省','Utrecht'],['ov','上艾瑟尔省','Overijssel'],['fl','弗莱福兰省','Flevoland']
+])place('nl-'+code,name,'world-528',alias);
+export const dutchCostumes=[
+  ['ze','阿克塞尔','Axel'],['nh','马肯','Marken'],['zh','斯海弗宁恩','Scheveningen'],
+  ['ut','斯帕肯堡','Spakenburg'],['ov','斯塔普霍斯特','Staphorst'],['fl','于尔克','Urk'],
+  ['nh','福伦丹','Volendam'],['ze','瓦尔赫伦','Walcheren']
+].map(([code,name,alias])=>{
+  const province='nl-'+code;
+  const id=place('nl-'+alias.toLowerCase(),name,province,alias);
+  return {group:name+'　'+alias,depicted:['world-528',province,id]};
+});
+
 export const austrianPlaces=[
   ['布尔根兰州','Burgenland','Mörbisch|Oberwarth|Burg Forchtenstein|Mörbisch'],
   ['克恩顿州','Kärnten','Gailtal|Lesachtal|Gailtal|Heiligenblut'],
@@ -39,7 +54,7 @@ export const austrianPlaces=[
       if(!cardPlaces.some(n=>n.id===key))place(key,label,id);
       tags.push(key);
     }
-    return {label,tags};
+    return {label,tags,group:name+'　'+alias};
   });
 });
 export const estonianPlaces=['Harju-Jaani','Jõhvi','Jüri','Kadrina','Mihkli','Mustjala','Jämaja','Muhu','Pärnu-Jaagupi','Läänemaa','Pühalepa','爱沙尼亚南部','Setu'];

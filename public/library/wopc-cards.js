@@ -6,6 +6,10 @@ export const playingIntro={
   text:'Playing cards have long pictured peoples and traditions from around the world.'
 };
 
+export function roundCard([,,w,h],fraction){
+  const r=Math.round(w*fraction);
+  return `M${r} 0 H${w-r} Q${w} 0 ${w} ${r} V${h-r} Q${w} ${h} ${w-r} ${h} H${r} Q0 ${h} 0 ${h-r} V${r} Q0 0 ${r} 0 Z`;
+}
 function scan(sheet,width,height,rect,path){
   return {sheet,width,height,rect,path};
 }
@@ -49,10 +53,11 @@ const facets={
   souvenir:['Souvenir','纪念品','theme/souvenir'],maori:['Maori','毛利','theme/maori'],
   cossack:['Cossack','哥萨克','theme/cossack'],aviation:['Aviation','航空','theme/aviation'],
   architecture:['Architecture','建筑','theme/architecture'],design:['Art & Design','艺术与设计','theme/design'],
-  games:['Card Games','纸牌游戏','game/games'],historic:['Historic','历史','theme/historic'],
+  games:['Card Games','纸牌游戏','game/games'],quartet:['Quartet','四联牌','game/quartet'],historic:['Historic','历史','theme/historic'],
   gaucho:['Gaucho','高乔人','theme/gaucho']
 };
 const authorityTags=new Map([
+  ['Gerard Huijg','designer/gerard-huijg'],['Ferd Piatnik & Söhne','manufacturer/ferd-piatnik-and-sons'],
   ['Michèle Feltrin','designer/michele-feltrin'],['Héron','manufacturer/heron'],
   ['Vladislav Erko','designer/vladislav-erko'],['GMgroup','manufacturer/gmgroup'],
   ['KZWP-Trefl','manufacturer/kzwp-trefl'],['Vagrius','manufacturer/vagrius'],

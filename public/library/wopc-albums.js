@@ -1,6 +1,7 @@
 import {wopcScans} from './wopc-scans.js';
 import {wopcSite} from './wopc-site.js';
-import {facet} from './wopc-cards.js';
+import {facet,roundCard} from './wopc-cards.js';
+import {dutchCostumes} from './card-places.js';
 
 // Slot ids identify windows on a sheet, independent of the catalogue display order.
 function album(meta,describe){
@@ -27,11 +28,10 @@ function album(meta,describe){
   const plate=(id,title,cell)=>plates.push([id,title,typeof cell==='number'?scan(cell):cell]);
   describe({scan,windows,grid,faces,plate});
   for(const cell of [...scansByFace,...plates.filter(([id])=>id.startsWith('back')).map(p=>p[2])]){
-    const {sheet,rect:[,,w,h]}=cell;
-    const radius=({tahiti:.05,kazakh:.065,georgia:.05,istorines:.055,'schweizer-trachten':.052,'happy-families':.046})[meta.id];
+    const {sheet}=cell;
+    const radius=({tahiti:.05,kazakh:.065,georgia:.05,istorines:.055,'schweizer-trachten':.052,'happy-families':.046,'kostuum-kwartet':.09})[meta.id];
     if(!radius||meta.id==='schweizer-trachten'&&sheet===1&&cell.slot>16)continue;
-    const r=Math.round(w*radius);
-    cell.path=`M${r} 0 H${w-r} Q${w} 0 ${w} ${r} V${h-r} Q${w} ${h} ${w-r} ${h} H${r} Q0 ${h} 0 ${h-r} V${r} Q0 0 ${r} 0 Z`;
+    cell.path=roundCard(cell.rect,radius);
   }
   return {...meta,category:'playing',source:wopcSite.url+meta.source,credit:wopcSite.title,
     topics:meta.topics.map(facet),scansByFace,plates};
@@ -297,4 +297,45 @@ const folklore=album({
   const backs=grid(8,[400]);plate('back-red','红花背',backs[0]);plate('back-flowers','花瓶背',backs[1]);
 });
 
-export const wopcAlbums=[tahiti,kazakh,korchma,maori,cossack,eastern,folk,georgia,swiss,families,istorines,cardon,folklore];
+const kostuum=album({
+  id:'kostuum-kwartet',title:'Netherlands Kostuum Kwartet',source:'netherlands/netherlands-kostuum-kwartet',
+  locations:['world-528'],topics:['costume','folklore','games','quartet'],year:'1983 年',designer:'Gerard Huijg',
+  publisher:'Stichting Nederlandse Folklore',publisherPlaces:['world-528','nl-nh','city-nl-amsterdam'],
+  keywords:'Nederlands Kostuum Kwartet 荷兰 民族服饰 地方服饰 四联牌 荷兰民俗基金会',
+  pack:'32 张（8 组，每组 4 张），120 × 80 mm，附四语折页',columns:4,
+  excerptBy:'Simon Wintle',excerpt:'Dutch costumes quartet game designed by Gerard Huijg and published by Stichting Nederlandse Folklore (Dutch Folklore Foundation), Amsterdam, 1983.',
+  reading:['leaflet','说明书'],
+  context:['从八套服饰中认部件','1983 年，荷兰民俗基金会在随盒折页中写道，平日和星期日的穿着有别，服丧也分全丧与半丧。制作这些衣装要花许多针线工夫。随着外界影响加深，地方服饰渐渐淡出日常生活。基金会从中挑出八套，每套选取四个有代表性的部件入画。同组四张牌都列出这四个名称，蓝字标明本张所画的部件。牌名沿用蓝字原文，地域标签按今行政区划归类。'],
+  featured:['3-2','1-3','6-1']
+},({windows,faces,plate,scan})=>{
+  // WOPC's sheets are in place-name order. Read the blue line on each
+  // individual card, since the four lines do not follow the scan order.
+  const terms=[
+    ['Schortestrik','Vleugels','Overstoken kantje','Un tientje'],
+    ['Rijglijf','Akertjes','Bauw','Gezondheid'],
+    ['Turkse doek','Moppes','Schoormantel','Kesjak'],
+    ['Brunjak','Stukkie','Kraplap','Boezeroen'],
+    ['De nette','Toefmuts','Kaskijn','Hemdrok'],
+    ['Boezel','Hartje','Dasje','Karpoets'],
+    ['Kletje','Hul','Kaper','Blempie'],
+    ['Beuk','Krullen','Zeug','Ondekotje']
+  ];
+  const origins=[
+    [[14,14],[621,18],[21,890],[612,881]],[[22,21],[622,21],[26,891],[619,881]],
+    [[24,23],[615,20],[27,881],[617,876]],[[21,29],[612,29],[25,885],[611,881]],
+    [[22,29],[621,24],[29,883],[617,876]],[[26,28],[617,28],[32,886],[616,874]],
+    [[22,19],[616,17],[30,885],[614,871]],[[25,32],[613,28],[27,888],[614,883]]
+  ];
+  dutchCostumes.forEach(({group,depicted},i)=>{
+    const cells=windows(i,origins[i].map(([x,y])=>[x+5,y+5,553,824]));
+    faces(group,cells,terms[i],{depicted});
+  });
+  plate('box','牌盒　Nederlands Kostuum Kwartet',scan(8,[730,52,644,945]));
+  plate('back','牌背　蓝白舞伴图',scan(8,[44,68,617,932]));
+  plate('pair','牌背与牌盒合照',8);
+  plate('leaflet','说明书　四语折页全图',9);
+  const panels=windows(9,[[0,5,605,936],[611,5,614,934],[1234,3,620,931],[1864,1,605,927]]);
+  ['荷兰语','德语','英语','法语'].forEach((name,i)=>plate('leaflet-'+['nl','de','en','fr'][i],'说明书　'+name,panels[i]));
+});
+
+export const wopcAlbums=[tahiti,kazakh,korchma,maori,cossack,eastern,folk,georgia,swiss,families,istorines,cardon,folklore,kostuum];

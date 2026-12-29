@@ -40,6 +40,7 @@ function toggle(button,panel){
 
 export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors}){
   density(page,signal);
+  for(const print of page.querySelectorAll('[data-print-ratio]'))print.style.aspectRatio=print.dataset.printRatio;
   const info=page.querySelector('#deck-info');
   const infoToggle=page.querySelector('.deck-info-toggle');
   infoToggle?.addEventListener('click',()=>toggle(infoToggle,info),{signal});
@@ -124,10 +125,10 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   }
 
   page.addEventListener('click',event=>{
-    const link=event.target.closest('[data-open-plate]');
+    const link=event.target.closest('[data-open-plate],[data-open-document]');
     if(!link||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
-    open(Number(link.dataset.openPlate),true);
+    open(Number(link.dataset.openPlate??link.dataset.openDocument),true);
   },{signal});
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();},{signal});
   dialog.addEventListener('keydown',event=>{

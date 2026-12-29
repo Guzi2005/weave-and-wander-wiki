@@ -36,6 +36,10 @@ function placeTagsHTML(ids){
 
 function caption({pic,set}){
   if(isPostcard(set))return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags(locationPath(set))}</span>`;
+  if(pic.group&&pic.depicted?.length>1){
+    const title=pic.printed&&!pic.depicted.some(id=>places.get(id).label===pic.printed)?pic.title+'　'+pic.printed:pic.title;
+    return `<span>${title}</span><span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
+  }
   if(pic.group&&pic.title.length>14)return `<span title="${pic.title}">${pic.title}</span>`;
   if(pic.group)return `<span>${pic.title}</span><span class="mp-asset-links">${titleTags([pic.group])}</span>`;
   if(!pic.depicted?.length)return pic.printed||pic.title;
@@ -89,6 +93,10 @@ function metadata(set){
       ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
       ['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],['图文来源',source]].filter(([,value])=>value);
+  if(set.reading){
+    const [id,label]=set.reading,doc=set.extras.find(p=>p.id===id);
+    fields.push([label,sourceLink(doc.title,doc.originalUrl)]);
+  }
   if(set.source?.startsWith(wopcSite.url))fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(wopcSite)}">${wopcSite.title}</a>`]);
   return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
@@ -146,7 +154,7 @@ function print({set,pic},index){
   const name=single?compactTags(locationPath(set)):pic.printed||pic.title;
   const wide=pic.rect&&pic.rect[2]>pic.rect[3]*.9;
   return `<div data-card-edit="${pic.key}"><a href="${single?set.href:pic.href}" data-open-plate="${index}" aria-label="放大${pic.title}" aria-haspopup="dialog">
-    <span class="deck-print"${wide?' style="aspect-ratio:'+pic.rect[2]+'/'+pic.rect[3]+'"':''}>${cardPicture(pic)}</span><span class="deck-label">${name}</span>
+    <span class="deck-print"${wide?' data-print-ratio="'+pic.rect[2]+'/'+pic.rect[3]+'"':''}>${cardPicture(pic)}</span><span class="deck-label">${name}</span>
   </a></div>`;
 }
 
@@ -202,11 +210,13 @@ function shelf(category,set,rows){
   const count=countDot(packets?sets.length:album?.faces.length||rows.length,packets?'套':album?.scans?'枚':'张');
   const name=album?.title||category.name;
   const size=packets?4:album?.columns|| (album?.scans?9:album?.faces.length===16?8:album?6:5);
+  const doc=album?.reading&&album.extras.find(p=>p.id===album.reading[0]);
+  const reading=doc?`<a class="deck-reading" href="${doc.href}" data-open-document="${album.images.indexOf(doc)}" title="${doc.title}" aria-haspopup="dialog">${lineIcon('book-2')}<span>${album.reading[1]}</span></a>`:'';
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
   const header=`<header class="deck-heading">
     <h1>${name}</h1>${count}
     ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${subjectTags(album)}${topicTags(album)}</div>`:''}
-    <div class="deck-options">${sizeAxis(size)}${controls}</div></header>`;
+    <div class="deck-options">${sizeAxis(size)}${reading}${controls}</div></header>`;
   if(packets)return header+sourceSidebar(playingIntro)+intro()+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
   if(!album)return header+`<div class="deck-grid deck-postcards">${rows.map(print).join('')}</div>`;
   const n=album.faces.length;

@@ -1,3 +1,4 @@
+import {facet,roundCard} from './wopc-cards.js';
 import {austrianPlaces,estonianPlaces,estonianCardPaths} from './card-places.js';
 
 // The original scans stay intact. Each pair of cuts locates one complete figure or card.
@@ -21,6 +22,10 @@ function triptychs(scans,titles,codes,printed=[]){
 const faulkner={locations:['world-826'],publisherPlaces:['world-826','city-gb-london'],publisher:'C. W. Faulkner & Co.',keywords:'Misfitz 拼人纸牌 各地服饰',seriesName:'Misfitz'};
 const common={category:'playing',credit:'The World of Playing Cards'};
 const wopc='https://www.wopc.co.uk/';
+const trachtenImage=name=>wopc+'images/countries/austria/piatnik/trachten-quartett-'+name+'.jpg';
+function trachtenBox(rect=[0,0,1804,1389],radius){
+  return {sheet:'box',width:1804,height:1389,rect,originalUrl:trachtenImage('box'),path:radius&&roundCard(rect,radius)};
+}
 const box=['box','牌盒'],back=['back','牌背'],rules=['rules','规则'];
 export const costumeCards=[
   {...faulkner,id:'many-folk-misfitz',title:'Many Folk Misfitz',year:'约 1906 年',
@@ -41,7 +46,14 @@ export const costumeCards=[
       ['Advance Australia','La Belle France','Boulogne','The Star of India','Old Ireland','From Italy','The Fatherland','The Heathen Chinee','A Hollander','A Turkish Pasha','Uncle Sam','Pretty Little Wales','The Sunny South','Switzerland','Troubador','Norway','From Persia','Scottie','From Far Japan','Jappie Chappie','John Bull','Canada','Dutch Land','From the East'])},
   {id:'trachten-quartett',featured:['4-1','4-3','2-4'],title:'Österreichisches Trachten-quartett',keywords:'奥地利 民族服饰 四联牌',locations:['world-040'],publisherPlaces:['world-040','at-9'],
     publisher:'Ferd Piatnik & Söhne',number:'282',year:'约 1960 年',source:wopc+'austria/piatnik/osterreichisches-trachten-quartett',
-    plates:[box,rules],pack:'36 张（9 组，每组 4 张）',
+    columns:4,topics:['costume','folklore','games','quartet'].map(facet),reading:['rules','规则'],
+    plates:[
+      ['box','牌盒',trachtenBox([40,43,838,1284])],
+      ['rules','Quartett-Spielregel　德文规则',{originalUrl:trachtenImage('rules')}],
+      ['back','牌背　鹰与九州盾徽',trachtenBox([972,68,792,1260],.075)],
+      ['pair','牌盒与牌背合照',trachtenBox()]
+    ],pack:'36 张（9 组，每组 4 张）',
+    context:['凭州徽凑成四联','左上角的盾徽把同一州的风景、男子、女子和儿童四张牌串在一起。随盒规则举了两个索牌的例子，「蒂罗尔，儿童」和「克恩顿，风景」。孩子即使还不识字，也能凭画面和盾徽找齐一组。'],
     excerptBy:'Rex Pitts',excerpt:'Each set shows a landscape, a man, woman and children, and the shield from the community or region of origin.',
     rules:[
       ['发牌','至少四人参加。洗牌后把牌平均发完。先将手里已经凑齐的四联牌放到桌上。'],
@@ -49,11 +61,22 @@ export const costumeCards=[
       ['轮替','被问的人有这张牌就须交出，提问者可以继续向任意玩家索牌。若对方没有，改由对方提问。最后集齐四联牌最多的人获胜。'],
       ['奖罚','开局时每人向公共池交相同金额。每放下一组完整的四联牌，从池中领取约定的奖励。误称自己没有被索取的牌，须向提问者付罚金。']
     ],
-    scansByFace:[[[300,600,900],[458,921]],[[301,600,900],[465,932]],[[302,601,900],[460,920]],[[298,599,900],[455,912,1370]]].flatMap(([x,y],i)=>{
-      const kinds=['女子 儿童 风景 男子','儿童 男子 女子 风景','风景 男子 儿童 女子','儿童 男子 风景 女子','女子 男子 儿童 风景','风景 女子 男子 儿童','男子 女子 儿童 风景','女子 儿童 男子 风景','女子 男子 儿童 风景'];
-      const rows=austrianPlaces.slice(i*2,i*2+y.length).flatMap((group,j)=>group.map(({tags,label},k)=>[kinds[i*2+j].split(' ')[k],tags,label]));
-      return sheet(i+1,x,y,rows);
-    })},
+    // One row per state. The final scan holds three rows, with the original slot keys retained.
+    scansByFace:[
+      [1,'女子 儿童 风景 男子',283,449,[[6,4],[307,4],[608,4],[909,4]]],
+      [1,'儿童 男子 女子 风景',282,447,[[6,465],[307,463],[608,466],[910,467]]],
+      [2,'风景 男子 儿童 女子',286,455,[[8,6],[307,6],[608,5],[906,4]]],
+      [2,'儿童 男子 风景 女子',286,454,[[8,471],[309,471],[609,472],[907,471]]],
+      [3,'女子 男子 儿童 风景',286,450,[[9,5],[309,7],[608,7],[907,7]]],
+      [3,'风景 女子 男子 儿童',285,450,[[10,463],[309,463],[608,463],[909,463]]],
+      [4,'男子 女子 儿童 风景',280,445,[[6,6],[308,6],[611,6],[913,4]]],
+      [4,'女子 儿童 男子 风景',280,444,[[6,460],[309,462],[611,463],[914,460]]],
+      [4,'女子 男子 儿童 风景',280,444,[[6,919],[307,918],[609,918],[912,918]]]
+    ].flatMap(([sheet,kinds,w,h,origins],i)=>austrianPlaces[i].map(({tags,label,group},k)=>{
+      const rect=[...origins[k],w,h],slot=(i-(sheet-1)*2)*4+k+1;
+      return {sheet,slot,group,title:kinds.split(' ')[k],printed:label,depicted:tags,
+        width:1200,height:[921,932,920,1370][sheet-1],rect,path:roundCard(rect,.06),originalUrl:trachtenImage(sheet)};
+    }))},
   {id:'ethnographic',featured:['1-2','2-5','2-2'],title:'Estonian Ethnographic Playing Cards',keywords:'爱沙尼亚 民族服饰 服饰纹样',locations:['world-233'],publisherPlaces:['world-233','city-ee-tallinn'],
     publisher:'Vprojekt',publisherRole:'委托方',year:'约 2005 年或更早',source:wopc+'estonia/estonian-ethnographic-playing-cards',plates:[box],
     pack:'52 张正牌、2 张 BUCK 牌、1 张标题牌',
