@@ -1,0 +1,236 @@
+{
+  "id": 766667820,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Vilnonis, storo namuose austo audinio, išeiginis.&nbsp;Pasiūtas iš keturių dalų. Nešiojo&nbsp;pateikėjos vyro mama apie 1930 m.&nbsp;Sijonas iš Žemaitijos, Kretingos raj.&nbsp;Pesčių k.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-11-18T14:21:42.242",
+    "updateDateTime": "2026-10-05T15:11:34.464"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 910",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "~1930 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 2565",
+  "measurements": [
+    "ilgis x plotis – 166x84 cm"
+  ],
+  "materials": [
+    {
+      "id": 840444,
+      "title": "vilna"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "title": "siuvimas mašina"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Audinys kai kur pažeistas.</p>",
+  "manufactureLocation": {
+    "id": 1271999823,
+    "title": "Pesčių k., Kretingos r. sav., Lietuva",
+    "detailedInfo": "Pesčių k., Kretingos r. sav., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureNote": "Sijonas iš Žemaitijos regiono",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1038180870,
+      "descriptionId": 1271999862,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1271999869,
+          "name": "101592 LBM-2565 AD-910 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1271999873,
+          "name": "101592 LBM-2565 AD-910 bv1_miniatiura.jpeg",
+          "resolution": "74x110",
+          "format": "JPEG",
+          "size": "26,11x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1271999870,
+          "name": "101592 LBM-2565 AD-910 bv1_auksciausia.jpeg",
+          "resolution": "1681x2493",
+          "format": "JPEG",
+          "size": "593,02x879,47 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1271999871,
+          "name": "101592 LBM-2565 AD-910 bv1_auksta.jpeg",
+          "resolution": "944x1400",
+          "format": "JPEG",
+          "size": "333,02x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1271999872,
+          "name": "101592 LBM-2565 AD-910 bv1_zema.jpeg",
+          "resolution": "539x800",
+          "format": "JPEG",
+          "size": "190,15x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1271999862,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2025-11-05",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1038180876,
+      "descriptionId": 1271999876,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1271999883,
+          "name": "101592 LBM-2565 AD-910 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1271999887,
+          "name": "101592 LBM-2565 AD-910 bv2_miniatiura.jpeg",
+          "resolution": "70x110",
+          "format": "JPEG",
+          "size": "24,69x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1271999884,
+          "name": "101592 LBM-2565 AD-910 bv2_auksciausia.jpeg",
+          "resolution": "1632x2568",
+          "format": "JPEG",
+          "size": "575,73x905,93 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1271999885,
+          "name": "101592 LBM-2565 AD-910 bv2_auksta.jpeg",
+          "resolution": "890x1400",
+          "format": "JPEG",
+          "size": "313,97x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1271999886,
+          "name": "101592 LBM-2565 AD-910 bv2_zema.jpeg",
+          "resolution": "508x800",
+          "format": "JPEG",
+          "size": "179,21x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1271999876,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2025-11-05",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1271999872,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

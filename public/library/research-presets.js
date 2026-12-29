@@ -1,3 +1,4 @@
+import {lemExhibition} from './lem-exhibition.js';
 import {beskidResources} from './beskid.js';
 import {tartanSites} from './tartan-sources.js';
 import {textileSources} from './japan-textiles.js';
@@ -102,7 +103,7 @@ const presets=[
     country:'立陶宛',regionId:'world-440',place:'立陶宛',
     address:'J. Aisčio g. 2, Rumšiškės, Kaišiadorių r., Lietuva',
     coordinates:{lat:54.866417,lng:24.201076,label:'立陶宛民族志博物馆 · 参观入口'},
-    url:'https://lemu.lt/',nodeRefs:['#/region/world-440'],relatedResources:['limis'],
+    url:'https://lemu.lt/',nodeRefs:['#/region/world-440'],relatedResources:['limis',lemExhibition.id],
     logo:'/assets/research/limis/lem-logo.png',cover:'/assets/research/limis/lem-miestelis.webp',
     buildingName:'馆区鸟瞰 · Lietuvos etnografijos muziejus',coverAspect:4/3,
     curated:true,summaryOrigin:'original-edited',
@@ -121,14 +122,14 @@ const presets=[
     url:'https://www.limis.lt/',logo:'/assets/research/limis/limis-logo.svg',
     cover:'/assets/research/limis/limis-home.webp',siteSplit:30,
     siteImages:[{src:'/assets/research/limis/limis-logo.svg',alt:'LIMIS 标志'},{src:'/assets/research/limis/limis-home.webp',alt:'LIMIS 首页',homepage:true}],
-    relatedResources:['lem-lithuania'],curated:true,summaryOrigin:'original-edited',
+    relatedResources:['lem-lithuania',lemExhibition.id],curated:true,summaryOrigin:'original-edited',
     summary:'LIMIS 的公共门户 Lietuvos muziejų kolekcijos 汇集立陶宛各馆藏品。在裙子《Sijonas》的条目里，可以核对馆藏号、制作地点、尺寸和图像使用许可。',
     sources:[
       {author:'LIMIS',title:'Lietuvos muziejų kolekcijos',url:'https://www.limis.lt/',accessed:'2026-12-29'},
       {author:'Lietuvos etnografijos muziejus',title:'Sijonas',url:'https://www.limis.lt/valuables/e/805307/766649481?menuIndex=0&digitalObjectId=1267431486',accessed:'2026-12-29'}
     ]
   },
-  mek,mekSite,...textileSources,
+  lemExhibition,mek,mekSite,...textileSources,
   {
     id:'nmp-taiwan',relatedResources:['nmp-collections'],kind:'institutions',institutionType:'博物馆',title:'国立台湾史前文化博物馆',
     names:[{lang:'zh-Hant',text:'國立臺灣史前文化博物館'},{lang:'en',text:'National Museum of Prehistory'}],

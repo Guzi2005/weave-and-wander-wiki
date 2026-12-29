@@ -886,3 +886,12 @@ img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightn
   .ref-standard .ref-intro{order:2;flex-basis:100%}
   .ref-standard .ref-name h2{font-size:1.1rem}
 }
+.exhibition-objects .region-entry-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:1rem}
+.exhibition-objects .region-entry-card img {height:auto;aspect-ratio:1;object-fit:contain}
+.exhibition-objects .region-entry-card small {margin-top:auto}
+.exhibition-plate img {display:block;width:min(100%,24rem);height:auto;margin:1rem auto}
+.exhibition-plate p {font-size:.875rem;color:var(--ink-soft)}
+@media(max-width:540px){
+  .exhibition-objects .region-entry-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+  .exhibition-objects .region-entry-card {font-size:.9rem;overflow-wrap:anywhere}
+}

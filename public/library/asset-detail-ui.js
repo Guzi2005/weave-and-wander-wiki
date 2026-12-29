@@ -97,7 +97,7 @@ export function relatedStickers(item,items){
 }
 
 export function modelControls(item,fullscreen=false){
-  if(item.record?.museumObject?.limis)return Object.entries({back:'背面',front:'正面',waist:'后腰抽褶',silk:'丝线针脚',lining:'裙摆内侧'})
+  if(item.asset?.model==='lem_ad_1138')return Object.entries({back:'背面',front:'正面',waist:'后腰抽褶',silk:'丝线针脚',lining:'裙摆内侧'})
     .map(([view,title])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');
   if(item.asset?.staticPreview)return '';
   const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/library/icons/motion/actions.svg#${id}"/></svg>`;

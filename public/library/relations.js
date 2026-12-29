@@ -253,6 +253,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         connect(href,target,resourceKindLabel(nodes.get(target)?.kind),resourceKindLabel(resource.kind));
       }
     }
+    for(const {recordId} of resource.exhibits||[])reference(href,assetPage(recordId),'展出藏品','参展记录');
     for (const id of resource.ensembleIds || []) reference(href,assetPage(id),'关联套装','研究资料');
     // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，
     // 否则 connect 会静默丢边，资料只剩「所属栏目」一条边。

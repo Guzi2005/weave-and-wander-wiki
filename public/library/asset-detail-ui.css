@@ -126,3 +126,5 @@
 .lem-fields dd {margin:0;overflow-wrap:anywhere}
 .ap-viewer-controls button[data-skirt-view] {cursor:pointer;font-size:13px;padding:7px 10px}
 .ap-viewer-controls button[data-skirt-view]:hover {border-color:currentColor}
+.ap-exhibition-nav {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.25rem;margin:.9rem 0;font:14px/1.6 var(--sans)}
+.ap-exhibition-nav a:first-child {margin-inline-end:auto}

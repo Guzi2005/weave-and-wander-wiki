@@ -295,7 +295,9 @@ const withPreset=(item,preset)=>({...item,id:preset.id,title:preset.title,cover:
 export function createAssetPreview(data,options={}){
   const patterns=patternBrowser({...options,bookCover:id=>byId.get(id)?.cover,settReference:source=>sourceFooter({kind:'motifs',record:{source}},true)},card);
   for(const record of data.records)indexNativeNames(record.names);
-  const websites=new Map(withResearchPresets(data.researchResources).filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
+  const resources=withResearchPresets(data.researchResources);
+  const exhibitions=resources.filter(row=>row.kind==='exhibitions'&&row.exhibits?.length);
+  const websites=new Map(resources.filter(row=>['websites','institutions'].includes(row.kind)).map(site=>[site.id,site]));
   let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);
   let imageView=null;
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
@@ -737,9 +739,16 @@ export function createAssetPreview(data,options={}){
       if(!isDoll(record)||object.repository||museum?.kind!=='institutions')field('入藏编号',object.accession);
       if(object.limis){
         field('初始登记号',object.limis.primaryAccountingNo);
-        field('织造者',object.maker);
+        field(object.limis.manufacturers?'制作者':'织造者',object.maker);
         field('工艺',object.technique);
-        field('保存状况','尚可，有磨损痕迹');
+        field('保存状况',object.condition);
+        field('图像许可',source.license);
+        const platform=websites.get(source.website_id);
+        if(platform)field('收录站点',platform.title,researchEntryHref(platform));
+      }
+      for(const show of exhibitions){
+        const index=show.exhibits.findIndex(row=>row.recordId===record.id);
+        if(index>=0)field('参展记录',show.title+' · 第 '+(index+1)+' 件',researchEntryHref(show));
       }
       field('所属收藏',object.department);
       for(const id of record.ethnicities||[]){
@@ -863,6 +872,17 @@ export function createAssetPreview(data,options={}){
       }
     }
     return rows.join('');
+  }
+  function exhibitionNavigation(record){
+    if(!record)return '';
+    return exhibitions.map(show=>{
+      const slides=show.exhibits;
+      const i=slides.findIndex(row=>row.recordId===record.id);
+      if(i<0)return '';
+      const link=(row,label)=>row?'<a href="'+assetHref(row.recordId)+'">'+label+'</a>':'';
+      return '<nav class="ap-exhibition-nav" aria-label="参展藏品"><a href="'+researchEntryHref(show)+'">'+escape(show.title)+' · '+(i+1)+' / '+slides.length+'</a>'+
+        link(slides[i-1],'← 上一件')+link(slides[i+1],'下一件 →')+'</nav>';
+    }).join('');
   }
   function plateDescription(record) {
     const source=record?.source;
@@ -1229,7 +1249,7 @@ export function createAssetPreview(data,options={}){
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
       ${sampler?'':entryArchiveMetadata(item)}
-      ${styleCards}${patternText(item.record)}
+      ${styleCards}${exhibitionNavigation(item.record)}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${limis?switches:''}
       ${sampler?entryArchiveMetadata(item):''}

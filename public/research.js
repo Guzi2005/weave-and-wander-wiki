@@ -583,6 +583,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const studio=institutionCategories.find(row=>row.label===entry.studioCategory);
     const info=[['站点分类',studio&&link(categoryHref(studio),studio.label)],['机构类型',entry.institutionType],...museumRows,...hierarchy,['法人代码',entry.legalEntityCode],['所在地',(!websiteDetail||entry.showHostLocation)&&place],[urlLabel,!(entry.kind==='exhibitions'&&entry.online)&&website],
       [hostLabel,!host&&entry.host],[websiteDetail?'馆址':'地址',(!websiteDetail||entry.showHostLocation)&&entry.address],['展期',dates]].filter(([,v])=>v);
+    if(entry.kind==='exhibitions'){
+      for(const [key,value] of [['策展人',entry.curator],['藏品年代',entry.period],['主题',entry.subject]]){
+        if(value)info.push([key,value]);
+      }
+    }
     const code=researchCode(entry);
     if(code)info.push(['档案编号',code]);
     const external=mappedEntry(researchEntryHref(entry));
@@ -640,6 +645,32 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ]));
         page.prepend(template);
       }else if(holder.firstElementChild)page.append(holder.firstElementChild);
+    }
+    if(entry.exhibits?.length){
+      const byId=new Map(records.map(r=>[r.id,r]));
+      const cards=entry.exhibits.flatMap(({recordId,cover},i)=>{
+        const record=byId.get(recordId);
+        if(!record)return [];
+        const item=recordCard(record);
+        return [{...item,cover:cover||item.cover,title:String(i+1).padStart(2,'0')+' · '+item.title,
+          category:[record.date_text,record.museumObject?.accession].filter(Boolean).join(' · ')}];
+      });
+      const list=el('section',{class:'exhibition-objects'},[
+        el('h2',{text:'展出藏品（'+cards.length+' 件）'})
+      ]);
+      list.insertAdjacentHTML('beforeend',regionCardGrid(cards));
+      page.append(list);
+      const plate=entry.closingPlate;
+      if(plate){
+        const title=plate.title+' · '+plate.original;
+        page.append(el('section',{class:'exhibition-plate','data-ai-section':entry.id+':closing-plate','data-content-origin':'original','data-origin-url':entry.url},[
+          el('h2',{text:title}),
+          el('a',{href:plate.image,target:'_blank',rel:'noopener'},[el('img',{src:plate.image,alt:title,loading:'lazy'})]),
+          el('p',{},['展览末页图版与封面 · '+plate.credit+' · 封面作者 '+plate.bannerAuthor+' · ',
+            el('a',{href:plate.licenseUrl,target:'_blank',rel:'noopener',text:plate.rights})])
+        ]));
+      }
+      if(entry.catalogUrl)page.append(el('a',{href:entry.catalogUrl,download:'',text:'下载展览原文与图版目录（JSON）'}));
     }
     if(entry.id==='black-silk'){
       const {blackSilkDirectory,mountBlackSilkDirectory}=await import('./library/black-silk.js');

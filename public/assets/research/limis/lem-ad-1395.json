@@ -1,0 +1,228 @@
+{
+  "id": 766642255,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Medžiaga austa namuose, medvilniniai metmenys, šilkvilnės (tai pirktiniai, į šilką panašūs ir žvilgantys vilnoniai siūlai) ataudai. Sijonas pasiūtas iš šešių dalių. Sijono apačia puošta juodo aksomo juosta ir sijono kraštas apsiūtas juoda šepetėlio struktūros juostele.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-09-25T23:06:41.096",
+    "updateDateTime": "2026-10-15T10:11:08.719"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1395",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "XIX a. pab.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 966",
+  "measurements": [
+    "aukštis x plotis x ilgis (bendras aukštis, bendras plotis, liemens ilgis) – 91x115x42 cm"
+  ],
+  "materials": [
+    {
+      "title": "medvilniniai siūlai"
+    },
+    {
+      "id": 841874,
+      "title": "šilkvilnės"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusidėvėjimo žymių</p>",
+  "manufactureLocation": {
+    "id": 1255785251,
+    "title": "Garliava, Kauno r. sav., Lietuva",
+    "detailedInfo": "Garliava, Kauno r. sav., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1267416624,
+      "descriptionId": 1267416622,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267416626,
+          "name": "103770 LBM-966 AD-1395 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1267416634,
+          "name": "103770 LBM-966 AD-1395 bv1_miniatiura.jpeg",
+          "resolution": "130x110",
+          "format": "JPEG",
+          "size": "45,86x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267416628,
+          "name": "103770 LBM-966 AD-1395 bv1_auksciausia.jpeg",
+          "resolution": "2230x1880",
+          "format": "JPEG",
+          "size": "786,69x663,22 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267416630,
+          "name": "103770 LBM-966 AD-1395 bv1_auksta.jpeg",
+          "resolution": "1400x1180",
+          "format": "JPEG",
+          "size": "493,89x416,28 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267416632,
+          "name": "103770 LBM-966 AD-1395 bv1_zema.jpeg",
+          "resolution": "800x674",
+          "format": "JPEG",
+          "size": "282,22x237,77 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267416622,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-09-24",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1267416637,
+      "descriptionId": 1267416636,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267416639,
+          "name": "103770 LBM-966 AD-1395 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1267416647,
+          "name": "103770 LBM-966 AD-1395 bv2_miniatiura.jpeg",
+          "resolution": "126x110",
+          "format": "JPEG",
+          "size": "44,45x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267416641,
+          "name": "103770 LBM-966 AD-1395 bv2_auksciausia.jpeg",
+          "resolution": "2191x1913",
+          "format": "JPEG",
+          "size": "772,94x674,86 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267416643,
+          "name": "103770 LBM-966 AD-1395 bv2_auksta.jpeg",
+          "resolution": "1400x1223",
+          "format": "JPEG",
+          "size": "493,89x431,45 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267416645,
+          "name": "103770 LBM-966 AD-1395 bv2_zema.jpeg",
+          "resolution": "800x699",
+          "format": "JPEG",
+          "size": "282,22x246,59 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267416636,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1267416632,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

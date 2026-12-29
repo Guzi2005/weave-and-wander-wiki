@@ -1,0 +1,216 @@
+{
+  "id": 110000003093031,
+  "authors": [
+    {
+      "id": 12401766,
+      "title": "Nežinomas meistras",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "title": "Sijonas",
+  "publicityInformation": "<p>Sijonas moteriškas. Pasiūtas iš trijų audinio palų. Ties juosmeniu rauktas. Audinys vidutinio storio, šiurkštus, standus. Spalvos: balta, bordinė, violetinė, geltona, žalia. Ornamentas spalvinis, geometrinis – fonas sulanguotas įvairių spalvų ir pločių susikertančiomis juostelėmis. Juosmuo dvigubas, lininio žalio audinio. Prie galų ties nesusiūta dviejų palų vieta – lininės virvelės sijonui užrišti. Po sijono apatine dalimi –– pilka ir samaninės spalvos medvilninio audinio&nbsp;juostos (pl. 6,22 cm).</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-10-05T13:56:21.098",
+    "updateDateTime": "2026-11-26T10:55:44.11"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 693372,
+    "title": "apranga"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1506",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000003094048,
+      "title": "Marija Kralonienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "1910 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 499",
+  "measurements": [
+    "ilgis (visas sijonas) – 80 cm (2013-12-06)",
+    "plotis (viršus) – 32 cm (1967 m.)",
+    "plotis (apačia) – 90 cm (2013-12-06)"
+  ],
+  "materials": [
+    {
+      "id": 841824,
+      "title": "lininiai siūlai"
+    },
+    {
+      "title": "medvilniniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "title": "siuvimas rankomis"
+    },
+    {
+      "title": "siuvimas mašina"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696188,
+      "title": "audimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Audinys truputį susidėvėjęs ir išblukęs</p>",
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000003093026,
+    "title": "Barčių k., Varėnos r. sav., Lietuva",
+    "detailedInfo": "Barčių k., Varėnos r. sav., Lietuva",
+    "places": [
+      {
+        "id": 712410,
+        "title": "Sodyba",
+        "questionable": false
+      }
+    ]
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Siūlai suverpiami verpimo rateliu, nudažomi. Padaromas&nbsp;metimas. Ataudžiama liininiais&nbsp;(juosmuo) ir vilnoniais(&nbsp;pagrindinė sijono dalis)&nbsp;siūlais. Iš trijų audinio gabalų pasiuvamas sijonas. Juosmuo pasiuvamas dvigubas iš lininio audinio.&nbsp; Prie galų ties nesusiūta dviejų palų vieta prisiuvamos lininės virvelės sijono užrišimui. Po sijono apatine dalimi prisiuvamos medvilninio audinio juostos (pl&nbsp; 6,2 cm)</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000003324846,
+      "descriptionId": 110000003324844,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000003324847,
+          "name": "63633 LBM-499 AD-1506 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000003324851,
+          "name": "63633 LBM-499 AD-1506 bv_miniatiura.jpeg",
+          "resolution": "101x110",
+          "format": "JPEG",
+          "size": "25,4x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000003324848,
+          "name": "63633 LBM-499 AD-1506 bv_auksciausia.jpeg",
+          "resolution": "1885x2048",
+          "format": "JPEG",
+          "size": "660,4x711,2 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000003324849,
+          "name": "63633 LBM-499 AD-1506 bv_auksta.jpeg",
+          "resolution": "1289x1400",
+          "format": "JPEG",
+          "size": "431,8x482,6 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000003324850,
+          "name": "63633 LBM-499 AD-1506 bv_zema.jpeg",
+          "resolution": "737x800",
+          "format": "JPEG",
+          "size": "254x279,4 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527229,
+        "abbreviation": "CC BY-NC-SA",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "ekspozicijoje"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 110000003324844,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2013-09-04",
+          "creator": {
+            "id": 110000000842937,
+            "title": "Rimgaudas Žaltauskas",
+            "type": "OTHER",
+            "publishable": false,
+            "questionable": false
+          },
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000003324850,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

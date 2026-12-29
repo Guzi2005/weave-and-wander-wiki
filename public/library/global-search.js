@@ -195,7 +195,7 @@ export function readIndex() {
         wanderBucket: isKamon ? 'motifs' : isBook ? 'research' : (r.category === '纹样' ? 'motifs' : 'costume'),
         rich: Boolean(cover || r.observations?.length || r.pattern_text?.length || assets[r.id]),
         search: fold([r.title, r.id, archiveCode(r.id,r.category), names, r.place, r.culture?.text || r.culture, r.category, r.source?.title, r.source?.author, r.dc?.identifier, r.dc?.isPartOf,...(r.dc?.subject||[]), r.blackSilk?.title,...(isBook?[...bookKeywords(r),...recordIps(r).map(t=>t.label)]:[]),
-          ...(textile?.limis?[textile.limis.primaryAccountingNo,textile.maker,textile.objectId,r.source.country,'立陶宛民族志博物馆 LIMIS 黄色丝线 金线 刺绣',
+          ...(textile?.limis?[textile.limis.primaryAccountingNo,textile.maker,textile.objectId,r.source.country,'立陶宛民族志博物馆 LIMIS',...(r.observations||[]),r.id==='WW-LIMIS-LEM-AD-1138'&&'金线 刺绣',
             ...textile.limis.digitalObjectDataList.map(o=>o.id)]:[]),
           ...(textile?[sub,textile.imageNumber,textile.material]:[]),
           ...(isLatgale(r)?[latgaleTitle,'拉脱维亚 Latgale Garment Collection Textilebase Q141',textile.group,textile.objectId,

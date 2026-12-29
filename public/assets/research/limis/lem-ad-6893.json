@@ -1,0 +1,194 @@
+{
+  "id": 267379220,
+  "authors": [
+    {
+      "id": 267336798,
+      "title": "Elena Maciunskienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XX a. I treč.",
+  "title": "Sijonas moteriškas, apatinis",
+  "publicityInformation": "<p>Baltas. Audinys plonas, vidutinio standumo ir švelnumo, matinis. Sijonas pasiūtas iš šešių išilgai sujungtų audinio palų. Viršuje rauktas. Juosmuo dvigubas. Šoninė siūlė viršuje susiūta ne iki galo. Susiriša dvigubo audinio juostelėmis. Sijono apačioje prisiūtas rauktas audinys su keturiomis horizontaliomis užsiūtomis siauromis klostėmis bei prie apačios prisiūtu kiauraraščiu siuvinėtu audiniu („haftu“). Pažemiai pamušti plačia to paties audinio juosta.</p>",
+  "descriptionAudio": false,
+  "note": "  Vilkėjo  Elena Maciunskienė, g. 1888 m. Lazdijų r.",
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2022-10-27T17:57:37.237",
+    "updateDateTime": "2026-10-05T15:29:09.189"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 6893",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 267336798,
+      "title": "Elena Maciunskienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "XX a. I treč.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 52409",
+  "measurements": [
+    "ilgis – 96 cm (2018-11-15)",
+    "plotis (apačios) – 127 cm",
+    "plotis (juosmens) – 42 cm"
+  ],
+  "materials": [
+    {
+      "id": 841648,
+      "title": "medvilnė (audinys)"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697376,
+      "title": "kirpimas"
+    },
+    {
+      "title": "siuvimas mašina"
+    },
+    {
+      "id": 697946,
+      "title": "siuvinėjimas mašina"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Sijonas be žymesnių pakitimų</p>",
+  "creationLocation": {
+    "id": 285279417,
+    "title": "Dzūkija, Lazdijai, Lietuva",
+    "detailedInfo": "Dzūkija, Lazdijai, Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 267379216,
+    "title": "Dzūkija, Lazdijai, Lietuva",
+    "detailedInfo": "Dzūkija, Lazdijai, Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 299636385,
+      "descriptionId": 299636383,
+      "title": "Sijonas moteriškas, apatinis",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 299636386,
+          "name": "83725 LBM-52409 AD-6893 bv.tif"
+        },
+        "thumbnail": {
+          "id": 299636390,
+          "name": "83725 LBM-52409 AD-6893 bv_miniatiura.jpeg",
+          "resolution": "102x110",
+          "format": "JPEG",
+          "size": "35,98x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 299636387,
+          "name": "83725 LBM-52409 AD-6893 bv_auksciausia.jpeg",
+          "resolution": "1891x2048",
+          "format": "JPEG",
+          "size": "667,1x722,49 (mm)"
+        },
+        "highQualityImage": {
+          "id": 299636388,
+          "name": "83725 LBM-52409 AD-6893 bv_auksta.jpeg",
+          "resolution": "1293x1400",
+          "format": "JPEG",
+          "size": "456,14x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 299636389,
+          "name": "83725 LBM-52409 AD-6893 bv_zema.jpeg",
+          "resolution": "739x800",
+          "format": "JPEG",
+          "size": "260,7x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "original": true,
+        "originalFileData": {}
+      },
+      "descriptionMetadata": {
+        "id": 299636383,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 299636389,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

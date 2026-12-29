@@ -1,0 +1,153 @@
+{
+  "id": 725783678,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Klostytas, vilnonis,&nbsp;būdingas Klaipėdos krašto XX a. pradžios lietuvninkių moterų aprangai. Dėvėjo Ertmė Gerulienė iki 1925 m. išeigai.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-10-15T10:14:17.342",
+    "updateDateTime": "2026-10-15T10:14:17.224"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 6083",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "~1920 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 46946",
+  "measurements": [
+    "ilgis x plotis – 82x38 cm"
+  ],
+  "materials": [
+    {
+      "id": 841740,
+      "title": "vilna (audinys)"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    },
+    {
+      "id": 697392,
+      "title": "klostymas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureLocation": {
+    "id": 1276678121,
+    "title": "Vabalų k., Šilutės r. sav., Lietuva",
+    "detailedInfo": "Vabalų k., Šilutės r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 795255481,
+      "descriptionId": 795255479,
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 795255482,
+          "name": "70859LBM-46946 AD-6083 bv.tif"
+        },
+        "thumbnail": {
+          "id": 795255486,
+          "name": "70859LBM-46946 AD-6083 bv_miniatiura.jpeg",
+          "resolution": "138x110",
+          "format": "JPEG",
+          "size": "48,68x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 795255483,
+          "name": "70859LBM-46946 AD-6083 bv_auksciausia.jpeg",
+          "resolution": "2291x1830",
+          "format": "JPEG",
+          "size": "808,21x645,58 (mm)"
+        },
+        "highQualityImage": {
+          "id": 795255484,
+          "name": "70859LBM-46946 AD-6083 bv_auksta.jpeg",
+          "resolution": "1400x1118",
+          "format": "JPEG",
+          "size": "493,89x394,41 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 795255485,
+          "name": "70859LBM-46946 AD-6083 bv_zema.jpeg",
+          "resolution": "800x639",
+          "format": "JPEG",
+          "size": "282,22x225,42 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "original": false,
+        "originalFileData": {}
+      },
+      "descriptionMetadata": {
+        "id": 795255479,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2023-10-27",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 795255485,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

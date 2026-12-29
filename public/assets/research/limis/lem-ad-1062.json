@@ -1,0 +1,224 @@
+{
+  "id": 766649075,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Medžiaga austa namuose, lininė, puošnumui įausta lučkinių siūlų – taip vadinamos skaistgijos, kurios buvo iš puresnių, ryškių vilnonių siūlų.&nbsp;Austa drobiniu pynimu su dekoratyvinais neužaustais pluošteliais iš vilnonių (lučkinių) siūlų. Sijonas siūtas rankomis. Sijonas pasiūtas iš keturių dalių, tradicinio pasiuvimo. Sijono apačia&nbsp;puošta juodo aksomo juosta.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-09-25T23:08:08.522",
+    "updateDateTime": "2026-10-06T17:10:47.096"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1062",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "XIX a. pab.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 1171",
+  "measurements": [
+    "aukštis x plotis x ilgis (sijono bendras aukštis,sijono plotis ir ilgis) – 95 x 304 x 80 cm"
+  ],
+  "materials": [
+    {
+      "id": 841824,
+      "title": "lininiai siūlai"
+    },
+    {
+      "id": 841872,
+      "title": "skaistgijos"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusidėvėjimo žymių</p>",
+  "manufactureLocation": {
+    "id": 1253371830,
+    "title": "Lynežerio k., Varėnos r. sav., Lietuva",
+    "detailedInfo": "Lynežerio k., Varėnos r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1267420014,
+      "descriptionId": 1267420012,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267420016,
+          "name": "103774 LBM-1171 AD-1062 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1267420024,
+          "name": "103774 LBM-1171 AD-1062 bv1_miniatiura.jpeg",
+          "resolution": "145x110",
+          "format": "JPEG",
+          "size": "51,15x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267420018,
+          "name": "103774 LBM-1171 AD-1062 bv1_auksciausia.jpeg",
+          "resolution": "2348x1786",
+          "format": "JPEG",
+          "size": "828,32x630,06 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267420020,
+          "name": "103774 LBM-1171 AD-1062 bv1_auksta.jpeg",
+          "resolution": "1400x1065",
+          "format": "JPEG",
+          "size": "493,89x375,71 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267420022,
+          "name": "103774 LBM-1171 AD-1062 bv1_zema.jpeg",
+          "resolution": "800x609",
+          "format": "JPEG",
+          "size": "282,22x214,84 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267420012,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-09-24",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1267420027,
+      "descriptionId": 1267420026,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267420029,
+          "name": "103774 LBM-1171 AD-1062 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1267420037,
+          "name": "103774 LBM-1171 AD-1062 bv2_miniatiura.jpeg",
+          "resolution": "160x110",
+          "format": "JPEG",
+          "size": "56,44x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267420031,
+          "name": "103774 LBM-1171 AD-1062 bv2_auksciausia.jpeg",
+          "resolution": "2469x1698",
+          "format": "JPEG",
+          "size": "871,01x599,02 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267420033,
+          "name": "103774 LBM-1171 AD-1062 bv2_auksta.jpeg",
+          "resolution": "1400x963",
+          "format": "JPEG",
+          "size": "493,89x339,72 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267420035,
+          "name": "103774 LBM-1171 AD-1062 bv2_zema.jpeg",
+          "resolution": "800x550",
+          "format": "JPEG",
+          "size": "282,22x194,03 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267420026,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1267420022,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

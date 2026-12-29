@@ -1,0 +1,236 @@
+{
+  "id": 766668222,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Išeiginis, pasiūtas iš šešių dalių. Juo pasipuošus eidavo į bažnyčią. Rauktas nugaroje, apatinis drabužio kraštas&nbsp;pamuštas drobe, apsiūtas juoda šepetėlio struktūros juostele. Apačioje puoštas juodomis siauromis juostelėmis. Priekyje&nbsp;vienoje siūlėje yra įleistinė kišenė.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-11-18T15:34:07.818",
+    "updateDateTime": "2025-11-24T10:45:34.065"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1246",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1900 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 2825",
+  "measurements": [
+    "ilgis x plotis – 80x240 cm"
+  ],
+  "materials": [
+    {
+      "id": 841692,
+      "title": "pusvilnonis audinys"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696194,
+      "title": "amatininkų audimas"
+    },
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>sijono siūlės kai kur prairę</p>",
+  "manufactureLocation": {
+    "id": 1033414997,
+    "title": "Šilgalių k., Šakių r. sav., Lietuva",
+    "detailedInfo": "Šilgalių k., Šakių r. sav., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1038187564,
+      "descriptionId": 1038187562,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1038187565,
+          "name": "101589 LBM-2825 AD-1246 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1038187569,
+          "name": "101589 LBM-2825 AD-1246 bv1_miniatiura.jpeg",
+          "resolution": "71x110",
+          "format": "JPEG",
+          "size": "25,05x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1038187566,
+          "name": "101589 LBM-2825 AD-1246 bv1_auksciausia.jpeg",
+          "resolution": "1642x2554",
+          "format": "JPEG",
+          "size": "579,26x900,99 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1038187567,
+          "name": "101589 LBM-2825 AD-1246 bv1_auksta.jpeg",
+          "resolution": "900x1400",
+          "format": "JPEG",
+          "size": "317,5x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1038187568,
+          "name": "101589 LBM-2825 AD-1246 bv1_zema.jpeg",
+          "resolution": "514x800",
+          "format": "JPEG",
+          "size": "181,33x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1038187562,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2025-11-05",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1038187570,
+      "descriptionId": 1038187562,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1038187571,
+          "name": "101589 LBM-2825 AD-1246 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1038187575,
+          "name": "101589 LBM-2825 AD-1246 bv2_miniatiura.jpeg",
+          "resolution": "68x110",
+          "format": "JPEG",
+          "size": "23,99x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1038187572,
+          "name": "101589 LBM-2825 AD-1246 bv2_auksciausia.jpeg",
+          "resolution": "1612x2601",
+          "format": "JPEG",
+          "size": "568,68x917,57 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1038187573,
+          "name": "101589 LBM-2825 AD-1246 bv2_auksta.jpeg",
+          "resolution": "868x1400",
+          "format": "JPEG",
+          "size": "306,21x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1038187574,
+          "name": "101589 LBM-2825 AD-1246 bv2_zema.jpeg",
+          "resolution": "496x800",
+          "format": "JPEG",
+          "size": "174,98x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1038187562,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2025-11-05",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1038187568,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

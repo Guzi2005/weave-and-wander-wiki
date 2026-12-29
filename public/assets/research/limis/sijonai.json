@@ -1,0 +1,476 @@
+{
+  "id": 230000007685914,
+  "creator": {
+    "id": 230000000006924,
+    "firstName": "Daiva",
+    "lastName": "Zubrienė",
+    "museumId": 805307,
+    "museumTitle": "Lietuvos etnografijos muziejus"
+  },
+  "state": "PUBLISHED",
+  "banner": {
+    "id": 230000007685910,
+    "fileName": "I Užsklanda-banner.jpg"
+  },
+  "bannerAuthor": "Daiva Zubriene",
+  "bannerTitle": "Sijonai iš Lietuvos etnografijos muziejaus fondų",
+  "bannerLicence": {
+    "id": 393527191,
+    "abbreviation": "NoC-NC",
+    "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+    "link": "https://rightsstatements.org/page/NoC-NC/1.0/?language=lt",
+    "allowOrder": false,
+    "allowDownload": false,
+    "imageExtension": "svg"
+  },
+  "bannerOwner": "Lietuvos etnografijos muziejus",
+  "title": "Sijonai iš Lietuvos etnografijos muziejaus rinkinių",
+  "description": "<p>Lietuvos etnografijos muziejaus rinkiniuose saugoma daug vertingų tautiniam kostiumui priklausančių muziejinių vertybių.</p>\n\n<p>Sijonas yra labai svarbi moters aprangos dalis. Muziejaus fonduose yra daugiau nei 100 XIX–XX a. sijonų, reprezentuojančių visas penkias Lietuvos etnografines sritis: Aukštaitiją, Suvalkiją (Sūduvą), Dzūkiją, Žemaitiją ir Mažąją Lietuvą. Dalis šių vertingų eksponatų yra fiziškai nusidėvėję ir praradę pirminę išvaizdą.</p>\n\n<p>Sijonas – viena reikšmingiausių tradicinio lietuvių moterų kostiumo sudedamųjų dalių. Tai ne tik kasdienis ar šventinis drabužis, bet ir etninės tapatybės, regioninės kultūros, audimo tradicijų bei moterų kūrybiškumo ir išmanumo liudijimas. Sijonų audiniai, spalvos, raštai, audimo technikos ir dėvėjimo būdai atspindi Lietuvos etnografinių regionų savitumą ir istorinius aprangos pokyčius. Jų audinių raštai atspindi estetinį skonį, gamybos įgūdžius, naudotas žaliavas bei perduodamą amato patirtį.</p>\n\n<p>Sijono savitumą lėmė:</p>\n\n<p>spalvos – jų deriniai, spalvinis intensyvumas ir proporcinis santykis su kitomis kostiumo detalėmis;</p>\n\n<p>raštai – išilginiai ir skersiniai dryžiai, languoti raštai bei įvairūs ornamentai;</p>\n\n<p>audimo technika – nuo paprasto drobinio audimo iki sudėtingų raštuotų audinių;</p>\n\n<p>medžiagos – linas, vilna, medvilnė ir jų deriniai;</p>\n\n<p>audinio plotis ir sukirpimas – audimo galimybės bei drabužio konstrukcija;</p>\n\n<p>dėvėjimo paskirtis – skirta kasdienai, darbui, laisvalaikiui ar šventėms.</p>\n\n<p>XIX–XX a. sandūroje sijonų modeliavimas ir siuvimas keitėsi, bet tam laikotarpiui buvo būdingi platūs, iš 3, 4 ar net 5 palų (dalių), nugaroje gausiai raukti sijonai. Jie atitiko to meto moterų mados siluetus. XX a. pradžioje sijonų mados labai keitėsi, atsirado modernesni, lengvesni siluetai.</p>\n\n<p>Sijonas tapatinamas su merginos, moters vaizdu, tad yra ne tik svarbi aprangos detalė, bet ir gyvensenos, elgsenos pavyzdys. Tai atsispindi patarlėse, priežodžiuose:</p>\n\n<p>Iš po sijono išlįsti – atsikratyti motinos globos.</p>\n\n<p>Po sijonu patekti – netekti laisvės vedus.</p>\n\n<p>Paskutinį sijoną nusivilkti – viską prarasti.</p>\n\n<p>Naudota literatūra: „11 sijonų“; Diana Tomkuvienė, Asta Vandytė, 2019 m.</p>\n",
+  "topic": {
+    "id": 13550,
+    "title": "Etnografija"
+  },
+  "dateStructural": {
+    "id": 230000007685915,
+    "type": "PERIOD",
+    "interval": true,
+    "start": {
+      "value": "19",
+      "specificity": "CENTURY",
+      "eraBc": false
+    },
+    "end": {
+      "value": "20",
+      "specificity": "CENTURY",
+      "eraBc": false
+    }
+  },
+  "exhibitionEntries": [
+    {
+      "id": 230000007685916,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685919,
+                "relatedValuable": {
+                  "id": 230000007685920,
+                  "valuableId": 766642255,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685921,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267416628
+                  }
+                },
+                "description": "Sijonas\nXIX a. pab.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2230,
+          "height": 1880
+        }
+      ]
+    },
+    {
+      "id": 230000007685922,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685925,
+                "relatedValuable": {
+                  "id": 230000007685926,
+                  "valuableId": 110000003093031,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685927,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 110000003324848
+                  }
+                },
+                "description": "Nežinomas meistras\nSijonas\n1910 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 1885,
+          "height": 2048
+        }
+      ]
+    },
+    {
+      "id": 230000007685928,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685931,
+                "relatedValuable": {
+                  "id": 230000007685932,
+                  "valuableId": 766649075,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685933,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267420018
+                  }
+                },
+                "description": "Sijonas\nXIX a. pab.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2348,
+          "height": 1786
+        }
+      ]
+    },
+    {
+      "id": 230000007685934,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685937,
+                "relatedValuable": {
+                  "id": 230000007685938,
+                  "valuableId": 767563713,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685939,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267472037
+                  }
+                },
+                "description": "Sijonas\nXX a. pr.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2343,
+          "height": 1789
+        }
+      ]
+    },
+    {
+      "id": 230000007685940,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685943,
+                "relatedValuable": {
+                  "id": 230000007685944,
+                  "valuableId": 766649481,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685945,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267431522
+                  }
+                },
+                "description": "Sijonas\n1922 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 1934,
+          "height": 2168
+        }
+      ]
+    },
+    {
+      "id": 230000007685946,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685949,
+                "relatedValuable": {
+                  "id": 230000007685950,
+                  "valuableId": 766668222,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685951,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1038187566
+                  }
+                },
+                "description": "Sijonas\n1900 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 1642,
+          "height": 2554
+        }
+      ]
+    },
+    {
+      "id": 230000007685952,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685955,
+                "relatedValuable": {
+                  "id": 230000007685956,
+                  "valuableId": 766649684,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685957,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267435115
+                  }
+                },
+                "description": "Sijonas\nXX a. pr.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2279,
+          "height": 1839
+        }
+      ]
+    },
+    {
+      "id": 230000007685958,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685961,
+                "relatedValuable": {
+                  "id": 230000007685962,
+                  "valuableId": 767605222,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685963,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267475489
+                  }
+                },
+                "description": "Sijonas\nXX a. pr.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2424,
+          "height": 1730
+        }
+      ]
+    },
+    {
+      "id": 230000007685964,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685967,
+                "relatedValuable": {
+                  "id": 230000007685968,
+                  "valuableId": 766642166,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685969,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267407282
+                  }
+                },
+                "description": "Sijonas\n~1850 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2011,
+          "height": 2085
+        }
+      ]
+    },
+    {
+      "id": 230000007685970,
+      "title": "Sijonas moteriškas, apatinis",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685973,
+                "relatedValuable": {
+                  "id": 230000007685974,
+                  "valuableId": 267379220,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685975,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 299636387
+                  }
+                },
+                "description": "Elena Maciunskienė\nSijonas moteriškas, apatinis\nXX a. I treč.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 1891,
+          "height": 2048
+        }
+      ]
+    },
+    {
+      "id": 230000007685976,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007685979,
+                "relatedValuable": {
+                  "id": 230000007685980,
+                  "valuableId": 766666739,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007685981,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1267444841
+                  }
+                },
+                "description": "Sijonas\nXX a. pr.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2395,
+          "height": 1750
+        }
+      ]
+    },
+    {
+      "id": 230000007685982,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007686058,
+                "relatedValuable": {
+                  "id": 230000007686056,
+                  "valuableId": 725783678,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007686057,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 795255483
+                  }
+                },
+                "description": "Sijonas\n~1920 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 2291,
+          "height": 1830
+        }
+      ]
+    },
+    {
+      "id": 230000007686060,
+      "title": "Sijonas",
+      "exhibitionSections": [
+        {
+          "type": "LIMIS_IMAGE",
+          "relations": [
+            {
+              "sectionRelatedValuable": {
+                "id": 230000007686064,
+                "relatedValuable": {
+                  "id": 230000007686062,
+                  "valuableId": 766667820,
+                  "museumId": 805307,
+                  "valuableType": "EXHIBIT",
+                  "image": {
+                    "id": 230000007686063,
+                    "type": "MAIN_IMAGE",
+                    "relatedObjectFileId": 1271999870
+                  }
+                },
+                "description": "Sijonas\n~1930 m.\nLietuvos etnografijos muziejus"
+              }
+            }
+          ],
+          "width": 1681,
+          "height": 2493
+        }
+      ]
+    },
+    {
+      "id": 230000007686066,
+      "title": "Silueto kaita",
+      "exhibitionSections": [
+        {
+          "type": "IMAGE",
+          "relations": [
+            {
+              "sectionAttachment": {
+                "attachment": {
+                  "id": 230000007686051,
+                  "fileName": "Mados kaita 2-banner.jpg"
+                },
+                "thumbnail": {
+                  "id": 230000007686053,
+                  "fileName": "Mados kaita 2-banner-thumbnail.jpg"
+                },
+                "licence": {
+                  "id": 393527191,
+                  "abbreviation": "NoC-NC",
+                  "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+                  "link": "https://rightsstatements.org/page/NoC-NC/1.0/?language=lt",
+                  "allowOrder": false,
+                  "allowDownload": false,
+                  "imageExtension": "svg"
+                }
+              }
+            }
+          ],
+          "width": 720,
+          "height": 1239
+        }
+      ]
+    }
+  ],
+  "museumId": 805307,
+  "owner": false
+}

@@ -1,0 +1,216 @@
+{
+  "id": 767605222,
+  "title": "Sijonas",
+  "publicityInformation": "<p>Sijonas pasiūtas iš septynių pusvilnonio audinio platėjančių dalių. Sijono apačia išvirkščiojoje pusėje atsiūta medvilniniu audiniu. Apačia puošta dviem aksominio audinio juostomis.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-09-25T23:19:59.833",
+    "updateDateTime": "2026-09-25T23:19:59.725"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1245",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "XX a. pr.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 13081",
+  "measurements": [
+    "ilgis x plotis – 100x40 cm"
+  ],
+  "materials": [
+    {
+      "id": 841692,
+      "title": "pusvilnonis audinys"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusidėvėjimo žymių</p>",
+  "manufactureLocation": {
+    "id": 1254328498,
+    "title": "Čečetų k., Kazlų Rūdos sav., Lietuva",
+    "detailedInfo": "Čečetų k., Kazlų Rūdos sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1267475485,
+      "descriptionId": 1267475483,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267475487,
+          "name": "103778 LBM-13081 AD-1245 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1267475495,
+          "name": "103778 LBM-13081 AD-1245 bv1_miniatiura.jpeg",
+          "resolution": "154x110",
+          "format": "JPEG",
+          "size": "54,33x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267475489,
+          "name": "103778 LBM-13081 AD-1245 bv1_auksciausia.jpeg",
+          "resolution": "2424x1730",
+          "format": "JPEG",
+          "size": "855,13x610,31 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267475491,
+          "name": "103778 LBM-13081 AD-1245 bv1_auksta.jpeg",
+          "resolution": "1400x999",
+          "format": "JPEG",
+          "size": "493,89x352,42 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267475493,
+          "name": "103778 LBM-13081 AD-1245 bv1_zema.jpeg",
+          "resolution": "800x571",
+          "format": "JPEG",
+          "size": "282,22x201,44 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267475483,
+        "digitizedData": {},
+        "descriptionInfo": {
+          "creationDateStr": "2026-09-24",
+          "authors": [
+            {
+              "id": 110000000842937,
+              "title": "Rimgaudas Žaltauskas",
+              "type": "OTHER",
+              "publishable": false,
+              "questionable": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 1267475498,
+      "descriptionId": 1267475497,
+      "title": "Sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1267475500,
+          "name": "103778 LBM-13081 AD-1245 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1267475508,
+          "name": "103778 LBM-13081 AD-1245 bv2_miniatiura.jpeg",
+          "resolution": "150x110",
+          "format": "JPEG",
+          "size": "52,92x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1267475502,
+          "name": "103778 LBM-13081 AD-1245 bv2_auksciausia.jpeg",
+          "resolution": "2389x1755",
+          "format": "JPEG",
+          "size": "842,79x619,12 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1267475504,
+          "name": "103778 LBM-13081 AD-1245 bv2_auksta.jpeg",
+          "resolution": "1400x1029",
+          "format": "JPEG",
+          "size": "493,89x363,01 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1267475506,
+          "name": "103778 LBM-13081 AD-1245 bv2_zema.jpeg",
+          "resolution": "800x588",
+          "format": "JPEG",
+          "size": "282,22x207,43 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true,
+      "metadata": {
+        "deviceType": "fotoaparatas",
+        "original": true,
+        "originalFileData": {
+          "photoFixationMoment": "pagal planą vykdant skaitmeninimo darbus"
+        }
+      },
+      "descriptionMetadata": {
+        "id": 1267475497,
+        "digitizedData": {},
+        "descriptionInfo": {}
+      }
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1267475493,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

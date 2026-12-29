@@ -2,20 +2,22 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
-import {addLimisSkirt} from '../lib/limis-skirt.mjs';
+import {addLimisSkirts} from '../lib/limis-skirt.mjs';
 import {buildRelations} from '../public/library/relations.js';
+import {lemExhibition} from '../public/library/lem-exhibition.js';
+import {withResearchPresets} from '../public/library/research-presets.js';
 import {limisDetails} from '../public/library/limis.js';
 import catalog from '../public/assets/catalog.json' with {type:'json'};
 
 const db={records:[]};
-addLimisSkirt(db);
-const [r]=db.records;
+addLimisSkirts(db);
+const r=db.records.find(row=>row.id==='WW-LIMIS-LEM-AD-1138');
 const original=r.museumObject.limis;
 const file=path=>readFileSync(new URL('../public'+path,import.meta.url));
 
 test('LIMIS 原始馆录与逐图署名保持对应，补录可重复执行',async()=>{
-  addLimisSkirt(db);
-  assert.equal(db.records.length,1);
+  addLimisSkirts(db);
+  assert.equal(db.records.length,13);
   assert.equal(original.inventoryNo,'LEM AD 1138');
   assert.equal(original.primaryAccountingNo,'LEM LBM 1323');
   assert.equal(r.date_text,'1922');
@@ -34,7 +36,7 @@ test('LIMIS 原始馆录与逐图署名保持对应，补录可重复执行',asy
   }
 });
 test('立陶宛、民族志博物馆及 LIMIS 与裙装相互关联',()=>{
-  const graph=buildRelations({data:db}),href='#/asset/'+r.id;
+  const graph=buildRelations({data:structuredClone(db)}),href='#/asset/'+r.id;
   for(const other of ['#/region/world-440','#/research/item/lem-lithuania','#/research/item/limis']){
     assert.ok(graph.get(href).edges.some(edge=>edge.href===other),other);
     assert.ok(graph.get(other).edges.some(edge=>edge.href===href),other);
@@ -67,4 +69,54 @@ test('裙装 GLB 按馆录尺寸围合，九道丝线逐针独立成形',()=>{
   assert.ok(Math.abs(perimeter(bottom)-2.5)<.002);
   const meanHeight=row=>row.slice(0,576*3).filter((_,i)=>i%3===1).reduce((a,b)=>a+b)/576;
   assert.ok(Math.abs(meanHeight(top)-meanHeight(bottom)-.90)<.002);
+});
+
+test('LIMIS 展览按馆方顺序、选图和藏品编号收录，末页图版不另立藏品',async()=>{
+  const show=lemExhibition,slides=JSON.parse(file(show.catalogUrl)).exhibitionEntries;
+  assert.equal(slides.length,14);
+  assert.equal(slides.at(-1).title,show.closingPlate.original);
+  assert.ok(slides.at(-1).exhibitionSections[0].relations[0].sectionAttachment);
+  assert.ok(file(show.cover).length&&file(show.closingPlate.image).length);
+  assert.equal(show.exhibits.length,13);
+  assert.equal(new Set(show.exhibits.map(e=>e.recordId)).size,13);
+  assert.equal(db.records.flatMap(r=>r.media).length,23);
+  for(const [i,{recordId,cover}] of show.exhibits.entries()){
+    const record=db.records.find(r=>r.id===recordId);
+    const object=record.museumObject,raw=JSON.parse(file(object.metadataPath));
+    const slide=slides[i].exhibitionSections[0].relations[0].sectionRelatedValuable.relatedValuable;
+    assert.deepEqual(object.limis,raw);
+    assert.equal(raw.id,slide.valuableId);
+    assert.equal(raw.museum.id,slide.museumId);
+    assert.equal(recordId,'WW-LIMIS-'+raw.inventoryNo.replaceAll(' ','-'));
+    const display=record.media.find(m=>m.path===cover);
+    assert.ok(display.originalUrl.endsWith('/'+slide.image.relatedObjectFileId+'/false'));
+    const html=limisDetails(record,String);
+    assert.equal(html.includes('三维复原依据'),recordId===r.id);
+    assert.ok(html.includes(object.metadataPath));
+    for(const [j,d] of raw.digitalObjectDataList.entries()){
+      const m=record.media[j],meta=await sharp(file(m.path)).metadata();
+      assert.equal(meta.width+'x'+meta.height,d.media.highestQualityImage.resolution);
+      assert.ok(html.includes(d.media.originalFile.name));
+      assert.ok(m.label.includes(d.licence.abbreviation));
+      assert.equal(record.citations[0].url,d.licence.link);
+    }
+  }
+});
+test('展览、机构、站点互链，十三件藏品与三者各有且只有一条双向关系',()=>{
+  const graph=buildRelations({data:structuredClone(db)});
+  const resources=withResearchPresets();
+  const ids=[lemExhibition.id,'lem-lithuania','limis'];
+  const href=id=>'#/research/item/'+id;
+  const check=(a,b)=>assert.equal(graph.get(a).edges.filter(e=>e.href===b).length,1,a+' → '+b);
+  for(const id of ids){
+    const row=resources.find(o=>o.id===id);
+    for(const other of ids.filter(n=>n!==id)){
+      assert.ok(row.relatedResources.includes(other));
+      check(href(id),href(other));
+    }
+    for(const r of db.records){
+      check(href(id),'#/asset/'+r.id);
+      check('#/asset/'+r.id,href(id));
+    }
+  }
 });
