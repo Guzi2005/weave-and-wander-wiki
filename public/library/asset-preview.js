@@ -236,7 +236,7 @@ export function createAssetItems(data){
   for(const record of data.records){
     const asset=data.assets[record.id];
     if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
-    if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:'files',title:record.title,cover:null,record});
+    if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:record.collection_id==='taquile-monthly-motifs'?'motifs':'files',title:record.title,cover:null,record});
     if(asset)items.push({id:record.id,kind:'models',title:record.title,cover:record._previewCover||asset.cover,record,asset});
     if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||(!asset&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
@@ -837,7 +837,7 @@ export function createAssetPreview(data,options={}){
     const county=geography(record?.id)?.county;
     const description = paragraphs.filter(line=>!captionLabels.has(line)&&!(county&&
       (line.startsWith(county.name+'是立陶宛十个县之一。地址登记册以')||line.startsWith('按登记册的县界，'+county.name+'与')))).map(line => `<p>${catalogText(line,record.names)}</p>`).join('');
-    const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':record.collection_id==='kcisa-traditional-patterns'?'资料与考证':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
+    const heading=record.collection_id==='local-gazetteer'?'文献定位':record.collection_id==='adu'?'影像与形制':(record.collection_id==='kcisa-traditional-patterns'||record.collection_id?.startsWith('taquile-'))?'资料与考证':(['estonian-dance','simuna'].includes(record.collection_id)?'影像出处与服饰':'') || record.museumObject?.heading || (record.collection_id==='ukrainian_photo_001'?'照片与模型':'') || (record.category==='地区'?'地区概况':source.site_id==='fourdculture'?'图像背景':'');
     if(record.id==='WW-UA-149477')return '<section data-ai-section="WW-UA-149477:structure"><h2>腰褶与横折</h2><div class="mp-asset-links"><a class="ap-bookmark-tag" href="#/asset/node-ua-tucked-skirt">横折抽褶裙</a></div>'+description+'</section>';
     if(record.id?.startsWith('WW-NMP-')&&record.source?.site_id==='nmp-taiwan'&&['atayal','seediq','nmp-oceania'].includes(record.collection_id)){
       const n=record.museumObject.accession;
@@ -850,6 +850,7 @@ export function createAssetPreview(data,options={}){
         n.startsWith('201108')?[['布幅配方','#/experience/sansheng?preset='+n]]:[['邮票抠图','#/assets?type=images&topic=stamps&stamp=nmp-'+n]];
       return '<section class="ap-detail-section" data-ai-section="'+record.id+':description"><h2>'+heading+'</h2><div class="mp-asset-links">'+urls.map(([label,url])=>'<a class="ap-bookmark-tag" href="'+url+'">'+label+'</a>').join('')+'</div>'+description+'<small>國立臺灣史前文化博物館 · <a href="'+source.url+'">核对馆方原文</a></small></section>';
     }
+    if(record.id==='WW-TAQUILE-P01')return `<section class="ap-detail-section" data-ai-section="WW-TAQUILE-P01:description"><h2>图像色卡</h2><p><a href="#/assets?type=colors&paint=taquile-rosas-image">打开可复制的六色色卡</a></p>${description}</section>`;
     if(!description)return '';
     return heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>`
       : description.replaceAll('<p>','<p data-entry-text>');

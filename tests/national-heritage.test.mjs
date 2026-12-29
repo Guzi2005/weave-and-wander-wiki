@@ -70,10 +70,9 @@ test('白俄罗斯区分总项、地方分项及其他登记，专题页保留�
   assert.match(nationalText('belarus',belt),/腰带编织/);
 });
 
-test('数字色卡仅保留 17 色可持续发展目标色卡，与 CSS 一致且可按 HEX 精确查找',()=>{
+test('数字色卡保留 17 色可持续发展目标色卡，与 CSS 一致且可按 HEX 精确查找',()=>{
   const css=read('thesaurus.css').toUpperCase();
-  assert.equal(digitalCards.length,1);
-  const [sdg]=digitalCards;
+  const sdg=digitalCards.find(card=>card.id==="unesco");
   assert.equal(sdg.id,'unesco');
   assert.equal(sdg.colors.length,17);
   assert.doesNotMatch(digitalPage(sdg,[]),/ style=/);

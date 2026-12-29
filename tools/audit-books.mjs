@@ -9,11 +9,12 @@ import {includeMapBooks} from '../public/library/map-sources.js';
 import {duplicateIndex,fingerprint} from '../lib/book-duplicates.mjs';
 import {matchBooks,bookSeries} from '../public/library/book-match.js';
 
+import {addTaquileRecords} from "../lib/taquile.mjs";
 const db=JSON.parse(await readFile('data/records.json','utf8'));
 normalizeImportedBookIds(db);
 addLiangshanRecords(db);
 includePrintBook(db);
-includeMapBooks(db);
+includeMapBooks(db); addTaquileRecords(db);
 let sectionEdits=[];
 if(existsSync('data/accounts.sqlite')){
   const accounts=new DatabaseSync('data/accounts.sqlite',{readOnly:true});

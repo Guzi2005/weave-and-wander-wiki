@@ -61,3 +61,11 @@
   .ich-thesaurus-group{padding-inline-start:.65rem}
   .ich-thesaurus-cards li{min-width:7.5rem}
 }
+
+/* Taquile image colours: selected source patches, independent of UN colour ids. */
+.digital-swatches [data-swatch="TQ1"]{--term-color:#4f293c;--term-ink:#fff}
+.digital-swatches [data-swatch="TQ2"]{--term-color:#d0d0d5;--term-ink:#232323}
+.digital-swatches [data-swatch="TQ3"]{--term-color:#3f6261;--term-ink:#fff}
+.digital-swatches [data-swatch="TQ4"]{--term-color:#901346;--term-ink:#fff}
+.digital-swatches [data-swatch="TQ5"]{--term-color:#237ba1;--term-ink:#fff}
+.digital-swatches [data-swatch="TQ6"]{--term-color:#132233;--term-ink:#fff}

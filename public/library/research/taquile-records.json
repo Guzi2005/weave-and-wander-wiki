@@ -1,0 +1,4190 @@
+[
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G01",
+    "title": "塔基莱腰带",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Chumpi"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile woven belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=19",
+      "pages": "20–21",
+      "pdfPage": 19,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "儿童窄、成年宽；装饰中央主带；历法腰带是特种。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O28",
+      "WW-TAQUILE-O29",
+      "WW-TAQUILE-O30",
+      "WW-TAQUILE-O31",
+      "WW-TAQUILE-O32",
+      "WW-TAQUILE-O33",
+      "WW-TAQUILE-O35"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.20–21",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=19",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G02",
+    "title": "塔基莱古柯叶袋",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Chuspa"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=20",
+      "pages": "21",
+      "pdfPage": 20,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "当地有伴侣男子佩用；日用、节庆、职务样式。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O39A",
+      "WW-TAQUILE-O39B",
+      "WW-TAQUILE-O40A",
+      "WW-TAQUILE-O40B",
+      "WW-TAQUILE-O41"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.21",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=20",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G03",
+    "title": "塔基莱披毯",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Lliclla"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile shoulder mantle"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "服装",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=21",
+      "pages": "22",
+      "pdfPage": 21,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "日用黑色；puka lliclla偏红，有婚礼、狂欢节型。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O42",
+      "WW-TAQUILE-O43",
+      "WW-TAQUILE-O44",
+      "WW-TAQUILE-O45"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.22",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=21",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G04",
+    "title": "塔基莱披风",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Poncho"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile poncho"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "服装",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=21",
+      "pages": "22–23",
+      "pdfPage": 21,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "男式；由两个对称织幅缝合；婚礼、灰、日用、节庆与黑色哀服等变体。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O46",
+      "WW-TAQUILE-O47",
+      "WW-TAQUILE-O48",
+      "WW-TAQUILE-O49"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.22–23",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=21",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G05",
+    "title": "塔基莱围巾",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chalina"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=22",
+      "pages": "23",
+      "pdfPage": 22,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "男子婚礼与职务期间佩用。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O50A",
+      "WW-TAQUILE-O50B",
+      "WW-TAQUILE-O51A",
+      "WW-TAQUILE-O51B"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.23",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=22",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G06",
+    "title": "塔基莱古柯叶包布",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Istalla"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile coca-leaf cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "布艺",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=23",
+      "pages": "24–25",
+      "pdfPage": 23,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "女子组成家庭后使用，日用、节日、礼仪；coca mast’ana是礼仪铺布。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O53",
+      "WW-TAQUILE-O54",
+      "WW-TAQUILE-O55"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.24–25",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=23",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G07",
+    "title": "塔基莱携食包布",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Unkuña"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile food-carrying cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "布艺",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+      "pages": "25",
+      "pdfPage": 24,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "女子组成家庭后使用；灰、棕、白；亦有职务与节日款。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O56",
+      "WW-TAQUILE-O57"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.25",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G08",
+    "title": "塔基莱头巾",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuco"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile headcloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=23",
+      "pages": "24–25",
+      "pdfPage": 23,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "女性长黑头巾，带多色边。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O62"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.24–25",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=23",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G09",
+    "title": "塔基莱长围巾",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Challe"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile long scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+      "pages": "25",
+      "pdfPage": 24,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "男用；白底黑色细线格纹，两端彩带。 原书另述已成家的男子劳作时亦可作为腰带，待婚青年多围在颈部。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O63"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.25",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-G10",
+    "title": "塔基莱针织帽",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Chullo"
+      },
+      {
+        "lang": "en",
+        "text": "Taquile knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "饰品",
+    "collection_id": "taquile-garment-types",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+      "pages": "25–26",
+      "pdfPage": 24,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "soltero红下白上蓝细线，pintay红蓝相间，职务款color/orejas有护耳，incas婴童款红下、男白女棕上。 原书还注明5岁以上儿童和许多已婚男子日常也戴 soltero；不得仅凭帽式判断婚姻状态。",
+      "服饰类型概述，不是单件藏品；名称中的英文为工作译名。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-O58A",
+      "WW-TAQUILE-O58B",
+      "WW-TAQUILE-O59A",
+      "WW-TAQUILE-O59B",
+      "WW-TAQUILE-O60A",
+      "WW-TAQUILE-O60B",
+      "WW-TAQUILE-O61A",
+      "WW-TAQUILE-O61B"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.25–26",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=24",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O28",
+    "title": "塔基莱女式腰带（1995）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja mujer"
+      },
+      {
+        "lang": "en",
+        "text": "Women’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "1995",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=27",
+      "pages": "28",
+      "pdfPage": 27,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja mujer，87 × 12 cm，Alejandrina Huatta Machaca，1995",
+      "图注署名（织工）：Alejandrina Huatta Machaca；尺寸：87 × 12 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.28（PDF 27）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=27",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O29",
+    "title": "塔基莱女式腰带（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja mujer"
+      },
+      {
+        "lang": "en",
+        "text": "Women’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=28",
+      "pages": "29",
+      "pdfPage": 28,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja mujer，90 × 13 cm，Francisca Mamani Flores，2006",
+      "图注署名（织工）：Francisca Mamani Flores；尺寸：90 × 13 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.29（PDF 28）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=28",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O30",
+    "title": "塔基莱男式腰带（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja varón"
+      },
+      {
+        "lang": "en",
+        "text": "Men’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=29",
+      "pages": "30",
+      "pdfPage": 29,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja varón，93 × 13 cm，Pascuala Machaca Huatta，2007",
+      "图注署名（织工）：Pascuala Machaca Huatta；尺寸：93 × 13 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.30（PDF 29）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=29",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O31",
+    "title": "塔基莱男式腰带（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja varón"
+      },
+      {
+        "lang": "en",
+        "text": "Men’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=30",
+      "pages": "31",
+      "pdfPage": 30,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja varón，90 × 14 cm，Luz María Flores Quispe，2007",
+      "图注署名（织工）：Luz María Flores Quispe；尺寸：90 × 14 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.31（PDF 30）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=30",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O32",
+    "title": "塔基莱男式腰带（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja varón"
+      },
+      {
+        "lang": "en",
+        "text": "Men’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=31",
+      "pages": "32",
+      "pdfPage": 31,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja varón，93 × 14 cm，Celestina Huatta Machaca，2008",
+      "图注署名（织工）：Celestina Huatta Machaca；尺寸：93 × 14 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.32（PDF 31）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=31",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O33",
+    "title": "塔基莱儿童腰带（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja niño"
+      },
+      {
+        "lang": "en",
+        "text": "Child’s belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=32",
+      "pages": "33",
+      "pdfPage": 32,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja niño，90 × 8 cm，Hilda Flores Huatta，2007",
+      "图注署名（织工）：Hilda Flores Huatta；尺寸：90 × 8 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.33（PDF 32）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=32",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O35",
+    "title": "塔基莱历法腰带（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja calendario"
+      },
+      {
+        "lang": "en",
+        "text": "Calendar belt"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=34",
+      "pages": "34–35（局部 36–37）",
+      "pdfPage": 34,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Faja calendario，100 × 15 cm，Dionisia Quispe Huatta，2008",
+      "图注署名（织工）：Dionisia Quispe Huatta；尺寸：100 × 15 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。与2020论文图7匿名历法腰带是独立实例，不混同。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.35（PDF 34）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=34",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O39A",
+    "title": "塔基莱日用古柯叶袋（2005）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuspa diario"
+      },
+      {
+        "lang": "en",
+        "text": "Everyday coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2005",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=38",
+      "pages": "39",
+      "pdfPage": 38,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuspa diario，17 × 17 cm，Juana Machaca，2005（同页右方图）",
+      "图注署名（织工）：Juana Machaca；尺寸：17 × 17 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G02"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.39（PDF 38）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=38",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O39B",
+    "title": "塔基莱狂欢节古柯叶袋（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuspa carnaval"
+      },
+      {
+        "lang": "en",
+        "text": "Carnival coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=38",
+      "pages": "39",
+      "pdfPage": 38,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuspa carnaval，20 × 20 cm，Andrea Quispe Flores，2007（同页左方图）",
+      "图注署名（织工）：Andrea Quispe Flores；尺寸：20 × 20 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G02"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.39（PDF 38）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=38",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O40A",
+    "title": "塔基莱红色职务古柯叶袋（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuspa de autoridad roja"
+      },
+      {
+        "lang": "en",
+        "text": "Red office-holder’s coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=39",
+      "pages": "40",
+      "pdfPage": 39,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuspa de autoridad roja，21 × 20 cm，Celestina Huatta Machaca，2008（同页左方图）",
+      "图注署名（织工）：Celestina Huatta Machaca；尺寸：21 × 20 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G02"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.40（PDF 39）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=39",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O40B",
+    "title": "塔基莱灰色职务古柯叶袋（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuspa de autoridad ploma"
+      },
+      {
+        "lang": "en",
+        "text": "Grey office-holder’s coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=39",
+      "pages": "40",
+      "pdfPage": 39,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuspa de autoridad ploma，24 × 21 cm，Paula Huatta de Yucra，2008（同页右方图）",
+      "图注署名（织工）：Paula Huatta de Yucra；尺寸：24 × 21 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G02"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.40（PDF 39）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=39",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O41",
+    "title": "塔基莱狂欢节古柯叶袋（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuspa carnaval"
+      },
+      {
+        "lang": "en",
+        "text": "Carnival coca-leaf bag"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=40",
+      "pages": "41",
+      "pdfPage": 40,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuspa carnaval，18.5 × 19 cm，Agustina Quispe Quispe，2006",
+      "图注署名（织工）：Agustina Quispe Quispe；尺寸：18.5 × 19 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G02"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.41（PDF 40）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=40",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O42",
+    "title": "塔基莱日用披毯（2005）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Lliclla diario"
+      },
+      {
+        "lang": "en",
+        "text": "Everyday mantle"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2005",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=41",
+      "pages": "42",
+      "pdfPage": 41,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Lliclla diario，119 × 105 cm，María Asunta Yucra Quispe，2005",
+      "图注署名（织工）：María Asunta Yucra Quispe；尺寸：119 × 105 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G03"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.42（PDF 41）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=41",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O43",
+    "title": "塔基莱婚礼披毯（2002）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Lliclla de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding mantle"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2002",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=42",
+      "pages": "43",
+      "pdfPage": 42,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Lliclla de matrimonio，110 × 100 cm，María Machaca Machaca，2002",
+      "图注署名（织工）：María Machaca Machaca；尺寸：110 × 100 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G03"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.43（PDF 42）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=42",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O44",
+    "title": "塔基莱婚礼披毯（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Lliclla de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding mantle"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=43",
+      "pages": "44",
+      "pdfPage": 43,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Lliclla de matrimonio，110 × 100 cm，Paulina Quispe Huatta，2007",
+      "图注署名（织工）：Paulina Quispe Huatta；尺寸：110 × 100 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G03"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.44（PDF 43）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=43",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O45",
+    "title": "塔基莱婚礼披毯（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Lliclla de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding mantle"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=44",
+      "pages": "45",
+      "pdfPage": 44,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Lliclla de matrimonio，110 × 100 cm，Nancy Machaca Quispe，2006",
+      "图注署名（织工）：Nancy Machaca Quispe；尺寸：110 × 100 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G03"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.45（PDF 44）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=44",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O46",
+    "title": "塔基莱婚礼披风（1980年代）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Poncho de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding poncho"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "1980年代",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=45",
+      "pages": "46",
+      "pdfPage": 45,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Poncho de matrimonio，160 × 155 cm，colección de Jesús Flores，década de 1980",
+      "原注收藏归属：Jesús Flores；尺寸：160 × 155 cm；原注 colección de Jesús Flores，未署织工。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G04"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.46（PDF 45）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=45",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O47",
+    "title": "塔基莱日用披风（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Poncho diario"
+      },
+      {
+        "lang": "en",
+        "text": "Everyday poncho"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=46",
+      "pages": "47",
+      "pdfPage": 46,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Poncho diario，139 × 136 cm，Pelagia Mamani Oha，2007",
+      "图注署名（织工）：Pelagia Mamani Oha；尺寸：139 × 136 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G04"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.47（PDF 46）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=46",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O48",
+    "title": "塔基莱婚礼披风（2005）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Poncho de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding poncho"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2005",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=47",
+      "pages": "48",
+      "pdfPage": 47,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Poncho de matrimonio，165 × 160 cm，Francisca Huatta Yucra，2005",
+      "图注署名（织工）：Francisca Huatta Yucra；尺寸：165 × 160 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G04"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.48（PDF 47）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=47",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O49",
+    "title": "塔基莱婚礼披风（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Poncho de matrimonio"
+      },
+      {
+        "lang": "en",
+        "text": "Wedding poncho"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "服装",
+    "tagIds": [],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=48",
+      "pages": "49",
+      "pdfPage": 48,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Poncho de matrimonio，150 × 140 cm，Alejandra Flores Flores，2006",
+      "图注署名（织工）：Alejandra Flores Flores；尺寸：150 × 140 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G04"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.49（PDF 48）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=48",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O50A",
+    "title": "塔基莱围巾（2009）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chalina"
+      },
+      {
+        "lang": "en",
+        "text": "Scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [],
+    "date_text": "2009",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=49",
+      "pages": "50",
+      "pdfPage": 49,
+      "figure": "图版下方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chalina，160 × 26.5 cm，Teodocia Marca Willi，2009（同页下方图）",
+      "图注署名（织工）：Teodocia Marca Willi；尺寸：160 × 26.5 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G05"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.50（PDF 49）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=49",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O50B",
+    "title": "塔基莱围巾（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chalina"
+      },
+      {
+        "lang": "en",
+        "text": "Scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=49",
+      "pages": "50",
+      "pdfPage": 49,
+      "figure": "图版上方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chalina，145 × 18 cm，Hilda Yucra Quispe，2008（同页上方图）",
+      "图注署名（织工）：Hilda Yucra Quispe；尺寸：145 × 18 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G05"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.50（PDF 49）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=49",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O51A",
+    "title": "塔基莱围巾（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chalina"
+      },
+      {
+        "lang": "en",
+        "text": "Scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=50",
+      "pages": "51",
+      "pdfPage": 50,
+      "figure": "图版上方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chalina，200 × 30 cm，María Machaca Machaca，2008（同页上方图）",
+      "图注署名（织工）：María Machaca Machaca；尺寸：200 × 30 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G05"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.51（PDF 50）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=50",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O51B",
+    "title": "塔基莱围巾（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chalina"
+      },
+      {
+        "lang": "en",
+        "text": "Scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=50",
+      "pages": "51",
+      "pdfPage": 50,
+      "figure": "图版下方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chalina，165 × 27 cm，Paula Quispe Huatta，2007（同页下方图）",
+      "图注署名（织工）：Paula Quispe Huatta；尺寸：165 × 27 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G05"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.51（PDF 50）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=50",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O53",
+    "title": "塔基莱节庆古柯叶包布（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Istalla de fiesta"
+      },
+      {
+        "lang": "en",
+        "text": "Festive coca-leaf cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "布艺",
+    "tagIds": [],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=52",
+      "pages": "53",
+      "pdfPage": 52,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Istalla de fiesta，62 × 56 cm，Julia Mamani Huatta，2006",
+      "图注署名（织工）：Julia Mamani Huatta；尺寸：62 × 56 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G06"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.53（PDF 52）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=52",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O54",
+    "title": "塔基莱节庆古柯叶包布（2009）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Istalla de fiesta"
+      },
+      {
+        "lang": "en",
+        "text": "Festive coca-leaf cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "布艺",
+    "tagIds": [],
+    "date_text": "2009",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=53",
+      "pages": "54",
+      "pdfPage": 53,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Istalla de fiesta，60 × 50 cm，Teodocia Marca Willi，2009",
+      "图注署名（织工）：Teodocia Marca Willi；尺寸：60 × 50 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G06"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.54（PDF 53）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=53",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O55",
+    "title": "塔基莱日用古柯叶包布（2000）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Istalla de diario"
+      },
+      {
+        "lang": "en",
+        "text": "Everyday coca-leaf cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "布艺",
+    "tagIds": [],
+    "date_text": "2000",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=54",
+      "pages": "55",
+      "pdfPage": 54,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Istalla de diario，44 × 45 cm，María Machaca Machaca，2000",
+      "图注署名（织工）：María Machaca Machaca；尺寸：44 × 45 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G06"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.55（PDF 54）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=54",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O56",
+    "title": "塔基莱职务携食包布（2000）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Unkuña de autoridad"
+      },
+      {
+        "lang": "en",
+        "text": "Office-holder’s food cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "布艺",
+    "tagIds": [],
+    "date_text": "2000",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=55",
+      "pages": "56",
+      "pdfPage": 55,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Unkuña de autoridad，61 × 68 cm，Florencia Flores Huatta，2000",
+      "图注署名（织工）：Florencia Flores Huatta；尺寸：61 × 68 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G07"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.56（PDF 55）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=55",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O57",
+    "title": "塔基莱节庆携食包布（2003）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Unkuña de fiesta"
+      },
+      {
+        "lang": "en",
+        "text": "Festive food cloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "布艺",
+    "tagIds": [],
+    "date_text": "2003",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=56",
+      "pages": "57",
+      "pdfPage": 56,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Unkuña de fiesta，81 × 80 cm，Ruperta Flores Huatta，2003",
+      "图注署名（织工）：Ruperta Flores Huatta；尺寸：81 × 80 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G07"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.57（PDF 56）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=56",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O58A",
+    "title": "塔基莱未婚男子针织帽（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chullo soltero"
+      },
+      {
+        "lang": "en",
+        "text": "Bachelor’s knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=57",
+      "pages": "58",
+      "pdfPage": 57,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chullo soltero，42 × 23.5 cm，Nolberto Quispe Flores，2007（同页左方图）",
+      "图注署名（织工）：Nolberto Quispe Flores；尺寸：42 × 23.5 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.58（PDF 57）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=57",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O58B",
+    "title": "塔基莱未婚男子针织帽（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chullo soltero"
+      },
+      {
+        "lang": "en",
+        "text": "Bachelor’s knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=57",
+      "pages": "58",
+      "pdfPage": 57,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chullo soltero，43 × 24 cm，Santos Mamani Quispe，2008（同页右方图）",
+      "图注署名（织工）：Santos Mamani Quispe；尺寸：43 × 24 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.58（PDF 57）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=57",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O59A",
+    "title": "塔基莱品泰针织帽（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Pintay chullo"
+      },
+      {
+        "lang": "en",
+        "text": "Pintay knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=58",
+      "pages": "59",
+      "pdfPage": 58,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Pintay chullo，39 × 25 cm，Fermín Huatta Churayra，2007（同页右方图）",
+      "图注署名（织工）：Fermín Huatta Churayra；尺寸：39 × 25 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.59（PDF 58）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=58",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O59B",
+    "title": "塔基莱品泰针织帽（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Pintay chullo"
+      },
+      {
+        "lang": "en",
+        "text": "Pintay knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=58",
+      "pages": "59",
+      "pdfPage": 58,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Pintay chullo，42 × 23.5 cm，Elías Quispe Mamani，2007（同页左方图）",
+      "图注署名（织工）：Elías Quispe Mamani；尺寸：42 × 23.5 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.59（PDF 58）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=58",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O60A",
+    "title": "塔基莱职务针织帽（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chullo de autoridad"
+      },
+      {
+        "lang": "en",
+        "text": "Office-holder’s knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=59",
+      "pages": "60",
+      "pdfPage": 59,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chullo de autoridad，33.5 × 27 cm，Félix Quispe Quispe，2008（同页右方图）",
+      "图注署名（织工）：Félix Quispe Quispe；尺寸：33.5 × 27 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.60（PDF 59）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=59",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O60B",
+    "title": "塔基莱职务针织帽（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chullo de autoridad"
+      },
+      {
+        "lang": "en",
+        "text": "Office-holder’s knitted cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=59",
+      "pages": "60",
+      "pdfPage": 59,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chullo de autoridad，32 × 24.5 cm，Cipriano Machaca Quispe，2008（同页左方图）",
+      "图注署名（织工）：Cipriano Machaca Quispe；尺寸：32 × 24.5 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.60（PDF 59）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=59",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O61A",
+    "title": "塔基莱印加式婴童针织帽（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Incas chullo"
+      },
+      {
+        "lang": "en",
+        "text": "Incas infant cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=60",
+      "pages": "61",
+      "pdfPage": 60,
+      "figure": "图版右方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Incas chullo，36 × 20.5 cm，Celso Huatta Yucra，2007（同页右方图）",
+      "图注署名（织工）：Celso Huatta Yucra；尺寸：36 × 20.5 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。",
+      "Incas chullo 是图录当代婴童帽的款名，不表示印加时代遗物。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.61（PDF 60）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=60",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O61B",
+    "title": "塔基莱印加式婴童针织帽（2007）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Incas chullo"
+      },
+      {
+        "lang": "en",
+        "text": "Incas infant cap"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2007",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=60",
+      "pages": "61",
+      "pdfPage": 60,
+      "figure": "图版左方",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Incas chullo，35 × 20 cm，Freddy Huatta Mamani，2007（同页左方图）",
+      "图注署名（织工）：Freddy Huatta Mamani；尺寸：35 × 20 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。",
+      "Incas chullo 是图录当代婴童帽的款名，不表示印加时代遗物。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G10"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.61（PDF 60）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=60",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O62",
+    "title": "塔基莱头巾（2006）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Chuco"
+      },
+      {
+        "lang": "en",
+        "text": "Headcloth"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-1"
+    ],
+    "date_text": "2006",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=61",
+      "pages": "62",
+      "pdfPage": 61,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Chuco，200 × 80 cm，Daniel Quispe Mamani，2006",
+      "图注署名（织工）：Daniel Quispe Mamani；尺寸：200 × 80 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G08"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.62（PDF 61）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=61",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-O63",
+    "title": "塔基莱长围巾（2008）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Challe"
+      },
+      {
+        "lang": "en",
+        "text": "Long scarf"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "collection_id": "taquile-catalog-2014",
+    "category": "饰品",
+    "tagIds": [],
+    "date_text": "2008",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=62",
+      "pages": "63",
+      "pdfPage": 62,
+      "figure": "图版",
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "原图注｜Challe，400 × 40 cm，Juan Quispe Huatta，2008",
+      "图注署名（织工）：Juan Quispe Huatta；尺寸：400 × 40 cm。",
+      "图录著录实例，未核实馆藏号；不推测未标明材质。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G09"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 p.63（PDF 62）",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=62",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M01",
+    "title": "一月六田区花形纹",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "sujta suyu"
+      },
+      {
+        "lang": "es",
+        "text": "Rosa / sujta suyu"
+      },
+      {
+        "lang": "en",
+        "text": "Six-sector flower motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=68",
+      "pages": "68",
+      "pdfPage": 68,
+      "figure": "图13",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "六分形；晚播、除草、培土及轮耕地块的空间组织。",
+      "图13：Rosa / sujta suyu；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.68 图13",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=68",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M02",
+    "title": "二月花形祭坛与耕作纹",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "chajmay"
+      },
+      {
+        "lang": "es",
+        "text": "Rosas altar y chajmay"
+      },
+      {
+        "lang": "en",
+        "text": "Flower altar and cultivation motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=70",
+      "pages": "70",
+      "pdfPage": 70,
+      "figure": "图14",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "雨季、植物开花和初果祝福。",
+      "图14：Rosas altar y chajmay；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.70 图14",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=70",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M03",
+    "title": "三月鸟与星纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Pisqu y Chaska"
+      },
+      {
+        "lang": "en",
+        "text": "Bird and star motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=72",
+      "pages": "72",
+      "pdfPage": 72,
+      "figure": "图15",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "鸟与星形，研究者联系到 Pachamama 祭仪与 apu Mulisina。",
+      "图15：Pisqu y Chaska；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.72 图15",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=72",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M04",
+    "title": "四月三株开花植物纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Tres plantas en flor"
+      },
+      {
+        "lang": "en",
+        "text": "Three flowering plants motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=74",
+      "pages": "74",
+      "pdfPage": 74,
+      "figure": "图16",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "三株开花植物，表示开始收获；图中波纹表示土地。",
+      "图16：Tres plantas en flor；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.74 图16",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=74",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M05",
+    "title": "五月祭坛与旗帜纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Altar y banderas"
+      },
+      {
+        "lang": "en",
+        "text": "Altar and flags motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=76",
+      "pages": "76",
+      "pdfPage": 76,
+      "figure": "图17",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "祭坛旗帜，研究者联系于 Cruz Pata 供奉感恩及地方权威。",
+      "图17：Altar y banderas；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.76 图17",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=76",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M06",
+    "title": "六月房屋、旗帜与十字纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Casa con banderas y cruz"
+      },
+      {
+        "lang": "en",
+        "text": "House, flags and cross motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=78",
+      "pages": "78",
+      "pdfPage": 78,
+      "figure": "图18",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "家屋、旗与十字；当地受访者也有新婚家庭受保护的解释。",
+      "图18：Casa con banderas y cruz；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.78 图18",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=78",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M07",
+    "title": "七月圣雅各祭坛纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Altar wasi"
+      },
+      {
+        "lang": "en",
+        "text": "St James altar motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=81",
+      "pages": "81",
+      "pdfPage": 81,
+      "figure": "图19",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "四柱支承三角祭坛及旗帜，联系到岛上圣雅各节与庆典。",
+      "图19：Altar wasi；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.81 图19",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=81",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M08",
+    "title": "八月鱼形纹",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "qarachi"
+      },
+      {
+        "lang": "en",
+        "text": "Fish-shaped motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=57",
+      "pages": "57",
+      "pdfPage": 57,
+      "figure": "图8",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "鱼形；论文将它联系到本地湖鱼及8月观察下一季农事。",
+      "图8：qarachi；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.57 图8",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=57",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M09",
+    "title": "九月六田区花形纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Rosas"
+      },
+      {
+        "lang": "en",
+        "text": "Flower motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=60",
+      "pages": "60",
+      "pdfPage": 60,
+      "figure": "图9",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "六个三角构成图形，内部点数指向不同轮耕阶段，零点休耕；p60–61。",
+      "图9：Rosas；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT",
+      "WW-TAQUILE-P01"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.60 图9",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=60",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M10",
+    "title": "十月星与农田纹",
+    "names": [
+      {
+        "lang": "qu",
+        "text": "Chaska"
+      },
+      {
+        "lang": "en",
+        "text": "Star and fields motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=61",
+      "pages": "61",
+      "pdfPage": 61,
+      "figure": "图10",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "三组小菱形列、犁过的土地及星形；作者解释此月统计已播种的土地。",
+      "图10：Chaska；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.61 图10",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=61",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M11",
+    "title": "十一月花形祭坛纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Rosasmayu altar"
+      },
+      {
+        "lang": "en",
+        "text": "Flower altar motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=64",
+      "pages": "64",
+      "pdfPage": 64,
+      "figure": "图11",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "旗帜与祭坛，作者记载选举新地方权威与向大地供奉。",
+      "图11：Rosasmayu altar；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.64 图11",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=64",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "component",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-M12",
+    "title": "十二月亲鸟与幼鸟纹",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Ave con sus crías"
+      },
+      {
+        "lang": "en",
+        "text": "Bird with chicks motif"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "parent_id": "WW-TAQUILE-THESIS-BELT",
+    "category": "纹样",
+    "collection_id": "taquile-monthly-motifs",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=66",
+      "pages": "66",
+      "pdfPage": 66,
+      "figure": "图12",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "大鸟和幼鸟；作者记载居民看鸟巢蛋数预测收成，也记录不同解释。",
+      "图12：Ave con sus crías；仅为作者所研究的特定腰带中本月图例，不能推广为全岛固定纹义；英文名称为工作译名。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-THESIS-BELT"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.66 图12",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=66",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-P01",
+    "title": "塔基莱九月花形纹图像色卡",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Rosas – paleta de imagen"
+      },
+      {
+        "lang": "en",
+        "text": "Rosas image-derived palette"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "其他",
+    "collection_id": "taquile-image-palette",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=60",
+      "pages": "60",
+      "pdfPage": 60,
+      "figure": "图9",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "手选显著线带和纱线处的小块，原裁片像素逐通道中值，非染料或规范色实测。",
+      "105 dpi 渲染；源页裁片左上角 (241,159)、465×344 像素。以下每块坐标以裁片左上为原点、x/y为零基，逐通道取中值。",
+      "酒红底纱 #4F293C；(90,30)，9×9 px。",
+      "浅色花形纱 #D0D0D5；(180,85)，5×5 px。",
+      "绿线 #3F6261；(395,153)，5×5 px。",
+      "洋红边线 #901346；(188,321)，3×3 px。",
+      "蓝色边线 #237BA1；(184,328)，3×3 px。",
+      "深蓝边线 #132233；(250,338)，3×3 px。",
+      "图像观察结果，不代表传统染料实测或民族标准色。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-M09"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.60 图9",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=60",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-H01",
+    "title": "塔基莱岛社会与轮耕地理分区",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Ayllus y suyus de Taquile"
+      },
+      {
+        "lang": "en",
+        "text": "Ayllus and agricultural sectors of Taquile"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "其他",
+    "collection_id": "taquile-social-context",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=44",
+      "pages": "44–46",
+      "pdfPage": 44,
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "两个 ayllu：hanaq laru、uray laru。六个 suyu：Ch’ilkanu Suyu、Estancia Suyu、Chuñupampa Suyu、Kullinu Suyu、Wayllanu Suyu、Qullata Suyu",
+      "不是独立民族支系；不复制第三方地图。",
+      "社会半部与农业轮耕空间属于不同组织层次，均非民族支系。图2、3另署第三方来源，未转载。"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 pp.44–46",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=44",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-TAQUILE-H02",
+    "title": "塔基莱人生阶段与服饰",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Ciclo de vida y vestimenta de Taquile"
+      },
+      {
+        "lang": "en",
+        "text": "Life stages and clothing of Taquile"
+      }
+    ],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "category": "其他",
+    "collection_id": "taquile-social-context",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2014",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=65",
+      "pages": "66–67",
+      "pdfPage": 65,
+      "license": "书级 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "4岁及以下、5–14岁、15岁至共同生活前、共同生活、婚礼、前职务者",
+      "图版偏重男子，不能泛化女性着装。",
+      "图版是当地服饰社会阶段的图解，不将其视为民族分类。"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 图录 pp.66–67",
+        "author": "Angelina Huamán Carhuaricra",
+        "language": "es",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=65",
+        "accessed": "2026-12-29"
+      }
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-BIB-TAQUILE-2014",
+    "title": "塔基莱传统织物",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Textiles tradicionales de Taquile"
+      },
+      {
+        "lang": "en",
+        "text": "Traditional textiles of Taquile"
+      }
+    ],
+    "category": "其他",
+    "collection_id": "bibliography",
+    "bookTitles": {
+      "chinese": "塔基莱传统织物",
+      "foreign": "Textiles tradicionales de Taquile",
+      "language": "es"
+    },
+    "tagIds": [
+      "book-format-illustrated"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "title": "Textiles tradicionales de Taquile",
+      "author": "Angelina Huamán Carhuaricra",
+      "year": "2014",
+      "date": "2014-07",
+      "site": "Ministerio de Cultura del Perú",
+      "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf",
+      "documentType": "book",
+      "license": "CC BY 4.0（文献级）"
+    },
+    "notes": "出版社：秘鲁文化部（Ministerio de Cultura）\n出版年：2014\n版次：2014年7月第一版\nISBN：9786124126239\n语言：西班牙语",
+    "citations": [
+      {
+        "title": "机构馆藏与元数据",
+        "url": "https://repositorio.cultura.gob.pe/handle/CULTURA/1542",
+        "accessed": "2026-12-29"
+      },
+      {
+        "title": "ALICIA 存档许可元数据",
+        "url": "https://alicia.concytec.gob.pe/vufind/Record/MCUL_a0df6efb16493c1c77488aac5547f751/Details",
+        "accessed": "2026-12-29"
+      },
+      {
+        "title": "版权页（PDF 第3页）",
+        "url": "https://ruraqmaki.pe/sites/default/files/li/pdf/2019-12/Textiles_Tradicionales_de_Tanque.pdf#page=3",
+        "accessed": "2026-12-29"
+      }
+    ],
+    "observations": [
+      "中文书名为本站工作译名。主研及正文 Angelina Huamán Carhuaricra；助研 Roxana Salas Zárate；Ruraq maki. Repertorios 1；Lima，2014年7月第一版。",
+      "图录版权页（PDF第3页）摄影署名 Archivo Ministerio de Cultura；书级 CC BY 4.0，逐张照片再利用权未独立确认，本站仅链接原PDF。"
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "id": "WW-BIB-TAQUILE-2020",
+    "title": "塔基莱居民腰带纹样的象征性表达",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Representación simbólica de la iconografía en la faja del poblador de Taquile"
+      },
+      {
+        "lang": "en",
+        "text": "Symbolic representation of the iconography on the belt of the inhabitants of Taquile"
+      }
+    ],
+    "category": "其他",
+    "collection_id": "bibliography",
+    "bookTitles": {
+      "chinese": "塔基莱居民腰带纹样的象征性表达",
+      "foreign": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "language": "es"
+    },
+    "tagIds": [
+      "book-format-paper"
+    ],
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "date": "2020-08-14",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content",
+      "documentType": "thesis",
+      "license": "CC BY 4.0（文献级）"
+    },
+    "notes": "出版年：2020\n语言：西班牙语",
+    "citations": [
+      {
+        "title": "机构馆藏与元数据",
+        "url": "https://repositorio.unap.edu.pe/items/1fdd2f2d-e4e6-4ed2-805d-3c8faccf40a6/full",
+        "accessed": "2026-12-29"
+      },
+      {
+        "title": "机构仓储许可 CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "accessed": "2026-12-29"
+      }
+    ],
+    "observations": [
+      "中文书名为本站工作译名。人类学学位论文，作者 Epifanio Gualberto Paredes Quispe；2020-08-14。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ]
+  },
+  {
+    "record_type": "object",
+    "status": "已整理",
+    "revision": 1,
+    "media": [],
+    "culture": {
+      "text": "塔基莱岛居民（Taquile）",
+      "attribution": "source"
+    },
+    "place": "秘鲁普诺，的的喀喀湖塔基莱岛",
+    "id": "WW-TAQUILE-THESIS-BELT",
+    "title": "塔基莱历法腰带（2020年论文图7，姓名未载）",
+    "names": [
+      {
+        "lang": "es",
+        "text": "Faja calendario"
+      }
+    ],
+    "category": "饰品",
+    "tagIds": [
+      "object-type-2-3"
+    ],
+    "collection_id": "taquile-thesis-belt",
+    "source": {
+      "country": "秘鲁",
+      "regionHref": "#/region/world-604",
+      "regionLabel": "秘鲁",
+      "language": "es",
+      "accessed": "2026-12-29",
+      "record_id": "WW-BIB-TAQUILE-2020",
+      "title": "Representación simbólica de la iconografía en la faja del poblador de Taquile",
+      "author": "Epifanio Gualberto Paredes Quispe",
+      "year": "2020",
+      "site": "Universidad Nacional del Altiplano",
+      "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=56",
+      "pages": "56",
+      "pdfPage": 56,
+      "figure": "图7",
+      "license": "论文 CC BY 4.0；独立照片权利待核"
+    },
+    "observations": [
+      "论文图7为作者所研究的历法腰带整体照；图8–19为后续月度图例。未著录织工、物件制成年代、尺寸或收藏号。2020是论文出版年，不是织物制成年。",
+      "此件不是2014图录p35、Dionisia Quispe Huatta 2008年的腰带。",
+      "论文仓储标注 CC BY 4.0；图7–19未另署摄影者或第三方来源，独立图像权利未确认；本站不复制照片，仅链接原页。"
+    ],
+    "related_ids": [
+      "WW-TAQUILE-G01",
+      "WW-TAQUILE-M01",
+      "WW-TAQUILE-M02",
+      "WW-TAQUILE-M03",
+      "WW-TAQUILE-M04",
+      "WW-TAQUILE-M05",
+      "WW-TAQUILE-M06",
+      "WW-TAQUILE-M07",
+      "WW-TAQUILE-M08",
+      "WW-TAQUILE-M09",
+      "WW-TAQUILE-M10",
+      "WW-TAQUILE-M11",
+      "WW-TAQUILE-M12"
+    ],
+    "citations": [
+      {
+        "title": "核对原PDF · 论文 p.56 图7",
+        "author": "Epifanio Gualberto Paredes Quispe",
+        "language": "es",
+        "url": "https://repositorio.unap.edu.pe/server/api/core/bitstreams/0bf874d2-e93e-49dd-a119-729832416ede/content#page=56",
+        "accessed": "2026-12-29"
+      }
+    ]
+  }
+]
