@@ -6,6 +6,14 @@ import {scanColors,mergeBands} from './extract.js';
 import {rectangle,rectify,validRegion,withShare,sampleLine,validLine,moveEdge,centerLine,linePosition,translateSelection} from './region.js';
 
 const pct=n=>Number(n.toFixed(4)).toString();
+// Choose the more legible of black and white for each swatch.
+function bandInk(hex){
+  const [r,g,b]=[1,3,5].map(i=>{
+    const v=parseInt(hex.slice(i,i+2),16)/255;
+    return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  });
+  return .2126*r+.7152*g+.0722*b>.179?'#000':'#fff';
+}
 const clamp=n=>Math.max(0,Math.min(1,n));
 const full={x:0,y:0,w:1,h:1};
 const action=(key,label)=>'<button type="button" data-il-act="'+key+'">'+label+'</button>';
@@ -166,7 +174,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     percent.disabled=stripes.length===1;
   }
   // Only mount visible rows plus a small scroll buffer.
-  const rows=q('.il-rows'),rowHeight=44;
+  const rows=q('.il-rows'),rowHeight=matchMedia('(pointer:coarse)').matches?32:24;
+  rows.style.setProperty('--il-row-height',rowHeight+'px');
   function drawRows(sum){
     const start=Math.max(0,Math.floor(list.scrollTop/rowHeight)-4);
     const end=Math.min(stripes.length,start+Math.ceil(list.clientHeight/rowHeight)+9);
@@ -175,7 +184,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       let btn=pool[i-start];
       if(!btn){
         btn=document.createElement('button');
-        btn.innerHTML='<span></span><i></i><code></code><span></span>';
+        btn.innerHTML='<span data-number></span><span class="il-swatch"><code></code><span></span></span>';
         btn.draggable=true;
         rows.append(btn);
       }
@@ -183,9 +192,16 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       btn.dataset.ilIndex=i;
       btn.style.top=i*rowHeight+'px';
       btn.children[0].textContent=i+1;
-      btn.children[1].style.background=color;
-      btn.children[2].textContent=color.toUpperCase();
-      btn.lastElementChild.textContent=pct(100*weight/sum)+'%';
+      const swatch=btn.lastElementChild;
+      if(swatch.dataset.color!==color){
+        swatch.dataset.color=color;
+        swatch.style.backgroundColor=color;
+        swatch.style.color=bandInk(color);
+        swatch.firstElementChild.textContent=color.toUpperCase();
+      }
+      const share=pct(100*weight/sum)+'%';
+      swatch.lastElementChild.textContent=share;
+      btn.setAttribute('aria-label','第 '+(i+1)+' 条，'+color.toUpperCase()+'，占比 '+share);
       btn.setAttribute('aria-pressed',i===selected);
     }
     while(rows.childElementCount>Math.max(0,end-start))rows.lastElementChild.remove();
@@ -215,6 +231,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     q('[data-il-total]').textContent=count+' 条 · '+new Set(stripes.map(b=>b.color.toLowerCase())).size+' 色';
     for(const [k,off] of Object.entries({undo:!cursor,redo:cursor===history.length-1,back:!selected,forward:selected===count-1,remove:count===1,reverse:count===1,extract:!detail,manual:!detail,reset:!pixels}))act(k).disabled=off;
     handles.replaceChildren();
+    rows.style.setProperty('--il-digits',String(count).length);
     rows.style.height=count*rowHeight+'px';
     if(selected*rowHeight<list.scrollTop||(selected+1)*rowHeight>list.scrollTop+list.clientHeight)
       list.scrollTop=(selected+.5)*rowHeight-list.clientHeight/2;
