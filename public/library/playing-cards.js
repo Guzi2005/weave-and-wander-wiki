@@ -1,3 +1,5 @@
+import {placeTags} from './place-tags.js';
+import {joinBookmarks} from './bookmark-tags.js';
 import {cardsHref,cardCategories,imageLibraryHref,imageNavigation} from './image-navigation.js';
 import {externalLinkMark} from './external-link.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -13,13 +15,28 @@ export function cardPicture(pic,preview=false){
     <svg width="${w}" height="${h}" overflow="hidden"><image x="-${x}" y="-${y}" href="${pic.cover}" width="${pic.width}" height="${pic.height}"/></svg></svg>`;
 }
 
-const sourceLink=(name,url)=>`${name} <a class="deck-source" href="${url}" target="_blank" rel="noopener" title="打开来源网页" aria-label="打开来源网页">${externalLinkMark(url).trim()}</a>`;
+const sourceLink=(name,url)=>`<a class="deck-source" href="${url}" target="_blank" rel="noopener noreferrer">${name}${externalLinkMark(url)}</a>`;
+
+const places=new Map(placeTags.map(tag=>[tag.id,tag]));
+function placeTagsHTML(ids){
+  return ids.map(id=>{
+    const {href,label}=places.get(id);
+    const attrs=`class="ap-bookmark-tag ap-community-tag" data-tag-id="${id}"`;
+    return href?`<a ${attrs} href="${href}">${label}</a>`:`<span ${attrs}>${label}</span>`;
+  }).join('');
+}
+
+function caption(pic){
+  if(!pic.depicted?.length)return pic.title;
+  const name=pic.depicted.some(id=>places.get(id).label===pic.title)?'':`<span>${pic.title}</span>`;
+  return `${name}<span class="mp-asset-links" aria-label="牌面地域">${placeTagsHTML(pic.depicted)}</span>`;
+}
 
 function metadata(set){
   const source=sourceLink(set.credit,set.source);
   const fields=set.author?[['画面地点',set.place],['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
     set.scans?[['系列',set.series+' · '+set.original],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
-    [['发行',set.publisher],['发行地',set.city],['年代',set.year],['图文来源',source]];
+    [['发行',set.publisher],['发行地',`<span class="mp-asset-links" aria-label="发行地">${placeTagsHTML([set.region,set.cityId])}</span>`],['年代',set.year],['图文来源',source]];
   return `<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="元数据" data-toc-title="著录项">${fields.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
@@ -45,9 +62,7 @@ function directory(category){
 function detail(set,current){
   const group=set.category||{name:'卡片',href:cardsHref};
   const strip=images=>images.map(pic=>`<div data-card-edit="${pic.key}"><a href="${pic.href}" ${pic===current?'aria-current="true"':''}><span class="deck-thumb">${cardPicture(pic)}</span><span>${pic.title}</span></a></div>`).join('');
-  const place=set.region?`<a class="ap-bookmark-tag ap-community-tag" data-tag-id="${set.region}" href="#/region/${set.region}">${set.place}</a>
-        <span class="ap-bookmark-tag ap-community-tag" data-tag-id="${set.cityId}">${set.city}</span>`:
-        `<span class="ap-bookmark-tag ap-community-tag">${set.place}</span>`;
+  const place=set.region?'':`<span class="ap-bookmark-tag ap-community-tag">${set.place}</span>`;
   const info=set.rules?`<section data-ai-section="cards-${set.id}:edition"><h2>版本</h2><p>${set.description}</p></section>
         <section data-ai-section="cards-${set.id}:rules"><h2>玩法</h2>
           <ol>${set.rules.map(([title,text])=>`<li><strong>${title}</strong>　${text}</li>`).join('')}</ol>
@@ -63,7 +78,7 @@ function detail(set,current){
       <figure class="deck-stage"><div data-card-edit="${current.key}"><button class="deck-main" aria-label="放大${current.title}">
         ${set.images.map(pic=>`<span class="deck-layer" data-plate="${pic.id}" aria-hidden="${pic!==current}">${cardPicture(pic)}</span>`).join('')}
       </button></div>
-        ${set.author?'':`<figcaption>${current.title}</figcaption>`}
+        ${set.author?'':`<figcaption aria-live="polite">${caption(current)}</figcaption>`}
       </figure>
       <dialog class="deck-zoom" aria-label="${current.title}"><button aria-label="关闭">×</button>${cardPicture(current)}</dialog>
       <div>
@@ -122,7 +137,8 @@ export function cardView(params,{canEditPictures=false}={}){
         if(restore)restore.hidden=pic.cover===pic.original;
         layers.forEach((layer,i)=>layer.setAttribute('aria-hidden',String(set.images[i]!==pic)));
         main.setAttribute('aria-label','放大'+pic.title);
-        label.textContent=pic.title;
+        label.innerHTML=caption(pic);
+        joinBookmarks(label,placeTags);
         dialog.lastElementChild.outerHTML=cardPicture(pic);
         dialog.setAttribute('aria-label',pic.title);
         for(const item of thumbs)item.removeAttribute('aria-current');

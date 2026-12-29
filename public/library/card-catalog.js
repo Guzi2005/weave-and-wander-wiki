@@ -28,10 +28,16 @@ const playing={
     [2,5,'缅甸',411,863,395,862],
     [2,6,'中国',809,864,391,861],
     [3,5,'日本',399,849,397,840],
-    [3,6,'北美原住民题材',801,854,399,835],
+    [3,6,'北美原住民',801,854,399,835],
     [4,2,'布洛涅女孩',400,0,394,853],
     [4,4,'挪威',0,854,394,852]
   ],
+  // Depictions follow the printed captions. Publication is recorded only on the set.
+  depicted:{
+    '1-3':['world-826','gb-sct'],'1-5':['world-756'],'1-6':['world-792'],
+    '2-3':['world-528'],'2-4':['world-250','fr-bretagne'],'2-5':['world-104'],'2-6':['world-156'],
+    '3-5':['world-392'],'3-6':['area-021'],'4-2':['world-250','city-fr-boulogne'],'4-4':['world-578']
+  },
   featured:['1-3','4-4','2-4'],
   plates:[['box','牌盒'],['back','牌背'],['rules','规则']]
 };
@@ -79,6 +85,7 @@ export const cardSets=[playing,...postcards,labels].map(set=>{
     return {...image(first+'-'+second,title,first),sheet:first,slot:second,rect:[x,y,w,h],width:1200,height:set.sheets[first-1]};
   });
   const extras=set.plates.map(([id,title])=>image(id,title));
+  for(const pic of faces)pic.depicted=set.depicted?.[pic.id]||[];
   return {...set,href,category,faces,extras,images:[...faces,...extras]};
 });
 

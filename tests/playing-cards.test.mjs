@@ -20,9 +20,18 @@ test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>
     assert.ok(x>=0&&y>=0&&x+w<=1200&&y+h<=pic.height);
     const {html}=cardView(new URLSearchParams(pic.href.split('?')[1]));
     assert.ok(html.includes('放大'+pic.title));
-    assert.ok(html.includes('<figcaption>'+pic.title+'</figcaption>'));
+    const caption=html.match(/<figcaption[^>]*>(.*?)<\/figcaption>/s)[1];
+    assert.ok(pic.depicted.length);
+    assert.deepEqual([...caption.matchAll(/data-tag-id="([^"]+)"/g)].map(m=>m[1]),pic.depicted);
+    assert.ok(caption.includes(pic.title));
+    assert.doesNotMatch(caption,/伦敦|题材/);
     assert.doesNotMatch(html,/image-tabs|image-toolbar/);
   }
+  const detail=plate=>cardView(new URLSearchParams('set=golly-misfitz&plate='+plate)).html.split('<figcaption')[1].split('</figcaption>')[0];
+  assert.match(detail('1-5'),/world-756">瑞士/);
+  assert.doesNotMatch(detail('1-5'),/world-826/);
+  assert.match(detail('3-6'),/北美原住民<.*area-021/);
+  assert.doesNotMatch(detail('rules'),/data-tag-id/);
   const old=cardView(new URLSearchParams('set=golly-misfitz&plate=4'));
   assert.ok(old.html.includes('放大布洛涅女孩'));
   const {html}=cardView(new URLSearchParams());
@@ -39,7 +48,8 @@ test('套牌与规则页采用条目标题、国家标签及来源元数据',()=
     const facts=html.match(/<dl [^>]*aria-label="元数据"[^>]*>([\s\S]*?)<\/dl>/)[1];
     for(const value of ['伦敦','The World of Playing Cards',cardSets[0].source])assert.ok(facts.includes(value));
     assert.doesNotMatch(facts,/来源作者|来源更新|Rex Pitts|2022-11-17/);
-    assert.match(facts,/<a [^>]*aria-label="打开来源网页">↗<\/a>/);
+    assert.match(facts,/<a [^>]*>The World of Playing Cards ↗<\/a>/);
+    assert.match(facts,/发行地.*world-826.*city-gb-london/);
   }
 });
 
