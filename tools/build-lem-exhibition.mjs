@@ -4,6 +4,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import sharp from 'sharp';
 import {Vector3 as V} from '../public/vendor/three/build/three.module.js';
+import {drape} from './lem-drape.mjs';
 import {garment} from './lem-glb.mjs';
 const {sin,cos,PI,exp,floor,abs}=Math,T=2*PI;
 const bell=x=>exp(-x*x),fract=t=>t-floor(t),mix=(a,b,t)=>a+(b-a)*t;
@@ -126,11 +127,21 @@ async function build(spec){
  const ys=[...rows].sort((a,b)=>a-b);
  // Shape independently at front, side and back. Short gathers dissolve into
  // longer folds. Solve perimeter on the folded surface, including vertical lift.
+ const linenRow=linen&&drape({columns:N,count:24,width:H,length:L-B,rx:.14,rz:.114,
+   opening:.128,front:.79,low:[.209,.17],step:.003});
  function ring(y){
-   const t=Math.max(0,(y-B)/(L-B)),ease=Math.min(1,t/.072);
-   const release=linen?ease*ease*(3-2*ease):1-exp(-166*t),hip=(1-exp(-6*t))*(1-t);
-   const rx=W/T*1.11+(linen?.235:honey?.121:flower?.196:.18)*t+.057*hip;
-   const rz=W/T*.88+(linen?.208:honey?.105:flower?.174:.145)*t+.052*hip;
+   if(linen){
+     const t=Math.max(0,(y-B)/(L-B)),row=linenRow(t);
+     if(t===0){
+       const total=row.reduce((s,p,i)=>s+p.distanceTo(row[(i+1)%N]),0);
+       for(const p of row){p.x*=W/total;p.z*=W/total;p.y+=B-y}
+     }
+     return row;
+   }
+   const t=Math.max(0,(y-B)/(L-B));
+   const release=1-exp(-166*t),hip=(1-exp(-6*t))*(1-t);
+   const rx=W/T*1.11+(honey?.121:flower?.196:.18)*t+.057*hip;
+   const rz=W/T*.88+(honey?.105:flower?.174:.145)*t+.052*hip;
    const verts=[];
    for(let i=0;i<N;i++){
      const a=T*(i/N-.5),back=bell((PI-abs(a))/(honey?.79:plaid?1.04:1.26)),side=sin(a)**2;
@@ -139,9 +150,9 @@ async function build(spec){
      const wave=sin(phase)+.23*sin(2*phase+.5)+.34*cos(5*f+n);
      const gathers=sin(59*a+.8*sin(5*a)+t*2)+.28*cos(99*a-5*t);
      const deep=honey?.067:plaid?.046:flower?.052:.037;
-     const amp=(linen?.012:honey?.006:flower?.005:.003)+back*deep+side*(plaid?.025:flower?.021:.012);
+     const amp=(honey?.006:flower?.005:.003)+back*deep+side*(plaid?.025:flower?.021:.012);
      const foldsAtY=amp*(.31+.69*(1-exp(-6*t)))*wave;
-     const fine=(.0013+back*.0105+side*.0025+(linen?.004:0))*gathers*exp(-11*t);
+     const fine=(.0013+back*.0105+side*.0025)*gathers*exp(-11*t);
      const ripple=release*(foldsAtY+fine+.0035*sin(4*a-6*t)*sin(PI*t)+.002*cos(11*a+8*t)*sin(3*a+3*t));
      const wrinkle=.0016*sin(29*t+3*sin(a*6+4*t))+.0008*sin(69*t+sin(8*a)+t*14);
      const lift=.004*sin(2*a+.8)+.003*cos(5*a+t)+.0035*t*wave+release*wrinkle;

@@ -19,7 +19,7 @@ export function limisDetails(record,escape,{localViews}={}){
     ['机构',v.museum.title],['机构编号',v.museum.id],['对象编号',v.id]
   ]);
   const photos=v.digitalObjectDataList.map((file,i)=>{
-    const info=file.descriptionMetadata.descriptionInfo,meta=file.metadata;
+    const info=file.descriptionMetadata?.descriptionInfo||{},meta=file.metadata||{};
     const {originalFile,highestQualityImage}=file.media;
     const url='https://www.limis.lt/api/media/image/'+v.id+'/'+highestQualityImage.id+'/false';
     const heading=localViews?'<button type="button" data-photo-ref="'+i+'">馆图 '+(i+1)+'　'+escape(localViews[i].label)+'</button>':
@@ -54,7 +54,28 @@ export function limisDetails(record,escape,{localViews}={}){
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
     <div class="lem-closeups">${gallery}</div>
     <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 1、2</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
-  return details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  return costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>'+
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
+}
+
+function costumeNotes(record,escape){
+  if(!record.id.startsWith('WW-LIMIS-LEM-PAD-1079-'))return '';
+  const apron=record.id.endsWith('-2'),partner=apron?1:2;
+  const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'">'+label+' ↗</a>';
+  const photo=i=>link(record.media[i-1].originalUrl,'馆图 '+i);
+  const ref=(i,label)=>link(record.citations[i].url,label);
+  const cloth=apron?
+    '五排花落在酒红与绿色横带上，蓝线和紫红细线沿横带交界走向延伸。第三排的蓝白花从浅色外缘向深蓝花心换色，旁边的蓝花以单色为主。馆录将机缝与挑花织造分别列出。模型让各段毛线横跨底布，空隙处露出底色。':
+    '红绿细条构成底纹。窄彩条有两种醒目的组合，一种在深色中心的两侧夹明黄线，另一种以紫红条为主。沿紫红条两边及双黄线内侧放大，可见短黄线和灰色线交替显露，区别于较连续的明黄边。模型依图估计交织的方向和间距，灰色线的原色还会受褶影影响。腰头的红绿细条横向排列，右侧接一段带浅色斜纹的紫褐布。';
+  const shape=apron?
+    '围裙按长 67 厘米、下缘展开宽 108 厘米建模。白色窄布带绕至后腰打结，两端扭转下垂。照片中间露出的是配套裙。单件模型保留开口，选择“成套穿着”可查看两层。褶内花位、带尾长度和结内的穿绕按图估算，白带材质未详。':
+    '模型按长 94 厘米、裙摆展开宽 298 厘米围合。前中片保留较宽的平缓面，后腰密褶向下松开，褶谷遮去数道彩条。馆方未列腰围、褶数或穿综图。模型暂取约 62 厘米的腰口，将黄线组与紫红组交替排布，合计十一对。腰头下约 12 厘米至下摆，顺着褶面横量均约为 298 厘米。系上围裙后，侧褶收拢，围裙下缘以下的裙摆逐渐放开。褶深、底边折量、腰口接缝及被遮住的色序按图推定。';
+  return `<section class="ap-detail-section" data-ai-section="${record.id}:costume"><h2>同套服饰与制作工坊</h2>
+    <a class="lem-pair" href="#/asset/WW-LIMIS-LEM-PAD-1079-${partner}?view=model"><img loading="lazy" alt="套装复原示意" src="/assets/research/limis/lem-pad-1079-set-model.webp"><span>${apron?'红绿地彩条毛裙':'横带彩花毛围裙'}　LEM PAD 1079/${partner} →</span></a>
+    <p>两件的初始登记号分别为 LEM P 717/1 和 LEM P 717/2。馆方说明两件均于 1979 年由 LBM 修复工坊依据 Vitalija Lamauskaitė 的设计制作。馆方旧称 Lietuvos liaudies buities muziejus，现称 Lietuvos etnografijos muziejus。${link(record.source.url,'本件馆录')}、${link('https://www.limis.lt/valuables/e/805307/'+(apron?'815781371':'815788033'),'配套馆录')}、${ref(0,'馆方更名说明')}</p>
+    <p>馆录将这套改制款的风格写作“近似<a href="#/region/world-440/ethno/suvalkija">苏瓦尔基亚</a>”。立陶宛国家文化中心记载，当地宽裙常有成组重复的多色窄纵条，围裙则有多色挑织的装饰传统。两件的实际制作地均为 Rumšiškės 镇。${ref(1,'地区服饰资料')}、${ref(2,'裙装与围裙')}</p>
+  </section><section class="ap-detail-section" data-ai-section="${record.id}:reconstruction"><h2>三维复原依据</h2>
+    <p>${cloth} ${photo(1)}</p><p>${shape} ${photo(2)}</p>
+    <p>两张图均由立陶宛民族志博物馆提供，未列摄影者。${ref(3,'CC BY-NC-ND 4.0')}。三维模型独立生成，馆图只用于对照。</p></section>`;
 }

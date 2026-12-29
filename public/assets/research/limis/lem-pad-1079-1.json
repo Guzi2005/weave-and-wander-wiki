@@ -1,0 +1,180 @@
+{
+  "id": 815781371,
+  "title": "Tautinio kostiumo sijonas",
+  "publicityInformation": "<p>Pasiūta pagal tautinio sijono pavyzdį, bet modernizuota. Tautinio (panašaus į Suvalkijos&nbsp;etnografinį regioną) kostiumo dalis.&nbsp;Gaminta&nbsp;LBM restauratorių dirbtuvėse pagal Vitalijos Lamauskaitės projektus.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-07-03T12:15:56.714",
+    "updateDateTime": "2026-12-29T10:02:01.495"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695118,
+    "title": "sijonas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM PAD 1079/1",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1979 m.",
+  "fund": "PAGALBINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM P 717/1",
+  "measurements": [
+    "ilgis x plotis – 94x298 cm"
+  ],
+  "materials": [
+    {
+      "id": 841866,
+      "title": "vilnoniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696194,
+      "title": "amatininkų audimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureLocation": {
+    "id": 1144981032,
+    "title": "Rumšiškės, Kaišiadorių r. sav., Lietuva",
+    "detailedInfo": "Rumšiškės, Kaišiadorių r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1227327251,
+      "descriptionId": 1227327249,
+      "title": "Tautinio kostiumo sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1227327253,
+          "name": "103382 P-717-1 PAD-1079-1 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1227327261,
+          "name": "103382 P-717-1 PAD-1079-1 bv1_miniatiura.jpeg",
+          "resolution": "69x110",
+          "format": "JPEG",
+          "size": "24,34x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1227327255,
+          "name": "103382 P-717-1 PAD-1079-1 bv1_auksciausia.jpeg",
+          "resolution": "1620x2588",
+          "format": "JPEG",
+          "size": "571,5x912,99 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1227327257,
+          "name": "103382 P-717-1 PAD-1079-1 bv1_auksta.jpeg",
+          "resolution": "876x1400",
+          "format": "JPEG",
+          "size": "309,03x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1227327259,
+          "name": "103382 P-717-1 PAD-1079-1 bv1_zema.jpeg",
+          "resolution": "501x800",
+          "format": "JPEG",
+          "size": "176,74x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 1227327264,
+      "descriptionId": 1227327263,
+      "title": "Tautinio kostiumo sijonas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1227327266,
+          "name": "103382 P-717-1 PAD-1079-1 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1227327274,
+          "name": "103382 P-717-1 PAD-1079-1 bv2_miniatiura.jpeg",
+          "resolution": "71x110",
+          "format": "JPEG",
+          "size": "25,05x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1227327268,
+          "name": "103382 P-717-1 PAD-1079-1 bv2_auksciausia.jpeg",
+          "resolution": "1641x2555",
+          "format": "JPEG",
+          "size": "578,91x901,35 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1227327270,
+          "name": "103382 P-717-1 PAD-1079-1 bv2_auksta.jpeg",
+          "resolution": "899x1400",
+          "format": "JPEG",
+          "size": "317,15x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1227327272,
+          "name": "103382 P-717-1 PAD-1079-1 bv2_zema.jpeg",
+          "resolution": "514x800",
+          "format": "JPEG",
+          "size": "181,33x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1227327259,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

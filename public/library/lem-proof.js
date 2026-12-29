@@ -1,0 +1,139 @@
+// Each camera is an orthographic render of the downloadable GLB, produced
+// by tools/render-lem-proof.mjs. Anchors use natural pixels on the unedited
+// source and on the render. Never rescale the two axes independently.
+const studies={
+  'WW-LIMIS-LEM-AD-1062':[
+    ['线束形状',1,1187,766,1942,1413,.478,134,'以中间红白红三道短线为准。馆图可见参差的线头和织入的端点，模型束端较齐，轮廓偏规整。'],
+    ['行列疏密',1,1187,766,1942,1413,.478,538,'前中部横向相邻的三束中心约在馆图第 1143、1187、1226 像素，间距 44 和 39 像素。按默认比例，模型两处投影均约 38 像素。纵向相邻两行在馆图中相距约 32 像素，在模型中约 33 像素。侧面的线束会因裙身弯曲而显得更密。'],
+    ['黑绒边宽度',1,1135,1650,1920,3317,.478,466,'对齐绒带上沿。馆图横坐标 1135 处从约 1650 到 1728 像素，模型同处投影约 81 像素。模型带宽取 4.8 厘米，馆方未给实测带宽。绒毛磨损、接头和下缘起伏仍有偏差。'],
+    ['整裙正面',1,1174,916,1952,1810,.478,2410,'按前中裙长统一比例。馆图为平铺，模型是围合后的立体裙，侧缘和褶位不能逐点相合。'],
+    ['整裙背面',2,1234,854,1952,1810,.472,2530,'背面以中线和裙长定位。后腰褶量与裙摆的横向展幅受摆放方式影响。']
+  ],
+  'WW-LIMIS-LEM-PAD-1079-1':[
+    ['黄灰交织',1,624,1354,249,420,.3472,151,'以紫色窄条为中心，左右可见两道短黄线，间隙露出灰暗色。模型按可见交错复原，原图短线的长短和亮度更不规则。此处为模型局部正交近照。',3],
+    ['彩条循环',1,899,1354,1019,1400,.93,812,'以两道明黄之间的深色窄条为准，向左看紫红组和红绿底。紫红条两侧与深色条内可见黄灰交织。模型的交织节距较均匀。'],
+    ['腰头接色',1,872,220,989,266,.93,806,'以红绿横织腰头与紫褐段的交界为准。右侧浅色斜纹与接缝按图估计。'],
+    ['后腰褶根',2,820,300,889,342,.91,1110,'按腰头下口中点对齐。后腰比前腰密，褶脊遮断部分色条，模型褶深、压叠方向和逐褶位置仍有差异。'],
+    ['整裙正面',1,793,1262,889,1400,.93,1670,'按 94 厘米裙长估算比例。核对前片两组主条与下摆距离，侧边受镜头视角和腰量影响。'],
+    ['整裙背面',2,826,1290,889,1400,.91,1690,'核对后腰放量及垂褶。馆图下摆有不规则堆叠，模型中深褶展开的位置为推定。']
+  ],
+  'WW-LIMIS-LEM-PAD-1079-2':[
+    ['渐变毛线',1,712,1386,912,1591,.89,510,'对齐第三排蓝白花的花心。浅蓝、蓝和藏蓝逐层换色。原物松散的毛羽、断续白点和花瓣轮廓比模型更不规则。'],
+    ['单色与渐变',1,1052,1742,1250,2055,.89,1040,'第四排紫红、红、粉白花横向排列。褶谷遮住部分毛线，模型保留底布间隙，侧花的压缩量为估计。'],
+    ['白布带结',2,847,215,1050,148,.88,805,'对齐后腰系结。带尾一长一短，侧翻后显窄。结内穿绕、带尾扭转和白布纤维种类无法由照片完全确定。'],
+    ['五排花位',1,816,1246,1050,1400,.89,1760,'按 67 厘米总长定比例。核对绿地、酒红地和五排花位。背向、折入和两侧不完整的花色按可见顺序补配。'],
+    ['围系背面',2,850,1250,1050,1400,.88,1740,'馆图露出配套竖条裙，复刻层单独显示围裙。重点比较系带与两侧包覆量。']
+  ]
+};
+const modes=['原图','叠合','复刻','差异'];
+export function lemProof(record){
+  const presets=studies[record.id];
+  if(!presets)return '';
+  const button=(name,key,i)=>`<button type="button" data-proof-${key}="${i}">${name}</button>`;
+  return `<section class="ap-detail-section lem-proof" data-ai-section="${record.id}:proof"><h2>叠合检验</h2>
+    <div class="lp-row" role="group" aria-label="对照部位">${presets.map(([name],i)=>button(name,'view',i)).join('')}</div>
+    <div class="lp-frame" tabindex="0" aria-label="拖动或用方向键微调复刻层，按住 Shift 加快">
+      <img class="lp-photo" draggable="false" loading="lazy" alt="LIMIS 馆藏原图">
+      <img class="lp-model" draggable="false" loading="lazy" alt="三维模型正交渲染">
+      <span role="status"></span>
+    </div>
+    <div class="lp-row lp-actions"><div role="group" aria-label="检验方式">${modes.map((name,i)=>button(name,'mode',i)).join('')}</div>
+      <button type="button" data-proof-reset>恢复对齐</button></div>
+    <div class="lp-axes">${['复刻层不透明度','复刻层比例'].map((name,i)=>{
+      const bounds=i?'min="50" max="200" step="0.5" value="100"':'min="0" max="100" step="1" value="50"';
+      return `<div><span>${name}</span><input type="range" data-proof-axis="${i}" aria-label="${name}" ${bounds}><input type="number" aria-label="${name}百分比" ${bounds}>%</div>`;
+    }).join('')}</div>
+    <div class="lp-row lp-help"><a target="_blank" rel="noopener noreferrer"></a><span>拖动复刻层微调位置，方向键逐像素移动</span></div>
+    <p class="lp-reading" aria-live="polite"></p>
+    <small>复刻层取自本条目 GLB 的固定视角，按馆图局部定位。差异图越暗表示像素颜色越接近，光照、阴影和褶向也会影响结果。上方三维视角独立转动。</small>
+  </section>`;
+}
+
+export function mountLemProof(root,record){
+  const el=root.querySelector('.lem-proof'),presets=studies[record?.id];
+  if(!el||!presets)return;
+  const frame=el.querySelector('.lp-frame'),photo=frame.querySelector('.lp-photo'),model=frame.querySelector('.lp-model');
+  const axes=[...el.querySelectorAll('input[type=range]')];
+  let index=0,mode=1,x=0,y=0,drag;
+  const cropWidth=()=>{
+    const crop=presets[index][7];
+    return crop>1500?Math.max(crop,photo.naturalHeight*frame.clientWidth/Math.max(1,frame.clientHeight)):crop;
+  };
+  const position=()=>{
+    const [,,px,py,mx,my,k]=presets[index],width=cropWidth();
+    const ratio=k*axes[1].valueAsNumber/100;
+    const opacity=axes[0].valueAsNumber;
+    // Coordinates are relative to the width of the reference crop.
+    function layer(node,cx,cy,scale,dx,dy){
+      if(!node.naturalWidth){
+        node.style.cssText='width:100%;left:0;top:0';
+        return;
+      }
+      node.style.width=node.naturalWidth*scale*100/width+'%';
+      node.style.left=50+(dx-cx*scale)*100/width+'%';
+      node.style.top='50%';
+      node.style.transform='translateY('+((dy-cy*scale)*frame.clientWidth/width)+'px)';
+    }
+    layer(photo,px,py,1,0,0);
+    layer(model,mx,my,ratio,x,y);
+    model.style.opacity=mode===1?opacity/100:mode===0?0:1;
+    photo.style.opacity=mode===2?0:1;
+    model.style.mixBlendMode=mode===3?'difference':'normal';
+    for(const b of el.querySelectorAll('[data-proof-mode]'))b.setAttribute('aria-pressed',+b.dataset.proofMode===mode);
+    for(const b of el.querySelectorAll('[data-proof-view]'))b.setAttribute('aria-pressed',+b.dataset.proofView===index);
+    const ready=[photo,model].every(a=>a.complete&&a.naturalWidth);
+    frame.querySelector('span').textContent=ready?'':[photo,model].some(a=>a.complete&&!a.naturalWidth)?'图像无法加载，请打开馆图核对':'正在加载对照图…';
+  };
+  const observer=new ResizeObserver(position);
+  function preset(){
+    const [,i,,,,,,width,,render=i]=presets[index];
+    const file=record.museumObject.limis.digitalObjectDataList[i-1].media.highestQualityImage;
+    const ref=record.media.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
+    const link=el.querySelector('.lp-help a');
+    link.href=ref.originalUrl;
+    link.textContent='馆图 '+i+' ↗';
+    link.title=ref.label;
+    photo.style.cssText=model.style.cssText='width:100%;left:0;top:0';
+    photo.src=ref.path;
+    model.src=record.museumObject.metadataPath.replace('.json','-proof-'+render+'.webp');
+    frame.classList.toggle('lp-full',width>1500);
+    el.querySelector('.lp-reading').textContent=presets[index][8];
+    x=y=0;mode=1;
+    axes[1].value=axes[1].nextElementSibling.value=100;
+    position();
+  }
+  for(const img of [photo,model])img.onload=img.onerror=position;
+  for(const axis of axes){
+    const number=axis.nextElementSibling;
+    axis.oninput=()=>{number.value=axis.value;if(axis===axes[0])mode=1;position()};
+    number.oninput=()=>{if(number.validity.valid&&number.value!==''){axis.value=number.value;if(axis===axes[0])mode=1;position()}};
+    number.onchange=number.onblur=()=>{number.value=axis.value};
+  }
+  el.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.hasAttribute('data-proof-view')){index=+b.dataset.proofView;preset()}
+    if(b.hasAttribute('data-proof-mode')){mode=+b.dataset.proofMode;position()}
+    if(b.hasAttribute('data-proof-reset')){axes[0].value=axes[0].nextElementSibling.value=50;preset()}
+  };
+  frame.oncontextmenu=e=>e.preventDefault();
+  frame.onpointerdown=e=>{
+    if(e.button||!e.isPrimary)return;
+    e.preventDefault();frame.focus({preventScroll:true});frame.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x,y,cx:e.clientX,cy:e.clientY};
+  };
+  frame.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const factor=cropWidth()/frame.clientWidth;
+    x=drag.x+(e.clientX-drag.cx)*factor;y=drag.y+(e.clientY-drag.cy)*factor;position();
+  };
+  frame.onlostpointercapture=frame.onpointercancel=frame.onpointerup=()=>{drag=null};
+  frame.onkeydown=e=>{
+    const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!delta)return;
+    e.preventDefault();x+=delta[0]*(e.shiftKey?10:1);y+=delta[1]*(e.shiftKey?10:1);position();
+  };
+  observer.observe(frame);
+  preset();
+  return ()=>observer.disconnect();
+}

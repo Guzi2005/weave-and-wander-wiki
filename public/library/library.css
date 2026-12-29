@@ -1537,3 +1537,23 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .rm-auto-brand span{font:400 .7rem/1.35 var(--sans);letter-spacing:.08em;color:var(--ink-soft);overflow-wrap:anywhere}
 a.rm-auto-brand:is(:hover,:focus-visible){background-color:color-mix(in srgb,var(--sage) 16%,transparent)}
 .rm-source-actions [data-image-original]:only-child{flex:1;border:0}
+/* Fixed camera renders over the unmodified museum image. */
+.lem-proof .lp-row,.lem-proof .lp-actions>div{display:flex;flex-wrap:wrap;align-items:center;gap:.42rem}
+.lem-proof .lp-actions,.lem-proof .lp-help{justify-content:space-between}
+.lem-proof button{border:1px solid var(--line-dark);border-radius:3px;background:transparent;color:var(--ink);font:inherit;font-size:.89rem;padding:.3rem .58rem;cursor:pointer}
+.lem-proof button:is(:hover,:focus-visible){border-color:var(--sage);background:color-mix(in srgb,var(--sage) 9%,transparent)}
+.lem-proof button[aria-pressed=true]{background:var(--sage);color:white;border-color:var(--sage)}
+.lp-frame{position:relative;isolation:isolate;overflow:hidden;background:#eeeae2;user-select:none;touch-action:none;cursor:move;aspect-ratio:1.76;max-height:30rem;margin:.72rem auto;max-width:100%;width:min(100%,52.8rem)}
+.lp-frame.lp-full{aspect-ratio:1.35;width:min(100%,40.5rem)}
+.lem-proof .lp-frame img{position:absolute;display:block;pointer-events:none;max-width:none;max-height:none;height:auto;margin:0;padding:0}
+.lp-frame span:not(:empty){position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);padding:.6rem;background:var(--paper);white-space:nowrap}
+.lp-axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.65rem 1.4rem;margin:1rem 0 .65rem}
+.lp-axes>div{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) 3.3rem auto;gap:.32rem;font-size:.87rem}
+.lp-axes input[type=range]{min-width:0;width:100%}
+.lp-axes input[type=number]{width:100%;box-sizing:border-box;background:transparent;color:var(--ink);border:1px solid var(--line);font:inherit;text-align:right;padding:.23rem;appearance:textfield}
+.lp-axes input::-webkit-inner-spin-button{appearance:none}
+.lem-proof .lp-help,.lem-proof small{font-size:.83rem;line-height:1.55;color:var(--ink-soft)}
+.lem-proof .lp-reading{margin:.75rem 0 .38rem;padding-left:.8rem;border-left:3px solid var(--sage)}
+.lem-pair{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+.lem-pair img{width:4rem;height:5.2rem;object-fit:contain}
+@media(max-width:600px){.lem-proof button{padding:.38rem .44rem;font-size:.81rem}.lp-frame{aspect-ratio:1.3}.lp-frame.lp-full{aspect-ratio:1.15}}

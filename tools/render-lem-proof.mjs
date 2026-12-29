@@ -1,0 +1,58 @@
+// Run from the Wiki root. PLAYWRIGHT_CORE may point to a local browser harness.
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import sharp from 'sharp';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core');
+const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try{
+ const page=await b.newPage();
+ page.on('pageerror',console.error);
+ await page.route('http://localhost/**',async route=>{
+   const url=new URL(route.request().url()),path=url.pathname;
+   if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Inspection renders</title>'});
+   if(!/^\/(vendor\/three\/.*\.js|assets\/models\/lem_\w+\.glb)$/.test(path))return route.abort();
+   await route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'model/gltf-binary',body:await readFile('public'+path)});
+ });
+ await page.goto('http://localhost/');
+ const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
+ for(const [name,size] of Object.entries(jobs)){
+   if(process.argv[2]&&!name.includes(process.argv[2]))continue;
+   const folder='public/assets/research/limis/'+name.replaceAll('_','-');
+   const raw=await page.evaluate(async ({name,size:[w,h,y]})=>{
+     const T=await import('/vendor/three/build/three.module.js');
+     const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
+     const model=(await new GLTFLoader().loadAsync('/assets/models/'+name+'.glb')).scene;
+     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+     const height=name==='lem_ad_1062'?3620:2800;
+     renderer.setSize(Math.round(height*w/h),height);
+     const scene=new T.Scene(),camera=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,10);
+     const key=new T.DirectionalLight(0xfff5e7,2.25),rim=new T.DirectionalLight(0xe2eeff,1.6);
+     key.position.set(-4,5,4);rim.position.set(3,2,-3);
+     scene.add(key,rim,new T.HemisphereLight(0xffffff,0xeaded1,1.35),model);
+     camera.position.set(0,y,3);
+     const frames=[];
+     for(const sign of [0,1]){
+       model.rotation.y=sign*Math.PI;
+       renderer.render(scene,camera);
+       frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+     }
+     if(name==='lem_pad_1079_1'){
+       model.rotation.y=0;
+       renderer.setSize(1200,840);
+       const macro=new T.OrthographicCamera(-.08,.08,.056,-.056,.01,10);
+       macro.position.set(-.016,.47,3);
+       renderer.render(scene,macro);
+       frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+     }
+     renderer.dispose();renderer.forceContextLoss();
+     return frames;
+   },{name,size});
+   for(const [i,data] of raw.entries()){
+     const image=sharp(Buffer.from(data,'base64'));
+     if(!i)await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
+     if(!name.endsWith('set'))await image.clone().webp({quality:96,effort:5}).toFile(folder+'-proof-'+(i+1)+'.webp');
+     if(process.env.PROOF_DIR)await image.clone().resize({width:520,height:655,fit:'inside'}).flatten({background:'#faf9f5'}).png().toFile(process.env.PROOF_DIR+'/'+name+i+'.png');
+   }
+   console.log(name);
+ }
+}finally{await b.close()}

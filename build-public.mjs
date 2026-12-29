@@ -31,6 +31,7 @@ import {addDollRecords} from './lib/mek-dolls.mjs';
 import {addFuClothing} from './lib/fu-clothing.mjs';
 import {addLatgale} from './lib/latgale.mjs';
 import {addDimuRecords} from './lib/dimu.mjs';
+import {addLemCostume} from './lib/lem-costume.mjs';
 import {addLimisSkirts} from './lib/limis-skirt.mjs';
 import {addOceania} from './lib/nmp-oceania.mjs';
 import {addSamplerRecords} from './lib/samplers.mjs';
@@ -55,7 +56,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLemCostume(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -193,6 +194,7 @@ await writeFile(path.join(output, 'assets', 'catalog.json'), JSON.stringify(cata
 // catalog. Read it here so those GLBs are versioned and copied with the rest.
 const nodeStyleManifest = JSON.parse(await readFile(path.join(source, 'assets', 'node-styles', 'manifest.json'), 'utf8'));
 const modelNames = new Set([
+  'lem_pad_1079_set',
   ...Object.values(catalog.assets).map(a => a.model).filter(Boolean),
   ...nodeStyleManifest.entries.map(entry => entry.model).filter(Boolean),
 ]);

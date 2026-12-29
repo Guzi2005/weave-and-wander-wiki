@@ -1,6 +1,22 @@
 {
   "version": 1,
   "assets": {
+    "WW-LIMIS-LEM-PAD-1079-1": {
+      "model": "lem_pad_1079_1",
+      "label": "红绿地彩条毛裙",
+      "cover": "/assets/research/limis/lem-pad-1079-1-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
+    "WW-LIMIS-LEM-PAD-1079-2": {
+      "model": "lem_pad_1079_2",
+      "label": "横带彩花毛围裙",
+      "cover": "/assets/research/limis/lem-pad-1079-2-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-AD-1062": {
       "model": "lem_ad_1062",
       "label": "彩毛线点纹亚麻裙",

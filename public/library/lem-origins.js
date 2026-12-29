@@ -4,11 +4,12 @@ import {geography} from './geography.js';
 // string on the record. GeoNames LT (2026-12-29) settlement centres are
 // matched by municipality. They do not locate individual workshops.
 const districts={
-  kaunas:['KU','Kaunas 区'],varena:['AL','Varėna 区'],kazlu:['MR','Kazlų Rūda 市镇'],
+  kaisiadorys:['KU','Kaišiadorys 区'],kaunas:['KU','Kaunas 区'],varena:['AL','Varėna 区'],kazlu:['MR','Kazlų Rūda 市镇'],
   trakai:['VL','Trakai 区'],sakiai:['MR','Šakiai 区'],prienai:['KU','Prienai 区'],
   silute:['KL','Šilutė 区'],kretinga:['KL','Kretinga 区']
 };
 const origins={
+  rumsiskes:['kaisiadorys','Rumšiškės 镇',595110,54.86688,24.21927,'2026-10-18'],
   1395:['kaunas','Garliava',599504,54.82139,23.87130,'2021-11-18'],
   1506:['varena','Barčiai 村',600653,54.18802,24.66909,'2021-04-26'],
   1062:['varena','Lynežeris 村',597332,54.06237,24.56883,'2026-09-05'],
@@ -42,7 +43,8 @@ for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(orig
     if(municipality)add('lt-municipality-'+district,municipality);
     add(geoId?'lt-geonames-'+geoId:'lt-lem-'+key,locality);
   }
-  byRecord.set('WW-LIMIS-LEM-AD-'+key,{area,layer:county?'county':'ethnic',tagIds,
+  const ids=key==='rumsiskes'?['WW-LIMIS-LEM-PAD-1079-1','WW-LIMIS-LEM-PAD-1079-2']:['WW-LIMIS-LEM-AD-'+key];
+  for(const id of ids)byRecord.set(id,{area,layer:county?'county':'ethnic',tagIds,
     place:[municipality|| (key==='6893'?'Dzūkija':''),locality].filter(Boolean).join(' '),
     href:region.href,county:region.county?.name,
     point:geoId?{lat,lng,updated,href:'https://www.geonames.org/'+geoId+'/'}:null});

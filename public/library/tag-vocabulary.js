@@ -12,8 +12,11 @@ export const LIBRARY_TAGS=[
   {id:'book-subject-dolls',dimension:'book-subject',label:'人偶',parentId:'tree-book-subject'},
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书'],['book-format-paper','论文']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
+  {id:'object-type-apron',dimension:'object-type',label:'围裙',parentId:'object-type-1-2'},
   {id:'object-type-petticoat',dimension:'object-type',label:'衬裙',parentId:'object-type-1-2'},
   ...[
+    ['wool-yarn','羊毛线'],['flower-inlay','挑花织造'],['machine-sewn','机缝'],['flower-motif','花卉纹','2'],
+    ['vertical-stripes','纵条纹','stripes'],['horizontal-stripes','横条纹','stripes'],
     ['stripes','条纹','2'],['flat-pleats','平褶','3'],['hand-sewn','手缝'],['hook-eye','钩眼扣'],
     ['checks','格纹','2'],['gathers','抽褶','3'],['pressed-pleats','压褶','3'],
     ['ties','系带'],['ribbons','饰带'],['velvet-trim','绒带','ribbons'],['satin-trim','缎带','ribbons'],

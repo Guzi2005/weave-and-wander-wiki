@@ -1,0 +1,187 @@
+{
+  "id": 815788033,
+  "title": "Tautinio kostiumo prijuostė",
+  "publicityInformation": "<p>Pasiūta pagal tautinės prijuostės pavyzdį, bet modernizuota. Tautinio (panašaus į Suvalkijos&nbsp;etnografinį regioną) kostiumo dalis.&nbsp;Gaminta&nbsp;LBM restauratorių dirbtuvėse pagal Vitalijos Lamauskaitės projektus.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-07-03T12:16:37.237",
+    "updateDateTime": "2026-12-29T10:01:14.334"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695106,
+    "title": "prijuostė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM PAD 1079/2",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1979 m.",
+  "fund": "PAGALBINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM P 717/2",
+  "measurements": [
+    "ilgis x plotis – 67x108 cm"
+  ],
+  "materials": [
+    {
+      "id": 841866,
+      "title": "vilnoniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696194,
+      "title": "amatininkų audimas"
+    },
+    {
+      "title": "siuvimas mašina"
+    },
+    {
+      "id": 696222,
+      "title": "kaišytinis audimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureLocation": {
+    "id": 1163799259,
+    "title": "Rumšiškės, Kaišiadorių r. sav., Lietuva",
+    "detailedInfo": "Rumšiškės, Kaišiadorių r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1227329925,
+      "descriptionId": 1227329923,
+      "title": "Tautinio kostiumo prijuostė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1227329927,
+          "name": "103383 P-717-2 PAD-1079-2 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1227329935,
+          "name": "103383 P-717-2 PAD-1079-2 bv1_miniatiura.jpeg",
+          "resolution": "75x110",
+          "format": "JPEG",
+          "size": "26,46x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1227329929,
+          "name": "103383 P-717-2 PAD-1079-2 bv1_auksciausia.jpeg",
+          "resolution": "1695x2473",
+          "format": "JPEG",
+          "size": "597,96x872,42 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1227329931,
+          "name": "103383 P-717-2 PAD-1079-2 bv1_auksta.jpeg",
+          "resolution": "960x1400",
+          "format": "JPEG",
+          "size": "338,67x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1227329933,
+          "name": "103383 P-717-2 PAD-1079-2 bv1_zema.jpeg",
+          "resolution": "548x800",
+          "format": "JPEG",
+          "size": "193,32x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 1227329938,
+      "descriptionId": 1227329937,
+      "title": "Tautinio kostiumo prijuostė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1227329940,
+          "name": "103383 P-717-2 PAD-1079-2 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1227329948,
+          "name": "103383 P-717-2 PAD-1079-2 bv2_miniatiura.jpeg",
+          "resolution": "76x110",
+          "format": "JPEG",
+          "size": "26,81x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1227329942,
+          "name": "103383 P-717-2 PAD-1079-2 bv2_auksciausia.jpeg",
+          "resolution": "1700x2466",
+          "format": "JPEG",
+          "size": "599,72x869,95 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1227329944,
+          "name": "103383 P-717-2 PAD-1079-2 bv2_auksta.jpeg",
+          "resolution": "965x1400",
+          "format": "JPEG",
+          "size": "340,43x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1227329946,
+          "name": "103383 P-717-2 PAD-1079-2 bv2_zema.jpeg",
+          "resolution": "551x800",
+          "format": "JPEG",
+          "size": "194,38x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1227329933,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

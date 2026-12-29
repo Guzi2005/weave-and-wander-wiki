@@ -6,6 +6,7 @@ import {symbolPair} from './by-symbols.js';
 import {relatedProps} from './prop-catalog.js';
 import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
+import {lemProof,mountLemProof} from './lem-proof.js';
 import {limisDetails} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
@@ -332,9 +333,9 @@ export function createAssetPreview(data,options={}){
   let items=createAssetItems(data),byId=indexItems(items),presetHosts=indexPresets(items);
   let imageView=null;
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
-  let stopImageView = null, lightboxTrigger=null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
+  let stopProof=null,stopImageView = null, lightboxTrigger=null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
-  const stopViewers=()=>{restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
+  const stopViewers=()=>{stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
   function card(item){
     const shown=itemHeading(item);
@@ -811,7 +812,8 @@ export function createAssetPreview(data,options={}){
       }
       if(object.limis){
         field('初始登记号',object.limis.primaryAccountingNo);
-        field(object.limis.manufacturers?'制作者':'织造者',object.maker);
+        field(object.limis.manufacturers||object.designer?'制作者':'织造者',object.maker);
+        field('设计者',object.designer);
         field('保存状况',object.condition);
         field('图像许可',source.license);
         const platform=websites.get(source.website_id);
@@ -1368,6 +1370,7 @@ export function createAssetPreview(data,options={}){
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${limis||dimu?switches:''}
       ${sampler?entryArchiveMetadata(item):''}
+      ${limis?lemProof(item.record):''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
       ${issueReferences(item.record)}
@@ -1694,7 +1697,7 @@ export function createAssetPreview(data,options={}){
       },{signal:events.signal});
     }
     const addExpand=(stage,kind)=>stage.insertAdjacentHTML('beforeend',expandIcon(kind));
-    const bindDialog=()=>{const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();lightboxTrigger?.setAttribute('aria-expanded','false');if(lightboxTrigger?.isConnected)lightboxTrigger.focus({preventScroll:true});lightboxTrigger=null;},{signal:events.signal});};
+    const bindDialog=()=>{stopProof=mountLemProof(root,current?.record);const dialog=root.querySelector('.ap-lightbox');if(!dialog)return;bindDialogMotion(dialog);dialog.addEventListener('close',()=>{stopImageView?.();stopImageView=null;serial++;document.documentElement.classList.remove('has-media-lightbox');restoreModel();lightboxTrigger?.setAttribute('aria-expanded','false');if(lightboxTrigger?.isConnected)lightboxTrigger.focus({preventScroll:true});lightboxTrigger=null;},{signal:events.signal});};
     const update=()=>{stopViewers();root.innerHTML=current?detailWithReferences(current):gallery();onContentChanged?.();bindDialog();syncHatInputs(root,beretParameters);root.querySelectorAll('[data-hat-value]').forEach(output=>{output.textContent=beretParameters[output.dataset.hatValue];});redrawHat=mountHatProfile(root,()=>beretParameters,events.signal);syncHatControls();startViewer();};
     const ukrPreview={
       ukrainian_undershirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow)$/,
@@ -1780,7 +1783,22 @@ export function createAssetPreview(data,options={}){
         return;
       }
       if(button.dataset.skirtView){
-        const view=skirtViews(current.asset?.model)?.[button.dataset.skirtView];
+        const key=button.dataset.skirtView;
+        const view=skirtViews(current.asset?.model)?.[key];
+        const group=button.closest('.ap-viewer-controls'),pair=group?.querySelector('[data-skirt-view=outfit]');
+        if(pair&&viewer){
+          const show=key==='outfit'&&pair.getAttribute('aria-pressed')!=='true';
+          const paired=pair.getAttribute('aria-pressed')==='true';
+          if(key==='outfit'||(paired&&key!=='front'&&key!=='back')){
+            const active=viewer;
+            pair.disabled=true;pair.textContent='加载中…';
+            await active.load('/assets/models/'+(show?'lem_pad_1079_set':current.asset.model)+'.glb');
+            if(viewer!==active)return;
+            pair.disabled=false;pair.setAttribute('aria-pressed',String(show));
+            pair.textContent=show?'单件查看':'成套穿着';
+            if(show)return;
+          }
+        }
         if(view)viewer?.inspect(...view.slice(1));
         return;
       }
