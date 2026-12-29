@@ -80,6 +80,48 @@ test('色彩分析校色与重开留在原视图，草稿只在确认名字后�
 
 import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine,centerLine,linePosition,translateSelection} from '../public/experience/irisloom/region.js';
 import {extractBands,mergeBands,scanColors} from '../public/experience/irisloom/extract.js';
+import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe} from '../public/experience/irisloom/modes.js';
+
+test('IrisLoom · 权重以原宽为零点，保存后继续调整也不累乘',()=>{
+  const original={color:'#123456',weight:7};
+  const doubled=adjustedBand(original,1);
+  const saved=parsePalette({mode:'skirt',stripes:[doubled]});
+  assert.equal(saved.mode,'skirt');
+  assert.equal(saved.stripes[0].weight,14);
+  assert.equal(adjustedBand(saved.stripes[0],-.5).weight,3.5);
+  assert.deepEqual(adjustedBand(doubled,0),original);
+  for(const v of [NaN,-1,-2,1500])assert.throws(()=>adjustedBand(doubled,v));
+  assert.throws(()=>parsePalette([{...original,baseWeight:0}]));
+});
+
+test('IrisLoom · 邦典保留分幅及当前幅，绘制时各幅独立归一化',()=>{
+  const panels=['#112233','#445566','#778899'].map((color,i)=>({
+    stripes:[{color,weight:i+1}],region:rectangle(i/3,0,1/3,1),merge:25+i
+  }));
+  const recipe=parsePalette({...panels[1],panels,mode:'bangdian',activePanel:1,sourceImage:'/assets/a.png'});
+  assert.deepEqual(parsePalette(JSON.parse(JSON.stringify(recipe))),recipe);
+  assert.deepEqual(recipe.stripes,panels[1].stripes);
+  assert.equal(recipe.panels[2].merge,27);
+  assert.throws(()=>parsePalette({...recipe,activePanel:3}));
+  assert.throws(()=>parsePalette({...recipe,panels:[...panels,panels[0]]}));
+  const rects=[];
+  paintRecipe({width:10,height:8,getContext:()=>({fillRect(...coords){rects.push([this.fillStyle,...coords])}})},recipe);
+  assert.deepEqual(rects,[['#112233',0,0,3,8],['#445566',3,0,4,8],['#778899',7,0,3,8]]);
+});
+
+test('IrisLoom · 不等宽拼缝、横竖拼识别与细线过滤',()=>{
+  const image={width:200,height:20,data:new Uint8ClampedArray(200*20*4)};
+  for(let i=0;i<4000;i++)image.data.set(i%200<84?[255,0,0,255]:[0,0,255,255],i*4);
+  const [left,right]=panelRegions(image,2);
+  assert.ok(left[1][0]<.42&&right[0][0]>.42&&right[0][0]<.46);
+  assert.ok(panelRegions(image,3).every(validRegion));
+  assert.equal(skirtVertical(image),true);
+  assert.equal(skirtVertical({...image,width:10,height:400}),false);
+  const scan=scanColors(image,true,{x:0,y:0,w:1,h:1});
+  scan[28]={rgb:[255,255,255],count:1};
+  assert.deepEqual(mergeBands(skirtProfile(scan),22),[{color:'#ff0000',weight:84},{color:'#0000ff',weight:116}]);
+  assert.equal(mergeBands(scan,22).length,4);
+});
 
 test('条带 · 保留长图里的一像素细线和前后同色条带',()=>{
   const data=new Uint8ClampedArray(1200*4);

@@ -5,6 +5,20 @@ import {fillCloth,clothSvg,repeatCount} from './sansheng/fill.js';
 // Independent workshop format: layer geometry and ordered strip palettes.
 export const hexColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
 export function parsePalette(input){
+  const palette=parsePanel(input);
+  if(input.mode==='skirt')palette.mode='skirt';
+  if(input.mode==='bangdian'){
+    const {panels,activePanel=0}=input;
+    if(!Array.isArray(panels)||!panels.length||panels.length>3||!Number.isInteger(activePanel)||activePanel<0||activePanel>=panels.length)
+      throw Error('邦典需要一至三幅，并指定有效的当前幅。');
+    // The top level remains a single usable palette for older workshop tools.
+    const parts=Array.from(panels,p=>parsePanel({...p,sourceImage:input.sourceImage,sourceName:input.sourceName}));
+    parts[activePanel]={...palette};
+    return {...palette,mode:'bangdian',panels:parts,activePanel};
+  }
+  return palette;
+}
+function parsePanel(input){
   const rows=Array.isArray(input)?input:input?.stripes??input?.stripes_data??input?.swatches;
   if(!Array.isArray(rows)||!rows.length)throw Error('色卡至少需包含一条颜色。');
   const stripes=rows.map(row=>{
@@ -12,7 +26,10 @@ export function parsePalette(input){
     const color=row.color??row.hex??row.hex_code??([row.r,row.g,row.b].every(v=>Number.isInteger(v)&&v>=0&&v<=255)?'#'+[row.r,row.g,row.b].map(v=>v.toString(16).padStart(2,'0')).join(''):null);
     const weight=Number(row.weight??row.ratio??row.percent??row.weight_percent??1);
     if(!hexColor(color)||!Number.isFinite(weight)||weight<=0||weight>10000)throw Error('色卡颜色或条带宽度无效。');
-    return {color,weight};
+    const base=row.baseWeight;
+    if(base!==undefined&&(!Number.isFinite(base)||base<=0||base>10000||!Number.isFinite(weight/base)))
+      throw Error('条带基准宽度无效。');
+    return base!==undefined&&base!==weight?{color,weight,baseWeight:base}:{color,weight};
   });
   const result={schema:'ww-stripe-palette',version:1,stripes};
   if(input.level===true)result.level=true;

@@ -1,22 +1,12 @@
 import {assetImagePath} from '../../library/asset-color-source.js';
 import {parsePalette} from '../skirt-model.js';
 import {parseColorSet} from '../swatches.js';
+import {paintRecipe} from './modes.js';
 
 function preview(palette){
   const canvas=document.createElement('canvas');
   canvas.width=420;canvas.height=240;
-  const ctx=canvas.getContext('2d'),vertical=palette.direction==='vertical';
-  const total=palette.stripes.reduce((s,b)=>s+b.weight,0);
-  const size=vertical?canvas.width:canvas.height;
-  let start=0,pos=0;
-  for(const {weight,color} of palette.stripes){
-    pos+=weight;
-    const end=Math.round(size*pos/total);
-    ctx.fillStyle=color;
-    if(vertical)ctx.fillRect(start,0,end-start,canvas.height);
-    else ctx.fillRect(0,start,canvas.width,end-start);
-    start=end;
-  }
+  paintRecipe(canvas,palette);
   return canvas;
 }
 
@@ -84,7 +74,8 @@ export function openDrawer({shelf,signal,current,save,open,reference,images=fals
           }else{
             const palette=parsePalette(row.payload);
             art=preview(palette);
-            info.textContent=palette.stripes.length+' 条 · '+(row.id===state.id?'当前作品':row.material?'作为副本打开':'打开');
+            const size=palette.panels?'邦典 · '+palette.panels.length+' 幅':palette.stripes.length+(palette.mode==='skirt'?' 片':' 条');
+            info.textContent=size+' · '+(row.id===state.id?'当前作品':row.material?'作为副本打开':'打开');
           }
         }catch{continue}
         title.textContent=row.name;item.title=row.name;
