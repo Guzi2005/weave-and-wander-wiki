@@ -4,10 +4,11 @@ import {openImageReader} from './image-reader.js';
 export function regionalHeading(id,heading){
   const title='<h1>'+heading+'</h1>';
   if(!Object.hasOwn(emblems,id))return title;
-  const {label='地方徽章',small,reference}=emblems[id];
+  const {label='地方徽章',small,smallLabel=label.replace('大徽','小徽'),reference,shieldLayer}=emblems[id];
   const path='/assets/research/regional-emblems/'+id;
-  const preview=reference?`<img class="emblem-greater" src="${path}.webp" alt="${label}" aria-hidden="true">`:'';
-  return `<div class="regional-heading">${title}<button type="button" class="regional-emblem" data-emblem="${id}" aria-label="放大查看${label}"><img src="${path}${small?'-small':''}.webp" alt="${small?label.replace('大徽','小徽'):label}" decoding="async">${preview}</button></div>`;
+  const paired=small||shieldLayer;
+  const preview=paired||reference?`<img class="emblem-greater" src="${path}.webp" alt="${label}" aria-hidden="true">`:'';
+  return `<div class="regional-heading">${title}<button type="button" class="regional-emblem" data-emblem="${id}" aria-label="放大查看${label}"><img src="${path}${paired?'-small':''}.webp" alt="${paired?smallLabel:label}" decoding="async">${preview}</button></div>`;
 }
 
 function creditLink(caption,text,href){
@@ -26,10 +27,10 @@ function original(file){
 export function mountRegionalEmblem(article){
   const button=article.querySelector('button[data-emblem]');
   if(!button)return;
-  const {file,author,license,label,small,reference}=emblems[button.dataset.emblem];
+  const {file,author,license,label,small,smallLabel='小徽',reference}=emblems[button.dataset.emblem];
   const [image,greater]=button.querySelectorAll('img');
   const full=greater||image;
-  if(small){
+  if(greater){
     image.onerror=()=>{image.onerror=null;image.src=full.src;image.alt=label;};
     if(image.complete&&!image.naturalWidth)image.onerror();
   }
@@ -54,7 +55,7 @@ export function mountRegionalEmblem(article){
   button.onclick=()=>{
     const caption=document.createElement('small');
     caption.className='emblem-credit';
-    if(label)caption.append(label+' · ');
+    if(label&&(!small||label.includes('设计稿')))caption.append(label+' · ');
     if(author)caption.append(author+' · ');
     if(license){
       creditLink(caption,license,'https://creativecommons.org/licenses/'+license.toLowerCase().replace('cc ','').replace(' ','/')+'/');
@@ -65,10 +66,10 @@ export function mountRegionalEmblem(article){
       caption.append(' · ');
     }
     if(small){
-      creditLink(caption,'小徽',original(small));
+      creditLink(caption,smallLabel,original(small));
       caption.append(' · ');
     }
-    creditLink(caption,small?'大徽':'原图',original(file));
+    creditLink(caption,small?label.replace('设计稿',''):'原图',original(file));
     const zoomFrom=button.classList.contains('is-previewing')?full:image;
     button.classList.remove('is-previewing');
     openImageReader({thumbs:[full],trigger:button,caption,zoomFrom});

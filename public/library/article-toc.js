@@ -8,7 +8,7 @@ import {flowCollage} from './collage-layout.js';
 import {institutionScene,compositionKey} from './institution-composition.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
-import {lithuaniaEntryLayer,mountLithuaniaLocation} from './lithuania-map.js';
+import {lithuaniaEntryLayer,mountLithuaniaLocation,mountLithuaniaCover} from './lithuania-map.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mountSettSources(rail,wikiActions,wikiCitations){
   const pages=rail.querySelector('[data-sett-pages]');
@@ -285,6 +285,7 @@ export function createArticleToc(resources,compositions){
     if(division)import('./entry-palette.js').then(({mountEntryPalette})=>{
       if(!abort.signal.aborted)mountEntryPalette(shell,abort.signal);
     });
+    if(ltLayer&&mountLithuaniaCover(article,recordId,ltLayer))toc.classList.add('lt-region-toc');
     const cover=article.querySelector('.region-cover-map');
     if(cover){
       const related=groupsByLabel.get('关联机构');

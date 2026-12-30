@@ -910,6 +910,19 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-map-location .map-information>button{position:absolute;bottom:4px;right:3px}
 .lt-map-location .map-information>*{pointer-events:auto}
 .lt-map-location{border-top:1px solid var(--line);margin:.85rem 0 0;padding:.7rem 0}
+.lt-region-toc .rm-toc-site .rm-site-brand:not([data-org-id]){justify-items:center}
+.lt-region-toc .rm-toc-site:has(.rm-source-identity){grid-template-columns:auto 1fr;align-items:center;gap:.55rem}
+.lt-region-toc .rm-toc-site:has(.rm-source-identity)>:not(.rm-source-identity,.rm-source-actions){grid-column:1/-1}
+.lt-region-toc .rm-source-identity .rm-site-citations{grid-column:1/-1;grid-row:auto}
+.lt-region-toc .rm-source-actions{grid-column:2;grid-row:1}
+.lt-region-toc .rm-source-identity .rm-site-brand img{width:auto;max-width:5.5rem;max-height:3rem}
+.lt-region-toc .rm-source-actions .rm-site-original{width:auto;padding:.3rem .6rem;font-size:.8125rem}
+.lt-region-toc .rm-toc-site .rm-site-brand.toc-reference:not([data-org-id]) img{max-height:7.5rem;width:auto;max-width:100%}
+.lt-region-cover .region-cover-legend{padding-top:1rem}
+.lt-region-cover .av-divisions[data-layer] .av-face[data-division].av-home-region,
+.lt-region-cover .av-region-legend [aria-current=page]:before,
+.lt-region-toc .lt-map-area[aria-current=page] path,.lt-region-toc .lt-map-caption i{--lt-fill:var(--sage,#247d72)}
+.lt-region-cover .av-region-legend [aria-current=page]{font-weight:700;color:var(--sage)}
 .lt-map-location .lt-map-area path{fill:#f1f3ee}.lt-map-location .lt-map-area[aria-current=page] path,.lt-map-area:hover path,.lt-map-area:focus-visible path{fill:var(--lt-fill)}
 .lt-map-location .lt-map-svg path{stroke-width:.5}.lt-map-caption{font-size:.8rem;line-height:1.45;margin:.2rem 0!important}.lt-map-caption i{background:var(--lt-fill);margin-right:.4em}.lt-map-parent{font-size:.75rem}
 
@@ -1339,6 +1352,8 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .19s ease;
 }
 .regional-emblem.opens-up .emblem-greater{top:auto;bottom:0;transform-origin:bottom right}
+.region-cover-title .regional-emblem img.emblem-greater{left:0;right:auto;width:min(320px,54cqw,60vh);max-height:70vh;transform-origin:top left;background-color:#faf9f0!important}
+.region-cover-title .regional-emblem.opens-up img.emblem-greater{transform-origin:bottom left}
 .regional-emblem.is-previewing{z-index:5}
 .regional-emblem.is-previewing .emblem-greater{transform:scale(1);opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.regional-emblem:has(.emblem-greater) img:is(:first-child,.emblem-greater){transition:none}}

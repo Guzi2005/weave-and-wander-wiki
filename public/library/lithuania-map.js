@@ -102,7 +102,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
         <a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛${label}地图</a>
         <figcaption>${source}${credit}</figcaption>`;
     }
-    return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${esc(current.properties.name)}</p><a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛${label}地图</a>`;
+    return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${esc(current.properties.name)}</p>`;
   }
   const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
   return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
@@ -141,6 +141,16 @@ export function mountLithuaniaCountry(article,signal){
     select(layer);
   },{signal});
   select(new URLSearchParams(location.hash.split('?')[1]).get('layer')==='counties'?'county':'ethnic');
+}
+export function mountLithuaniaCover(article,id,layer){
+  if(lemOrigin(id)||article.querySelector('.region-cover-map'))return false;
+  const header=document.createElement('header');
+  header.className='region-cover lt-region-cover';
+  header.innerHTML=`<div class="region-cover-legend" aria-label="图例"></div>
+    <div class="region-cover-map" data-cover-country="lithuania" data-cover-division="${esc(id)}" data-cover-layer="${layer}"><p role="status">正在加载地图…</p></div>
+    <div class="region-cover-switch"></div>`;
+  article.prepend(header);
+  return true;
 }
 export function mountLithuaniaLocation(body,id,layer){
   const figure=document.createElement('figure');

@@ -33,7 +33,7 @@ test('立陶宛两类区划分别链接到五个民族志区域与十个行政�
       assert.equal(html.split('href="'+recordHref(id)+'"').length-1,2);
       const sidebar=renderLithuaniaFeatures(features,layer,id);
       assert.equal(sidebar.split('aria-current="page"').length-1,1);
-      assert.ok(sidebar.includes('href="#/region/world-440'+(layer==='county'?'?layer=counties':'')+'"'));
+      assert.doesNotMatch(sidebar,/lt-map-parent/);
     }
   }
   assert.equal(lithuaniaEntryLayer('WW-4DC-LT-VYZOS'),'');

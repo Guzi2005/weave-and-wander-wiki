@@ -36,6 +36,7 @@ test('地方标题按区划编号配徽，同名行政区与城市各自独立',
   for(const [id,html] of pages){
     assert.equal(html.split('data-emblem=').length,2,id);
     assert.ok(html.includes('data-emblem="'+id+'"')&&html.includes('/regional-emblems/'+id+'.webp'),id);
+    if(emblems[id].small||emblems[id].shieldLayer)assert.match(html,/-small\.webp"[^>]*><img class="emblem-greater"/,id);
   }
   assert.equal(emblems['BY-HM'].file,'Coat_of_arms_of_Minsk.svg');
   assert.equal(emblems['BY-MI'].file,'Coat_of_Arms_of_Minsk_province.svg');
@@ -54,16 +55,16 @@ test('地方标题按区划编号配徽，同名行政区与城市各自独立',
 
 test('每枚地方徽章有独立可读的本地图片与原图记录，署名许可保留作者',async()=>{
   const seen=new Set();
-  for(const [id,{file,author,license,small}] of Object.entries(emblems)){
-    if(license)assert.ok(author&&/^CC BY(?:-SA)? (?:2\.5|[34]\.0)$/.test(license),id);
-    for(const source of small?[file,small]:[file]){
-      assert.ok((source.endsWith('.svg')||source.startsWith('https://ekgt.lt/media/'))&&!seen.has(source),id);
+  for(const [id,{file,author,license,small,shieldLayer}] of Object.entries(emblems)){
+    if(license)assert.ok(author&&/^CC BY(?:-SA)? (?:1\.0|2\.5|[34]\.0)$/.test(license),id);
+    for(const source of small||shieldLayer?[file,small||file+'#'+shieldLayer]:[file]){
+      assert.ok(/\.(svg|jpg|png|gif)(?:#.+)?$/i.test(source)&&!seen.has(source),id);
       seen.add(source);
-      const key=id+(source===small?'-small':'');
+      const key=id+(source===file?'':'-small');
       const bytes=readFileSync(new URL('../public/assets/research/regional-emblems/'+key+'.webp',import.meta.url));
       const info=await sharp(bytes).metadata();
       assert.equal(info.format,'webp',key);
-      assert.equal(Math.max(info.height,info.width),source===small?200:680,key);
+      assert.equal(Math.max(info.height,info.width),source===file?680:200,key);
     }
   }
 });

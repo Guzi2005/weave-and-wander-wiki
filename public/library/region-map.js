@@ -153,7 +153,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
         country,cover:true,region:parish||(country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):slot.dataset.coverDivision),focusRegion:!!slot.dataset.coverDivision,
         distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
-        lithuaniaLayer:parish?'parishes':query.get('layer')||(country==='lithuania'?'ethnic':''),
+        lithuaniaLayer:parish?'parishes':query.get('layer')||slot.dataset.coverLayer||(country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
           if(destroyed||revision!==selectionRevision)return;
           const [path,search]=location.hash.split('?');

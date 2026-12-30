@@ -387,6 +387,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         const entry=document.createElement('a');
         entry.className=[...path.classList].find(cls=>cls.startsWith('lt-swatch-'));
         entry.href=recordHref(path.dataset.region);
+        if(path.dataset.region===coverRegion)entry.setAttribute('aria-current','page');
         entry.textContent=path.dataset.name;
         legend.append(entry);
       }
