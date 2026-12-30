@@ -544,9 +544,33 @@ const MONTH_META = [
 ];
 
 export const MONTHS_INFO = MONTH_META;
+export const coverNotes={
+  1:{id:'festival-gloeckler',theme:'灯帽、白衣与牛铃',sources:[
+    ['奥地利国家非遗名录 · 首两段','https://www.unesco.at/kultur/immaterielles-kulturerbe/verzeichnis/element/ebenseer-gloecklerlauf/'],
+    ['上奥地利旅游局 · 星形灯帽','https://www.oberoesterreich.at/advent-silvester-winterbraeuche/gloecklerlaeufe-in-oberoesterreich.html']
+  ]},
+  2:{id:'festival-spring',theme:'剪窗花与喜鹊登梅',sources:[
+    ['中国非物质文化遗产网 · 张岩松讲述代县年俗段','https://www.ihchina.cn/news_1_details/22449.html']
+  ]},
+  5:{id:'festival-yeondeunghoe',theme:'佛诞前悬挂的莲花灯',sources:[
+    ['UNESCO 00882 · 街头莲花灯段','https://ich.unesco.org/en/RL/yeondeunghoe-lantern-lighting-festival-in-the-republic-of-korea-00882']
+  ]},
+  7:{id:'festival-tanabata',theme:'竹枝和彩纸短册',sources:[
+    ['日本外务省 Web Japan · 七夕首段','https://web-japan.org/kidsweb/explore/calendar/july/tanabata.html']
+  ]},
+  8:{id:'festival-qixi',theme:'对月穿针的乞巧习俗',sources:[
+    ['中国非物质文化遗产网 · 乞巧用针段','https://www.ihchina.cn/news_1_details/11384.html']
+  ]},
+  9:{id:'festival-midautumn',theme:'香港中秋兔灯扎作',sources:[
+    ['香港非物质文化遗产办事处 · 2023 年花灯展示，兔灯段','https://www.icho.hk/tc/web/icho/2023-lantern-making-exhibition.html']
+  ]},
+  11:{id:'festival-muertos',theme:'供桌上的剪纸、蜡烛与万寿菊',sources:[
+    ['墨西哥国家人类学与历史研究所 · 供桌陈设段','https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos']
+  ]}
+};
 const paintedMonths=[
-  '雪夜接星','牵着羊灯过年','春燕衔红白线','雨中泼水','鲤鱼迎风','湖畔的笛声',
-  '草原小骑手','银河穿针','月下兔灯','树下分苹果','水上灯船','星灯与白狐'
+  '埃本塞的星形灯帽','窗花里的喜鹊','春燕衔红白线','雨中泼水','街头的莲花灯','湖畔的笛声',
+  '竹枝上的短册','月下穿针乞巧','中秋扎兔灯','树下分苹果','万寿菊与剪纸','星灯与白狐'
 ];
 export function monthBannerMeta(month,year){
   const meta=MONTH_META[(month-1+12)%12];

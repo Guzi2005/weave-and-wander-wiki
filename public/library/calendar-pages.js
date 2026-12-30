@@ -2,7 +2,7 @@ import {createArticleToc,heritageReference} from './article-toc.js';
 import {breadcrumb} from './breadcrumb.js';
 import {CALENDAR_ENTRIES, calendarEntryHref, findCalendarEntry} from './calendar-data.js';
 import {resolveFestivalDates, formatRuleSummary, toIsoDate, almanac2027} from './calendar-rules.js';
-import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO, calendarSpot} from './calendar-art.js';
+import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO, calendarSpot,coverNotes} from './calendar-art.js';
 import {holidayList,holidaySchedule,paintedDay,scopePicker} from './calendar-almanac.js';
 import {holidayScopes} from './calendar-holidays.js';
 import {languageText} from './web-reference.js';
@@ -25,12 +25,26 @@ const FILTERS = [
   ['世界节庆', '世界节庆'],
   ['世界非遗', '世界非遗'],
   ['国家非遗', '国家非遗'],
+  ['服饰与手工艺','服饰与手工艺'],
   ['传统节日', '中国传统节日'],
   ['二十四节气', '二十四节气'],
   ['公共假期', '公共假期'],
 ];
 
 const YEAR_RANGE = [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031];
+
+// Per-sentence source numbers when a description combines different records.
+const sentenceNotes={
+  'festival-gloeckler':[[1],[2]],
+  'festival-granville':[[2],[2],[3]],
+  'festival-fasnet':[[1],[2]],
+  'festival-seollal':[[1],[2]],
+  'festival-logrono':[[1],[2]],
+  'festival-paucartambo':[[1],[2]],
+  'festival-songkran':[[1],[1],[2]],
+  'festival-muertos':[[1],[2]],
+  'festival-spring':[[1,2],[2],[2]]
+};
 
 function ensureCalendarCss() {
   if (document.querySelector('link[href*="/library/calendar.css"]')) return;
@@ -155,9 +169,17 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     facts.append(el('dt', {text: label}));
     facts.append(typeof content === 'string' ? el('dd', {text: content}) : el('dd', {}, [content]));
   };
-  addFact('日期计算规则', formatRuleSummary(entry.dateRule));
-  if (span) addFact(`${year} 年公历日期`, formatRangeText(span)+(entry.decemberStart?'、'+year+'-12-'+entry.decemberStart+' 至 '+year+'-12-31':''));
-  else addFact('公历日期',year+' 年暂无核实日期');
+  const rule=el('span',{class:'wc-date-rule',text:formatRuleSummary(entry.dateRule)});
+  const monthLink=(month,text)=>{
+    const q=new URLSearchParams(back);
+    q.set('month',String(month));
+    rule.append('　',el('a',{href:'#/research/calendar?'+q,text,title:'在世界月历中查看'}));
+  };
+  if(span){
+    monthLink(Number(span.start.slice(5,7)),formatRangeText(span));
+    if(entry.decemberStart)monthLink(12,year+'-12-'+entry.decemberStart+' 至 '+year+'-12-31');
+  }else rule.append('　'+year+' 年暂无核实日期');
+  addFact('日期计算规则',rule);
   if(year===2027&&['lunar','lunar-eve','solar-term'].includes(entry.dateRule.type)){
     addFact('历表',el('a',{href:almanac2027,target:'_blank',rel:'noopener',text:'香港天文台 · 2027 年公历与农历日期对照表，第 1 页'}));
   }
@@ -166,14 +188,6 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     addFact('关联国家 / 地区', el('a', {href: '#/region/' + encodeURIComponent(entry.regionId), text: entry.country}));
   } else if (entry.country) {
     addFact('关联国家 / 地区', entry.country);
-  }
-
-  if (span) {
-    const returnMonth=Number(params.get('month'));
-    const month=(entry.decemberStart&&returnMonth===12)||span.dates.some(d=>Number(d.slice(5,7))===returnMonth)
-      ? returnMonth : Number(span.start.slice(5,7));
-    back.set('month',String(month));
-    addFact('在月历中查看', el('a', {href: '#/research/calendar?'+back, text: `${year} 年 ${month} 月月历 →`}));
   }
 
   const summarySec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:summary`}, [
@@ -187,11 +201,22 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     const refs=el('ol',{class:'wc-sources'});
     citations.forEach(([label,url],i)=>{
       const attrs=url.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{};
-      if(entry.edition||entry.id==='festival-spring'){
-        p.append(el('sup',{},[el('a',{href:url,title:label,text:'['+(i+1)+']',...attrs})]));
-      }
       refs.append(el('li',{},[el('a',{href:url,text:label,...attrs})]));
     });
+    if(entry.edition||entry.id==='festival-spring'){
+      const notes=sentenceNotes[entry.id];
+      const sentences=notes?entry.summary.split(/(?<=。)/u):[entry.summary];
+      p.replaceChildren();
+      sentences.forEach((sentence,index)=>{
+        p.append(sentence);
+        for(const n of notes?.[index]||citations.map((_,i)=>i+1)){
+          const link=refs.children[n-1].firstElementChild.cloneNode(false);
+          link.title=citations[n-1][0];
+          link.textContent='['+n+']';
+          p.append(el('sup',{},[link]));
+        }
+      });
+    }
     summarySec.append(el('small',{text:'名录与节期来源'}),refs);
   }
   const costumeSec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:costume`}, [
@@ -440,6 +465,13 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     const banner = el('div', {class: 'wc-banner'});
     banner.style.setProperty('--wc-bg', bannerMeta.bg);
     banner.innerHTML = monthBannerHtml(month, year);
+    const note=year===2027&&coverNotes[month];
+    const credits=note?el('details',{class:'wc-credits'},[
+      el('summary',{text:'月画取材 · '+note.theme}),
+      el('a',{href:calendarEntryHref(note.id)+'?year=2027&month='+month,text:findCalendarEntry(note.id).title}),
+      ...note.sources.map(([text,href])=>el('a',{href,text,target:'_blank',rel:'noopener noreferrer'})),
+      el('small',{text:'依据文字记载绘制。配色、构图与细部为插画设计。'})
+    ]):null;
 
     const weekdaysRow = el('div', {class: 'wc-weekdays'}, WEEKDAYS.map(([en, zh]) =>
       el('div', {class: 'wc-weekday'}, [en, el('small', {text: zh})])
@@ -534,12 +566,12 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     }
     if(off.length)footerSheet.append(el('div',{class:'wc-footer-col wc-holiday-section'},[
       el('h2',{text:'公共假期与调休 · '+off.length+' 条'}),
-      el('p',{class:'wc-footer-rule',text:'按当地日期列示。休为假期，班为调休上班日，补假及适用对象请核对各地公告。'}),
+      el('p',{class:'wc-footer-rule',text:'休为当地节假日，班为调休上班日。部分日期由法定规则换算，适用人群与实际休息日以当地规定为准。'}),
       holidayList(el,off)
     ]));
     if(!footerSheet.childElementCount)footerSheet.append(el('p',{text:'本月没有符合筛选条件的记录。'}));
     shell.replaceChildren(el('h1',{class:'wc-month-heading',text:year+' 年 '+bannerMeta.zh+' · '+(year===2027?bannerMeta.theme:bannerMeta.en)}),
-      toolbar, monthStrip, banner, calendarScroll, footerSheet);
+      toolbar, monthStrip, banner, ...(credits?[credits]:[]), calendarScroll, footerSheet);
   }
 
   function draw() {

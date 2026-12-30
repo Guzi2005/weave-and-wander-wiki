@@ -24,7 +24,7 @@ export function holidayList(el,rows){
     ]),
     el('span',{class:row.mark==='班'?'wc-duty':'wc-rest',text:row.mark}),
     el('span',{},[row.title,el('small',{text:row.place})]),
-    el('a',{href:row.url,target:'_blank',rel:'noopener noreferrer',text:'公告 ↗',
+    el('a',{href:row.url,target:'_blank',rel:'noopener noreferrer',text:'来源 ↗',
       title:row.source,'aria-label':row.place+' '+row.title+' · '+row.source})
   ])));
 }
@@ -49,11 +49,20 @@ function showDay(el,iso,events,holidays,href){
   modal.showModal();
 }
 
+// Short captions are only used in the grid. The dialog and accessible name retain full titles.
+const tileNames={
+  fasnet:'假面狂欢',granville:'格朗维尔',barranquilla:'巴兰基亚',podence:'波登塞',
+  seollal:'韩服拜年',fetzenzug:'碎布衣',kurtuvenai:'谢肉节','binche-carnival':'班什',
+  gloeckler:'灯帽夜跑',virpominen:'饰枝祝福',verba:'干花圣枝',kurpie:'纸花圣枝',
+  'port-popular':'服饰日','ie-day':'绣衫日','inti-raymi':'太阳祭',yeondeunghoe:'燃灯会',
+  ganggangsullae:'秋夕圆舞',barriletes:'巨型风筝',muertos:'亡灵节'
+};
+
 // One day can have several festivals, different holidays and even a make-up working day.
 export function paintedDay(el,cell,iso,events,rows,href){
   const holidays=rows.filter(row=>row.start<=iso&&iso<=row.end);
   if(!events.length&&!holidays.length)return;
-  const primary=events[0],more=events.length-1;
+  const primary=events[0];
   const duty=holidays.some(h=>h.mark==='班'),rest=holidays.some(h=>h.mark==='休');
   const label=[iso,...events.map(e=>e.entry.title),...holidays.map(h=>h.place+' '+h.title)].join(' · ');
   const direct=events.length===1&&!holidays.length;
@@ -63,10 +72,33 @@ export function paintedDay(el,cell,iso,events,rows,href){
   if(holidays.length){
     node.append(el('span',{class:'wc-day-mark'+(duty?' is-duty':''),text:(duty?(rest?'班休':'班'):'休')+(holidays.length>1?' '+holidays.length:'')}));
   }
-  if(primary){
+  // Combine identical holidays only in the preview. The dialog keeps each jurisdiction.
+  const groups=new Map();
+  for(const h of holidays){
+    if(!groups.has(h.title))groups.set(h.title,[]);
+    groups.get(h.title).push(h.place);
+  }
+  const tiles=events.map(({entry})=>({title:entry.title,short:tileNames[entry.id.replace(/^festival-/,'')],img:calendarSpot(entry)}));
+  for(const [title,places] of groups){
+    if(!events.some(e=>e.entry.title===title))tiles.push({title,place:places.length>1?places.length+' 地':places[0]});
+  }
+  if(tiles.length>1){
+    const shown=tiles.length<=4?tiles:tiles.slice(0,3);
+    const grid=el('span',{class:'wc-tiles wc-tiles-'+Math.min(4,tiles.length)});
+    for(const {title,short,img,place} of shown){
+      grid.append(el('span',{class:'wc-tile'+(img?'':' is-holiday')},[
+        ...(img?[el('img',{src:img,alt:''})]:[]),
+        el('span',{class:short?'wc-full-name':'',text:title}),
+        ...(short?[el('span',{class:'wc-short-name',text:short})]:[]),
+        ...(place?[el('small',{text:place})]:[])
+      ]));
+    }
+    if(tiles.length>4)grid.append(el('span',{class:'wc-tile wc-rest-count',text:'+'+(tiles.length-3)}));
+    node.classList.add('is-multiple');
+    node.append(grid);
+  }else if(primary){
     node.append(el('img',{src:calendarSpot(primary.entry),alt:''}),
       el('span',{class:'wc-painted-label',text:primary.entry.title+(primary.totalDays>1?' '+(primary.dayIndex+1)+'/'+primary.totalDays:'')}));
-    if(more>0)node.append(el('span',{class:'wc-more',text:'+'+more}));
   }else{
     node.append(el('span',{class:'wc-holiday-label',text:holidays[0].title}),
       el('small',{text:holidays[0].place+(holidays.length>1?' 等':'')}));

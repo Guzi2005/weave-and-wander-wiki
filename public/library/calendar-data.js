@@ -968,7 +968,14 @@ const solarSources=[
   ['中国非物质文化遗产网 · 农历二十四节气，项目介绍','https://www.ihchina.cn/news2_details/15059.html'],
   ['UNESCO 00647 · 二十四节气，整体项目','https://ich.unesco.org/en/RL/twenty-four-solar-terms-knowledge-in-china-of-time-and-practices-developed-through-observation-of-the-suns-annual-motion-00647']
 ];
+const craftEntries=new Set([
+  'spring','lantern','qixi','midautumn','muertos','sisters-meal','march-thread','parachicos','blaise',
+  'tryphon','gion-saki','gion-ato','takayama-spring','takayama-autumn','gorjani','hayachine',
+  'oga','mendrisio','lastovo','junkanoo','naadam','binche-carnival','pasto-carnival'
+].map(key=>'festival-'+key));
 for(const entry of CALENDAR_ENTRIES){
+  if(craftEntries.has(entry.id))entry.tags.push('服饰与手工艺');
+  if(entry.id==='festival-muertos')entry.spot=46;
   const national=nationalFestivals[entry.id];
   if(national)entry.sources=[['中国非物质文化遗产网 · '+entry.title+'，项目介绍','https://www.ihchina.cn/project_details/'+national]];
   if(entry.tags.includes('二十四节气'))entry.sources=[...(entry.sources||[]),...solarSources];

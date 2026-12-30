@@ -6,7 +6,7 @@ import {resolveFestivalDates,resolveLunarDate} from '../public/library/calendar-
 import {buildYearSchedule} from '../public/library/calendar-pages.js';
 import {holidaySchedule} from '../public/library/calendar-almanac.js';
 import {holidayScopes,holidays2027} from '../public/library/calendar-holidays.js';
-import {calendarSpot,monthBannerMeta,MONTHS_INFO} from '../public/library/calendar-art.js';
+import {calendarSpot,monthBannerMeta,MONTHS_INFO,coverNotes} from '../public/library/calendar-art.js';
 
 const dates=id=>resolveFestivalDates(findCalendarEntry('festival-'+id),2027);
 test('2027 年公农历、节气、复活节前后与地方节日各循本地历法',()=>{
@@ -24,7 +24,7 @@ test('2027 年公农历、节气、复活节前后与地方节日各循本地历
 test('节庆出处、世界名录编号、同日多项与跨年分段均可回查',async()=>{
   const {entries}=JSON.parse(await readFile('public/library/ich/catalog.json','utf8'));
   assert.equal(new Set(CALENDAR_ENTRIES.map(e=>e.id)).size,CALENDAR_ENTRIES.length);
-  assert.equal(CALENDAR_ENTRIES.filter(e=>e.edition===2027).length,36);
+  assert.equal(CALENDAR_ENTRIES.filter(e=>e.edition===2027).length,75);
   for(const entry of CALENDAR_ENTRIES){
     assert.ok(resolveFestivalDates(entry,2027),entry.id);
     if(entry.edition){
@@ -45,7 +45,7 @@ test('节庆出处、世界名录编号、同日多项与跨年分段均可回�
   assert.equal(pasto('01-06').dayIndex,9);
   assert.equal(pasto('12-28').totalDays,10);
   assert.equal(pasto('12-31').dayIndex,3);
-  assert.equal(byDate.get('2027-02-06').length,2);
+  assert.equal(byDate.get('2027-02-06').length,4);
   for(const tag of ['国家非遗','世界非遗']){
     const filtered=buildYearSchedule(2027,tag).entries;
     assert.ok(filtered.some(row=>row.entry.id==='festival-spring'));
@@ -55,8 +55,9 @@ test('节庆出处、世界名录编号、同日多项与跨年分段均可回�
 });
 
 test('各地假期与节期独立，保留调休上班日、补假、同日两项和地区差异',()=>{
-  assert.equal(holidayScopes.length,13);
-  assert.equal(holidays2027.length,167);
+  assert.equal(holidayScopes.length,29);
+  assert.equal(holidays2027.length,363);
+  assert.equal(new Set(holidayScopes.map(s=>s.key)).size,holidayScopes.length);
   assert.ok(holidays2027.some(r=>r.key==='us'&&r.start==='2027-12-31'&&r.title.includes('2028')));
   assert.equal(holidaySchedule(2026,'all').length,0);
   assert.equal(holidaySchedule(2027,'世界非遗').length,0);
@@ -78,14 +79,37 @@ test('各地假期与节期独立，保留调休上班日、补假、同日两�
   assert.ok(off('nz').some(r=>r.start==='2027-06-25'&&r.title==='毛利新年'));
 });
 
-test('2027 年十二幅月画与三十二枚小图可读取，其他年份沿用原图',async()=>{
+test('工艺节日的名录身份、年度日程与月画来源独立核对',()=>{
+  const national=buildYearSchedule(2027,'国家非遗').entries.map(r=>r.entry.id);
+  const craft=buildYearSchedule(2027,'服饰与手工艺').entries.map(r=>r.entry.id);
+  for(const key of ['vyshyvanka','port-popular','tanabata']){
+    assert.ok(!national.includes('festival-'+key));
+    assert.ok(craft.includes('festival-'+key));
+  }
+  for(const key of ['kurpie','fetzenzug','gauder','verba','szopka','barriletes','paucartambo']){
+    assert.ok(national.includes('festival-'+key)&&craft.includes('festival-'+key));
+  }
+  assert.equal(dates('seollal').start,'2027-02-07');
+  assert.equal(dates('granville').end,'2027-02-09');
+  assert.equal(dates('vyshyvanka').start,'2027-05-20');
+  assert.equal(dates('sawara').start,'2027-10-08');
+  assert.equal(dates('sawara').end,'2027-10-10');
+  assert.equal(dates('szopka').start,'2027-12-02');
+  assert.deepEqual(Object.keys(coverNotes).map(Number),[1,2,5,7,8,9,11]);
+  for(const [month,note] of Object.entries(coverNotes)){
+    assert.equal(Number(resolveFestivalDates(findCalendarEntry(note.id),2027).start.slice(5,7)),Number(month));
+    assert.ok(note.sources.length&&note.sources.every(([label,url])=>label&&new URL(url).protocol==='https:'));
+  }
+});
+
+test('2027 年十二幅月画与四十八枚小图可读取，其他年份沿用原图',async()=>{
   const art=new Set(CALENDAR_ENTRIES.map(calendarSpot));
-  assert.equal(art.size,32);
+  assert.equal(art.size,48);
   for(const info of MONTHS_INFO){
     assert.equal(monthBannerMeta(info.month,2026).img,info.img);
     art.add(monthBannerMeta(info.month,2027).img);
   }
-  assert.equal(art.size,44);
+  assert.equal(art.size,60);
   for(const file of art){
     const bytes=await readFile('public'+file);
     assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
