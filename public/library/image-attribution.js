@@ -60,11 +60,11 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   const number=object.figure||(object.accession&&!split.accession?'馆藏号 '+object.accession:source.figure);
   const credit=rightsLine(record,entry);
   const origin=object.repository||source.site||source.author||source.title;
-  const url=isFu(record)?entry.commons:sourceHref||source.url;
+  const url=isFu(record)?entry.commons||object.catalogue:sourceHref||source.url;
   const label=sourceLabel||(origin&&!credit.includes(esc(origin))?origin:'来源');
   const garment=isLatgale(record);
   const institution=(garment||isFu(record))&&source.site_id?'<a href="'+esc(researchEntryHref({kind:'institutions',id:source.site_id}))+'">'+esc(origin)+'</a>':'';
-  const links=[institution,link(url,(isFu(record)?'Wikimedia Commons':institution?source.site:label)+' ↗')||(!institution&&label===origin&&esc(origin)),
+  const links=[institution,link(url,(isFu(record)?(entry.commons?'Wikimedia Commons':'馆藏目录'):institution?source.site:label)+' ↗')||(!institution&&label===origin&&esc(origin)),
     entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
   function fact(value){
     if(!garment||value!==record.place)return esc(value);

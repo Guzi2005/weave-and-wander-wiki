@@ -11,7 +11,7 @@ export function fuTags(record){
   const o=record.museumObject;
   const values={group:[o.group],room:o.links.map(([k])=>roomNames[k]),kind:[o.kind],repository:[o.repository],
     place:o.places,actor:[o.actor],materials:o.materials,techniques:o.techniques,uses:o.uses,date:[o.date],
-    image:[record.media.length?'站内有图':'待补图']};
+    image:[record.media.some(m=>m.path.startsWith('https://'))?'原馆外链':record.media.length?'站内有图':'待补图']};
   return Object.entries(values).flatMap(([key,list])=>[...new Set(list.filter(Boolean))].map(label=>({
     key,label,href:fuDirectory(key,label),id:'fu-'+key+'-'+Array.from(label,c=>c.codePointAt(0).toString(36)).join('-')
   })));

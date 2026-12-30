@@ -73,7 +73,7 @@ import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-dire
 import {dollStyle,dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
-import {samplerCredit,samplerDetails} from './sampler-directory.js';
+import {samplerCredit,samplerDetails,samplerImageLinks} from './sampler-directory.js';
 import {externalLinkMark} from './external-link.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -1420,7 +1420,7 @@ export function createAssetPreview(data,options={}){
       const description = mediaCaption(item, entry);
       const name = `查看第 ${index + 1} 张图片${description ? ' · ' + description : ''}`;
       const coverId=entry.coverId?` data-cover-id="${escape(entry.coverId)}"`:'';
-      return `<button type="button" data-media-index="${index}"${coverId} aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(entry.path, '')}</button>`;
+      return `<button type="button" data-media-index="${index}"${coverId} aria-label="${escape(name)}" aria-pressed="${index === mediaIndex}">${image(isFu(item.record)&&entry.thumb||entry.path, '')}</button>`;
     }).join('')}</div>` : '';
 
     const diagram = item.record?.category === '纹样'
@@ -1671,7 +1671,7 @@ export function createAssetPreview(data,options={}){
     const provenance=isSampler(record)?(record.media?.length
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
       : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">'+
-        (record.museumObject.figure?'查看原文图例':record.museumObject.sourceLabel?'查看馆方著录':'在馆方图录查看样布')+' ↗</a></p>'):'';
+        (record.museumObject.figure?'查看原文图例':record.museumObject.sourceLabel?'查看馆方著录':'在馆方图录查看样布')+' ↗</a>'+samplerImageLinks(record)+'</p>'):'';
     return detail(item,params)+readingSources+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(item.pictures?.length && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')

@@ -5,6 +5,7 @@ import {imageLibraryHref,imageNavigation,isSampler,isPatternModel,samplerPeople,
 import {mediaIdentity} from './media-identity.js';
 import {esc} from './region-entry-cards.js';
 import {recordHref} from './geography.js';
+import {samplerImages} from './sampler-images.js';
 import {samplerReadings} from './sampler-readings.js';
 
 const licenses={
@@ -16,6 +17,11 @@ const licenses={
   'CC BY-NC':'https://creativecommons.org/licenses/by-nc/3.0/tw/'
 };
 const external=(url,title)=>'<a href="'+esc(url)+'" target="_blank" rel="noreferrer">'+esc(title)+'</a>';
+export function samplerImageLinks(record){
+  const urls=samplerImages[record.id];
+  if(!urls?.length)return '';
+  return '　'+urls.map((url,i)=>external(url,'馆图'+(urls.length>1?' '+(i+1):'')+' ↗')).join('　');
+}
 export function samplerCredit(record){
   const {photographer,imageCredit}=record.museumObject;
   if(!photographer&&!imageCredit)return '';

@@ -1,3 +1,4 @@
+import {museumImageSources,isMuseumPair} from './lib/fu-museum-images.mjs';
 import {nationalImageSources} from './lib/ich-image-sources.mjs';
 import {practiceCatalogs} from './lib/practice-catalogs.mjs';
 import {siteQuestions} from './lib/site-questions.mjs';
@@ -313,7 +314,7 @@ const publicRecords = sourceRecords.map(r => ({
     site_id:r.source?.site_id,website_id:r.source?.website_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
-  media:(r.media || []).filter(m => publicMediaPath.test(m.path)||isLithuanianPhoto(r.id,m.path))
+  media:(r.media || []).filter(m => publicMediaPath.test(m.path)||isLithuanianPhoto(r.id,m.path)||isMuseumPair(r.id,m))
     .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, ...(isLithuanianPhoto(r.id,m.path)?{sourcePage:m.sourcePage}:{}), passage:m.passage, width:m.width, height:m.height,
       ...(r.collection_id==='fu-clothing'?{thumb:m.thumb,commons:m.commons,credit:m.credit,license:m.license,licenseUrl:m.licenseUrl,originalSize:m.originalSize,qid:m.qid}:{}),
       ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
@@ -327,7 +328,10 @@ for(const issue of journalIssues){
 }
 // 校验正式站实际导出的缩略图和出处，防止预览正常而发布时丢失图注或署名。
 for(const r of publicRecords.filter(r=>r.collection_id==='fu-clothing')){
+  const original=sourceRecords.find(row=>row.id===r.id);
+  if(r.media.length!==original.media.length)throw new Error('服饰影像未完整导出 '+r.id);
   for(const m of r.media){
+    if(isMuseumPair(r.id,m)&&m.credit&&m.license&&m.licenseUrl)continue;
     if(!m.commons||!m.originalUrl||!m.credit||!m.license||!m.licenseUrl||
         !/^\/assets\/research\/fu\/[a-f0-9]{12}-sm\.webp$/.test(m.thumb)||!await exists(path.join(output,m.thumb.slice(1)))){
       throw new Error('服饰影像缩略图或来源不完整 '+r.id);
@@ -394,7 +398,7 @@ const seoEntrySource = (await readFile(path.join(root, 'lib', 'seo-entry.mjs'), 
   .replace(/^export (?=(?:async )?function |const |class )/gm, '');
 // The image allowlist exceeds Pages' 2000-character _headers line limit.
 const basePolicy="default-src 'self'; img-src 'self' data: blob: https://www.lnkc.lt/eknygos/lt_kostiumas/Foto/ https://www.lnkc.lt/eknygos/lt_kostiumas/Audiniai/ https://www.lnkc.lt/eknygos/lt_kostiumas/Delmonai/ https://ekgt.lt/media/image/etnografiniai-regionai/Tautinis-kostiumas/ https://ekgt.lt/thumbs/image/naujienos/2025/DSC_0046.JPG https://artcol.ru/images/g01899/ https://artcol.ru/components/com_jshopping/files/img_products/full_g01899a01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899ar.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b02.jpg https://playingcarddecks.com/cdn/shop/products/0cd0790515859cd5f098317d73b52079_original_aab9ecd2-1b6c-42e4-956f-c696c1c74bc0.png https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false https://www.limis.lt/api/media/image/190000006889891/190000007173280/false https://cdn.shopify.com/s/files/1/0855/7127/3032/files/ https://www.limis.lt/api/media/image/336816294/1222051712/false https://www.limis.lt/api/media/image/336816294/1222051725/false https://www.limis.lt/api/media/image/1315702683/1317833469/false https://www.limis.lt/api/media/image/1315702683/1317833491/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:";
-const wikiPolicy=basePolicy.replace("img-src 'self'", "img-src 'self' "+nationalImageSources.join(' '));
+const wikiPolicy=basePolicy.replace("img-src 'self'", "img-src 'self' "+[...nationalImageSources,...museumImageSources].join(' '));
 const worker = `const LEGACY_BOOK_IDS=${JSON.stringify(LEGACY_BOOK_IDS)}, BOOK_ALIASES=${JSON.stringify(BOOK_ALIASES)};\n${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst researchAPI = (() => {\n${accountHandler}\nreturn accountAPI;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 let cachedDataPromise;
 function loadWorkerData(env, url) {

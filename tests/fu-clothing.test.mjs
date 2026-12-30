@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
+import {museumImageSources,isMuseumPair} from '../lib/fu-museum-images.mjs';
 import {addFuClothing} from '../lib/fu-clothing.mjs';
 import {isFu,fuTags} from '../public/library/fu-index.js';
 import {fuRooms} from '../public/library/fu-rooms.js';
@@ -44,9 +45,9 @@ test('两展按原图序互引，同件多图及跨展引用不增建藏品',()=
 });
 
 test('影像、译文与脚注可回查，未核实照片的条目保持无图',()=>{
-  assert.equal(images.length,173);
-  assert.equal(new Set(images.map(m=>m.commons)).size,173);
-  assert.deepEqual(objects.filter(r=>!r.media.length).map(r=>r.museumObject.fu),['Q4378','Q4376']);
+  assert.equal(images.length,183);
+  assert.equal(new Set(images.filter(m=>m.commons).map(m=>m.commons)).size,173);
+  assert.deepEqual(objects.filter(r=>!r.media.length).map(r=>r.museumObject.fu),['Q4376']);
   for(const r of objects){
     const o=r.museumObject;
     assert.ok(fuTags(r).every(t=>r.tagIds.includes(t.id)));
@@ -57,6 +58,7 @@ test('影像、译文与脚注可回查，未核实照片的条目保持无图',
     assert.ok(r.citations.every(c=>c.url.startsWith('https://')),r.id);
     for(const m of r.media){
       assert.ok(m.credit&&m.license&&m.originalUrl&&m.licenseUrl,r.id);
+      if(isMuseumPair(r.id,m))continue;
       for(const key of ['path','thumb'])assert.ok(existsSync('public'+m[key]),m[key]);
     }
   }
@@ -85,4 +87,20 @@ test('七馆有馆徽、馆舍实景依据和标名，场馆与收藏单位分�
       assert.ok(graph.get(p.href).edges.some(e=>e.href===href),r.id);
     }
   }
+});
+
+test('NM 97015 逐图限定原馆大图和缩略图，不能串号',()=>{
+  const r=byId.get('WW-FU-NM-97015');
+  assert.equal(r.museumObject.catalogue,'https://gyujtemeny.neprajz.hu/hu/collection/item/101182797/');
+  assert.equal(r.media.length,10);
+  assert.equal(new Set(r.media.flatMap(m=>[m.path,m.thumb])).size,20);
+  assert.ok(!r.citations.some(c=>c.title.includes('Wikimedia Commons')));
+  for(const m of r.media){
+    assert.ok(museumImageSources.includes(m.path)&&museumImageSources.includes(m.thumb));
+    assert.ok(isMuseumPair(r.id,m));
+    assert.ok(!isMuseumPair('WW-FU-Q4376',m));
+    assert.ok(!isMuseumPair(r.id,{...m,thumb:m.path}));
+  }
+  assert.ok(fuTags(r).some(t=>t.label==='原馆外链'));
+  assert.doesNotMatch(fuEvidence(r),/尚未核实/);
 });
