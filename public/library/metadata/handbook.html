@@ -548,7 +548,11 @@
 <tr><th scope="row">用途说明<code>note</code></th><td>指出适配对象与参数取值范围。</td><td>28 个重复单元；彩条按裙身周向 u 坐标生成。配方驱动罩裙彩条，不代替原物的纤维或织法鉴定。</td></tr>
 <tr><th scope="row">参数集<code>parameters</code></th><td>按配方键名保留数值、单位与色序。</td><td>base_color = 0e2732ff …</td></tr>
 <tr><th scope="row">配方文件<code>recipe</code></th><td>本站可读取的文件路径。</td><td>/assets/motifs/stripe-overskirt.tres</td></tr>
-<tr><th scope="row">所据档案<code>record_id</code></th><td>关联图鉴中实际使用该配方的档案。</td><td>WW-UKR-001-M01</td></tr>
+<tr><th scope="row">所据档案<code>record_id</code></th><td>填参考影像所属档案编号，多处引用共用同一编号。</td><td><a href="/#/asset/images-WW-UKR-001">WW-UKR-001</a></td></tr>
+<tr><th scope="row">参考原图<code>source_image</code></th><td>取自所属档案的原始影像，保持同一文件路径。</td><td>/assets/ukrainian-source.jpg</td></tr>
+<tr><th scope="row">框选位置<code>regions[]</code></th><td>每处按左、上、宽、高依次填写百分数。横向以图宽为准，纵向以图高为准，原点在左上。一条配方可以引用多个局部。</td><td><a href="/#/asset/images-WW-UKR-001?ref=tassel-sash">左侧长穗 [39, 52, 16, 8]</a></td></tr>
+<tr><th scope="row">复刻部件<code>component_id</code></th><td>填实际应用配方的部件编号，原图不随部件重复建档。</td><td>WW-UKR-001-C04</td></tr>
+<tr><th scope="row">旧入口<code>legacy_record_id</code></th><td>只用于兼容旧书签。新增引用留空。</td><td>—</td></tr>
 <tr><th scope="row">证据状态<code>evidence_status</code></th><td>区分通用生成、参照适配和来源记录。</td><td>用户参考适配</td></tr>
 </tbody></table></details>
 <details id="node" data-ai-section="metadata-guide:node">

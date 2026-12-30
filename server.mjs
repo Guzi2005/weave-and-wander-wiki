@@ -40,6 +40,7 @@ import {createAdminPageStore, AdminPageError, ADMIN_PAGE_FILES_URL} from './lib/
 import {createBookEntry, BookEntryError} from './lib/admin-book-entry.mjs';
 import {duplicateIndex} from './lib/book-duplicates.mjs';
 import {createPageIntake, parseCollectionCsv, collectionEntries, readFeishuTable} from './lib/page-intake.mjs';
+import {catalogRecords,retiredRecipeIds} from './public/library/reference-photos.js';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 // W&W Wiki 本地服务器。仅监听 127.0.0.1:4318，Node 内置模块，无框架、无外部依赖。
 // 写操作（POST/PATCH）要求 Host 为本机回环地址，且 Origin（如存在）与 Host 一致。
@@ -295,7 +296,7 @@ async function handleApi(req, res, pathname, url, store, mediaDir, actorId) {
     return;
   }
   if(pathname==='/api/library/bootstrap'&&req.method==='GET'){
-    const assets=await loadLibraryAssets(PUBLIC_DIR),state=store.libraryState(),managedPaths=new Set((state.autosaves||[]).flatMap(item=>(item.files||[]).map(file=>file.path)));const records=store.exportDump().records.map(r=>({...r,note:r.notes||'',media:(r.media||[]).filter(m=>!managedPaths.has(m.path))}));sendJson(res,200,{data:{schema:'ww-library-v1',...assets,researchResources:store.researchResources(),records:[...records,...assets.patternRecords.filter(pattern=>!records.some(record=>record.id===pattern.id))]},state});return;
+    const assets=await loadLibraryAssets(PUBLIC_DIR),state=store.libraryState(),managedPaths=new Set((state.autosaves||[]).flatMap(item=>(item.files||[]).map(file=>file.path)));const records=catalogRecords(store.exportDump().records,assets.motifs).map(r=>({...r,note:r.notes||'',media:(r.media||[]).filter(m=>!managedPaths.has(m.path))}));sendJson(res,200,{data:{schema:'ww-library-v1',...assets,researchResources:store.researchResources(),records:[...records,...assets.patternRecords.filter(pattern=>!records.some(record=>record.id===pattern.id))]},state});return;
   }
   if(pathname==='/api/library/state'){
     if(req.method==='GET'){sendJson(res,200,store.libraryState());return;}
@@ -363,8 +364,10 @@ async function handleApi(req, res, pathname, url, store, mediaDir, actorId) {
     const q = url.searchParams.get('q');
     const category = url.searchParams.get('category');
     const status = url.searchParams.get('status');
-    const records = store.list({ q, category, status });
-    sendJson(res, 200, { count: records.length, total: store.count(), records });
+    const {motifs}=await loadLibraryAssets(PUBLIC_DIR);
+    const retired=retiredRecipeIds(motifs,id=>store.get(id)?.record);
+    const records = store.list({ q, category, status }).filter(r=>!retired.has(r.id));
+    sendJson(res, 200, { count: records.length, total: store.count()-retired.size, records });
     return;
   }
 
@@ -382,6 +385,11 @@ async function handleApi(req, res, pathname, url, store, mediaDir, actorId) {
     if (!found) {
       sendError(res, 404, '记录不存在');
       return;
+    }
+    if(found.children?.length){
+      const {motifs}=await loadLibraryAssets(PUBLIC_DIR);
+      const retired=retiredRecipeIds(motifs,id=>store.get(id)?.record);
+      found.children=found.children.filter(child=>!retired.has(child.id));
     }
     sendJson(res, 200, found);
     return;
@@ -462,8 +470,8 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
       const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
       const pathname = url.pathname;
       if(pathname==='/library/collection-stats.json' && req.method==='GET'){
-        const {patternRecords}=await loadLibraryAssets(PUBLIC_DIR);
-        return sendJson(res,200,collectionStats(store.list(),patternRecords));
+        const {patternRecords,motifs}=await loadLibraryAssets(PUBLIC_DIR);
+        return sendJson(res,200,collectionStats(catalogRecords(store.list(),motifs),patternRecords));
       }
       if (pathname.startsWith('/api/')) {
         let actorId;

@@ -39,7 +39,11 @@
 				]
 			},
 			"recipe": "/assets/motifs/stripe-overskirt.tres",
-			"record_id": "WW-UKR-001-M01"
+			"record_id": "WW-UKR-001",
+			"component_id": "WW-UKR-001-C02",
+			"source_image": "/assets/ukrainian-source.jpg",
+			"regions": [[21, 67, 13, 12], [74, 59, 8, 9]],
+			"legacy_record_id": "WW-UKR-001-M01"
 		},
 		{
 			"evidence_status": "用户参考适配",
@@ -62,7 +66,11 @@
 				"strand_radius": 0.004
 			},
 			"recipe": "/assets/motifs/tassel-sash.tres",
-			"record_id": "WW-UKR-001-M02"
+			"record_id": "WW-UKR-001",
+			"component_id": "WW-UKR-001-C04",
+			"source_image": "/assets/ukrainian-source.jpg",
+			"regions": [[39, 52, 16, 8], [56, 52, 14, 8], [45, 41, 10, 6]],
+			"legacy_record_id": "WW-UKR-001-M02"
 		}
 	],
 	"schema": "ww-motifs-v1",

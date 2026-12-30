@@ -1,3 +1,4 @@
+import {referencePhotos,referenceHref} from './reference-photos.js';
 import {limisImages} from './limis-images.js';
 import {cover2015,coverHref} from './lt-postal.js';
 import {props,propsHref,propFilter} from './prop-catalog.js';
@@ -85,6 +86,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     connect(parent,child,down,up,undefined,false,policy);
 
   for (const record of records) add(assetPage(record.id), record.title, recordKind(record));
+  for(const photo of referencePhotos({...bootstrap.data,records})){
+    const href=referenceHref(photo.id);
+    add(href,photo.title+' 参考影像','image');
+    for(const id of [photo.id,...Object.keys(photo.parts)])reference(assetPage(id),href,'参考实物','被引用于');
+  }
   // The legacy book topic shares its URL with the real books directory below.
   const graphTopics=topics.filter(t=>t.id!=='topic-costume-books');
   for (const topic of graphTopics) add(topicRoute(topic.id),topic.name,'topic');

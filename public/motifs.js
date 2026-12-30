@@ -1,3 +1,4 @@
+import {validRegions,referenceHref} from './library/reference-photos.js';
 // 可调参织物与流苏：本地 manifest + 二维实时示意 + 修改配方下载。
 import { normalizeMotifParameters, normalizeHex, hexForInput, serializeMotifRecipe, MOTIF_LIMITS } from './motif-recipe.js';
 import { drawMotifPreview } from './motif-preview.js';
@@ -44,7 +45,9 @@ export function validateMotifsManifest(data) {
     if (seen.has(entry.id)) throw new Error(`${where}.id 重复：${entry.id}`);
     seen.add(entry.id);
     if (typeof entry.label !== 'string' || !entry.label.trim()) throw new Error(`${where} 缺少 label`);
-    if (typeof entry.record_id !== 'string' || !/^WW-UKR-001-M0[12]$/.test(entry.record_id)) throw new Error(`${where}.record_id 无效`);
+    if (typeof entry.record_id !== 'string' || !/^WW-[A-Z0-9-]+$/.test(entry.record_id)) throw new Error(`${where}.record_id 无效`);
+    if (!/^WW-[A-Z0-9-]+$/.test(entry.component_id) || !/^\/assets\/[A-Za-z0-9_./-]+$/.test(entry.source_image) || entry.source_image.includes('..')) throw new Error(`${where} 缺少有效的参考实物`);
+    if (!validRegions(entry.regions)) throw new Error(`${where}.regions 框选范围无效`);
     if (!safeMotifAsset(entry.image, 'image')) throw new Error(`${where}.image 必须是 /assets/motifs/*.png`);
     if (!safeMotifAsset(entry.recipe, 'recipe')) throw new Error(`${where}.recipe 必须是 /assets/motifs/*.tres`);
     if (!entry.parameters || typeof entry.parameters !== 'object' || Array.isArray(entry.parameters)) throw new Error(`${where}.parameters 必须是对象`);
@@ -140,7 +143,7 @@ function motifCard(entry, el, tag) {
       el('p', { class: 'hint', text: entry.note }), form, status,
       el('div', { class: 'form-actions' }, [download, reset,
         el('a', { class: 'btn btn-quiet', href: entry.recipe, download: '', text: '下载原始配方' }),
-        el('a', { class: 'btn btn-quiet', href: `#/record/${entry.record_id}`, text: '查看档案' })]),
+        el('a', { class: 'btn btn-quiet', href: referenceHref(entry.record_id,entry.id), text: '参考实物' })]),
       reference,
     ]),
   ]);

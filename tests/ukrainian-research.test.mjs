@@ -13,7 +13,7 @@ test('Ukrainian import is idempotent, preserves personal edits and unrelated rec
   const twice = supplementUkrainianRecords(once, '2026-11-02T09:00:00Z');
   assert.deepEqual(twice, once);
   assert.deepEqual(twice.find((r) => r.id === 'WW-L-PERSONAL'), records.at(-1));
-  assert.equal(twice.filter((r) => r.collection_id === 'ukrainian_photo_001').length, 8);
+  assert.equal(twice.filter((r) => r.collection_id === 'ukrainian_photo_001').length, 6);
   const edited = structuredClone(once);
   const ensemble = edited.find((r) => r.id === 'WW-UKR-001');
   ensemble.notes += '\n我的田野笔记';
@@ -36,7 +36,7 @@ test('archive hierarchy and model catalog remain aligned', () => {
     assert.ok(records.some((r) => r.id === id));
     assert.match(catalog.assets[id].model, /^ukrainian_/);
   }
-  for (const id of ['WW-UKR-001-C01', 'WW-UKR-001-C02', 'WW-UKR-001-C03', 'WW-UKR-001-C04', 'WW-UKR-001-C05', 'WW-UKR-001-M01', 'WW-UKR-001-M02']) {
+  for (const id of ['WW-UKR-001-C01', 'WW-UKR-001-C02', 'WW-UKR-001-C03', 'WW-UKR-001-C04', 'WW-UKR-001-C05']) {
     assert.equal(records.find((r) => r.id === id).parent_id, 'WW-UKR-001');
   }
 });

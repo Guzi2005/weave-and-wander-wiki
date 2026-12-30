@@ -1,3 +1,4 @@
+import {referenceHref} from './reference-photos.js';
 import {limisImages,looseImages} from './limis-images.js';
 import {limisEntry,looseDirectory} from './limis-image-pages.js';
 import {fuDirectoryView} from './fu-directory.js';
@@ -55,16 +56,17 @@ function imageHeading(title,record){
   const shown=displayTitle(title,record);
   return {title,leaf:shown.title,titlePath:shown.path};
 }
-export function recordImages(records,annotations={}){
+export function recordImages(records,annotations={},assets={}){
   const byPath=new Map();
   for(const record of records){
     const entries=(record.media||[]).filter((entry,index)=>collectedImage(record,entry,index));
     for(const entry of entries){
       const media=mediaKey(record,entry);
       // A single-image catalogue record owns its gallery link even when a garment also displays the photo.
-      const plate=record.category==='图像' && entries.length===1;
+      const shared=sameMedia(assets[record.id]?.referencePhoto?.path,entry.path);
+      const plate=shared || record.category==='图像' && entries.length===1;
       if(byPath.has(mediaIdentity(entry.path)) && (!plate || byPath.get(mediaIdentity(entry.path)).plate))continue;
-      const href='#/asset/'+encodeURIComponent(record.id);
+      const href=shared?referenceHref(record.id):'#/asset/'+encodeURIComponent(record.id);
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
       const source=record.collection_id==='latgale'?'textilebase':record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
       const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[mediaIdentity(entry.path)]});
@@ -159,7 +161,7 @@ export function imageCatalog(data,items=[]){
   const records=new Map(data.records.map(record=>[record.id,record]));
   // Some model and recipe references, including the Lhasa photographs, are catalogued with the asset.
   for(const {record} of items)if(record?.id && !records.has(record.id))records.set(record.id,record);
-  const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
+  const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record)),{},data.assets),...exhibitionImages(resources)];
   for(const set of cardSets)for(const pic of set.images){
     const title=pic.title;
     const titlePath=set.postalCover?['首日封']:['卡片',set.category?.name,set.title!==title&&set.title].filter(Boolean);

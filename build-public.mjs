@@ -43,6 +43,7 @@ import {addAustralianMuseumRecords} from './lib/australian-museum.mjs';
 import {normalizeModelCatalogRecords} from './lib/model-catalog.mjs';
 import {addLiangshanRecords} from './lib/liangshan-book.mjs';
 import {researchCoverPath} from './lib/store.mjs';
+import {catalogRecords} from './public/library/reference-photos.js';
 import {collectionStats,loadLibraryAssets} from './lib/library-assets.mjs';
 import {collectReferenced,findBrokenRefs,mirrorFilter} from './lib/versioned-mirror.mjs';
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, stat, access } from 'node:fs/promises';
@@ -220,7 +221,8 @@ for (const name of ['bench', ...modelNames]) {
 
 const libraryAssets=await loadLibraryAssets(source);
 versionModelCovers(libraryAssets.assets);
-await writeFile(path.join(output,'library/collection-stats.json'),JSON.stringify(collectionStats(db.records,libraryAssets.patternRecords)));
+const catalogRows=catalogRecords(db.records,libraryAssets.motifs);
+await writeFile(path.join(output,'library/collection-stats.json'),JSON.stringify(collectionStats(catalogRows,libraryAssets.patternRecords)));
 // Version filenames rather than query strings: the node gallery validates
 // image paths strictly. Both the gallery manifest and bootstrap use the alias.
 const nodeManifestPath=path.join(output,'assets/node-styles/manifest.json');
@@ -232,7 +234,7 @@ for (const entry of libraryAssets.nodes) {
   nodeManifest.entries.find(node=>node.id===entry.id).image=entry.image;
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
-const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
+const sourceRecords=[...catalogRows,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
 const publicMediaPath=/^\/(?:library\/book-covers\/jiangnan-restored\.png|library\/book-covers\/(?:shikisai-[1-6]|tudian-3|fushi-[24])\.svg|library\/book-covers\/(?:(?:textiles|slips)\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|latgale|fu|by1953|4dculture|limis|digitaltmuseum|rear-aprons|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
