@@ -15,7 +15,7 @@ export function recordCard(record,assets){
   const image=/\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i;
   const cover=book?[record._previewCover,record.thumbnail,...(record.media||[]).map(m=>m.path)].find(path=>image.test(path))
     :image.test(file?.path)?file.path:null;
-  const {title,path}=displayTitle(record.title,record);
+  const {title,path}=displayTitle(record.museumObject?.regionalDress?record.museumObject.kind:record.title,record);
   const model=assets?.[record.id];
   const modelHref=(record._hasModel||model?.modelAvailable&&model.model)?'#/asset/'+encodeURIComponent(record.id)+'?view=model':null;
   return {modelHref,accession:record.museumObject?.accession,title:book?bookLinkTitle(title):title,titlePath:path,publication:book?'book':null,year:book?record.source?.year:null, href:recordHref(record.id), names:record.names,

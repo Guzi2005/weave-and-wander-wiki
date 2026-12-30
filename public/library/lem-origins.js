@@ -1,3 +1,4 @@
+import {lithuaniaProfiles} from './lithuania-profiles.js';
 import {geography} from './geography.js';
 
 // LIMIS uses genitive place names. Display nominatives, retaining the raw
@@ -54,5 +55,12 @@ nodes.set('lt-suvalkija',{id:'lt-suvalkija',label:'苏瓦尔基亚',aliases:['Su
   href,parentId:'world-440',dimension:'region',recordIds:[]});
 for(const part of [2,3])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
   place:'苏瓦尔基亚',href,point:null});
+const dressAreas=new Map();
+for(const [code,{name,native}] of Object.entries(lithuaniaProfiles)){
+  if(code==='AUKSTAITIJA')continue;
+  const area='WW-4DC-LT-'+code,id='lt-'+code.toLowerCase(),href=geography(area).href;
+  if(!nodes.has(id))nodes.set(id,{id,label:name,aliases:[native],href,parentId:'world-440',dimension:'region',recordIds:[]});
+  dressAreas.set(code,{area,layer:'ethnic',tagIds:['world-440',id],place:name,href,point:null});
+}
 export const lemPlaceTags=[...nodes.values()];
-export const lemOrigin=recordId=>byRecord.get(recordId);
+export const lemOrigin=recordId=>byRecord.get(recordId)??(recordId?.startsWith('WW-LTD-')?dressAreas.get(recordId.split('-')[2]):undefined);

@@ -4,6 +4,7 @@ import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
 import {symbolPair} from './by-symbols.js';
 import {relatedProps} from './prop-catalog.js';
+import {dressNotes,dressImageFallback} from './lt-dress.js';
 import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
@@ -981,6 +982,7 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(record?.museumObject?.regionalDress)return dressNotes(record);
     if(record&&profileFor(record.id))return profileSections(record,catalogText,escape);
     if(isFu(record))return fuEvidence(record);
     if(isLatgale(record))return garmentEvidence(record);
@@ -1255,6 +1257,9 @@ export function createAssetPreview(data,options={}){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],[directory.title,assetHref(directory.id)]);
       const group=patternGroup(item.record);
       if(group)path.push([group.title,assetHref(group.id)]);
+    }else if(item.record?.museumObject?.regionalDress){
+      const {regionHref,regionLabel}=item.record.source;
+      path.splice(0,path.length,['地图','#/atlas'],['立陶宛','#/region/world-440'],[regionLabel,regionHref]);
     }else if(geo){
       path.splice(0,path.length,['地图','#/atlas']);
       if(geo.parent!=='abroad')path.push([item.record.source.regionLabel||item.record.place,'#/region/'+geo.parent]);
@@ -1284,7 +1289,7 @@ export function createAssetPreview(data,options={}){
     const chineseBook=item.kind==='books' && isChineseEdition(item);
     const alias=sakuraIndex && variant && items.find(other=>other.record?.collection_id==='jp_sakura' && other.record.blackSilkNumber===variant[0]);
     const shown=itemHeading(item);
-    const title=variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
+    const title=item.record?.museumObject?.regionalDress?item.record.museumObject.kind:variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
     // Retain earlier catalog titles in the search index, without repeating
     // the heading for a subtitle or a language note already in the catalog.
     const titleNames=isLatgale(item.record)?item.record.names?.map(n=>{
@@ -1508,7 +1513,7 @@ export function createAssetPreview(data,options={}){
     const record=item.record;
     const references=[];
     const siteInSidebar=websites.has(record?.source?.site_id)||websites.has(record?.source?.website_id);
-    if(!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
+    if(!record?.museumObject?.regionalDress&&!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
     const evidence=[];
     for(const citation of record?.citations||[]){
       if(citation.title){
@@ -1617,6 +1622,7 @@ export function createAssetPreview(data,options={}){
     }
     if(!current&&!root.querySelector('.by-actions .ap-download-menu'))return;
     events=new AbortController();
+    if(current?.record?.museumObject?.regionalDress||profileFor(current?.record?.id))dressImageFallback(root,events.signal);
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     mountTextilePalette(root,events.signal);
@@ -1757,6 +1763,9 @@ export function createAssetPreview(data,options={}){
       const caption=picture?.note||(!plate&&current.kind==='books'&&(figure?.querySelector('figcaption')?.textContent||mediaCaption(current,entry)));
       const source=record?.source;
       const book=source?.record_id&&byId.get(source.record_id);
+      if(record?.museumObject?.regionalDress&&entry.sourcePage){
+        return imageInfo({record,entry,title:current.title,caption,sourceHref:entry.sourcePage,sourceLabel:'查看原图版'});
+      }
       const sourceHref=book?assetHref(book.id):source?.url&&originalHref(source,plate?{record:plate}:current,entry.passage||source.passage);
       const sourceLabel=book&&[book.title,pageReference(source)].filter(Boolean).join(' · ');
       return imageInfo({record,entry,title:current.title,caption,sourceHref,sourceLabel});

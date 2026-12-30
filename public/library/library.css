@@ -1350,6 +1350,12 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .regional-emblem{flex:none;display:grid;place-items:center;inline-size:clamp(46px,6cqw,78px);aspect-ratio:1;padding:0;background:none;border:0;pointer-events:auto;cursor:zoom-in}
 .regional-emblem img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
 .regional-emblem[data-emblem="WW-4DC-LT-AUKSTAITIJA"]{inline-size:clamp(76px,14cqw,148px);aspect-ratio:1.5}
+.lt-dress details{margin:.8rem 0}
+.lt-dress summary{cursor:pointer;color:var(--sage)}
+.lt-dress ul{list-style:none;margin:0;padding:0}
+.lt-dress li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .8rem;border-bottom:1px solid var(--line);padding:.55rem 0}
+.lt-dress li:hover{background:var(--paper-deep)}
+.lt-dress small{color:var(--ink-soft)}
 .lt-profile-source{font-size:.8125rem;color:var(--ink-soft);margin-bottom:.65rem}
 .lt-profile p{line-height:1.9;text-wrap:pretty}
 .lt-profile~.region-entry-section .region-entry-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,9.8rem),1fr))}

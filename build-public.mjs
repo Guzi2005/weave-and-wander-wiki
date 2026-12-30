@@ -15,6 +15,7 @@ import {canonicalBookId,LEGACY_BOOK_IDS,BOOK_ALIASES} from './public/library/boo
 import {normalizeLibraryBookTitles} from './public/library/book-titles.js';
 import {includePrintBook} from './public/library/uyghur-print-book.js';
 import {addLithuaniaCounties} from './lib/lithuania-counties.mjs';
+import {addRegionalDress,isLithuanianPhoto} from './lib/lt-regional-dress.mjs';
 import {addFourDCultureRecords} from './lib/fourdculture.mjs';
 import {addEstoniaRecords} from './lib/estonia.mjs';
 import {addBuryatRecords} from './lib/buryat.mjs';
@@ -57,7 +58,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLemCostume(db); addLemVest(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addRegionalDress(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLemCostume(db); addLemVest(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -300,8 +301,8 @@ const publicRecords = sourceRecords.map(r => ({
     site_id:r.source?.site_id,website_id:r.source?.website_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
     pages:r.source?.pages,contents_url:r.source?.contents_url,
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
-  media:(r.media || []).filter(m => publicMediaPath.test(m.path))
-    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, passage:m.passage, width:m.width, height:m.height,
+  media:(r.media || []).filter(m => publicMediaPath.test(m.path)||isLithuanianPhoto(r.id,m.path))
+    .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, ...(isLithuanianPhoto(r.id,m.path)?{sourcePage:m.sourcePage}:{}), passage:m.passage, width:m.width, height:m.height,
       ...(r.collection_id==='fu-clothing'?{thumb:m.thumb,commons:m.commons,credit:m.credit,license:m.license,licenseUrl:m.licenseUrl,originalSize:m.originalSize,qid:m.qid}:{}),
       ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
@@ -497,7 +498,7 @@ await writeFile(path.join(output, '_headers'), [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
-  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false https://www.limis.lt/api/media/image/336816294/1222051712/false https://www.limis.lt/api/media/image/336816294/1222051725/false https://www.limis.lt/api/media/image/1315702683/1317833469/false https://www.limis.lt/api/media/image/1315702683/1317833491/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
+  "  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.lnkc.lt/eknygos/lt_kostiumas/Foto/ https://www.lnkc.lt/eknygos/lt_kostiumas/Audiniai/ https://www.lnkc.lt/eknygos/lt_kostiumas/Delmonai/ https://ekgt.lt/media/image/etnografiniai-regionai/Tautinis-kostiumas/ https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false https://www.limis.lt/api/media/image/336816294/1222051712/false https://www.limis.lt/api/media/image/336816294/1222051725/false https://www.limis.lt/api/media/image/1315702683/1317833469/false https://www.limis.lt/api/media/image/1315702683/1317833491/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
   '/index.html',
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/account.html',
