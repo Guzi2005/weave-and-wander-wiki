@@ -5,7 +5,9 @@ const base='/assets/ich-photos/';
 
 export async function mountPhotoGallery(container,entry,el,photoId,album){
   const domestic=!!album;
-  const fallback=()=>container.replaceChildren(el('a',{href:domestic?entry.url:entry.url+'#diaporama',
+  const national=!!album?.national;
+  const failed=new Set();
+  const fallback=()=>national?album.onUnavailable():container.replaceChildren(el('a',{href:domestic?entry.url:entry.url+'#diaporama',
     text:domestic?'查看项目原文 ↗':'在 UNESCO 查看项目照片 ↗',target:'_blank',rel:'noopener noreferrer'}));
   try {
     if(!album){
@@ -20,11 +22,12 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
     const flank=(step,label)=>{
       const image=el('img',{alt:'',decoding:'async'});
       const button=el('button',{class:'ich-neighbor',type:'button','aria-label':label},[image]);
-      button.onclick=()=>select((current+step+photos.length)%photos.length,true,step);
+      button.onclick=()=>select(adjacent(current,step),true,step);
       return {button,image};
     };
     const left=flank(-1,'查看前一张'),right=flank(1,'查看后一张');
     const stage=el('div',{class:'ap-stage ich-photo-stage'},[left.button,main,right.button,expand]);
+    if(national)left.button.hidden=right.button.hidden=true;
     const local=photo=>domestic?photo.src:base+'images/'+photo.id+'.webp';
     const rail=el('div',{class:'ap-thumbnails',role:'group','aria-label':'选择照片'});
     const counter=el('span',{'aria-live':'polite'});
@@ -34,14 +37,32 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
     const next=el('button',{type:'button','aria-label':'下一张照片',text:'→'});
     let current=0,shown=-1,revision=0,lightboxImage=null;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    const adjacent=(index,step)=>(index+step+photos.length)%photos.length;
+    const adjacent=(index,step)=>{
+      for(let i=1;i<photos.length;i++){
+        const next=(index+i*step+photos.length)%photos.length;
+        if(!failed.has(next))return next;
+      }
+      return index;
+    };
+    function updatePaging(index){
+      const before=[...failed].filter(i=>i<index).length;
+      counter.textContent=(index+1-before)+' / '+(photos.length-failed.size);
+      previous.disabled=adjacent(index,-1)>=index;
+      next.disabled=adjacent(index,1)<=index;
+    }
     const moving=new Set();
     async function decoded(url,remote=false){
       const image=new Image();
       image.decoding='async';
       if(remote)image.referrerPolicy='no-referrer';
       image.src=url;
-      try{await image.decode();return image;}catch{return null;}
+      let timer;
+      try{
+        if(national&&remote)await Promise.race([image.decode(),new Promise((_,reject)=>{timer=setTimeout(reject,16000);})]);
+        else await image.decode();
+        return image;
+      }catch{return null;}
+      finally{clearTimeout(timer);}
     }
     function place(index,image){
       image.className='ich-main-photo';
@@ -101,29 +122,48 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
       return Promise.allSettled([...moving].map(m=>m.finished)).then(()=>layer.remove());
     }
     async function select(index,scroll=false,direction=Math.sign(index-current)){
-      if(!photos[index]||index===shown&&current===shown)return;
+      if(!photos[index]||failed.has(index)||index===shown&&current===shown)return;
       current=index;
       const photo=photos[index];
       const selected=++revision;
       const active=()=>revision===selected&&container.isConnected;
       previous.disabled=index===0;
       next.disabled=index===photos.length-1;
-      const images=await Promise.all([
-        !domestic&&photos.length>2?decoded(local(photos[adjacent(index,-1)])):null,
-        decoded(local(photo)),
-        !domestic&&photos.length>1?decoded(local(photos[adjacent(index,1)])):null
-      ]);
+      const load=p=>decoded(local(p),national&&p.src.startsWith('https:'));
+      const count=photos.length-failed.size;
+      const pair=[count>2?photos[adjacent(index,-1)]:null,count>1?photos[adjacent(index,1)]:null];
+      const neighbors=pair.map(p=>(!domestic||national)&&p?load(p):Promise.resolve(null));
+      const images=[null,await load(photo),null];
       if(!active())return;
-      const high=domestic?null:decoded('https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp',true);
+      if(!national)[images[0],images[2]]=await Promise.all(neighbors);
+      if(!active())return;
+      const high=domestic&&!(national&&photo.id)?null:decoded('https://ich.unesco.org/img/photo/thumb/'+encodeURIComponent(photo.id)+'-'+(photo.officialSize||'HUG')+'.webp',true);
       if(!images[1])images[1]=await high;
       if(!active())return;
       if(!images[1]){
+        if(national){
+          failed.add(index);
+          rail.children[index].hidden=true;
+          const nextIndex=adjacent(index,direction<0?-1:1);
+          if(nextIndex!==index)return select(nextIndex,true,direction);
+        }
         if(shown<0)fallback();
         else{current=shown;previous.disabled=shown===0;next.disabled=shown===photos.length-1;}
         return;
       }
+      if(national)rail.children[index].hidden=false;
       const settled=transition(index,images,direction);
       shown=index;
+      // An external neighbor must never delay the main image or overwrite a later selection.
+      if(national)neighbors.forEach(async(pending,i)=>{
+        const image=await pending;
+        if(!active()||!image||failed.has(photos.indexOf(pair[i])))return;
+        const side=i?right:left;
+        image.alt='';
+        side.image.replaceWith(image);
+        side.image=image;
+        side.button.hidden=false;
+      });
       expand.disabled=false;
       credit.textContent=photo.credit||'';
       if(domestic){
@@ -131,7 +171,7 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
         captions[index].append(album.sources.get(photo.url));
         original.textContent=photo.site+' ↗';
       }
-      counter.textContent=(index+1)+' / '+photos.length;
+      updatePaging(index);
       original.href=domestic?photo.url:'https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(photo.id);
       if(lightboxImage){
         lightboxImage.src=main.src;
@@ -158,7 +198,28 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
     }
     for(const [index] of photos.entries()){
       const button=el('button',{type:'button','aria-label':'查看第 '+(index+1)+' 张照片'});
-      if(domestic){
+      if(national){
+        button.title=photos[index].caption;
+        const thumb=el('img',{alt:'',loading:'lazy',decoding:'async',referrerpolicy:'no-referrer'});
+        // A slow host must not block the entire cover. Respect explicit selections.
+        thumb.onload=()=>{
+          if(shown<0&&revision===1&&requested<0&&index!==current&&index<4){
+            setTimeout(()=>{
+              if(shown<0&&revision===1&&container.isConnected)select(index,true);
+            },750);
+          }
+        };
+        thumb.onerror=()=>{
+          if(index===shown||photos[index].id)return;
+          button.hidden=true;
+          if(index!==current){
+            failed.add(index);
+            if(shown>=0)updatePaging(shown);
+          }
+        };
+        thumb.src=photos[index].src;
+        button.append(thumb);
+      }else if(domestic){
         button.title=photos[index].caption;
         button.style.backgroundImage='url("'+photos[index].src+'")';
         button.style.backgroundSize='cover';
@@ -173,12 +234,12 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
       button.onclick=()=>select(index,true);
       rail.append(button);
     }
-    previous.onclick=()=>select(current-1,true);
-    next.onclick=()=>select(current+1,true);
+    previous.onclick=()=>select(adjacent(current,-1),true,-1);
+    next.onclick=()=>select(adjacent(current,1),true,1);
     expand.onclick=()=>{
-      const enlarged=el('img',{src:main.src,alt:main.alt,draggable:'false'});
-      enlarged.referrerPolicy='no-referrer';
-      const fallback=base+'images/'+photos[shown].id+'.webp';
+      const enlarged=el('img',{alt:main.alt,draggable:'false',referrerpolicy:'no-referrer'});
+      enlarged.src=main.src;
+      const fallback=local(photos[shown]);
       enlarged.onerror=()=>{enlarged.onerror=null;enlarged.src=fallback;};
       lightboxImage=enlarged;
       const viewport=el('div',{class:'ap-lightbox-stage',tabindex:'0','aria-label':'放大后可拖动图片'},[enlarged]);
@@ -204,7 +265,8 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
       dialog.addEventListener('keydown',event=>{
         if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
           event.preventDefault();
-          select(current+(event.key==='ArrowLeft'?-1:1),true);
+          const step=event.key==='ArrowLeft'?-1:1;
+          select(adjacent(current,step),true,step);
         }
       });
       dialog.onclose=()=>{
@@ -215,8 +277,9 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
       };
     };
     stage.addEventListener('click',event=>{if(event.target===main&&shown>=0)expand.click();});
-    const requested=domestic?-1:photos.findIndex(photo=>photo.id===photoId);
+    const requested=photoId?photos.findIndex(photo=>photo.id===photoId):-1;
     expand.disabled=true;
+    if(national)captions.forEach(node=>node.hidden=true);
     select(Math.max(0,requested));
     container.replaceChildren(
       el('div',{class:'ap-image-gallery'},photos.length>1?[stage,rail]:[stage]),

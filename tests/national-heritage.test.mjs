@@ -1,3 +1,4 @@
+import {nationalImageSources} from '../lib/ich-image-sources.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -161,4 +162,20 @@ test('两国非遗图版按出处区分外链、署名实物例证与世界名�
       assert.equal(readFileSync(new URL('../public'+p.src,import.meta.url)).readUInt16BE(0),0xffd8);
     }
   }
+});
+
+test('封面画廊仅引用列明出处的图片路径，排除无图占位符',()=>{
+  const paths=new Set();
+  for(const r of [...japan,...belarus]){
+    if(r.gallery)assert.ok(r.gallery.site&&new URL(r.gallery.url).protocol==='https:'&&r.gallery.images.length);
+    const sources=r.plates||r.gallery?.images.map(p=>p.src)||[];
+    assert.equal(new Set(sources).size,sources.length,r.id);
+    for(const src of sources){
+      const path=nationalImageSources.find(prefix=>new URL(src).href.startsWith(prefix));
+      assert.ok(path,src);
+      assert.doesNotMatch(src,/no[_-]?image/i);
+      paths.add(path);
+    }
+  }
+  assert.equal(paths.size,nationalImageSources.length);
 });
