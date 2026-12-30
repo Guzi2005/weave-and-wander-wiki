@@ -559,6 +559,21 @@ test('立陶宛少数民族邮票保留首发双枚套票、后续五次发行�
   }
 });
 
+test('单票和地区首日封将分类与立陶宛民族志区域分别嵌套',async()=>{
+  const {sheetRegions,postalIssues}=await import('../public/library/lt-postal.js');
+  function check(href,region,category){
+    const header=render(href).split('</header>')[0].split('class="mp-asset-links">').at(-1);
+    const chains=[...header.matchAll(/data-title-path>(.*?)<\/span>/g)].map(m=>m[1]);
+    assert.equal(chains.length,2,href);
+    assert.ok(chains[0].includes('>影像</a>')&&chains[0].includes('>'+category+'</a>'));
+    assert.ok(chains[1].includes('href="#/region/world-440">立陶宛</a><a '));
+    assert.ok(chains[1].endsWith('href="'+region.href+'">'+region.name+'</a>'));
+    assert.equal(header.match(/>立陶宛<\/a>/g).length,1);
+  }
+  for(const r of sheetRegions)check(r.stamp,r,'民族服饰邮票');
+  for(const c of postalIssues)for(const r of c.districts)check(c.href,r,'首日封');
+});
+
 test('民族志区域年首日封只列正面，贴票按小全张顺序分别关联五个区域',async()=>{
   const {coverHref,sheetHref,sheetRegions}=await import('../public/library/lt-postal.js');
   const {cardSets}=await import('../public/library/card-catalog.js');

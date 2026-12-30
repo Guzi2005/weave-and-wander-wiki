@@ -1,5 +1,5 @@
 import {lineIcon} from '../line-icons.js';
-import {firstDayCoverSidebar} from '../lt-postal.js';
+import {districtPath,firstDayCoverSidebar} from '../lt-postal.js';
 import {stampTitle,titleTags,compactTags} from '../title-tags.js';
 import {workReference,citedWork} from '../cited-works.js';
 import {refreshFootnotes} from '../section-sources.js';
@@ -138,9 +138,10 @@ function stampPage(s){
   const examples=clothing.filter(d=>d.examples.includes(s));
   const field=(title,value)=>value?`<dt>${title}</dt><dd>${value}</dd>`:'';
   const depicted=s.places||(s.depicts?[[s.depicts,s.place]]:[]);
-  const tags=titleTags([['图像','#/assets?type=images'],['民族服饰邮票',topic],...(!g.single?[[g.title,g.href]]:[])])+titleTags(stampTitle(s).path)+
-    (depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country))+
-    (s.district?tag(s.district.href,s.district.name):'')+
+  const geography=s.district?titleTags(districtPath(s.district)):
+    depicted.length?depicted.map(([id,name])=>tag('#/region/'+id,name)).join(''):
+    tag(g.region==='china'?'#/regions':'#/region/'+g.region,g.country);
+  const tags=titleTags([...albumPath.slice(1),...(!g.single?[[g.title,g.href]]:[])])+titleTags(stampTitle(s).path)+geography+
     (s.ethnic?tag('#/ethnic/'+s.ethnic,s.ethnicName||s.title,true):'');
   const membership=g.single?'':g.setKey?field('套票',wikiLink(g.href,'《'+g.title+'》')+'（'+(g.titleBasis?'':'WNS 题名节译，')+'全套 '+g.setSize+' 枚）'):field('系列',wikiLink(g.href,seriesName(g)));
   const facts=membership+(s.accession?field('馆藏登录号',wikiLink('#/asset/images-WW-NMP-'+s.accession,s.accession)):'')+field('组别',s.issueGroup)+

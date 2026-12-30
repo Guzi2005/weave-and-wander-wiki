@@ -14,6 +14,9 @@ export const cover2015={
 };
 export const coverHref=fdcHref+'&cover='+cover2015.coverId;
 export const sheetHref=stampsHref+'&series=set-lt020-2015';
+export function districtPath(district){
+  return [cover2015.place,[district.name,district.href]];
+}
 // Transcribed from the lower margin of each WNS scan, in sheet order.
 export const sheetRegions=[
   ['LT020.2015','MINOR','小立陶宛','Mažoji Lietuva'],

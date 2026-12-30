@@ -1,6 +1,6 @@
 import {museumPostcards} from './limis-images.js';
 import {limisEntry,museumTile} from './limis-image-pages.js';
-import {sheetRegions} from './lt-postal.js';
+import {districtPath,sheetRegions} from './lt-postal.js';
 import {stamps} from './stamps/catalog.js';
 import {refreshFootnotes} from './section-sources.js';
 import {additionalNames,webReference,paragraphNote} from './web-reference.js';
@@ -454,7 +454,7 @@ function postalEntry(set){
     <article class="ich-page stamp-album postal-entry">${trail}
     <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
       <h1 class="page-title"><span data-entry-title>${set.title}</span>${additionalNames(set.title,[{lang:'lt',text:set.original}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags([['首日封',fdcHref]])}${titleTags(locationPath(set))}</div></div></header>
+    </div><div class="mp-asset-links">${titleTags([['影像',imageLibraryHref],['首日封',fdcHref]])}${titleTags(region?districtPath(region):locationPath(set))}</div></div></header>
     <div class="stamp-issue"><div class="stamp-detail">
       <button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="放大首日封正面">${pic.width<400?`<span class="fdc-small" style="--scan-width:${pic.width}px">${cardPicture(pic)}</span>`:cardPicture(pic)}</button>
       <dl class="ich-facts">${facts}</dl></div></div>
