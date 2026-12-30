@@ -1,4 +1,5 @@
 import {polishAtlas,polishSociety} from './polish-institutions.js';
+import {lithuaniaProfiles} from './lithuania-profiles.js';
 import {researchEntryHref} from './research-routes.js';
 
 const ekgtMap='https://www.ekgt.lt/etnografiniai-regionai/zemelapis/';
@@ -111,7 +112,12 @@ for(const org of mapInstitutions){
   org.names??=[{lang:org.lang,text:org.native},{lang:org.abbrLang||org.lang,text:org.abbr}];
   org.regionId='world-'+org.code;
   org.relatedLinks=mapBooks.filter(book=>book.org===org.id).map(book=>({href:'#/asset/'+book.id,label:book.title,category:'图书与文献'}));
-  if(org.id==='ekgt')org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
+  if(org.id==='ekgt'){
+    org.relatedLinks.push({href:'#/region/world-440',label:'立陶宛民族志区域图',category:'地图'});
+    for(const [key,{name}] of Object.entries(lithuaniaProfiles)){
+      org.relatedLinks.push({href:'#/region/world-440/ethno/'+key.toLowerCase(),label:name,category:'民族志区域'});
+    }
+  }
 }
 
 export function includeMapBooks(db){

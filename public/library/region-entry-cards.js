@@ -25,13 +25,13 @@ export function recordCard(record,assets){
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title:rawTitle,titlePath,titlePrefix,accession,href,modelHref,category,cover=projectCover(href),names,publication,year} of items){
+  for(const {title:rawTitle,titlePath,titlePrefix,accession,href,modelHref,category,cover=projectCover(href),names,publication,year,figures} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     const {title,path}=displayTitle(rawTitle);
     const tags=compactTags(titlePath||path);
     let image='';
-    if(cover && (publication||!usedImages.has(cover))){
+    if(!figures&&cover && (publication||!usedImages.has(cover))){
       if(!publication)usedImages.add(cover);
       image='<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">';
     }
@@ -43,9 +43,12 @@ export function regionCardGrid(items,usedImages=new Set()){
       continue;
     }
     const link='<a class="region-entry-card" href="'+esc(href)+'">'+image+'<span>'+(titlePrefix?accessionHTML(titlePrefix):'')+objectTitle(title,accession,names)+tags+'</span>'+(category?'<small>'+esc(category)+'</small>':'')+'</a>';
-    if(!modelHref){cards.push(link);continue}
-    const hint=esc('查看「'+title+'」的 3D 模型');
-    cards.push('<div class="region-model-card">'+link+'<a class="region-model-link" href="'+esc(modelHref)+'" title="'+hint+'" aria-label="'+hint+'">'+lineIcon('models')+'</a></div>');
+    let card=link;
+    if(modelHref){
+      const hint=esc('查看「'+title+'」的 3D 模型');
+      card='<div class="region-model-card">'+link+'<a class="region-model-link" href="'+esc(modelHref)+'" title="'+hint+'" aria-label="'+hint+'">'+lineIcon('models')+'</a></div>';
+    }
+    cards.push(figures?'<div class="region-plate-card"><div class="region-card-plates">'+figures.join('')+'</div>'+card+'</div>':card);
   }
   return cards.length?'<div class="region-entry-grid">'+cards.join('')+'</div>':'';
 }

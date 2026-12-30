@@ -1349,6 +1349,29 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .ap-detail-heading:has(.regional-heading)>div{width:100%;min-width:0}
 .regional-emblem{flex:none;display:grid;place-items:center;inline-size:clamp(46px,6cqw,78px);aspect-ratio:1;padding:0;background:none;border:0;pointer-events:auto;cursor:zoom-in}
 .regional-emblem img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.regional-emblem[data-emblem="WW-4DC-LT-AUKSTAITIJA"]{inline-size:clamp(76px,14cqw,148px);aspect-ratio:1.5}
+.lt-profile-source{font-size:.8125rem;color:var(--ink-soft);margin-bottom:.65rem}
+.lt-profile p{line-height:1.9;text-wrap:pretty}
+.lt-profile~.region-entry-section .region-entry-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,9.8rem),1fr))}
+.lt-profile~.region-entry-section .region-entry-grid>a.region-entry-card:has(img){justify-content:flex-start;padding:.5rem .5rem .65rem}
+.lt-profile~.region-entry-section .region-entry-grid>a.region-entry-card img{height:calc(clamp(8rem,15cqw,12rem) - .5rem)}
+@media(max-width:520px){
+  .lt-profile~.region-entry-section .region-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.region-plate-card{min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:2px;background:var(--paper)}
+.region-plate-card:where(:hover,:focus-within){border-color:var(--sage);background:var(--paper-deep)}
+.region-plate-card a.region-entry-card{display:flex;flex:1;flex-direction:column;gap:.2rem;padding:.45rem .7rem .65rem;color:var(--ink);text-decoration:none;border:none;background:none;overflow-wrap:anywhere}
+.region-card-plates{display:grid;height:clamp(8rem,15cqw,12rem);padding:.5rem .5rem 0;gap:.25rem;grid-auto-columns:1fr;grid-auto-rows:1fr;grid-auto-flow:column}
+.region-card-plates:has(>:nth-child(3)){grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr))}
+.region-card-plates:has(>:nth-child(3))>figure:first-child{grid-column:span 2}
+.region-card-plates .ap-illustration{display:block;min-width:0;min-height:0;margin:0}
+.region-card-plates figcaption{display:none}
+.region-card-plates .ap-illustration-image,.region-card-plates .ap-illustration .ap-illustration-image a,.region-card-plates .ap-illustration .ap-illustration-image img{height:100%;width:100%;object-fit:contain}
+.region-card-plates .ap-expand{width:1.8rem;height:1.8rem;right:0;bottom:0}
+@media(hover:none){
+  .region-card-plates .ap-expand{width:1.55rem;height:1.55rem;padding:.2rem;background:var(--paper);opacity:.8;box-shadow:none}
+}
+@media(hover:hover){.region-card-plates .ap-illustration:not(:hover,:focus-within) .ap-expand{opacity:0;pointer-events:none}}
 .regional-emblem:has(.emblem-greater){position:relative}
 .regional-emblem:has(.emblem-greater) img:first-child{mix-blend-mode:multiply;transition:opacity .16s ease}
 .regional-emblem.is-previewing img:first-child{opacity:0}

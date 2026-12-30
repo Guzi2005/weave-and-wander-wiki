@@ -20,6 +20,8 @@ test('国家、民族志区域与县级目录按明确归属分卡，图版不�
   assert.match(local,/WW-4DC-LT-SHIRT/);assert.doesNotMatch(areas,/WW-4DC-LT-SHIRT/);
   const region=preview.render('asset:WW-4DC-LT-AUKSTAITIJA');
   assert.match(section(region,'local-entries'),/WW-4DC-LT-SHIRT/);
+  assert.doesNotMatch(region,/<h2>图像<\/h2>/);
+  assert.match(section(region,'local-entries'),/region-card-plates[\s\S]*?LT-FIG-02[\s\S]*?LT-FIG-03[\s\S]*?LT-FIG-04[\s\S]*?LT-SKIRT/);
   assert.equal((region.match(/src="[^"]*lt-01.jpg"/g)||[]).length,1);
   const county=preview.render('asset:WW-LT-COUNTY-KU');
   assert.doesNotMatch(section(county,'subregions'),/href=/);

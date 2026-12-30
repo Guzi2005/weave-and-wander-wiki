@@ -52,6 +52,7 @@ import {kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,ka
 import {catalogText,indexNativeNames,languageRun,accessionHTML,splitAccession} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
 import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
+import {profileFor,profileSections} from './lithuania-profiles.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {garmentEvidence} from './latgale-citations.js';
 import {garmentPlace} from './latgale-places.js';
@@ -980,6 +981,7 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(record&&profileFor(record.id))return profileSections(record,catalogText,escape);
     if(isFu(record))return fuEvidence(record);
     if(isLatgale(record))return garmentEvidence(record);
     const source=record?.source;
@@ -1521,21 +1523,42 @@ export function createAssetPreview(data,options={}){
     }
     const pictured=new Set(record?.illustration_ids||[]);
     const listed=new Set([...pictured,...(geography(record?.id)?.county?.neighbors||[])]);
-    const pictures=illustrations(item);
+    const inlinePlates=profileFor(record?.id);
+    const pictures=inlinePlates?'':illustrations(item);
     let regional='';
     if(record?.category==='地区'){
       const members=new Set(record.local_entry_ids||[]);
       const href=assetHref(record.id);
       const children=[], entries=relatedProps(record.id);
+      const available=new Map((item.pictures||[]).map(pic=>[pic.plate.id,pic]));
       for(const row of data.records){
         if(row.id===record.id)continue;
         const child=row.region_parent_id===record.id || row.parent_id===record.id || belongsTo(row,href);
         if(row.category==='地区' ? !child : !child && !members.has(row.id))continue;
         listed.add(row.id);
         if(pictured.has(row.id))continue;
-        (row.category==='地区'?children:entries).push(recordCard(row,data.assets));
+        const card=recordCard(row,data.assets);
+        if(inlinePlates&&row.category!=='地区'&&row.illustration_ids?.length){
+          const figures=[];
+          for(const id of row.illustration_ids){
+            const picture=available.get(id);
+            if(picture){
+              figures.push(plateFigure(picture,expandIcon('image')));
+              available.delete(id);
+            }else if(!pictured.has(id)&&!card.cover){
+              // A garment may cite a museum example outside the regional plate series.
+              const example=(byId.get(id)||byId.get('images-'+id))?.record;
+              if(example)card.cover=plateImage(example)?.path;
+            }
+          }
+          if(figures.length)card.figures=figures;
+        }
+        (row.category==='地区'?children:entries).push(card);
       }
-      const images=new Set((item.pictures||[]).map(pic=>pic.entry.path));
+      if(inlinePlates){
+        for(const pic of available.values())entries.push(recordCard(pic.plate,data.assets));
+      }
+      const images=new Set((inlinePlates?[]:item.pictures||[]).map(pic=>pic.entry.path));
       regional=regionSection(record.id,'subregions','下一级地区',regionCardGrid(children,images))+
         regionSection(record.id,'local-entries','本地区收录条目',regionCardGrid(entries,images)+pictures);
     }
@@ -1553,7 +1576,7 @@ export function createAssetPreview(data,options={}){
       ? '<p class="ap-caption">'+samplerCredit(record)+'</p>'
       : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">'+
         (record.museumObject.figure?'查看原文图例':record.museumObject.sourceLabel?'查看馆方著录':'在馆方图录查看样布')+' ↗</a></p>'):'';
-    return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(pictures && item.kind==='files'?mediaDialog():'')
+    return detail(item,params)+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(item.pictures?.length && item.kind==='files'?mediaDialog():'')
       + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section ap-related-section"><h2>关联条目</h2><ul class="ap-related-links">${relatedLinks}</ul></section>` : '');
