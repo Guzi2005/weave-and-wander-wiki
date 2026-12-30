@@ -64,7 +64,8 @@ import {garmentEvidence} from './latgale-citations.js';
 import {garmentPlace} from './latgale-places.js';
 import {garmentTags,isLatgale,latgaleHref,latgaleMap,latgaleTitle,latgalePhotos} from './latgale-tags.js';
 import {hasSourceImages,imageLibrary,imageLibraryHref,isBookRecord as isBook,mediaKey} from './image-library.js';
-import {isSampler,samplerTopic,isDoll,samplerPeople} from './image-navigation.js';
+import {isSampler,samplerTopic,isDoll,samplerPeople,illustrationSourceHref} from './image-navigation.js';
+import {illustrationOrigin} from './illustration-directory.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
 import {dollStyle,dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
@@ -1363,6 +1364,10 @@ export function createAssetPreview(data,options={}){
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
     const detailLabel = detailTag(item);
     const imageTagged=hasSourceImages(item.record);
+    const origin=item.kind==='books'
+      ?data.records.some(r=>illustrationOrigin(r)===item.id&&hasSourceImages(r))&&item.id
+      :imageTagged&&illustrationOrigin(item.record);
+    const illustrationLink=origin?`<a class="ap-bookmark-tag" data-primary-tag href="${escape(illustrationSourceHref(origin))}">${item.kind==='books'?'文献插图':'同出处插图'}</a>`:'';
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
     const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag${(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)&&detailLabel==='服装'?' data-tag-id="object-kind-1"':''}>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
@@ -1373,7 +1378,7 @@ export function createAssetPreview(data,options={}){
     const sampler=isSampler(item.record);
     const attribute=item.record?.id===bandId?bandTags()+imageLink:isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
-      primaryTag+(item.record?.collection_id==='ukrainian_photo_001'?'<a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>':'')+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+      primaryTag+(item.record?.collection_id==='ukrainian_photo_001'?'<a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>':'')+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+illustrationLink+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates??(['sarafan-fit','grm-costume'].includes(item.record?.collection_id)

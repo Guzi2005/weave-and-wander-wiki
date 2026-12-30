@@ -22,6 +22,7 @@ function parentKey(key){
   }
   if(key.startsWith('#/assets?')){
     const query=new URLSearchParams(key.slice(9));
+    if(query.get('topic')==='illustrations'&&query.has('origin'))return '#/assets?type=images&topic=illustrations';
     if(query.get('topic')==='cards'&&query.has('category'))return '#/assets?type=images&topic=cards';
     if(query.has('type')&&query.has('topic'))return '#/assets?type='+encodeURIComponent(query.get('type'));
   }

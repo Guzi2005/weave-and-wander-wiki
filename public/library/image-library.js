@@ -9,7 +9,7 @@ import {objectTitle} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stamps} from './stamps/catalog.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,stampsHref,fdcHref,looseHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,illustrationsHref,stampsHref,fdcHref,looseHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {latgaleDirectory} from './latgale-directory.js';
 import {latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -20,6 +20,7 @@ import {withResearchPresets} from './research-presets.js';
 import {loadHeritageCatalog} from './ich/catalog-loader.js';
 import {classifyImage,imageKindBadge,loadMediaAnnotations} from './image-taxonomy.js';
 import {isBookRecord} from './book-subjects.js';
+import {illustrationDirectory,illustrationGroups,illustrationOrigin,illustrationSamples} from './illustration-directory.js';
 
 export {imageLibraryHref};
 export const imageTag='representation-2';
@@ -181,7 +182,7 @@ export function imageCatalog(data,items=[]){
 export function galleryImages(rows,extra=[],annotations={}){
   return applyAnnotations(unique([...rows,...extra]),annotations);
 }
-function imageShelves(records){
+function imageShelves(records,rows){
   const scans=paths=>paths.filter(Boolean).map(path=>`<img src="${esc(path)}" alt="" decoding="async">`).join('');
   function samples(matches){
     return scans(records.filter(r=>matches(r)&&r.media?.[0]?.path).slice(0,3).map(r=>r.media[0].path));
@@ -189,6 +190,7 @@ function imageShelves(records){
   const prints=['golly-misfitz','postcard-quimerch','ethnographic'].map(id=>cardSets.find(s=>s.id===id))
     .filter(Boolean).map(s=>cardPicture(s.coverFaces?.at(-1)??s.faces[0])).join('');
   return imageNavigation(imageLibraryHref,new Map([
+    [illustrationsHref,scans(illustrationGroups(records,rows).filter(g=>!g.remote).slice(0,3).map(g=>illustrationSamples(g)[0]))],
     [stampsHref,scans(stamps.slice(0,3).map(s=>s.cover))],
     [fdcHref,scans(cardSets.filter(s=>s.postalCover).slice(0,3).map(s=>s.faces[0].cover))],
     [cardsHref,prints],
@@ -199,6 +201,11 @@ function imageShelves(records){
   ]));
 }
 export function imageLibrary(data,params=new URLSearchParams(),items=[],permissions={}){
+  if(params.get('topic')==='illustrations'){
+    const records=data.records.filter(illustrationOrigin);
+    const rows=recordImages(records,{},data.assets);
+    return illustrationDirectory(data.records,rows,params);
+  }
   if(params.get('topic')==='fu')return fuDirectoryView(data.records,params);
   if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
   if(params.get('topic')==='loose'){
@@ -250,7 +257,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     html:`<link rel="stylesheet" href="/library/stamps/pages.css"><section class="ap-image-library">
       ${breadcrumbHTML(['服饰图鉴','#/assets'],'影像')}
       <h1 class="image-heading">影像</h1>
-      <div class="image-toolbar">${overview?imageShelves(data.records):imageNavigation()}
+      <div class="image-toolbar">${overview?imageShelves(data.records,rows):imageNavigation()}
         <div class="image-filters">
           ${data.records.some(isFu)?'<a href="'+fuHref+'">'+fuTitle+'</a>':''}
           ${source==='textilebase'?'<a href="'+latgaleHref+'">'+latgaleTitle+'总目</a>':''}
