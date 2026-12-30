@@ -19,11 +19,16 @@ async function boundaries(key){
   });
 }
 
-function svgNode(tag,attrs,parent){
+export function svgNode(tag,attrs,parent){
   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   parent.append(n);
   return n;
+}
+
+export function regionShapes(key){
+  if(!cache.has(key))cache.set(key,boundaries(key).catch(e=>{cache.delete(key);throw e;}));
+  return cache.get(key);
 }
 
 export function locationPanel(el,key,row){
@@ -44,8 +49,7 @@ export function locationPanel(el,key,row){
   if(row.locality&&regions.length)panel.append(el('small',{text:row.locality.role}));
   if(!regions.length)panel.append(el('small',{text:row.locality?.role||'未限定具体地域'}));
   async function draw(){
-    if(!cache.has(key))cache.set(key,boundaries(key).catch(e=>{cache.delete(key);throw e;}));
-    const shapes=await cache.get(key);
+    const shapes=await regionShapes(key);
     if(!shapes.length)throw Error('地图数据缺失');
     const svg=svgNode('svg',{role:'group','aria-label':title+'定位图'},frame);
     frame.append(info);

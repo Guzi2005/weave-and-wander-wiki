@@ -18,6 +18,14 @@ export const isSelectedTechnique=row=>row.group==='304'&&!row.supplement;
 export const groupName=row=>japanLists[row.group]?.[0]||row.group;
 export const nationalEntryPrefix=key=>root+key+'/';
 export const nationalHref=(key,id)=>id?nationalEntryPrefix(key)+id:root+'catalog/'+key;
+export const japanDirectory=group=>nationalHref('japan')+'/'+group;
+export function japanDirectories(rows){
+  return [...new Set(rows.map(r=>r.group))].map(group=>{
+    const all=rows.filter(r=>r.group===group);
+    const extra=all.filter(r=>r.supplement).length;
+    return {group,href:japanDirectory(group),count:all.length-extra,extra};
+  });
+}
 export const nationalRegion=(key,code)=>'#/region/'+nations[key].region+(key==='japan'?'-'+code:'/adm1/'+code.toLowerCase());
 export const officialHref=row=>row.source?row.source:row.slug?'https://heritage.gov.by/catalog/'+row.slug:'https://kunishitei.bunka.go.jp/heritage/detail/'+row.group+'/'+row.code;
 const variants='県县 広广 島岛 児儿 宮宫 縄绳 東东 長长 愛爱 楽乐 芸艺 伝传 録录 無无 財财 紙纸 織织 絵绘 団团 締缔 組组 繍绣 製制 競竞 漁渔 風风 遊游 馬马 騎骑 麺面 禮礼 針针 獅狮 竜龙 龍龙 鎧铠 岡冈 沢泽 鳥鸟 鳳凤 浜滨 緒绪 徳德 結结 絞绞 紐纽 藍蓝 絹绢 銀银 実实 帯带 紡纺 桜樱 郷乡 産产 頭头 紋纹 縮缩 鉄铁 語语 縫缝 華华 戸户 書书 繩绳 繭茧 覚觉 興兴 橋桥 亀龟 庁厅 沖冲 飛飞 復复 経经 銅铜'.split(' ');

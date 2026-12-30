@@ -8,9 +8,10 @@ import {lineIcon} from '../line-icons.js';
 import {titleTags} from '../title-tags.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {locationPanel} from './national-map.js';
-import {nationalRegion,nations,japanLists,areaName,groupName,loadNational,nationalHref,officialHref,nationalText,normalizeNational} from './national.js';
+import {catalogMap,regionTotals} from './inventory-map.js';
+import {japanDirectory,japanDirectories,nationalRegion,nations,japanLists,areaName,groupName,loadNational,nationalHref,officialHref,nationalText,normalizeNational} from './national.js';
 
-export async function renderNational({key,id,view,el,isStale,token,params}){
+export async function renderNational({key,id,directory,view,el,isStale,token,params}){
   const rows=await loadNational(key);
   const info=nations[key],jp=key==='japan',index=nationalHref(key);
   const row=id&&rows.find(r=>r.id===id);
@@ -19,20 +20,26 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
   const link=(href,text,cls)=>el('a',{href,text,...cls?{class:cls}:{}});
   const ext=(href,text)=>el('a',{href,text,target:'_blank',rel:'noopener noreferrer'});
   const page=el('article',{class:'research-page ich-page national-ich'});
-  const title=id?row?.name||'未收录此项目':info.title;
+  const groups=jp?japanDirectories(rows):[];
+  const requested=directory||params.get('group')||(params.get('scope')==='special'?'304':'');
+  const currentGroup=jp&&!id?groups.find(g=>g.group===requested):null;
+  const section=currentGroup?.group;
+  const title=id?row?.name||'未收录此项目':section?japanLists[section][0]:info.title;
   document.title=title+' · W&W Wiki';
   const trail=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
-  if(id)trail.push([info.title,index]);
+  if(id||section)trail.push([info.title,index]);
+  if(jp&&row)trail.push([groupName(row),japanDirectory(row.group)]);
   const heading=el('h1',{class:'page-title',text:title});
   if(row){
     heading.lang=info.lang;
     heading.prepend(el('span',{class:'national-flag','aria-hidden':'true',text:jp?'🇯🇵':'🇧🇾'}));
   }
   page.append(breadcrumb(el,...trail,title),heading);
+  if(section)page.append(el('div',{lang:'ja',class:'inventory-original'},[el('span',{class:'entry-language-flag',text:'🇯🇵'}),' '+japanLists[section][1]]));
   const region=link('#/region/'+info.region,info.country,'ap-bookmark-tag');
   const tags=el('nav',{class:'mp-asset-links national-tags'},[region]);
   page.append(tags);
-  let gallery,photos;
+  let gallery,photos,rail;
   if(row){
     const related=r=>link(nationalHref(key,r.id),r.name+(r.place?'　'+r.place.split(',').slice(0,2).join(', '):''));
     const facts=el('dl',{class:'ich-facts'});
@@ -47,7 +54,7 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
         tags.insertAdjacentHTML('beforeend',titleTags(path));
       }
     }
-    tags.append(link(index+'?group='+encodeURIComponent(row.group),groupName(row),'ap-bookmark-tag'));
+    tags.append(link(jp?japanDirectory(row.group):index+'?group='+encodeURIComponent(row.group),groupName(row),'ap-bookmark-tag'));
     if(row.zh&&row.zh!==row.name)field('中文检索词',row.zh);
     if(jp){
       field('原名录',japanLists[row.group][1]);
@@ -109,6 +116,18 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
   }else if(id)page.append(link(index,'返回名录'));
   else{
     if(!info.site)tags.append(ext(info.source,info.agency+' ↗'));
+    const content=el('div',{class:'inventory-results'});
+    const base=section?japanDirectory(section):index;
+    if(jp&&!section){
+      const nav=el('nav',{class:'japan-directories','aria-label':'日本国家级非遗子目录'});
+      for(const {group,href,count,extra} of groups){
+        const [zh,ja]=japanLists[group];
+        const number=el('span',{text:String(count)});
+        if(extra)number.append(el('small',{text:'另载 '+extra}));
+        nav.append(el('a',{href},[el('strong',{text:zh}),el('small',{lang:'ja',text:ja}),number]));
+      }
+      content.append(nav);
+    }
     const form=el('form',{role:'search',class:'national-find'});
     const search=el('input',{type:'search',value:params.get('q')||'',placeholder:'名称、地点或编号','aria-label':'搜索名录'});
     function select(name,label,options){
@@ -116,45 +135,57 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
       if(options.some(([v])=>v===params.get(name)))node.value=params.get(name);
       return node;
     }
-    const group=select('group',jp?'全部名录':'全部主题',[...new Map(rows.map(r=>[r.group,groupName(r)]))]);
-    const areas=new Map(rows.flatMap(r=>r.regions.map(g=>[g.code,g.name])));
+    const group=jp?{value:section||''}:select('group','全部主题',[...new Map(rows.map(r=>[r.group,groupName(r)]))]);
+    const areas=new Map(rows.filter(r=>!section||r.group===section).flatMap(r=>r.regions.map(g=>[g.code,g.name])));
     const area=select('area','全部地区',[...areas].sort((a,b)=>a[0].localeCompare(b[0])));
-    if(params.get('scope')==='special'&&jp&&!group.value)group.value='304';
+    if(jp)form.classList.add('jp-find');
     const submit=el('button',{type:'submit','aria-label':'搜索'});submit.innerHTML=lineIcon('search');
-    form.append(el('div',{},[search,submit]),group,area,link(index,'重置'));
+    form.append(el('div',{},[search,submit]),...(jp?[]:[group]),area,link(base,'重置'));
+    const regions=r=>r.regions.map(g=>g.code);
+    const atlas=catalogMap(el,{key,title:jp?'关联地区（日本文化厅等）':'登记地区（白俄罗斯国家名录）',
+      names:areas,select:code=>{area.value=code;render(1);},
+      description:'按当前筛选统计，每条记录在同一地区仅计一次。'+(jp?'包含传习、工房和研习记录，具体关系见条目。':'')});
+    rail=el('div',{class:'inventory-rail'},[atlas.panel]);
     const results=el('div');
     const entries=rows.map(r=>[r,normalizeNational(nationalText(key,r))]);
     const size=24;
     function render(number){
       const q=search.value.trim(),terms=q.split(/\s+/).map(normalizeNational);
-      const found=entries.filter(([r,text])=>(!group.value||r.group===group.value)
-        &&(!area.value||r.regions.some(g=>g.code===area.value))&&terms.every(t=>text.includes(t)));
+      const matches=entries.filter(([r,text])=>(!group.value||r.group===group.value)
+        &&terms.every(t=>text.includes(t)));
+      atlas.update(regionTotals(matches.map(([r])=>r),regions),area.value);
+      const found=matches.filter(([r])=>!area.value||regions(r).includes(area.value));
       const total=Math.ceil(found.length/size),current=Math.max(1,Math.min(total,Number.parseInt(number,10)||1));
       const href=n=>{
         const opts=new URLSearchParams();
-        for(const [k,v] of Object.entries({q,group:group.value,area:area.value,page:n>1?n:''}))if(v)opts.set(k,v);
-        return index+(opts.size?'?'+opts:'');
+        for(const [k,v] of Object.entries({q,group:jp?null:group.value,area:area.value,page:n>1?n:''}))if(v)opts.set(k,v);
+        return base+(opts.size?'?'+opts:'');
       };
       const next=href(current);
       if(next!==location.hash)history.replaceState(history.state,'',next);
-      results.replaceChildren(el('div',{class:'national-total',role:'status',text:found.length+' 条记录'}));
-      const list=el('ol',{class:'national-list'});
+      const extras=found.filter(([r])=>r.supplement).length;
+      const totalLabel=section&&extras?(found.length-extras)+' 项，手册另载 '+extras+' 项':found.length+' 条记录';
+      results.replaceChildren(el('div',{class:'national-total',role:'status',text:totalLabel}));
+      const list=el('ol',{class:'national-list'+(section?' in-directory':'')});
       for(const [r] of found.slice((current-1)*size,current*size)){
         const details=[r.zh,r.type||r.kind,[r.locality?.role,r.regions.map(g=>g.name).join('、')||areaName(r)].filter(Boolean).join('　')].filter(t=>t&&t!==r.name&&t!==groupName(r)).join('　');
         const label=el('span',{},[el('strong',{lang:info.lang,text:r.name})]);
         if(details)label.append(el('small',{text:details}));
+        if(section&&r.supplement)label.prepend(el('small',{text:r.supplement}));
         list.append(el('li',{},[el('a',{href:nationalHref(key,r.id)},[
-          el('span',{class:'national-group',text:r.supplement||groupName(r)}),label,el('code',{text:r.page?(r.date?'手册':'答申')+' p.'+r.page:r.source?r.code:jp?r.id:r.code})
+          ...(section?[]:[el('span',{class:'national-group',text:r.supplement||groupName(r)})]),label,el('code',{text:r.page?(r.date?'手册':'答申')+' p.'+r.page:r.source?r.code:jp?r.id:r.code})
         ])]));
       }
       results.append(list);
       if(total>1)results.append(pageNavigation(el,current,total,href,{label:info.country+'名录分页'}));
-      if(!found.length)results.append(link(index,'清除筛选'));
+      if(!found.length)results.append(link(base,'清除筛选'));
     }
     search.oninput=()=>render(1);
-    group.onchange=area.onchange=()=>render(1);
+    area.onchange=()=>render(1);
+    if(!jp)group.onchange=area.onchange;
     form.onsubmit=e=>{e.preventDefault();render(1);};
-    page.append(form,results);
+    content.append(form,results);
+    page.append(el('div',{class:'inventory-layout'},[content,rail]));
     render(params.get('page'));
   }
   if(info.site){
@@ -166,9 +197,9 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
       ]),
       ext(row?officialHref(row):info.source,row?'查看原始档案 ↗':'查看官方名录 ↗')
     ]));
-    page.append(card);
+    if(rail)rail.append(card.content);else page.append(card);
   }
-  if(row||info.site){
+  if(row){
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
     const toc=createArticleToc([]);
     toc.mount('national-'+key+'-'+(id||'catalog'),page);

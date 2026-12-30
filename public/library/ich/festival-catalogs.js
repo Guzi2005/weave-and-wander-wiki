@@ -1,3 +1,6 @@
+import {loadNational,nations,nationalHref} from './national.js';
+import {loadChinaCatalog} from './china-catalog-loader.js';
+import {catalogMap,regionTotals,calendarAreas} from './inventory-map.js';
 import {CALENDAR_ENTRIES,calendarEntryHref} from '../calendar-data.js';
 import {resolveFestivalDates,formatRuleSummary} from '../calendar-rules.js';
 import {languageText} from '../web-reference.js';
@@ -49,7 +52,45 @@ export function festivalCatalog(entry){
 
 export function directoryByCountry(el){
   const section=el('section',{class:'ich-inventory-index','aria-label':'按国家查阅节庆与工艺'});
-  section.append(el('h3',{text:'各国名录中的节庆与工艺'}));
+  const totals=new Map(festivalCatalogs.map(c=>[c.region,c.rows.length]));
+  const byId=new Map(festivalCatalogs.map(c=>[c.region,c]));
+  const routes=new Map([['world-156',nationalHref('china')],...Object.entries(nations).map(([k,v])=>[v.region,nationalHref(k)])]);
+  let textiles=false,craftStats;
+  const atlas=catalogMap(el,{key:'world',title:'各国名录（站内选录）',
+    names:new Map(festivalCatalogs.map(c=>[c.region,c.country])),
+    description:'节庆按日历记录计数。服饰专题按目录记录计数，中国按申报子项计数，日本含手册另载。两组分别统计。',
+    select:id=>{location.hash=textiles?routes.get(id):byId.get(id).href;}});
+  const tabs=el('div',{class:'inventory-tabs',role:'group','aria-label':'选择名录范围'});
+  const festivals=el('button',{type:'button','aria-pressed':'true',text:'节庆与工艺'});
+  const crafts=el('button',{type:'button','aria-pressed':'false',text:'服饰与纺织'});
+  tabs.append(festivals,crafts);
+  function show(showCrafts){
+    textiles=showCrafts;
+    festivals.setAttribute('aria-pressed',String(!textiles));
+    crafts.setAttribute('aria-pressed',String(textiles));
+    atlas.update({counts:textiles?craftStats:totals,unplaced:0});
+    for(const band of section.querySelectorAll('.ich-country-band'))band.hidden=textiles;
+    links.hidden=!textiles;
+  }
+  festivals.onclick=()=>show(false);
+  crafts.onclick=async()=>{
+    if(!craftStats){
+      crafts.disabled=true;
+      try{
+        const [cn,jp,by]=await Promise.all([loadChinaCatalog(),loadNational('japan'),loadNational('belarus')]);
+        craftStats=new Map([['world-156',cn.entries.length],['world-392',jp.length],['world-112',by.length]]);
+        for(const [code,n] of craftStats)links.append(el('a',{href:routes.get(code)},[
+          {'world-156':'中国','world-392':'日本','world-112':'白俄罗斯'}[code],el('small',{text:n+' 条'})
+        ]));
+      }catch{crafts.textContent='重新加载服饰名录';return;}
+      finally{crafts.disabled=false;}
+    }
+    crafts.textContent='服饰与纺织';show(true);
+  };
+  const links=el('nav',{class:'inventory-craft-links',hidden:true,'aria-label':'服饰与纺织目录'});
+  atlas.panel.querySelector('.inventory-heading strong').after(tabs);
+  atlas.update({counts:totals,unplaced:0});
+  section.append(atlas.panel,links);
   for(const continent of new Set(festivalCatalogs.map(c=>c.continent))){
     const catalogs=festivalCatalogs.filter(c=>c.continent===continent);
     section.append(el('div',{class:'ich-country-band'},[
@@ -62,7 +103,7 @@ export function directoryByCountry(el){
   return section;
 }
 
-export function renderFestivalCatalog({view,el},catalog){
+export function renderFestivalCatalog({view,el,params},catalog){
   const {country,title,region,rows}=catalog;
   const page=el('article',{class:'research-page ich-page ich-dated'});
   document.title=title+' · W&W Wiki';
@@ -73,9 +114,19 @@ export function renderFestivalCatalog({view,el},catalog){
     ]));
   const list=el('ol',{class:'ich-dated-list'});
   if(catalog.slug.endsWith('-festivals')){
-    page.append(el('a',{href:'#/research/techniques/catalog/'+catalog.slug.split('-')[0],text:'另查'+country+'服饰与工艺专题目录 →'}));
+    page.append(el('a',{class:'ap-bookmark-tag',href:'#/research/techniques/catalog/'+catalog.slug.split('-')[0],text:country+'服饰与工艺'}));
   }
+  const stats=regionTotals(rows,r=>calendarAreas(r.entry));
+  const regional=stats.counts.size>0;
+  const key=regional?({'world-156':'china','world-392':'japan'}[region]||region.slice(6)):region;
+  const area=params?.get('area');
+  const active=stats.counts.has(area)?area:'';
+  const atlas=catalogMap(el,{key,title:regional?'节庆地域（'+country+'名录）':'所在国家（'+country+'名录）',
+    description:regional?'按条目明确记载的地域归并至一级区划，未定位的记录只计入全国。':'名录仅提供国家层级的关联。',
+    select:code=>{location.hash=catalog.href+(code?'?area='+encodeURIComponent(code):'');}});
+  atlas.update(regional?stats:{counts:new Map([[region,rows.length]]),unplaced:0},active);
   for(const {entry,span,source,project} of rows){
+    if(active&&!calendarAreas(entry).includes(active))continue;
     const month=Number(span.start.slice(5,7));
     const date=span.start+(span.end===span.start?'':' 至 '+span.end);
     const href=calendarEntryHref(entry.id)+'?year=2027&month='+month;
@@ -94,7 +145,7 @@ export function renderFestivalCatalog({view,el},catalog){
         el('a',{href:'#/research/calendar?year=2027&month='+month+'&filter=国家非遗',text:date})]),info
     ]));
   }
-  page.append(list);
+  page.append(el('div',{class:'inventory-layout'},[list,el('div',{class:'inventory-rail'},[atlas.panel])]));
   view.replaceChildren(page);
   window.scrollTo({top:0,behavior:'instant'});
 }

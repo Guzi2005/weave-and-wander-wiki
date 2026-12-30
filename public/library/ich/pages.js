@@ -66,7 +66,13 @@ function pageNumber(value, total) {
 export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token}) {
   setNavCurrent('research');
   const inventory=festivalCatalogs.find(c=>c.href==='#'+pathPart);
-  if(inventory)return renderFestivalCatalog({view,el},inventory);
+  if(inventory)return renderFestivalCatalog({view,el,params},inventory);
+  const sub=/^\/research\/techniques\/catalog\/japan\/(\d{3})$/.exec(pathPart);
+  if(sub){
+    const {renderNational}=await import('./national-pages.js');
+    if(!isStale(token))return renderNational({key:'japan',directory:sub[1],view,el,params,isStale,token});
+    return;
+  }
   const match=/^\/research\/techniques\/(?:catalog\/(japan|belarus)|(japan|belarus)\/([^/]+))$/.exec(pathPart);
   if(match){
     const {renderNational}=await import('./national-pages.js');

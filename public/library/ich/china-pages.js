@@ -1,3 +1,4 @@
+import {catalogMap,regionTotals} from './inventory-map.js';
 import {projectPlaces} from '../localities.js';
 import {joinBookmarks} from '../bookmark-tags.js';
 import {culturalGroups} from '../cultural-groups.js';
@@ -140,7 +141,8 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     }
   }else if(parts[3]!=='china'){
     page.classList.add('ich-china-index');
-    page.append(el('details',{class:'ich-more'},[el('summary',{text:'名录简介与编号说明'}),
+    const content=el('div',{class:'inventory-results'});
+    content.append(el('details',{class:'ich-more'},[el('summary',{text:'名录简介与编号说明'}),
       ...introduction.map(text=>el('p',{class:'ich-summary',text})),external(catalog.source,'中国非物质文化遗产网 · 名录原文 ↗')]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
     const query=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'名称、编号、民族、地区或保护单位'});
@@ -163,23 +165,29 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       for(const [key,value] of new FormData(form))if(value.trim())search.set(key,value.trim());
       location.hash=CHINA_INDEX+(search.size?'?'+search:'');
     };
-    page.append(form);
+    content.append(form);
     const q=(params.get('q')||'').trim().toLocaleLowerCase();
-    const rows=catalog.entries.filter(row=>{
+    const matches=catalog.entries.filter(row=>{
       if(params.get('ethnic')&&!row.ethnicIds.includes(params.get('ethnic')))return false;
-      if(params.get('province')&&!row.provinceIds.includes(params.get('province')))return false;
       for(const key of ['group','category','year'])if(params.get(key)&&String(row[key])!==params.get(key))return false;
       return !q||[...projectPlaces(row.id).map(place=>place.name),row.title,row.projectCode,row.area,row.protectionUnit,row.group,community(row)?.name,...(community(row)?.aliases||[]),...[...row.ethnicIds,...row.regionIds].map(id=>catalog.tagNames[id])].join(' ').toLocaleLowerCase().includes(q);
     });
+    const active=params.get('province')||'';
+    const rows=matches.filter(row=>!active||row.provinceIds.includes(active));
+    const atlas=catalogMap(el,{key:'china',title:'申报地区（中国非遗网）',unit:'个子项',
+      description:'按当前筛选统计。相同项目编号下的不同申报子项分别计数。',
+      select:value=>{form.elements.province.value=value;form.requestSubmit();}});
+    atlas.update(regionTotals(matches,row=>row.provinceIds),active);
+    page.append(el('div',{class:'inventory-layout'},[content,el('div',{class:'inventory-rail'},[atlas.panel])]));
     const total=Math.max(1,Math.ceil(rows.length/24));
     const requested=Number(params.get('page'))||1;
     const current=Math.max(1,Math.min(total,Number.isInteger(requested)?requested:1));
-    page.append(el('p',{class:'ich-count',role:'status',text:'共 '+rows.length+' 个子项 · 第 '+current+' / '+total+' 页'}));
-    page.append(el('ol',{class:'ich-results'},rows.slice((current-1)*24,current*24).map(projectRow)));
-    if(!rows.length)page.append(el('p',{text:'没有符合条件的项目。'}));
+    content.append(el('p',{class:'ich-count',role:'status',text:'共 '+rows.length+' 个子项 · 第 '+current+' / '+total+' 页'}));
+    content.append(el('ol',{class:'ich-results'},rows.slice((current-1)*24,current*24).map(projectRow)));
+    if(!rows.length)content.append(el('p',{text:'没有符合条件的项目。'}));
     if(total>1){
       const href=n=>{const search=new URLSearchParams(params);search.set('page',String(n));return CHINA_INDEX+'?'+search;};
-      page.append(pageNavigationForChina(el,current,total,href));
+      content.append(pageNavigationForChina(el,current,total,href));
     }
   }
   if(parts[3]!=='china')page.append(el('footer',{class:'ich-source-note'},[

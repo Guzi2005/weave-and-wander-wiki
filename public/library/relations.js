@@ -7,7 +7,7 @@ import {applyMediaOrder} from './record-media.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {applyDollPictures} from './doll-pictures.js';
 import {normalizeBookTitle} from './book-titles.js';
-import {nationalHref,nations,nationalRegion} from './ich/national.js';
+import {nationalHref,nations,nationalRegion,japanDirectories,japanDirectory,japanLists} from './ich/national.js';
 import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
@@ -475,12 +475,16 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const [key,rows] of heritage?.national||[]){
     const country=nations[key],directory=nationalHref(key);
     add(directory,country.title,'nationalIch');
+    if(key==='japan')for(const {group,href} of japanDirectories(rows)){
+      add(href,japanLists[group][0],'nationalIch');
+      reference(href,directory,'所属目录','子目录');
+    }
     if(country.site)reference(directory,country.site,'来源站点','名录');
     for(const r of rows)add(nationalHref(key,r.id),r.name,'nationalIch');
     for(const r of rows){
       const href=nationalHref(key,r.id);
       if(country.site)reference(href,country.site,'来源站点','收录项目');
-      reference(href,r.parent?nationalHref(key,r.parent):directory,r.parent?'所属项目':'名录',r.parent?'地方分项':'项目');
+      reference(href,r.parent?nationalHref(key,r.parent):key==='japan'?japanDirectory(r.group):directory,r.parent?'所属项目':'名录',r.parent?'地方分项':'项目');
       reference(href,'#/region/'+country.region,'国家或地区','国家名录记录');
       for(const region of r.regions||[]){
         for(const place of [region,...region.sites.filter(p=>p.code)]){
