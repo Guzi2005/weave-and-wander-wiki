@@ -128,6 +128,12 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
     }
     const image=svgNode('image',{href:state.processed[i]||href,x,y,width:w,height:h,'data-layer':i});
     if(!i)image.classList.add('institution-backdrop-logo');
+    // Keep the editable source local. An external photograph can illustrate an
+    // unedited scene, with the local artwork as a fallback if the host fails.
+    if(i&&entry.linkedInterior&&!state.processed[1]&&!state.masks[1]&&attrs.autoFit!==false){
+      image.addEventListener('error',()=>image.setAttribute('href',href),{once:true});
+      image.setAttribute('href',entry.wallCover);
+    }
     scene.append(image);
   }
   layer(0,entry.backdropLogo||entry.logo,entry.logoBox??[16,15,1270,207]);
@@ -143,7 +149,14 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
   zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
   const render=()=>{
     const state=compositionValues(row,entry);
-    image.src=state.processed[1]||entry.cover;
+    const linked=entry.linkedInterior&&!state.processed[1]&&!state.masks[1];
+    image.onerror=linked?()=>{
+      image.onerror=null;
+      image.alt=entry.title+' · '+entry.buildingName;
+      image.src=entry.cover;
+    }:null;
+    if(entry.linkedInterior)image.alt=entry.title+' · '+(linked?entry.linkedInterior:entry.buildingName);
+    image.src=state.processed[1]||(linked?entry.wallCover:entry.cover);
     image.style.clipPath=maskStyle(state.masks[1]);
     const mark=holder.closest('.research-detail')?.querySelector('.research-institution-logo');
     if(mark){

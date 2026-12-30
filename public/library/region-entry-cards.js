@@ -9,6 +9,17 @@ import {plateImage} from './plate-figure.js';
 
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+export function albumPreview(record){
+  if(!record?.museumObject?.regionalDress||record.category!=='图像')return '';
+  const album=[...new Set((record.media||[]).map(m=>m.path).filter(Boolean))];
+  if(album.length<2)return '';
+  // Sample across the album so later outfits are represented, too.
+  const n=Math.min(4,album.length);
+  const tiles=Array.from({length:n},(_,i)=>album[Math.round(i*(album.length-1)/(n-1))]);
+  return '<span class="region-album" aria-hidden="true">'+tiles.map(path=>
+    '<img src="'+esc(path)+'" alt="" loading="lazy" decoding="async">').join('')+'</span>';
+}
+
 export function recordCard(record,assets){
   const file=plateImage(record);
   const book=isBookRecord(record);
@@ -16,22 +27,23 @@ export function recordCard(record,assets){
   const cover=book?[record._previewCover,record.thumbnail,...(record.media||[]).map(m=>m.path)].find(path=>image.test(path))
     :image.test(file?.path)?file.path:null;
   const {title,path}=displayTitle(record.museumObject?.regionalDress?record.museumObject.kind:record.title,record);
+  const album=albumPreview(record);
   const model=assets?.[record.id];
   const modelHref=(record._hasModel||model?.modelAvailable&&model.model)?'#/asset/'+encodeURIComponent(record.id)+'?view=model':null;
   return {modelHref,accession:record.museumObject?.accession,title:book?bookLinkTitle(title):title,titlePath:path,publication:book?'book':null,year:book?record.source?.year:null, href:recordHref(record.id), names:record.names,
-    category:geography(record.id)?.label||record.category,cover};
+    category:geography(record.id)?.label||record.category,cover,album};
 }
 
 export function regionCardGrid(items,usedImages=new Set()){
   const seen=new Set();
   const cards=[];
-  for(const {title:rawTitle,titlePath,titlePrefix,accession,href,modelHref,category,cover=projectCover(href),names,publication,year,figures} of items){
+  for(const {title:rawTitle,titlePath,titlePrefix,accession,href,modelHref,category,cover=projectCover(href),names,publication,year,figures,album} of items){
     if(!href?.startsWith('#/') || seen.has(href))continue;
     seen.add(href);
     const {title,path}=displayTitle(rawTitle);
     const tags=compactTags(titlePath||path);
-    let image='';
-    if(!figures&&cover && (publication||!usedImages.has(cover))){
+    let image=figures?'':album||'';
+    if(!image&&!figures&&cover && (publication||!usedImages.has(cover))){
       if(!publication)usedImages.add(cover);
       image='<img src="'+esc(cover)+'" alt="" loading="lazy" decoding="async">';
     }

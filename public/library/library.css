@@ -1398,7 +1398,12 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .lt-profile p{line-height:1.9;text-wrap:pretty}
 .lt-profile~.region-entry-section .region-entry-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,9.8rem),1fr))}
 .lt-profile~.region-entry-section .region-entry-grid>a.region-entry-card:has(img){justify-content:flex-start;padding:.5rem .5rem .65rem}
-.lt-profile~.region-entry-section .region-entry-grid>a.region-entry-card img{height:calc(clamp(8rem,15cqw,12rem) - .5rem)}
+.lt-profile~.region-entry-section .region-entry-grid>a.region-entry-card>:is(img,.region-album){height:calc(clamp(8rem,15cqw,12rem) - .5rem)}
+.ap-card-image .region-album{width:100%;aspect-ratio:1;height:auto}
+.region-album{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:3px;height:7rem;overflow:hidden}
+:is(.region-entry-card,.ap-card-image) span.region-album img{padding:0;min-width:0;min-height:0;height:100%;object-fit:cover;object-position:center 32%}
+.region-album:has(>img:nth-child(3):last-child)>img:first-child{grid-row:span 2}
+.region-album>img:only-child{grid-column:span 2}
 @media(max-width:520px){
   .lt-profile~.region-entry-section .region-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

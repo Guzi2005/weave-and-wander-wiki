@@ -37,7 +37,8 @@ export function dressImageFallback(root,signal){
       return;
     }
     img.alt='原图暂不可用';
-    if(img.closest('.region-entry-card'))img.hidden=true;
+    if(img.closest('.region-album'))img.remove();
+    else if(img.closest('.region-entry-card'))img.hidden=true;
   };
   root.addEventListener('error',e=>mark(e.target),{capture:true,signal});
   for(const img of root.querySelectorAll('img'))if(img.complete&&!img.naturalWidth)mark(img);

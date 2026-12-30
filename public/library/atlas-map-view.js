@@ -48,7 +48,7 @@ async function childGeometry(id,options){
   if(!response.ok)throw Error('区划读取失败');
   return response.json();
 }
-let worldData;
+let worldData, nextHatch=0;
 function projectWorld(){
   return new Promise((resolve,reject)=>{
     const worker=new Worker(new URL('./atlas-worker.js',import.meta.url),{type:'module'});
@@ -391,6 +391,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         entry.textContent=path.dataset.name;
         legend.append(entry);
       }
+      if(territoryKey&&ltLayer!=='ethnic')legend.prepend(territoryKey);
       if(legend.childElementCount)legendHost.append(legend);
     }
     if(theme){
@@ -417,6 +418,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           item.style.setProperty('--lt-fill',byCountry?paths[0].style.getPropertyValue('--lt-fill'):gregColor(id));
           item.setAttribute('aria-pressed',String(byCountry?selected?.dataset.division===id:selected?.dataset.groups?.split(' ').includes(String(id))||false));
         }
+        if(territoryKey)legend.prepend(territoryKey);
         if(legend.childElementCount){
           legendHost.append(legend);
           legendHost.scrollTop=legendScroll;
@@ -510,6 +512,31 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   }
   const coverRegion=cover&&focusRegion?region:'';
   const entryMap=cover&&country==='china'&&!!coverRegion;
+  // The article's territory stays independent of the layer being explored.
+  // Keep it outside the replaceable divisions, below the labels and out of hit testing.
+  let territoryPattern,territoryKey;
+  if(coverRegion&&country==='lithuania'&&host.dataset.coverLayer==='ethnic'){
+    const key='av-territory-'+(++nextHatch);
+    const defs=svgNode('defs');
+    territoryPattern=svgNode('pattern',{id:key,patternUnits:'userSpaceOnUse',width:9,height:9});
+    territoryPattern.append(svgNode('rect',{width:2.4,height:9,fill:'var(--sage,#247d72)',opacity:.68}),
+      svgNode('rect',{x:2.4,width:1.25,height:9,fill:'var(--paper,#fffef9)',opacity:.7}));
+    defs.append(territoryPattern);svg.prepend(defs);
+    const territory=svgNode('path',{class:'av-territory',fill:'url(#'+key+')','fill-rule':'evenodd',
+      stroke:'var(--sage,#247d72)','stroke-width':1.25,'vector-effect':'non-scaling-stroke',
+      'pointer-events':'none','aria-hidden':'true'});
+    layer.after(territory);
+    loadLithuaniaLayer('ethnic').then(({features})=>{
+      if(controller.signal.aborted)return;
+      const feature=features.find(f=>f.properties.id===coverRegion);
+      if(!feature)return;
+      territory.setAttribute('d',geometryPath(feature.geometry,flatAtlasPoint,3));
+      const name=feature.properties.name;
+      territoryKey=button(document.createDocumentFragment(),name,'聚焦民族志区域 · '+name,()=>focusPath(territory));
+      territoryKey.className='av-territory-key';
+      if(host.dataset.activeLayer&&host.dataset.activeLayer!=='ethnic')renderScope();
+    }).catch(()=>territory.remove());
+  }
   let entryOutline;
   if(entryMap){
     // Child polygons cover the parent's own stroke. Keep just its outline above them.
@@ -532,6 +559,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   function drawBox(){
     clearTimeout(settleTimer);
     stripes?.resize(box[2]/viewportWidth);
+    territoryPattern?.setAttribute('patternTransform','rotate(-35) scale('+box[2]/viewportWidth+')');
     zoomBuffer=null;plane.style.transform='';setViewport(box);
     updateDivisionColors();
     scheduleLabels();

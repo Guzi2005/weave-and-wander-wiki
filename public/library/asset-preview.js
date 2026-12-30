@@ -53,7 +53,7 @@ import {peopleById} from './world-peoples.js';
 import {kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun,accessionHTML,splitAccession} from './catalog-type.js';
 import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
-import {belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
+import {albumPreview,belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {profileFor,profileSections} from './lithuania-profiles.js';
 import {plateFigure,plateImage} from './plate-figure.js';
 import {garmentEvidence} from './latgale-citations.js';
@@ -1044,7 +1044,7 @@ export function createAssetPreview(data,options={}){
       const dimensions = Number.isSafeInteger(cover?.width) && Number.isSafeInteger(cover?.height)
         ? `width="${cover.width}" height="${cover.height}"` : '';
       const page = pageReference(record.source);
-      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${catalogText(record.title,record.names)}</span>${page ? `<small>${escape(page)}</small>` : ''}</div></a>`;
+      return `<a class="ap-card" href="${assetHref(record.id)}">${cover ? `<div class="ap-card-image">${albumPreview(record)||image(cover.path, '', dimensions)}</div>` : ''}<div class="ap-card-caption"><span>${catalogText(record.title,record.names)}</span>${page ? `<small>${escape(page)}</small>` : ''}</div></a>`;
     };
     const groups = new Map();
     for (const entry of entries) {
@@ -1631,7 +1631,7 @@ export function createAssetPreview(data,options={}){
     }
     if(!current&&!root.querySelector('.by-actions .ap-download-menu'))return;
     events=new AbortController();
-    if(current?.record?.museumObject?.regionalDress||profileFor(current?.record?.id))dressImageFallback(root,events.signal);
+    if(current?.record?.museumObject?.regionalDress||profileFor(current?.record?.id)||root.querySelector('.region-album'))dressImageFallback(root,events.signal);
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     mountTextilePalette(root,events.signal);

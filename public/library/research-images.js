@@ -8,7 +8,9 @@ const photo = (cover, buildingName, logo) => ({
 const subject = (...args) => ({...photo(...args), nonArchitectural: true});
 const institutions = {
   'jp-bunka': photo('jp-bunka.jpg', '文化厅京都厅舍'),
-  ekgt: subject('ekgt.jpg', '委员会官网的刺绣与织物', 'ekgt-logo.jpg'),
+  ekgt: {...subject('ekgt.jpg', '委员会官网的刺绣与织物', 'ekgt-logo.jpg'),
+    wallCover:'https://ekgt.lt/thumbs/image/naujienos/2025/DSC_0046.JPG',
+    linkedInterior:'委员会维尔纽斯办公场所 · 2025-05-21 画展开幕现场'},
   ptl: subject('ptl.jpg', '学会所属图书馆的书架'),
   'iea-ras': subject('iea.jpg', '研究所九十周年纪念图', 'iea-logo.png'),
   sutd: photo('sutd.jpg', '大学主楼', 'sutd-logo.jpg'),
@@ -54,6 +56,13 @@ const credits = {
 export function withResearchImages(entry) {
   const {id} = entry;
   const credit = credits[id];
+  if(id==='ekgt'){
+    entry={...entry,sources:[...entry.sources,
+      {author:'EKGT',title:'封面 · 维尔纽斯办公场所画展开幕现场（官网配图，未单列摄影署名和转载许可）',
+        url:'https://ekgt.lt/naujienos/petroneles-gerlikienes-ir-pranciskaus-gerliko-tapybos-darbu-paroda.html',accessed:'2026-12-30'},
+      {author:'EKGT',title:'联系方式 · Gedimino pr. 60, Vilnius',
+        url:'https://ekgt.lt/struktura-ir-kontaktine-informacija/kontaktai-pasiteirauti/',accessed:'2026-12-30'}]};
+  }
   if (credit) {
     const [author, title, url] = credit;
     entry = {...entry, sources: [...entry.sources, {author, title, url, accessed: '2026-12-16'}]};
