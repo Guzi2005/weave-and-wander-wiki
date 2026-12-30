@@ -1,0 +1,202 @@
+{
+  "id": 110000011391133,
+  "authors": [
+    {
+      "id": 110000002800917,
+      "title": "E. Vaškelienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "1900 m.",
+  "title": "Lovatiesė",
+  "publicityInformation": "<p>Stačiakampė. Pasiūta iš dviejų išilgai sujungtų audinio palų. Lovatiesės audinys pakulinis, ruoželinio pynimo. Spalvos: balta, šviesiai ruda, geltona, tamsiai pilka, žalia. Ornamentas spalvinis-faktūrinis, geometrinis, atviros kompozicijos – ruoželinės rombelių (akučių) faktūros fonas sulanguotas tolygiai išdėstytomis plačiomis (plotis 7 cm) šviesiai rudomis ir tamsiai pilkomis bei siauromis (plotis 1,5 cm) geltonomis, šviesiai žaliomis ir baltomis po tris sugrupuotomis juostomis. Galai atlenkti dvigubomis palankomis ir užsiūti.<br />\n&nbsp;</p>",
+  "additionalValuableNames": [
+    {
+      "id": 110000011391160,
+      "title": "Paklodė",
+      "language": {
+        "id": 690162,
+        "title": "lietuvių kalba"
+      },
+      "type": {
+        "title": "tarmiškas"
+      },
+      "note": "Užfiksuota eksponato įgijimo metu Varėnos r. Jakėnų k. 1979 m."
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-08-24T16:51:45.035",
+    "updateDateTime": "2026-12-14T10:19:31.624"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826392,
+    "title": "lovatiesė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 937",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000002800917,
+      "title": "E. Vaškelienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "XX a. 1 deš. – XX a. 4 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 23786",
+  "measurements": [
+    "ilgis (visa  lovatiesė) – 183 cm (1979 m.)",
+    "plotis (visa lovatiesė) – 148 cm (1979 m.)"
+  ],
+  "materials": [
+    {
+      "title": "pakulos"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 696288,
+      "title": "ruoželinis audimas"
+    },
+    {
+      "title": "siuvimas rankomis"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Audinys&nbsp; nežymiai susidėvėjęs &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</p>",
+  "creationLocation": {
+    "id": 110000011391117,
+    "title": "Dzūkija, Varėnos r., Jakėnų k., Lietuva",
+    "detailedInfo": "Dzūkija, Varėnos r., Jakėnų k., Lietuva",
+    "places": [
+      {
+        "id": 712410,
+        "title": "Sodyba",
+        "questionable": false
+      }
+    ]
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000011391127,
+    "title": "Dzūkija, Jakėnų k., Varėnos r., Lietuva",
+    "detailedInfo": "Dzūkija, Jakėnų k., Varėnos r., Lietuva",
+    "places": [
+      {
+        "id": 712410,
+        "title": "Sodyba",
+        "questionable": false
+      }
+    ]
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Linų pluoštą suverpdavo verpimo rateliu.&nbsp; Nudažydavo.&nbsp; Padarydavo metimą. Metimą įriesdavo į stakles. Suverdavo į skietą ir nytis.&nbsp; Atausdavo&nbsp; pluoštiniu pynimu. Palas susiūdavo. Galus atlenkdavo ir užsiūdavo.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000012157041,
+      "descriptionId": 110000012157039,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000012157042,
+          "name": "72752 LBM-23786 AD-937 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000012157046,
+          "name": "72752 LBM-23786 AD-937 bv_miniatiura.jpeg",
+          "resolution": "134x110",
+          "format": "JPEG",
+          "size": "25,4x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000012157043,
+          "name": "72752 LBM-23786 AD-937 bv_auksciausia.jpeg",
+          "resolution": "2048x1675",
+          "format": "JPEG",
+          "size": "711,2x584,2 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000012157044,
+          "name": "72752 LBM-23786 AD-937 bv_auksta.jpeg",
+          "resolution": "1400x1145",
+          "format": "JPEG",
+          "size": "482,6x381 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000012157045,
+          "name": "72752 LBM-23786 AD-937 bv_zema.jpeg",
+          "resolution": "800x654",
+          "format": "JPEG",
+          "size": "279,4x228,6 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000012157045,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

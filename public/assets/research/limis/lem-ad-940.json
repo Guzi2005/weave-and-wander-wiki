@@ -1,0 +1,126 @@
+{
+  "id": 775613101,
+  "title": "Audinys sijonui",
+  "publicityInformation": "<p>Skirtas sijonui, languotas, dvinyto audimo. Audinys austas XX a. pradžioje.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-11-18T14:23:53.752",
+    "updateDateTime": "2026-12-11T15:02:33.24"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826274,
+    "title": "audinys"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 940",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufactureDateStr": "XX a. pr.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 12587",
+  "measurements": [
+    "ilgis x plotis – 153x72 cm"
+  ],
+  "materials": [
+    {
+      "title": "pakuliniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1038284972,
+      "descriptionId": 1038284970,
+      "title": "Audinys sijonui",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1038285010,
+          "name": "101605 LBM-12587 AD-940 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1038285014,
+          "name": "101605 LBM-12587 AD-940 bv1_miniatiura.jpeg",
+          "resolution": "180x105",
+          "format": "JPEG",
+          "size": "63,5x37,04 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1038285011,
+          "name": "101605 LBM-12587 AD-940 bv1_auksciausia.jpeg",
+          "resolution": "2681x1564",
+          "format": "JPEG",
+          "size": "945,8x551,74 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1038285012,
+          "name": "101605 LBM-12587 AD-940 bv1_auksta.jpeg",
+          "resolution": "1400x817",
+          "format": "JPEG",
+          "size": "493,89x288,22 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1038285013,
+          "name": "101605 LBM-12587 AD-940 bv1_zema.jpeg",
+          "resolution": "800x467",
+          "format": "JPEG",
+          "size": "282,22x164,75 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1038285013,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

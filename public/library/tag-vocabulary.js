@@ -21,7 +21,7 @@ export const LIBRARY_TAGS=[
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书'],['book-format-paper','论文']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   {id:'object-type-woven-band',dimension:'object-type',label:'织带',parentId:'object-kind-3'},
-  ...[['braided-band','编带','object-type-woven-band'],['strip-rug','拼带毯'],['bedspread-cloth','床罩布'],['bedspread','床罩']]
+  ...[['braided-band','编带','object-type-woven-band'],['strip-rug','拼带毯'],['bedspread-cloth','床罩布'],['bedspread','床罩'],['skirt-cloth','裙料']]
     .map(([id,label,parentId])=>({id:'object-type-'+id,dimension:'object-type',label,parentId:parentId||'object-kind-3'})),
   {id:'object-type-pickup-band',dimension:'object-type',label:'挑织带',parentId:'object-type-woven-band'},
   {id:'object-type-apron',dimension:'object-type',label:'围裙',parentId:'object-type-1-2'},
@@ -46,7 +46,7 @@ export const LIBRARY_TAGS=[
     ['lining','内衬'],['stiffening','加硬衬','lining'],['home-weaving','家庭织造'],
     ['ties','系带'],['ribbons','饰带'],['velvet-trim','绒带','ribbons'],['satin-trim','缎带','ribbons'],
     ['silk-stitches','丝线装饰'],['inset-pocket','缝内袋'],['openwork','镂空绣'],
-    ['plain-weave','平纹'],['hem-facing','裙摆贴边'],['panel-skirt','拼片']
+    ['twill','斜纹'],['flax-tow','亚麻短纤维'],['flax-fibre','亚麻纤维'],['stand-collar','立领'],['plain-weave','平纹'],['hem-facing','裙摆贴边'],['panel-skirt','拼片']
   ].map(([key,label,parent])=>({id:'feature-'+key,dimension:'feature',label,parentId:parent&&'feature-'+parent})),
   ...['三维模型','图像','图纸','配方与数据','视频'].map((label,i)=>({id:`representation-${i+1}`,dimension:'representation',label}))
 ];

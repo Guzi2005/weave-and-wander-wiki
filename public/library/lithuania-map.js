@@ -85,6 +85,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
   let legend='';
   if(origin?.locations){
     for(const {role,place,lat,lng,geoId} of origin.locations){
+      if(!geoId)continue;
       const [x,y]=project([lng,lat]);
       const label=esc(role+'　'+place),href='https://www.geonames.org/'+geoId+'/';
       const color=legend?'#175a78':'#ad394c';

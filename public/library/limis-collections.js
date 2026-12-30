@@ -9,7 +9,7 @@ const issue={href:'#/asset/WW-BIB-BALTICA-93',label:'Baltica’93',category:'期
 const journal={href:'#/asset/WW-BIB-ETNOGRAFIJA-18-19',label:'民族志年鉴 2008—2009（第 18–19 期）',category:'期刊',cover:folder+'etnografija-18-19.jpg'};
 export const limisIssues=[issue,journal];
 export const imagesAt=id=>limisImages.filter(row=>row.institution===id).map(r=>({
-  href:r.href,label:r.accession+' · '+r.title,cover:r.cover,category:r.type
+  href:r.href,label:[r.accession,r.title].filter(Boolean).join(' · '),cover:r.cover,category:r.type
 }));
 function museum({key,title,native,english,url,about,summaryQuote,summary,place,address,lat,lng,buildingName,file,credit,share,links,locator}){
   const facadeSource='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);

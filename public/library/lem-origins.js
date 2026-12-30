@@ -82,6 +82,10 @@ for(const key of [631,7217]){
 byRecord.get('WW-LIMIS-LNM-EMD-1826-2').role='创作地';
 // Separate the recorded roles. Coordinates mark settlements, never a maker's house.
 for(const [key,code,ethnic,...points] of [
+  ...[937,933].map(id=>['LEM-AD-'+id,'AL','DZUKIJA',['创作与制作地','Jakėnai（Varėna 区）']]),
+  ['LEM-AD-938','AL','DZUKIJA',['创作与制作地','Lynežeris',597332,54.06237,24.56883]],
+  ['LEM-AD-4768','UT',null,['制作地','Buivydai',11296618,55.46396,25.32376]],
+  ['LEM-AD-356','VL','DZUKIJA',['制作地','Dieveniškės',599868,54.19317,25.62641],['创作地','Kmelninkai',11295350,54.27514,25.59995]],
   ['LNDM-LA-3079','PN',null,['创作地','Daržai',600058,55.95526,24.67207]],
   ['LNDM-LA-2325','PN',null,['创作地','Skverbai',594481,55.78247,24.79021],['发现地','Puponys',595530,55.80503,24.94002]],
   ['LNDM-LA-1748','MR',null,['创作地（旧乡）','Griškabūdis',599140,54.84978,23.16967],['购藏地','Katiliai',598338,54.87998,23.1505]],
@@ -96,7 +100,7 @@ for(const [key,code,ethnic,...points] of [
   for(const p of locations){
     const parentId='lt-county-'+p.county.toLowerCase(),node=geography('WW-LT-COUNTY-'+p.county);
     if(!nodes.has(parentId))nodes.set(parentId,{id:parentId,label:node.county.name,href:node.href,parentId:'world-440',dimension:'region',recordIds:[]});
-    const tag='lt-geonames-'+p.geoId;
+    const tag=p.geoId?'lt-geonames-'+p.geoId:'lt-place-'+code+'-'+p.place.split('（')[0].toLowerCase();
     if(!nodes.has(tag))nodes.set(tag,{id:tag,label:p.place,parentId,dimension:'region',recordIds:[]});
     tagIds.add(parentId).add(tag);
   }

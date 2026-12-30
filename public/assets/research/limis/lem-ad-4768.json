@@ -1,0 +1,186 @@
+{
+  "id": 920626451,
+  "title": "Marškiniai moteriški",
+  "publicityInformation": "<p>Tunikinio sukirpimo, išeiginiai, su perpetėmis iš plono medvilninio audinio. Ilgos rankovės puoštos&nbsp;raudonos ir mėlynos spalvos atlasiniais užaudais. Laisvumui pažastyse įsiūtas stačiakampis. Rankovės galai iš plonos medvilnės. Su stačia apykakle. Krūtinės prakirpimas gilus. Perpetės iš plonos medvilnės.&nbsp;Austi ir siūti pateikėjos Birutės Kasperavičienės močiutės Monikos Tylaitės. Marškiniai yra šventiniai.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 830758736,
+      "title": "Daiva Zubrienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2024-12-28T14:17:12.655",
+    "updateDateTime": "2026-12-11T14:21:11.987"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 693372,
+    "title": "apranga"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 4768",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1885 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 41790",
+  "measurements": [
+    "ilgis (bendras) – 98 cm",
+    "ilgis (rankovės) – 52 cm",
+    "plotis (bendras) – 66 cm"
+  ],
+  "materials": [
+    {
+      "id": 841638,
+      "title": "linas (audinys)"
+    },
+    {
+      "id": 841648,
+      "title": "medvilnė (audinys)"
+    }
+  ],
+  "techniques": [
+    {
+      "title": "siuvimas mašina"
+    },
+    {
+      "id": 696188,
+      "title": "audimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "manufactureLocation": {
+    "id": 920627218,
+    "title": "Buivydų k., Anykščių r. sav., Lietuva",
+    "detailedInfo": "Buivydų k., Anykščių r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 922016851,
+      "descriptionId": 1245071607,
+      "title": "Marškiniai moteriški",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1245071614,
+          "name": "89764 LBM-41790 AD-4768 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1245071618,
+          "name": "89764 LBM-41790 AD-4768 bv1_miniatiura.jpeg",
+          "resolution": "77x110",
+          "format": "JPEG",
+          "size": "27,16x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1245071615,
+          "name": "89764 LBM-41790 AD-4768 bv1_auksciausia.jpeg",
+          "resolution": "1717x2442",
+          "format": "JPEG",
+          "size": "605,72x861,48 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1245071616,
+          "name": "89764 LBM-41790 AD-4768 bv1_auksta.jpeg",
+          "resolution": "984x1400",
+          "format": "JPEG",
+          "size": "347,13x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1245071617,
+          "name": "89764 LBM-41790 AD-4768 bv1_zema.jpeg",
+          "resolution": "562x800",
+          "format": "JPEG",
+          "size": "198,26x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 922016857,
+      "descriptionId": 1245071621,
+      "title": "Marškiniai moteriški",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1245071628,
+          "name": "89764 LBM-41790 AD-4768 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1245071632,
+          "name": "89764 LBM-41790 AD-4768 bv2_miniatiura.jpeg",
+          "resolution": "78x110",
+          "format": "JPEG",
+          "size": "27,52x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1245071629,
+          "name": "89764 LBM-41790 AD-4768 bv2_auksciausia.jpeg",
+          "resolution": "1721x2436",
+          "format": "JPEG",
+          "size": "607,13x859,37 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1245071630,
+          "name": "89764 LBM-41790 AD-4768 bv2_auksta.jpeg",
+          "resolution": "989x1400",
+          "format": "JPEG",
+          "size": "348,9x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1245071631,
+          "name": "89764 LBM-41790 AD-4768 bv2_zema.jpeg",
+          "resolution": "565x800",
+          "format": "JPEG",
+          "size": "199,32x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1245071617,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

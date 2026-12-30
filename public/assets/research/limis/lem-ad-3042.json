@@ -1,0 +1,179 @@
+{
+  "id": 920398904,
+  "title": "Marškiniai piemenėlio",
+  "publicityInformation": "<p>Tunikinio sukirpimo su nugarine perpete. Ilgos rankovės su rankogaliais, laisvumui pažastyse įsiūtas stačiakampis. Su stačia&nbsp;apykakle. Krūtinės prakirpimas gilus su užsiūta lystele, marškiniai užsisega dviem sagomis. Pasiuvo A. Kondratavičiūtė.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 830758736,
+      "title": "Daiva Zubrienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2024-12-28T14:22:04.305",
+    "updateDateTime": "2026-12-11T14:13:07.481"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695038,
+    "title": "marškiniai"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 3042",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "1914 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 37282",
+  "measurements": [
+    "ilgis (bendras) – 75 cm",
+    "ilgis (rankovės) – 45 cm",
+    "plotis (bendras) – 56 cm"
+  ],
+  "materials": [
+    {
+      "id": 841638,
+      "title": "linas (audinys)"
+    }
+  ],
+  "techniques": [
+    {
+      "title": "siuvimas mašina"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>Turi susidėvėjimo žymių.</p>",
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 922015919,
+      "descriptionId": 1245071869,
+      "title": "Marškiniai piemenėlio",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1245071876,
+          "name": "89767 LBM-37282 AD-3042 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1245071880,
+          "name": "89767 LBM-37282 AD-3042 bv1_miniatiura.jpeg",
+          "resolution": "93x110",
+          "format": "JPEG",
+          "size": "32,81x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1245071877,
+          "name": "89767 LBM-37282 AD-3042 bv1_auksciausia.jpeg",
+          "resolution": "1881x2229",
+          "format": "JPEG",
+          "size": "663,57x786,34 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1245071878,
+          "name": "89767 LBM-37282 AD-3042 bv1_auksta.jpeg",
+          "resolution": "1181x1400",
+          "format": "JPEG",
+          "size": "416,63x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1245071879,
+          "name": "89767 LBM-37282 AD-3042 bv1_zema.jpeg",
+          "resolution": "675x800",
+          "format": "JPEG",
+          "size": "238,12x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 922015925,
+      "descriptionId": 1245071883,
+      "title": "Marškiniai piemenėlio",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1245071890,
+          "name": "89767 LBM-37282 AD-3042 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1245071894,
+          "name": "89767 LBM-37282 AD-3042 bv2_miniatiura.jpeg",
+          "resolution": "88x110",
+          "format": "JPEG",
+          "size": "31,04x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1245071891,
+          "name": "89767 LBM-37282 AD-3042 bv2_auksciausia.jpeg",
+          "resolution": "1832x2288",
+          "format": "JPEG",
+          "size": "646,29x807,16 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1245071892,
+          "name": "89767 LBM-37282 AD-3042 bv2_auksta.jpeg",
+          "resolution": "1121x1400",
+          "format": "JPEG",
+          "size": "395,46x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1245071893,
+          "name": "89767 LBM-37282 AD-3042 bv2_zema.jpeg",
+          "resolution": "641x800",
+          "format": "JPEG",
+          "size": "226,13x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1245071879,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

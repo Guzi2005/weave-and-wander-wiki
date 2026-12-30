@@ -172,8 +172,8 @@ export function imageCatalog(data,items=[]){
   }
   for(const row of limisImages){
     const {width,height}=row.views[0];
-    rows.push({title:row.accession+' · '+row.title,titlePath:row.titlePath,cover:row.cover,href:row.href,accession:row.accession,width,height,
-      imageKind:row.topic?'image':row.record.type.title==='atvirlaiškis'?'postcard':'photo',
+    rows.push({title:[row.accession,row.title].filter(Boolean).join(' · '),titlePath:row.titlePath,cover:row.cover,href:row.href,accession:row.accession,width,height,
+      imageKind:row.topic?'image':row.postcard?'postcard':'photo',
       photoTone:row.record.techniques?.some(t=>t.title==='nespalvotoji fotografija')?'monochrome':undefined,
       source:row.topic?.id|| (row.postcard?'cards':'loose')});
   }

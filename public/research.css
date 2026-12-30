@@ -1028,3 +1028,8 @@ img[data-silhouette]{background:none!important}
 .tb-gallery li>a:first-child{display:flex;align-items:baseline;gap:.6rem;flex:1}
 .tb-gallery li>div{display:grid}
 @media(max-width:590px){.tb-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-plates li>div{width:100%}.tb-gallery li>a:first-child{flex-wrap:wrap}}
+
+.show-spinning-photo{margin:1em 0}
+.show-spinning-photo img{display:block;max-height:23rem;max-width:100%;width:auto;object-fit:contain}
+.show-spinning-photo figcaption{font-size:.85rem;color:var(--ink-soft)}
+ol.show-object-index{padding-inline-start:2.2em;line-height:1.9}

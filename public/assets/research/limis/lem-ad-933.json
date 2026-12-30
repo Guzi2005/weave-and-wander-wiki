@@ -1,0 +1,201 @@
+{
+  "id": 110000011086006,
+  "authors": [
+    {
+      "id": 110000002800917,
+      "title": "E. Vaškelienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XX a. 1 deš. – XX a. 4 deš.",
+  "title": "Lovatiesė",
+  "additionalValuableNames": [
+    {
+      "id": 110000011086033,
+      "title": "Paklodė",
+      "language": {
+        "id": 690162,
+        "title": "lietuvių kalba"
+      },
+      "type": {
+        "title": "tarmiškas"
+      },
+      "note": "Užfiksuota eksponato įgijimo metu Varėnos r. Jakėnų k. 1979 m."
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2020-12-03T13:28:11.346",
+    "updateDateTime": "2026-12-14T10:19:29.537"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826392,
+    "title": "lovatiesė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 933",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000002800917,
+      "title": "E. Vaškelienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "XX a. 1 deš. – XX a. 4 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 23784",
+  "measurements": [
+    "ilgis (visa  lovatiesė) – 210 cm (1979 m.)",
+    "plotis (visa lovatiesė) – 160 cm (1979 m.)"
+  ],
+  "materials": [
+    {
+      "title": "pakulos"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 696188,
+      "title": "audimas"
+    },
+    {
+      "title": "siuvimas rankomis"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Audinys be žymesnių pakitimų &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</p>",
+  "creationLocation": {
+    "id": 110000011085990,
+    "title": "Dzūkija, Varėnos r., Jakėnų k., Lietuva",
+    "detailedInfo": "Dzūkija, Varėnos r., Jakėnų k., Lietuva",
+    "places": [
+      {
+        "id": 712410,
+        "title": "Sodyba",
+        "questionable": false
+      }
+    ]
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000011086000,
+    "title": "Dzūkija, Jakėnų k., Varėnos r., Lietuva",
+    "detailedInfo": "Dzūkija, Jakėnų k., Varėnos r., Lietuva",
+    "places": [
+      {
+        "id": 712410,
+        "title": "Sodyba",
+        "questionable": false
+      }
+    ]
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Linų pluoštą suverpdavo verpimo rateliu.&nbsp; Nudažydavo.&nbsp; Padarydavo metimą. Metimą įriesdavo į stakles. Suverdavo į skietą ir nytis.&nbsp; Atausdavo&nbsp; pluoštiniu pynimu. Palas susiūdavo. Galus atlenkdavo ir užsiūdavo.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000012156715,
+      "descriptionId": 110000012156713,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000012156716,
+          "name": "72771 LBM-23784 AD-933 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000012156720,
+          "name": "72771 LBM-23784 AD-933 bv_miniatiura.jpeg",
+          "resolution": "139x110",
+          "format": "JPEG",
+          "size": "25,4x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000012156717,
+          "name": "72771 LBM-23784 AD-933 bv_auksciausia.jpeg",
+          "resolution": "2048x1617",
+          "format": "JPEG",
+          "size": "711,2x558,8 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000012156718,
+          "name": "72771 LBM-23784 AD-933 bv_auksta.jpeg",
+          "resolution": "1400x1105",
+          "format": "JPEG",
+          "size": "482,6x381 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000012156719,
+          "name": "72771 LBM-23784 AD-933 bv_zema.jpeg",
+          "resolution": "800x632",
+          "format": "JPEG",
+          "size": "279,4x203,2 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527184,
+        "abbreviation": "PD",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000012156719,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

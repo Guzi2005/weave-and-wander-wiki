@@ -1,0 +1,185 @@
+{
+  "id": 110000011392261,
+  "authors": [
+    {
+      "id": 110000011392233,
+      "title": "M. Utorka",
+      "type": "PERSON",
+      "otherInfo": " ",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "1928 m.",
+  "title": "Lovatiesė",
+  "publicityInformation": "<p>Stačiakampė. Sudurta iš dviejų išilgai sujungtų audinio palų. Audinys storas, vidutinio standumo ir šiurkštumo, matinis. Spalvos: juoda, šviesiai ruda, tamsiai ir šviesiai rožinė, žalia, balta, geltona. Ornamentas spalvinis-faktūrinis, geometrinis, atviros kompozicijos – ruoželinės rombelių (akučių) faktūros fonas sulanguotas tolygiai išdėstytų plačių (plotis 12 cm) šviesiai rudų ir juodų bei siaurų baltų, šviesiai ir tamsiai rožinių, žalių ir geltonų juostų deriniais (bendras plotis 12 cm). Galai atlenkti dvigubomis atlankomis ir užsiūti.</p>",
+  "additionalValuableNames": [
+    {
+      "id": 110000011392288,
+      "title": "Paklodė",
+      "type": {
+        "title": "tarmiškas"
+      }
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-08-24T16:55:08.187",
+    "updateDateTime": "2026-12-14T10:10:24.189"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826392,
+    "title": "lovatiesė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 938",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000011392233,
+      "title": "M. Utorka",
+      "type": "PERSON",
+      "otherInfo": " ",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "1900 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 15727",
+  "measurements": [
+    "ilgis (visa  lovatiesė) – 175 cm (1978 m.)",
+    "plotis (visa lovatiesė) – 136 cm (1978 m.)"
+  ],
+  "materials": [
+    {
+      "title": "pakulos"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 696288,
+      "title": "ruoželinis audimas"
+    },
+    {
+      "title": "siuvimas rankomis"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Audinys nežymiai susidėvėjęs</p>",
+  "creationLocation": {
+    "id": 110000011392245,
+    "title": "Dzūkija, Lynežerio k., Dubičių apyl., Varėnos r., Lietuva",
+    "detailedInfo": "Dzūkija, Lynežerio k., Dubičių apyl., Varėnos r., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000011392255,
+    "title": "Dzūkija, Varėnos r., Lynežerio k., Dubičių apyl., Lietuva",
+    "detailedInfo": "Dzūkija, Varėnos r., Lynežerio k., Dubičių apyl., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Linų pluoštą suverpdavo verpimo rateliu. Siūlus nudažydavo. Padarydavo metimą. Metimą įriesdavo į stakles. Suverdavo į skietą ir nytis. Išausdavo audinį. Iš dviejų audinio palų pasiūdavo lovatiesę.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000012156397,
+      "descriptionId": 110000012156395,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000012156398,
+          "name": "72751 LBM-15727 AD-938 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000012156402,
+          "name": "72751 LBM-15727 AD-938 bv_miniatiura.jpeg",
+          "resolution": "145x110",
+          "format": "JPEG",
+          "size": "50,8x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000012156399,
+          "name": "72751 LBM-15727 AD-938 bv_auksciausia.jpeg",
+          "resolution": "2048x1551",
+          "format": "JPEG",
+          "size": "711,2x533,4 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000012156400,
+          "name": "72751 LBM-15727 AD-938 bv_auksta.jpeg",
+          "resolution": "1400x1060",
+          "format": "JPEG",
+          "size": "482,6x355,6 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000012156401,
+          "name": "72751 LBM-15727 AD-938 bv_zema.jpeg",
+          "resolution": "800x606",
+          "format": "JPEG",
+          "size": "279,4x203,2 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000012156401,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

@@ -162,7 +162,7 @@ export function readIndex() {
       const {title,titlePath,href,cover,record:r}=row;
       const sub=[row.accession,row.type,row.year].filter(Boolean).join(' · ');
       items.push({group:'研究资料',title,titlePath,sub,href,cover,
-        search:fold([title,...titlePath,sub,row.museumName,row.place?.city,...row.tags,...row.members.flatMap(m=>[m.id,m.primaryAccountingNo,m.publicityInformation]),r.id,r.title,r.primaryAccountingNo,r.museum.title,r.publicityInformation,
+        search:fold([title,...titlePath,sub,row.caption,row.museumName,row.place?.city,...row.tags,...row.members.flatMap(m=>[m.id,m.primaryAccountingNo,m.publicityInformation]),r.id,r.title,r.primaryAccountingNo,r.museum.title,r.publicityInformation,
           r.authors?.map(a=>a.title).join(' '),r.themes?.map(t=>t.title).join(' '),r.creationLocation?.title,r.manufactureLocation?.title].join(' '))});
     }
     for(const set of cardSets){

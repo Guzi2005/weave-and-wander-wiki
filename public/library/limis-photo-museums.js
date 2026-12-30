@@ -20,7 +20,7 @@ const museums=[
 ];
 
 const source=(author,title,url,section)=>({author,title,url,section,accessed:'2026-12-30'});
-const link=r=>({href:r.href,label:r.accession+' · '+r.title,category:r.type,cover:r.cover});
+const link=r=>({href:r.href,label:[r.accession,r.title].filter(Boolean).join(' · '),category:r.type,cover:r.cover});
 export const photoLinks=limisImages.map(link);
 export const photoMuseums=museums.map(([key,english,place,address,lat,lng,url,path,heading,article,file,author,buildingName,summaryQuote,summary,locator])=>{
   const id=key+'-lt';

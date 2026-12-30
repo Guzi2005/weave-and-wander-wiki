@@ -1,0 +1,177 @@
+{
+  "id": 110000010897856,
+  "authors": [
+    {
+      "id": 110000007263774,
+      "title": "Ona Gaidienė",
+      "type": "PERSON",
+      "otherInfo": " ? Labai panaši lovatiesė AD 358//LBM 12565 iš Poškonių ap. Rimašių k. austa Onos Gaidienės",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XX a. 3 deš.",
+  "title": "Lovatiesė",
+  "publicityInformation": "<p>Stačiakampė. Suaustinė. Audinys storas,&nbsp; šiurkštus, vidutinio standumo, matinis. Spalvos: tamsiai pilka (metmenys), bordo, balta, geltona, oranžinė, žalia, mėlyna,&nbsp; rausvai ruda, rausva, tamsiai violetinė, šviesiai žalia (ataudai).&nbsp; Ornamentas spalvinis, geometrinis (skersadryžė), - bordo spalvos fone - baltos, geltonos, oranžinės, žalios, mėlynos, rausvai rudos, rausva, tamsiai violetinės, šviesiai žalios spalvos kelių pločių, pasikartojančių juostų grupės. Kraštuose – ataudų siūlų galai. Galai atlenkti ir atsiūti.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-09-15T15:33:31.084",
+    "updateDateTime": "2026-12-11T15:02:32.649"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826392,
+    "title": "lovatiesė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 356",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000007263774,
+      "title": "Ona Gaidienė",
+      "type": "PERSON",
+      "otherInfo": "Savininkės, Stasės Vasiliauskienės mama",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "XX a. 3 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 12578",
+  "measurements": [
+    "ilgis (visa  lovatiesė) – 177 cm (1977 m.)",
+    "plotis (visa lovatiesė) – 135 cm (1977 m.)"
+  ],
+  "materials": [
+    {
+      "id": 839112,
+      "title": "linų pluoštas"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 696188,
+      "title": "audimas"
+    },
+    {
+      "title": "siuvimas rankomis"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>&nbsp;Audinys&nbsp;&nbsp; dalinai susidėvėjęs, yra dėmių</p>",
+  "creationLocation": {
+    "id": 110000010897841,
+    "title": "Dzūkija, Šalčininkų r., Kmelninkų k., Lietuva",
+    "detailedInfo": "Dzūkija, Šalčininkų r., Kmelninkų k., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000010897851,
+    "title": "Dzūkija, Šalčininkų r., Dieveniškės, Lietuva",
+    "detailedInfo": "Dzūkija, Šalčininkų r., Dieveniškės, Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Linų pluoštą suverpdavo verpimo rateliu.&nbsp; Nudažydavo. Metimą įriesdavo į stakles. Suverdavo į skietą (retai) ir nytis.&nbsp; Atausdavo&nbsp;&nbsp;&nbsp; drobiniu pynimu stipriai sumušdami. Galus atlenkdavo ir užsiūdavo.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000012061362,
+      "descriptionId": 110000012061360,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000012061363,
+          "name": "71851 LBM-12578 AD-356 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000012061367,
+          "name": "71851 LBM-12578 AD-356 bv_miniatiura.jpeg",
+          "resolution": "145x110",
+          "format": "JPEG",
+          "size": "50,8x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000012061364,
+          "name": "71851 LBM-12578 AD-356 bv_auksciausia.jpeg",
+          "resolution": "2048x1550",
+          "format": "JPEG",
+          "size": "711,2x533,4 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000012061365,
+          "name": "71851 LBM-12578 AD-356 bv_auksta.jpeg",
+          "resolution": "1400x1059",
+          "format": "JPEG",
+          "size": "482,6x355,6 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000012061366,
+          "name": "71851 LBM-12578 AD-356 bv_zema.jpeg",
+          "resolution": "800x605",
+          "format": "JPEG",
+          "size": "279,4x203,2 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000012061366,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

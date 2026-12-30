@@ -10,13 +10,13 @@ import {limisImages} from '../public/library/limis-images.js';
 import {laceShow,weddingShow,additions} from '../public/library/limis-collections.js';
 import {magazineIssue} from '../public/library/book-index.js';
 
-test('七件实物与两种期刊重复加载不增件，逐图核对尺寸和馆号，未附复刻',async()=>{
+test('十四件实物与两种期刊重复加载不增件，逐图核对尺寸和馆号',async()=>{
   const db={records:[]};
   addLimisTextiles(db);
   addLimisTextiles(db);
-  assert.equal(db.records.length,9);
-  assert.equal(textileEntries.length,7);
-  assert.equal(textileEntries.flatMap(r=>r.media).length,10);
+  assert.equal(db.records.length,16);
+  assert.equal(textileEntries.length,14);
+  assert.equal(textileEntries.flatMap(r=>r.media).length,19);
   const graph=buildRelations({data:db});
   for(const r of textileEntries){
     const object=r.museumObject,v=object.limis;
@@ -25,8 +25,8 @@ test('七件实物与两种期刊重复加载不增件，逐图核对尺寸和�
     assert.ok(html.includes(v.inventoryNo));
     assert.equal(object.passageRefs.length,r.observations.length);
     const origin=lemOrigin(r.id);
-    assert.ok(origin.locations.length);
-    for(const target of [origin.href,'#/research/item/'+r.source.site_id,'#/research/item/limis']){
+    if(!origin)assert.ok(['LEM AD 940','LEM AD 3042'].includes(v.inventoryNo));else assert.ok(origin.locations.length);
+    for(const target of [...(origin?[origin.href]:[]),'#/research/item/'+r.source.site_id,'#/research/item/limis']){
       assert.ok(graph.get(target)?.edges.some(e=>e.href==='#/asset/'+r.id),target);
     }
     for(const [i,m] of r.media.entries()){

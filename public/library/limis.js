@@ -1,3 +1,4 @@
+import {mountRepeat,repeatStudy} from './lem-356.js';
 import {bandChart} from './lem-631-pattern.js';
 import {skirtStudy} from './lem-study.js';
 import {vestPatterns} from './lem-vest-sources.js';
@@ -5,6 +6,7 @@ import {study7241,mountBandStudy} from './lem-7241-study.js';
 
 export function mountLemDetails(root){
   mountBandStudy(root);
+  mountRepeat(root);
   for(const img of root.querySelectorAll('.lem-closeups img[data-crop]')){
     const [zoom,x,y]=img.dataset.crop.split(',').map(Number);
     img.style.width=zoom*100+'%';
@@ -66,7 +68,7 @@ export function limisDetails(record,escape,{localViews}={}){
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
     <div class="lem-closeups">${gallery}</div>
     <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 ${v.digitalObjectDataList.map((_,i)=>i+1).join("、")}</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
-  return ensemble7241(record,escape)+costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  return (record.id==='WW-LIMIS-LEM-AD-356'?repeatStudy(record):'')+ensemble7241(record,escape)+costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+(v.publicityInformation?'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>':'')+
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
 }

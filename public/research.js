@@ -669,6 +669,19 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         if(ref)part.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-'+section.key+(i?'-'+i:''),ref,text));
         content.push(part);
       }
+      if(section.media){
+        const {photo,credit,photoUrl,video,page}=section.media;
+        content.push(el('figure',{class:'show-spinning-photo'},[
+          el('a',{href:photoUrl,target:'_blank',rel:'noopener'},[el('img',{src:photo,alt:credit,loading:'lazy'})]),
+          el('figcaption',{text:credit})
+        ]),el('p',{},[el('a',{href:video,target:'_blank',rel:'noopener',text:'第 '+page+' 页 · 下载馆方操作示范（MP4）↗'}),
+          el('span',{text:'　Daiva Ona Šopienė 演示 · Silvestras Samsonas 摄制 · CC BY-NC-ND 4.0'})]));
+      }
+      if(section.tools){
+        content.push(el('ol',{class:'show-object-index'},section.tools.map(t=>el('li',{value:t.slide},[
+          el('a',{href:t.href},[...(t.accession?[el('bdi',{class:'ap-accession',text:t.accession+' '})]:[]),el('span',{text:t.label})])
+        ]))));
+      }
       if(section.objects?.length){
         const items=section.objects.map(([id,label,original])=>el('li',{},[
           el('a',{href:'https://www.limis.lt/valuables/e/'+section.museum+'/'+id,target:'_blank',rel:'noopener',text:label+' ↗'}),
@@ -679,7 +692,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           el('summary',{text:'展品目录（'+items.length+' 件）'}),el('ol',{},items)
         ]));
       }
-      if(section.directory)content.push(el('a',{href:section.directory,text:'查看本厅展品'}));
+      if(section.directory)content.push(el('a',{href:section.directory,text:section.tools?'查看全部纺织工具':'查看本厅展品'}));
       if(section.original)content.splice(1,0,el('blockquote',{class:'entry-original',lang:section.originalLang||'lv',text:section.original}));
       if(section.lang)paragraph.lang=section.lang;
       if(section.timeline)content.splice(1,0,sectionTimeline(el,paragraph,section.timeline));

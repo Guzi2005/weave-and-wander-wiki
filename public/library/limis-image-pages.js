@@ -36,16 +36,21 @@ export function museumTile(row){
   const {width,height}=row.views[0];
   return `<div><a href="${row.href}"><span class="deck-print" data-print-ratio="${width}/${height}">
     <img loading="lazy" src="${row.cover}" alt="${esc(row.record.title)}"></span>
-    <span class="deck-label">${objectTitle(row.accession+' · '+row.title,row.accession)}</span></a></div>`;
+    <span class="deck-label">${objectTitle([row.accession,row.title].filter(Boolean).join(' · '),row.accession)}</span></a></div>`;
 }
 export function topicDirectory(topic,rows,category){
-  const child=category===topic.category;
-  const heading=child?topic.label:topic.name;
+  const groups=[[topic.category,topic.label,rows.filter(r=>!r.slide)]];
+  if(topic.id==='tools')groups.push(['textile-tools','纺织工具',rows.filter(r=>r.slide)]);
+  const child=groups.find(([key])=>category===key);
+  const heading=child?child[1]:topic.name;
   const crumbs=child?[...trail,[topic.name,topic.href],heading]:[...trail,heading];
-  const tile=child?rows.map(museumTile).join(''):
-    `<div><a href="${topic.href}&category=${topic.category}"><span class="deck-print"><img src="${rows[0].cover}" alt=""></span><span class="deck-label">${topic.label}（${rows.length}）</span></a></div>`;
+  const tile=child?child[2].map(museumTile).join(''):groups.map(([key,label,items])=>
+    `<div><a href="${topic.href}&category=${key}"><span class="deck-print"><img src="${items[0].cover}" alt=""></span><span class="deck-label">${label}（${items.length}）</span></a></div>`).join('');
+  const filters=child?.[0]==='textile-tools'?'<nav class="mp-asset-links">'+[...new Set(child[2].map(t=>t.type))].map(t=>
+    '<a class="ap-bookmark-tag" href="'+imageLibraryHref+'&topic=limis&tag='+encodeURIComponent(t)+'">'+t+'</a>').join('')+
+    '<a href="#/research/item/limis-spinning">查看展览 →</a></nav>':'';
   return {html:styles+`<section class="ap-image-library deck-page deck-directory">${breadcrumbHTML(...crumbs)}
-    <header class="deck-heading"><h1>${heading}</h1><span class="deck-count">${rows.length}</span></header>
+    <header class="deck-heading"><h1>${heading}</h1><span class="deck-count">${child?child[2].length:rows.length}</span></header>${filters}
     <div class="deck-grid deck-postcards loose-prints">${tile}</div></section>`,mount(){}};
 }
 export function looseDirectory(tag){
@@ -58,6 +63,7 @@ export function looseDirectory(tag){
 }
 
 const translations={
+  363432024:'这张贺卡由画家 Maria Orlowska Gabrys 创作。1967-12-22，历史研究所民族学家 Vacys Milius 从波兰扎科帕内寄给民俗生活博物馆，背面写有迎接 1968 年的新年祝福。',
   20000006709394:'这是一架卧式纪念纺车，座板和脚踏板经雕刻，其余部件用车床旋制。轮上有五个圆孔，安放线轴的两根立杆形似小塔。座板上的赠言写有巴黎及日期 1972-07-26。馆方撰文者为 Daiva Beliūnienė。',
   1176562640:'这幅半身肖像中的年轻女子侧转约四分之三脸，目视观者。馆方认为她的发式、头饰和服装具有 19 世纪中叶立陶宛女装的特征。画作原属艺术史家 Marija Matušakaitė 的母系家族 Tvirbutai，来自今凯代尼艾区 Kampai-Motiejūnai 一带已不存的家族庄园。',
   542492690:'新人及随行亲友的婚礼合影。谢杜瓦，1936 年。',
@@ -76,7 +82,7 @@ function excerpt(view,original,translation,section,suffix,accessed){
 }
 function viewPanel(view,i,count,title,grouped){
   const {obj,src,width,height,source}=view;
-  const label=[542492690,1176562640].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
+  const label=view.member.attachment?'展览图版':view.member.museum.id===805191?'馆图 '+(i+1):[542492690,1176562640,363432024].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
   const license=obj.licence;
   const member=view.member;
   const detail=grouped?`<div class="limis-print-meta"><bdi class="ap-accession">${esc(member.inventoryNo)}</bdi> · ${esc(member.primaryAccountingNo)}
@@ -84,32 +90,34 @@ function viewPanel(view,i,count,title,grouped){
   return `<figure>${detail}<button class="limis-zoom" type="button" aria-label="放大${label}" aria-haspopup="dialog">
     <img src="${src}" width="${width}" height="${height}" alt="${esc(title)} · ${label}" referrerpolicy="no-referrer"></button>
     <figcaption>${external(source,'LIMIS · '+label)} · ${width} × ${height} ·
-    ${license.link?external(license.link,license.abbreviation):'未注明开放许可'}
+    ${member.attachment?esc(member.attachment.author)+' · '+esc(member.attachment.owner)+' · ':''}${license.link?external(license.link,license.abbreviation):'未注明开放许可'}
     ${license.abbreviation==='InC-EDU'?' · 受版权保护，允许教育用途':''}${src.startsWith('https:')?' · 馆方在线图像':''}</figcaption></figure>`;
 }
 
 export function limisEntry(row){
   const {record:r,title,postcard,views,source,shelf}=row;
-  const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.topic.label,shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
+  const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.titlePath[1],shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
   const author=r.authors?.map(a=>[a.title,names(a.roles)].filter(Boolean).join(' · ')).join('；');
   const grouped=row.members.length>1;
-  const facts=field('馆藏号',grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
-    field('馆藏类型',esc(row.type)+' · <span lang="lt">'+esc(r.type.title)+'</span>')+
+  const plate=r.attachment,info=r.inventoryInfo||{};
+  const facts=(row.slide?field('参展记录','<a href="#/research/item/limis-spinning">狼、丝，还是麻雀头？ · 第 '+row.slide+' 页</a>'):'')+
+    field('馆藏号',!r.inventoryNo?'展签未列':grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
+    field('馆藏类型',esc(row.type)+(plate?' · 展览图版':' · <span lang="lt">'+esc(r.type.title)+'</span>'))+
     (row.institution?field('收藏机构',`<a href="#/research/institutions/entries/${row.institution}">${esc(row.museumName)}</a><br><span lang="lt">${esc(r.museum.title)}</span>`):lt('收藏机构',r.museum.title))+lt('总登记号',grouped?'':r.primaryAccountingNo)+lt('馆藏类别',r.fund)+lt('所属藏集',r.set)+
     lt('所属收藏',r.valuableCollection?.parentTitle)+lt('原件与复制',r.authenticity?.title)+
     lt('作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',r.creationLocation?.detailedInfo)+
-    (row.place?field(row.place.role,`<a href="${row.place.href}">${row.place.city} · 所在县</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', Lithuania'),'地图检索')}`):'')+
+    (row.place?field(row.place.role,`<a href="${row.place.href}">${esc(row.place.city)}</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', '+(row.place.country||'Lithuania')),'地图检索')}`):'')+
     lt('制作方',names(r.manufacturers))+lt('制作时间',r.manufactureDateStr)+lt('制作地点',r.manufactureLocation?.detailedInfo)+
     lt('相关时期',names(r.creationRelatedPeriodEvents))+lt('出版资料',r.publicationInfo?.title)+
     (r.publicationInfo?field('插图标记',r.publicationInfo.illustrated?'是':'否'):'')+
     lt('主题',names(r.themes))+lt('尺寸',grouped?'':r.measurements?.join(' · '))+lt('材料',names(r.materials))+
     lt('技法',names(r.techniques))+lt('保存状况',r.condition?.title)+lt('状况说明',text(r.conditionDescription))+
-    lt('权利人',names(r.copyright?.owners))+lt('编目',r.inventoryInfo.author?.title)+
-    field('发布',date(r.inventoryInfo.publicationDateTime))+field('更新',date(r.inventoryInfo.updateDateTime))+
+    lt('权利人',names(r.copyright?.owners))+lt('编目',info.author?.title)+
+    field('发布',date(info.publicationDateTime))+field('更新',date(info.updateDateTime))+
     (r.id===542492690?field('参展记录','<a href="#/research/item/limis-weddings">立陶宛民族志博物馆藏婚礼照片 · 第 29 幅</a>'):'')+
-    field('原始记录',row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
+    field('原始记录',plate?external(source,'LIMIS 展览 · 第 '+row.slide+' 页'):row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
   const summary=text(r.publicityInformation);
-  const citations=translations[r.id]?views.map(v=>{
+  const citations=row.slide?'<p>'+esc(row.caption)+paragraphNote('lnm-spinning-'+row.slide,row.reference,row.caption)+'</p>':translations[r.id]?views.map(v=>{
     const m=v.member;
     const original=text(m.publicityInformation).split(/\n+/).map(s=>s.trim()).filter(Boolean);
     return (grouped?'<h3>'+esc(m.inventoryNo)+'</h3>':'')+
@@ -121,16 +129,16 @@ export function limisEntry(row){
   return {html:styles+`<article class="ich-page stamp-album limis-image" data-limis-id="${r.id}">
     ${breadcrumbHTML(...path,title)}
     <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
-      <h1 class="page-title"><span data-entry-title>${objectTitle(row.accession+' · '+title,row.accession)}</span>${additionalNames(title,[{lang:'lt',text:r.title}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
+      <h1 class="page-title"><span data-entry-title>${objectTitle([row.accession,title].filter(Boolean).join(' · '),row.accession)}</span>${additionalNames(title,[{lang:plate?'en':'lt',text:r.title}],{inline:true})}</h1>
+    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)||(t===row.type&&row.slide)).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
     <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>viewPanel(v,i,views.length,title,grouped)).join('')}</div>
     <dl class="ich-facts">${facts}</dl></div>
-    ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>馆方说明与摘译</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
+    ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>${row.slide?'展签摘译':'馆方说明与摘译'}</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
       <h2>馆方说明</h2><blockquote class="entry-original" lang="lt" cite="${source}">${esc(summary)}</blockquote>
-      <p>${esc(r.inventoryInfo.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
+      <p>${esc(info.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
     <section data-ai-section="${key}:catalog" data-content-origin="original" data-origin-url="${source}"><h2>数字图版与著录</h2>
-      ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(obj.media.originalFile.name)} · ${esc(obj.media.highestQualityImage.resolution)} px</p>`).join('')}
-      <details><summary>${[542492690,1176562640].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
+      ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(plate?plate.attachment.fileName:obj.media.originalFile.name)} · ${esc(plate?plate.size.join('x'):obj.media.highestQualityImage.resolution)} px</p>`).join('')}
+      <details><summary>${plate?'展览附件著录': [542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
       <p>${external(source,'LIMIS · '+r.museum.title)} · ${row.accessed} 采录</p></section>
     <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo)}</span></a></div></template>
     </article>`,mount(root,signal){
@@ -145,7 +153,7 @@ export function limisEntry(row){
         button.addEventListener('click',()=>{
           const caption=document.createElement('div');
           caption.className='limis-caption';
-          caption.textContent=(grouped?'':row.accession+' · ')+image.alt;
+          caption.textContent=(grouped||!row.accession?'':row.accession+' · ')+image.alt;
           openImageReader({thumbs:[image],trigger:button,signal,caption});
         },{signal});
       }
