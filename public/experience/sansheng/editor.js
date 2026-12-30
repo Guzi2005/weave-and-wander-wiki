@@ -6,7 +6,7 @@ import {bgPatterns} from './bg-patterns.js';
 import {bgCard,studyColors,inkIndex,paletteInk,mappedSlot,colorLimit,karaori} from './palettes.js';
 import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
-import {motifStudies,studyRecipe,deriveKaraori,removePoint} from './recipe.js';
+import {motifStudies,deriveKaraori,removePoint} from './recipe.js';
 import {arrowDefaults,sleeve,school} from './arrow.js';
 import {parameters,byStudy,defaults,warpFields} from './japanese.js';
 import {bandDefaults,petalDefaults,crossingNames} from './interlace.js';
@@ -21,11 +21,13 @@ import {fourColors,copyLimit,packedPreset,scopeAt,ruleSettings,ruleDefaults,chai
 import {shapes,instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {projection,graph,swatches,arrange,composePlane,replacePlane,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountSpacing} from './spacing.js';
+import {newBackground,backgroundPanel,backgroundImage,backgroundDefaults,randomPalette} from './background.js';
 import {mountStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {packRecipe,unpackRecipe} from '../recipe-node.js';
 
 const glyphs={
+  quick:'M3 6h4m5 0h9M7 4h5v4H7zM3 12h11m5 0h2m-7-2h5v4h-5zM3 18h3m5 0h10M6 16h5v4H6z',
   shuffle:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 16.5 6 18 6h3m-3-3 3 3-3 3',
   rules:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   outline:'M4 18 9 5l11 5-4 10zM2 16h4v4H2zM7 3h4v4H7zM18 8h4v4h-4zM14 18h4v4h-4z',
@@ -42,7 +44,7 @@ const glyphs={
   plus:'M5 12h14M12 5v14',minus:'M5 12h14',external:'M7 17 18 6M8 6h10v10',
   save:'M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6'
 };
-const tabs={library:'图谱',rules:'连续方式',outline:'轮廓',motif:'原型',color:'颜色与材质',nodes:'节点'};
+const tabs={library:'图谱',quick:'快速编辑',rules:'连续方式',outline:'轮廓',motif:'原型',color:'颜色与材质',nodes:'节点'};
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const icon=k=>k==='motif'?`<svg viewBox="-106 -106 212 212" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${glyphs.motif}"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 const act=(k,label)=>`<button data-cmd="${k}" aria-label="${label}" title="${label}">${icon(k)}</button>`;
@@ -369,7 +371,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom"><button data-cmd="play" title="播放构成过程" aria-label="播放构成过程" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg><span>构成过程</span></button>${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
     <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k),false,t)).join('')}</nav>
     <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','导入与导出')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
-    <div class="ss-exports" hidden><button data-cmd="png">无缝单元 PNG</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
+    <div class="ss-exports" hidden><button data-image="png">当前背景 PNG</button><button data-image="jpg">当前背景 JPG</button><button data-cmd="png">高清单元 PNG · 3×</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
   </div>`);
   const q=s=>root.querySelector(s),body=q('.ss-body'),host=q('.ss-editor'),actions=q('.ss-actions'),hud=q('.xp-hud');
   const nav=q('.ss-nav'),shelfLink=q('.xp-hud-shelf');
@@ -382,8 +384,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     fileMenu.hidden=!open;
     const trigger=q('[data-cmd=download]');
     trigger.setAttribute('aria-expanded',String(open));
+    for(const button of fileMenu.querySelectorAll('[data-image]')){
+      button.hidden=tab!=='quick';
+      button.disabled=button.dataset.image==='jpg'&&output.transparent;
+    }
     if(open)fileMenu.style.right=Math.max(6,innerWidth-trigger.getBoundingClientRect().right)+'px';
   }
+  let output=backgroundDefaults();
+  const drafts=new Map();
   let advanced=false,bgPage='',selectedCard=null;
   let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected=chain(recipe).tile.id,wire=null,curve=true,source=false,last='',pending=null,timer;
   const past=[],future=[],slots=new Map();
@@ -488,12 +496,13 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const next=parsePattern(row.payload);
     if(local&&!shelf.begin(row.id))throw Error('引用素材只能用作纹样来源');
     if(!local&&row.payload.basedOn)shelf.use(saved().find(r=>r.id===row.payload.basedOn));
+    output=backgroundDefaults();
     slots.clear();recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
   function startStudy(key){
-    load({payload:studyRecipe(key),name:motifStudies[key]},false);
-    tab='motif';selected=recipe.nodes[0].id;
+    load({payload:newBackground(key),name:motifStudies[key]},false);
+    tab='quick';selected=recipe.nodes[0].id;
   }
   function syncStudy(from){
     if(!from||from===recipe.study||!recipe.study)return;
@@ -547,6 +556,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       load({name:titles[+preset],payload:patternPreset(+preset)},false);
       if(recipe.nodes.some(a=>a.part!==undefined||a.catIndex!==undefined))tab='nodes';
     }
+    if(recipe.study)tab='quick';
   }catch(e){flash(e.message,true)}
   function history(before){
     if(JSON.stringify(before)===JSON.stringify(recipe))return;
@@ -558,7 +568,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     q('[data-cmd=undo]').disabled=!past.length;q('[data-cmd=redo]').disabled=!future.length;
   }
   const playback=mountPlayback(host,()=>recipe,signal);
-  const stage=mountStage(q('.ss-work'),{read:()=>recipe,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
+  const stage=mountStage(q('.ss-work'),{read:()=>recipe,background:()=>tab==='quick'?output:null,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
   const refreshSpacing=mountSpacing(host,()=>recipe,signal,tune);
   function saved(){
     try{return shelf.list()}catch{return []}
@@ -641,7 +651,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
     return `<div class="ss-row"><button data-cmd="load">载入配方</button><button data-cmd="publish">公开发布</button></div>`+
       heading('布幅与拼接','')+grid(cloths.map(c=>'<figure><a href="#/experience/sansheng?preset='+c.id+'"><img style="width:100%" alt="" src="/assets/research/nmp-oceania/'+c.id+'-1.jpg">'+c.name+'</a></figure>'),'ss-presets')+
-      heading('纹样试做','')+grid(['1000','1680','I-2027','260','2087',sleeve.source,...Object.keys(byStudy)].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
+      heading('自定义背景','点选编辑')+grid(['1000','1680','I-2027','260','2087',sleeve.source,...Object.keys(byStudy)].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
       heading('排布示例')+grid([`<figure>${sample(titles.indexOf(silkTitle),silkTitle,'preset')}<figcaption>西班牙丝织品<small>团花与双边饰 · 拼接</small></figcaption></figure>`, `<figure>${sample(collection.length,cats.title,'preset')}<figcaption>${cats.title}<small><a href="${sourceUrl(cats)}" target="_blank" rel="noreferrer">${cats.credit} ${icon('external')}</a></small></figcaption></figure>`],'ss-presets')+
       elementLibrary(null)+heading('馆藏复刻','大都会艺术博物馆')+grid(collection.map((s,i)=>
         `<figure>${sample(i,s.title,'preset')}<figcaption><a href="${sourceUrl(s)}" target="_blank" rel="noreferrer" title="${s.cloth} · ${s.part} · ${s.number}">${s.title} ${icon('external')}</a><small>${s.place} · ${s.date}</small></figcaption></figure>`),'ss-presets')+
@@ -667,6 +677,9 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   function render(reset=false){
     playback.close();
     stopRule();
+    if(tab==='quick'&&!recipe.study)tab='rules';
+    nav.querySelector('[data-tab=quick]').hidden=!recipe.study;
+    host.classList.toggle('ss-alpha',tab==='quick'&&output.transparent);
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     if(tab==='nodes')selected=projection(recipe).owner.get(selected)??selected;
@@ -691,6 +704,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const detailScroll=q('.ss-board-detail')?.scrollTop;
     const sameNode=q('.ss-node[aria-pressed=true]')?.dataset.focus===selected;
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
+    if(tab==='quick')body.innerHTML=backgroundPanel(recipe,output,range,esc);
     if(tab==='rules'){
       body.innerHTML=arrangement(recipe,n,advanced,saved);
       if(n.op==='stitch')q('.ss-current').textContent=n.axis==='z'?'叠加':n.axis==='x'?'左右拼接':'上下拼接';
@@ -767,7 +781,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     for(const el of body.querySelectorAll('[data-ink-color]'))el.style.backgroundColor=el.dataset.inkColor;
     for(const el of body.querySelectorAll('[data-sample]')){
       const b=el.parentElement.dataset;
-      const demo=b.study?studyRecipe(b.study):b.preset!==undefined?patternPreset(+b.preset):b.derive!==undefined?parsePattern(community[+b.derive].payload):parsePattern(local.find(r=>r.id===b.local).payload);
+      const demo=b.study?newBackground(b.study):b.preset!==undefined?patternPreset(+b.preset):b.derive!==undefined?parsePattern(community[+b.derive].payload):parsePattern(local.find(r=>r.id===b.local).payload);
       const spec=layout(demo),ctx=el.getContext('2d'),canvas=tileCanvas(spec,Math.min(1,360/spec.width));
       const pat=ctx.createPattern(canvas,'repeat'),size=spec.d.band?Math.min(184,el.height*spec.width/spec.stride/spec.height):161;
       if(spec.tile.single){
@@ -837,6 +851,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       for(const el of input.parentElement.querySelectorAll('input'))if(el!==input)el.value=input.value;
     }
     if(!q('.ss-original').hidden)showOriginal(null);
+    if(tab==='quick'&&inkslot!==undefined){
+      const hex=q('[data-hex="'+inkslot+'"]');
+      if(hex&&document.activeElement!==hex)hex.value=input.value;
+    }
     stage.refresh();
     if(n.op==='tile')refreshSpacing();
     if(tab==='nodes'&&finish&&q('.ss-graph'))previewNodes(body,recipe);
@@ -1017,6 +1035,40 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.cmd!=='download')showFiles(false);
     if(action.cmd==='play'){showOriginal(null);return playback.open()}
     playback.close();
+    if(action.image){
+      const type=action.image;
+      if(!output.repeat){
+        for(const k of ['width','height']){
+          const input=q('[data-output='+k+']');
+          if(!input.value||!input.reportValidity())return flash('请填写 1 到 4096 像素的宽和高',true);
+        }
+      }
+      const image=backgroundImage(recipe,output),filename=name+'-'+image.width+'x'+image.height+'.'+type;
+      image.toBlob(blob=>{
+        if(!blob)return flash('无法生成图像',true);
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      },type==='jpg'?'image/jpeg':'image/png',.95);
+      return;
+    }
+    if(action.rotate!==undefined){
+      [output.width,output.height]=[output.height,output.width];return render();
+    }
+    if(action.fresh!==undefined){
+      output=backgroundDefaults();
+      return edit(newBackground(recipe.study),'n0');
+    }
+    if(action.flowerInk!==undefined){
+      const before=structuredClone(recipe),{color}=chain(recipe);
+      color.palette.push(color.palette[1]);
+      const flower=recipe.nodes.find(n=>n.kind==='asanoha');
+      if(!flower.blossom)flower.blossom=4;
+      history(before);return render();
+    }
+    if(action.random!==undefined||action.scheme!==undefined){
+      const before=structuredClone(recipe),{color}=chain(recipe);
+      color.palette=action.random!==undefined?randomPalette(color.palette.length):[...color.presets[+action.scheme].palette];
+      history(before);return render();
+    }
     if(action.original)return showOriginal(b.getAttribute('aria-pressed')==='true'?null:specimen(action.original));
     if(action.cmd)return command(action.cmd,action.points);
     if(!host.contains(b)&&!nav.contains(b))return;
@@ -1397,6 +1449,47 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   host.addEventListener('pointercancel',release,{signal});
   for(const type of ['input','change'])host.addEventListener(type,async e=>{
     const input=e.target;
+    if(input.matches('[data-design]')){
+      if(type!=='change'||input.value===recipe.study)return;
+      const key=input.value;
+      drafts.set(recipe.study,{payload:recipe,name,id,output});
+      const prior=drafts.get(key);
+      if(prior){
+        load(prior,false);id=prior.id;output=prior.output;selected=recipe.nodes[0].id;
+      }else startStudy(key);
+      if(id)historyRoute();
+      else window.history.replaceState(window.history.state,'','#/experience/sansheng?study='+key);
+      return render(true);
+    }
+    if(input.matches('[data-output]')){
+      const k=input.dataset.output;
+      if(input.type==='checkbox'){
+        output[k]=input.checked;return render();
+      }
+      if(!input.value||!input.validity.valid){
+        if(type==='change')input.value=output[k];
+        return;
+      }
+      output[k]=input.valueAsNumber;
+      if(k==='opacity'){
+        for(const el of body.querySelectorAll('[data-output=opacity]'))if(el!==input)el.value=input.value;
+        stage.refresh();
+      }
+      return;
+    }
+    if(input.matches('[data-hex]')){
+      const ink=q('[data-inkslot="'+input.dataset.hex+'"]'),value=input.value.trim().replace(/^#/,'');
+      if(/^[0-9a-f]{6}$/i.test(value)){
+        ink.value='#'+value;
+        return tune(ink,type==='change');
+      }
+      if(type==='change'){
+        input.value=ink.value;
+        if(pending){history(pending);pending=null}
+        flash('请输入六位颜色值，例如 #386693',true);
+      }
+      return;
+    }
     if(type==='change'&&input.matches('[data-bg-page]')){
       bgPage=input.value;
       render();

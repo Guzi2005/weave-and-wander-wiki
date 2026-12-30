@@ -330,6 +330,50 @@
 .fabric-plan .ss-body select,.fabric-plan .ss-body input[type=range]{flex:1;min-width:0}
 .fabric-plan input[type=number]{width:4.5em;text-align:right;background:transparent;border:0;color:inherit}
 .fabric-plan .ss-body hr{border:0;border-top:1px solid #8884;margin:18px 0}
+
+/* Background designer */
+.ss-alpha .ss-stage{background:repeating-conic-gradient(var(--ss-tint) 0 25%,var(--paper) 0 50%) 0 0/22px 22px}
+.ss-q-line,.ss-schemes,.ss-q-colors label{display:flex;align-items:center;gap:8px}
+.ss-q-line{justify-content:space-between}
+.xp[data-app=sansheng] .ss-quick :is(select,input[type=text],.ss-q-size input){
+  color:inherit;min-width:0;max-width:100%;padding:0;border:0;background:none;box-shadow:none;border-radius:0;
+  font:14px var(--mono);height:30px;user-select:text;
+}
+.xp[data-app=sansheng] .ss-quick select{flex:1;font:17px var(--serif);cursor:pointer}
+.ss-quick h3{margin:12px 0 5px;color:var(--ink)}
+.xp[data-app=sansheng] .ss-quick h3 button{font:14px var(--sans);color:var(--indigo)}
+.ss-q-line label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.ss-q-line input[type=checkbox]{accent-color:var(--indigo);margin:0}
+.ss-schemes{flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.xp[data-app=sansheng] .ss-quick .ss-schemes button{flex:1;min-width:40px;max-width:105px;height:36px;min-height:0;padding:0;overflow:hidden;background:none}
+.ss-schemes button[aria-pressed=true]{outline:2px solid var(--indigo);outline-offset:1px}
+.ss-schemes button[aria-pressed=true] svg{opacity:1}
+.ss-schemes svg{width:100%;height:100%;pointer-events:none}
+.xp[data-app=sansheng] .ss-quick input:is([type=text],[type=number]){
+  background:transparent!important;box-shadow:none!important;border-radius:0!important;
+}
+.xp[data-app=sansheng] .ss-quick input:is([type=text],[type=number]):focus-visible{outline:1px solid var(--indigo);outline-offset:1px}
+.xp[data-app=sansheng] .ss-nav button[aria-pressed=true]:after{display:none}
+.xp[data-app=sansheng] .ss-nav button[aria-pressed=true]{background:var(--ss-tint)}
+.ss-q-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:4px 8px}
+.ss-q-colors label{font-size:13px;gap:5px;white-space:nowrap}
+.xp[data-app=sansheng] .ss-q-colors input[type=text]{width:7.6ch;font-size:13px;text-transform:uppercase}
+.xp[data-app=sansheng] .ss-q-colors input[type=color]{appearance:none;padding:0;width:27px;height:27px;border:none;background:none;cursor:pointer}
+.ss-q-colors input::-webkit-color-swatch-wrapper{padding:0}
+.ss-q-colors input::-webkit-color-swatch{border:1px solid var(--ss-muted);border-radius:2px}
+.ss-quick .ss-range{min-height:34px;grid-template-columns:76px minmax(0,1fr) 50px}
+.xp[data-app=sansheng] .ss-q-size input[type=number]{flex:1;border-bottom:1px solid var(--ss-muted);text-align:center}
+.xp[data-app=sansheng] .ss-quick .ss-q-save button{flex:1;min-height:39px;background:var(--ss-tint);color:var(--indigo)}
+.xp[data-app=sansheng] .ss-quick .ss-q-save button:first-child{background:var(--indigo);color:var(--paper)}
+.ss-q-save{margin:14px 0 8px}
+@media(min-width:761px) and (max-width:1020px){
+ .xp[data-app=sansheng] .xp-hud .ss-nav:has([data-tab=quick]:not([hidden])) button{width:31px}
+}
+@media(max-width:760px){
+ .xp[data-app=sansheng] .ss-nav:has([data-tab=quick]:not([hidden])) button{width:13%}
+ .ss-q-colors{grid-template-columns:repeat(auto-fit,minmax(127px,1fr))}
+}
+
 .fabric-plan .ss-foot{gap:1rem;flex-wrap:wrap}
 .fabric-plan .ss-body select{padding:6px;color:inherit;background:transparent;border:0;font:inherit}
 .fabric-plan .ss-body button,.fabric-plan .ss-foot button{padding:6px 10px}

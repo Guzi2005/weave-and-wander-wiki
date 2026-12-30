@@ -1,11 +1,12 @@
 import {adjustable,dragCorner,divisions} from './corners.js';
 import {chain,ruleSettings,removePoint} from './recipe.js';
 import {point,vertex} from './symmetry.js';
+import {backgroundTile} from './background.js';
 import {layout,tileCanvas,instances} from './render.js';
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const round=v=>Math.round(v*1000)/1000;
-export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
+export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel,background}){
   const ctx=canvas.getContext('2d'),pointers=new Map();
   const style=getComputedStyle(canvas),ink=style.getPropertyValue('--ink').trim(),accent=style.getPropertyValue('--indigo').trim();
   let zoom=1,dx=0,dy=0,mode='pan',smooth=true,drag=null,pinch=null,raf=0;
@@ -26,8 +27,9 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     if(!tile){
       spec=view(recipe);
       const resolution=Math.max(2,zoom*1.4);
-      tile=tileCanvas(spec,resolution);
-      cloth=spec.tile.single?tileCanvas(spec,resolution,'ground'):null;
+      const options=background?.();
+      tile=backgroundTile(spec,resolution,options);
+      cloth=spec.tile.single&&!options?.transparent?tileCanvas(spec,resolution,'ground'):null;
     }
     const ratio=Math.min(2.5,devicePixelRatio||1);
     w=canvas.clientWidth;h=canvas.clientHeight;
@@ -38,7 +40,9 @@ export function mountStage(canvas,{read,focus,commit,notify,signal,scaleLabel}){
     sx=width/stride/(spec.pitchX??1)*zoom;sy=height/(spec.rows||1)/d.h/(spec.pitchY??1)*zoom;
     ox=w/2+dx-d.s[0]*sx;oy=h/2+dy-(d.band?.5:d.s[1])*sy;
     const px=ox-d.s[0]*sx*((spec.pitchX??1)-1),py=oy-d.s[1]*sy*((spec.pitchY??1)-1);
-    if(spec.tile.single&&d.id==='p1'){
+    if(spec.tile.single&&d.id==='p1'&&!cloth){
+      ctx.drawImage(tile,px,py,width*zoom,height*zoom);
+    }else if(spec.tile.single&&d.id==='p1'){
       const background=ctx.createPattern(cloth,'repeat');
       background.setTransform(new DOMMatrix().translate(px,py).scale(width*zoom/cloth.width,height*zoom/cloth.height));
       ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
