@@ -43,13 +43,21 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   if(fromPlate){viewMode='flat';toolsOpen=innerWidth>=940;}
   let initialLoomImage=app==='palette'?sourceImage:null;
   if(initialLoomImage){paletteId=null;paletteName=((sourceName||'参考图')+' · 条带').slice(0,100);palette=defaultPalette();}
-  document.body.classList.toggle('workshop-app',app!=='home');
+  document.body.classList.toggle('workshop-app',app!=='home'&&app!=='gallery');
   try{shelf=createShelf();const origin=drawing||(app==='skirt'?skirtId:app==='palette'?paletteId:null);
     if(origin&&!shelf.begin(origin)){drawing=null;app='shelf';}}catch(error){shelf={list(){throw error;},put(){throw error;},usage(){throw error;}};}
   const notice=(message,error=false)=>{const node=root.querySelector('.xp-status');if(node){node.textContent=message;node.classList.toggle('is-error',error);}};
   const entries=()=>{try{return shelf.list();}catch(e){notice(e.message,true);return [];}};
   const download=(name,payload,type='application/json')=>{const blob=new Blob([typeof payload==='string'?payload:JSON.stringify(payload,null,2)],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   function frame(body){
+    if(app==='gallery'){
+      root.innerHTML=`<section class="xp-launch wg-page">
+        <header class="xp-launch-heading"><h1 class="page-title">公共作品库</h1>
+          <a href="#/experience">工坊体验</a><a class="xp-shelf-entry" href="#/experience/shelf">${icon('shelf')}抽屉</a>
+          <button type="button" data-action="fullscreen" title="全屏" aria-label="切换全屏"><img src="/library/icons/tabler/maximize.svg" width="18" height="18" alt=""></button>
+        </header><p class="xp-status" role="status"></p>${body}</section>`;
+      return;
+    }
     if(app!=='home'){
       root.innerHTML=`<section class="xp xp-app-shell" data-app="${escape(app)}"><header class="xp-hud"><a class="xp-back" href="#/experience" aria-label="返回工坊桌面" title="返回工坊桌面"><span aria-hidden="true" class="xp-back-arrow"></span></a><span class="xp-hud-icon">${icon(app)}</span><h1>${appNames[app]||'工坊体验'}</h1><span class="xp-hud-caption" aria-hidden="true"></span>${app==='shelf'?'':`<a class="xp-hud-shelf" href="#/experience/shelf">${icon('shelf')}<span>抽屉</span></a>`}<button data-action="fullscreen" aria-label="切换全屏" title="全屏"><span class="xp-maximize"></span></button></header><p class="xp-status" role="status"></p><div class="xp-workarea">${body}</div></section>`;
       // Reserve space in the embedded editor's own action row for navigation.

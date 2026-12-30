@@ -68,7 +68,7 @@ export async function publish(row,user,signal){
     ${policy(post?.access||(category==='recipe'?'use':'view'),post?.site)}
     </section></div>
     <p data-tip></p>${row.sources?.length?`<h3>自动署名</h3><ul>${sources(row.sources)}</ul>`:''}
-    <div class="wg-row"><h3>手动参考</h3><button type="button" data-add>＋ 添加参考</button></div>
+    <div class="wg-row"><h3>手动参考</h3><button type="button" data-add>${glyph("plus")}添加参考</button></div>
     <div data-notes>${JSON.parse(post?.notes||'[]').map(note).join('')}</div>
     <p>发布后立即公开。后续修改只保存在私人抽屉，直到你再次发布。</p>
     <div class="wg-row"><output role="status"></output><button class="wg-primary">发布 v${(post?.latest||0)+1}</button></div></form>`;
@@ -94,13 +94,37 @@ export async function publish(row,user,signal){
   };
   dialog.showModal();
 }
-function card(row){
-  return `<a class="wg-card" href="${link(row.id)}"><img src="${row.preview}" alt=""><strong>${esc(row.title)}</strong>
-    <small>${esc(row.author)} · ${formats[row.format]||'工坊'} · ${row.featured?'邮票精选 v'+row.featured+' · ':''}${row.state==='public'?labels[row.access]:states[row.state]}</small></a>`;
+const glyph=name=>`<img class="wg-icon" width="18" height="18" alt="" src="/library/icons/tabler/${name}.svg">`;
+const categoryName={work:'作品',recipe:'配方'};
+const formatName=row=>formats[row.format]||categoryName[row.category]||'工坊';
+function card(row,href){
+  return `<a class="wg-card" href="${esc(href)}">
+    <img class="wg-image" loading="lazy" src="${esc(row.preview)}" alt="">
+    <strong>${esc(row.title)}</strong>
+    <small>${esc(row.author)} · ${formatName(row)}</small>
+    <small>${row.featured?'邮票精选 v'+Number(row.featured)+' · ':''}${row.state==='public'?labels[row.access]:states[row.state]}</small></a>`;
+}
+// These are bundled editor presets, never attributed to gallery users.
+const samples=[
+  ['三回盘长','结艺','knots?preset=pan3','/experience/knots/pan3.webp'],
+  ['横折抽褶裙','传统平裁','flat-cut?preset=ua-tucked-skirt','/assets/node-styles/ua-tucked-skirt.webp'],
+  ['西良卡','珠织','beads?preset=sylianka','/assets/node-styles/sylianka.webp'],
+  ['美姑彩裙','百褶裙','skirt?preset=meigu','/assets/node-styles/meigu-skirt.webp'],
+  ['五股淡路结','结艺','knots?preset=awaji5','/experience/knots/awaji5.webp']
+];
+function emptyList(tab,filtered){
+  if(filtered)return `<div class="wg-empty">没有符合条件的作品或配方<a href="${home}?tab=${encodeURIComponent(tab)}">清除筛选</a></div>`;
+  const message={reports:'暂无待处理的举报',tapes:'暂无可供选用的纸胶带',stars:'还没有收藏',mine:'还没有发布作品'}[tab];
+  if(message)return `<div class="wg-empty">${message}<a href="${home}">浏览作品库</a></div>`;
+  return `<div class="wg-empty"><a href="#/experience/shelf" aria-label="打开抽屉"><img src="/experience/icons/shelf-guide.webp" alt="" width="100" height="100"></a>
+    <h2>还没有公开的作品</h2><p>在<a href="#/experience/shelf">抽屉</a>里选中作品或配方，点击「发布」。</p></div>
+    <section class="wg-samples"><h2>工坊样本</h2>
+      <div class="wg-grid">${samples.map(([title,tool,route,src])=>`<a class="wg-card" href="#/experience/${route}" title="在${tool}编辑器中打开">
+        <img class="wg-image" src="${src}" alt=""><strong>${title}</strong><small>${tool}</small></a>`).join('')}</div></section>`;
 }
 const action=(key,title,primary=false)=>`<button type="button" data-do="${key}" class="${primary?'wg-primary':''}">${title}</button>`;
 export async function mountGallery({root,frame,user,shelf,signal}){
-  frame('<main class="wg wg-main" aria-live="polite">正在读取作品…</main>');
+  frame('<div class="wg wg-main" aria-live="polite">正在读取作品…</div>');
   const main=root.querySelector('.wg-main');
   const params=new URLSearchParams(location.hash.split('?')[1]);
   const id=params.get('id'),tab=params.get('tab')||'all';
@@ -109,25 +133,30 @@ export async function mountGallery({root,frame,user,shelf,signal}){
     const data=await api(params);
     if(signal.aborted)return;
     if(id)return detail(data);
-    const tabs={all:'全部',...(user?{stars:'我的收藏',mine:'我的发布'}:{}),...(data.review?{tapes:'邮票胶带',reports:'举报处理'}:{})};
-    const category=params.get('category')||'',offset=Number(params.get('offset'))||0;
-    main.innerHTML=`<header class="wg-row"><nav>${Object.entries(tabs).map(([key,name])=>`<a href="${esc(url({tab:key,offset:0}))}" aria-current="${tab===key}">${name}</a>`).join('')}</nav>
-      <form><select aria-label="作品类别" name="category"><option value="">作品与配方</option><option value="work">作品</option><option value="recipe">配方</option></select>
-      <input name="q" placeholder="搜索标题或作者" value="${esc(params.get('q'))}"><button>检索</button></form></header>
-      ${data.rows.length?`<div class="wg-grid">${data.rows.map(card).join('')}</div>`:`<div class="wg-empty"><h2>${tab==='reports'?'暂无待处理的举报':'还没有符合条件的作品'}</h2><a href="#/experience/shelf">打开抽屉 →</a></div>`}
-      <nav>${offset>0?`<a href="${esc(url({offset:offset-12}))}">上一页</a>`:''}${data.more?`<a href="${esc(url({offset:offset+12}))}">下一页</a>`:''}</nav>`;
+    const tabs={all:'公共作品',...(user?{stars:'我的收藏',mine:'我的发布'}:{}),...(data.review?{tapes:'邮票胶带',reports:'举报处理'}:{})};
+    const category=params.get('category')||'',offset=Math.max(0,Number(params.get('offset'))||0);
+    const query=params.get('q')||'';
+    const entry=(name,active,changes)=>`<a href="${esc(url({...changes,offset:0}))}" aria-current="${active}">${name}</a>`;
+    main.innerHTML=`<div class="wg-bar">
+      ${Object.keys(tabs).length>1?`<nav class="wg-tabs" aria-label="作品范围">${Object.entries(tabs).map(([key,name])=>entry(name,tab===key,{tab:key})).join('')}</nav>`:''}
+      <nav class="wg-types" aria-label="作品类别">${Object.entries({'':'全部',...categoryName}).map(([key,name])=>entry(name,category===key,{category:key})).join('')}</nav>
+      <form role="search"><input type="search" maxlength="100" name="q" aria-label="搜索标题或作者" placeholder="搜索标题或作者" value="${esc(query)}"><button aria-label="检索">${glyph('search')}</button></form>
+      </div>
+      ${data.rows.length?`<div class="wg-grid">${data.rows.map(r=>card(r,url({id:r.id}))).join('')}</div>`:emptyList(tab,query.trim()||category||offset)}
+      ${offset||data.more?`<nav class="wg-pages" aria-label="翻页">${offset?`<a href="${esc(url({offset:Math.max(0,offset-12)}))}">${glyph('arrow-left')}上一页</a>`:''}
+        <span>${Math.floor(offset/12)+1}</span>${data.more?`<a href="${esc(url({offset:offset+12}))}">下一页${glyph('arrow-right')}</a>`:''}</nav>`:''}`;
     const form=main.querySelector('form');
-    form.elements.category.value=category;
-    form.onsubmit=e=>{e.preventDefault();location.hash=url({...Object.fromEntries(new FormData(form)),offset:0})};
-    form.elements.category.onchange=()=>form.requestSubmit();
+    form.onsubmit=e=>{e.preventDefault();location.hash=url({q:form.elements.q.value.trim(),offset:0})};
   }
   function detail({row,sources:refs,uses,review,reports}){
     const active=row.state==='public',current=row.version===row.latest;
     const level=current?row.access:[row.access,row.original].sort((a,b)=>Object.keys(labels).indexOf(a)-Object.keys(labels).indexOf(b))[0];
-    main.innerHTML=`<nav><a href="${home}">← 公共作品库</a>${current?'':`<a href="${link(id)}">查看最新版本 v${row.latest}</a>`}</nav>
-    <div class="wg-detail"><img alt="${esc(row.title)}" src="${row.preview}"><section>
-    <small>${row.category==='work'?'作品':'配方'} · ${formats[row.format]||'工坊'} · v${row.version} · ${date(row.created)}</small>
-    <h2>${esc(row.title)}</h2><p>${esc(row.author)}　·　${active?labels[level]:states[row.state]}</p>
+    const list=new URLSearchParams(params);
+    list.delete('id');list.delete('version');
+    main.innerHTML=`<nav class="wg-return"><a href="${home}${list.size?'?'+esc(list.toString()):''}">${glyph('arrow-left')}返回列表</a>${current?'':`<a href="${link(id)}">查看最新版本 v${row.latest}</a>`}</nav>
+    <div class="wg-detail"><img class="wg-image" alt="${esc(row.title)}" src="${esc(row.preview)}"><section>
+    <small>${[categoryName[row.category],formats[row.format]].filter(Boolean).join(' · ')}</small>
+    <h2>${esc(row.title)}</h2><dl>${[['作者',esc(row.author)],['版本','v'+row.version],['发布',date(row.created)],['权限',active?labels[level]:states[row.state]]].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     <nav>${active?action('share','复制原作链接'):''}${active&&user?action(row.starred?'unstar':'star',row.starred?'已收藏':'收藏'):''}
     ${active&&user&&!row.mine&&level!=='view'?action('use','引用到抽屉',true):''}${active&&user&&!row.mine&&level==='adapt'?action('adapt','改编副本'):''}
     ${active&&user&&!row.mine&&level!=='view'&&row.kind!=='palette'?action('sample','取色制卡'):''}
@@ -186,5 +215,5 @@ export async function mountGallery({root,frame,user,shelf,signal}){
       finally{button.disabled=false}
     };
   }
-  try{await show()}catch(err){main.innerHTML=`<a href="${home}">← 公共作品库</a><p>${esc(err.message)}</p>`}
+  try{await show()}catch(err){main.innerHTML=`<a href="${home}">${glyph("arrow-left")}公共作品库</a><p>${esc(err.message)}</p>`}
 }
