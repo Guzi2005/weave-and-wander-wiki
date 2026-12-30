@@ -14,7 +14,7 @@ test('graph packs deduplicate public covers, preserve transparency and refresh o
     .png().toFile(path.join(dir,'cover.png'));
   await write(120);
   const row={media:[{path:'/unused.png'},{role:'source',path:'/cover.png'}]};
-  const packs=await graphPreviews(dir,[row,row,{blackSilk:true,media:[{path:'/skip.jpg'}]}]);
+  const packs=await graphPreviews(dir,[row,row,{media:[{role:'source',path:'https://ekgt.lt/example.jpg'}]},{blackSilk:true,media:[{path:'/skip.jpg'}]}]);
   assert.deepEqual(packs.index,{'/cover.png':[0,0]});
   const images=JSON.parse(await readFile(path.join(dir,packs.packs[0]),'utf8'));
   assert.equal(images.length,1);
