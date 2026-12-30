@@ -1,4 +1,4 @@
-import {nationalRegion,nations} from './national.js';
+import {nations} from './national.js';
 
 // Match the N03 SVG grid. Belarus uses the same local equirectangular grid
 // for both the administrative outlines and the locality markers.
@@ -39,30 +39,15 @@ export function locationPanel(el,key,row){
   const points=regions.flatMap(r=>r.sites.filter(s=>s.geo));
   if(points.length){
     info.append(el('p',{},[src('https://www.geonames.org/','GeoNames'), '　',src('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')]));
-    for(const p of points)info.append(src('https://www.geonames.org/'+p.geo,p.pointLabel||p.label),' ');
   }
   panel.append(frame);
   if(row.locality&&regions.length)panel.append(el('small',{text:row.locality.role}));
-  const controls=new Map();
-  let focus;
-  for(const r of regions){
-    const line=el('div',{class:'national-places'},[el('a',{href:nationalRegion(key,r.code),text:r.name})]);
-    for(const place of r.sites){
-      if(!place.geo){line.append(el('span',{text:place.label}));continue;}
-      const btn=el('button',{type:'button',text:place.label,'aria-pressed':'false',title:'定位到'+(place.pointLabel||place.label)});
-      controls.set(place,btn);
-      btn.onclick=()=>focus?.(btn.getAttribute('aria-pressed')==='true'?null:place);
-      line.append(btn);
-    }
-    panel.append(line);
-  }
-  if(!regions.length)panel.append(el('small',{text:'日本　'+(row.locality?.role||'未限定具体地域')}));
-  if(points.length)panel.append(el('small',{text:'点位为市町村、区或岛屿等地名参照，点选地名可放大。'}));
+  if(!regions.length)panel.append(el('small',{text:row.locality?.role||'未限定具体地域'}));
   async function draw(){
     if(!cache.has(key))cache.set(key,boundaries(key).catch(e=>{cache.delete(key);throw e;}));
     const shapes=await cache.get(key);
     if(!shapes.length)throw Error('地图数据缺失');
-    const svg=svgNode('svg',{role:'img','aria-label':title+'定位图'},frame);
+    const svg=svgNode('svg',{role:'group','aria-label':title+'定位图'},frame);
     frame.append(info);
     const base=svgNode('g',{},svg),selected=svgNode('g',{class:'national-selected'},svg);
     const codes=new Set(regions.map(r=>r.code));
@@ -87,20 +72,36 @@ export function locationPanel(el,key,row){
     const pos=points.map(p=>(jp?jpPoint:byPoint)(p.lon,p.lat));
     for(const [cx,cy] of pos)svgNode('circle',{cx,cy,r:1},fit);
     const dots=pos.map(([cx,cy])=>svgNode('circle',{cx,cy},svg));
-    focus=place=>{
+    const focus=place=>{
       const {x,y,width,height}=fit.getBBox();
       const idx=points.indexOf(place);
       const island=jp&&regions.length===1&&['13','46','47'].includes(regions[0].code)&&pos.length===1;
       const [cx,cy]=pos[idx]||(island?pos[0]:[x+width/2,y+height/2]);
       const w=place?(sitesOnly?18:jp?36:22):island?110:Math.max(width,height*1.4,36)*1.14;
       svg.setAttribute('viewBox',[cx-w/2,cy-w/2.8,w,w/1.4].join(' '));
-      for(const [p,b] of controls)b.setAttribute('aria-pressed',String(p===place));
+
       dots.forEach((dot,i)=>{
         dot.setAttribute('r',w*(i===idx ? .023 : .016));
         dot.classList.toggle('current',i===idx);
+        dot.setAttribute('aria-pressed',String(i===idx));
       });
-      if(place)svg.append(dots[idx]);
+      // Keep the active marker in place so keyboard focus survives zoom.
     };
+    dots.forEach((dot,i)=>{
+      const place=points[i],label=place.pointLabel||place.label;
+      dot.setAttribute('tabindex','0');
+      dot.setAttribute('role','button');
+      dot.setAttribute('aria-label',label);
+      svgNode('title',{},dot).textContent=label;
+      dot.onclick=()=>focus(dot.classList.contains('current')?null:place);
+      dot.onkeydown=e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();dot.onclick();}
+      };
+    });
+    svg.onclick=e=>{if(!e.target.closest('circle'))focus(null);};
+    // The narrow-screen article rail starts collapsed.
+    const disclosure=panel.closest('details');
+    if(disclosure&&!disclosure.open)disclosure.addEventListener('toggle',()=>focus(null),{once:true});
     requestAnimationFrame(()=>{if(svg.isConnected)focus(null);});
   }
   function load(){

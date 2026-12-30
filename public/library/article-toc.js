@@ -124,7 +124,7 @@ export function createArticleToc(resources,compositions){
     const ltLayer=lithuaniaEntryLayer(recordId);
     const regionSites=regionSitesHTML(id,websites,h1.textContent.trim());
     const division=shell.classList.contains('division-entry');
-    const parentMap=division&&shell.querySelector(shell.classList.contains('province-entry')?'.rm-map-wrap':'.rm-sidebar > .parent-location');
+    const parentMap=article.querySelector(':scope > .national-location')||division&&shell.querySelector(shell.classList.contains('province-entry')?'.rm-map-wrap':'.rm-sidebar > .parent-location');
     if(!parentMap&&!regionSites&&!groups.length&&!ltLayer&&!article.querySelector('template[data-asset-metadata],template[data-source-site],template[data-source-book]'))return;
     function item(entry,number){
       return `<li><button type="button" data-section="${entry.index}"><small>${number}</small><span>${esc(entry.label)}</span></button>${entry.children?.length?`<ol>${entry.children.map((child,i)=>item(child,number+'.'+(i+1))).join('')}</ol>`:''}</li>`;
@@ -153,7 +153,7 @@ export function createArticleToc(resources,compositions){
     const rail=toc.querySelector('.rm-toc-body');
     if(parentMap){
       rail.prepend(parentMap);
-      if(!groups.length)toc.querySelector('summary span').textContent='上级地图';
+      if(!groups.length)toc.querySelector('summary span').textContent=division?'上级地图':article.querySelector('template[data-source-site]')?'地图与来源':'地图';
     }
     const templates=[...article.querySelectorAll('template[data-source-site]')];
     const district=sheetRegions.find(r=>r.record===recordId);

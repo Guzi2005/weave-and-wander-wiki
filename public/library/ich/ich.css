@@ -303,9 +303,17 @@
 .ck-detail dl{flex:1 1 15rem}
 
 .national-ich .national-flag{font-family:"Atlas Country Flags","Apple Color Emoji","Segoe UI Emoji",sans-serif!important;letter-spacing:normal;display:inline-block;font-size:.63em;margin-right:.55em;vertical-align:.13em}
-.national-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,30%);gap:clamp(1rem,3vw,3rem);align-items:start;margin:1.25rem 0}
+.national-body{margin:1.25rem 0}
 .national-record{min-width:0}
 .national-body .ich-facts{margin:0}
+.national-location{width:100%;min-width:0}
+.national-frame circle[role=button]{cursor:zoom-in}
+.national-frame circle.current{cursor:zoom-out}
+.national-frame circle:focus-visible{stroke:var(--ink);stroke-width:3}
+.national-site a:first-of-type{display:flex;align-items:center;gap:.65rem;background:#f8f0e5;color:#332923;padding:.7rem;text-decoration:none}
+.national-site a:first-of-type:hover{background:#eee1cf}
+.national-site a:first-of-type img{width:2.5rem;height:2.5rem;flex:none}
+.national-site a:last-child{font-size:.85rem}
 .national-frame{position:relative;background:#e8efef}
 .national-frame svg{display:block;width:100%;aspect-ratio:1.4;overflow:hidden}
 .national-frame path{fill:#d5dace;stroke:#fffef9;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -317,13 +325,8 @@
 .national-frame summary{list-style:none;text-align:right;line-height:1.25}
 .national-frame summary::-webkit-details-marker{display:none}
 .national-frame details p{margin:.3rem 0}
-.national-places{display:flex;flex-wrap:wrap;gap:.18rem .45rem;align-items:center;margin-top:.6rem;font:.92rem/1.6 var(--sans)}
-.national-places button{background:none;border:0;color:var(--ink);padding:.18rem .26rem;cursor:pointer;font:inherit}
-.national-places button:is(:hover,[aria-pressed=true]){background:var(--sage);color:white}
 .national-location small{display:block;color:var(--ink-soft);font:.79rem/1.6 var(--sans);margin-top:.45rem}
 @media(max-width:790px){
- .national-body{grid-template-columns:minmax(0,1fr)}
- .national-location{grid-row:1}
  .national-frame{max-width:28rem}
  .national-body .ich-facts{grid-template-columns:minmax(4.6em,25%) minmax(0,1fr)}
 }

@@ -475,9 +475,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   for(const [key,rows] of heritage?.national||[]){
     const country=nations[key],directory=nationalHref(key);
     add(directory,country.title,'nationalIch');
+    if(country.site)reference(directory,country.site,'来源站点','名录');
     for(const r of rows)add(nationalHref(key,r.id),r.name,'nationalIch');
     for(const r of rows){
       const href=nationalHref(key,r.id);
+      if(country.site)reference(href,country.site,'来源站点','收录项目');
       reference(href,r.parent?nationalHref(key,r.parent):directory,r.parent?'所属项目':'名录',r.parent?'地方分项':'项目');
       reference(href,'#/region/'+country.region,'国家或地区','国家名录记录');
       for(const region of r.regions||[]){

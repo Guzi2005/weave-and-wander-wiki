@@ -1,3 +1,5 @@
+import {createArticleToc} from '../article-toc.js';
+import {heritageBySite} from '../heritage-by-site.js';
 import {breadcrumb} from '../breadcrumb.js';
 import {pageNavigation} from './page-navigation.js';
 import {loadHeritageCatalog} from './catalog-loader.js';
@@ -78,7 +80,7 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
         field('非遗专题库',ext('https://livingheritage-by.com/nks/'+r.page+'/',r.name),r.code&&r.code!==row.code?'该页编号　'+r.code:'');
       }
     }
-    field('来源',ext(officialHref(row),(row.agency||info.agency)+(row.page?' 第 '+row.page+' 页':'')+' ↗'));
+    if(!info.site)field('来源',ext(officialHref(row),(row.agency||info.agency)+(row.page?' 第 '+row.page+' 页':'')+' ↗'));
     if(world)field('世界非遗',link('#/research/techniques/element/'+world.id,world.titleZh||world.title));
     if(row.bunkaPhotos)field('官方图版',ext(officialHref(row)+'#:~:text='+encodeURIComponent('写真一覧'),'文化厅「写真一覧」　'+row.bunkaPhotos+' 张 ↗'));
     if(row.illustration&&!row.gallery)field(row.illustration.recordOnly?'馆藏记录':'相关图版',ext(row.illustration.url,row.illustration.label+' ↗'));
@@ -92,13 +94,13 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
       ]);
       record.append(section);
     }
-    page.append(el('div',{class:'national-body'},[record,locationPanel(el,key,row)]));
+    page.append(el('div',{class:'national-body'},[record]),locationPanel(el,key,row));
     const external=row.gallery||(row.plates&&{
       site:info.agency,url:officialHref(row),images:row.plates.map(src=>({src}))
     });
     photos=[...(row.examples||[])];
     if(external)photos.push(...external.images.map(p=>({
-      ...p,site:external.site,url:external.url,caption:p.caption||row.zh||row.name
+      ...p,site:external.site,url:external.url,caption:[p.role,p.caption||row.zh||row.name].filter(Boolean).join('　')
     })));
     if(world||photos.length){
       gallery=el('figure',{class:'ap-detail-media ich-photo-gallery'+(!world&&photos.length===1?'':' has-thumbnails'),'aria-label':'项目图版'});
@@ -106,7 +108,7 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
     }
   }else if(id)page.append(link(index,'返回名录'));
   else{
-    tags.append(ext(info.source,info.agency+' ↗'));
+    if(!info.site)tags.append(ext(info.source,info.agency+' ↗'));
     const form=el('form',{role:'search',class:'national-find'});
     const search=el('input',{type:'search',value:params.get('q')||'',placeholder:'名称、地点或编号','aria-label':'搜索名录'});
     function select(name,label,options){
@@ -155,7 +157,23 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
     page.append(form,results);
     render(params.get('page'));
   }
-  view.replaceChildren(page);
+  if(info.site){
+    const card=el('template',{'data-source-site':''});
+    card.content.append(el('div',{class:'rm-toc-site national-site'},[
+      el('small',{text:'来源站点'}),
+      el('a',{href:info.site},[
+        el('img',{src:heritageBySite.logo,alt:'',width:'40',height:'40'}),el('strong',{text:info.agency})
+      ]),
+      ext(row?officialHref(row):info.source,row?'查看原始档案 ↗':'查看官方名录 ↗')
+    ]));
+    page.append(card);
+  }
+  if(row||info.site){
+    view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    const toc=createArticleToc([]);
+    toc.mount('national-'+key+'-'+(id||'catalog'),page);
+    window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
+  }else view.replaceChildren(page);
   if(gallery)void mountNationalGallery(gallery,photos,world,row,el,ext,params.get('photo'));
   if(row)mountRelationEntry(page,nationalHref(key,row.id));
   window.scrollTo({top:0,behavior:'instant'});
@@ -167,7 +185,7 @@ async function mountNationalGallery(gallery,photos,world,row,el,ext,photoId){
       const res=await fetch('/assets/ich-photos/galleries/'+world.id+'.json');
       if(!res.ok)throw Error('Gallery unavailable');
       const album=await res.json();
-      photos.unshift(...album.photos.map(p=>({
+      photos.push(...album.photos.map(p=>({
         ...p,src:'/assets/ich-photos/images/'+p.id+'.webp',site:'UNESCO',
         caption:world.titleZh||world.title,
         url:'https://ich.unesco.org/en/photo-pop-up-00973?photoID='+encodeURIComponent(p.id)

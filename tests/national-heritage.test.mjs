@@ -179,3 +179,13 @@ test('封面画廊仅引用列明出处的图片路径，排除无图占位符',
   }
   assert.equal(paths.size,nationalImageSources.length);
 });
+
+test('国家档案图集与地方例证按图标明性质',()=>{
+  const roles=id=>japan.find(r=>r.id===id).gallery.images.map(p=>p.role);
+  assert.deepEqual(roles('302-00000943'),['工序','工序','成品']);
+  assert.deepEqual(roles('312-404'),['工序','成品']);
+  assert.deepEqual(roles('304-00000061'),['成品例证','成品例证']);
+  assert.equal(roles('312-309')[0],'相关工具');
+  assert.ok(roles('312-593').every(role=>role.startsWith('地区对照')));
+  assert.equal(new Set(belarus.flatMap(r=>r.plates)).size,37);
+});

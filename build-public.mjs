@@ -391,6 +391,9 @@ await writeFile(path.join(output, 'sitemap.xml'), buildSitemapXml(
 ));
 const seoEntrySource = (await readFile(path.join(root, 'lib', 'seo-entry.mjs'), 'utf8'))
   .replace(/^export (?=(?:async )?function |const |class )/gm, '');
+// The image allowlist exceeds Pages' 2000-character _headers line limit.
+const basePolicy="default-src 'self'; img-src 'self' data: blob: https://www.lnkc.lt/eknygos/lt_kostiumas/Foto/ https://www.lnkc.lt/eknygos/lt_kostiumas/Audiniai/ https://www.lnkc.lt/eknygos/lt_kostiumas/Delmonai/ https://ekgt.lt/media/image/etnografiniai-regionai/Tautinis-kostiumas/ https://ekgt.lt/thumbs/image/naujienos/2025/DSC_0046.JPG https://artcol.ru/images/g01899/ https://artcol.ru/components/com_jshopping/files/img_products/full_g01899a01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899ar.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b02.jpg https://playingcarddecks.com/cdn/shop/products/0cd0790515859cd5f098317d73b52079_original_aab9ecd2-1b6c-42e4-956f-c696c1c74bc0.png https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false https://www.limis.lt/api/media/image/190000006889891/190000007173280/false https://cdn.shopify.com/s/files/1/0855/7127/3032/files/ https://www.limis.lt/api/media/image/336816294/1222051712/false https://www.limis.lt/api/media/image/336816294/1222051725/false https://www.limis.lt/api/media/image/1315702683/1317833469/false https://www.limis.lt/api/media/image/1315702683/1317833491/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:";
+const wikiPolicy=basePolicy.replace("img-src 'self'", "img-src 'self' "+nationalImageSources.join(' '));
 const worker = `const LEGACY_BOOK_IDS=${JSON.stringify(LEGACY_BOOK_IDS)}, BOOK_ALIASES=${JSON.stringify(BOOK_ALIASES)};\n${canonicalBookId.toString()}\nconst renderEntryHtml = (() => {\n${seoEntrySource}\nreturn renderEntryHtml;\n})();\nconst researchAPI = (() => {\n${accountHandler}\nreturn accountAPI;\n})();\n` + `const WORKER_DATA_ASSET=${JSON.stringify(workerDataAsset)};\nconst CHUNKED_ASSETS=${JSON.stringify(chunkedAssets)};\n` + `
 let cachedDataPromise;
 function loadWorkerData(env, url) {
@@ -484,6 +487,11 @@ export default {async fetch(request,env){
      return new Response(stream,{headers});
  }
  const response=await env.ASSETS.fetch(request);
+ if(url.pathname==='/'||url.pathname==='/index.html'){
+   const wiki=new Response(response.body,response);
+   wiki.headers.set('Content-Security-Policy',${JSON.stringify(wikiPolicy)});
+   return wiki;
+ }
  if(['/experience/receipt/','/experience/receipt/index.html'].includes(url.pathname)){
    const page=new Response(response.body,response);
    page.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
@@ -515,8 +523,7 @@ await writeFile(path.join(output, '_headers'), [
   '/*',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: strict-origin-when-cross-origin',
-  // Pages limits each _headers line to 2000 characters. Host sources inherit HTTPS.
-  ("  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://www.lnkc.lt/eknygos/lt_kostiumas/Foto/ https://www.lnkc.lt/eknygos/lt_kostiumas/Audiniai/ https://www.lnkc.lt/eknygos/lt_kostiumas/Delmonai/ https://ekgt.lt/media/image/etnografiniai-regionai/Tautinis-kostiumas/ https://ekgt.lt/thumbs/image/naujienos/2025/DSC_0046.JPG https://artcol.ru/images/g01899/ https://artcol.ru/components/com_jshopping/files/img_products/full_g01899a01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899ar.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b01.jpg https://artcol.ru/components/com_jshopping/files/img_products/full_g01899b02.jpg https://playingcarddecks.com/cdn/shop/products/0cd0790515859cd5f098317d73b52079_original_aab9ecd2-1b6c-42e4-956f-c696c1c74bc0.png https://www.knotplot.com/deco/t0/ https://ich.unesco.org/img/photo/thumb/ "+nationalImageSources.join(' ')+" https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg https://chat-api.nmkk.lv/file/thumbnail/1312361/592827 https://www.limis.lt/api/media/image/190000006889891/190000007173278/false https://www.limis.lt/api/media/image/190000006889891/190000007173280/false https://cdn.shopify.com/s/files/1/0855/7127/3032/files/ https://www.limis.lt/api/media/image/336816294/1222051712/false https://www.limis.lt/api/media/image/336816294/1222051725/false https://www.limis.lt/api/media/image/1315702683/1317833469/false https://www.limis.lt/api/media/image/1315702683/1317833491/false; style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:").replaceAll('https://',''),
+  '  Content-Security-Policy: '+basePolicy,
   '/index.html',
   '  Cache-Control: public, max-age=0, must-revalidate',
   '/account.html',

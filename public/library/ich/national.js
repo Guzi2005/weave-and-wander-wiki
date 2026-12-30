@@ -1,7 +1,7 @@
 const root='#/research/techniques/';
 export const nations={
   japan:{title:'日本国家级非遗选录',country:'日本',region:'world-392',unesco:'country_112',lang:'ja',source:'https://kunishitei.bunka.go.jp/bsys/index',agency:'日本文化厅'},
-  belarus:{title:'白俄罗斯国家级非遗选录',country:'白俄罗斯',region:'world-112',unesco:'country_23',lang:'be',source:'https://heritage.gov.by/catalog?forms=intangible',agency:'白俄罗斯历史文化遗产数据库'}
+  belarus:{site:'#/research/websites/entries/heritage-by',title:'白俄罗斯国家级非遗选录',country:'白俄罗斯',region:'world-112',unesco:'country_23',lang:'be',source:'https://heritage.gov.by/catalog?forms=intangible',agency:'白俄罗斯历史文化遗产数据库'}
 };
 export const japanLists={
   302:['重要无形民俗文化财','重要無形民俗文化財'],
