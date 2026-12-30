@@ -112,6 +112,12 @@ export function cardTurns(page,signal,rows,picture,viewport){
     }
     const label=back?face.title+'（'+back.title+'）':face.title;
     if(media.matches('.deck-main')){
+      const caption=host.closest('figure')?.querySelector('figcaption');
+      const title=caption?.querySelector('[data-side-title]');
+      if(title){
+        title.textContent=back?.pairedWith?back.title:label;
+        for(const link of caption.querySelectorAll('[data-side-credit]'))link.hidden=link.dataset.sideCredit!==pic.key;
+      }
       media.dataset.title=label;
       media.dataset.tap=(back?'返回正面':face.backs.length?'翻面':'倒转')+'　'+label;
       media.setAttribute('aria-label',media.dataset.tap);
@@ -242,7 +248,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
     const d=displays.get(host);
     if(!host.querySelector('.card-tools :disabled,.card-tools[inert]'))leave(d);
   },{signal});
-  for(const link of page.querySelectorAll('.deck-grid [data-open-plate]')){
+  for(const link of page.querySelectorAll('.deck-grid [data-open-plate],.deck-extras [data-open-plate]')){
     bind(link.parentElement,rows[Number(link.dataset.openPlate)].pic);
   }
   page.addEventListener('click',event=>{

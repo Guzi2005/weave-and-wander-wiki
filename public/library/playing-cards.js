@@ -34,10 +34,14 @@ export function cardPicture(pic,preview=false,small=false,frame){
   if(small&&pic.thumbnail&&pic.cover===pic.original)return `<img ${attrs} src="${pic.thumbnail}" loading="lazy" alt="${pic.title}">`;
   if(!pic.rect||pic.cover!==pic.original)return `<img ${attrs} src="${pic.cover}" alt="${pic.title}"${small&&pic.originalUrl?' loading="lazy"':''}>`;
   const [x,y,w,h]=pic.rect;
+  const rotate=pic.rotation?` transform="rotate(${pic.rotation} ${w/2} ${h/2})"`:'';
+  // The opaque scan covers this hint once it has loaded. The caption keeps
+  // a direct link to the original even if the external host is unavailable.
+  const hint=pic.linked?'<text x="50%" y="50%" text-anchor="middle" fill="#89847b">外链图片 · 见来源</text>':'';
   const clipId=pic.path?'card-cut-'+(++clipSequence):'';
   const clip=clipId?`<defs><clipPath id="${clipId}"><path d="${pic.path}"/></clipPath></defs><g clip-path="url(#${clipId})">`:'<g>';
   return `<svg ${attrs} viewBox="0 0 ${w} ${h}" width="100%" height="${preview?360:'100%'}" role="img" aria-label="${pic.title}">
-    <svg width="${w}" height="${h}" overflow="hidden">${clip}<image x="-${x}" y="-${y}" href="${pic.cover}" width="${pic.width}" height="${pic.height}"/></g></svg></svg>`;
+    <svg width="${w}" height="${h}" overflow="hidden">${clip}${hint}<image${rotate} x="-${x}" y="-${y}" href="${pic.cover}" width="${pic.width}" height="${pic.height}"/></g></svg></svg>`;
 }
 
 const sourceLink=(name,url)=>`<a class="deck-source" href="${url}" target="_blank" rel="noopener noreferrer">${name}${externalLinkMark(url)}</a>`;
@@ -52,6 +56,11 @@ function placeTagsHTML(ids){
 }
 
 function caption({pic,set}){
+  if(set.plateCredits){
+    const credits=[pic,...(pic.backs||[])].map((side,i)=>
+      `<span data-side-credit="${side.key}"${i?' hidden':''}>${sourceLink(side.credit||'WOPC',side.originalUrl)}</span>`).join('');
+    return `<span class="deck-inscription deck-item-credit"><span data-side-title>${pic.title}</span><small>${credits}</small></span>`;
+  }
   if(pic.sourceId){
     const en=pic.inscriptions?.[0];
     const link=sourceLink(set.credit+' № '+pic.sourceId,pic.originalUrl);
@@ -170,7 +179,7 @@ function information(set){
           ${set.variant?`<h3>变体玩法</h3><p>${set.variant}</p><p>${set.note}</p>`:''}
         </section>`:''}`:'';
   const context=set.context?`<section data-ai-section="cards-${set.id}:context">
-    <h2>${set.context[0]}</h2><p>${set.context[1]}${set.site?` <sup>${sourceLink('图录',set.source)}</sup>`:''}</p></section>`:'';
+    <h2>${set.context[0]}</h2><p>${set.context[1]}${set.site||set.plateCredits?` <sup>${sourceLink('图录',set.source)}</sup>`:''}</p></section>`:'';
   return metadata(set)+(info||context?`<div class="deck-text">${info}${context}</div>`:'');
 }
 

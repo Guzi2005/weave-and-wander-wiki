@@ -106,6 +106,7 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wop
     const ids=pic.backIds??(backs.has('back')?['back']:[]);
     pic.backs=ids.map(id=>backs.get(id));
   }
+  for(const pic of extras)if(pic.backIds)pic.backs=pic.backIds.map(id=>backs.get(id));
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
   // Cover faces run from back to front. Keep the clearest costume unobscured.
   const coverFaces=set.featured?.map(id=>faces.find(pic=>pic.id===id));

@@ -14,7 +14,7 @@ const view=id=>cardView(new URLSearchParams('set='+id)).html;
 test('二十套图录的牌面与附图均有原图、可复查的边界及独立编辑位置',async()=>{
   const counts={
     lithuanian:[19,1],kunigaiksciai:[14,2],bercs:[21,3],'czech-suits':[23,1],ibusz:[17,2],
-    warriors:[18,3],gothic:[26,2],'korea-trump':[15,2],'four-seasons':[62,4],romania:[19,3],
+    warriors:[19,7],gothic:[26,2],'korea-trump':[15,2],'four-seasons':[62,4],romania:[19,3],
     'piatnik-japan':[17,7],armenian:[25,5],meskwaki:[14,1],'san-felipe':[15,2],'northern-plains':[14,1],
     nationalities:[52,6],'san-manuel':[15,1],'dragon-robes':[24,2],'chinese-costumes':[12,7],okinawa:[16,2]
   };
@@ -27,6 +27,12 @@ test('二十套图录的牌面与附图均有原图、可复查的边界及独�
     for(const pic of set.images){
       assert.equal(cardPictures.get(pic.key),pic);
       assert.ok(validSection({id:pic.key,revision:0,changes:[[0,'cover','/media/test.png']]}),pic.key);
+      if(pic.linked){
+        assert.equal(id,'warriors');
+        assert.ok(['https://artcol.ru','https://playingcarddecks.com'].includes(new URL(pic.originalUrl).origin));
+        assert.equal(pic.cover,pic.originalUrl);
+        continue;
+      }
       assert.ok(pic.originalUrl.startsWith(wopcSite.url));
       if(!scans.has(pic.original))scans.set(pic.original,await sharp('public'+pic.original).metadata());
       const {width,height}=scans.get(pic.original);
@@ -36,6 +42,32 @@ test('二十套图录的牌面与附图均有原图、可复查的边界及独�
     }
   }
   assert.equal(scans.size,82);
+});
+
+test('北美原住民战士按花色补齐人物牌，按图录配背，牌盒只翻到盒背',()=>{
+  const {faces,extras,images}=deck('warriors'),html=view('warriors');
+  const byId=id=>images.find(p=>p.id===id);
+  assert.equal(new Set(faces.map(p=>p.title)).size,19);
+  for(const [i,suit] of [...'♠♣♥♦'].entries()){
+    for(const [j,rank] of [...'KQJ'].entries()){
+      const p=byId('3-'+(3*i+j+1));
+      assert.equal(p.title,suit+rank);
+      assert.ok(p.rect[3]>1.33*p.rect[2]);
+      if(i<3)assert.equal(p.original,'https://artcol.ru/images/g01899/g01899'+'sch'[i]+rank.toLowerCase()+'.jpg');
+      assert.equal(p.backs[0],byId(i===3?'back':'back-artcol'));
+    }
+  }
+  assert.equal(byId('diamond-10').title,'♦10');
+  assert.match(html,/rotate\(8\.75 142 200\.5\)/);
+  assert.equal(byId('box').backs[0],byId('back-case'));
+  assert.equal(byId('back-case').pairedWith,'box');
+  assert.equal(byId('title-artcol').backs[0],byId('back-artcol'));
+  for(const pic of [...faces.slice(12),byId('title')])assert.equal(pic.backs[0],byId('back'));
+  assert.equal(extras.filter(p=>p.pairedWith).length,1);
+  assert.equal(images.filter(p=>p.linked).length,14);
+  assert.match(html,/artcol\.ru\/en\/cards\/classic\/g01899/);
+  assert.match(html,/playingcarddecks\.com\/products\/wild-west-playing-cards-spcc/);
+  assert.doesNotMatch(html,/上半部/);
 });
 
 test('同页的不同版本各用本版背纹，未指明的补图不套用其他牌背',()=>{

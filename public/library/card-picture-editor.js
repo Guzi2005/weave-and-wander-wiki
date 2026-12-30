@@ -8,6 +8,7 @@ import {write,upload} from './picture-storage.js';
 async function editSource(pic){
   if(!pic.rect||pic.cover!==pic.original)return pic.cover;
   const scan=new Image();
+  if(pic.linked)scan.crossOrigin='anonymous';
   scan.src=pic.original;
   await scan.decode();
   const [x,y,w,h]=pic.rect;
@@ -15,8 +16,30 @@ async function editSource(pic){
   canvas.width=w;canvas.height=h;
   const context=canvas.getContext('2d');
   if(pic.path)context.clip(new Path2D(pic.path));
-  context.drawImage(scan,x,y,w,h,0,0,w,h);
+  if(pic.rotation){
+    context.translate(w/2,h/2);
+    context.rotate(pic.rotation*Math.PI/180);
+    context.translate(-w/2,-h/2);
+  }
+  context.drawImage(scan,-x,-y);
   return canvas.toDataURL();
+}
+
+function localSource(){
+  const input=document.createElement('input');
+  input.type='file';
+  input.accept='image/*';
+  return new Promise(resolve=>{
+    input.oncancel=()=>resolve('');
+    input.onchange=()=>{
+      const file=input.files[0];
+      if(!file)return resolve('');
+      const reader=new FileReader();
+      reader.onloadend=()=>resolve(reader.result);
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  });
 }
 
 export function attachCardEditors(root,signal,render,coverHTML){
@@ -67,11 +90,17 @@ export function attachCardEditors(root,signal,render,coverHTML){
       finally{panel.inert=false;}
     }
     const edit=panel.querySelector('[data-card-correct]');
+    edit.onpointerenter=()=>{
+      const pic=current();
+      edit.title=pic.localEdit&&pic.cover===pic.original?'选择本地图片编辑（外链图）':'编辑图片';
+    };
     edit.onclick=async()=>{
       const pic=current();
       edit.disabled=true;
       try{
-        const src=await editSource(pic);
+        // Some catalogues allow display only. Start with a local copy
+        // provided by the editor instead of tainting the editing canvas.
+        const src=pic.localEdit&&pic.cover===pic.original?await localSource():await editSource(pic);
         if(active(pic))await editImage(src,file=>save(pic,file),status,{card:true});
       }catch{status.textContent='无法打开图片编辑工具，请重新加载图片';}
       finally{edit.disabled=false;}

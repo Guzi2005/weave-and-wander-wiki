@@ -58,6 +58,16 @@ export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,car
   density(page,signal);
   for(const media of page.querySelectorAll('.deck-art>[data-card-image]'))fitCover(media);
   page.addEventListener('load',e=>{if(e.target.matches('img'))fitCover(e.target);},{capture:true,signal});
+  // Retry an interrupted catalogue image once, including in the filmstrip.
+  page.addEventListener('error',({target})=>{
+    if(!target.matches('svg[data-card-image] image[href^="https://"]')||target.dataset.retried)return;
+    target.dataset.retried='true';
+    const href=target.getAttribute('href');
+    target.removeAttribute('href');
+    setTimeout(()=>{
+      if(!signal.aborted&&target.isConnected)target.setAttribute('href',href);
+    },750);
+  },{capture:true,signal});
   for(const print of page.querySelectorAll('[data-print-ratio]'))print.style.aspectRatio=print.dataset.printRatio;
   const info=page.querySelector('#deck-info');
   const infoToggle=page.querySelector('.deck-info-toggle');

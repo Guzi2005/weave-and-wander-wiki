@@ -95,20 +95,44 @@ const ibusz=album({
   faces('舞者',[joker],['Joker']);plate('back','IBUSZ 红纹背',back);plate('detail','乐手图案',0);
 });
 
+// Preserve WOPC plate IDs when replacing overlapping courts with linked scans.
+const numberPhoto='https://playingcarddecks.com/cdn/shop/products/0cd0790515859cd5f098317d73b52079_original_aab9ecd2-1b6c-42e4-956f-c696c1c74bc0.png?v=1576806363';
+function artcolScan(code,height){
+  const base=/^[sch][kqj]$/.test(code)?'images/g01899/g01899':'components/com_jshopping/files/img_products/full_g01899';
+  const url='https://artcol.ru/'+base+code+'.jpg';
+  return {original:url,cover:url,originalUrl:url,credit:'Artcol g01899',linked:true,localEdit:true,
+    width:270,height,rect:[0,0,270,height]};
+}
 const warriors=album({
   id:'warriors',title:'Native American Warriors',source:'ukraine/native-american-warriors',
   locations:usa,subject:'北美原住民',topics:['americana','ethnic','kickstarter'],publisher:'SPCC',publisherRole:'设计、制造与发行',publisherPlaces:['world-804'],
   seriesName:'Wild West Series',year:'2018 年',pack:'盒装 55 张',keywords:'美国原住民 阿帕奇 特拉华 苏族 纳瓦霍',
   excerptBy:'Simon Wintle',excerpt:'Pips are inspired by Navajo designs.',
-  context:['四种几何花色','图录列举阿帕奇、特拉华、苏族和纳瓦霍四个名称，未逐张指定族属。两张 Joker 分别画着与鸟和狼相伴的人。十二张人物牌在原图中上下叠放，前面三排只能看到上半部。'],
-  columns:3,featured:['3-5','3-8','3-10','3-11']
-},({grid,faces,plate})=>{
+  context:['四种几何花色','图录列举阿帕奇、特拉华、苏族和纳瓦霍四个名称，未逐张指定族属。两张 Joker 分别画着与鸟和狼相伴的人。'],
+  references:[['复刻版补图','Artcol g01899 ／ Alexander Lutkovsky（♠ ♣ ♥ 人物牌、牌背、说明卡与牌盒）','https://artcol.ru/en/cards/classic/g01899'],
+    ['♦10','PlayingCardDecks 宣传图','https://playingcarddecks.com/products/wild-west-playing-cards-spcc']],
+  plateCredits:true,columns:3,featured:['3-8','3-10','3-11']
+},({grid,windows,faces,plate})=>{
   const [title,back]=grid(1,[400],[],4);
-  plate('title','系列与制作说明牌',title);plate('back','猫头鹰与交叉长矛',back);
-  const c=grid(2,[400,800],[560],5),people=grid(3,[400,800],[296,589,887],5);
-  for(let i=0;i<4;i++)faces(i<3?'人物牌　原图露出的上半部':'人物牌　完整图',people.slice(i*3,i*3+3),ranks('♠♣♥♦'[i],'K Q J'));
+  plate('title','系列与制作说明牌',{...title,backIds:['back']});
+  plate('back','猫头鹰与交叉长矛',back);
+  const heights=[387,368,381,382,378,381,380,377,380];
+  const people=heights.map((h,i)=>({
+    ...artcolScan('sch'[Math.floor(i/3)]+'kqj'[i%3],h),id:'3-'+(i+1),backIds:['back-artcol']
+  }));
+  const diamonds=windows(3,[[7,874,389,549],[404,871,389,552],[802,865,390,553]])
+    .map((p,i)=>({...p,slot:i+10}));
+  faces('人物牌',[...people,...diamonds],[...'♠♣♥♦'].flatMap(s=>ranks(s,'K Q J')),{radius:.055});
+  const c=grid(2,[400,800],[560],5);
   faces('羽饰、兵器与 Joker',[c[1],c[2],c[4],c[5],c[0],c[3]],['♠A','♣A','♥A','♦A','Joker　飞鸟','Joker　狼']);
+  // Rotate the foreground card about its centre before cropping the fan.
+  faces('点数牌',[{id:'diamond-10',original:numberPhoto,cover:numberPhoto,originalUrl:numberPhoto,
+    credit:'PlayingCardDecks',linked:true,width:680,height:680,rect:[325,77,284,401],rotation:8.75,radius:.053}],['♦10']);
   plate('courts','十二张人物牌叠放原图',3);
+  plate('box','牌盒正面',{...artcolScan('b01',372),backIds:['back-case']});
+  plate('back-case','牌盒背面',{...artcolScan('b02',383),pairedWith:'box'});
+  plate('title-artcol','复刻版说明卡',{...artcolScan('a01',384),backIds:['back-artcol']});
+  plate('back-artcol','复刻版牌背',artcolScan('ar',386));
 });
 
 const gothic=album({

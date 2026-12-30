@@ -148,7 +148,10 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
     for(const pic of set.images){
       if(set.numbers)assert.ok(pic.original.startsWith('https://cdn.shopify.com/s/files/1/0855/7127/3032/files/'));
       else if(set.postalCover)assert.equal(pic.original,'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false');
-      else assert.ok(existsSync('public'+pic.original),pic.original);
+      else if(pic.linked){
+        assert.equal(set.id,'warriors');
+        assert.equal(pic.original,pic.originalUrl);
+      }else assert.ok(existsSync('public'+pic.original),pic.original);
     }
   }
 });
@@ -328,7 +331,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
     const html=view('set='+set.id);
     assert.doesNotMatch(html,/<article|deck-layer/);
     assert.match(html,/<aside [^>]+id="deck-info" hidden>/);
-    const order=Array.from(set.images.keys());
+    const order=Array.from(set.images.filter(pic=>!pic.pairedWith).keys());
     for(const attr of ['data-open-plate','data-thumb']){
       assert.deepEqual([...html.matchAll(new RegExp(attr+'="(\\d+)"','g'))].map(m=>Number(m[1])),order);
     }
