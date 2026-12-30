@@ -41,35 +41,24 @@ export async function feed(tickets) {
   }
 }
 
-export function shred(ticket) {
+// The machine disappears on release. Only the loose paper strips finish falling.
+export function shred(ghost) {
   if(reduced.matches) return;
-  $('.dock').classList.add('cutting');
-  const outlet=$('#strips'), mouth=$('.mouth').getBoundingClientRect();
-  const rect=ticket.getBoundingClientRect();
-  const sheet=ticket.cloneNode(true);
-  sheet.inert=true;
-  sheet.className='ticket feeding';
-  Object.assign(sheet.style,{left:mouth.left+'px',top:mouth.top-210+'px',width:mouth.width+'px',height:'215px',overflow:'hidden'});
-  document.body.append(sheet);
-  const dx=rect.left-mouth.left,dy=rect.top-mouth.top+210;
-  const fly=sheet.animate([
-    {transform:'translate('+dx+'px,'+dy+'px) scale(.88)',clipPath:'inset(0 0 0 0)'},
-    {transform:'translate(0,0)',offset:.44,clipPath:'inset(0 0 0 0)'},
-    {transform:'translateY(215px)',clipPath:'inset(0 0 100% 0)'}
-  ],{duration:680,easing:'ease-in-out'});
-  fly.onfinish=()=>sheet.remove();
-  outlet.replaceChildren();
-  for(let i=0;i<18;i++){
+  const rect=ghost.getBoundingClientRect();
+  const scraps=document.createElement('div');
+  scraps.className='scraps';
+  scraps.setAttribute('aria-hidden','true');
+  Object.assign(scraps.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px'});
+  scraps.style.setProperty('--paper',ghost.style.getPropertyValue('--paper'));
+  document.body.append(scraps);
+  for(let i=0;i<14;i++){
     const strip=document.createElement('i');
-    strip.style.setProperty('--paper',ticket.style.getPropertyValue('--paper'));
-    outlet.append(strip);
-    const cut=strip.animate([{transform:'translateY(-100%)'},{transform:'translateY(130%) rotate('+(i%5-2)*4+'deg)'}],
-      {duration:420+i%4*50,delay:270+i%3*36,fill:'both'});
-    cut.onfinish=()=>{
-      strip.remove();
-      if(!outlet.childElementCount) $('.dock').classList.remove('cutting');
-    };
+    scraps.append(strip);
+    strip.animate([{transform:'translateY(-20%)'},
+      {transform:'translateY(110px) rotate('+(i-7)*3+'deg)',opacity:0}],
+      {duration:260+(i%4)*37,fill:'forwards'});
   }
+  setTimeout(()=>scraps.remove(),420);
 }
 
 export function enableDrag(wall,remove){
@@ -81,7 +70,7 @@ export function enableDrag(wall,remove){
   };
   wall.addEventListener('pointerdown',event=>{
     const ticket=event.target.closest('.ticket');
-    if(!event.isPrimary || event.button!==0 || !ticket || event.target.closest('button,a,input')) return;
+    if(drag || !event.isPrimary || event.button!==0 || !ticket || event.target.closest('button,a,input')) return;
     skipClick=false;
     drag={ticket,id:event.pointerId,x:event.clientX,y:event.clientY};
     ticket.setPointerCapture(event.pointerId);
@@ -98,6 +87,7 @@ export function enableDrag(wall,remove){
       ghost.style.transform='scale(.67) rotate(-5deg)';
       ticket.classList.add('drag-source');
       document.body.append(ghost);
+      dock.hidden=false;
       document.body.classList.add('dragging');
       skipClick=true;
     }
@@ -106,17 +96,24 @@ export function enableDrag(wall,remove){
     drag.ghost.style.top=(event.clientY-60)+'px';
   });
   function end(event){
-    if(!drag || event.pointerId!==drag.id) return;
+    if(!drag || (event.pointerId!=null && event.pointerId!==drag.id)) return;
     const {ghost,ticket}=drag;
     const dropped=ghost && event.type==='pointerup' && overDock(event.clientX,event.clientY);
     drag=null;
-    if(dropped) remove(ticket,ghost);
+    dock.hidden=true;
     dock.classList.remove('hot');
     ticket.classList.remove('drag-source');
     document.body.classList.remove('dragging');
-    ghost?.remove();
+    try{
+      if(dropped) remove(ticket,ghost);
+    }finally{
+      ghost?.remove();
+    }
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture']) document.addEventListener(type,end,true);
+  window.addEventListener('blur',end);
+  window.addEventListener('pagehide',end);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape') end(event);});
   wall.addEventListener('click',event=>{
     if(skipClick && event.detail && !event.target.closest('button,a,input')){
       event.stopPropagation();

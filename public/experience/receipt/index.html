@@ -14,14 +14,21 @@
     <div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
       <path fill="#e75b30" d="M3 2 8 5 13 2 18 5 23 2 28 5 33 2V38L28 35 23 38 18 35 13 38 8 35 3 38Z"/>
       <path d="M12 13v4m12-4v4m-12 5q6 8 12 0" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
-    </svg><h1>小票机</h1><span>MEMO PRESS</span></div>
+    </svg><h1>小票机</h1><span>Memo Press</span></div>
     <nav><small id="storage">仅存于此浏览器</small><button id="backup" data-icon="save">备份</button><a href="/#/experience" data-icon="back">工坊</a></nav>
   </header>
   <main>
     <aside>
       <div class="machine">
+        <div class="roller" aria-hidden="true"><i></i><i></i></div>
         <div class="face">
-          <b>MP–01</b><i class="vents"></i><span id="lamp">READY</span>
+          <b>MP–01</b>
+          <svg class="smile" viewBox="0 0 100 34" width="92" height="32" aria-hidden="true">
+            <g fill="#ed9e82"><ellipse cx="15" cy="23" rx="8" ry="4"/><ellipse cx="85" cy="23" rx="8" ry="4"/></g>
+            <path d="M26 10v7m48-7v7" stroke="currentColor" stroke-linecap="round" stroke-width="6"/>
+            <path d="M42 18q8 12 16 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.6"/>
+          </svg>
+          <span id="lamp">READY</span>
         </div>
         <div class="slot"></div>
         <div class="outlet">
@@ -40,28 +47,33 @@
             <button id="ai" data-icon="stars">AI 整理</button>
             <button id="print" data-icon="printer">打印小票</button>
           </div>
+          <div class="grille" aria-hidden="true"><i></i></div>
         </div>
       </div>
-      <div class="guide"><span data-icon="copy">单击小票复制</span><span data-icon="move">拖到碎纸机删除</span></div>
+      <div class="guide"><span data-icon="copy">单击小票复制</span><span data-icon="move">拖动票头唤出碎纸机</span></div>
     </aside>
     <section class="desk" aria-label="我的小票">
-      <div class="tools">
-        <div class="filters" id="filters" role="group" aria-label="按标签筛选"></div>
-        <button id="tags" title="标签管理" data-icon="tag">标签管理</button>
-      </div>
       <div class="row summary">
+        <h2><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path fill="#ffdc90" d="M3 10l18-6 7 22-18 5z"/>
+          <path fill="#fffaf0" d="M12 6l20 3-3 24-3-3-4 2-3-3-4 2-3-3-3 1z"/>
+          <path d="M16 13l10 1.5M15 18l10 1.5M14 23l6 1"/>
+        </svg>小票夹</h2>
         <span id="total"></span>
         <button id="dismiss" hidden>收起示例</button>
         <label class="search" data-icon="search"><input id="search" type="search" placeholder="搜索小票" aria-label="搜索小票"></label>
       </div>
+      <div class="tools">
+        <div class="filters" id="filters" role="group" aria-label="按标签筛选"></div>
+        <button id="tags" title="标签管理" data-icon="tag">标签管理</button>
+      </div>
       <div id="wall"></div>
       <div id="empty" hidden><strong></strong><button></button></div>
     </section>
-    <div class="dock">
+    <div class="dock" hidden aria-hidden="true">
       <div id="shredder">
         <div class="mouth"></div>
-        <div class="stripe"><i></i><b>碎纸机</b><span>SHREDDER</span><i></i></div>
-        <div id="strips"></div>
+        <div class="stripe"><i></i><b>碎纸机</b><span>松手删除</span><i></i></div>
       </div>
     </div>
   </main>
