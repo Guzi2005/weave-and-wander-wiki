@@ -1,3 +1,4 @@
+import {knkBooks} from './knk.js';
 import {magazinePlates} from './paper-issues.js';
 import {canonicalBookId} from './book-identifiers.js';
 
@@ -66,6 +67,10 @@ for(const [id,path] of [
   ['WADA-SOKAN-GUIDE','3/31/NDL1911912_配色總鑑概説と其活用']
 ]){
   readings.set('WW-BIB-'+id,[['本册扫描 · 维基共享资源（PDF）','https://upload.wikimedia.org/wikipedia/commons/'+path+'.pdf']]);
+}
+
+for(const {id,coverSource} of knkBooks){
+  if(coverSource.endsWith('.pdf')) readings.set(id,[['图书馆扫描本 · PDF（未见开放许可）',coverSource]]);
 }
 
 export function bookReadings(id){

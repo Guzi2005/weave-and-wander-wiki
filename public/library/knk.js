@@ -21,12 +21,13 @@ export const issues=new Map(entries.map(row=>{
 // 馆藏总目含 2011 年试刊。仅按已核对的正式发行实物建档，不用试刊补正刊。
 // holdings 按实售期号索引，依次为俄文分期题名、页数、馆藏目录期号。
 const rsl='https://search.rsl.ru/ru/record/01004956188';
-export const knkBooks=[...issues.values()].map(({bookId,id,issue,name,label,year,url,print,path})=>{
+export const knkBooks=[...issues.values()].map(({bookId,id,issue,name,label,year,url,print,path,pdf,coverKind})=>{
   const [subtitle,pages,libraryNumber]=holdings[issue]||[];
   const special=issue.startsWith('特');
   const number=Number(issue.replace('特',''));
   const title=series+' · '+(special?'Спецвыпуск ':'')+'№ '+number+' ('+year+')';
   const matched=issue===libraryNumber;
+  const coverLabel=pdf?'原刊扫描封面':coverKind||'原刊封面';
   return {
     id:bookId,title,category:'其他',collection_id:'costume_books',record_type:'object',revision:1,status:'已整理',
     tagIds:['book-format-illustrated','book-subject-dolls'],
@@ -38,8 +39,10 @@ export const knkBooks=[...issues.values()].map(({bookId,id,issue,name,label,year
       matched&&pages&&'页数：'+pages,'语言：俄语'].filter(Boolean).join('\n'),
     catalogUrl:issue==='84'?'https://search.rsl.ru/ru/record/01007966956':rsl,
     readingLinks:[['俄罗斯国立图书馆 · 总目与分期书目',rsl],['实售期号与随刊实物 · ToyByToy',url],
-      [issue==='50'?'原刊预告图 · ToyByToy':'原刊图 · ToyByToy',print],['发行目录 · ToyByToy',sourceIndex]],
-    coverNote:'本站题签',related_ids:[id],
-    media:[{role:'source',label:'本站题签',path:'/library/book-covers/slips/'+bookId.slice(7).toLowerCase()+'.svg'}]
+      [coverKind==='预告所示封面'?'原刊预告图 · ToyByToy':'原刊图 · ToyByToy',print],['发行目录 · ToyByToy',sourceIndex]],
+    coverSource:pdf||print,
+    coverNote:coverLabel+' · Де Агостини / '+(pdf?'strdetlib.ru':'ToyByToy')+' · 未见开放许可',
+    related_ids:[id],
+    media:[{role:'source',label:coverLabel,path:'/library/book-covers/knk-cover-'+bookId.slice(11)+'.jpg'}]
   };
 });

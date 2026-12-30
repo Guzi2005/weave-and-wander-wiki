@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {bookReadings} from '../public/library/book-readings.js';
+import sharp from 'sharp';
 import data from './fixtures/library-data.mjs';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {buildRelations} from '../public/library/relations.js';
@@ -58,6 +60,7 @@ test('俄文期刊按实售期号逐期互引，馆藏异号另列',()=>{
     assert.equal(record.id,bookId);
     assert.equal(record.journal.dollId,id);
     const detail=preview.render('asset:'+id);
+    assert.ok(detail.includes(record.media[0].path),id);
     assert.ok(detail.includes('class="rm-toc-book" href="#/asset/'+bookId+'"'),id);
     assert.ok(preview.render('asset:'+bookId).includes('href="#/asset/'+id+'"'));
     assert.ok(graph.get('#/asset/'+id).edges.some(e=>e.href==='#/asset/'+bookId));
@@ -65,4 +68,24 @@ test('俄文期刊按实售期号逐期互引，馆藏异号另列',()=>{
   }
   assert.equal(knkBooks[87].journal.libraryNumber,'90');
   assert.equal(knkBooks[83].bookTitles.subtitle,'Женский костюм саамов');
+});
+
+test('逐期封面、图书馆全文与实拍尺寸一致',async()=>{
+  const readable=[];
+  for(const row of issues.values()){
+    const book=knkBooks.find(b=>b.id===row.bookId);
+    const cover=book.media[0].path;
+    assert.equal(cover,'/library/book-covers/knk-cover-'+row.bookId.split('-').at(-1)+'.jpg');
+    const {width,height}=await sharp('public'+cover).metadata();
+    assert.ok(width>=300&&height>width,cover);
+    assert.equal(book.coverSource,row.pdf||row.print);
+    if(bookReadings(book.id)){
+      readable.push(row.issue);
+      assert.equal(bookReadings(book.id)[0][1],row.pdf);
+    }
+    const photo=await sharp('public'+row.path).metadata();
+    assert.deepEqual([photo.width,photo.height],[row.width,row.height]);
+    assert.ok(Math.max(photo.width,photo.height)>=390);
+  }
+  assert.deepEqual(readable,['5','7','14','15','51','63','68','72','88','90']);
 });
