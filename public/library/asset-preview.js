@@ -267,9 +267,8 @@ export function renderBookshelf(books,shelves,index){
       const other=Math.floor(Math.random()*(end+1));
       [items[end],items[other]]=[items[other],items[end]];
     }
-    const contents=id==='stickers'
-      ?groupIssues(items).map(slot=>slot.issues?renderStack(slot):renderShelfBook(slot.item))
-      :items.map((item,n)=>renderShelfBook(item)+(plain?'':spines(n)));
+    const contents=groupIssues(items).map((slot,n)=>
+      (slot.issues?renderStack(slot):renderShelfBook(slot.item))+(plain?'':spines(n)));
     return `<div class="ap-shelf-group" data-shelf-id="${escape(id)}"><div class="ap-bookshelf-row" tabindex="0" role="region" aria-label="${escape(title)}书架">${contents.join('')}</div></div>`;
   });
   return `<div class="ap-bookshelf">${rows.join('')}</div>`;
@@ -602,7 +601,14 @@ export function createAssetPreview(data,options={}){
       }
       return `<dt>${escape(label)}</dt><dd>${text}</dd>`;
     };
-    const rows=main.map(row),detailRows=print.map(row);
+    const names=item.record.journal?{'外文书名':'原刊名','册次':'实售期号','副标题':'分期题名'}:{};
+    const rows=main.map(([key,value])=>row([names[key]||key,value])),detailRows=print.map(row);
+    const journal=item.record.journal;
+    if(journal){
+      rows.push(row(['ISSN',journal.issn]));
+      if(journal.libraryNumber)rows.push(row(['馆藏目录期号','№ '+journal.libraryNumber+'（按题名对应）']));
+      rows.push('<dt>随刊人偶</dt><dd><a href="'+assetHref(journal.dollId)+'">'+escape(journal.dollName)+'</a></dd>');
+    }
     const stickerLinks=bookLinks(item.id);
     if(stickerLinks)rows.unshift(stickerLinks);
     const ip=dollGroups.find(group=>group.books.includes(item.id));
@@ -1122,13 +1128,14 @@ export function createAssetPreview(data,options={}){
     let bookCard='';
     if(source?.record_id){
       const book=byId.get(source.record_id);
-      const title=book?.title||source.title||'查看图书条目';
+      const journal=book?.record?.journal;
+      const title=journal?book.record.bookTitles.foreign:book?.title||source.title||'查看图书条目';
       const bookImage=book?.record?.paper?.firstPage||book?.cover;
       const cover=book?.kind==='books'&&bookImage?image(bookImage,''):'';
       const pdfPage=pdfLocation(book?.record?.paper?{url:book.record.source.url,...source}:source);
-      const pages=source.hidePageLabel?'':pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
+      const pages=journal?'原刊 · '+journal.label+' · '+book.record.source.year:source.hidePageLabel?'':pageReference(source)||(pdfPage?'PDF 第 '+pdfPage+' 页':'');
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
-      bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文</small>${renderShelfBook(book,{pdfPage})}${pages?`<span class="ref-location">${escape(pages)}</span>`:''}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a></template>`;
+      bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文</small>${renderShelfBook(book,{pdfPage})}${pages?`<span class="ref-location">${escape(pages)}</span>`:''}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${pages?`<small>${escape(pages)}</small>`:''}<span${journal?' lang="ru"':''}>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a></template>`;
     }
     const institution=websites.get(source?.institution_id||source?.site_id);
     const site=websites.get(source?.website_id)||institution;

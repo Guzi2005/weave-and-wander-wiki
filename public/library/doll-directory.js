@@ -1,3 +1,4 @@
+import {series as journalTitle} from './knk.js';
 import {plateIndex,dollBookId,plateLink} from './mudragel-index.js';
 import {paperBooksHref,paperPlates} from './paper-directory.js';
 import {titleTags} from './title-tags.js';
@@ -97,7 +98,7 @@ function physicalDirectory(params,dolls,series,items){
     if(c.id==='knk'){
       const order=r=>Number(r.id.split('-').at(-1).replace('S','10'));
       rows.sort((a,b)=>order(a)-order(b));
-      return photoSection('民族服饰人偶 · '+c.publisher,filterHref({catalog:c.id}),rows,dollLabel('line',c.series));
+      return photoSection(journalTitle,'#/research/books?magazine=KNK',rows,c.publisher);
     }
     if(c.ip)return photoSection(dollLabel('ip',c.ipName),filterHref({ip:c.ip}),rows);
     if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);

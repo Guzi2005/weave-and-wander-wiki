@@ -25,6 +25,10 @@ export function isChineseEdition(item){
 
 // 原刊编号的后缀保留半月刊的日序，同名图书和重印本不按刊期处理。
 export function magazineIssue(item){
+  const record=item.record||item;
+  if(record.journal?.key==='KNK'){
+    return {key:'KNK',name:record.bookTitles.foreign,date:record.source.year,href:'#/research/books?magazine=KNK'};
+  }
   const match=/^WW-BIB-(PR|LHJ)-(\d{4})(\d{2})(\d{2})?$/.exec(item.id);
   if(!match)return null;
   const [,key,year,month,day]=match;
@@ -45,7 +49,10 @@ export function groupIssues(items){
     }
     groups.get(issue.key).issues.push({item,date:issue.date});
   }
-  for(const group of groups.values())group.issues.sort((a,b)=>a.date.localeCompare(b.date));
+  for(const group of groups.values())group.issues.sort((a,b)=>{
+    const left=(a.item.record||a.item).journal,right=(b.item.record||b.item).journal;
+    return left&&right?Number(left.special)-Number(right.special)||left.number-right.number:a.date.localeCompare(b.date);
+  });
   return slots;
 }
 
@@ -59,7 +66,13 @@ export function magazineMetadata({issues}){
   for(const [label,values] of fields){
     if(values.size)rows.push([labels[label]||label,[...values].join('；')]);
   }
-  const first=issues[0].date,last=issues.at(-1).date;
+  const dates=issues.map(entry=>entry.date).sort();
+  const first=dates[0],last=dates.at(-1);
+  const journal=issues[0].item.record?.journal;
+  if(journal){
+    const count=issues.filter(({item})=>item.record.journal.special).length;
+    rows.push(['ISSN',journal.issn],['刊期','正刊 '+(issues.length-count)+' 期，特刊 '+count+' 期']);
+  }
   rows.push(['收录范围',first===last?first:first+' 至 '+last],['收录期数',issues.length+' 期']);
   return rows;
 }
@@ -111,7 +124,7 @@ export function bookIndexEntry(book, sources=bibliography) {
     chinese:isChineseEdition(book),paper:isPaper(record),sticker,
     versions,
     ips,
-    text: [...ips,book.title,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
+    text: [...ips,book.title,record.journal?.issn,record.journal?.dollName,record.journal?.label,record.bookTitles?.chinese,record.bookTitles?.foreign,fields.get('丛书'),fields.get('册次'),...bookLanguages(record,entry).flatMap(l=>[l.name,l.code]),...(entry?.facts||[]).filter(([k])=>k==='英文题名').map(r=>r[1]),source.title,record.dc?.identifier,record.dc?.isPartOf,...(record.names||[]).map(n=>n.text),fields.get('副标题'),source.author,...(entry?.contributors||[]).map(c=>c.name),...(entry?.editions||[]).map(ed=>ed.title)].filter(Boolean).join(' ').toLocaleLowerCase(),
     subject: [...ips,...albumTitles,book.title,...(record.dc?.subject||[]), entry?.introduction?.text||fields.get('简介'), fields.get('目录'), ...bookSubjects(record).map(s=>s.name), ...contents].filter(Boolean).join(' ').toLocaleLowerCase(),
     keywords,
     readable: Boolean(bookReadings(book.id)?.length||source.readerPath||record.paper?.readable||/^https:\/\/[^?#]+\.pdf(?:[?#]|$)/i.test(source.url||''))

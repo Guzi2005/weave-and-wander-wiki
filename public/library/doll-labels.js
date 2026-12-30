@@ -35,7 +35,6 @@ const labels=new Map([
   ["Friends of the World","世界之友"],
   ["Festivals of the World","世界节庆"],
   ["Landmark","地标"],
-  ["Куклы в народных костюмах","民族服饰随刊人偶"],
   ["エイサー","冲绳太鼓舞"],
   ["Dailrade","戴尔拉德"],
   ["おてもやん","阿手茂岩"],

@@ -343,7 +343,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           };
           face.append(img);
         }
-        anchor.append(face,el('time',{datetime:date,text:date}));
+        const journal=item.record.journal;
+        if(journal&&!item.cover){
+          face.append(el('img',{src:journal.thumbnail,alt:'随刊人偶实拍',loading:'lazy'}));
+        }
+        anchor.append(face,el('time',{datetime:date,text:journal?journal.label+' · '+date:date}));
+        if(journal)anchor.append(el('span',{text:journal.dollName}));
         grid.append(anchor);
       }
       page.append(el('div',{class:'magazine-overview'},[

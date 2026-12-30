@@ -34,7 +34,7 @@ export function issueReferences(record){
   const refs=plates.flatMap(p=>p.matches.filter(m=>m.issue===item.issue).map(m=>
     '<li>'+external(p.url,'印页 '+p.page+' · '+p.position)+'　'+esc(p.name)+edition(m,false)+'</li>'));
   return styles+'<section class="ap-detail-section knk-detail" data-ai-section="'+item.id+':issue">'+
-    '<h2>原刊与图版</h2><p><a href="'+seriesHref+'">'+series+'</a> · '+item.label+' · '+item.year+'</p>'+
+    '<h2>原刊与图版</h2><p><a href="#/asset/'+item.bookId+'" lang="ru">'+series+' · '+item.label+'</a> · '+item.year+'</p>'+
     '<p>'+sources(item)+'</p>'+(refs.length?'<h3>'+plateLink+'</h3><ul>'+refs.join('')+'</ul>':'')+'</section>';
 }
 export function plateIndex(crumb){

@@ -6,9 +6,10 @@ import {buildRelations} from '../public/library/relations.js';
 import {russianCostumeBooks} from '../public/library/russian-costume-books.js';
 import {catalogDolls} from '../lib/doll-catalogs.mjs';
 import {plates} from '../public/library/mudragel-plates.js';
-import {issues,dollBookId} from '../public/library/knk.js';
+import {groupIssues,magazineMetadata} from "../public/library/book-index.js";
+import {issues,dollBookId,knkBooks} from '../public/library/knk.js';
 
-const records=[...catalogDolls(),...russianCostumeBooks];
+const records=[...catalogDolls(),...russianCostumeBooks,...knkBooks];
 const preview=createAssetPreview({...data,records});
 test('未建站点的原图只在侧栏出现，站名和域名共用自动条幅',()=>{
   const html=preview.render('asset:WW-CAT-FI-1602');
@@ -45,4 +46,23 @@ test('逐图引用与图谱双向关联，仅对已核款式生效',()=>{
     const detail=preview.render('asset:'+item.id);
     for(const plate of refs)assert.ok(detail.includes(plate.url),key);
   }
+});
+
+test('俄文期刊按实售期号逐期互引，馆藏异号另列',()=>{
+  const [journal]=groupIssues(knkBooks.map(record=>({id:record.id,title:record.title,record})).reverse());
+  assert.equal(journal.issues.length,106);
+  assert.equal(Object.fromEntries(magazineMetadata(journal)).ISSN,'2225-1871');
+  const graph=buildRelations({data:{records:structuredClone(records)}});
+  for(const [index,{id,bookId}] of [...issues.values()].entries()){
+    const {record}=journal.issues[index].item;
+    assert.equal(record.id,bookId);
+    assert.equal(record.journal.dollId,id);
+    const detail=preview.render('asset:'+id);
+    assert.ok(detail.includes('class="rm-toc-book" href="#/asset/'+bookId+'"'),id);
+    assert.ok(preview.render('asset:'+bookId).includes('href="#/asset/'+id+'"'));
+    assert.ok(graph.get('#/asset/'+id).edges.some(e=>e.href==='#/asset/'+bookId));
+    assert.ok(graph.get('#/asset/'+bookId).edges.some(e=>e.href==='#/asset/'+id));
+  }
+  assert.equal(knkBooks[87].journal.libraryNumber,'90');
+  assert.equal(knkBooks[83].bookTitles.subtitle,'Женский костюм саамов');
 });
