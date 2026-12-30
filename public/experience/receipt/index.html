@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>小票机 · Memo Press</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./press.css">
+  <script type="module" src="./press.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true">
+      <path fill="#e75b30" d="M3 2 8 5 13 2 18 5 23 2 28 5 33 2V38L28 35 23 38 18 35 13 38 8 35 3 38Z"/>
+      <path d="M12 13v4m12-4v4m-12 5q6 8 12 0" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    </svg><h1>小票机</h1><span>MEMO PRESS</span></div>
+    <nav><small id="storage">仅存于此浏览器</small><button id="backup" data-icon="save">备份</button><a href="/#/experience" data-icon="back">工坊</a></nav>
+  </header>
+  <main>
+    <aside>
+      <div class="machine">
+        <div class="face">
+          <b>MP–01</b><i class="vents"></i><span id="lamp">READY</span>
+        </div>
+        <div class="slot"></div>
+        <div class="outlet">
+          <div class="paper draft">
+            <div class="row">
+              <label class="tag-picker"># <select id="category" aria-label="小票标签"></select></label>
+              <label class="tick"><input type="checkbox" id="task">待办</label>
+            </div>
+            <textarea id="memo" maxlength="4000" aria-label="备忘内容" placeholder="写下备忘、待办或粘贴链接…" rows="5"></textarea>
+            <div class="row meter"><span>Ctrl / ⌘ + Enter 打印</span><output id="count">0 / 4000</output></div>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="row palette-line"><span>纸色</span><div id="colors" class="colors"></div></div>
+          <div class="keys">
+            <button id="ai" data-icon="stars">AI 整理</button>
+            <button id="print" data-icon="printer">打印小票</button>
+          </div>
+        </div>
+      </div>
+      <div class="guide"><span data-icon="copy">单击小票复制</span><span data-icon="move">拖到碎纸机删除</span></div>
+    </aside>
+    <section class="desk" aria-label="我的小票">
+      <div class="tools">
+        <div class="filters" id="filters" role="group" aria-label="按标签筛选"></div>
+        <button id="tags" title="标签管理" data-icon="tag">标签管理</button>
+      </div>
+      <div class="row summary">
+        <span id="total"></span>
+        <button id="dismiss" hidden>收起示例</button>
+        <label class="search" data-icon="search"><input id="search" type="search" placeholder="搜索小票" aria-label="搜索小票"></label>
+      </div>
+      <div id="wall"></div>
+      <div id="empty" hidden><strong></strong><button></button></div>
+    </section>
+    <div class="dock">
+      <div id="shredder">
+        <div class="mouth"></div>
+        <div class="stripe"><i></i><b>碎纸机</b><span>SHREDDER</span><i></i></div>
+        <div id="strips"></div>
+      </div>
+    </div>
+  </main>
+  <dialog id="settings" aria-labelledby="tagTitle">
+    <div class="row"><h2 id="tagTitle">标签与默认纸色</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <p>修改默认色只影响新打印的小票。</p>
+    <div id="tagList"></div>
+    <form id="newTag"><input aria-label="新标签名称" maxlength="20" placeholder="新标签名称" required><button class="action">添加标签</button></form>
+    <p role="alert"></p>
+  </dialog>
+  <dialog id="assistant" aria-labelledby="aiTitle">
+    <div class="row"><h2 id="aiTitle" data-icon="stars">AI 整理</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <div id="sources" class="filters">
+      <button aria-pressed="true" id="direct">连接模型</button>
+      <button aria-pressed="false" id="paste">从 AI 对话导入</button>
+    </div>
+    <div id="connect">
+      <label>待整理的文字或链接<textarea id="material" rows="5" maxlength="24000" placeholder="把资料和待办粘贴在这里，AI 会按事项拆成多张小票。"></textarea></label>
+      <label>接口地址<input type="url" id="endpoint" autocomplete="off" placeholder="https://…/v1/chat/completions"></label>
+      <div class="pair">
+        <label>模型名称<input id="model" placeholder="输入模型 ID" autocomplete="off"></label>
+        <label>API Key<input id="key" type="password" placeholder="仅本页临时使用" autocomplete="off"></label>
+      </div>
+      <p>使用允许浏览器跨域请求的 HTTPS Chat Completions 兼容接口。仅向此地址发送上框内容、整理指令和密钥。请使用可信服务和限额密钥，费用由服务商收取。</p>
+      <div class="row"><button id="forget">清除连接信息</button><button class="action" id="organize">整理并预览</button></div>
+    </div>
+    <div id="import" hidden>
+      <p>复制指令，连同资料发给常用 AI。将回复粘贴到下方，或选择 JSON 文件。无需密钥。</p>
+      <button id="prompt" data-icon="copy">复制整理指令</button>
+      <textarea id="json" rows="6" aria-label="AI 返回的 JSON" placeholder='[{"text":"明天查图录","tag":"待办","todo":true}]'></textarea>
+      <div class="row"><label class="file">选择文件<input type="file" id="file" accept=".json,application/json"></label><button class="action" id="parse">预览小票</button></div>
+    </div>
+    <div id="review" hidden>
+      <p>核对原文和链接，修改内容或标签。取消勾选可跳过该张。</p>
+      <div id="previews"></div>
+      <div class="row"><button id="return">返回</button><button class="action" id="batch"></button></div>
+    </div>
+    <p id="aiMessage" role="alert"></p>
+  </dialog>
+  <dialog id="files" aria-labelledby="fileTitle">
+    <div class="row"><h2 id="fileTitle">小票备份</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <p>小票保存在此浏览器，同一浏览器资料下的使用者都能看到。清除网站数据会丢失小票。备份包含小票和标签配色，不含 AI 连接信息。</p>
+    <div class="row"><button id="download" class="action">下载备份</button><label class="file">导入备份<input type="file" id="restore" accept=".json,application/json"></label></div>
+    <p>导入时会跳过重复的小票，保留本机已有小票和同名标签的默认色。</p>
+    <p id="fileMessage" role="alert"></p>
+  </dialog>
+  <div id="notice" role="status" hidden><span></span><button hidden>撤销</button></div>
+</body>
+</html>

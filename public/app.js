@@ -741,6 +741,8 @@ async function route() {
       if(!isStale(token))leaveProps=renderProps(view,pathPart,params);
     } else if(pathPart === '/guide'){
       renderGuide({view,el,setNavCurrent,params});
+    } else if(pathPart === '/experience/receipt'){
+      location.replace('/experience/receipt/');
     } else if(pathPart === '/experience' || pathPart.startsWith('/experience/')){
       setNavCurrent('experience');
       const {mountExperience}=await import('/experience/desktop.js');

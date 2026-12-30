@@ -64,7 +64,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       },{signal:abort.signal});
       return;
     }
-    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a class="xp-shelf-entry" href="#/experience/gallery">公共作品库</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
+    root.innerHTML=`<section class="xp-launch"><header class="xp-launch-heading"><h1 class="page-title">工坊体验</h1><a href="#/guide?section=workshop-design">工坊设计指南</a><a class="xp-shelf-entry" href="/experience/receipt/">小票机</a><a class="xp-shelf-entry" href="#/experience/gallery">公共作品库</a><a href="#/experience/shelf" class="xp-shelf-entry">${icon('shelf')}抽屉</a></header><p class="xp-status" role="status"></p>${body}</section>`;
   }
   function thumbnail(row) {
     if (row.payload?.schema==='ww-color-set') {

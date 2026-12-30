@@ -466,6 +466,12 @@ export default {async fetch(request,env){
      return new Response(stream,{headers});
  }
  const response=await env.ASSETS.fetch(request);
+ if(['/experience/receipt/','/experience/receipt/index.html'].includes(url.pathname)){
+   const page=new Response(response.body,response);
+   page.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+   page.headers.set('Referrer-Policy','no-referrer');
+   return page;
+ }
  if(['/library/subject-worker.js','/experience/palm/','/experience/palm/index.html','/experience/beads/try-on/','/experience/beads/try-on/index.html','/experience/aigala/try-on/','/experience/aigala/try-on/index.html'].includes(url.pathname)){
    const palmResponse=new Response(response.body,response);
    palmResponse.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; media-src 'self' blob:");

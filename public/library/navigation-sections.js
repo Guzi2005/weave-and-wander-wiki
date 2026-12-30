@@ -28,6 +28,6 @@ export const tabSections = {
     ['#/experience/skirt','百褶裙编辑器','hanger'], ['#/experience/beads','珠串编辑器','folk-strand'],
     ['#/experience/beads?preset=weave',weaveTitle,'folk-sylianka-girl'],
     ['#/experience/aigala','爱情之眼挂件编辑器','nodes'], ['#/experience/cut','剪贴编辑器','scissors'],
-    ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/shelf','抽屉','sample-cabinet']
+    ['#/experience/woodblock','木模戳编辑器','scissors'], ['#/experience/receipt','小票机','list-check'], ['#/experience/shelf','抽屉','sample-cabinet']
   ])
 };
