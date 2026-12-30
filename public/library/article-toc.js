@@ -273,6 +273,16 @@ export function createArticleToc(resources,compositions){
       }
       const fallback=()=>card.classList.toggle('is-unillustrated',!card.querySelector('img,svg.institution-composite'));
       for(const img of card.querySelectorAll('img')){
+        if(img.dataset.coverOriginal){
+          const show=()=>img.classList.add('is-loaded');
+          img.addEventListener('load',show,{once:true});
+          img.addEventListener('error',()=>{
+            img.addEventListener('error',()=>img.remove(),{once:true});
+            img.src=img.dataset.coverOriginal;
+          },{once:true});
+          if(img.complete&&img.naturalWidth)show();
+          continue;
+        }
         img.addEventListener('error',()=>{img.remove();fallback();},{once:true});
       }
       fallback();

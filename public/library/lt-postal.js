@@ -26,6 +26,19 @@ export const sheetRegions=[
   image:'/library/stamps/wns-'+code+'.webp'
 }));
 
+export function firstDayCoverSidebar(){
+  const thumb='https://www.limis.lt/api/media/image/190000006889891/190000007173280/false';
+  const strip=sheetRegions.map(r=>`<img src="${r.image}" alt="">`).join('');
+  return `<template data-source-site><div class="rm-toc-site"><small>关联首日封</small>
+    <a class="rm-site-brand fdc-reference" href="${coverHref}">
+      <div class="fdc-preview">
+        <div class="fdc-stamps">${strip}<small>封上贴票</small></div>
+        <img width="800" height="566" src="${thumb}" data-cover-original="${front}" alt="">
+      </div>
+      <span>${cover2015.title}</span>
+    </a></div></template>`;
+}
+
 export function postalSidebar(label,href,text,src){
   return `<template data-source-site><div class="rm-toc-site"><small>${label}</small>
     <a class="rm-site-brand" href="${href}"><img src="${src}" alt="${text}"><span>${text}</span></a></div></template>`;

@@ -288,18 +288,18 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     }
     const match=stampLinksFor(entry.id);
     if(match){
-      const {project,groups,garments,plates}=match;
+      const {project,garments,plates}=match;
       const cards=plates.map(s=>el('a',{href:s.href},[
         el('img',{src:s.cover,loading:'lazy',alt:''}),
         el('strong',{text:s.title}),el('small',{text:project.seriesIds?
-          [s.group.country,s.date.slice(0,4),s.number].filter(Boolean).join(' · '):s.date.slice(0,4)})
+          [s.group.country,s.date.slice(0,4)].filter(Boolean).join(' · '):s.date.slice(0,4)})
       ]));
       if(plates.length&&api)void api('/api/section-edits').then(rows=>{
         if(isStale(token)||!Array.isArray(rows))return;
         applyStampPictures(rows);
         plates.forEach((s,i)=>cards[i].querySelector('img').src=s.cover);
       }).catch(()=>{}); // The published scans remain available offline.
-      const links=[...groups,...garments].map(row=>el('a',{class:'ap-bookmark-tag',href:row.href,text:groups.includes(row)?'《'+row.title+'》':row.title}));
+      const links=garments.map(row=>el('a',{class:'ap-bookmark-tag',href:row.href,text:row.title}));
       page.append(el('link',{rel:'stylesheet',href:'/library/stamps/pages.css'}));
       page.append(el('section',{'data-ai-section':'ich-'+entry.id+':stamp-links'},[
         el('h2',{text:project.heading||(project.context?'延伸对照':'相关服饰与邮票')}),

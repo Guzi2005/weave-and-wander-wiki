@@ -175,6 +175,14 @@
 @media(max-width:600px){.stamp-family>.stamp-series-grid,.stamp-siblings{grid-template-columns:repeat(2,minmax(0,1fr))}#view .stamp-album :is(.stamp-family,.stamp-siblings) .stamp-series-card{min-width:0}.stamp-family .stamp-samples,.stamp-siblings .stamp-samples{height:4rem}}
 
 .postal-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,16px);padding:1.5%;border:1px solid var(--line,#ddd);text-align:center;font-size:clamp(.72rem,1.3vw,.9rem)}
+#view .rm-article-toc .fdc-reference{gap:.4rem}
+#view .fdc-reference .fdc-preview{position:relative;width:100%;aspect-ratio:800/566}
+#view .fdc-preview>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
+#view .fdc-preview>img.is-loaded{opacity:1}
+.fdc-preview:has(.is-loaded) .fdc-stamps{visibility:hidden}
+.fdc-stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:2%;height:100%;align-content:center;background:#edf0e9}
+.fdc-stamps small{grid-column:1/-1;text-align:center;font-size:.75rem}
+#view .fdc-reference .toc-reference-name{position:static;transform:none;padding:0;background:none;color:inherit;text-shadow:none}
 .postal-strip img{display:block;width:100%;height:auto;margin-bottom:.45rem}
 #view .postal-entry .stamp-detail .stamp-zoom img{width:min(100%,29rem);height:auto;aspect-ratio:1888/1336}
 

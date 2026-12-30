@@ -1,5 +1,5 @@
 import {lineIcon} from '../line-icons.js';
-import {cover2015,coverHref,postalSidebar} from '../lt-postal.js';
+import {firstDayCoverSidebar} from '../lt-postal.js';
 import {stampTitle,titleTags,compactTags} from '../title-tags.js';
 import {workReference,citedWork} from '../cited-works.js';
 import {refreshFootnotes} from '../section-sources.js';
@@ -167,7 +167,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading(g.single?albumPath:[...seriesPath(g),crumb(g)],s,tags,g)+
     `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
-    (s.district?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
+    (s.district?firstDayCoverSidebar():'')+
     (s.wns||[]).map(wnsCard).join('')+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
@@ -234,7 +234,7 @@ function album(group,issuer,cross){
     const seriesInfo=group.seriesTitle?`<dt>发行系列</dt><dd>《${group.seriesTitle}》 <i lang="ru">${group.seriesOriginal}</i></dd><dt>发行主题</dt><dd>${group.theme}</dd>`:'';
     return heading(seriesPath(group),group,'',group)+
       heritageSection(group)+
-      (group.setKey==='LT020.2015'?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
+      (group.setKey==='LT020.2015'?firstDayCoverSidebar():'')+
       section('set-'+group.setKey,'members','同套邮票',plate(rows))+
       `<dl class="ich-facts plate-catalogue">${seriesInfo}<dt>题名依据</dt><dd>${group.titleBasis||'WNS 登记题名节译'}</dd></dl>`+
       other+references('set-'+group.setKey,rows);

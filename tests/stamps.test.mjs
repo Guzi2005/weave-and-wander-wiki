@@ -586,7 +586,11 @@ test('民族志区域年首日封只列正面，贴票按小全张顺序分别�
   const strip=page.split('class="postal-strip">')[1].split('</section>')[0];
   assert.equal(strip.match(/<img /g).length,5);
   assert.deepEqual(sheetRegions.map(r=>r.lt),['Mažoji Lietuva','Žemaitija','Aukštaitija','Suvalkija','Dzūkija']);
-  assert.ok(render(sheetHref).includes(coverHref));
+  assert.ok(plate.includes(coverHref));
+  const preview=plate.split('class="fdc-preview">')[1].split('</a>')[0];
+  assert.match(preview,/190000007173280\/false/);
+  assert.ok(preview.includes(card.images[0].original));
+  assert.ok(sheetRegions.every(r=>preview.includes(r.image)));
   for(const [i,r] of sheetRegions.entries()){
     const stamp=stamps.find(s=>s.href===r.stamp);
     assert.equal(stamp.number,'LT0'+(20+i)+'.2015');
