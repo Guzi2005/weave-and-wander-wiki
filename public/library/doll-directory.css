@@ -165,3 +165,33 @@
   .doll-cover:not([data-ip=dolly]){grid-column:span 3}
   .doll-cover:is([data-ip=lettie],[data-ip=betty],[data-ip=perkins]){grid-column:span 4}
 }
+
+/* 旅行纪念品：主筛选与展开的附加条件共用列宽。 */
+[data-souvenir] .image-filters:has([data-doll-filter=year]),
+[data-souvenir] .doll-more>div{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem 1rem;
+}
+[data-souvenir] .image-filters:has([data-doll-filter=year]){margin-top:.45rem;padding-bottom:.65rem}
+[data-souvenir] .doll-tools{grid-column:1/-1}
+#view [data-souvenir] .doll-tools>a{float:right;text-decoration:none;color:var(--sage);font:400 .86rem/1.6 var(--sans)}
+[data-souvenir] .doll-more{font:400 .86rem/1.6 var(--sans);color:var(--sage)}
+[data-souvenir] .doll-more summary{width:fit-content;cursor:pointer}
+[data-souvenir] .doll-more>div{margin-top:.65rem}
+[data-souvenir] .doll-photos{
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:1.5rem 1rem;margin-top:.9rem;align-items:start
+}
+[data-souvenir] .doll-photos a{display:block;line-height:1.42}
+#view [data-souvenir] .doll-photos a img{
+  width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;margin:0 0 .55rem
+}
+[data-souvenir] .doll-photos small{margin-top:.15rem;line-height:1.4}
+@container(max-width:56rem){
+  [data-souvenir] .doll-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
+  [data-souvenir] .image-filters:has([data-doll-filter=year]),[data-souvenir] .doll-more>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(max-width:36rem){
+  [data-souvenir] .doll-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem .75rem}
+  #view [data-souvenir] .doll-heading h2{font-size:1.5rem}
+  [data-souvenir] .doll-heading{gap:.2rem .6rem}
+  [data-souvenir] .image-filters:has([data-doll-filter=year]),[data-souvenir] .doll-more>div{gap:.6rem}
+}

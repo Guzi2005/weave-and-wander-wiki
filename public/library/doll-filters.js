@@ -39,7 +39,7 @@ export function filterDolls(params,records,books,kindOf){
   const match=values=>Object.entries(selected).every(([key,id])=>values[key]?.some(pair=>pair[0]===id));
   const visible=entries.filter(e=>match(e.values)).map(e=>e.record);
   const volumes=books.filter(group=>match({ip:[[group.id]]}));
-  const filters=Object.entries(choices).map(([key,label])=>{
+  function field([key,label]){
     if(!options[key].length||key==='variant'&&!selected.style&&!selected.variant)return '';
     const rest={...selected};
     delete rest[key];
@@ -51,7 +51,19 @@ export function filterDolls(params,records,books,kindOf){
     };
     return '<label>'+label+'<select data-doll-filter="'+key+'"><option value="'+esc(filterHref(rest))+'">全部</option>'+
       options[key].map(option).join('')+'</select></label>';
-  }).join('');
+  }
+  const fields=Object.entries(choices);
+  const empty='<p class="doll-empty">没有符合这些条件的人偶。<a href="'+dollsHref+'">查看全部人偶</a></p>';
+  if(selected.kind==='souvenir'){
+    const primary=([key])=>['kind','catalog','region','culture'].includes(key);
+    const more=fields.filter(pair=>!primary(pair));
+    const open=more.some(([key])=>selected[key]);
+    const filters=fields.filter(primary).map(field).join('')+
+      '<div class="doll-tools"><a href="'+dollsHref+'">重置</a><details class="doll-more"'+(open?' open':'')+'><summary>更多筛选</summary><div>'+
+      more.map(field).join('')+'</div></details></div>';
+    return {visible,volumes,filters,empty};
+  }
+  const filters=fields.map(field).join('');
   const links=[];
   for(const [key,label] of [['region','冲绳'],['tag','冲绳限定']]){
     if(!options[key].some(([id])=>id===label))continue;
@@ -60,6 +72,5 @@ export function filterDolls(params,records,books,kindOf){
   }
   if(Object.keys(selected).length)links.push('<a href="'+dollsHref+'">重置</a>');
   const shortcuts=links.length?'<span class="doll-shortcuts">'+links.join('')+'</span>':'';
-  return {visible,volumes,filters:filters+shortcuts,
-    empty:'<p class="doll-empty">没有符合这些条件的人偶。<a href="'+dollsHref+'">查看全部人偶</a></p>'};
+  return {visible,volumes,filters:filters+shortcuts,empty};
 }

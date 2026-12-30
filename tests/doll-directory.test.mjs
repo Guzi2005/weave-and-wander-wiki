@@ -117,6 +117,9 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
     if(kind.sheets)assert.deepEqual(ids,kind.sheets.map(s=>s.recordId));
     else assert.equal(ids.length,counts[kind.id]);
     if(kind.id==='souvenir'){
+      assert.doesNotMatch(page,/mp-asset-links|class="doll-style"|doll-shortcuts/);
+      assert.match(page,/class="doll-more"/);
+      assert.match(page,/Peskinukke/);
       for(const id of ['WW-MEK-516627','WW-MEK-516628','WW-MEK-2004161',...others])assert.ok(ids.includes(id));
     }
     for(const id of ids){
