@@ -1,10 +1,10 @@
 @import url("./node-range.css");
 dialog.image-tools{
-  --accent:#00766c;--muted:#626c70;--group:#ffffffb8;--line:#697b802b;
+  --accent:#00766c;--muted:#435156;--group:#edf2f0;--line:#697b8052;
   box-sizing:border-box;width:min(1140px,96vw);height:min(810px,94dvh);max-width:none;max-height:none;
   padding:0;border:1px solid var(--line);border-radius:0;overflow:hidden;margin:auto;
   color:#192426;background:#fafaf7;
-  box-shadow:0 24px 96px #00191f45;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",var(--sans,sans-serif);
+  box-shadow:0 24px 96px #00191f45;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
 }
 dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,1fr) 314px}
 .image-tools::backdrop{background:#101a2080;backdrop-filter:blur(9px)}
@@ -17,13 +17,13 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
 .image-tools button{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;border:0;
   border-radius:0;color:var(--accent);background:transparent;min-width:36px;min-height:36px;
-  padding:6px 10px;font:inherit;font-weight:550;transition:background .12s,transform .12s,color .12s
+  padding:6px 10px;font:inherit;font-weight:600;transition:background .12s,transform .12s,color .12s
 }
 .image-tools button:disabled{cursor:default;opacity:.35}
 .image-tools button:enabled:active{transform:translateY(1px);box-shadow:inset 0 0 0 2px currentColor;transition:none}
 .image-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media(hover:hover){.image-tools button:enabled:hover{background:#008d8116}}
-.image-tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.image-tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .image-tools button:is([data-done],[data-ai],[data-step],[data-crop]){background:var(--accent);color:white;padding-inline:17px}
 .image-tools button:is([data-done],[data-ai],[data-step],[data-crop]):enabled:hover{background:#00645b}
 .image-tools button:is([data-ai],[data-step],[data-crop]){width:100%;min-height:42px;margin-top:8px;border-radius:0}
@@ -57,9 +57,9 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
 .image-tools .it-panel{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px}
 .image-tools section{margin:0;padding:0;border:0;background:none}
 .image-tools strong{font-size:18px;letter-spacing:.01em}
-.image-tools p{color:var(--muted);margin:10px 3px;font-size:12px}
+.image-tools p{color:var(--muted);margin:10px 3px;font-size:13px;line-height:1.6}
 .image-tools nav{grid-row:1;padding:0;gap:2px;border-bottom:1px solid var(--line);background:transparent;position:static}
-.image-tools nav button{flex:1;flex-direction:column;gap:3px;color:var(--muted);padding:7px 0;font-size:12px;border-radius:0}
+.image-tools nav button{flex:1;flex-direction:column;gap:3px;color:var(--muted);padding:8px 0;font-size:14px;border-radius:0}
 .image-tools nav button[aria-pressed=true]{background:var(--accent);color:white}
 .image-tools .it-pick[aria-pressed=true]{background:#dcece7;color:#105d53;box-shadow:inset 3px 0 var(--accent)}
 .image-tools .it-list,.image-tools .it-switch{background:var(--group);border-block:1px solid var(--line);padding:4px 0;margin:8px 0}
@@ -73,7 +73,7 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
 .image-tools .it-range{display:block;font-size:14px;margin:14px 4px}
 .image-tools input[type=number]{width:4.6rem;min-width:0;height:1.65rem;border:1px solid var(--line);border-radius:0;text-align:right;color:var(--accent);background:var(--group);padding:0 .35rem;font:inherit;font-variant-numeric:tabular-nums;appearance:textfield}
 .image-tools input[type=number]::-webkit-inner-spin-button{appearance:none}
-.image-tools .it-range input[type=number]{float:right;width:3.7rem;height:1.4rem}
+.image-tools .it-range input[type=number]{float:right;width:4rem;height:1.6rem;font-weight:600}
 .image-tools .it-box{display:grid;grid-template-columns:1fr 1fr;gap:.55rem 1rem}
 .image-tools .it-box label{display:flex;align-items:center;justify-content:space-between;margin:0}
 .image-tools [data-size],.image-tools button[data-fit]{
@@ -140,6 +140,25 @@ dialog.image-tools[open]{display:grid;grid-template:58px minmax(0,1fr)/minmax(0,
 .image-tools .it-repair{margin-bottom:14px;border-bottom:1px solid var(--line)}
 .image-tools .it-modes button{flex:auto;background:var(--group);font-size:13px}
 .image-tools .it-modes button[aria-pressed=true]{color:white;background:var(--accent)}
+.image-tools [data-compare]{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.image-tools [data-compare][aria-pressed=true]{background:var(--accent);color:white}
+.it-comparing .it-stage>:not(canvas),.it-comparing .it-notice{visibility:hidden}
+.it-comparing .it-stage::after{content:"原图";position:absolute;top:10px;left:10px;padding:4px 12px;background:#162127e6;color:white}
+.image-tools .it-edge-options{margin:10px 0;border-block:1px solid var(--line);padding:9px 4px}
+.image-tools .it-edge-options summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.image-tools .it-modes+.it-modes{margin-top:4px}
+.image-tools .it-auto button:not([data-ai]){background:var(--group);min-height:42px}
+.image-tools .it-auto button[data-outline]{box-shadow:inset 0 0 0 1px var(--accent)}
+.image-tools [data-panel=correct] .it-line{margin-bottom:12px}
+.image-tools [data-panel=correct] .it-range{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:5px}
+.image-tools [data-correct]{min-height:42px}
+@media(min-width:721px){
+  .image-tools [data-compare]::after{content:"按住对比"}
+}
+@media(max-width:380px){
+  dialog.image-tools header button{min-width:26px;padding-inline:3px;font-size:13px}
+  dialog.image-tools header strong{display:none}
+}
 @media(max-width:720px) and (orientation:portrait){
   dialog.image-tools[open]{width:100%;height:100dvh;grid-template:calc(50px + env(safe-area-inset-top)) minmax(0,1fr) min(42dvh,370px)/100%;border:0;border-radius:0}
   .image-tools .it-notice:not(:empty){bottom:calc(min(42dvh,370px) + 6px)}

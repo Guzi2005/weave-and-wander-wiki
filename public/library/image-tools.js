@@ -1,6 +1,7 @@
 import {perforations} from './stamps/perforations.js';
 import {surface,layer,bounds,renderLayer,composite,correctLayers} from './image-layers.js';
 import {correctCanvas,projection} from './photo-correction.js';
+import {photoEdges,steadyPoint} from './image-edges.js';
 import {skyMask} from './matte.js';
 import {cropSettings,sameBox} from './image-crop.js';
 import {cropControls,rememberCrop} from './image-crop-ui.js';
@@ -11,6 +12,7 @@ const tools={layers:'图层',correct:'矫正',crop:'裁剪',tone:'调色',cut:'�
 const subjectDefaults={threshold:50,edge:0,feather:57};
 const straight={turn:0,angle:0,horizontal:0,vertical:0};
 const icons={
+  compare:'M12 2v20M9 5H3v14h6m6-14h6v14h-6M6 9v6m12-6v6',
   layers:'M3 8 12 3 21 8 12 13Z M3 12 12 17 21 12 M3 16 12 21 21 16',
   tone:'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   cut:'M4 20 16 8l2 2L6 22Zm3-18 1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm12 12v6m-3-3h6M17 2v3m-1.5-1.5h3',
@@ -33,7 +35,7 @@ const range=(key,label,min,max,value,step=1)=>`<div class="it-range">${label}
   <input type="range" aria-label="${label}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
 // Let the browser paint the pressed/busy state before CPU-heavy canvas work.
 const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-const markup=`<header><button data-cancel>取消</button><div>${action('undo','撤销')}${action('redo','重做')}${action('bg','切换预览底色')}<button data-reset>还原</button></div><button data-done>完成</button></header>
+const markup=`<header><button data-cancel>取消</button><div>${action('undo','撤销')}${action('redo','重做')}${action('bg','切换预览底色')}${action('compare','按住查看原图')}<button data-reset>还原</button></div><button data-done>完成</button></header>
   <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span>
     <button type="button" data-fit aria-label="适应窗口" title="滚轮缩放视图，按住右键平移，点击适应窗口">视图 100%</button></div><output class="it-notice" role="status" aria-live="polite"></output>
   <aside><div class="it-panel">
@@ -48,8 +50,13 @@ const markup=`<header><button data-cancel>取消</button><div>${action('undo','�
       ${Object.entries(tones).map(([k,v])=>range(k,v,-100,100,0)).join('')}
     </section>
     <section data-panel="cut">
-      <div class="it-auto"><button data-ai>${icon('cut')}提取主体</button><button data-sky>去天空</button></div>
-      <p>在本机识别主体，提取后可微调边缘或用画笔修补。</p>
+      <div class="it-auto"><button data-ai>${icon('cut')}提取主体</button><button data-sky>去天空</button>
+        <button data-outline>边缘识别</button><button data-manual>手动修边</button></div>
+      <details class="it-edge-options"><summary>边缘识别参数</summary>
+        ${range('outlineThreshold','轮廓阈值',8,110,52)}
+        ${range('gap','补缝强度',0,10,5)}
+        <p>适合浅底单主体。降低阈值找回浅色边缘，增加补缝连接断开的花边。再点「边缘识别」会替换当前蒙版。</p>
+      </details>
       <div class="it-subject" hidden>
         <div class="it-line"><strong>主体蒙版</strong><button data-subject-reset>重置参数</button></div>
         ${range('threshold','保留阈值',1,99,subjectDefaults.threshold)}
@@ -59,7 +66,10 @@ const markup=`<header><button data-cancel>取消</button><div>${action('undo','�
       </div>
       <div class="it-repair" hidden>
         <div class="it-modes"><button data-mode="restore">恢复</button><button data-mode="erase">擦除</button></div>
+        <div class="it-modes"><button data-mode="keepArea">圈选恢复</button><button data-mode="cutArea">圈选擦除</button></div>
         ${range('brush','画笔大小',2,90,24)}
+        ${range('steady','防抖 %',0,100,45)}
+        <p data-repair-tip></p>
       </div>
       <div class="it-modes">${Object.entries(methods).map(([k,v])=>`<button data-mode="${k}">${v}</button>`).join('')}</div>
       ${range('tolerance','色差容限',0,255,28)}${range('soft','柔化',0,100,24)}
@@ -162,7 +172,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     original.lastChild.append(img);
     $('.it-stage').before(original);
     $('.it-stage').insertAdjacentHTML('beforebegin','<div class="it-proof"><strong>效果预览</strong><button data-zoom>放大齿孔</button></div>');
-    $('.it-auto').hidden=$('.it-auto + p').hidden=true;
+    $('.it-auto').hidden=$('.it-edge-options').hidden=true;
+    $('[data-manual]').remove();
     $('[data-panel=cut]').insertAdjacentHTML('afterbegin',`<strong>邮票齿孔</strong>
       <p>自动取样四边底色，只清除与外缘连通的背景。票心保持原样。</p>
       ${range('depth','边缘宽度（短边 %）',1,40,12)}
@@ -172,17 +183,18 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   }
   const frame={x:0,y:0,w:img.naturalWidth,h:img.naturalHeight};
   const initial={frame,layers:[layer(img,'原图',frame)],index:0};
-  // Stamp brush strokes store full-resolution RGBA masks. Target 192 MB of history.
-  const historyLimit=stamp?Math.max(2,Math.min(24,Math.floor(48000000/(frame.w*frame.h)))):24;
+  // Manual brush strokes store full-resolution RGBA masks. Target 192 MB of history.
+  const historyLimit=Math.max(2,Math.min(24,Math.floor(48000000/(frame.w*frame.h))));
   const undo=[],redo=[],cache=new Map();
   const startTool=card?'correct':photo||cutout||stamp?'cut':'layers';
   let state=initial,tool=startTool,mode='sample',draft=null,drag=null,pending=0,bg=0,worker,saving=false;
   let beforeCrop=startTool,lastGesture;
   const cropFrame=()=>state.cropBase||state.frame;
   const crop=cropControls(dialog,canvas,()=>({frame:cropFrame(),box:state.frame}),changeCrop);
-  let previewLimit=1280;
+  const fitLimit=Math.min(2560,Math.max(1280,Math.ceil(1000*window.devicePixelRatio)));
+  let previewLimit=fitLimit,comparing=false;
   const viewport=bindImageViewport(dialog,canvas,crop.position,zoomed=>{
-    const limit=zoomed?3072:1280;
+    const limit=zoomed?3072:fitLimit;
     if(limit===previewLimit||!dialog.open)return;
     previewLimit=limit;
     cache.clear();
@@ -192,6 +204,8 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
   const brushing=()=>mode==='erase'||mode==='restore';
+  const circling=()=>mode==='keepArea'||mode==='cutArea';
+  const repairing=()=>brushing()||circling();
   const field=k=>$('[data-key="'+k+'"]');
   const local=(l=active())=>l.scale/Math.min(state.frame.w/l.img.naturalWidth,state.frame.h/l.img.naturalHeight)*100;
   const patch=changes=>({...state,layers:state.layers.map((l,i)=>i===state.index?{...l,...changes}:l)});
@@ -221,18 +235,35 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   }
   function paint(){
     cancelAnimationFrame(pending);
+    if(comparing){
+      composite(canvas,initial,previewLimit,preview);
+      canvas.style.setProperty('--aspect',frame.w/frame.h);
+      return;
+    }
     const view=tool==='crop'?{...state,frame:cropFrame()}:tool==='correct'?state:result();
     const ctx=composite(canvas,view,previewLimit,preview);
+    if(drag?.path){
+      const f=state.frame,s=canvas.width/f.w;
+      ctx.save();
+      ctx.setTransform(s,0,0,canvas.height/f.h,-f.x*s,-f.y*canvas.height/f.h);
+      ctx.beginPath();
+      for(const [x,y] of drag.path)ctx.lineTo(x,y);
+      ctx.closePath();
+      ctx.fillStyle=drag.erase?'#ef483827':'#009c8827';ctx.fill();
+      ctx.lineWidth=drag.pixel*3;ctx.strokeStyle='#17262c';ctx.stroke();
+      ctx.setLineDash([drag.pixel*5,drag.pixel*4]);ctx.lineWidth=drag.pixel*1.5;
+      ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
+    }
     if(tool==='correct'){
       if(draft)correctCanvas(canvas,draft,previewLimit);
       if($('[data-grid]').checked){
         ctx.beginPath();
         for(let i=1;i<6;i++){
-          const x=i*canvas.width/6,y=i*canvas.height/6;
+          const x=Math.floor(i*canvas.width/6)+.5,y=Math.floor(i*canvas.height/6)+.5;
           ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);
           ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);
         }
-        ctx.lineWidth=2;ctx.strokeStyle='#0006';ctx.stroke();
+        ctx.lineWidth=3;ctx.strokeStyle='#0008';ctx.stroke();
         ctx.lineWidth=1;ctx.strokeStyle='#fffc';ctx.stroke();
       }
     }
@@ -262,6 +293,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     dialog.dataset.tool=tool;
     canvas.tabIndex=tool==='crop'?0:-1;
     canvas.style.cursor='';
+    if(repairing()&&!active().ops.at(-1)?.mask)mode='sample';
     dialog.classList.toggle('it-brushing',tool==='cut'&&brushing());
     for(const el of all('[data-panel]'))el.hidden=el.dataset.panel!==tool;
     for(const b of all('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===tool);
@@ -272,10 +304,13 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     for(const key of Object.keys(subjectDefaults))setField(key,(subject||subjectDefaults)[key]);
     for(const key of ['angle','horizontal','vertical'])setField(key,tool==='correct'&&draft?draft[key]:0);
     $('.it-repair').hidden=!l.ops.at(-1)?.mask;
-    $('[data-all-colors]').parentElement.hidden=mode.endsWith('Edge')||brushing();
-    for(const k of ['soft','tolerance'])field(k).parentElement.hidden=!stamp&&brushing();
-    $('[data-step]').hidden=brushing();
-    $('[data-hint]').textContent=brushing()?'在图层上涂抹，修补识别范围。':mode==='sample'?'点选画面中要移除的颜色。':mode.endsWith('Edge')?'仅清理透明交界处的残色。':'从图层边缘向内清除。';
+    field('brush').parentElement.hidden=circling();
+    $('[data-repair-tip]').textContent=circling()?'沿边缘画一圈，松开自动闭合。':'拖动画笔修边，防抖越高，笔迹越平滑。';
+    $('[data-hint]').hidden=repairing();
+    $('[data-all-colors]').parentElement.hidden=mode.endsWith('Edge')||repairing();
+    for(const k of ['soft','tolerance'])field(k).parentElement.hidden=!stamp&&repairing();
+    $('[data-step]').hidden=repairing();
+    $('[data-hint]').textContent=mode==='sample'?'点选画面中要移除的颜色。':mode.endsWith('Edge')?'仅清理透明交界处的残色。':'从图层边缘向内清除。';
     for(const k of [...Object.keys(tones),'scale','opacity']){
       setField(k,k==='scale'?Math.round(local()):k==='opacity'?l.opacity:l.tone[k]||0);
     }
@@ -311,7 +346,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   };
   for(const b of all('[data-mode]'))b.onclick=()=>{
     mode=b.dataset.mode;
-    draft=mode==='sample'||brushing()?null:{mode,color:Array(3).fill(['white','lightEdge'].includes(mode)?255:0)};
+    draft=mode==='sample'||repairing()?null:{mode,color:Array(3).fill(['white','lightEdge'].includes(mode)?255:0)};
     refresh();
   };
   $('[data-step]').onclick=$('[data-correct]').onclick=()=>{
@@ -346,10 +381,37 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   $('[data-subject-reset]').onclick=()=>commit(withSubject(subjectDefaults));
   $('[data-neutral]').onclick=()=>commit(patch({tone:{}}));
   $('[data-bg]').onclick=()=>{
-    bg=(bg+1)%3;
-    $('.it-stage').style.background=['','#232429','#fff'][bg];
-    notify(['透明网格','深色底','白色底'][bg],true);
+    bg=(bg+1)%4;
+    const grid=stamp?'#d6ddde 0 25%,#e7ecec':'#25292e 0 25%,#383e45';
+    $('.it-stage').style.background=['','repeating-conic-gradient('+grid+' 0 50%) 0/24px 24px','#232429','#fff'][bg];
+    notify([stamp?'深色透明网格':'浅色透明网格',stamp?'浅色透明网格':'深色透明网格','深色底','白色底'][bg],true);
   };
+  const compare=$('[data-compare]');
+  function showOriginal(on){
+    if(comparing===on||on&&(saving||drag))return;
+    comparing=on;
+    compare.setAttribute('aria-pressed',String(on));
+    dialog.classList.toggle('it-comparing',on);
+    $('.it-stage').inert=$('aside').inert=on;
+    for(const button of all('header button:not([data-compare])'))button.inert=on;
+    paint();
+  }
+  const release=()=>showOriginal(false);
+  compare.onpointerdown=e=>{
+    if(e.button||!e.isPrimary)return;
+    compare.setPointerCapture(e.pointerId);showOriginal(true);
+  };
+  compare.onlostpointercapture=compare.onpointerup=compare.onpointercancel=compare.onblur=release;
+  compare.oncontextmenu=e=>e.preventDefault();
+  compare.onkeydown=compare.onkeyup=e=>{
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();showOriginal(e.type==='keydown');}
+  };
+  window.addEventListener('blur',release);
+  document.addEventListener('visibilitychange',release);
+  dialog.addEventListener('close',()=>{
+    window.removeEventListener('blur',release);
+    document.removeEventListener('visibilitychange',release);
+  },{once:true});
   $('[data-reset]').onclick=()=>{
     tool=startTool;mode='sample';$('[data-all-colors]').checked=false;
     for(const k of stamp?['soft','tolerance','depth']:['soft','tolerance'])field(k).previousElementSibling.value=field(k).value=field(k).defaultValue;
@@ -440,23 +502,36 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   canvas.onpointerdown=e=>{
     if(e.button||!e.isPrimary)return;
     const [x,y]=coords(e);
-    if(tool==='cut'&&brushing()){
+    if(tool==='cut'&&repairing()){
       const l=active(),box=bounds(l),previous=l.ops.at(-1)?.mask;
       if(!previous||x<box.x||x>box.x+box.w||y<box.y||y>box.y+box.h)return;
-      const mask=surface(previous.width,previous.height),ctx=mask.getContext('2d');
-      ctx.drawImage(previous,0,0);
-      const sx=mask.width/box.w,sy=mask.height/box.h;
-      ctx.setTransform(sx,0,0,sy,-box.x*sx,-box.y*sy);
-      ctx.lineWidth=+field('brush').value*state.frame.w/canvas.getBoundingClientRect().width;
-      ctx.lineCap='round';
-      ctx.globalCompositeOperation=mode==='erase'?'destination-out':'source-over';
-      record(state);state=patch({ops:[...l.ops.slice(0,-1),{...l.ops.at(-1),mask}]});
-      drag={ctx,x,y};canvas.setPointerCapture(e.pointerId);stroke(x,y);return;
+      const pixel=state.frame.w/canvas.getBoundingClientRect().width;
+      canvas.setPointerCapture(e.pointerId);
+      if(circling()){
+        drag={x,y,pixel,path:[[x,y]],erase:mode==='cutArea'};
+        return;
+      }
+      beginStroke(x,y,pixel);stroke(x,y);return;
     }
     if(tool==='layers'){
       drag={x,y,start:state};canvas.setPointerCapture(e.pointerId);return;
     }
     if(tool!=='cut'||mode!=='sample')return;
+    sample(x,y);
+  };
+  function beginStroke(x,y,pixel){
+    const l=active(),box=bounds(l),previous=l.ops.at(-1).mask;
+    const mask=surface(previous.width,previous.height),ctx=mask.getContext('2d');
+    ctx.drawImage(previous,0,0);
+    const sx=mask.width/box.w,sy=mask.height/box.h;
+    ctx.setTransform(sx,0,0,sy,-box.x*sx,-box.y*sy);
+    ctx.lineWidth=+field('brush').value*pixel;
+    ctx.lineCap='round';
+    ctx.globalCompositeOperation=mode==='erase'||mode==='cutArea'?'destination-out':'source-over';
+    record(state);state=patch({ops:[...l.ops.slice(0,-1),{...l.ops.at(-1),mask}]});
+    drag={ctx,x,y,pixel};
+  }
+  function sample(x,y){
     const b=bounds(active()),point=[(x-b.x)/b.w,(y-b.y)/b.h];
     if(point.some(v=>v<0||v>=1)){note.textContent='请在当前图层内取色';return;}
     const p=preview({...active(),tone:{}});
@@ -478,13 +553,36 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     ringPosition(e);
     if(!drag||!e.isPrimary)return;
     const [x,y]=coords(e),dx=x-drag.x,dy=y-drag.y;
-    if(drag.ctx){stroke(x,y);return;}
+    if(drag.pixel){
+      const [u,v]=steadyPoint(0,0,dx/drag.pixel,dy/drag.pixel,+field('steady').value);
+      if(drag.ctx)stroke(drag.x+u*drag.pixel,drag.y+v*drag.pixel);
+      else{
+        drag.x+=u*drag.pixel;drag.y+=v*drag.pixel;
+        drag.path.push([drag.x,drag.y]);
+        cancelAnimationFrame(pending);pending=requestAnimationFrame(paint);
+      }
+      return;
+    }
     const l=drag.start.layers[drag.start.index];
     if(tool==='layers'){
       if(state===drag.start)record(state);
       state=patch({x:l.x+dx,y:l.y+dy});
     }
     paint();
+  };
+  canvas.onpointerup=e=>{
+    if(!drag?.pixel||!e.isPrimary)return;
+    const [x,y]=coords(e);
+    if(drag.ctx){stroke(x,y);return;}
+    const {path,pixel}=drag;
+    if(path.length<3)return;
+    path.push([x,y]);
+    beginStroke(x,y,pixel);
+    const {ctx}=drag;
+    ctx.beginPath();
+    for(const [u,v] of path)ctx.lineTo(u,v);
+    ctx.closePath();ctx.fill('evenodd');
+    cache.delete(active().img);
   };
   canvas.onlostpointercapture=()=>{drag=null;refresh();};
   function busy(value){
@@ -497,7 +595,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     const c=surface(w,h),context=c.getContext('2d'),alpha=context.createImageData(w,h);
     mask.forEach((a,i)=>alpha.data[i*4+3]=a);
     context.putImageData(alpha,0,0);
-    const l=active(),k=1280/Math.max(l.img.naturalWidth,l.img.naturalHeight);
+    const l=active(),k=Math.max(1280,w,h)/Math.max(l.img.naturalWidth,l.img.naturalHeight);
     const matte=surface(l.img.naturalWidth*k,l.img.naturalHeight*k);
     matte.getContext('2d').drawImage(c,0,0,matte.width,matte.height);
     mode='restore';commit(patch({ops:[...unmasked().ops,{mask:matte,subject}]}));
@@ -513,27 +611,36 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     }catch(e){notify(e.message||'处理失败，请重试');}
     finally{busy(false);}
   }
-  if(stamp){
-    function trim(auto){
-      if(!active().visible){note.textContent='请先显示当前图层';return;}
-      const l=auto?unmasked():active();
-      if(!auto&&l.ops.at(-1)?.mask){mode='erase';refresh();return;}
-      const mask=surface(l.img.naturalWidth,l.img.naturalHeight);
-      const ctx=mask.getContext('2d',{willReadFrequently:true});
-      if(auto){
-        const raster=renderLayer({...l,tone:{}},Infinity);
-        const pixels=raster.getContext('2d').getImageData(0,0,mask.width,mask.height);
-        const alpha=perforations(pixels,+field('depth').value,+field('tolerance').value,+field('soft').value);
-        if(!alpha){note.textContent='未能区分票边与底色，请调整边缘宽度或手动修边';return;}
-        ctx.putImageData(new ImageData(alpha,mask.width,mask.height),0,0);
-      }else ctx.fillRect(0,0,mask.width,mask.height);
-      mode='erase';
-      commit(patch({ops:[...l.ops,{mask,exact:true}]}));
-      notify(auto?'已识别齿孔':'可用画笔修边',true);
-    }
-    $('[data-perforate]').onclick=()=>processImage('正在识别齿孔…',()=>trim(true));
-    $('[data-manual]').onclick=()=>trim(false);
+  function trim(auto){
+    if(!active().visible){note.textContent='请先显示当前图层';return;}
+    const l=auto?unmasked():active();
+    if(!auto&&l.ops.at(-1)?.mask){mode='erase';refresh();return;}
+    const mask=surface(l.img.naturalWidth,l.img.naturalHeight);
+    const ctx=mask.getContext('2d',{willReadFrequently:true});
+    if(auto){
+      const raster=renderLayer({...l,tone:{}},Infinity);
+      const pixels=raster.getContext('2d').getImageData(0,0,mask.width,mask.height);
+      const alpha=perforations(pixels,+field('depth').value,+field('tolerance').value,+field('soft').value);
+      if(!alpha){note.textContent='未能区分票边与底色，请调整边缘宽度或手动修边';return;}
+      ctx.putImageData(new ImageData(alpha,mask.width,mask.height),0,0);
+    }else ctx.fillRect(0,0,mask.width,mask.height);
+    mode='erase';
+    commit(patch({ops:[...l.ops,{mask,exact:true}]}));
+    notify(auto?'已识别齿孔':'可用画笔修边',true);
   }
+  if(stamp)$('[data-perforate]').onclick=()=>processImage('正在识别齿孔…',()=>trim(true));
+  $('[data-manual]').onclick=()=>{
+    draft=null;trim(false);
+    if(!$('.it-repair').hidden)$('.it-repair').scrollIntoView({block:'nearest'});
+  };
+  $('[data-outline]').onclick=()=>processImage('正在连接轮廓…',()=>{
+    if(!active().visible)throw Error('请先显示当前图层');
+    const p=renderLayer({...unmasked(),tone:{}},1600);
+    const pixels=p.getContext('2d').getImageData(0,0,p.width,p.height);
+    const mask=photoEdges(pixels,+field('outlineThreshold').value,+field('gap').value);
+    $('.it-edge-options').open=false;
+    applyMask(mask,p.width,p.height,{...subjectDefaults,edge:-2,feather:40});
+  });
   $('[data-sky]').onclick=()=>processImage('正在识别天空…',()=>{
     if(!active().visible){note.textContent='请先显示当前图层';return;}
     draft=null;mode='sample';refresh();
