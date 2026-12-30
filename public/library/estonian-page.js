@@ -171,6 +171,7 @@ async function mount(root,signal,id){
      group=simunaOutfit(simunaParams(),headdress);
    }else if(shoe&&!full)group=estonianOutfit({shoes:'pastlad',sockLength:'knee'},params);
    else group=estonianOutfit({top:kind==='shift'?'alussark':'estonian',bottom:kind==='island'?'kiutkuub':kind==='shift'&&!full?'none':'estonian',shoes:'pastlad'},params);
+   group.getObjectByName('EstonianBelt')?.ready?.then(()=>viewer?.invalidate?.());
    skinStaticArmMeshesToHost(group,avatar);
    fitPastlad(group,avatar);
    avatar.add(group);

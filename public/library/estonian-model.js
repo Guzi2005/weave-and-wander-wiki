@@ -1,3 +1,4 @@
+import {drawings,applyRibbonTexture} from './woven-belt.js';
 import {createBraidMotion} from './braid-motion.js';
 import {waistTieGeometry} from './tied-strip.js';
 import {gatherHide,laceFoot,ties} from './pastlad.js';
@@ -221,7 +222,7 @@ export function buildPastlad(options={}){
 }
 export const kaisedDefaults={sleeveEnd:'gathered',hemEase:1,bending:1,color:'#fffaf3',length:1,width:1,sleeve:1,fullness:1,cuff:1,collar:1,flower:'#c33136',leaf:'#367352',embroidery:1,lace:1};
 export const shiftDefaults={color:'#f5f0e6',length:1,width:1};
-export const beltDefaults={color:'#86303e',thread:'#f6dfbb',width:1,repeat:16,wraps:2};
+export const beltDefaults={weave:'auto',color:'#86303e',thread:'#f6dfbb',width:1,repeat:16,wraps:2};
 export const islandDefaults={length:1,flare:1,swing:1,folds:64,depth:1,flat:.16,stiffness:1,red:'#ae2837',dark:'#201d28',stripe:'#21475c'};
 
 export function buildShift(options={}){
@@ -535,6 +536,8 @@ function skirtBelt(options){
 }
 export function buildKirivoo(options={}){
  const p={...beltDefaults,...options},root=new T.Group();
+ root.name='KirivooWrap';
+ root.userData.bandHeight=.084*p.width;
  // All turns share the waist axis and stay parallel at the top and bottom.
  const wrap=(a,v,j)=>[(.243-.003*j)*sin(a),1.542+p.width*(.042-.084*v)+j*.002,(.193-.003*j)*cos(a)];
  const belt=surface(root,'EstonianBelt',p.color,144,8,(a,v)=>wrap(a,v,0));
@@ -547,6 +550,11 @@ export function buildKirivoo(options={}){
      if(d===4||d===1||d===10)ctx.fillRect(i*96/p.repeat,45+j*6,Math.ceil(96/p.repeat),6);
    }
    belt.material.color.set('#ffffff');belt.material.map=new T.CanvasTexture(c);belt.material.map.colorSpace=T.SRGBColorSpace;
+   const recipe=p.weave&&p.weave!=='auto'&&drawings().find(r=>r.key===p.weave)?.payload;
+   if(recipe){
+     applyRibbonTexture(belt,recipe);
+     root.ready=belt.ready;
+   }
  }
 
  // The last turn covers the previous layers and the end tucks under at the back.
@@ -605,12 +613,14 @@ export function estonianOutfit(d,params={}){
      group.userData.pattern=blouse.userData.pattern;
      group.userData.advance=blouse.userData.advance;
  }
- const beltOptions={...(estonianFabric==='simuna'?{color:'#96192b',width:1.13}:{}),thread:estonianThread||beltDefaults.thread,...params.belt};
+ const beltOptions={weave:d.estonianWeave,...(estonianFabric==='simuna'?{color:'#96192b',width:1.13}:{}),thread:estonianThread||beltDefaults.thread,...params.belt};
  for(const child of group.children)child.userData.wearSlot='top';
  if(bottom==='estonian'||bottom==='kiutkuub'){
    const regional=bottom==='kiutkuub';
    const skirt=(regional?buildKiutkuub:buildEstonianSkirt)({apron:d.simunaApron==='on'?{...d,...params.apron}:null,fabric:estonianFabric==='simuna'?simunaFabric:fabrics.find(f=>f.id===estonianFabric)||fabrics[1],belt:bottomColor,withBelt:estonianBelt!=='off',beltOptions,...(regional?params.island:params.skirt)});
    skirt.userData.wearSlot='bottom';group.add(skirt);
+   const wrap=skirt.getObjectByName('KirivooWrap');
+   if(wrap)group.add(wrap);
    const advance=group.userData.advance;
    group.userData.advance=(...args)=>{
      const moved=advance?.(...args);

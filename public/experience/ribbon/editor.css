@@ -33,8 +33,13 @@
 .xp[data-app=ribbon] .xp-status.is-error{color:var(--rust)}
 .xp[data-app=ribbon] [hidden]{display:none!important}
 .xp[data-app=ribbon] [data-rb=save]{border-radius:18px}
-.xp[data-app=ribbon] .rb-actions button:not([data-rb=save]){width:32px;height:32px;border-radius:50%;border-color:var(--rb-border)}
+.xp[data-app=ribbon] .rb-actions button:not([data-rb=save],[data-rb=belt]){width:32px;height:32px;border-radius:50%;border-color:var(--rb-border)}
 .rb-actions{gap:7px}
+.xp[data-app=ribbon] .rb-actions [data-rb=belt]{height:32px;padding:0 10px;border-radius:18px;border-color:var(--rb-border)}
+@media(max-width:760px){
+  .xp[data-app=ribbon] .rb-actions [data-rb=belt]{width:32px;padding:0}
+  .rb-actions [data-rb=belt] span{display:none}
+}
 .rb-work{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,31vw,400px);height:100%}
 .rb-view{display:grid;grid-template-rows:auto minmax(0,1fr) 40px;min-height:0;min-width:0;background:#faf9f6}
 .rb-view canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;font:inherit}

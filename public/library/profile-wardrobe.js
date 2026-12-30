@@ -10,7 +10,8 @@ import {flowers,flowerControls} from './flower-model.js';
 import {aduFields,aduOptions} from './adu-hat.js';
 import {ornaments,cordDiameter} from './knot-patterns.js';
 import {createBraidMotion} from './braid-motion.js';
-import {weaveOptions} from './woven-belt.js';
+import {fitKirivoo} from './kirivoo-fit.js';
+import {drawings,escapeName,weaveOptions} from './woven-belt.js';
 import {fields as uaFields,styles as uaStyles} from './ua-dress.js';
 import {ukrainianCloth} from './ukrainian-cloth.js';
 import {ties as pastladTies} from './pastlad.js';
@@ -541,6 +542,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     const visible=plan.order.filter(id=>!hidden.has(id));
     layerFit.fit(parts,visible,desired,!!externalSkirt);
     layerFit.resolve();
+    fitKirivoo(model,parts,visible);
     if(parts.plainApron&&!hidden.has('plainApron')){
       const under=visible.slice(0,visible.indexOf('plainApron')).filter(id=>/^(top|bottom)(:|$)/.test(id));
       const outside=visible.slice(visible.indexOf('plainApron')+1);
@@ -1028,7 +1030,10 @@ export function mountProfileWardrobe({ skirtPanel, skirtControls, button, dialog
       + (slot==='bottom'?choicesHTML('barkBelt','树皮腰带',[['off','无'],['bark-belt','佩戴']],'off'):'')
       + (slot==='bottom'&&state.barkBelt==='bark-belt'?choicesHTML('barkSource','馆藏配方',[['151','212.7 × 22.5 cm'],['153','276 × 23 cm']],'151')+rangeHTML('barkTail','带尾长',.75,1.25,.01,1)+rangeHTML('barkWrap','带宽比例',.88,1.25,.01,1)+rangeHTML('barkDrop','剪穗垂长',.6,1.6,.01,1):'')
       + (slot==='bottom'?choicesHTML('estonianBelt','织纹腰带 · Kirivöö',[['auto','随裙装'],['kirivoo','佩戴'],['off','不佩戴']],'auto'):'')
-      + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):'')
+      + (slot==='bottom'&&state.estonianBelt!=='off'&&(state.estonianBelt==='kirivoo'||['kiutkuub','estonian'].includes(state.bottom))?
+        choicesHTML('estonianWeave','腰带纹样',[['auto','菱纹'],...drawings().map(r=>[r.key,escapeName(r.name)])],'auto')
+        + '<a href="/#/experience/ribbon?belt=kirivoo" target="_blank" rel="noopener">织带编辑器 ↗</a>'
+        + (!state.estonianWeave||state.estonianWeave==='auto'?swatchesHTML('estonianThread','腰带纹线',PALETTES.textile,'#f6dfbb'):''):'')
       + (state[slot]==='pastlad'?choicesHTML('pastladTie','系法',pastladTies,'high')+choicesHTML('shoesColor','皮革',leathers,leathers[0][0])+pastladSpecs.map(([k,label,min,max,step=.05])=>rangeHTML("pastlad_"+k,label,min,max,step,pastladDefaults[k])).join(""):swatchesHTML(slot + 'Color', slot==='top'&&state.top==='sarafan'?'地色':slot==='bottom'&&state.bottom==='sarafan'?'饰带色':slot==='bottom'&&['estonian','kiutkuub'].includes(state.bottom)?'织带底色':'布料染色', PALETTES.textile, ''))
       + (slot === 'bottom' ? waistControls() : '');
   }
@@ -1338,6 +1343,9 @@ export function mountProfileWardrobe({ skirtPanel, skirtControls, button, dialog
     }
   });
 
+  if(!skirtPanel)window.addEventListener('storage',event=>{
+    if(dialog.open&&activeTab==='bottom'&&event.key===(window.wwShelfKey||'ww.workshop.shelf.v1'))render();
+  });
   if(skirtPanel){render();return {dispose(){rail.dispose();fitEvents?.abort()}};}
   return {
     sync(next) {

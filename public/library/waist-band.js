@@ -1,3 +1,4 @@
+import {drawings,escapeName,chosenWeave} from './woven-belt.js';
 import {createBraidMotion} from './braid-motion.js';
 import {applyAvatarFlat} from './avatar-flat.js';
 import {nodeDownloads} from './asset-detail-ui.js';
@@ -30,6 +31,7 @@ export function beltFields(preset='kirivoo',embedded=false){
       const woven=id==='kirivoo';
       return `<div data-belt-part="${id}" ${id===preset?'':'hidden'}>
         ${id!=='tied'?'':'<div class="bur-choice"><span>结法</span><select aria-label="结法" name="style"><option value="single-loop">单耳结</option><option value="bow">蝴蝶结</option></select></div>'}
+        ${woven?`<label>腰带纹样<select name="weave"><option value="auto">菱纹</option>${drawings().map(r=>`<option value="${r.key}">${escapeName(r.name)}</option>`).join('')}</select></label><a href="#/experience/ribbon?belt=kirivoo">织带编辑器 ↗</a>`:''}
         <label>带色<input name="color" type="color"></label>
         ${woven?'<label>纹线<input name="thread" type="color"></label>':''}
         ${(woven?wovenRanges:id==='wrap'?[['width','带宽',.06,.16,.002],...fitRanges]:ranges).map(([key,title,min,max,step])=>`<label>${title}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}"><output></output></label>`).join('')}
@@ -105,6 +107,7 @@ export function bindBeltFields(root,signal,changed,standalone=false){
   for(const part of parts){
     let saved;
     try{saved=JSON.parse(localStorage.getItem(storageKey(part.dataset.beltPart)))}catch{}
+    if(standalone&&part.dataset.beltPart==='kirivoo'&&chosenWeave()!=='auto')saved={...saved,weave:chosenWeave()};
     apply(part,saved);
   }
   sync();
@@ -267,6 +270,7 @@ export async function mountWaistBand(root,signal){
       const p=read().beltOptions;
       dispose(belt);
       belt=build(p);
+      belt.getObjectByName('EstonianBelt')?.ready?.then(()=>{if(!signal.aborted)request()});
       motion=belt.geometry?.userData.ribbonMotion?.length?createBraidMotion(belt.geometry,{motion:{damping:p.damping}}):null;
       swing=p.swing??1;
       pivot.add(belt);

@@ -181,7 +181,7 @@ const wardrobeKeys = new Set([
   'barkBelt', 'barkSource', 'top', 'topColor', 'bottom', 'bottomColor', 'shoes', 'shoesColor',
   'pastladTie','pastlad_instep', 'pastlad_shoeLength', 'pastlad_toe', 'pastlad_toeHeight', 'pastlad_quarter', 'pastlad_thickness', 'pastlad_gathers', 'pastlad_pleatDepth', 'pastlad_strap', 'pastlad_height', 'pastlad_turns', 'waistKnot', 'waistColor', 'sockLength', 'sockColor',
   'braidStyle', 'crownProfile', 'hat', 'hatColor', 'hatKnotColor', 'fezTassel', 'fezSilk', 'fezStyle', 'yudenMode', 'buryatPreset', 'tasselColor', 'tasselStyle', 'tasselFlaps', 'tasselLength', 'tasselFurTurn', 'tasselEarCut', 'tasselEarOffset', 'tasselEarDepth', 'headband', 'headbandColor', 'headbandAccent', 'norseLook',
-  'pendant', 'pendantPreset', 'knotColor', 'knotDiameter', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianThread', 'estonianFlower', 'estonianSleeve',
+  'pendant', 'pendantPreset', 'knotColor', 'knotDiameter', 'bracelet', 'garmentPreset', 'pleatedPreset', 'estonianFabric', 'estonianBelt', 'estonianWeave', 'estonianThread', 'estonianFlower', 'estonianSleeve',
   'legWarmers', 'legWarmerColor', 'umbrella', 'umbrellaColor', 'umbrellaOpen',
   ...adminWardrobeKeys,
 ]);

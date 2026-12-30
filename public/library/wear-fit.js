@@ -28,7 +28,7 @@ export function createLayerFit(model){
     for(const meshes of layers){
       const next=grid.slice();
       for(const mesh of meshes){
-        if(!mesh.visible||mesh.isInstancedMesh)continue;
+        if(!mesh.visible||mesh.isInstancedMesh||/^EstonianSleeve[LR]$/.test(mesh.name))continue;
         const a=mesh.geometry.attributes.position;
         if(!a||a.isInterleavedBufferAttribute||rest.has(a))continue;
         const mat=new Matrix4().multiplyMatrices(world,mesh.matrixWorld);

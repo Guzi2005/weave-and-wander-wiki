@@ -563,13 +563,14 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
   }
   function updateEstonian(d){
     const active=['estonian','kiutkuub'].includes(d.bottom)||['estonian','alussark'].includes(d.top)||d.estonianBelt==='kirivoo'||d.shoes==='pastlad';
-    const key=active?JSON.stringify([d.simunaShirt,d.simunaApron,d.apronWidth,d.apronLength,d.apronColor,d.tapeWidth,d.folds,d.shirtWidth,d.hemEase,d.sleeveEase,d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.pastladTie,...pastladSpecs.map(([k])=>d["pastlad_"+k]),d.sockLength,d.sockColor]):'';
+    const key=active?JSON.stringify([d.simunaShirt,d.simunaApron,d.apronWidth,d.apronLength,d.apronColor,d.tapeWidth,d.folds,d.shirtWidth,d.hemEase,d.sleeveEase,d.bottom,d.top,d.shoes,d.estonianFabric,d.skinColor,d.estonianBelt,d.estonianWeave,d.estonianFlower,d.estonianSleeve,d.estonianThread,d.topColor,d.bottomColor,d.shoesColor,d.pastladTie,...pastladSpecs.map(([k])=>d["pastlad_"+k]),d.sockLength,d.sockColor]):'';
     if(key===estKey)return;
     estKey=key;
     disposeSubtree(estonian);
     estonian=null;
     if(!active)return;
     estonian=estonianOutfit(d);
+    estonian.getObjectByName('EstonianBelt')?.ready?.then(invalidate);
     if(d.top==='alussark'||d.top==='estonian'){
       const skin=new T.MeshBasicMaterial({color:d.skinColor||model.getObjectByName('Neck')?.material?.color||'#efc6af',side:T.DoubleSide});
       if(d.top==='estonian')addWaistCore(estonian,model,skin);
@@ -1500,7 +1501,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
     if(estonian){
       parts.simunaApron=estonian.getObjectByName('SimunaApron');
-      parts.estonianBelt=estonian.getObjectByName('EstonianBelt');
+      parts.estonianBelt=estonian.getObjectByName('KirivooWrap');
       parts.sockLength=estonian.children.filter(x=>x.name==='Stocking');
     }
     return parts;

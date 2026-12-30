@@ -34,6 +34,10 @@ export function paintBand(mesh,p,mode,recipe){
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));mat.vertexColors=true;mat.color.set(0xffffff);
  if(!recipe)return;
+ applyRibbonTexture(mesh,recipe);
+}
+export function applyRibbonTexture(mesh,recipe){
+ const mat=mesh.material;
  let disposed=false;
  mat.addEventListener('dispose',()=>{disposed=true;mat.map?.dispose()});
  mesh.userData.loading=true;
@@ -44,7 +48,7 @@ export function paintBand(mesh,p,mode,recipe){
   if(disposed)return;
   const texture=new T.Texture(img);
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;texture.needsUpdate=true;
-  mat.map=texture;mat.vertexColors=false;mat.needsUpdate=true;
+  mat.map?.dispose();mat.map=texture;mat.vertexColors=false;mat.needsUpdate=true;
  }).catch(()=>{mesh.userData.failed=true}).finally(()=>{mesh.userData.loading=false});
 }
 export function openBelt(p,recipe){

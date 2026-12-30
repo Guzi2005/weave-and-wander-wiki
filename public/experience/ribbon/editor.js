@@ -25,7 +25,8 @@ const sameSize=(a,b)=>a.length===b.length&&ribbonHeight(a)===ribbonHeight(b)&&a.
 
 export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,notice}){
   const q=s=>root.querySelector(s);
-  const belt=new URLSearchParams(location.hash.split('?')[1]).get('belt')==='1';
+  const target=new URLSearchParams(location.hash.split('?')[1]).get('belt');
+  const belt=target==='1'||target==='kirivoo';
   let recipe=ribbonPreset(),index=0,mode='replace',saved,warning='',timer;
   try{
     if(drawing){
@@ -113,7 +114,7 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
   q('.xp-hud-caption').outerHTML=`<div class="rb-actions">
     ${button('undo','撤销',toolIcon('RotateCcw'))}${button('redo','重做',toolIcon('RotateCcw'))}
     ${button('export','下载 SVG',toolIcon('Download'))}
-    ${belt?button('belt','用作腰带','用作腰带'):''}
+    ${button('belt','用作腰带',toolIcon('Rows3')+'<span>用作腰带</span>')}
     ${button('save','存入抽屉',toolIcon('Save')+'<span>存入抽屉</span>')}
   </div>`;
   const shelfLink=q('.xp-hud-shelf');
@@ -465,10 +466,10 @@ export function mountRibbon({root,frame,shelf,drawing,preset,download,signal,not
     nameDrawing(root,signal,saved?.name||'白俄罗斯织带 '+recipe.rows.join('·').slice(0,88),name=>{
       saved=shelf.put({id:saved?.name===name?saved.id:undefined,name,kind:'drawing',payload:parseRibbon(recipe)});
       if(apply){
-        location.hash='#/asset/node-woven-belt?weave='+encodeURIComponent(saved.id.replace(/^shelf-/,'').replace(/-/g,'').slice(0,32));
+        location.hash=(target==='1'?'#/asset/node-woven-belt?weave=':'#/asset/node-kirivoo?weave=')+encodeURIComponent(saved.id.replace(/^shelf-/,'').replace(/-/g,'').slice(0,32));
         return;
       }
-      window.history.replaceState(null,'','#/experience/ribbon?'+(belt?'belt=1&':'')+'drawing='+encodeURIComponent(saved.id));
+      window.history.replaceState(null,'','#/experience/ribbon?'+(belt?'belt='+target+'&':'')+'drawing='+encodeURIComponent(saved.id));
       message('已存入抽屉');
     });
   }
