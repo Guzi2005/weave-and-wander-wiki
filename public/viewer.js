@@ -186,15 +186,21 @@ export function mountViewer(container, options={}) {
   }
   const benchRoot=new T.Group();pivot.add(benchRoot);benchRoot.position.z=-.30;benchRoot.visible=false;
   let benchRequest;
-  function ensureBench(){return benchRequest??=Promise.all([fetch('/assets/bench/bench.json').then(r=>{if(!r.ok)throw Error('bench');return r.json();}),fetch('/assets/bench/bench.bin').then(r=>{if(!r.ok)throw Error('bench');return r.arrayBuffer();})]).then(([info,bytes])=>{
-    if(disposed)return;
-    const count=info.vertexCount*3,geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes,0,count),3));
-    geometry.setAttribute('normal',new T.BufferAttribute(new Float32Array(bytes,count*4,count),3));
-    geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(bytes,count*8,count),3));
-    geometry.setIndex(new T.BufferAttribute(new Uint32Array(bytes,count*12,info.indexCount),1));
-    benchRoot.add(new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
-  }).catch(()=>{container.dataset.benchError='true';benchRequest=null;});}
+  function ensureBench(){
+    return benchRequest??=new GLTFLoader().loadAsync('/assets/guide/props/rest-bench.glb').then(({scene:bench})=>{
+      if(disposed){release(bench);return;}
+      // Unlit figure previews still need the upholstery atlas and vertex colours.
+      if(!options.physicalMaterials)bench.traverse(node=>{
+        if(!node.isMesh)return;
+        const original=node.material;
+        node.material=new T.MeshBasicMaterial({map:original.map,vertexColors:true,side:T.DoubleSide});
+        original.dispose();
+      });
+      benchRoot.add(bench);
+      delete container.dataset.benchError;
+      needsRender=true;
+    }).catch(()=>{container.dataset.benchError='true';benchRequest=null;});
+  }
   const floor=new T.Mesh(new T.CircleGeometry(1.3,64),new T.MeshBasicMaterial({color:0xdad2c1}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.015;floor.visible=false;scene.add(floor);
   const grid=new T.GridHelper(3.2,16,0xbeb6a3,0xd8d1c2);grid.position.y=-.01;grid.visible=false;scene.add(grid);

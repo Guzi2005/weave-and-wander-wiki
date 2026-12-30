@@ -203,8 +203,8 @@ function gamePropPage(p){
     '<figcaption>'+p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('')+
     '<button type="button" data-reset>复位</button><span data-hint role="status">正在载入模型…</span></figcaption></figure></div>'+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description"><h2>长椅与小睡</h2>'+
-    '<p>条纹坐垫沿边缝有滚条，座下的三只编织篮各对着一个座位。员工坐下时占一席，侧躺小睡时需要两个相邻的空位。</p>'+
-    '<p><a href="#/guide?section=rest">试着安排座位，看看员工会坐下还是躺下 →</a></p></section>';
+    '<p>长椅一端放着两只滚边靠垫，一只蓝底八角花，一只米色细条纹。长坐垫下的三只编织篮各对着一个座位。员工坐下时占一席，侧躺小睡时需要两个相邻的空位。</p>'+
+    '<p><a href="#/guide?section=rest">游戏指南　长椅与小睡 →</a></p></section>';
 }
 
 export function propPage(p){
@@ -223,7 +223,7 @@ export function propPage(p){
     (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
     '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
     '<figcaption><span>参考馆图</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'</figcaption></figure>'+
-    '<div class="prop-credit"><span data-hint>拖动旋转，滚轮缩放</span><span data-credit></span></div>'+partControls(p)+'</div>'+
+    '<div class="prop-credit"><span data-hint role="status">正在载入模型…</span><span data-credit></span></div>'+partControls(p)+'</div>'+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description" data-content-origin="translation" data-origin-url="'+url+'">'+
     '<h2>描述</h2><blockquote class="entry-original" lang="lt">'+esc(v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim())+cite+'</blockquote>'+
     '<p>'+esc(translation)+cite+'</p></section>'+
@@ -328,8 +328,6 @@ export function renderProps(view,path,params){
   }
   import('./prop-viewer.js').then(({mountPropViewer})=>{
     if(disposed)return;
-    if(p.cloth)get('[data-hint]').textContent='点按柜门开合，拖动旋转，滚轮缩放';
-    if(p.parts)get('[data-hint]').textContent='点按柜门开合，拖动抽屉，拖动空白处旋转，滚轮缩放';
     viewer=mountPropViewer(host,p,fallback);
     viewer.view(index);
   }).catch(error=>{console.error(error);fallback();});

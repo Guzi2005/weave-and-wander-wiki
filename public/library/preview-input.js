@@ -6,6 +6,18 @@ export function guardPreview(surface, {signal, enabled = () => true} = {}) {
   const local = {capture:true, signal:events.signal};
   const prevent = event => event.preventDefault();
   let drag;
+  // Programmatic focus after preventDefault can inherit keyboard modality.
+  // Keep the canvas focusable without painting a native ring over the scene.
+  const canvas=surface.tagName==='CANVAS';
+  if(canvas){
+    surface.classList.add('preview-surface');
+    surface.addEventListener('focus',()=>{
+      surface.classList.toggle('preview-keyboard',surface.matches(':focus-visible'));
+    },local);
+    surface.addEventListener('keydown',()=>surface.classList.add('preview-keyboard'),local);
+    surface.addEventListener('blur',()=>surface.classList.remove('preview-keyboard'),local);
+    surface.addEventListener('pointerdown',()=>surface.classList.remove('preview-keyboard'),{signal:events.signal});
+  }
 
   for (const type of ['contextmenu', 'dragstart', 'selectstart', 'auxclick']) {
     surface.addEventListener(type, event => {
@@ -66,6 +78,7 @@ export function guardPreview(surface, {signal, enabled = () => true} = {}) {
   function dispose() {
     if (drag && surface.hasPointerCapture(drag.pointerId)) surface.releasePointerCapture(drag.pointerId);
     finish();
+    if(canvas)surface.classList.remove('preview-surface','preview-keyboard');
     events.abort();
   }
   signal?.addEventListener('abort', dispose, {once:true});

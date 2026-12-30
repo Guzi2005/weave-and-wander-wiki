@@ -632,7 +632,7 @@ test('模型资产沿用标题、标签链和侧栏，切图留在站内，所�
   assert.match(propDirectory('桌子'),/ap-bookmark-tag[^>]*aria-current="page">桌子/);
 });
 
-test('三人长椅沿用游戏原网格，包含软垫纹理，可检索和单独下载',async()=>{
+test('三人长椅保留原椅身与座垫，采用独立滚边靠垫，可检索和单独下载',async()=>{
   const asset=props.find(p=>p.id==='WW-GAME-REST-BENCH');
   const html=propPage(asset);
   assert.ok(propDirectory('长椅').includes(asset.href));
@@ -654,7 +654,12 @@ test('三人长椅沿用游戏原网格，包含软垫纹理，可检索和单�
   assert.equal(bytes.length,bytes.readUInt32LE(8));
   assert.equal(gltf.nodes[0].extras.source,source.source);
   const primitive=gltf.meshes[0].primitives[0];
-  assert.equal(gltf.accessors[primitive.indices].count,source.indexCount);
+  // Only the old two cushions and their welts were removed from the export.
+  const retained=source.indexCount-2*(14400+1296);
+  assert.equal(gltf.nodes[0].extras.benchIndexCount,retained);
+  assert.equal(gltf.accessors[primitive.indices].count,retained+2*(76*76*12+304*8*6));
+  assert.match(html,/蓝底八角花/);
+  assert.doesNotMatch(html,/拖动旋转|滚轮缩放|试着安排座位/);
   const position=gltf.accessors[primitive.attributes.POSITION];
   assert.equal(position.max[0]-position.min[0],4);
   for(const key of ['NORMAL','COLOR_0','TEXCOORD_0'])assert.equal(gltf.accessors[primitive.attributes[key]].count,position.count);

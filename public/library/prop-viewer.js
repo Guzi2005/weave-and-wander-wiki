@@ -313,7 +313,8 @@ export function mountPropViewer(host,asset,onError){
     parts=bindParts({model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
     view(selected);
     host.dataset.ready='true';
-    if(asset.game)host.closest('figure').querySelector('[data-hint]').textContent='拖动旋转，滚轮缩放';
+    const status=host.closest('.prop-pair')?.querySelector('[data-hint]');
+    if(status)status.textContent='';
   }).catch(error=>{
     if(stopped)return;
     console.error(error);

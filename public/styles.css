@@ -2361,3 +2361,10 @@ dialog.cover-upload button{border-radius:0}
   .cover-upload [role=status]{margin:.35rem 0}
   .cover-upload footer .btn{padding:5px 10px;font-size:14px}
 }
+
+/* Preview controls keep keyboard focus without framing the artwork. */
+canvas.preview-surface:focus { outline:none;box-shadow:none }
+canvas.preview-surface.preview-keyboard:focus { box-shadow:0 3px var(--sage, #247d72) }
+@media(forced-colors:active){
+  canvas.preview-surface.preview-keyboard:focus { outline:2px solid Highlight;outline-offset:2px }
+}
