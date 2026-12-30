@@ -1,7 +1,7 @@
 import alternates from './lt-alternates.json' with {type:'json'};
 import {patternTool} from './pattern-heading.js';
 import rows from './lt-op-grid.json' with {type:'json'};
-import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,plateDir,labels} from './lt-op-sources.js';
+import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,op14Sheet,op14Layout,op16Sheet,op16Layout,plateDir,labels,plateNames} from './lt-op-sources.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
@@ -12,10 +12,13 @@ const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
 const firstBatch=new Set(['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d']);
 const thirdBatch=new Set(['lt-10-01','lt-10-02','lt-10-22','op-10-a','op-10-b','op-10-c','op-10-d']);
-const approved=new Set([...firstBatch,...thirdBatch,'op-08-a','op-08-b','op-08-c','op-08-d']);
+const approved=new Set([...firstBatch,...thirdBatch,'op-12-a','op-12-b','op-12-c','op-12-d','op-08-a','op-08-b','op-08-c','op-08-d']);
 const fourthBatch=new Set(['lt-10-03','lt-10-14','lt-10-23','op-12-a','op-12-b','op-12-c','op-12-d']);
-const batchNumber=k=>fourthBatch.has(k)?4:firstBatch.has(k)?1:thirdBatch.has(k)?3:2;
-const sheetFor=key=>lt(key)?ltSheet:key.startsWith('op-12-')?op12Sheet:key.startsWith('op-10-')?op10Sheet:key.startsWith('op-08-')?op08Sheet:opSheet;
+const secondBatch=new Set(['lt-10-07','lt-10-24','lt-10-32','op-08-a','op-08-b','op-08-c','op-08-d']);
+const batchNumber=k=>fourthBatch.has(k)?4:firstBatch.has(k)?1:thirdBatch.has(k)?3:secondBatch.has(k)?2:5;
+const opPlates=new Map([['06',[opSheet,opLayout]],['08',[op08Sheet,op08Layout]],['10',[op10Sheet,op10Layout]],
+  ['12',[op12Sheet,op12Layout]],['14',[op14Sheet,op14Layout]],['16',[op16Sheet,op16Layout]]]);
+const sheetFor=key=>lt(key)?ltSheet:opPlates.get(key.slice(3,5))[0];
 function thumb(row,selected){
   const [key,box]=row;
   const file=sheetFor(key).media[0];
@@ -25,29 +28,36 @@ function thumb(row,selected){
     </span><span>${code(key)}</span></a>`;
 }
 export const albums=[
-  {id:'WW-PAT-LT-10',title:'立陶宛挑织带',sheet:ltSheet},
-  {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',sheet:opSheet}
+  {id:'WW-PAT-LT-10',title:'立陶宛挑织带',foreign:'Lietuvių rinktinės juostos',lang:'lt',sheet:ltSheet},
+  {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',foreign:'Hafty opolskie',lang:'pl',sheet:opSheet}
 ];
 export const accepted=rows.filter(([key])=>approved.has(key)).map(([key])=>{
   const album=albums[lt(key)?0:1];
-  return {id:album.id+'-'+(!lt(key)&&!key.startsWith('op-06-')?key.slice(3,6):'')+code(key),parent:album.id,title:(lt(key)?code(key)+'　':key.slice(3,5)+'　')+labels[key],
+  const [zh,native]=plateNames[key];
+  const shortTitle=(lt(key)?code(key):key.slice(3,5)+' '+code(key))+'　'+zh;
+  return {id:album.id+'-'+(!lt(key)&&!key.startsWith('op-06-')?key.slice(3,6):'')+code(key),parent:album.id,title:shortTitle+' · '+native,shortTitle,native,
     cover:svg(key),stamp:key,plateKey:key,tagIds:album.sheet.tagIds};
 });
 function reference(sheet){
   return `<template data-source-site><div class="rm-toc-site by-scan lop-reference"><small>参考图</small><a href="#/asset/${sheet.id}"><img src="${sheet.media[0].path}" alt="${sheet.title}"></a></div></template>`;
 }
 export function plateReferences(sheet,sourceFooter){
-  return reference(sheet)+(sheet===op12Sheet?reference(op12Layout):sheet===op10Sheet?reference(op10Layout):sheet===opSheet?reference(opLayout):sheet===op08Sheet?reference(op08Layout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
+  const layout=[...opPlates.values()].find(([page])=>page===sheet)?.[1];
+  return reference(sheet)+(layout?reference(layout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
 }
 export function proofPage(slug,sourceFooter,entry){
   const row=rows.find(([k])=>proofId(k)===slug);
   if(!row)return null;
   const [key,[x,y,w,h],unit,uncertain=[],bounds]=row;
   const batch=rows.filter(([k])=>batchNumber(k)===batchNumber(key));
-  const group=batch.find(([k])=>!lt(k))[0].split('-')[1];
+  const group=key.slice(3,5);
+  const sections=[...new Set(batch.map(([k])=>lt(k)?'lt':k.slice(3,5)))];
   const grid=lt(key),sheet=sheetFor(key),file=sheet.media[0];
   const title=grid?'立陶宛挑织带':'奥波莱刺绣';
-  const name=(grid?'表 10　'+code(key):'wzór_'+group+'　'+code(key))+' · '+labels[key];
+  const number=grid?'表 10　'+code(key):'wzór_'+group+'　'+code(key);
+  const name=number+' · '+labels[key];
+  const [zh,native]=plateNames[key];
+  const caption=`${number} · ${zh} <span lang="${grid?'lt':'pl'}">${native}</span>`;
   const info=unit.lines?'折线':grid?unit[0].length+' 列 × '+unit.length+' 行':'原生矢量 · '+unit+' 个绘制对象';
   const [other,corrections=[],area]=alternates[key]||[];
   const cells=unit.lines?other:unit;
@@ -55,7 +65,7 @@ export function proofPage(slug,sourceFooter,entry){
   const variations=grid?[false,true].map(line=>{
     const initial=line===Boolean(unit.lines);
     const variant=line?'line':'grid';
-    return `<button type="button" data-variant="${variant}" data-file="${initial?key:key+'-'+variant}" data-original="${initial}" aria-pressed="${initial}">${line?'折线':gridName}</button>`;
+    return `<button type="button" data-variant="${variant}" data-file="${initial?key:key+'-'+variant}" data-original="${initial}" aria-pressed="${initial}">${line?(key==='lt-10-26'?'几何':'折线'):gridName}</button>`;
   }).join(''):'';
   const marks=[...uncertain,...corrections].map(([col,r])=>{
     const [left,top,width,height]=bounds||area;
@@ -65,12 +75,13 @@ export function proofPage(slug,sourceFooter,entry){
   return (entry?'':breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'叠合审核'))+
     `<link rel="stylesheet" href="/library/lt-op-proof.css">
     <article class="lop" data-pattern-browser>
-      <header><h1>${entry?entry.title:title+'<small>叠合审核</small>'}</h1><div class="by-actions">${entry?patternTool('pattern',key):''}<a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></div></header>
-      ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · '+group}</b>${batch.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
-      <div class="lop-caption"><strong>${name}</strong>${grid?'':'<span>'+info+'</span>'}</div>`}
+      <header><h1>${entry?caption:title+'<small>叠合审核</small>'}</h1><div class="by-actions">${entry?patternTool('pattern',key):''}<a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></div></header>
+      ${entry?'':`<nav aria-label="审核样本">${sections.map(g=>`<div><b>${g==='lt'?'立陶宛 · 表 10':'奥波莱 · '+g}</b>${batch.filter(([k])=>(lt(k)?'lt':k.slice(3,5))===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
+      <div class="lop-caption"><strong>${caption}</strong>${grid?'':'<span>'+info+'</span>'}</div>`}
       ${grid?`<div class="lop-versions" role="group" aria-label="本站复原方式"><span>本站复原</span>${variations}<small data-trial hidden>试作</small></div>`:''}
       ${proofFrame({original:`<svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>`,cover:svg(key),name,w,h,marks,vectorOnly:entry})}
       <div class="lop-hint"><span>悬停看原图 · 放大后可拖动 · 差异模式下相同处为白色</span>
+      ${!grid&&!entry?'<span>构件名为中波双语描述，原书按图号著录。</span>':''}
       ${marks?`<label><input type="checkbox">标出 ${uncertain.length+corrections.length} 处对称校正</label>`:''}</div>
       ${plateReferences(sheet,sourceFooter)}
     </article>`;

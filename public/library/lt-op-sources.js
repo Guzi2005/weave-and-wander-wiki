@@ -54,6 +54,10 @@ export const op10Sheet=plate(book,'op-10','WW-IMG-PL-OPOLE-10','奥波莱刺绣 
 export const op10Layout=plate(book,'op-10-layout','WW-IMG-PL-OPOLE-10-LAYOUT','奥波莱刺绣 · wzór_10 组合图',opURL,28,'wzór_10 · PDF 第 28 页',[1786,2526]);
 export const op12Sheet=plate(book,'op-12','WW-IMG-PL-OPOLE-12','奥波莱刺绣 · wzór_12 构件与色板',opURL,31,'wzór_12 · PDF 第 31 页',[2382,3368]);
 export const op12Layout=plate(book,'op-12-layout','WW-IMG-PL-OPOLE-12-LAYOUT','奥波莱刺绣 · wzór_12 组合图',opURL,32,'wzór_12 · PDF 第 32 页',[1786,2526]);
+export const op14Sheet=plate(book,'op-14','WW-IMG-PL-OPOLE-14','奥波莱刺绣 · wzór_14 构件与色板',opURL,35,'wzór_14 · PDF 第 35 页',[2382,3368]);
+export const op14Layout=plate(book,'op-14-layout','WW-IMG-PL-OPOLE-14-LAYOUT','奥波莱刺绣 · wzór_14 组合图',opURL,36,'wzór_14 · PDF 第 36 页',[1786,2526]);
+export const op16Sheet=plate(book,'op-16','WW-IMG-PL-OPOLE-16','奥波莱刺绣 · wzór_16 构件与色板',opURL,39,'wzór_16 · PDF 第 39 页',[2382,3368]);
+export const op16Layout=plate(book,'op-16-layout','WW-IMG-PL-OPOLE-16-LAYOUT','奥波莱刺绣 · wzór_16 组合图',opURL,40,'wzór_16 · PDF 第 40 页',[1786,2526]);
 const monograph={
   ...publication(tumenasId,'立陶宛传统挑织带纹样：类型学与语义学','Lietuvių tradicinių rinktinių juostų ornamentas: tipologija ir semantika',
     {...lt,year:'2002',url:tumenasPdf,author,documentType:'M/OL'},['book-format-illustrated'],
@@ -63,15 +67,55 @@ const monograph={
   related_ids:['WW-PAT-LT-10',paper.id],
   readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3'],['书末出版记录',tumenasPdf+'#page=279']]
 };
-export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout];
+export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,op14Sheet,op14Layout,op16Sheet,op16Layout];
 
-export const labels={
-  'lt-10-03':'roželė','lt-10-14':'panevala','lt-10-23':'keturių V raidžių pavidalo kryžiukas',
-  'op-12-a':'花苞','op-12-b':'红花','op-12-c':'白花','op-12-d':'双叶',
-  'lt-10-01':'rombas','lt-10-02':'kryžiukas','lt-10-22':'skersinis zigzagas',
-  'op-10-a':'主花','op-10-b':'白花','op-10-c':'花苞与双叶','op-10-d':'三叶枝',
-  'lt-10-07':'žirgeliai','lt-10-24':'žvaigždinis kryžiukas','lt-10-32':'išilginis zigzagas',
-  'op-08-a':'主花','op-08-b':'左侧花苞','op-08-c':'中间小花','op-08-d':'三叶枝',
-  'lt-10-17':'penkialangis kryžiukas','lt-10-19':'grėbliukinis kryžius','lt-10-25':'žvaigždinis vėžlelis',
-  'op-06-a':'主花','op-06-b':'小花枝','op-06-c':'中叶','op-06-d':'三瓣叶'
+// The Polish booklet numbers the plates. Component labels in both languages are editorial.
+export const plateNames={
+  'lt-10-01':["菱形","rombas"],
+  'lt-10-02':["小十字","kryžiukas"],
+  'lt-10-03':["小玫瑰","roželė"],
+  'lt-10-07':["小马","žirgeliai"],
+  'lt-10-13':["屋顶","stogelis"],
+  'lt-10-14':["帕涅瓦拉","panevala"],
+  'lt-10-16':["马头","arklio galvutė"],
+  'lt-10-17':["五格十字","penkialangis kryžiukas"],
+  'lt-10-19':["耙齿十字","grėbliukinis kryžius"],
+  'lt-10-22':["横向折线","skersinis zigzagas"],
+  'lt-10-23':["四个 V 形组成的十字","keturių V raidžių pavidalo kryžiukas"],
+  'lt-10-24':["星形十字","žvaigždinis kryžiukas"],
+  'lt-10-25':["星形小蟹","žvaigždinis vėžlelis"],
+  'lt-10-26':["猫足","katpėdėlė"],
+  'lt-10-27':["回折纹","meandras"],
+  'lt-10-29':["山羊蹄（上）","ožkanagutis"],
+  'lt-10-32':["纵向折线","išilginis zigzagas"],
+  'lt-10-34':["小蛇","žalčiukas"],
+  'lt-10-35':["卍形与半卍形","svastika, pusinė svastika"],
+  'lt-10-38':["卍形小蟹","svastikinis vėžlelis"],
+  'op-06-a':["主花","Kwiat główny"],
+  'op-06-b':["小花枝","Gałązka z małym kwiatem"],
+  'op-06-c':["中叶","Środkowy liść"],
+  'op-06-d':["三瓣叶","Liść trójklapowy"],
+  'op-08-a':["主花","Kwiat główny"],
+  'op-08-b':["左侧花苞","Pąk po lewej stronie"],
+  'op-08-c':["中间小花","Środkowy kwiatek"],
+  'op-08-d':["三叶枝","Gałązka z trzema liśćmi"],
+  'op-10-a':["主花","Kwiat główny"],
+  'op-10-b':["白花","Biały kwiat"],
+  'op-10-c':["花苞与双叶","Pąk z dwoma liśćmi"],
+  'op-10-d':["三叶枝","Gałązka z trzema liśćmi"],
+  'op-12-a':["花苞","Pąk"],
+  'op-12-b':["红花","Czerwony kwiat"],
+  'op-12-c':["白花","Biały kwiat"],
+  'op-12-d':["双叶","Para liści"],
+  'op-14-a':["层瓣主花","Kwiat główny z wieloma warstwami płatków"],
+  'op-14-b':["双叶小花","Kwiat na łodyżce z dwoma liśćmi"],
+  'op-14-c':["带叶脉的长叶","Podłużny liść z żyłkami"],
+  'op-14-d':["六瓣花枝","Gałązka z sześciopłatkowym kwiatem"],
+  'op-14-e':["点饰双叶","Para listków z kropkami"],
+  'op-16-a':["八瓣花","Kwiat o ośmiu płatkach"],
+  'op-16-b':["四叶组合","Układ czterech listków"],
+  'op-16-c':["左侧叶枝","Gałązka z listkami po lewej stronie"],
+  'op-16-d':["卷纹菱格边饰","Bordiura z rombową kratką i zawijasami"],
+  'op-16-e':["圆孔四瓣花","Kwiat o czterech płatkach z okrągłym otworem"]
 };
+export const labels=Object.fromEntries(Object.entries(plateNames).map(([key,names])=>[key,names.join(' · ')]));

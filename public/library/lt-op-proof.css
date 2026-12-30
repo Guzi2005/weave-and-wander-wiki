@@ -4,18 +4,23 @@
 .lop header h1{margin:.35rem 0;font-size:1.65rem}
 .lop header small,.lop nav b,.lop-caption span,.lop-hint{font:400 .82rem/1.5 var(--sans);color:var(--ink-soft)}
 .lop header small{margin-left:.85rem;letter-spacing:.14em}
+.lop nav>div{min-width:0}
+.lop nav>div>b{min-width:7rem}
 .lop nav{padding:.55rem 0;border-block:1px solid var(--line)}
 .lop nav a{display:flex;align-items:center;gap:5px;color:inherit;text-decoration:none;padding:.22rem .4rem;border:1px solid transparent;font:13px var(--sans)}
-.lop nav a:is(:hover,[aria-current]){border-color:var(--sage);color:var(--sage);background:#fff}
+.lop nav a:is(:hover,[aria-current]){border-color:var(--sage);color:var(--sage);background:transparent}
 .lop nav img{width:2.3rem;height:2.3rem;object-fit:contain}
 .lop-caption{padding:.65rem 0}
-.lop-frame{--size:clamp(16rem,46vh,34rem);height:calc(var(--size) + 1rem);overflow:hidden;display:grid;place-items:center;background:#fff;isolation:isolate;touch-action:pan-y;user-select:none}
+.lop-frame{--size:clamp(16rem,46vh,34rem);height:calc(var(--size) + 1rem);overflow:hidden;display:grid;place-items:center;background:transparent;isolation:isolate;touch-action:pan-y;user-select:none}
 .lop-frame.zoomed{cursor:grab;touch-action:none}
 .lop-frame.moving{cursor:grabbing}
 .lop-art{position:relative;width:min(96%,calc(var(--size)*var(--ratio)));isolation:isolate}
 .lop-art>*{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .lop-art [hidden]{display:none}
-.lop-vector{opacity:var(--alpha);background:white}
+.lop-vector{opacity:var(--alpha)}
+.lop-frame:not([data-mode=vec]) .lop-vector{background:white}
+.lop-frame[data-mode=vec]:not(.held) .lop-original{visibility:hidden}
+@media(hover:hover){.lop-frame[data-mode=vec]:not(.moving) .lop-art:hover .lop-original{visibility:visible}}
 .lop-frame[data-mode=diff] .lop-art{filter:invert(1)}
 .lop-frame[data-mode=diff] .lop-vector{mix-blend-mode:difference;opacity:1}
 .lop-marks{fill:#fa476533;stroke:#f40847;stroke-width:.85}

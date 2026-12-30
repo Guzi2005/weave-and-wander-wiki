@@ -27,6 +27,7 @@ test('表 XIX 分页、缺值与原书定位',()=>{
   for(const [i,t] of types.entries()){
     assert.equal(t.no,i+1);
     assert.equal(t.values.length,5);
+    if(t.folk)assert.equal(t.folkZh.length,t.folk.split(', ').length);
     assert.ok(t.values.every(v=>v===null||v==='—'||v>0&&v<=16));
   }
   assert.deepEqual(types[32].values,[1.25,3,5,null,16]);
@@ -48,4 +49,12 @@ test('表 XIX 图例、文末脚注与风格图版逐一对应',()=>{
   for(const [,n] of notes)assert.ok(html.includes('id="lt-note-'+n+'"'));
   for(const {no} of types)assert.ok(existsSync('public/assets/patterns/lt-op/xix-'+no+'.webp'));
   for(let i=10;i<=18;i++)assert.ok(html.includes('lt-style-'+i+'.webp'));
+});
+
+test('挑织带管理入口跟在已收录卡片后，样式不会影响章节标记',()=>{
+  const html=patternBrowser({canEditTags:true},p=>'<i>'+p.id+'</i>').render('WW-PAT-LT-10',[]);
+  assert.ok(html.includes('href="#/asset/WW-PAT-LT-10-25"'));
+  assert.ok(html.indexOf('data-create-folder')>html.indexOf('href="#/asset/WW-PAT-LT-10-25"'));
+  assert.doesNotMatch(html,/class="ap-pattern-directories"/);
+  assert.ok(html.includes('Lietuvių rinktinės juostos'));
 });

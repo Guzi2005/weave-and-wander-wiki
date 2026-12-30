@@ -12,12 +12,12 @@ export function styleIndex(cite){
   const roman=['X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII'];
   const strip=(plate,page)=>`<a class="lt-strip" href="#/asset/WW-BIB-LT-TUMENAS-2002?pdfPage=${page-1}" title="查看原书表 ${roman[plate-10]}"><img loading="lazy" src="/assets/patterns/lt-op/lt-style-${plate}.webp" alt="表 ${roman[plate-10]} 织带局部"></a>`;
   return `<section class="lt-styles" data-ai-section="WW-PAT-LT-10:line-styles"><h2>同一母题的不同织法</h2>
-  <p>表 10 按母题区分图形。下图按线条与轮廓的处理方式排列，取自图梅纳斯专著的前八类。原书另列较晚出现的文字纹。次年论文提到八种表现方式，表 11–14 的分组与专著并不完全相同。${cite('style')}${cite('paper')}</p>
+  <p>表 10 按母题区分图形。下图按线条与轮廓的处理方式排列，取自图梅纳斯专著的前八类。原书另列较晚出现的文字纹（<i lang="lt">šriftinis ornamentas</i>）。次年论文提到八种表现方式，表 11–14 的分组与专著并不完全相同。${cite('style')}${cite('paper')}</p>
   <div class="lt-terms">${styles.map(([id,zh,lt,plate,page,text])=>`<section data-ai-section="WW-PAT-LT-10:style-${id}"><h2>${zh} ${cite('ex'+page)}</h2>
     <div class="lt-strips">${strip(plate,page)}${plate===10?strip(11,76):''}</div><p>${text}</p><small lang="lt">🇱🇹 ${lt}</small></section>`).join('')}</div></section>
   <section class="lt-reading" data-ai-section="WW-PAT-LT-10:reading"><h2>织工怎样区分纹样</h2>
   <p>「乡村织工把那些在风格上已经远离基本理想型的符号看成不同的类型，因为她们给它们起了不同的名字。」${cite('paper')}</p>
-  <p>「猫爪纹只有单线式。」作者举出小云杉作为反例。它虽然古老，表现方式却不多，因此不能只凭风格数量判断母题的年代。${cite('paper')}</p>
+  <p>「猫爪纹只有单线式。」作者将猫爪纹（<i lang="lt">katpėdėlė</i>）与小云杉（<i lang="lt">eglutė</i>）等纹样放在一起讨论。小云杉虽然古老，表现方式却不多，因此不能只凭风格数量判断母题的年代。${cite('paper')}</p>
   <p>「民族纹样的形成并不单由织造技术及由此形成的传统构图规则决定。」纹样的传播、借用以及不同地方织工的创造活动也可能影响纹样形成。${cite('paper')}</p>
   <small>引号内为节译，其余为转述。图版可点开原页。</small></section>`;
 }

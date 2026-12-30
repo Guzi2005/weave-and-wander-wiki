@@ -160,13 +160,14 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     const add=admin?`<button type="button" class="ap-card ap-kind-motifs pt-add" data-create-folder><span class="ap-card-image"><img src="${plus}" alt=""></span><span class="ap-card-caption">新建分类</span></button>`:'';
     let nav='';
     const sections=[...new Set(groups.map(g=>g.section||''))];
-    if(!sections.length&&add)sections.push('');
+    const inlineAdd=!sections.length&&loose.length&&loose.every(n=>n.stamp)&&slug!==symbolAlbum.id;
+    if(!sections.length&&add&&!inlineAdd&&!loose.length)sections.push('');
     sections.forEach((section,i)=>{
       const links=groups.filter(g=>(g.section||'')===section).map(g=>card(g)).join('');
       const list=`<nav class="ap-pattern-directories" aria-label="${section||'纹样分类'}">${links}${i===sections.length-1?add:''}</nav>`;
       nav+=section?`<section class="ap-pattern-section" data-ai-section="${slug}:${section==='服饰部位'?'parts':'motifs'}"><h2>${section}</h2>${list}</section>`:list;
     });
-    let heading=current?`<h1>${esc(current.title)}</h1>`:'';
+    let heading=current?`<h1>${esc(current.title)}${current.sheet?` <small lang="${current.lang}">${esc(current.foreign)}</small>`:''}</h1>`:'';
     if(slug===folkAlbum.id){
       const cover=bookCover?.(folkBookId)||scanPath(1);
       const label=esc('来源图书 · '+folkAlbum.native);
@@ -181,13 +182,17 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
     const edit=admin&&current?.editable?'<button type="button" class="btn btn-quiet" data-edit-folder>编辑分类</button>':'';
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';
-    const grid=slug===symbolAlbum.id?symbolGroups.map(g=>{
+    const grid=loose.length&&loose.every(n=>n.plateKey)
+      ?`<div class="by-grid lt-plate-grid ap-filter-results">${loose.slice().sort((a,b)=>a.plateKey.localeCompare(b.plateKey)).map(n=>
+        `<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt="${esc(n.title)}" loading="lazy"></div>
+          <div class="ap-card-caption"><span>${esc(n.shortTitle)}</span><small lang="${current.lang}">${esc(n.native)}</small></div></a>`).join('')}${inlineAdd?add:''}</div>`
+      :slug===symbolAlbum.id?symbolGroups.map(g=>{
       const entries=loose.filter(n=>n.group===g.title);
       if(!entries.length)return '';
       return `<section data-ai-section="${slug}:${g.id}"><h2>${g.title} <small lang="ru">${g.native}</small></h2>
         <div class="by-grid ap-filter-results">${entries.map(n=>card(n)).join('')}</div></section>`;
-    }).join('')+sheetReference():current?.settGroup?groupInfo(current.settGroup,settReference)+tartanAlbum(nestedSetts(current)):loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp&&!n.plateKey?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
-    return (slug?'':subjectLinks())+head+note+clothStudies(slug,settReference)+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}${slug==='WW-PAT-LT-10'?tableXIX(settReference):''}
+    }).join('')+sheetReference():current?.settGroup?groupInfo(current.settGroup,settReference)+tartanAlbum(nestedSetts(current)):loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp&&!n.plateKey?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}${inlineAdd?add:''}</div>`:'';
+    return (slug?'':subjectLinks())+head+note+clothStudies(slug,settReference)+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}${!sections.length&&!inlineAdd&&add?`<div class="pt-end-add">${add}</div>`:''}${slug==='WW-PAT-LT-10'?tableXIX(settReference):''}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }
   function mount(root,signal){

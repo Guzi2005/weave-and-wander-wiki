@@ -208,3 +208,18 @@ button.sett-compare{cursor:crosshair}
 
 .rm-article-toc .lop-reference a{max-width:7rem;margin-inline:auto}
 .rm-article-toc .lop-reference a img{display:block;width:100%;max-height:8rem;object-fit:contain;height:auto}
+
+[data-pattern-browser] :is(.ap-pattern-directories,.by-grid){align-items:stretch}
+[data-pattern-browser] :is(.ap-pattern-directories,.by-grid)>.ap-card{align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;min-width:0}
+[data-pattern-browser] :is(.ap-pattern-directories,.by-grid)>.ap-card>.ap-card-image{width:100%;flex:none}
+[data-pattern-browser] .pt-end-add{margin-block:1rem;max-width:9rem}
+[data-pattern-browser] .by-grid .pt-add img{width:26%;height:26%}
+[data-pattern-browser] .by-grid :is(.ap-card-image,.ap-card-image img){background-color:transparent}
+[data-pattern-browser] .by-grid .ap-card-caption{overflow-wrap:anywhere}
+[data-pattern-browser] .ap-pattern-directories .ap-card-caption{margin-top:.5rem}
+
+#view [data-pattern-browser] :is(.lt-plate-grid,.ap-pattern-directories)>.ap-card>.ap-card-image{display:grid;place-items:center;aspect-ratio:1;height:auto;min-height:0;grid-template:100% / 100%}
+#view [data-pattern-browser] .lt-plate-grid>.ap-card:not(.pt-add)>.ap-card-image img{width:86%;height:86%;min-height:0;object-fit:contain}
+#view [data-pattern-browser] .lt-plate-grid .ap-card-caption{display:grid;text-align:center;gap:.1rem;margin-top:.3rem}
+#view [data-pattern-browser] .lt-plate-grid .ap-card-caption small{font-size:.88em;white-space:normal;color:var(--ink-soft)}
+#view [data-pattern-browser] .cloth-filter + .ap-pattern-directories>.ap-card>.ap-card-image{aspect-ratio:3/2}
