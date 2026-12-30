@@ -1,0 +1,131 @@
+{
+  "id": 20000006138878,
+  "authors": [
+    {
+      "id": 4626269,
+      "title": "Antanina Vaitiekūnienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "1914 m.",
+  "title": "Juosta",
+  "publicityInformation": "<p>Juosta „kryžinė”, pinta „megzta” rombų raštu iš žalios, mėlynos, raudonos ir oranžinės spalvos siūlų. Juostos galuose – kutai „spurgeliai”.<br />\n<br />\nAprašė Dalia Bernotaitė-Beliauskienė</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {
+    "school": {
+      "title": "lietuvių liaudies menas"
+    }
+  },
+  "discoveryCircumstance": {},
+  "inventoryInfo": {
+    "updateDateTime": "2026-12-28T08:59:34.513"
+  },
+  "copyright": {
+    "owners": [
+      {
+        "id": 805180,
+        "title": "Lietuvos nacionalinis dailės muziejus",
+        "type": "MUSEUM",
+        "museumType": "MUSEUM",
+        "publishable": true,
+        "questionable": false
+      }
+    ]
+  },
+  "museum": {
+    "id": 805180,
+    "title": "Lietuvos nacionalinis dailės muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 693832,
+    "title": "juosta (aksesuaras)"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LNDM LA 3079",
+  "themes": [
+    {
+      "title": "liaudies menas"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Liaudies tekstilė",
+  "primaryAccountingNo": "LNDM ED 21550",
+  "measurements": [
+    "ilgis – 201 cm",
+    "plotis – 7 cm"
+  ],
+  "materials": [
+    {
+      "title": "naminės vilnos siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697668,
+      "title": "pynimas"
+    }
+  ],
+  "creationLocation": {
+    "id": 20000006138873,
+    "title": "Daržų k., Vabalninko vls., Biržų-Pasvalio apskr., Lietuva",
+    "detailedInfo": "Daržų k., Vabalninko vls., Biržų-Pasvalio apskr., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 20000006138898,
+      "descriptionId": 20000006138896,
+      "title": "LA-3079.tif",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 20000006138903,
+          "name": "LA-3079.tif"
+        },
+        "thumbnail": {
+          "id": 20000006138899,
+          "name": "LA-3079.jpg"
+        },
+        "highestQualityImage": {
+          "id": 20000006138902,
+          "name": "LA-3079.jpg",
+          "resolution": "1487x2048"
+        },
+        "highQualityImage": {
+          "id": 20000006138901,
+          "name": "LA-3079.jpg"
+        },
+        "lowQualityImage": {
+          "id": 20000006138900,
+          "name": "LA-3079.jpg"
+        }
+      },
+      "licence": {
+        "id": 393527229,
+        "abbreviation": "CC BY-NC-SA",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 20000006138900,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

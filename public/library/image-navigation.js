@@ -8,6 +8,10 @@ export const dollTopics=[
   {id:'paper-dolls',name:'纸偶',href:paperDollsHref},
   {id:'dolls',name:'人偶',href:dollsHref}
 ];
+export const imageTopics=[
+  {id:'tools',name:'工具',category:'spinning-wheels',label:'纺车'},
+  {id:'paintings',name:'画作',category:'oil',label:'油画'}
+].map(t=>({...t,href:imageLibraryHref+'&topic='+t.id}));
 export const looseHref=imageLibraryHref+'&topic=loose';
 export const illustrationsHref=imageLibraryHref+'&topic=illustrations';
 export const illustrationSourceHref=origin=>illustrationsHref+'&origin='+encodeURIComponent(origin);
@@ -30,7 +34,7 @@ export const samplerTopic=record=>isSampler(record)?samplerTopics[0]:undefined;
 export const isDoll=record=>record?.museumObject?.topic==='dolls';
 
 export function imageNavigation(active=imageLibraryHref,previews){
-  const tabs=[[imageLibraryHref,'全部影像'],[illustrationsHref,'插图'],[stampsHref,'邮票'],[fdcHref,'首日封'],[cardsHref,'卡片'],[looseHref,'散张'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
+  const tabs=[[imageLibraryHref,'全部影像'],[illustrationsHref,'插图'],[stampsHref,'邮票'],[fdcHref,'首日封'],[cardsHref,'卡片'],[looseHref,'散张'],...[...imageTopics,...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
   if(previews)return '<nav class="image-tabs" aria-label="影像栏目"><span class="image-shelves">'+tabs.slice(1).map(([href,label])=>
     '<a href="'+href+'"><span aria-hidden="true">'+(previews.get(href)||'')+'</span>'+label+'</a>').join('')+
     '</span><a href="'+imageLibraryHref+'" aria-current="page">全部影像</a></nav>';

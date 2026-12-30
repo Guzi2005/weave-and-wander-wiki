@@ -1,6 +1,6 @@
 import {referenceHref} from './reference-photos.js';
 import {limisImages,looseImages} from './limis-images.js';
-import {limisEntry,looseDirectory} from './limis-image-pages.js';
+import {topicDirectory,limisEntry,looseDirectory} from './limis-image-pages.js';
 import {fuDirectoryView} from './fu-directory.js';
 import {isFu,fuTitle,fuHref} from './fu-index.js';
 import {displayTitle,compactTags} from './title-tags.js';
@@ -9,7 +9,7 @@ import {objectTitle} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stamps} from './stamps/catalog.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,illustrationsHref,stampsHref,fdcHref,looseHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
+import {imageTopics,imageNavigation,imageLibraryHref,illustrationsHref,stampsHref,fdcHref,looseHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {latgaleDirectory} from './latgale-directory.js';
 import {latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -173,9 +173,9 @@ export function imageCatalog(data,items=[]){
   for(const row of limisImages){
     const {width,height}=row.views[0];
     rows.push({title:row.accession+' · '+row.title,titlePath:row.titlePath,cover:row.cover,href:row.href,accession:row.accession,width,height,
-      imageKind:row.record.type.title==='atvirlaiškis'?'postcard':'photo',
+      imageKind:row.topic?'image':row.record.type.title==='atvirlaiškis'?'postcard':'photo',
       photoTone:row.record.techniques?.some(t=>t.title==='nespalvotoji fotografija')?'monochrome':undefined,
-      source:row.postcard?'cards':'loose'});
+      source:row.topic?.id|| (row.postcard?'cards':'loose')});
   }
   return {resources,rows};
 }
@@ -194,6 +194,7 @@ function imageShelves(records,rows){
     [stampsHref,scans(stamps.slice(0,3).map(s=>s.cover))],
     [fdcHref,scans(cardSets.filter(s=>s.postalCover).slice(0,3).map(s=>s.faces[0].cover))],
     [cardsHref,prints],
+    ...imageTopics.map(t=>[t.href,scans(limisImages.filter(r=>r.topic===t).map(r=>r.cover))]),
     [looseHref,scans(looseImages.slice(0,3).map(r=>r.cover))],
     [paperDollsHref,samples(r=>r.collection_id==='paper-sheets')],
     [dollsHref,samples(r=>{const kind=dollKind(r);return kind&&!kind.paper;})],
@@ -209,6 +210,12 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(params.get('topic')==='fu')return fuDirectoryView(data.records,params);
   if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
   if(params.get('topic')==='limis')return looseDirectory(params.get('tag'));
+  const section=imageTopics.find(t=>t.id===params.get('topic'));
+  if(section){
+    const rows=limisImages.filter(r=>r.topic===section);
+    const item=rows.find(r=>String(r.record.id)===params.get('item'));
+    return item?limisEntry(item):topicDirectory(section,rows,params.get('category'));
+  }
   if(params.get('topic')==='loose'){
     const row=looseImages.find(r=>r.members.some(m=>String(m.id)===params.get('item')));
     return row?limisEntry(row):looseDirectory();
@@ -229,7 +236,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const samples=samplerTopics.find(row=>row.id===params.get('topic'));
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
-  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['first-day-covers','首日封'],['loose','散张'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['first-day-covers','首日封'],['loose','散张'],...imageTopics.map(t=>[t.id,t.name]),['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='textilebase'))sources.set('textilebase','Textilebase · 拉特加莱');
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);

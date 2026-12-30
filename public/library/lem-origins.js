@@ -80,5 +80,29 @@ for(const key of [631,7217]){
   entry.tagIds.push('lt-aukstaitija');
 }
 byRecord.get('WW-LIMIS-LNM-EMD-1826-2').role='创作地';
+// Separate the recorded roles. Coordinates mark settlements, never a maker's house.
+for(const [key,code,ethnic,...points] of [
+  ['LNDM-LA-3079','PN',null,['创作地','Daržai',600058,55.95526,24.67207]],
+  ['LNDM-LA-2325','PN',null,['创作地','Skverbai',594481,55.78247,24.79021],['发现地','Puponys',595530,55.80503,24.94002]],
+  ['LNDM-LA-1748','MR',null,['创作地（旧乡）','Griškabūdis',599140,54.84978,23.16967],['购藏地','Katiliai',598338,54.87998,23.1505]],
+  ['LEM-AD-2688','AL','DZUKIJA',['制作与使用地','Veršiai',593274,54.08019,23.90966]],
+  ['LEM-AD-1398','PN','AUKSTAITIJA',['制作地','Vabalninkas',593561,55.98151,24.74828]],
+  ['LEM-AD-1232','MR',null,['裁缝来自','Lankeliškiai',597673,54.56585,22.97408],['穿用者居住地','Vaičlaukis',593548,54.60997,22.98594]],
+  ['LEM-AD-2137','KL','ZEMAITIJA',['制作地','Laukžemė',597616,56.071,21.2],['创作地','Kalpokai',598516,55.24431,22.22271,'TA']]
+]){
+  const area='WW-LT-COUNTY-'+code,region=geography(area),id='WW-LIMIS-'+key;
+  const locations=points.map(([role,place,geoId,lat,lng,county=code])=>({role,place,geoId,lat,lng,county}));
+  const tagIds=new Set(['world-440']);
+  for(const p of locations){
+    const parentId='lt-county-'+p.county.toLowerCase(),node=geography('WW-LT-COUNTY-'+p.county);
+    if(!nodes.has(parentId))nodes.set(parentId,{id:parentId,label:node.county.name,href:node.href,parentId:'world-440',dimension:'region',recordIds:[]});
+    const tag='lt-geonames-'+p.geoId;
+    if(!nodes.has(tag))nodes.set(tag,{id:tag,label:p.place,parentId,dimension:'region',recordIds:[]});
+    tagIds.add(parentId).add(tag);
+  }
+  if(ethnic)tagIds.add('lt-'+ethnic.toLowerCase());
+  byRecord.set(id,{area,layer:'county',county:region.county.name,href:region.href,ethnic:dressAreas.get(ethnic),
+    locations,tagIds:[...tagIds],role:locations[0].role,place:locations[0].place});
+}
 export const lemPlaceTags=[...nodes.values()];
 export const lemOrigin=recordId=>byRecord.get(recordId)??(recordId?.startsWith('WW-LTD-')?dressAreas.get(recordId.split('-')[2]):undefined);

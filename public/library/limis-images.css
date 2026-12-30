@@ -8,7 +8,7 @@
 #view .limis-image blockquote{white-space:pre-line}
 #view .limis-image summary{cursor:pointer;color:var(--sage)}
 #view .limis-image section{overflow-wrap:anywhere}
-#view .loose-prints{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+#view .loose-prints{grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
 @media(max-width:850px){#view .limis-layout{grid-template-columns:minmax(0,1fr)}}
 
 #view .limis-image .page-title .ap-accession{font-size:.52em;vertical-align:middle}

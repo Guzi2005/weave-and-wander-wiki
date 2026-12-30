@@ -1,0 +1,181 @@
+{
+  "id": 772636752,
+  "title": "Liemenė moteriška",
+  "publicityInformation": "<p>Tradicinio lietuviško tautinio kostiumo liemenė. Priskirtina Aukštaitijos regionui. Pasiūta iš tamsiai žalios spalvos aksominio audinio, kraštai puošti auksinių siūlų galiono juostele.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-08-31T14:29:40.807",
+    "updateDateTime": "2026-12-15T10:12:00.772"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695016,
+    "title": "liemenė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1398",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "XIX a. pab.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 25860",
+  "measurements": [
+    "ilgis x plotis – 42 x 29 cm"
+  ],
+  "materials": [
+    {
+      "id": 841414,
+      "title": "aksomas"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusidėvėjimo žymių</p>",
+  "manufactureLocation": {
+    "id": 1255863007,
+    "title": "Vabalninkas, Biržų r. sav., Lietuva",
+    "detailedInfo": "Vabalninkas, Biržų r. sav., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1241338125,
+      "descriptionId": 1241338123,
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1241338127,
+          "name": "103518 LBM-25860 AD-1398 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1241338135,
+          "name": "103518 LBM-25860 AD-1398 bv1_miniatiura.jpeg",
+          "resolution": "89x110",
+          "format": "JPEG",
+          "size": "31,4x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1241338129,
+          "name": "103518 LBM-25860 AD-1398 bv1_auksciausia.jpeg",
+          "resolution": "1837x2283",
+          "format": "JPEG",
+          "size": "648,05x805,39 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1241338131,
+          "name": "103518 LBM-25860 AD-1398 bv1_auksta.jpeg",
+          "resolution": "1127x1400",
+          "format": "JPEG",
+          "size": "397,58x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1241338133,
+          "name": "103518 LBM-25860 AD-1398 bv1_zema.jpeg",
+          "resolution": "644x800",
+          "format": "JPEG",
+          "size": "227,19x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 1241338138,
+      "descriptionId": 1241338137,
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1241338140,
+          "name": "103518 LBM-25860 AD-1398 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1241338148,
+          "name": "103518 LBM-25860 AD-1398 bv2_miniatiura.jpeg",
+          "resolution": "89x110",
+          "format": "JPEG",
+          "size": "31,4x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1241338142,
+          "name": "103518 LBM-25860 AD-1398 bv2_auksciausia.jpeg",
+          "resolution": "1837x2283",
+          "format": "JPEG",
+          "size": "648,05x805,39 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1241338144,
+          "name": "103518 LBM-25860 AD-1398 bv2_auksta.jpeg",
+          "resolution": "1127x1400",
+          "format": "JPEG",
+          "size": "397,58x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1241338146,
+          "name": "103518 LBM-25860 AD-1398 bv2_zema.jpeg",
+          "resolution": "644x800",
+          "format": "JPEG",
+          "size": "227,19x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1241338133,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

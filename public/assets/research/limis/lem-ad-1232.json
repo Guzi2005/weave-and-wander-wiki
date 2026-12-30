@@ -1,0 +1,178 @@
+{
+  "id": 772636075,
+  "title": "Liemenė vyriška",
+  "publicityInformation": "<p>Šventinė, siuvo kaimo siuvėjas Sakalauskas iš Lankeliškių k. (Vilkaviškio raj.). Siūta iš pirktinių medžiagų. Nešiojo Jonas Žiurys (gimęs 19883 m.), gyvenęs Vaičlaukio&nbsp;k. (Vilkaviškio raj.).</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 642895598,
+      "title": "Virginija Bezrodnienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-11-24T11:26:56.054",
+    "updateDateTime": "2026-12-14T10:19:24.623"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 695016,
+    "title": "liemenė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 1232",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufactureDateStr": "XIX a. pab.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 23764",
+  "measurements": [
+    "ilgis x plotis – 52x45 cm"
+  ],
+  "materials": [
+    {
+      "id": 841648,
+      "title": "medvilnė (audinys)"
+    }
+  ],
+  "techniques": [
+    {
+      "title": "siuvimas mašina"
+    }
+  ],
+  "condition": {
+    "title": "patenkinama"
+  },
+  "conditionDescription": "<p>yra nusinešiojimo žymių</p>",
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>Siuvo kaimo siuvėjas Sakalauskas iš Lankeliškių k. (Vilkaviškio raj.)</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1038320168,
+      "descriptionId": 1310524492,
+      "title": "Liemenė vyriška",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1310524499,
+          "name": "101594 LBM-23764 AD-1232 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1310524503,
+          "name": "101594 LBM-23764 AD-1232 bv1_miniatiura.jpeg",
+          "resolution": "82x110",
+          "format": "JPEG",
+          "size": "28,93x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1310524500,
+          "name": "101594 LBM-23764 AD-1232 bv1_auksciausia.jpeg",
+          "resolution": "1771x2367",
+          "format": "JPEG",
+          "size": "624,77x835,02 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1310524501,
+          "name": "101594 LBM-23764 AD-1232 bv1_auksta.jpeg",
+          "resolution": "1048x1400",
+          "format": "JPEG",
+          "size": "369,71x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1310524502,
+          "name": "101594 LBM-23764 AD-1232 bv1_zema.jpeg",
+          "resolution": "599x800",
+          "format": "JPEG",
+          "size": "211,31x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 1038320174,
+      "descriptionId": 1310524506,
+      "title": "Liemenė vyriška",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1310524513,
+          "name": "101594 LBM-23764 AD-1232 bv2.tif"
+        },
+        "thumbnail": {
+          "id": 1310524517,
+          "name": "101594 LBM-23764 AD-1232 bv2_miniatiura.jpeg",
+          "resolution": "80x110",
+          "format": "JPEG",
+          "size": "28,22x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1310524514,
+          "name": "101594 LBM-23764 AD-1232 bv2_auksciausia.jpeg",
+          "resolution": "1747x2399",
+          "format": "JPEG",
+          "size": "616,3x846,31 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1310524515,
+          "name": "101594 LBM-23764 AD-1232 bv2_auksta.jpeg",
+          "resolution": "1020x1400",
+          "format": "JPEG",
+          "size": "359,83x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1310524516,
+          "name": "101594 LBM-23764 AD-1232 bv2_zema.jpeg",
+          "resolution": "583x800",
+          "format": "JPEG",
+          "size": "205,67x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1310524502,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

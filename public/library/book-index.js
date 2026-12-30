@@ -26,6 +26,10 @@ export function isChineseEdition(item){
 // 原刊编号的后缀保留半月刊的日序，同名图书和重印本不按刊期处理。
 export function magazineIssue(item){
   const record=item.record||item;
+  if(record.periodical){
+    const {key,name}=record.periodical;
+    return {key,name,date:record.source.year||'',href:'#/research/books?magazine='+key};
+  }
   if(record.journal?.key==='KNK'){
     return {key:'KNK',name:record.bookTitles.foreign,date:record.source.year,href:'#/research/books?magazine=KNK'};
   }
@@ -73,7 +77,8 @@ export function magazineMetadata({issues}){
     const count=issues.filter(({item})=>item.record.journal.special).length;
     rows.push(['ISSN',journal.issn],['刊期','正刊 '+(issues.length-count)+' 期，特刊 '+count+' 期']);
   }
-  rows.push(['收录范围',first===last?first:first+' 至 '+last],['收录期数',issues.length+' 期']);
+  if(first)rows.push(['收录范围',first===last?first:first+' 至 '+last]);
+  rows.push(['收录期数',issues.length+' 期']);
   return rows;
 }
 

@@ -1,0 +1,118 @@
+{
+  "id": 804852283,
+  "title": "Spaudinys. Žurnalas. „Baltica’93“",
+  "publicityInformation": "<p>Spaudinys. Žurnalas. „Baltica’93“.</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 48946891,
+      "title": "Eglė Adomulytė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2023-12-06T15:14:03.365",
+    "updateDateTime": "2026-12-15T14:13:11.284"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 48941776,
+    "title": "Kauno miesto muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 821884,
+    "title": "žurnalas (leidinys)"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "KMM LTMM RP 2467",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "liaudies muzika"
+    }
+  ],
+  "fund": "PAGALBINIS",
+  "set": "Rankraščiai",
+  "primaryAccountingNo": "KMM LTMM P 3235",
+  "materials": [
+    {
+      "id": 840800,
+      "title": "popierius"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698004,
+      "title": "spauda"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1311640580,
+      "descriptionId": 1311640579,
+      "title": "Spaudinys. Žurnalas. „Baltica’93“",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1311640582,
+          "name": "LTMM P-3235-1-ori.tif"
+        },
+        "thumbnail": {
+          "id": 1311640590,
+          "name": "LTMM P-3235-1-ori_miniatiura.jpeg",
+          "resolution": "79x110",
+          "format": "JPEG",
+          "size": "27,87x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1311640584,
+          "name": "LTMM P-3235-1-ori_auksciausia.jpeg",
+          "resolution": "1234x1729",
+          "format": "JPEG",
+          "size": "435,33x609,95 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1311640586,
+          "name": "LTMM P-3235-1-ori_auksta.jpeg",
+          "resolution": "999x1400",
+          "format": "JPEG",
+          "size": "352,42x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1311640588,
+          "name": "LTMM P-3235-1-ori_zema.jpeg",
+          "resolution": "571x800",
+          "format": "JPEG",
+          "size": "201,44x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527224,
+        "abbreviation": "CC BY-NC",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1311640588,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

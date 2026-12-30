@@ -226,8 +226,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   }
   function card(r){
     if(r.kind==='websites')return websiteCard(el,r,researchEntryHref(r),compositions.get(websiteCardKey(r.id)),!readOnly&&canEditComposition?editWebsiteCard:null,api);
-    if(r.kind==='exhibitions'&&r.cover)return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
-      el('img',{src:r.cover,alt:'',loading:'lazy'}),
+    if(r.kind==='exhibitions'&&(r.cover||r.previewCover))return el('a',{class:'research-poster-card',href:researchEntryHref(r)},[
+      el('img',{src:r.cover||r.previewCover,alt:'',loading:'lazy',referrerpolicy:'no-referrer'}),
       el('span',{class:'exhibition-curtain',text:exhibitionCaption(r)})
     ]);
     if(r.kind==='institutions'&&r.cover){
@@ -349,7 +349,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         if(journal&&!item.cover){
           face.append(el('img',{src:journal.thumbnail,alt:'随刊人偶实拍',loading:'lazy'}));
         }
-        anchor.append(face,el('time',{datetime:date,text:journal?journal.label+' · '+date:date}));
+        const issue=item.record.periodical;
+        anchor.append(face,issue?el('span',{text:[issue.label,date].filter(Boolean).join(' · ')}):
+          el('time',{datetime:date,text:journal?journal.label+' · '+date:date}));
         if(journal)anchor.append(el('span',{text:journal.dollName}));
         grid.append(anchor);
       }
@@ -481,7 +483,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    const image=!websiteDetail&&entry.cover&&entry.kind!=='institutions'&&el('img',{src:entry.cover,class:'research-detail-cover',alt:entry.title});
+    const preview=entry.cover||entry.previewCover;
+    const image=!websiteDetail&&preview&&entry.kind!=='institutions'&&el('img',{src:preview,referrerpolicy:'no-referrer',class:'research-detail-cover',alt:entry.title});
     if(entry.kind==='institutions'){
       setTitle(entry.title);
       if(entry.cover&&entry.cover!==institutionMark(entry)){
@@ -513,6 +516,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.append(el('h1',{class:'research-brand-heading'},[image]));
     }else if(entry.online&&entry.posterCover&&image){
       image.alt='';
+      if(entry.previewCover)image.onerror=()=>image.replaceWith(document.createTextNode('查看馆方展览 ↗'));
       page.append(el('a',{href:entry.url,class:'online-exhibition-banner',target:'_blank',rel:'noopener noreferrer','aria-label':'进入线上展览 · '+entry.title},[image]));
       heading(entry.title);
     }else if(entry.posterCover&&image){
@@ -664,6 +668,16 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         part.innerHTML=catalogText(text);
         if(ref)part.insertAdjacentHTML('beforeend',paragraphNote(entry.id+'-'+section.key+(i?'-'+i:''),ref,text));
         content.push(part);
+      }
+      if(section.objects?.length){
+        const items=section.objects.map(([id,label,original])=>el('li',{},[
+          el('a',{href:'https://www.limis.lt/valuables/e/'+section.museum+'/'+id,target:'_blank',rel:'noopener',text:label+' ↗'}),
+          el('span',{lang:'lt',text:' · '+original}),
+          ...(id===542492690?[el('a',{href:'#/assets?type=images&topic=loose&item='+id,text:'　查看站内照片'})]:[])
+        ]));
+        content.push(el('details',{class:'show-object-index'},[
+          el('summary',{text:'展品目录（'+items.length+' 件）'}),el('ol',{},items)
+        ]));
       }
       if(section.directory)content.push(el('a',{href:section.directory,text:'查看本厅展品'}));
       if(section.original)content.splice(1,0,el('blockquote',{class:'entry-original',lang:section.originalLang||'lv',text:section.original}));

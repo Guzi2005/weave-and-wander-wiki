@@ -167,7 +167,7 @@ test('立陶宛国家博物馆与官网双向关联，馆舍、馆标及首页�
   assert.ok(readFileSync(new URL('../public'+workshop.cover,import.meta.url)).length);
   assert.deepEqual(workshop.relatedResources,[site.id]);
   assert.deepEqual(site.relatedResources,[museum.id,workshop.id]);
-  assert.deepEqual(museum.relatedResources,[site.id,'limis']);
+  assert.deepEqual(museum.relatedResources,[site.id,'limis','limis-pinikai']);
   assert.ok(entries.find(r=>r.id==='limis').relatedResources.includes(museum.id));
   const {lat,lng}=museum.coordinates;
   assert.ok(readFileSync(new URL('../public/assets/research/locations/'+lat+','+lng+'.webp',import.meta.url)).length);

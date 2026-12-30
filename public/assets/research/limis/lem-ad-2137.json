@@ -1,0 +1,228 @@
+{
+  "id": 110000014706951,
+  "authors": [
+    {
+      "id": 110000003593736,
+      "title": "Agota Pilypaitė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XX a. 1 deš.",
+  "title": "Lovatiesė",
+  "publicityInformation": "<p>Stačiakampė. Sudurta iš dviejų išilgai sujungtų palų. Spalvos: juoda (medvilniniai metmenys), rusva (lininiai pašovai), žalia, tamsiai&nbsp; raudona,&nbsp;&nbsp; violetinė, balta (vilnoniai ataudai). Audinys storas, vidutinio standumo, šiurkštus, matinis. Ornamentas spalvinis-faktūrinis, geometrinis. Juodas drobinio pynimo fonas sudryžuotas skersinėmis vienodo pločio, tolygiai pasikartojančiomis&nbsp; plačiomis tamsiai raudonos ir žalios spalvos bei siauromis violetinės ir baltos spalvos vertikalių stulpelių juostomis. Audė&nbsp;Agota Pilypaitė&nbsp;XX a. 1 dešimtmetyje&nbsp;Kalpokų k. Tauragės rajone.</p>",
+  "note": " ",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-01-15T15:13:56.218",
+    "updateDateTime": "2026-12-14T15:54:58.074"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826392,
+    "title": "lovatiesė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 2137",
+  "authenticity": {
+    "id": 1932645,
+    "title": "kopija"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 110000003593736,
+      "title": "Agota Pilypaitė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "XX a. 1 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 31277",
+  "measurements": [
+    "ilgis (visas daiktas) – 187 cm (1983 m.)",
+    "plotis (visas daiktas) – 137 cm (1983 m.)"
+  ],
+  "materials": [
+    {
+      "title": "medvilniniai siūlai"
+    },
+    {
+      "id": 841824,
+      "title": "lininiai siūlai"
+    },
+    {
+      "title": "naminės vilnos siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696382,
+      "title": "dažymas"
+    },
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "title": "siuvimas rankomis"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Lovatiesė be žymesnių pakitimų</p>",
+  "creationLocation": {
+    "id": 110000014706936,
+    "title": "Žemaitija, Tauragės r., Kalpokų k., Lietuva",
+    "detailedInfo": "Žemaitija, Tauragės r., Kalpokų k., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000014706946,
+    "title": "Žemaitija, Kretingos r., Laukžemės k., Lietuva",
+    "detailedInfo": "Žemaitija, Kretingos r., Laukžemės k., Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>&nbsp;Siūlus nudažo. Padaro&nbsp; metimą. Metimą įriečia į stakles. Suveria į skietą ir nytis. Ataudžia.</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 861228696,
+      "descriptionId": 1311031321,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1311031328,
+          "name": "76567 LBM-31277 AD-2137 nbv.tif"
+        },
+        "thumbnail": {
+          "id": 1311031332,
+          "name": "76567 LBM-31277 AD-2137 nbv_miniatiura.jpeg",
+          "resolution": "141x110",
+          "format": "JPEG",
+          "size": "49,74x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1311031329,
+          "name": "76567 LBM-31277 AD-2137 nbv_auksciausia.jpeg",
+          "resolution": "2321x1806",
+          "format": "JPEG",
+          "size": "818,8x637,12 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1311031330,
+          "name": "76567 LBM-31277 AD-2137 nbv_auksta.jpeg",
+          "resolution": "1400x1089",
+          "format": "JPEG",
+          "size": "493,89x384,17 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1311031331,
+          "name": "76567 LBM-31277 AD-2137 nbv_zema.jpeg",
+          "resolution": "800x622",
+          "format": "JPEG",
+          "size": "282,22x219,43 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    },
+    {
+      "id": 110000014872909,
+      "descriptionId": 1311031307,
+      "title": "Lovatiesė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1311031314,
+          "name": "76567 LBM-31277 AD-2137 bv.tif"
+        },
+        "thumbnail": {
+          "id": 1311031318,
+          "name": "76567 LBM-31277 AD-2137 bv_miniatiura.jpeg",
+          "resolution": "141x110",
+          "format": "JPEG",
+          "size": "49,74x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1311031315,
+          "name": "76567 LBM-31277 AD-2137 bv_auksciausia.jpeg",
+          "resolution": "2321x1806",
+          "format": "JPEG",
+          "size": "818,8x637,12 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1311031316,
+          "name": "76567 LBM-31277 AD-2137 bv_auksta.jpeg",
+          "resolution": "1400x1089",
+          "format": "JPEG",
+          "size": "493,89x384,17 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1311031317,
+          "name": "76567 LBM-31277 AD-2137 bv_zema.jpeg",
+          "resolution": "800x622",
+          "format": "JPEG",
+          "size": "282,22x219,43 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1311031317,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

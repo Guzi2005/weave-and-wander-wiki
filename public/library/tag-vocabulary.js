@@ -21,6 +21,8 @@ export const LIBRARY_TAGS=[
   ...[['book-format-illustrated','图鉴画册'],['book-format-craft','工艺教程'],['book-format-textbook','教科书'],['book-format-paper','论文']].map(([id,label])=>({id,dimension:'book-format',label,parentId:'tree-book-format'})),
   ...['珠串','花纹','褶裥'].map((label,i)=>({id:`feature-${i+1}`,dimension:'feature',label})),
   {id:'object-type-woven-band',dimension:'object-type',label:'织带',parentId:'object-kind-3'},
+  ...[['braided-band','编带','object-type-woven-band'],['strip-rug','拼带毯'],['bedspread-cloth','床罩布'],['bedspread','床罩']]
+    .map(([id,label,parentId])=>({id:'object-type-'+id,dimension:'object-type',label,parentId:parentId||'object-kind-3'})),
   {id:'object-type-pickup-band',dimension:'object-type',label:'挑织带',parentId:'object-type-woven-band'},
   {id:'object-type-apron',dimension:'object-type',label:'围裙',parentId:'object-type-1-2'},
   {id:'object-type-shirt',dimension:'object-type',label:'衬衫',parentId:'object-type-1-1'},
@@ -31,6 +33,8 @@ export const LIBRARY_TAGS=[
   {id:'object-type-petticoat',dimension:'object-type',label:'衬裙',parentId:'object-type-1-2'},
   ...[
     ['hand-embroidery','手工刺绣'],['adinuke','kiauroji adinukė','openwork'],['linen-cloth','亚麻织物'],
+    ['velvet','天鹅绒'],['womenswear','女装'],['menswear','男装'],['festive','节庆服饰'],['cotton-cloth','棉布'],
+    ['spinning','纺纱'],['dyeing','染色'],['braiding','编结'],['fringe','流苏'],
     ['cotton-yarn','棉线'],['lace','蕾丝'],['crochet-lace','钩针蕾丝','lace'],['cross-stitch','十字绣'],
     ['monogram','组合字母','2'],['paper','纸'],['paper-cutting','剪纸工艺'],['star-motif','星纹','2'],
     ['linen-yarn','亚麻线'],['pickup-weaving','挑织'],['warp-fringe','经线穗'],

@@ -58,7 +58,7 @@ import {geography,geographicId,recordHref,archiveCode} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {kamonImageHref,kamonDirectoryHref,blackSilkPlate,selectedKamonVariant,kamonTags} from './black-silk.js';
 import {catalogText,indexNativeNames,languageRun,accessionHTML,splitAccession} from './catalog-type.js';
-import {additionalNames,namedTitle,referenceUrl,webReference} from './web-reference.js';
+import {additionalNames,namedTitle,referenceUrl,webReference,paragraphNote} from './web-reference.js';
 import {albumPreview,belongsTo,recordCard,regionCardGrid,regionSection} from './region-entry-cards.js';
 import {profileFor,profileSections} from './lithuania-profiles.js';
 import {plateFigure,plateImage} from './plate-figure.js';
@@ -513,6 +513,9 @@ export function createAssetPreview(data,options={}){
       const country='<a href="'+escape(record.source.regionHref)+'">'+escape(record.source.country)+'</a>';
       const place=object.dimu?country+' 西约特兰历史省 Marks härad 的 Kungsäter':origin?country+' <a href="'+escape(origin.href)+'" title="'+escape(record.place)+'">'+escape(origin.place)+'</a>':escape(record.place);
       const facts=[['年代',escape(record.date_text)],[object.dimu?'使用地':object.placeRole||'产地',place],['材质',escape(object.material)],['工艺',escape(object.technique)]];
+      if(origin?.locations?.length>1&&object.passageRefs)for(const p of origin.locations.slice(1)){
+        facts.push([p.role,'<a href="'+escape(geography('WW-LT-COUNTY-'+p.county).href)+'">'+escape(p.place)+'</a>']);
+      }
       if(origin?.ethnic)facts.splice(2,0,['民族志区','<a href="'+escape(origin.ethnic.href)+'">'+escape(origin.ethnic.place)+'</a>']);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="藏品元数据" data-toc-title="著录项">'+
         facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('')+row+'</dl>';
@@ -612,6 +615,16 @@ export function createAssetPreview(data,options={}){
     };
     const names=item.record.journal?{'外文书名':'原刊名','册次':'实售期号','副标题':'分期题名'}:{};
     const rows=main.map(([key,value])=>row([names[key]||key,value])),detailRows=print.map(row);
+    const issue=item.record.periodical;
+    if(issue){
+      const source=item.record.source;
+      rows.push(row(['文献类型','期刊']),row(['收录范围','馆藏书影与书目']));
+      if(issue.inventory)rows.push(row(['馆藏号',issue.inventory]),row(['总登记号',issue.registration]),
+        row(['主题',issue.subject]),row(['馆藏类别','Rankraščiai']),row(['材料与工艺','纸、印刷']));
+      if(issue.issn)rows.push(row(['ISSN',issue.issn]));
+      if(issue.exhibition)rows.push('<dt>关联展览</dt><dd><a href="#/research/item/'+escape(issue.exhibition)+'">立陶宛镂空花边</a></dd>');
+      rows.push('<dt>馆方来源</dt><dd><a href="'+escape(source.url)+'" target="_blank" rel="noreferrer">LIMIS ↗</a></dd>');
+    }
     const journal=item.record.journal;
     if(journal){
       rows.push(row(['ISSN',journal.issn]));
@@ -1056,6 +1069,14 @@ export function createAssetPreview(data,options={}){
       const lines=[record.notes,...(record.observations||[])].filter(Boolean);
       const body=lines.map(line=>`<p>${catalogText(line,record.names)}${eyeCitation(record,line,line===record.museumObject?.popularity+'。')}</p>`).join('');
       return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-content-origin="original-edited" data-origin-url="${escape(source.url)}"><h2>影像与形制</h2>${body}</section>`;
+    }
+    if(record.museumObject?.passageRefs){
+      const body=record.observations.map((line,i)=>{
+        const reference={...source,section:source.section+' · '+record.museumObject.passageRefs[i]};
+        return '<p>'+escape(line)+paragraphNote(record.id+'-limis-'+i,reference,line)+'</p>';
+      }).join('');
+      return '<section class="ap-detail-section" data-content-origin="original-edited" data-origin-url="'+escape(source.url)+
+        '" data-ai-section="'+escape(record.id)+':description"><h2>馆藏说明与摘译</h2>'+body+'</section>';
     }
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);

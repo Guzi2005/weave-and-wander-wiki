@@ -15,7 +15,7 @@ export function limisDetails(record,escape,{localViews}={}){
   const v=record.museumObject.limis;
   const fields=rows=>'<dl class="lem-fields">'+rows.filter(([,value])=>value).map(([name,value])=>
     '<dt>'+name+'</dt><dd>'+escape(value)+'</dd>').join('')+'</dl>';
-  const text=(value='')=>value.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ');
+  const text=(value='')=>(value||'').replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ');
   const names=rows=>rows?.map(o=>o.title).join('、');
   const original=fields([
     ['馆方题名',v.title],['藏品类型',v.valuableType],['类别',v.type.title],['主题',v.themes.map(t=>t.title).join('、')],
@@ -24,10 +24,10 @@ export function limisDetails(record,escape,{localViews}={}){
     ['制作地',v.manufactureLocation?.title],['制作说明',v.manufactureNote],
     ['作者',names(v.authors)],['制作者',names(v.manufacturers)],['制作过程',text(v.manufactureDescription)],
     ['创作年代',v.creationDateStr],['创作地',v.creationLocation?.title],['创作风格',names(v.creationStylesPeriods)],
-    ['制作风格',names(v.manufactureStylesPeriods)],['附注',v.note],
+    ['制作风格',names(v.manufactureStylesPeriods)],['附注',text(v.note)?.replaceAll('&scaron;','š')],
     ['材料',v.materials.map(m=>m.title).join('、')],['技术',v.techniques.map(t=>t.title).join('、')],
-    ['尺寸原文',v.measurements.join('、')],['保存状况',[v.condition.title,text(v.conditionDescription)].filter(Boolean).join('，')],
-    ['编目人',v.inventoryInfo.author.title],['发布日期',record.source.date],['更新日期',record.source.modified],
+    ['尺寸原文',v.measurements.join('、')],['保存状况',[v.condition?.title,text(v.conditionDescription)].filter(Boolean).join('，')],
+    ['编目人',v.inventoryInfo.author?.title],['发布日期',record.source.date],['更新日期',record.source.modified],
     ['机构',v.museum.title],['机构编号',v.museum.id],['对象编号',v.id]
   ]);
   const photos=v.digitalObjectDataList.map((file,i)=>{
@@ -40,7 +40,7 @@ export function limisDetails(record,escape,{localViews}={}){
       ['数字对象',file.id],['描述编号',file.descriptionId],['影像作者',info.authors?.map(a=>a.title).join('、')],
       ['制作日期',info.creationDateStr],['原始文件',originalFile.name],['原文件编号',originalFile.id],
       ['高清图像',highestQualityImage.resolution+' px'],['图像编号',highestQualityImage.id],
-      ['设备',meta.deviceType],['拍摄说明',meta.originalFileData?.photoFixationMoment],['使用许可',file.licence.abbreviation+' 4.0']
+      ['设备',meta.deviceType],['拍摄说明',meta.originalFileData?.photoFixationMoment],['使用许可',file.licence.abbreviation==='PD'?'公有领域':file.licence.abbreviation+' 4.0']
     ]);
   }).join('');
   const model=record.id==='WW-LIMIS-LEM-AD-1138'?'<section class="ap-detail-section" data-ai-section="'+record.id+':reconstruction"><h2>三维复原依据</h2>'+

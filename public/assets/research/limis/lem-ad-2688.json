@@ -1,0 +1,180 @@
+{
+  "id": 110000010801471,
+  "authors": [
+    {
+      "id": 12401766,
+      "title": "Nežinomas meistras",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "1923 m.",
+  "title": "Audinys lovatiesei",
+  "note": " Naudota 20 ha ūkyje, Lazdijų r. Ver&scaron;ių k. XX a. 3-4 de&scaron;imt.",
+  "additionalValuableNames": [
+    {
+      "id": 110000010801496,
+      "title": "divonas",
+      "type": {
+        "title": "tarmiškas"
+      }
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 807297,
+      "title": "Erika Nenartavičiūtė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2020-12-03T10:35:29.78",
+    "updateDateTime": "2026-12-15T09:30:56.366"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826274,
+    "title": "audinys"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 2688",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    }
+  ],
+  "manufacturers": [
+    {
+      "id": 12401766,
+      "title": "Nežinomas meistras",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "manufactureDateStr": "1923 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LBM 34425",
+  "measurements": [
+    "ilgis (visa  lovatiesė) – 340 cm (1984 m.)",
+    "plotis (visa lovatiesė) – 75 cm (1984 m.)"
+  ],
+  "materials": [
+    {
+      "title": "pakulos"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698248,
+      "title": "verpimas"
+    },
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "id": 696382,
+      "title": "dažymas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>&nbsp;Audinys nežymiai susidėvėjęs</p>",
+  "creationLocation": {
+    "id": 110000010801456,
+    "title": "Veršių k., Dzūkija, Lazdijų r., Leipalingio apyl., Lietuva",
+    "detailedInfo": "Veršių k., Dzūkija, Lazdijų r., Leipalingio apyl., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureLocation": {
+    "id": 110000010801465,
+    "title": "Veršių k., Lazdijų r., Leipalingio apyl., Dzūkija, Lietuva",
+    "detailedInfo": "Veršių k., Lazdijų r., Leipalingio apyl., Dzūkija, Lietuva"
+  },
+  "manufactureStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "manufactureDescription": "<p>&nbsp;Linus suverpdavo verpimo rateliu. Siūlus nudažydavo. Padarydavo&nbsp; metimą. Metimą įriesdavo į stakles. Suverdavo į skietą ir nytis. Išausdavo pluoštinio pynimo audinį.&nbsp;</p>",
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 110000012073269,
+      "descriptionId": 110000012073267,
+      "title": "Audinys lovatiesei",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 110000012073270,
+          "name": "71894 LBM-34425 AD-2688 bv.tif"
+        },
+        "thumbnail": {
+          "id": 110000012073274,
+          "name": "71894 LBM-34425 AD-2688 bv_miniatiura.jpeg",
+          "resolution": "132x110",
+          "format": "JPEG",
+          "size": "25,4x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 110000012073271,
+          "name": "71894 LBM-34425 AD-2688 bv_auksciausia.jpeg",
+          "resolution": "2048x1703",
+          "format": "JPEG",
+          "size": "711,2x584,2 (mm)"
+        },
+        "highQualityImage": {
+          "id": 110000012073272,
+          "name": "71894 LBM-34425 AD-2688 bv_auksta.jpeg",
+          "resolution": "1400x1164",
+          "format": "JPEG",
+          "size": "482,6x406,4 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 110000012073273,
+          "name": "71894 LBM-34425 AD-2688 bv_zema.jpeg",
+          "resolution": "800x665",
+          "format": "JPEG",
+          "size": "279,4x228,6 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527184,
+        "abbreviation": "PD",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 110000012073273,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

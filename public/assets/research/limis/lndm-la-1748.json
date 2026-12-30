@@ -1,0 +1,181 @@
+{
+  "id": 20000005838816,
+  "authors": [
+    {
+      "id": 13175847,
+      "title": "Nežinoma audėja",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XIX a.",
+  "title": "Kilimas iš juostų",
+  "publicityInformation": "<p>Kilimas „divonas“ susiūtas iš 67 įvairiaspalvių ir įvairiaraščių juostų, austų rinktine technika iš medvilninių, lininių, naminių vilnonių siūlų ir skaistgijų; kilimo viršuje ir apačioje užsiūta po siaurą juostelę; apačioje palikti metmenų kutai.<br />\nKilimas priklausė Onos Damijonaitienės močiutei, gyvenusiai Griškabūdžio apylinkėse, mirusiai XIX a. pab.</p><p>Įsigytas 1968 m. Šakių r., Griškabūdžio ap., Katilių k.<br />\n<br />\nAprašė Dalia Bernotaitė-Beliauskienė</p>",
+  "additionalValuableNames": [
+    {
+      "id": 20000005838850,
+      "title": "Divonas",
+      "dateStr": "1968 m.",
+      "source": "pirminės eksponatų apskaitos knyga",
+      "note": "Pavadinimo tipas: svetimybė"
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {
+    "school": {
+      "title": "lietuvių liaudies menas"
+    }
+  },
+  "discoveryCircumstance": {
+    "discoveryDateStr": "1968 m.",
+    "discoverers": [
+      {
+        "id": 8342928,
+        "title": "Aldona Stravinskienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "location": {
+      "id": 20000005838853,
+      "title": "Katilių k., Griškabūdžio apyl., Šakių r., Lietuva",
+      "detailedInfo": "Katilių k., Griškabūdžio apyl., Šakių r., Lietuva"
+    }
+  },
+  "inventoryInfo": {
+    "author": {
+      "id": 806658,
+      "title": "Dalia Bernotaitė-Beliauskienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "updateDateTime": "2026-12-28T09:06:03.303"
+  },
+  "copyright": {
+    "owners": [
+      {
+        "id": 805180,
+        "title": "Lietuvos nacionalinis dailės muziejus",
+        "type": "MUSEUM",
+        "museumType": "MUSEUM",
+        "publishable": true,
+        "questionable": false
+      }
+    ]
+  },
+  "museum": {
+    "id": 805180,
+    "title": "Lietuvos nacionalinis dailės muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "title": "interjero tekstilė"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LNDM LA 1748",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Liaudies tekstilė",
+  "primaryAccountingNo": "LNDM ED 13360",
+  "measurements": [
+    "ilgis – 177 cm",
+    "plotis – 198 cm"
+  ],
+  "materials": [
+    {
+      "title": "medvilniniai siūlai"
+    },
+    {
+      "id": 841866,
+      "title": "vilnoniai siūlai"
+    },
+    {
+      "id": 841824,
+      "title": "lininiai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696272,
+      "title": "rinktinis audimas"
+    },
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "creationLocation": {
+    "id": 20000005838812,
+    "title": "Griškabūdžio vls., Šakių apskr., Lietuva",
+    "detailedInfo": "Griškabūdžio vls., Šakių apskr., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 20000005838841,
+      "descriptionId": 20000005838839,
+      "title": "LA-1748.tif",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 20000005838846,
+          "name": "LA-1748.tif"
+        },
+        "thumbnail": {
+          "id": 20000005838842,
+          "name": "LA-1748.jpg"
+        },
+        "highestQualityImage": {
+          "id": 20000005838845,
+          "name": "LA-1748.jpg",
+          "resolution": "2048x1567"
+        },
+        "highQualityImage": {
+          "id": 20000005838844,
+          "name": "LA-1748.jpg"
+        },
+        "lowQualityImage": {
+          "id": 20000005838843,
+          "name": "LA-1748.jpg"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 20000005838843,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

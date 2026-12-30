@@ -1,0 +1,147 @@
+{
+  "id": 20000006203050,
+  "authors": [
+    {
+      "id": 4625979,
+      "title": "Karolina Meiliūnienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XIX a. pab. – XX a. pr.",
+  "title": "Juosta",
+  "publicityInformation": "Juosta „eglinė“, pinta iš violetinės, geltonos ir žalios spalvos naminių vilnonių siūlų. Galuose tų pačių spalvų kutai, tarmiškai vadinami „spurgais“.\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {
+    "school": {
+      "title": "lietuvių liaudies menas"
+    }
+  },
+  "discoveryCircumstance": {
+    "discoveryDateStr": "1970 m.",
+    "discoverers": [
+      {
+        "id": 8342928,
+        "title": "Aldona Stravinskienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "location": {
+      "id": 20000006203080,
+      "title": "Puponių k., Noriūnų apyl., Kupiškio r., Lietuva",
+      "detailedInfo": "Puponių k., Noriūnų apyl., Kupiškio r., Lietuva"
+    }
+  },
+  "inventoryInfo": {
+    "updateDateTime": "2026-12-28T09:01:03.473"
+  },
+  "copyright": {
+    "owners": [
+      {
+        "id": 805180,
+        "title": "Lietuvos nacionalinis dailės muziejus",
+        "type": "MUSEUM",
+        "museumType": "MUSEUM",
+        "publishable": true,
+        "questionable": false
+      }
+    ]
+  },
+  "museum": {
+    "id": 805180,
+    "title": "Lietuvos nacionalinis dailės muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 693832,
+    "title": "juosta (aksesuaras)"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LNDM LA 2325",
+  "themes": [
+    {
+      "title": "liaudies menas"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Liaudies tekstilė",
+  "primaryAccountingNo": "LNDM ED 15884",
+  "measurements": [
+    "ilgis – 255 cm",
+    "plotis – 4,5 cm"
+  ],
+  "materials": [
+    {
+      "title": "naminės vilnos siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697668,
+      "title": "pynimas"
+    }
+  ],
+  "creationLocation": {
+    "id": 20000006203045,
+    "title": "Skverbų k., Subačiaus vls., Panevėžio apskr., Lietuva",
+    "detailedInfo": "Skverbų k., Subačiaus vls., Panevėžio apskr., Lietuva"
+  },
+  "creationStylesPeriods": [
+    {
+      "title": "liaudiškasis stilius"
+    }
+  ],
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 20000006203070,
+      "descriptionId": 20000006203068,
+      "title": "LA-2325.tif",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 20000006203075,
+          "name": "LA-2325.tif"
+        },
+        "thumbnail": {
+          "id": 20000006203071,
+          "name": "LA-2325.jpg"
+        },
+        "highestQualityImage": {
+          "id": 20000006203074,
+          "name": "LA-2325.jpg",
+          "resolution": "1487x2048"
+        },
+        "highQualityImage": {
+          "id": 20000006203073,
+          "name": "LA-2325.jpg"
+        },
+        "lowQualityImage": {
+          "id": 20000006203072,
+          "name": "LA-2325.jpg"
+        }
+      },
+      "licence": {
+        "id": 393527229,
+        "abbreviation": "CC BY-NC-SA",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-sa/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 20000006203072,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

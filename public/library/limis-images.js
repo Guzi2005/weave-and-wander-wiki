@@ -1,7 +1,11 @@
+import {additions} from './limis-new-images.js';
 import {records} from './limis-image-records.js';
-import {cardCategories,looseHref} from './image-navigation.js';
+import {cardCategories,looseHref,imageTopics} from './image-navigation.js';
 
 const titles={
+  20000006709394:['卧式纪念纺车','纺车'],
+  1176562640:['佩珊瑚项链的特维尔布塔斯家族无名贵族女子','油画'],
+  542492690:['谢杜瓦婚礼合影','照片'],
   212019457:['凯代尼艾一家人','照片明信片'],
   1301050546:['陶拉格夏季露天剧场的萨尤季斯集会','照片组'],
   80956049:['安塔纳斯·茹考斯卡斯－维埃努奥利斯与阿尼克什奇艾中学师生','照片'],
@@ -18,25 +22,33 @@ const postcardTypes=new Set(['fotoatvirukas','atvirlaiškis']);
 const rally=[1301050546,1301291169,1302772270];
 const group=rally.map(id=>records.find(r=>r.id===id));
 const collections={
+  805180:['lndm','立陶宛国家艺术博物馆'],
+  805307:['lem-lithuania','立陶宛民族志博物馆'],
   805633:['kkm-lt','凯代尼艾地方博物馆'],
   805984:['tkm-lt','陶拉格“桑塔卡”地方博物馆'],
   805488:['vzm-lt','巴拉瑙斯卡斯与维埃努奥利斯－茹考斯卡斯纪念博物馆']
 };
 const subjects={
+  20000006709394:['纺车','纪念品','木雕','车木','1972年'],
+  1176562640:['油画','肖像画','贵族','珊瑚项链','亚麻画布','19世纪中叶'],
+  542492690:['婚礼','合影','谢杜瓦','1936年'],
   212019457:['家庭','照片明信片','复制件','两次世界大战之间'],
   1301050546:['萨尤季斯','集会','立陶宛三色旗','黑白摄影','Benjaminas Pocius'],
   80956049:['文学','教育','师生合影','黑白摄影']
 };
 const locations={
+  542492690:['拍摄地','谢杜瓦','Šeduva, Radviliškis',6],
+  1176562640:['家族庄园旧址所在地区','凯代尼艾区','Kėdainiai',2],
   212019457:['题名所指','凯代尼艾','Kėdainiai',2],
   1301050546:['拍摄地','陶拉格','J. Tumo-Vaižganto g. 1A, Tauragė',7],
   80956049:['拍摄地','阿尼克什奇艾','Anykščiai',9]
 };
-export const limisImages=records.filter(r=>!rally.slice(1).includes(r.id)).map(record=>{
+export const limisImages=records.concat(additions).filter(r=>!rally.slice(1).includes(r.id)).map(record=>{
   const {id,museum,inventoryNo:accession}=record;
   const [title,type]=titles[id];
   const postcard=postcardTypes.has(record.type.title);
-  const shelf=postcard?postcardShelf:looseHref;
+  const topic=imageTopics.find(t=>t.label===type);
+  const shelf=topic?topic.href+'&category='+topic.category:postcard?postcardShelf:looseHref;
   const href=shelf+(postcard?'&set=limis-':'&item=')+id;
   const source='https://www.limis.lt/valuables/e/'+museum.id+'/'+id;
   const members=id===rally[0]?group:[record];
@@ -47,16 +59,17 @@ export const limisImages=records.filter(r=>!rally.slice(1).includes(r.id)).map(r
   const views=members.flatMap(member=>member.digitalObjectDataList.map(obj=>{
     const {media,licence}=obj;
     const local=['PD','CC BY-NC-ND','CC BY-NC'].includes(licence.abbreviation);
-    const file=licence.allowDownload?media.highestQualityImage:media.lowQualityImage;
+    const file=licence.allowDownload&&licence.abbreviation?media.highestQualityImage:media.lowQualityImage;
     const [width,height]=file.resolution.split('x').map(Number);
     const itemUrl='https://www.limis.lt/valuables/e/'+member.museum.id+'/'+member.id;
     return {obj,member,width,height,source:itemUrl+'?digitalObjectId='+obj.id,
       src:local?'/assets/research/limis/image-'+obj.id+'.jpg':
         'https://www.limis.lt/api/media/image/'+member.id+'/'+file.id+'/false'};
   }));
-  const titlePath=postcard?['卡片','明信片']:['散张'];
-  return {record,members,views,title,type,institution,museumName,tags,place,accession:members.length>1?members.map(m=>m.inventoryNo).join('、'):accession,postcard,shelf,href,source,titlePath,cover:views[0].src,
+  const titlePath=topic?[topic.name,topic.label]:postcard?['卡片','明信片']:['散张'];
+  const accessed=additions.includes(record)?'2026-12-31':'2026-12-30';
+  return {record,topic,accessed,members,views,title,type,institution,museumName,tags,place,accession:members.length>1?members.map(m=>m.inventoryNo).join('、'):accession,postcard,shelf,href,source,titlePath,cover:views[0].src,
     year:record.creationDateStr||record.manufactureDateStr||''};
 });
-export const looseImages=limisImages.filter(r=>!r.postcard);
+export const looseImages=limisImages.filter(r=>!r.postcard&&!r.topic);
 export const museumPostcards=limisImages.filter(r=>r.postcard);

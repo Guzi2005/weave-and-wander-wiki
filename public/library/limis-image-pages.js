@@ -11,10 +11,13 @@ const names=rows=>rows?.map(x=>x.title).join(' · ');
 const text=html=>html?.replace(/<\/p>\s*<p>/g,'\n').replace(/<[^>]*>/g,'').replaceAll('&nbsp;',' ');
 const external=(url,label)=>`<a class="wiki-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
 const trail=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
-const styles='<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/limis-images.css">';
+const styles='<link rel="stylesheet" href="/library/playing-cards.css"><link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/limis-images.css">';
 const field=(key,value)=>value?`<dt>${key}</dt><dd>${value}</dd>`:'';
 const glosses=new Map([
   ['XX a. 3 deš. – XX a. 4 deš.','20世纪20至30年代'],['1946 m.','1946年'],
+  ['1936 m.','1936年'],['1972 m.','1972年'],['XIX a. vid.','19 世纪中叶'],['medis','木材'],
+  ['tekinimas · drožyba','车木、雕刻'],['aliejinė tapyba','油画'],['Lietuva','立陶宛'],
+  ['lino drobė · aliejiniai dažai · medis','亚麻画布、油彩、木材'],
   ['Nežinomas autorius','作者不详'],['fotografija','摄影'],['Dėmėta','有污斑'],
   ['originalas','原件'],['kopija','复制件'],['gera','良好'],['patenkinama','尚可'],
   ['PAGALBINIS','辅助馆藏'],['PAGRINDINIS','基本馆藏'],['XX a. I p.','20世纪上半叶'],
@@ -35,6 +38,16 @@ export function museumTile(row){
     <img loading="lazy" src="${row.cover}" alt="${esc(row.record.title)}"></span>
     <span class="deck-label">${objectTitle(row.accession+' · '+row.title,row.accession)}</span></a></div>`;
 }
+export function topicDirectory(topic,rows,category){
+  const child=category===topic.category;
+  const heading=child?topic.label:topic.name;
+  const crumbs=child?[...trail,[topic.name,topic.href],heading]:[...trail,heading];
+  const tile=child?rows.map(museumTile).join(''):
+    `<div><a href="${topic.href}&category=${topic.category}"><span class="deck-print"><img src="${rows[0].cover}" alt=""></span><span class="deck-label">${topic.label}（${rows.length}）</span></a></div>`;
+  return {html:styles+`<section class="ap-image-library deck-page deck-directory">${breadcrumbHTML(...crumbs)}
+    <header class="deck-heading"><h1>${heading}</h1><span class="deck-count">${rows.length}</span></header>
+    <div class="deck-grid deck-postcards loose-prints">${tile}</div></section>`,mount(){}};
+}
 export function looseDirectory(tag){
   const list=tag?limisImages.filter(row=>row.tags.includes(tag)):looseImages;
   const heading=tag?'LIMIS · '+esc(tag):'散张';
@@ -45,22 +58,25 @@ export function looseDirectory(tag){
 }
 
 const translations={
+  20000006709394:'这是一架卧式纪念纺车，座板和脚踏板经雕刻，其余部件用车床旋制。轮上有五个圆孔，安放线轴的两根立杆形似小塔。座板上的赠言写有巴黎及日期 1972-07-26。馆方撰文者为 Daiva Beliūnienė。',
+  1176562640:'这幅半身肖像中的年轻女子侧转约四分之三脸，目视观者。馆方认为她的发式、头饰和服装具有 19 世纪中叶立陶宛女装的特征。画作原属艺术史家 Marija Matušakaitė 的母系家族 Tvirbutai，来自今凯代尼艾区 Kampai-Motiejūnai 一带已不存的家族庄园。',
+  542492690:'新人及随行亲友的婚礼合影。谢杜瓦，1936 年。',
   212019457:'凯代尼艾一家人。',
   1301050546:'萨尤季斯在陶拉格夏季露天剧场举行集会。',
   1301291169:'萨尤季斯在陶拉格夏季露天剧场举行集会。人们庄重地擎着立陶宛三色旗行进。',
   1302772270:'萨尤季斯在陶拉格夏季露天剧场举行集会。立陶宛三色旗升起。',
   80956049:'作家安塔纳斯·茹考斯卡斯－维埃努奥利斯（坐在中央）与阿尼克什奇艾中学的学生和教师合影。照片出自维埃努奥利斯的相册。'
 };
-function excerpt(view,original,translation,section,suffix){
+function excerpt(view,original,translation,section,suffix,accessed){
   const {member:r,source}=view;
   const ref={title:r.title,author:r.museum.title,section:r.inventoryNo+' · '+section,url:source,
-    modified:date(r.inventoryInfo.updateDateTime),accessed:'2026-12-30'};
+    modified:date(r.inventoryInfo.updateDateTime),accessed};
   return `<blockquote class="entry-original" lang="lt" cite="${source}">${esc(original)}</blockquote>
     <p>${esc(translation)}${paragraphNote('limis-'+r.id+'-'+suffix,ref,translation)}</p>`;
 }
 function viewPanel(view,i,count,title,grouped){
   const {obj,src,width,height,source}=view;
-  const label=grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
+  const label=[542492690,1176562640].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
   const license=obj.licence;
   const member=view.member;
   const detail=grouped?`<div class="limis-print-meta"><bdi class="ap-accession">${esc(member.inventoryNo)}</bdi> · ${esc(member.primaryAccountingNo)}
@@ -74,7 +90,7 @@ function viewPanel(view,i,count,title,grouped){
 
 export function limisEntry(row){
   const {record:r,title,postcard,views,source,shelf}=row;
-  const path=[...trail,...(postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
+  const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.topic.label,shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
   const author=r.authors?.map(a=>[a.title,names(a.roles)].filter(Boolean).join(' · ')).join('；');
   const grouped=row.members.length>1;
   const facts=field('馆藏号',grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
@@ -90,16 +106,17 @@ export function limisEntry(row){
     lt('技法',names(r.techniques))+lt('保存状况',r.condition?.title)+lt('状况说明',text(r.conditionDescription))+
     lt('权利人',names(r.copyright?.owners))+lt('编目',r.inventoryInfo.author?.title)+
     field('发布',date(r.inventoryInfo.publicationDateTime))+field('更新',date(r.inventoryInfo.updateDateTime))+
+    (r.id===542492690?field('参展记录','<a href="#/research/item/limis-weddings">立陶宛民族志博物馆藏婚礼照片 · 第 29 幅</a>'):'')+
     field('原始记录',row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
   const summary=text(r.publicityInformation);
   const citations=translations[r.id]?views.map(v=>{
     const m=v.member;
     const original=text(m.publicityInformation).split(/\n+/).map(s=>s.trim()).filter(Boolean);
     return (grouped?'<h3>'+esc(m.inventoryNo)+'</h3>':'')+
-      excerpt(v,grouped?original[0]:original.join('\n'),translations[m.id],m.id===80956049?'说明第 1–2 段':'说明第 1 段','caption');
+      excerpt(v,grouped?original[0]:original.join('\n'),translations[m.id],m.id===80956049?'说明第 1–2 段':m.id===20000006709394?'说明及题记，Daiva Beliūnienė 撰':'说明第 1 段','caption',row.accessed);
   }).join(''):'';
   const bio=grouped?excerpt(views[0],'Benjaminas Pocius (1939 – 2023) – fotožurnalistas, fotomenininkas iš Tauragės.',
-    '本雅米纳斯·波丘斯（1939—2023）是来自陶拉格的摄影记者和摄影艺术家。','说明第 2 段首句','bio'):'';
+    '本雅米纳斯·波丘斯（1939—2023）是来自陶拉格的摄影记者和摄影艺术家。','说明第 2 段首句','bio',row.accessed):'';
   const key='limis-image-'+r.id;
   return {html:styles+`<article class="ich-page stamp-album limis-image" data-limis-id="${r.id}">
     ${breadcrumbHTML(...path,title)}
@@ -110,11 +127,11 @@ export function limisEntry(row){
     <dl class="ich-facts">${facts}</dl></div>
     ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>馆方说明与摘译</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
       <h2>馆方说明</h2><blockquote class="entry-original" lang="lt" cite="${source}">${esc(summary)}</blockquote>
-      <p>${esc(r.inventoryInfo.author.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
+      <p>${esc(r.inventoryInfo.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
     <section data-ai-section="${key}:catalog" data-content-origin="original" data-origin-url="${source}"><h2>数字图版与著录</h2>
       ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(obj.media.originalFile.name)} · ${esc(obj.media.highestQualityImage.resolution)} px</p>`).join('')}
-      <details><summary>完整馆方元数据 · LIMIS 原始字段</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
-      <p>${external(source,'LIMIS · '+r.museum.title)} · 2026-12-30 采录</p></section>
+      <details><summary>${[542492690,1176562640].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
+      <p>${external(source,'LIMIS · '+r.museum.title)} · ${row.accessed} 采录</p></section>
     <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo)}</span></a></div></template>
     </article>`,mount(root,signal){
       for(const button of root.querySelectorAll('.limis-zoom')){
@@ -128,7 +145,7 @@ export function limisEntry(row){
         button.addEventListener('click',()=>{
           const caption=document.createElement('div');
           caption.className='limis-caption';
-          caption.textContent=image.alt;
+          caption.textContent=(grouped?'':row.accession+' · ')+image.alt;
           openImageReader({thumbs:[image],trigger:button,signal,caption});
         },{signal});
       }
