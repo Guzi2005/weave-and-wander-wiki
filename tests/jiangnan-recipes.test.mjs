@@ -5,6 +5,27 @@ import {draftFace} from '../public/experience/plaid/loom.js';
 import sharp from 'sharp';
 import {homespunBooks} from '../public/library/homespun-books.js';
 
+import {supplyTitleSlip} from '../public/library/book-title-slips.js';
+import {citedWorks} from '../public/library/cited-works.js';
+
+test('江南土布史分开著录丛刊目录序号、书脊编号与套书号，俄文第 58 卷使用馆方书影',async()=>{
+  const b=structuredClone(homespunBooks.find(r=>r.id==='WW-BIB-XU-JIANGNAN-2018'));
+  supplyTitleSlip(b);
+  supplyTitleSlip(b);
+  assert.match(b.notes,/2018-05[\s\S]*第 18 种[\s\S]*书脊编号：46[\s\S]*全套书号：ISBN 978-7-03-056889-2/);
+  assert.doesNotMatch(b.notes,/^ISBN：/m);
+  assert.match(b.source.url,/ecsponline/);
+  assert.ok(b.readingLinks.some(([,url])=>url.endsWith('#page=7')));
+  assert.equal(b.media.length,2);
+  assert.equal(b.coverNote,'本站题签');
+  const volume=citedWorks.find(r=>r.id==='WW-BIB-MAE-58');
+  assert.match(volume.coverSource,/228-9_oblozhka/);
+  for(const [file,w,h] of [[b.media[1],1000,1000],[volume.media[0],1516,2404]]){
+    const {width,height}=await sharp('public'+file.path).metadata();
+    assert.deepEqual([width,height],[w,h]);
+  }
+});
+
 test('南通土布书目使用对应版本书影',async()=>{
   const book=homespunBooks.find(b=>b.id==='WW-BIB-JIANG-NANTONG-2012');
   assert.match(book.notes,/9787567201736/);
