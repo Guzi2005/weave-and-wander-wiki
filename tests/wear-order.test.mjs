@@ -48,3 +48,28 @@ test('拖动会改变两件衣物的实际外廓，移除时还原初始顶点',
   fit.reset();
   assert.deepEqual(a.geometry.attributes.position.array,raw);
 });
+
+test('短上衣换到裙外时不压窄条纹裙，转身前后裙腰一致',async()=>{
+  const {buildEstonianSkirt}=await import('../public/library/estonian-model.js');
+  for(const id of ['top','top:estonian']){
+    const model=new Group(),fit=createLayerFit(model);
+    const skirt=buildEstonianSkirt({withBelt:false}),blouse=new Mesh(new BoxGeometry(.43,.24,.32));
+    blouse.position.y=1.70;
+    model.add(skirt,blouse);
+    const a=skirt.getObjectByName('EstonianSkirt').geometry.attributes.position;
+    const raw=a.array.slice();
+    const parts={bottom:skirt,[id]:blouse};
+    const order=id==='top'?['bottom',id]:['top','bottom',id];
+    fit.fit(parts,order,{top:id==='top'?'estonian':'basic'});
+    fit.resolve();
+    for(let j=0;j<a.count;j++)if(a.getY(j)>1.03){
+      assert.ok(Math.abs(a.getX(j)-raw[3*j])<1e-6);
+      assert.ok(Math.abs(a.getZ(j)-raw[3*j+2])<1e-6);
+    }
+    fit.release();
+    skirt.userData.advance(.016,.04);
+    skirt.userData.advance(.016,0,true);
+    fit.resolve();
+    assert.deepEqual(a.array,raw);
+  }
+});

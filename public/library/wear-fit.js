@@ -101,6 +101,10 @@ export function createLayerFit(model){
       const level=i-(similar.length-1)*.5;
       const waist=clothes.indexOf(id)-(clothes.length-1)*.5;
       for(const mesh of layerMeshes(parts[id])){
+        // These panels regenerate from their own rest shape as they swing.
+        // Keep their cut intact and use resolve() for actual garment contact.
+        // A short blouse above the waistband must not cinch the hips.
+        if(similar.length===1&&/^(EstonianSkirt|Kiutkuub|Toot|SimunaApron)$/.test(mesh.name))continue;
         if(mesh.isInstancedMesh)continue;
         const g=mesh.geometry,a=g.attributes.position;
         if(!a||a.isInterleavedBufferAttribute||original.has(g))continue;
