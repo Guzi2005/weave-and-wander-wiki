@@ -54,7 +54,7 @@ export function heritageReference(projects){
   if(!projects.length)return '';
   return '<template data-source-site><div class="rm-toc-site"><small>世界非遗名录</small>'+
     projects.map(p=>`<a class="ich-reference" data-ich="${esc(p.id)}" href="#/research/techniques/element/${esc(p.id)}">
-      ${projectThumbnail('#/research/techniques/element/'+p.id)}<strong>${esc(p.title)}</strong><small>${p.context?'延伸对照 · ':''}UNESCO ${esc(p.id)}</small></a>`).join('')+
+      ${p.textOnly?'':projectThumbnail('#/research/techniques/element/'+p.id)}<strong>${esc(p.title)}</strong><small>${p.context?'延伸对照 · ':''}UNESCO ${esc(p.id)}</small></a>`).join('')+
     '</div></template>';
 }
 

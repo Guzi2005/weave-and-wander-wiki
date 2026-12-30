@@ -195,7 +195,8 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     el('p', {text: entry.summary}),
   ]);
   const citations=[...(entry.sources||[])];
-  if(entry.ichId)citations.push(['UNESCO '+entry.ichId+' · 项目介绍','#/research/techniques/element/'+entry.ichId]);
+  const ichHref=entry.ichId && '#/research/techniques/element/'+encodeURIComponent(entry.ichId);
+  if(ichHref)citations.push(['UNESCO '+entry.ichId+' · 项目介绍',ichHref]);
   if(citations.length){
     const p=summarySec.querySelector('p');
     const refs=el('ol',{class:'wc-sources'});
@@ -225,14 +226,17 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
   ]);
   const refsSec = el('section', {class: 'wc-entry-section'}, [
     el('h2', {text: '关联图像与引用词条'}),
-    el('p', {class: 'wc-footer-rule', text: '正在检索引用本节日的图像与档案…'}),
   ]);
+  // A project can cover multiple ceremonies. Link its gallery as a whole, independently of local media.
+  if(ichHref)refsSec.append(el('a',{class:'wc-ich-link',href:ichHref,
+    text:'世界非遗名录 · '+entry.ichId+' 项目图像与介绍 →'}));
+  else refsSec.hidden=true;
 
   page.append(hero, facts, summarySec);
   if(entry.costumeNote)page.append(costumeSec);
   page.append(refsSec);
   if(entry.ichId){
-    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title}]));
+    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title,textOnly:true}]));
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
     const toc=createArticleToc([]);
     toc.mount('calendar:'+entry.id,page);
@@ -242,44 +246,32 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
   Promise.all([
     loadMediaAnnotations().catch(() => ({})),
     api('/api/library/bootstrap').catch(() => null),
-    entry.ichId ? fetch('/assets/ich-photos/photos.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})) : Promise.resolve({}),
-  ]).then(([annotations, bootstrap, ichPhotos]) => {
+  ]).then(([annotations, bootstrap]) => {
     if (isStale(token) || !refsSec.isConnected) return;
     const records = bootstrap?.data?.records || [];
     const resources = withResearchPresets(bootstrap?.data?.researchResources || []);
     const allImages = [...recordImages(records, annotations), ...exhibitionImages(resources, annotations)];
     const matchedImages = allImages.filter(img => img.festivalIds?.includes(entry.id));
 
-    // A single UNESCO listing can cover multiple towns or ceremonies.
-    const ichImgList = entry.ichId && Array.isArray(ichPhotos?.[entry.ichId])
-      ? ichPhotos[entry.ichId].slice(0, 6).map((p, idx) => ({
-          cover: `/assets/ich-photos/images/${p.id}.webp`,
-          title: `UNESCO ${entry.ichId} · 项目图档 ${idx + 1}`,
-          href: `#/research/techniques/element/${encodeURIComponent(entry.ichId)}?photo=${encodeURIComponent(p.id)}`,
-        }))
-      : [];
-
-    const combinedImages = [...matchedImages, ...ichImgList];
     const matchedRecords = records.filter(r => (r.festivalIds || r.festival_ids || []).includes(entry.id));
 
     const body = [];
-    if (combinedImages.length) {
-      body.push(el('div', {class: 'wc-ref-grid'}, combinedImages.map(img =>
-        el('a', {class: 'wc-ref-card', href: img.href}, [
-          el('img', {src: img.cover, alt: '', loading: 'lazy', decoding: 'async'}),
-          el('span', {text: img.title}),
-        ])
-      )));
+    if (matchedImages.length) {
+      body.push(el('div', {class: 'wc-ref-grid'}, matchedImages.map(img => {
+        const cover=el('img',{src:img.cover,alt:'',loading:'lazy',decoding:'async'});
+        cover.onerror=()=>cover.remove();
+        return el('a',{class:'wc-ref-card',href:img.href},[cover,el('span',{text:img.title})]);
+      })));
     }
     if (matchedRecords.length) {
       body.push(el('ul', {class: 'wc-footer-list'}, matchedRecords.map(r =>
         el('li', {}, [el('a', {href: '#/asset/' + encodeURIComponent(r.id), text: r.title})])
       )));
     }
-    if (!body.length) {
-      refsSec.hidden=true;
+    if (body.length) {
+      refsSec.hidden=false;
+      refsSec.append(...body);
     }
-    refsSec.replaceChildren(el('h2', {text: '关联图像与引用词条'}), ...body);
   });
 }
 
@@ -366,7 +358,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     const head = el('header', {class: 'wc-year-head'}, [
       el('div', {}, [
         el('h1', {text: `${year} 世界日历`}),
-        el('p', {class: 'wc-year-sub', text: year===2027?'节庆按当地传统节期列日，公共假期按各地公告另列。月画与小图为原创插画。':'按月翻阅世界节庆、中国传统节日与二十四节气。'}),
+        el('p', {class: 'wc-year-sub', text: year===2027?'节庆按当地传统节期列日，公共假期仅选录与岁时、民俗和传统文化相关的安排。月画与小图为原创插画。':'按月翻阅世界节庆、中国传统节日与二十四节气。'}),
       ]),
     ]);
 
@@ -565,7 +557,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       ]));
     }
     if(off.length)footerSheet.append(el('div',{class:'wc-footer-col wc-holiday-section'},[
-      el('h2',{text:'公共假期与调休 · '+off.length+' 条'}),
+      el('h2',{text:'公共假期与调休选录 · '+off.length+' 条'}),
       el('p',{class:'wc-footer-rule',text:'休为当地节假日，班为调休上班日。部分日期由法定规则换算，适用人群与实际休息日以当地规定为准。'}),
       holidayList(el,off)
     ]));

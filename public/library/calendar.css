@@ -177,6 +177,7 @@
 .wc-entry-section{margin:1.2rem 0}
 .wc-entry-section h2{margin:0 0 .45rem;font:600 1.08rem/1.4 var(--wc-display);color:var(--ink)}
 .wc-entry-section p{margin:0;font:15px/1.85 var(--sans);color:var(--ink-soft)}
+.wc-page .wc-ich-link{display:inline-block;padding:.45rem 0;color:#08566b;line-height:1.65;text-decoration:underline;text-underline-offset:.2em}
 .wc-ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.8rem;margin-top:.65rem}
 .wc-ref-card{display:grid;gap:.32rem;text-decoration:none;color:var(--ink)}
 .wc-ref-card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--paper-deep);display:block}

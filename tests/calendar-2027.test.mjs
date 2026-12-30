@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {CALENDAR_ENTRIES,findCalendarEntry} from '../public/library/calendar-data.js';
 import {resolveFestivalDates,resolveLunarDate} from '../public/library/calendar-rules.js';
 import {buildYearSchedule} from '../public/library/calendar-pages.js';
+import {heritageReference} from '../public/library/article-toc.js';
 import {holidaySchedule} from '../public/library/calendar-almanac.js';
 import {holidayScopes,holidays2027} from '../public/library/calendar-holidays.js';
 import {calendarSpot,monthBannerMeta,MONTHS_INFO,coverNotes} from '../public/library/calendar-art.js';
@@ -54,9 +55,18 @@ test('节庆出处、世界名录编号、同日多项与跨年分段均可回�
   }
 });
 
-test('各地假期与节期独立，保留调休上班日、补假、同日两项和地区差异',()=>{
+test('丘蒂略斯节以文字直达世界非遗项目，保留项目前导零',()=>{
+  const {ichId:id,title}=findCalendarEntry('festival-chutillos');
+  const ref=heritageReference([{id,title,textOnly:true}]);
+  assert.match(ref,/href="#\/research\/techniques\/element\/01958"/);
+  assert.doesNotMatch(ref,/<img|\?photo=/);
+  assert.match(heritageReference([{id,title}]),/<img/);
+});
+
+test('公共假期只选录传统节日等相关安排，同日无关纪念日及其调休一并排除',()=>{
   assert.equal(holidayScopes.length,29);
-  assert.equal(holidays2027.length,363);
+  assert.equal(holidays2027.length,218);
+  assert.ok(!holidays2027.some(r=>/国庆|纪念日|独立日|共和国日|劳动节|银行假日|建国|制宪|光复节/.test(r.title)));
   assert.equal(new Set(holidayScopes.map(s=>s.key)).size,holidayScopes.length);
   assert.ok(holidays2027.some(r=>r.key==='us'&&r.start==='2027-12-31'&&r.title.includes('2028')));
   assert.equal(holidaySchedule(2026,'all').length,0);
@@ -72,8 +82,9 @@ test('各地假期与节期独立，保留调休上班日、补假、同日两�
   const cn=off('cn'),spring=cn.find(row=>row.title==='春节');
   assert.deepEqual([spring.start,spring.end],['2027-02-05','2027-02-13']);
   assert.equal(dates('spring').end,'2027-02-12');
-  assert.deepEqual(cn.filter(row=>row.mark==='班').map(row=>row.start.slice(5)),['01-31','02-14','05-08','09-26','10-09']);
-  assert.equal(off('in').filter(r=>r.start==='2027-08-15').length,2);
+  assert.deepEqual(cn.filter(row=>row.mark==='班').map(row=>row.start.slice(5)),['01-31','02-14']);
+  assert.deepEqual(off('in').filter(r=>r.start==='2027-08-15').map(r=>r.title),['圣纪节']);
+  assert.ok(!holidaySchedule(2027,'all','cn').some(r=>r.start.startsWith('2027-10')));
   assert.equal(off('in').find(r=>r.title.includes('排灯节')).start,'2027-10-29');
   assert.equal(off('sg').find(r=>r.title.includes('排灯节')).start,'2027-10-28');
   assert.ok(off('nz').some(r=>r.start==='2027-06-25'&&r.title==='毛利新年'));
