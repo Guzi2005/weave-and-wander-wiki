@@ -70,3 +70,23 @@ test('18、19 合为一枚，旧链接和旧配方仍能打开；折线不以圆
   const diamond=symbols.find(p=>p.number===31);
   assert.equal(diamond.path.match(/M/g).length,4);
 });
+
+test('生命之树 13 由一条闭合轮廓组成，六枚三角的下沿与枝干共线',()=>{
+  const p=symbols.find(item=>item.stamp==='bys_tree_06');
+  assert.match(p.path,/^M[^MZ]+Z$/);
+  const pts=p.path.slice(1,-1).split('L').map(pair=>pair.split(' ').map(Number));
+  const tips=pts.filter(([x])=>Math.abs(x)===62.1);
+  assert.equal(tips.length,6);
+  for(const tip of tips){
+    const [x,y]=tip,dir=Math.sign(x),i=pts.indexOf(tip);
+    const [endX,endY]=pts[i+dir];
+    assert.ok(Math.abs(Math.abs(endX-x)-(endY-y))<1e-6);
+    assert.equal(pts[i-dir][1],y);
+    assert.ok(Math.abs(endX)<=4.5);
+  }
+  const browser=patternBrowser({},()=>''),id='WW-PAT-PROOF-BY-TREE-06';
+  assert.ok(browser.render(p.id,[]).includes('#/asset/'+id));
+  const proof=browser.render(id,[]);
+  assert.ok(proof.includes(p.cover)&&proof.includes(symbolSheet.media[0].path));
+  assert.ok(proof.includes('data-mode="diff"')&&proof.includes('type="range"'));
+});

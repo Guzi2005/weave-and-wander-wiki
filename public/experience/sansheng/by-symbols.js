@@ -64,6 +64,18 @@ const sun=[
 const fork='M-4 0C-4 -30 33 -41 53 -28C71 -15 54 8 32 -2C21 -7 24 -18 33 -13C50 -4 56 -18 44 -23C25 -30 5 -18 5 0Z';
 // Reversed contour keeps the reflected branches filled where they meet the stem.
 const leftFork='M4 0L-5 0C-5 -18 -25 -30 -44 -23C-56 -18 -50 -4 -33 -13C-24 -18 -21 -7 -32 -2C-54 8 -71 -15 -53 -28C-33 -41 4 -30 4 0Z';
+// A single outline keeps the lower edge of each triangular tip collinear
+// with its branch all the way to the trunk, even at print resolution.
+function treeWithTips(){
+  const right=[[5,-101]];
+  for(let i=0;i<3;i++){
+    const y=-101.5+68.5*i;
+    right.push([5,y+50],[35,y+20],[35,y],[69,y]);
+    if(i<2)right.push([5,y+64]);
+  }
+  const left=right.slice().reverse().map(([x,y])=>[-x,y]);
+  return poly(...right.flat(),0,104.5,...left.flat());
+}
 const tree=[
   [105,rect(-5,-2,10,105)+line(10,-67,-67,34,33)+line(10,67,-67,-34,33)+line(10,-34,-99,67,1)+line(10,34,-99,-67,1)],
   [104,rect(-5,-65,10,169)+repeat(4,i=>turn(i%2?leftFork:fork,0,1,0,[-65,-43,1,23][i]))],
@@ -74,7 +86,7 @@ const tree=[
     turn(line(11,0,-23,25,0,0,22,-25,0,0,-23)+line(11,-25,48,0,22,25,48),0,1,0,48)+
     radial(2,turn(line(11,0,-21,22,0,0,21,-22,0,0,-21)+line(11,55,-33,22,0,55,33),0,1,45,0))+
     line(11,-72,-96,0,-23,72,-96)],
-  [105,rect(-5,-100,10,199)+repeat(3,i=>turn(line(10,-54,-52,0,0,54,-52)+poly(-70,-62,-35,-62,-35,-32)+poly(70,-62,35,-62,35,-32),0,1,0,-38+68*i))],
+  [100,treeWithTips()],
   [104,rect(-5,-98,10,202)+repeat(3,i=>turn(line(11,-69,0,0,-65,69,0),0,1,0,-31+65*i))]
 ];
 

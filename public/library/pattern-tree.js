@@ -7,7 +7,7 @@ import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
 import {bookLinkTitle} from './book-link-title.js';
-import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage} from './by-symbols.js';
+import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage,treeProofId,treeProof} from './by-symbols.js';
 import {bookId as folkBookId,scanPath} from './by1953-sources.js';
 import {patternHeading} from './pattern-heading.js';
 import {folkAlbum,folkPlates,weavingPage} from './by-weaving.js';
@@ -125,6 +125,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     return breadcrumbHTML(...path(node),node.title);
   }
   function render(slug,items){
+    if(slug===treeProofId)return treeProof();
     if(slug.startsWith('WW-PAT-PROOF-'))return proofPage(slug,settReference);
     try{tree=patternTree(items,folders)}catch(e){tree=patternTree(items);error=e.message}
     if(slug===plaidsAlbum)slug=wovenId;

@@ -1,3 +1,4 @@
+import {proofFrame} from './lt-op-proof.js';
 import {tracePair} from './trace-pair.js';
 import {symbolGroups,symbols as drawings} from '../experience/sansheng/by-symbols.js';
 import {lineTemplates} from '../experience/pattern/templates.js';
@@ -75,7 +76,7 @@ export function sheetReference(p){
 // Pixel bounds in the uncropped 1812 × 2560 source sheet. 18 and 19 share one frame.
 const boxes=[
   [106,374,182,182],[309,373,191,190],[522,380,181,178],[727,374,190,192],[945,389,170,166],[1128,365,222,215],[1351,378,193,192],
-  [113,966,156,224],[321,973,144,221],[510,966,219,229],[779,975,81,216],[910,975,226,217],[1184,973,157,222],[1389,975,161,220],
+  [113,966,156,224],[321,973,144,221],[510,966,219,229],[779,975,81,216],[910,975,226,217],[1183,972,158,222],[1389,975,161,220],
   [109,1571,102,103],[262,1564,124,125],[438,1510,212,213],[702,1498,197,255],null,[951,1534,200,196],[1201,1540,178,183],[1432,1535,236,195],
   [112,2092,175,178],[317,2096,174,174],[526,2101,167,169],[738,2107,154,158],[918,2084,203,206],[1124,2086,206,204],[1338,2093,190,190],
   [109,2348,302,92],[439,2293,156,205],[624,2317,177,158],[833,2353,320,91],[1182,2353,339,91]
@@ -83,9 +84,24 @@ const boxes=[
 export function symbolPair(p){
   return tracePair({...p,rect:boxes[p.number-1]},symbolSheet.media[0]);
 }
+export const treeProofId='WW-PAT-PROOF-BY-TREE-06';
+export function treeProof(){
+  const p=symbols.find(item=>item.stamp==='bys_tree_06');
+  const [x,y,w,h]=boxes[p.number-1],size=Math.max(w,h);
+  const file=symbolSheet.media[0];
+  const original=`<svg class="lop-original" viewBox="${x+(w-size)/2} ${y+(h-size)/2} ${size} ${size}" aria-label="原图局部"><image href="${file.path}" width="${file.width}" height="${file.height}"/></svg>`;
+  return `<link rel="stylesheet" href="/library/lt-op-proof.css">
+    <article class="lop" data-pattern-browser>
+      <header><h1><a href="#/asset/${p.id}">${p.title}</a><small>叠合审核</small></h1>
+        <a class="ap-download-icon" href="${p.cover}" download="${p.id}.svg" aria-label="下载 SVG">${lineIcon('download')}</a></header>
+      ${proofFrame({original,cover:p.cover,name:p.title,w:size,h:size})}
+      ${sheetReference(p)}
+    </article>`;
+}
 export function symbolPage(p){
   const tools=Object.hasOwn(lineTemplates,p.stamp)?patternTool('pattern',p.stamp)+patternTool('ribbon',p.stamp):'';
-  const actions=`${tools}<a class="by-tool" href="#/experience/sansheng?stamp=${p.stamp}" aria-label="在三生万物中使用" title="三生万物">${icon('sansheng')}</a>
+  const proof=p.stamp==='bys_tree_06'?`<a class="by-tool" href="#/asset/${treeProofId}" title="叠合检验" aria-label="叠合检验">${lineIcon('layers')}</a>`:'';
+  const actions=`${tools}${proof}<a class="by-tool" href="#/experience/sansheng?stamp=${p.stamp}" aria-label="在三生万物中使用" title="三生万物">${icon('sansheng')}</a>
     <a class="ap-download-icon" href="${p.cover}" download="${p.id}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a>`;
   return `<article class="by-plate">${patternHeading('<h1>'+p.title+'</h1>',actions)}
     ${regionTags(p)}

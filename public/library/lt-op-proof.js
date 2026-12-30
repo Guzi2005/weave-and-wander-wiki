@@ -66,20 +66,23 @@ export function proofPage(slug,sourceFooter,entry){
       ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · '+group}</b>${batch.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
       <div class="lop-caption"><strong>${name}</strong>${grid?'':'<span>'+info+'</span>'}</div>`}
       ${grid?`<div class="lop-versions" role="group" aria-label="本站复原方式"><span>本站复原</span>${variations}<small data-trial hidden>试作</small></div>`:''}
-      <div class="lop-frame" data-mode="${entry?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
+      ${proofFrame({original:`<svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>`,cover:svg(key),name,w,h,marks,vectorOnly:entry})}
+      <div class="lop-hint"><span>悬停看原图 · 放大后可拖动 · 差异模式下相同处为白色</span>
+      ${marks?`<label><input type="checkbox">标出 ${uncertain.length+corrections.length} 处对称校正</label>`:''}</div>
+      ${plateReferences(sheet,sourceFooter)}
+    </article>`;
+}
+export function proofFrame({original,cover,name,w,h,marks='',vectorOnly=false}){
+  return `<div class="lop-frame" data-mode="${vectorOnly?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
         <div class="lop-art">
-          <svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>
-          <div class="lop-vector"><img src="${svg(key)}" alt="${name}"></div>
+          ${original}
+          <div class="lop-vector"><img src="${cover}" alt="${name}"></div>
           <svg class="lop-marks" viewBox="0 0 ${w} ${h}" hidden>${marks}</svg>
         </div>
       </div>
       <div class="lop-tools"><div>${[['src','原图'],['mix','叠合'],['vec','矢量'],['diff','差异']].map(([id,t])=>`<button type="button" data-mode="${id}" aria-pressed="${id==='mix'}">${t}</button>`).join('')}</div>
       <label>矢量<input type="range" min="0" max="100" value="50"><output>50%</output></label>
-      <select aria-label="放大倍数">${[1,1.5,2,3,4,6].map(z=>`<option value="${z}">${z}×</option>`).join('')}</select></div>
-      <div class="lop-hint"><span>悬停看原图 · 放大后可拖动 · 差异模式下相同处为白色</span>
-      ${marks?`<label><input type="checkbox">标出 ${uncertain.length+corrections.length} 处对称校正</label>`:''}</div>
-      ${plateReferences(sheet,sourceFooter)}
-    </article>`;
+      <select aria-label="放大倍数">${[1,1.5,2,3,4,6].map(z=>`<option value="${z}">${z}×</option>`).join('')}</select></div>`;
 }
 export function mountProof(root){
   const frame=root.querySelector('.lop-frame'),art=frame.firstElementChild;
