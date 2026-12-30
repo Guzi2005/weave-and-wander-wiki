@@ -206,7 +206,11 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     return row?limisEntry(row):looseDirectory();
   }
   if(['cards','first-day-covers'].includes(params.get('topic')))return cardView(params,permissions);
-  if(params.get('topic')==='stamps')return stampView(params,permissions);
+  if(params.get('topic')==='stamps'){
+    if(params.get('series')==='set-lt020-2015'&&!params.has('stamp')&&!params.has('dress'))
+      return cardView(new URLSearchParams('topic=first-day-covers&cover=lt-2015'),permissions);
+    return stampView(params,permissions);
+  }
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
   if(params.get('topic')==='samplers'){

@@ -1,4 +1,4 @@
-import {sheetRegions,postalSidebar} from './lt-postal.js';
+import {sheetRegions,postalSidebar,postalIssues} from './lt-postal.js';
 import {mountRegionalEmblem} from './regional-emblems.js';
 import {projectThumbnail} from './ich/project-covers.js';
 import {workReference,citedWork} from './cited-works.js';
@@ -159,6 +159,10 @@ export function createArticleToc(resources,compositions){
     const district=sheetRegions.find(r=>r.record===recordId);
     if(district){
       const holder=document.createElement('div');
+      for(const c of postalIssues.filter(c=>c.districts.includes(district))){
+        holder.innerHTML=postalSidebar('相关首日封',c.href,c.title,c.scansByFace[0].original);
+        templates.push(holder.firstElementChild);
+      }
       holder.innerHTML=postalSidebar('相关邮票',district.stamp,'民族志区域年 · '+district.name,district.image);
       templates.push(holder.firstElementChild);
     }

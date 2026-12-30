@@ -42,6 +42,10 @@ export function routeCode(href){
       return 'WW-GEO-'+m[1]+(suffix?'-'+clean(suffix):'');
     }
   }
+  if(path==='#/assets'&&params.get('topic')==='first-day-covers'&&params.get('cover')){
+    const cover=params.get('cover');
+    return cover==='lt-2015'?'WW-POST-SERIES-SET-LT020-2015':'WW-POST-FDC-'+clean(cover);
+  }
   if(path==='#/assets'&&params.get('topic')==='stamps'){
     if(!params.has('stamp')&&params.has('series')&&!series.some(g=>g.id===params.get('series')))return '';
     for(const k of ['stamp','series','dress'])if(params.get(k))return 'WW-POST-'+clean(k)+'-'+clean(params.get(k));

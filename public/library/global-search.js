@@ -184,6 +184,7 @@ export function readIndex() {
       }
     }
     for(const row of [...series,...stamps,...clothing]){
+      if(row.onCover)continue;
       const issuer=row.group||row.examples?.[0]?.group||row;
       const sub=[row.examples?'服饰类别':row.date?'邮票':row.setKey?'套票':'邮票系列',issuer.country,row.date,row.value,row.number,row.motif].filter(Boolean).join(' · ');
       items.push({group:'服饰与纹样',title:stampTitle(row).title,titlePath:[row.group&&!row.group.single&&row.group.title,...stampTitle(row).path].filter(Boolean),sub,href:row.href,aliases:row.aliases,cover:row.cover||'',rich:true,

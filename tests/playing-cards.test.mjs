@@ -146,7 +146,8 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
   for(const set of cardSets){
     assert.ok(view(set.href.split('?')[1]).includes(set.source));
     for(const pic of set.images){
-      if(set.postalCover)assert.equal(pic.original,'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false');
+      if(set.numbers)assert.ok(pic.original.startsWith('https://cdn.shopify.com/s/files/1/0855/7127/3032/files/'));
+      else if(set.postalCover)assert.equal(pic.original,'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false');
       else assert.ok(existsSync('public'+pic.original),pic.original);
     }
   }

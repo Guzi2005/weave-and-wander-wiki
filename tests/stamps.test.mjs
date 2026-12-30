@@ -27,6 +27,7 @@ test('民族大团结的票序、名称与民族页逐一对应，发行地区�
     assert.ok(render(s.href).includes('#/ethnic/'+s.ethnic));
   }
   for(const group of series){
+    if(group.onCover)continue;
     const html=render(group.href).match(/<nav class="stamp-regions"[^>]*>(.*?)<\/nav>/s)[1];
     assert.equal(html.match(/aria-current="page"/g)?.length,1);
     assert.ok(html.includes('href="'+topic+'&issuer='+group.region+'" aria-current="page"'));
@@ -197,7 +198,7 @@ test('影像筛选与专题入口分离，系列、套票与单列票并排展�
   }
   for(const g of series){
     const page=render(g.href);
-    for(const stamp of stamps.filter(s=>s.group===g))assert.equal(page.split('href="'+stamp.href+'"').length,2);
+    for(const stamp of stamps.filter(s=>s.group===g))assert.equal(page.split('href="'+stamp.href+'"').length,g.onCover?3:2);
   }
 });
 
@@ -358,14 +359,14 @@ test('票名不拼入面值或 WNS 号，地区书签不在元数据重复',()=>
   assert.match(render(topic+'&series=wns-am'),/未找到套票/);
   for(const g of series.filter(g=>g.setKey)){
     assert.ok(g.original&&g.title&&!g.title.startsWith('WNS '));
-    assert.match(render(g.href),/WNS 登记题名节译/);
+    if(!g.onCover)assert.match(render(g.href),/WNS 登记题名节译/);
   }
   const by=render(topic+'&series=set-by058-2023');
   assert.match(by,/《白俄罗斯与亚美尼亚联合发行》/);
   assert.match(by,/发行主题<\/dt><dd>民间舞蹈/);
   assert.match(by,/BelpostNews\/9234/);
   assert.equal(new Set(armenia.map(s=>s.title)).size,4);
-  assert.ok(page.includes('<small>AM013.2007</small>'));
+  assert.ok(!page.includes('<small>AM013.2007</small>'));
   assert.ok(armenia.every(s=>s.depicts==='world-051'));
 });
 
@@ -431,7 +432,7 @@ test('发行套名与票面说明分开，目录题名标明出处',()=>{
     for(const s of rows){
       assert.equal(s.original,s.group.original+(key==='fo'?' '+['I','II','III'][Number(s.date.slice(0,4))-2016]:''));
       assert.ok(render(s.href).includes('沿用发行套名'));
-      assert.ok(render(s.group.href).includes('class="stamp-variant">'+(s.motif||s.number||s.value)+'<'));
+      if(s.motif)assert.ok(render(s.group.href).includes('class="stamp-variant">'+s.motif+'<'));
     }
   }
   assert.equal(clothing.find(d=>d.id==='dz-2087').names[0].text,'Caftan');
@@ -578,23 +579,28 @@ test('民族志区域年首日封只列正面，贴票按小全张顺序分别�
   assert.equal(render(legacy),page);
   assert.ok(page.includes(fdcHref.replaceAll('&','&amp;'))&&!page.includes('category=postcards'));
   const plate=render(sheetHref);
-  assert.equal(plate.match(/data-plate-zoom/g).length,5);
-  assert.ok(plate.includes('2015-07-18')&&plate.includes('全套 5 枚'));
-  assert.equal(plate.match(/0.75 EUR/g).length,5);
-  assert.equal(render(topic+'&series=cn').match(/data-plate-zoom/g).length,56);
+  assert.equal(plate,page);
+  assert.ok(!plate.includes(sheetHref));
+  const other=render(topic+'&series=set-lt014-2014');
+  assert.equal(other.match(/data-plate-zoom/g).length,2);
+  const grid=other.split('class="plate-sheet">')[1].split('</section>')[0];
+  assert.doesNotMatch(grid.replace(/<[^>]*>/g,''),/LT01[45]\.2014|LTL|WNS|<b>/);
+  const cn=render(topic+'&series=cn');
+  assert.equal(cn.match(/data-plate-zoom/g).length,56);
+  assert.doesNotMatch(cn,/<h2>1999-11 J|class="plate-caption"><b>/);
   assert.match(page,/VDKM S 26337\/2/);
   const strip=page.split('class="postal-strip">')[1].split('</section>')[0];
   assert.equal(strip.match(/<img /g).length,5);
   assert.deepEqual(sheetRegions.map(r=>r.lt),['Mažoji Lietuva','Žemaitija','Aukštaitija','Suvalkija','Dzūkija']);
-  assert.ok(plate.includes(coverHref));
-  const preview=plate.split('class="fdc-preview">')[1].split('</a>')[0];
+  assert.ok(render(topic).includes(coverHref)&&!render(topic).includes(sheetHref));
+  const preview=render(sheetRegions[0].stamp).split('class="fdc-preview">')[1].split('</a>')[0];
   assert.match(preview,/190000007173280\/false/);
   assert.ok(preview.includes(card.images[0].original));
   assert.ok(sheetRegions.every(r=>preview.includes(r.image)));
   for(const [i,r] of sheetRegions.entries()){
     const stamp=stamps.find(s=>s.href===r.stamp);
     assert.equal(stamp.number,'LT0'+(20+i)+'.2015');
-    assert.equal(stamp.group.href,sheetHref);
+    assert.equal(stamp.group.href,coverHref);
     assert.equal(stamp.cover,r.image);
     assert.ok(strip.includes(r.image)&&strip.includes(r.stamp)&&strip.includes(r.href));
     assert.ok(render(stamp.href).includes(coverHref)&&render(stamp.href).includes(r.href));
@@ -612,4 +618,24 @@ test('波罗的海歌舞庆典只纳入可见服饰的七枚票，保留原始�
   assert.equal(plates[2].holding,'VDKM S 25636');
   assert.match(render(plates[2].href),/805446\/190000003860897/);
   assert.equal(plates[6].group.setSize,4);
+});
+
+test('立陶宛邮政首日封逐件保留原题、正面和来源，已有六枚单票可往返',async()=>{
+  const {postalIssues}=await import('../public/library/lt-postal.js');
+  const {fdcHref}=await import('../public/library/image-navigation.js');
+  const shelf=render(fdcHref);
+  assert.equal(new Set(postalIssues.map(c=>c.href)).size,9);
+  assert.equal(new Set(postalIssues.map(c=>c.scansByFace[0].original)).size,9);
+  assert.equal(postalIssues.flatMap(c=>c.numbers).length,6);
+  for(const c of postalIssues){
+    assert.ok(shelf.includes(c.href));
+    const page=render(c.href);
+    assert.ok(page.includes(c.year)&&page.includes(c.source)&&page.includes(c.scansByFace[0].original));
+    assert.ok(!page.includes('VDKM S 26337/2'));
+    for(const n of c.numbers){
+      const s=stamps.find(s=>s.number===n);
+      assert.equal(s.date,c.year);
+      assert.ok(page.includes(s.href)&&render(s.href).includes(c.href));
+    }
+  }
 });

@@ -55,27 +55,22 @@ const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.district?.name||stampTitle(s).title}</strong>${compactTags(stampTitle(s).path)}
-  <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':s.issueTitle||s.group.code==='112'?'<small class="stamp-variant">'+variant(s)+'</small>':''}</a>`).join('')}</div>`;
-// Plate numbers refer to positions in this view, not the issuing post's numbering.
+  <small>${s.date.slice(0,4)}</small>${(s.issueTitle||s.group.code==='112')&&s.motif?'<small class="stamp-variant">'+s.motif+'</small>':''}</a>`).join('')}</div>`;
 function plate(rows){
   const dates=[...new Set(rows.map(s=>s.date))].sort();
   const group=rows[0].group;
   const period=dates.length===1?dates[0]:dates[0]+' – '+dates.at(-1);
   const count=group.setKey?'全套 '+group.setSize+' 枚'+(rows.length<group.setSize?' · 收录 '+rows.length+' 枚':''):rows.length+' 枚';
-  const registration=group.setKey?wikiLink('#/research/standards/wns?code='+group.setKey,'WNS '+group.setKey):'';
   return `<div class="plate-sheet">
-    <div class="plate-imprint"><span>${group.country}　${period}</span>${registration}<span>${count}</span></div>
+    <div class="plate-imprint"><span>${group.country}　${period}</span><span>${count}</span></div>
     <div class="plate-studies">${rows.map((s,i)=>{
       const label=s.district?.name||stampTitle(s).title;
-      const detail=s.issueTitle||s.group.code==='112'?variant(s):'';
-      const serial=s.number||s.wns?.join(' · ');
-      const imprint=[dates.length>1?s.date:'',s.value,serial].filter(value=>value&&value!==detail).join(' · ');
+      const detail=s.issueTitle||s.group.code==='112'?s.motif:'';
       return `<figure><a href="${s.href}">
         <span class="plate-art"><img src="${s.cover}" alt="${label}" loading="${i<6?'eager':'lazy'}"></span>
-        <span class="plate-caption"><b>${String(i+1).padStart(2,'0')}</b> ${label}</span>
+        <span class="plate-caption">${label}</span>
         ${s.district?`<i lang="lt">${s.district.lt}</i>`:compactTags(stampTitle(s).path)}
         ${detail?'<small class="stamp-variant">'+detail+'</small>':''}
-        ${imprint?'<small>'+imprint+'</small>':''}
         </a><button type="button" data-plate-zoom aria-haspopup="dialog" aria-label="放大第 ${i+1} 枚 · ${label}" title="放大票图">${lineIcon('maximize')}</button></figure>`;
     }).join('')}</div></div>`;
 }
@@ -167,7 +162,7 @@ function stampPage(s){
   const nearby=(members.length>13?members.slice(start,start+7):members).filter(row=>row!==s);
   return heading(g.single?albumPath:[...seriesPath(g),crumb(g)],s,tags,g)+
     `<div class="stamp-issue"><div class="stamp-detail"><button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="查看完整票图"><img src="${s.cover}" alt="${s.title}，${s.value}"></button><dl class="ich-facts">${facts}</dl></div></div>`+
-    (s.district?firstDayCoverSidebar():'')+
+    firstDayCoverSidebar(s.number)+
     (s.wns||[]).map(wnsCard).join('')+
     (s.description?section('stamp-'+s.id,'custom',s.subject,`<p>${s.description}</p>`):'')+
     heritageSection(s)+(nearby.length?section('stamp-'+s.id,'related',g.setKey?'同套邮票':'同系列邮票',pictures(nearby)):'')+
@@ -182,14 +177,14 @@ function seriesPath(group){
 function seriesCard(g){
   if(g.group?.single||g.date)return `<a href="${g.href}" class="stamp-series-card stamp-single">
     <span class="stamp-samples"><img src="${g.cover}" alt="" loading="lazy"></span>
-    <strong>${stampTitle(g).title}</strong>${compactTags(stampTitle(g).path)}<small>${g.group.country}${g.date?' · '+g.date:''}${g.number?' · '+g.number:''}</small></a>`;
+    <strong>${stampTitle(g).title}</strong>${compactTags(stampTitle(g).path)}<small>${g.group.country}${g.date?' · '+g.date:''}</small></a>`;
   const rows=stamps.filter(s=>s.group===g);
   const years=[...new Set(rows.map(s=>s.date.slice(0,4)))].sort();
   const period=years.length===1?years[0]:years[0]+'–'+years.at(-1);
   const samples=rows.length<=3?rows:[rows[0],rows[Math.floor(rows.length/2)],rows.at(-1)];
   return `<a href="${g.href}" class="stamp-series-card">
     <span class="stamp-samples">${samples.map(s=>`<img src="${s.cover}" alt="" loading="lazy">`).join('')}</span>
-    <strong>《${g.title}》</strong><small>${g.country} · ${period} · ${g.setKey?'WNS 题名节译 · '+rows.length+'/'+g.setSize:rows.length+' 条'}</small></a>`;
+    <strong>《${g.title}》</strong><small>${g.country} · ${period} · ${g.onCover?'首日封 · ':''}${rows.length} 枚</small></a>`;
 }
 function catalogue(items,only){
   const cards=[],seen=new Set();
@@ -234,7 +229,7 @@ function album(group,issuer,cross){
     const seriesInfo=group.seriesTitle?`<dt>发行系列</dt><dd>《${group.seriesTitle}》 <i lang="ru">${group.seriesOriginal}</i></dd><dt>发行主题</dt><dd>${group.theme}</dd>`:'';
     return heading(seriesPath(group),group,'',group)+
       heritageSection(group)+
-      (group.setKey==='LT020.2015'?firstDayCoverSidebar():'')+
+      firstDayCoverSidebar(group.setKey)+
       section('set-'+group.setKey,'members','同套邮票',plate(rows))+
       `<dl class="ich-facts plate-catalogue">${seriesInfo}<dt>题名依据</dt><dd>${group.titleBasis||'WNS 登记题名节译'}</dd></dl>`+
       other+references('set-'+group.setKey,rows);
@@ -246,7 +241,10 @@ function album(group,issuer,cross){
     sets.map(set=>{
       const plates=rows.filter(s=>s.edition===set);
       if(group.code==='112')plates.sort((a,b)=>a.number.localeCompare(b.number,'en',{numeric:true}));
-      const label=group.code==='112'?(group.selection?'选录 · ':'')+set+'　'+plates.map(s=>s.number).join('、'):set||'本套邮票';
+      const edition=(set||'').replace(/^(?:特\d+|J\d+|\d{4}-\d+(?: J)?)\s*·\s*/,'')
+        .replace(/^全套\s*[一二三四五六七八九十\d]+\s*枚$|^\d{4}-\d\d-\d\d 发行$/,'')
+        .replace(/^第 \d+ 号小全张 · M$/,'小全张').replace(/^全张版 · U$/,'全张版');
+      const label=(group.selection?'选录 · ':'')+(edition||'本套邮票');
       return section('series-'+group.id,'issue-'+plates[0].id,label,plate(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+

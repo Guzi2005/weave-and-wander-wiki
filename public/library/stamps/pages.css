@@ -219,8 +219,6 @@
   font:500 .83rem/1.6 var(--sans);letter-spacing:.045em;font-variant-numeric:lining-nums tabular-nums;color:var(--ink-soft)
 }
 .plate-imprint span:first-child{margin-right:auto}
-#view .plate-imprint a{color:var(--sage);text-decoration:none}
-#view .plate-imprint a:hover{text-decoration:underline}
 .plate-studies,.plate-mount,#view [data-stamp-view=issue] .stamp-detail .stamp-zoom{
   --rule:linear-gradient(var(--plate-line) 0 0);
   background:
@@ -233,7 +231,7 @@
 }
 .plate-studies{
   display:flex;align-items:flex-start;justify-content:center;flex-wrap:wrap;
-  gap:2.25rem 2%;padding:clamp(1.1rem,3.3cqi,3rem) 2.5% clamp(1rem,2.5cqi,2.5rem)
+  gap:.9rem 1.5%;padding:1.4%
 }
 #view .plate-studies figure{position:relative;margin:0;min-width:0;flex:0 0 18.4%;text-align:center}
 #view .plate-studies:has(figure:nth-child(6)) figure{flex-basis:15%}
@@ -242,12 +240,11 @@
 #view .plate-studies:not(:has(figure:nth-child(3))) figure{flex-basis:43%}
 #view .plate-studies figure:only-child{flex-basis:80%}
 #view .plate-studies figure a{display:block;color:var(--ink);text-decoration:none;font:500 1rem/1.5 var(--serif)}
-.plate-art{display:grid;place-items:center;height:clamp(9rem,24cqi,20rem);margin-bottom:.95rem}
-.plate-studies:has(figure:nth-child(6)) .plate-art{height:clamp(7rem,16cqi,13rem)}
-.plate-studies:not(:has(figure:nth-child(4))) .plate-art{height:clamp(11rem,34cqi,23rem)}
+.plate-art{display:grid;place-items:center;height:clamp(8rem,21cqi,17rem);margin-bottom:.3rem}
+.plate-studies:has(figure:nth-child(6)) .plate-art{height:clamp(6rem,14cqi,11rem)}
+.plate-studies:not(:has(figure:nth-child(4))) .plate-art{height:clamp(9rem,28cqi,19rem)}
 #view .plate-art img{display:block;max-width:100%;width:100%;height:100%;min-height:0;object-fit:contain}
 .plate-caption{display:block;text-wrap:balance;overflow-wrap:anywhere}
-.plate-caption b{font:500 .76rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;color:var(--sage);margin-right:.35em}
 .plate-studies :is(small,i){display:block;color:var(--ink-soft);font:400 .8rem/1.55 var(--sans);overflow-wrap:anywhere}
 .plate-studies i{font:italic 1rem/1.5 var(--serif)}
 .plate-studies small{margin-top:.2rem;font-variant-numeric:lining-nums tabular-nums}
@@ -266,10 +263,9 @@
 }
 @container (max-width:32rem){
   #view .plate-studies:has(figure:nth-child(2)) figure:nth-child(n){flex-basis:47%}
-  .plate-studies:has(figure:nth-child(2)) .plate-art{height:52cqi}
+  .plate-studies:has(figure:nth-child(2)) .plate-art{height:47cqi}
   .plate-studies small{font-size:.7rem}
-  .plate-imprint a{order:3;flex-basis:100%}
-  .plate-studies{row-gap:1.45rem;column-gap:5%}
+  .plate-studies{row-gap:.85rem;column-gap:3%}
   .plate-imprint{font-size:.74rem;gap:.15rem .5rem}
   .plate-caption{font-size:.88rem}
 }
@@ -293,9 +289,18 @@
   #view [data-stamp-view=index] .stamp-samples{height:6.4rem;padding:0;gap:.15rem}
 }
 #view .fdc-heading{display:flex;align-items:center;gap:.8rem;font-size:1.5rem}
-.fdc-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr));gap:1.5rem}
+.fdc-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:1rem}
 #view .fdc-gallery a{display:grid;gap:.45rem;color:var(--ink);text-align:center;text-decoration:none}
 #view .fdc-gallery a:hover strong{color:var(--sage)}
-.fdc-gallery .plate-mount{display:block;padding:1.25rem}
+.fdc-gallery .plate-mount{display:block;padding:.55rem}
 .fdc-gallery img{display:block;width:100%;height:auto;aspect-ratio:1888/1336;object-fit:contain}
 .fdc-gallery small{color:var(--ink-soft)}
+
+#view .postal-entry .stamp-detail .stamp-zoom img{aspect-ratio:auto}
+#view .postal-entry .stamp-detail .stamp-zoom:has(.fdc-small){flex-grow:0}
+#view .postal-entry .stamp-detail .fdc-small img{max-width:var(--scan-width);margin:auto}
+.postal-entry .postal-strip{display:flex;justify-content:center;gap:1rem;flex-wrap:wrap}
+.postal-strip>div{width:min(16%,9rem)}
+.postal-strip>div:only-child,.postal-strip>div:first-child:nth-last-child(2),.postal-strip>div:first-child:nth-last-child(2)~div{width:min(44%,11rem)}
+.postal-strip img{max-height:10rem;object-fit:contain}
+@media(max-width:650px){.postal-entry .postal-strip{gap:.5rem}.postal-strip>div{width:29%}}

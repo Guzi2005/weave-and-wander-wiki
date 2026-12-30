@@ -1,3 +1,4 @@
+import issues from './lt-covers.json' with {type:'json'};
 import {fdcHref,stampsHref} from './image-navigation.js';
 
 const front='https://www.limis.lt/api/media/image/190000006889891/190000007173278/false';
@@ -26,7 +27,23 @@ export const sheetRegions=[
   image:'/library/stamps/wns-'+code+'.webp'
 }));
 
-export function firstDayCoverSidebar(){
+// Lietuvos paštas product catalogue, checked 2026-12-30. Link the publisher's front scans only.
+export const postalIssues=issues.map(row=>{
+  const {date,name,original,source,image,width,height,numbers}=row;
+  const coverId='lt-'+date,title=name+'首日封';
+  const districts=row.regions.map(key=>sheetRegions.find(r=>r.record==='WW-4DC-LT-'+key));
+  return {
+    id:'fdc-'+coverId,category:'first-day-covers',coverId,title,original,postalCover:true,
+    href:fdcHref+'&cover='+coverId,place:cover2015.place,year:date,credit:'Lietuvos paštas',source,
+    districts,numbers,keywords:[...numbers,...districts.map(r=>r.lt),'立陶宛邮政','PDV'].join(' '),
+    scansByFace:[{id:'front',title:title+'正面',original:image,cover:image,ratio:width+'/'+height,width,height}],plates:[]
+  };
+});
+export const coverForNumber=new Map(postalIssues.flatMap(c=>c.numbers.map(n=>[n,c])));
+export function firstDayCoverSidebar(number){
+  const issue=coverForNumber.get(number);
+  if(issue)return postalSidebar('关联首日封',issue.href,issue.title,issue.scansByFace[0].original);
+  if(!sheetRegions.some(r=>r.code===number))return '';
   const thumb='https://www.limis.lt/api/media/image/190000006889891/190000007173280/false';
   const strip=sheetRegions.map(r=>`<img src="${r.image}" alt="">`).join('');
   return `<template data-source-site><div class="rm-toc-site"><small>关联首日封</small>

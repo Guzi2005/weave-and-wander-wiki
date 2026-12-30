@@ -1,6 +1,7 @@
 import {museumPostcards} from './limis-images.js';
 import {limisEntry,museumTile} from './limis-image-pages.js';
-import {sheetRegions,sheetHref} from './lt-postal.js';
+import {sheetRegions} from './lt-postal.js';
+import {stamps} from './stamps/catalog.js';
 import {refreshFootnotes} from './section-sources.js';
 import {additionalNames,webReference,paragraphNote} from './web-reference.js';
 import {openImageReader} from './image-reader.js';
@@ -153,7 +154,7 @@ function metadata(set){
 
 const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
 const postcards=cardSets.filter(isSinglePostcard);
-const covers=cardSets.filter(s=>s.postalCover);
+const covers=cardSets.filter(s=>s.postalCover).sort((a,b)=>b.year.localeCompare(a.year));
 const editions=cardSets.filter(s=>s.postcardSeries);
 const postcardCount=museumPostcards.length+postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
@@ -412,18 +413,21 @@ function firstDayCovers(params){
 function postalEntry(set){
   const pic=set.faces[0];
   const trail=breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],[set.category.name,set.category.href],set.title);
-  const ref={author:'A. Navickienė',title:set.original,url:set.source,language:'lt',figure:'VDKM S 26337/2',accessed:'2026-12-30'};
+  const museum=set.coverId==='lt-2015';
+  const ref={author:museum?'A. Navickienė':set.credit,title:set.original,url:set.source,language:'lt',figure:museum?'VDKM S 26337/2':'',accessed:'2026-12-30'};
   const citation=webReference(ref);
-  const cells=sheetRegions.map(r=>`<div><a href="${r.stamp}" title="${r.code} · ${r.lt}"><img src="${r.image}" alt="${r.name}邮票"></a>
-    <a class="wiki-link" href="${r.href}">${r.name}</a></div>`).join('');
-  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
-    <article class="ich-page stamp-album postal-entry">${trail}
-    <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
-      <h1 class="page-title"><span data-entry-title>${set.title}</span>${additionalNames(set.title,[{lang:'lt',text:set.original}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags([['首日封',fdcHref]])}${titleTags(locationPath(set))}</div></div></header>
-    <div class="stamp-issue"><div class="stamp-detail">
-      <button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="放大首日封正面">${cardPicture(pic)}</button>
-      <dl class="ich-facts">
+  const rows=museum?sheetRegions:set.numbers.map(number=>{
+    const stamp=stamps.find(s=>s.number===number);
+    return {stamp:stamp.href,image:stamp.cover,name:stamp.title.split('——').at(-1)};
+  });
+  const cells=rows.map(r=>`<div><a href="${r.stamp}"><img src="${r.image}" alt="${r.name}邮票"></a>
+    <a class="wiki-link" href="${r.href||r.stamp}">${r.name}</a></div>`).join('');
+  const annual=Number(set.year.slice(0,4));
+  const catalogue=annual<2000?'https://www.post.lt/sites/default/files/filatelija/'+annual+'.pdf#page=1':'';
+  const region=set.districts?.[0];
+  const festival=set.numbers?.includes('LT016.2014');
+  const note='封面贴有《2015年——民族志区域年》小全张，盖维尔纽斯首日戳。';
+  const facts=museum?`
         <dt>馆藏号</dt><dd><a class="wiki-link" href="${set.source}" target="_blank" rel="noopener noreferrer"><code class="archive-badge">VDKM S 26337/2</code></a></dd>
         <dt>收藏机构</dt><dd><a class="wiki-link" href="#/research/item/vdkm">维陶塔斯大帝战争博物馆</a></dd>
         <dt>类型</dt><dd>首日封（无预印邮资符志）</dd>
@@ -431,14 +435,28 @@ function postalEntry(set){
         <dt>设计</dt><dd>${set.designer}</dd><dt>印量</dt><dd>900 封</dd>
         <dt>尺寸</dt><dd>16.3 × 11.3 cm</dd><dt>印制</dt><dd>铜版纸，彩色胶印</dd>
         <dt>正面图像</dt><dd>${sourceLink('LIMIS 馆藏原图',set.source)}</dd>
-      </dl></div></div>
-    <section data-ai-section="cards-${set.id}:sheet"><h2>贴用邮票</h2>
-      <p>封面贴有一张面值 3.75 欧元的<a class="wiki-link" href="${sheetHref}">《2015年——民族志区域年》小全张</a>，盖维尔纽斯首日戳。${paragraphNote(set.id+'-sheet',ref,'封面贴有一张面值 3.75 欧元的《2015年——民族志区域年》小全张，盖维尔纽斯首日戳。')}</p>
+`:`
+        <dt>发行者</dt><dd>立陶宛邮政 · <i lang="lt">Lietuvos paštas</i></dd>
+        <dt>发行日期</dt><dd>${set.year}</dd>
+        ${region?`<dt>民族志区域</dt><dd><a class="wiki-link" href="${region.href}">${region.name}</a></dd>`:''}
+        ${festival?'<dt>世界非遗名录</dt><dd><a class="wiki-link" href="#/research/techniques/element/00087">波罗的海歌舞庆典</a></dd>':''}
+        <dt>正面图像</dt><dd>${sourceLink('立陶宛邮政',set.source)} · ${pic.width} × ${pic.height} 像素${pic.width<400?'（目录小图）':''}</dd>`;
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
+    <article class="ich-page stamp-album postal-entry">${trail}
+    <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
+      <h1 class="page-title"><span data-entry-title>${set.title}</span>${additionalNames(set.title,[{lang:'lt',text:set.original}],{inline:true})}</h1>
+    </div><div class="mp-asset-links">${titleTags([['首日封',fdcHref]])}${titleTags(locationPath(set))}</div></div></header>
+    <div class="stamp-issue"><div class="stamp-detail">
+      <button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="放大首日封正面">${pic.width<400?`<span class="fdc-small" style="--scan-width:${pic.width}px">${cardPicture(pic)}</span>`:cardPicture(pic)}</button>
+      <dl class="ich-facts">${facts}</dl></div></div>
+    ${rows.length?`<section data-ai-section="cards-${set.id}:sheet"><h2>贴用邮票</h2>
+      ${museum?`<p>${note}${paragraphNote(set.id+'-sheet',ref,note)}</p>`:''}
       <div class="postal-strip">${cells}</div></section>
-    <section data-ai-section="cards-${set.id}:sources"><h2>参考资料</h2><ol><li>${citation} · <a class="wiki-link" href="#/research/item/limis">LIMIS</a></li></ol></section>
-    <template data-source-site><div class="rm-toc-site postal-list"><small>贴用邮票</small>
-      ${sheetRegions.map(r=>`<a href="${r.stamp}"><img src="${r.image}" alt=""><b>${r.name}</b></a>`).join('')}
-    </div></template>
+      <template data-source-site><div class="rm-toc-site postal-list"><small>贴用邮票</small>
+        ${rows.map(r=>`<a href="${r.stamp}"><img src="${r.image}" alt=""><b>${r.name}</b></a>`).join('')}
+      </div></template>`:''}
+    <section data-ai-section="cards-${set.id}:sources"><h2>参考资料</h2><ol><li>${citation}${museum?' · <a class="wiki-link" href="#/research/item/limis">LIMIS</a>':''}</li>
+      ${catalogue?`<li>${sourceLink('立陶宛邮政 · '+annual+' 年邮票图录，第 1 页',catalogue)}</li>`:''}</ol></section>
     </article>`,mount(root,signal){
       const zoom=root.querySelector('.stamp-zoom');
       zoom.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});

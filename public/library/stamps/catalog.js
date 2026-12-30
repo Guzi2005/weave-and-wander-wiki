@@ -1,4 +1,4 @@
-import {sheetRegions} from '../lt-postal.js';
+import {sheetRegions,coverHref} from '../lt-postal.js';
 import {lithuanianIssues} from './lithuania.js';
 import {nmpStamps} from './nmp.js';
 import {anniversaries} from './anniversaries.js';
@@ -406,6 +406,8 @@ for(const [setKey,setSize,numbers,title,original] of wnsSets){
 for(const district of sheetRegions){
   const s=byRegistration.get(district.code);
   s.district=district;
+  s.group.href=coverHref;
+  s.group.onCover=true;
   s.motif=district.name+' · '+district.lt;
   s.scanSource={url:'https://www.wnsstamps.post/images/O/'+district.code+'.jpg',title:'WNS · '+district.code+' 票图'};
   s.artist='R. Auškalnytė';

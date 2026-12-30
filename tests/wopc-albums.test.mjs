@@ -18,6 +18,7 @@ test('WOPC 入口和图录侧栏同时指向站内网站档案与各自的原始
     const html=view('set='+set.id);
     const sidebar=html.split(marker)[1]?.split('</template>')[0];
     if(set.postalCover){
+      if(!set.numbers?.length&&set.coverId!=='lt-2015'){assert.ok(html.includes('邮票图录'));continue;}
       assert.ok(sidebar?.includes('贴用邮票')&&!sidebar.includes(wopcSite.url));
       continue;
     }
