@@ -18,18 +18,22 @@ export function linkToAccount(link) {
   window.addEventListener('hashchange', updateLink);
   link.addEventListener('click', () => {
     updateLink();
-    const panels = [];
-    const view = document.querySelector('#view');
-    for (const panel of view.querySelectorAll('*')) {
-      if (!panel.scrollTop && !panel.scrollLeft) continue;
-      const steps = [];
-      for (let node = panel; node !== view; node = node.parentElement) {
-        steps.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
-      }
-      panels.push({steps, x:panel.scrollLeft, y:panel.scrollTop});
-    }
-    save({path:currentPath(), x:scrollX, y:scrollY, panels});
+    saveReadingPosition();
   });
+}
+
+export function saveReadingPosition(returning=false) {
+  const panels = [];
+  const view = document.querySelector('#view');
+  for (const panel of view.querySelectorAll('*')) {
+    if (!panel.scrollTop && !panel.scrollLeft) continue;
+    const steps = [];
+    for (let node = panel; node !== view; node = node.parentElement) {
+      steps.unshift(Array.prototype.indexOf.call(node.parentElement.children, node));
+    }
+    panels.push({steps, x:panel.scrollLeft, y:panel.scrollTop});
+  }
+  save({path:currentPath(), x:scrollX, y:scrollY, panels,returning});
 }
 
 export function linkBackToWiki(link) {

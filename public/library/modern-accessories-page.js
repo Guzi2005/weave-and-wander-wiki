@@ -1,4 +1,5 @@
 import {eyewear,eyeFields,disabledEyeField,defaultsFor} from './eyewear.js';
+import {readerUser} from './account-permissions.js';
 import {eyewearIcon} from './eyewear-icons.js';
 import {updateEyewear} from './eyewear-model.js';
 import {nodeDownloads} from './asset-detail-ui.js';
@@ -226,7 +227,7 @@ async function mountAccessoryEditor(kind, root, signal) {
       const res = await fetch('/api/auth/session', { cache: 'no-store', signal });
       if (!res.ok || signal.aborted) return;
       const data = await res.json();
-      const user = data?.user;
+      const user = readerUser(data?.user);
       if (!user || user.role !== 'admin' || signal.aborted) return;
       const nextAvatar = user.avatar || '';
       if (params.avatarUrl !== nextAvatar) {

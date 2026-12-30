@@ -1,4 +1,5 @@
 import {cachedPreview,storePreview} from './shelf-cache.js';
+import {readerUser} from '../library/account-permissions.js';
 import {weaveSlot} from './beads/weave-model.js';
 import {recipeEditor} from './recipe-node.js';
 import {workThumbnail} from './work-thumbnails.js';
@@ -184,7 +185,7 @@ export function mountShelf({root,frame,rows,editable,notice,signal,user,onUserCh
     if(saving)return;
     if(!user){
       const session=await fetch('/api/auth/session',{cache:'no-store',signal}).then(r=>r.json()).catch(()=>null);
-      if(session?.user){
+      if(readerUser(session?.user)){
         user=session.user;onUserChange(user);
         saved=structuredClone(user.workshopLook||{});
         look={...saved,...look};update();say('已载入个人形象，请确认后保存');return;

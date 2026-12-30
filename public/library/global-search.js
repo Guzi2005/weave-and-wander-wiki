@@ -570,7 +570,7 @@ export function mountGlobalSearch() {
   trigger.setAttribute('aria-haspopup','dialog');
   trigger.innerHTML=lineIcon('search');
   trigger.addEventListener('click',openDialog);
-  document.querySelector('.site-header')?.append(trigger);
+  document.querySelector('.wiki-account-corner')?.append(trigger);
   closeBtn.addEventListener('click', closeDialog);
   dialog.addEventListener('click', e => {
     if (e.target === dialog) closeDialog();

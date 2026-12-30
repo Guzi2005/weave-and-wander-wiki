@@ -63,6 +63,7 @@ const paths={
   rotate:'<path d="M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74l-2.74 2.74"/><path d="M3 3v5h5"/>',
   layers:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
   pencil:'<path stroke-width="1.85" d="M2 22l1.25-5.25L18 2l4 4L7.25 20.75z M15 5l4 4 M11.5 22H22"/>',
+  eye:'<path d="M2 12Q6 4.75 12 4.75T22 12Q18 19.25 12 19.25T2 12Z"/><circle cx="12" cy="12" r="3.25"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   minus:'<path d="M5 12h14"/>',
   shuffle:'<path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.6 5-3.5m4-5C15.5 7.6 17 6 19 6h2m-3-3 3 3-3 3"/>',

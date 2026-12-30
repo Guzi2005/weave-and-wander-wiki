@@ -165,20 +165,26 @@ body:has(.home-portal) .site-header{scroll-snap-align:start}
 
 /* The reader menu folds out from the page corner. */
 .site-header:has(.wiki-account-link) .header-row {box-sizing:border-box;padding-right:max(var(--account-corner-size,4rem),var(--wrap-gutter))}
-.site-header .wiki-account-link {
+.site-header .wiki-account-corner {
   position:absolute;z-index:3;top:calc(-1 * var(--account-border-top,0px));right:0;
   display:block;width:var(--account-corner-size,4rem);aspect-ratio:1;
+}
+.wiki-account-corner > :is(a,button){position:absolute;inset:0;width:100%;height:100%}
+.site-header .wiki-account-link {
   background:var(--rust);color:white;clip-path:polygon(0 0,100% 0,100% 100%);
 }
-.site-header .wiki-search-trigger{
-  position:absolute;z-index:3;right:0;top:calc(-1 * var(--account-border-top,0px));
-  width:var(--account-corner-size,4rem);aspect-ratio:1;
+.wiki-account-corner > button{
   clip-path:polygon(0 0,0 100%,100% 100%);
   background:transparent;border:0;padding:0;color:var(--ink);cursor:pointer;
 }
-.wiki-search-trigger .ui-line-icon{position:absolute;left:12%;bottom:12%;width:29%;height:29%;color:inherit}
-.wiki-search-trigger:is(:hover,:focus-visible){color:var(--sage)}
-.wiki-search-trigger:focus-visible .ui-line-icon{outline:2px solid currentColor;outline-offset:2px}
+.wiki-account-corner > button .ui-line-icon{position:absolute;left:12%;bottom:12%;width:29%;height:29%;color:inherit}
+.wiki-account-corner > button:is(:hover,:focus-visible){color:var(--sage)}
+.wiki-account-corner > button:focus-visible .ui-line-icon{outline:2px solid currentColor;outline-offset:2px}
+.wiki-view-switch{opacity:0;pointer-events:none}
+.wiki-account-corner:is([data-view-choice],:has(.wiki-view-switch:focus-visible)) .wiki-view-switch{opacity:1;pointer-events:auto}
+.wiki-account-corner:is([data-view-choice],:has(.wiki-view-switch:focus-visible)) .wiki-search-trigger{opacity:0;pointer-events:none}
+.wiki-account-corner[data-view-choice] .account-track{transform:translateY(-50%)}
+@media (prefers-reduced-motion:no-preference){.wiki-account-corner > button{transition:opacity .15s ease,color .15s ease}}
 .account-reel {position:absolute;top:.3rem;right:.25rem;width:1.8rem;height:1.5rem;overflow:hidden}
 .account-track {display:block;font:600 .78rem/1 var(--sans)}
 .account-track>span {height:1.5rem;display:grid;place-items:center}

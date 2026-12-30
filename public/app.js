@@ -10,7 +10,8 @@ import {readNameLines,nameFieldLabel,nameFieldExample} from './library/web-refer
 import './library/control-hint.js';
 import {lineIcon} from './library/line-icons.js';
 import {assetImagePath} from '/library/asset-color-source.js';
-import {hasPermission} from './library/account-permissions.js';
+import {hasPermission,readerUser} from './library/account-permissions.js';
+import {mountViewSwitch} from './library/account-corner.js';
 import {headRatio} from './library/head-scale.js';
 import {retiredTopicRoutes} from './library/library-management.js';
 import {readPageJSON} from './library/read-page-json.js';
@@ -60,7 +61,10 @@ function showAccountLink() {
   accountLink = account;
   updateAccountLink(currentUser);
   const header = document.querySelector('.site-header');
-  header.append(account);
+  const corner=document.createElement('div');
+  corner.className='wiki-account-corner';
+  corner.append(account);
+  header.append(corner);
   const brand = header.querySelector('.brand');
   const portrait = matchMedia('(orientation:portrait)');
   function sizeAccountCorner() {
@@ -80,13 +84,15 @@ void import('/library/global-search.js').then(({mountGlobalSearch}) => mountGlob
 const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
   .then(result => result.user)
   .catch(() => undefined)
-  .then(user => {
+  .then(sessionUser => {
+    const user=readerUser(sessionUser);
     currentUser = user ?? null;
-    if (user !== undefined) startShelfSync(user);
+    if (user !== undefined && user===sessionUser) startShelfSync(user);
     PUBLIC_SITE = staticExport || !hasPermission(user, 'content');
     canReview = hasPermission(user, 'reviews');
     document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
-    updateAccountLink(user);
+    updateAccountLink(sessionUser);
+    mountViewSwitch(accountLink,sessionUser);
     mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
     // 发布时和资料库共用版本目录，避免著录候选表被加载成两个独立实例。
     // A direct practice visit needs no article edits. Mount them when leaving practice.
