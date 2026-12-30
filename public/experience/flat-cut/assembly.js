@@ -450,6 +450,14 @@ export function assemble(g,initialAvatar){
     q.normal=new T.Vector3();q.count=0;
   }
   for(const q of nodes){q.point=first(q);q.point.count++}
+  // A sewn armhole shares simulation points across distinct draw meshes.
+  // Keep the same boundary fixed when the torso is tucked into a skirt.
+  const armhole=new Set();
+  for(const panel of panels)if(panel.sleeve)
+    for(const {point} of panel.ids)if(point.count>1)armhole.add(point);
+  for(const {ids,geometry,sleeve} of panels)if(!sleeve)
+    geometry.userData.armhole=Uint8Array.from(ids,node=>Number(armhole.has(node.point)));
+
   // Local self-contact along the grain. The cuff can double the fabric
   // back on itself. Exclude welded points and immediate mesh neighbours.
   const contacts=[];

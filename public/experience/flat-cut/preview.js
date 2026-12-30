@@ -44,15 +44,17 @@ export function preview(host,signal,select,notice,onReady){
   const extras=new Map();
   let stack=[],hidden=new Set();
   const layerParts=()=>({current:garment,...Object.fromEntries(extras)});
+  const bottom=m=>m.userData.gathered||m.userData.graph.slot==='bottom';
+  const available=g=>!g.slot||bodyType==='doll';
   function visibility(){
     const parts=layerParts();
-    for(const [id,group] of Object.entries(parts))if(group)group.visible=!inspect&&!hidden.has(id);
+    for(const [id,group] of Object.entries(parts))if(group)group.visible=!inspect&&!hidden.has(id)&&available(group.userData.graph);
     if(lining)lining.visible=!inspect&&!Object.values(parts).some(m=>m?.visible&&(m.userData.fit||m.userData.gathered||m.userData.graph?.slot==='bottom'));
     dirty=true;
   }
   function setLayers(items,kind,adapt,order,off){
     const key=kind+adapt;
-    for(const [id,obj] of extras)if(!items.has(id)||obj.userData.sizeKey!==key||obj.userData.host!==avatar||obj.userData.recipe!==items.get(id)?.apron){
+    for(const [id,obj] of extras)if(!items.has(id)||obj.userData.sizeKey!==key||obj.userData.host!==avatar||obj.userData.recipe!==(items.get(id)?.apron??items.get(id)?.version)){
       dispose(obj);extras.delete(id);
     }
     for(const [id,g] of items)if(!extras.has(id)){
@@ -61,13 +63,18 @@ export function preview(host,signal,select,notice,onReady){
       else if(g.slot){
         obj=new T.Group();
         if(avatar&&kind==='doll'){
-          const piece=extraPiece(avatar,g.slot,g.style,undefined,false,{});
+          const piece=extraPiece(avatar,g.slot,g.style,g.style==='pleated'?g.tint:undefined,false,{pleatedPreset:g.pleatedPreset});
+          if(g.style==='pleated')piece.group.position.y=1.52-1.31;
+          if(g.tint&&g.style!=='pleated')piece.group.traverse(m=>{
+            if(!m.isMesh)return;
+            for(const mat of [].concat(m.material))mat.color?.lerp(new T.Color(g.tint),.6);
+          });
           obj.add(piece.group);obj.userData.advance=piece.advance;
           obj.userData.release=piece.dispose;
         }
         obj.userData.bindCloth=()=>{};obj.userData.reset=()=>obj.userData.advance?.(0,0,true);
       }else obj=assemble(adapt?fitGraph(g,kind):g,avatar);
-      obj.userData.host=avatar;obj.userData.recipe=g.apron;
+      obj.userData.host=avatar;obj.userData.recipe=g.apron??g.version;
       for(const m of obj.children)if(m.material)m.material.wireframe=wire;
       obj.userData.sizeKey=key;obj.userData.graph=g;
       obj.userData.bindCloth(avatar,true);
@@ -76,23 +83,24 @@ export function preview(host,signal,select,notice,onReady){
     hidden=off;
     const parts=layerParts();
     legs=null;
-    stack=order.filter(id=>!off.has(id)).map(id=>parts[id]);
+    visibility();
+    stack=order.filter(id=>!off.has(id)&&parts[id]&&available(parts[id].userData.graph)).map(id=>parts[id]);
+    if(avatar===doll&&doll)pose(angles);
+    else if(avatar)for(const obj of stack)obj.userData.bindCloth(avatar,paused);
     for(const obj of stack)if(obj.userData.graph.apron){
       // A loose shirt above the skirt also supports the apron. Ignore
       // tucked panels below a waistband and detached sleeves.
       const inside=stack.slice(stack.indexOf(obj)+1);
       const under=inside.flatMap((m,i)=>{
         const graph=m.userData.graph;
-        if(m.userData.gathered||graph.slot==='bottom')return [m];
-        if(inside.slice(0,i).some(layer=>layer.userData.gathered))return [];
+        if(bottom(m))return [m];
+        if(inside.slice(0,i).some(bottom))return [];
+        if(graph.apron)return [m];
         if(graph.slot==='top')return [m];
         return m.children.filter(mesh=>graph.pieces?.[mesh.userData.index]?.place===(obj.userData.graph.apron.apronStyle?'back':'front'));
       });
       obj.userData.support(under,scene);
     }
-    visibility();
-    if(avatar===doll&&doll)pose(angles);
-    else if(avatar)for(const obj of stack)obj.userData.bindCloth(avatar,paused);
   }
   // Keep the simulated positions intact. Project overlapping body panels
   // for this frame only, leaving sleeves and the editable cut untouched.
@@ -100,58 +108,91 @@ export function preview(host,signal,select,notice,onReady){
   let legs;
   renderer.localClippingEnabled=true;
   function renderStack(){
-    if(inspect||!stack.length||stack.length===1&&!stack[0].userData.gathered)return renderer.render(scene,camera);
+    if(inspect||!stack.length||stack.length===1&&!bottom(stack[0]))return renderer.render(scene,camera);
     const form=avatar?.userData.form,waist=form?.waistY??(form?form.H*.611:1.52);
     const saved=[],v=new T.Vector3();
-    const skirt=stack.findIndex(m=>m.userData.gathered);
+    const skirt=stack.findIndex(bottom);
     const center=skirt<0?0:stack[skirt].position.z;
     if(skirt>=0&&joints.legsMoved())legs??=legEnvelope(avatar,waist,center);
-    const facing=stack[skirt]?.children.at(-1);
+    const facing=stack[skirt]?.userData.gathered?stack[skirt].children.at(-1):null;
     const lip=facing?facing.geometry.attributes.position.getY(0)*stack[skirt].scale.y+stack[skirt].position.y:waist;
-    const clips=[],cutPlane=new T.Plane(new T.Vector3(0,1,0),-lip+.001);
+    const clips=[],cutPlane=new T.Plane(new T.Vector3(0,1,0),-lip+.08);
     // In each height / azimuth cell record the outermost cloth that has
     // already been fitted. Walk inside out and keep the two surfaces apart.
     const rows=100,cols=72,levels=new Float32Array(rows*cols);
     const cell=(y,x,z)=>Math.floor(y/(form?.H??2.6)*rows)*cols+Math.floor((Math.atan2(x,z)/(2*Math.PI)+1)%1*cols);
+    // Dilate once per layer, then interpolate instead of snapping the
+    // outer garment to discrete angular bins.
+    const contactGrid=new Float32Array(rows*cols);
+    const envelope=(row,col)=>contactGrid[row*cols+col%cols]||0;
     for(let i=stack.length-1;i>=0;i--){
       const obj=stack[i];
       obj.updateMatrixWorld(true);
       const apron=obj.userData.graph.apron;
-      if(apron ? !legs : obj.userData.graph.slot)continue;
-      const like=stack.slice(i+1).filter(m=>!m.userData.graph.apron&&!!m.userData.gathered===!!obj.userData.gathered).length;
-      const tuck=skirt>=0&&i>skirt&&!obj.userData.gathered;
-      const over=skirt>i&&!obj.userData.gathered;
+      const lower=bottom(obj);
+      const tuck=skirt>=0&&i>skirt&&!lower&&!apron;
+      const over=skirt>i&&!lower&&!apron;
       if(stack.length===1&&!form&&!legs)continue;
+      // Fabric tucked into the innermost waistband cannot push its rim
+      // outward through the contact kernel from above.
+      if(lower&&!stack.slice(i+1).some(bottom))levels.fill(0);
+      contactGrid.fill(0);
+      for(let k=0;k<levels.length;k++){
+        if(!levels[k])continue;
+        for(let n=-2;n<=2;n++){
+          const row=(Math.floor(k/cols)+n)*cols;
+          if(row<0||row>=levels.length)continue;
+          for(let d=-1;d<=1;d++){
+            const index=row+(k+d+cols)%cols;
+            contactGrid[index]=Math.max(contactGrid[index],levels[k]-.005*Math.abs(n));
+          }
+        }
+      }
       const next=levels.slice();
-      for(const mesh of obj.children){
+      const meshes=[];
+      obj.traverseVisible(mesh=>{
+        if(!mesh.isMesh||mesh.isInstancedMesh)return;
         const piece=obj.userData.graph.pieces?.[mesh.userData.index];
-        if(!apron&&!obj.userData.gathered&&!['front','back'].includes(piece?.place))continue;
+        if(lower||apron||obj.userData.graph.slot==='top'||['front','back'].includes(piece?.place))meshes.push(mesh);
+      });
+      for(const mesh of meshes){
+        const ribbon=mesh.name==='Applied ribbon';
+        if(mesh.isSkinnedMesh)mesh.skeleton.update();
         if(tuck&&!apron){
-          clips.push(mesh.material);
-          mesh.material.clippingPlanes=[cutPlane];
+          for(const mat of [].concat(mesh.material)){
+            clips.push(mat);
+            mat.clippingPlanes=[cutPlane];
+          }
         }
         const a=mesh.geometry.attributes.position,inv=mesh.matrixWorld.clone().invert();
         if(!buffers.has(a))buffers.set(a,a.array.slice());
         const buf=buffers.get(a);buf.set(a.array);saved.push([a,buf]);
         for(let j=0;j<a.count;j++){
-          v.fromBufferAttribute(a,j).applyMatrix4(mesh.matrixWorld);
+          if(mesh.isSkinnedMesh)mesh.getVertexPosition(j,v);else v.fromBufferAttribute(a,j);
+          v.applyMatrix4(mesh.matrixWorld);
+          const ox=v.x,oz=v.z;
+          if(mesh.geometry.userData.armhole?.[j]||(obj.userData.graph.slot==='top'&&Math.abs(ox)>.38))continue;
           const below=waist-v.y;
-          let scale=apron?1:1+.045*like;
+          let scale=1;
           if(!apron&&(tuck||over)){
-            const contact=T.MathUtils.smoothstep(lip-v.y,-.07,0);
+            const contact=T.MathUtils.smoothstep(lip-v.y,-.032,.004);
             const row=form?.profile[T.MathUtils.clamp(Math.round(100*v.y/form.H),0,61)];
             const x=row?.rx??.195+.065*hipBlend(v.y),z=row?.rz??.152+.02*hipBlend(v.y);
             const r=Math.hypot(v.x/x,(v.z-center)/z);
-            if(tuck)scale*=1-contact*Math.max(0,1-1.02/(r||1));
+            if(tuck)scale*=1-contact*Math.max(0,1-.975/(r||1));
             else if(r>.2)scale+=contact*Math.max(0,(1.08+T.MathUtils.smoothstep(below,0,.32)*.55)/r-1);
           }
           v.x*=scale;v.z=center+(v.z-center)*scale;
           const c=cell(v.y,v.x,v.z-center),r=Math.hypot(v.x,v.z-center);
-          if((!tuck||apron)&&r>.005&&c>=0&&c<levels.length){
-            const row=Math.floor(c/cols)*cols;
-            const inner=Math.max(levels[c],levels[row+(c+1)%cols],levels[row+(c+cols-1)%cols]);
-            let radius=inner?inner+.009:0;
-            if(legs&&(obj.userData.gathered||apron))radius=Math.max(radius,legs(v)+(apron ? .012 : 0));
+          if((!tuck||v.y>lip+.055)&&r>.005&&c>=0&&c<levels.length){
+            const fy=v.y/(form?.H??2.6)*rows-.5,fa=(Math.atan2(v.x,v.z-center)/(2*Math.PI)+1)*cols-.5;
+            const y0=Math.floor(fy),a0=Math.floor(fa);
+            const mix=T.MathUtils.lerp;
+            const inner=mix(
+              mix(envelope(y0,a0),envelope(y0,a0+1),fa-a0),
+              mix(envelope(y0+1,a0),envelope(y0+1,a0+1),fa-a0),fy-y0);
+            let radius=inner?inner+(apron ? .016 : ribbon ? .015 : .009):0;
+            if(legs&&(lower||apron))radius=Math.max(radius,legs(v)+(apron ? .012 : 0));
             if(form&&obj.userData.gathered&&below>.01){
               const t=T.MathUtils.clamp(Math.round(v.y/form.H*100),0,61);
               const {rx,rz,z}=form.profile[t];
@@ -160,11 +201,25 @@ export function preview(host,signal,select,notice,onReady){
                 v.x/=limit;v.z=z+(v.z-z)/limit;
               }
             }
-            const k=Math.max(1,radius/Math.hypot(v.x,v.z-center));
-            v.x*=k;v.z=center+(v.z-center)*k;
+            if(apron){
+              // Keep the cut width and pinned X. Resolve depth against the
+              // already fitted layers, including the moving pleat crests.
+              const side=apron.apronStyle?-1:1;
+              if(!apron.apronStyle||v.z<center)v.z=center+side*Math.max(side*(v.z-center),Math.sqrt(Math.max(0,radius*radius-v.x*v.x)));
+            }else{
+              const k=Math.max(1,radius/Math.hypot(v.x,v.z-center));
+              v.x*=k;v.z=center+(v.z-center)*k;
+            }
             next[c]=Math.max(next[c],Math.hypot(v.x,v.z-center));
           }
-          v.applyMatrix4(inv);a.setXYZ(j,v.x,v.y,v.z);
+          if(mesh.isSkinnedMesh){
+            // Apply only the contact displacement in bind space. Do not
+            // bake the live skeleton transform into the simulation buffer.
+            const x=v.x-ox,z=v.z-oz,m=inv.elements;
+            a.setXYZ(j,a.getX(j)+m[0]*x+m[8]*z,a.getY(j)+m[1]*x+m[9]*z,a.getZ(j)+m[2]*x+m[10]*z);
+          }else{
+            v.applyMatrix4(inv);a.setXYZ(j,v.x,v.y,v.z);
+          }
         }
         a.needsUpdate=true;
       }

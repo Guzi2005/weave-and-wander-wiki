@@ -3,18 +3,77 @@ import {fillCloset,wardrobe} from '../../library/wear-closet.js';
 import {apronSettings} from '../../library/plain-apron.js';
 import {createWearRail} from '../../library/wear-rail.js';
 import {start,readGraph,schema} from './graph.js';
+import {PLEATED_SKIRT_PRESETS} from '../../library/profile-wardrobe-nodes.js';
 import {esc} from './sheet.js';
 
-export function createCutLayers({q,listen,signal,shelf,notice,getView,current,show}){
+export function createCutLayers({q,listen,signal,shelf,notice,getView,current,show,recolor}){
   const toggle=q('[data-layers]'),panel=q('.fc-stack'),host=q('.fc-outfit');
   const closet=q('.fc-closet'),stock=q('.fc-stock'),remove=q('[data-remove]'),visible=q('[data-visible]');
   const choices={},state={},items=new Map(),hidden=new Set();
   let plan={order:['current'],groups:[]},active='current',seq=0,kind,adapt;
+  const options=q('.fc-layer-options'),stage=q('.fc-model');
+  const tools=document.createElement('div');tools.className='fc-model-tools';
+  tools.append(toggle,q('.fc-form'),q('.fc-cloth'));stage.append(tools);
+  let expanded=false;
+  const graphFor=id=>id==='current'?current():items.get(id);
+  function position(){
+    if(panel.hidden)return;
+    const tile=[...host.querySelectorAll('[data-wear]')].find(t=>t.dataset.wear.split(',').includes(active));
+    if(!tile)return;
+    const bounds=stage.getBoundingClientRect(),rect=tile.getBoundingClientRect();
+    const list=tile.parentNode.getBoundingClientRect();
+    if(rect.bottom<list.top||rect.top>list.bottom){panel.hidden=true;expanded=false;return}
+    panel.style.left=(rect.right-bounds.left+8)+'px';
+    panel.style.top=Math.max(tools.offsetHeight+16,Math.min(rect.top-bounds.top,bounds.height-panel.offsetHeight-q('.fc-pose').offsetHeight-18))+'px';
+  }
+  const close=()=>{expanded=false;panel.hidden=true};
+  listen(q('[data-dismiss]'),'click',close);
+  listen(stage,'pointerdown',e=>{if(!panel.contains(e.target)&&!host.contains(e.target))close()});
+  listen(stage,'keydown',e=>{if(e.key==='Escape')close()});
+  const observer=new ResizeObserver(()=>{
+    stage.style.setProperty('--fc-stack-top',(tools.offsetHeight+17)+'px');
+    stage.style.setProperty('--fc-stack-bottom',(q('.fc-pose').offsetHeight+18)+'px');
+    position();
+  });
+  for(const el of [stage,panel,tools,q('.fc-pose')])observer.observe(el);
+  signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  function settings(g){
+    options.replaceChildren();
+    if(g.apron)return;
+    function field(label,input){
+      const row=document.createElement('label');
+      row.append(label,input);options.append(row);
+    }
+    const rebuild=()=>{g.version=(g.version||0)+1;apply()};
+    if(g.style==='pleated'){
+      const select=document.createElement('select');
+      for(const [id,title] of PLEATED_SKIRT_PRESETS)select.add(new Option(title,id));
+      select.value=g.pleatedPreset||'blue';
+      select.onchange=()=>{g.pleatedPreset=select.value;delete g.tint;rebuild()};
+      field('预设',select);
+    }
+    const colors=g.slot?[g.tint]:[...new Set(g.pieces.map(p=>p.color))];
+    colors.forEach((color,i)=>{
+      const input=document.createElement('input');input.type='color';input.value=color||'#ffffff';
+      input.onchange=()=>{
+        if(active==='current')return recolor(color,input.value);
+        if(g.slot)g.tint=input.value;
+        else for(const p of g.pieces)if(p.color===color)p.color=input.value;
+        rebuild();
+      };
+      field(g.slot?'染色':colors.length>1?'布色 '+(i+1):'布色',input);
+    });
+    if(g.tint){
+      const reset=document.createElement('button');reset.textContent='原色';
+      reset.onclick=()=>{delete g.tint;rebuild()};options.append(reset);
+    }
+  }
   const rail=createWearRail(host,choices,()=>getView()?.layerParts(),id=>{
-    active=id;draw();
+    expanded=active!==id||!expanded;active=id;draw();
   },()=>{plan=JSON.parse(state.wearLayers);apply()},()=>plan,openCloset);
   signal.addEventListener('abort',()=>rail.reset(),{once:true});
   function openCloset(){
+    close();
     if(!closet.hidden){closet.hidden=true;return}
     if(q('.fc').dataset.layout!=='both')show('both');
     closet.hidden=false;
@@ -36,7 +95,9 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     panel.querySelector('span').textContent=name(active);
     remove.hidden=active==='current';
     visible.textContent=hidden.has(active)?'显示':'隐藏';
-    const g=items.get(active);
+    const g=graphFor(active);
+    panel.hidden=!expanded;
+    if(expanded)settings(g);
     if(g?.slot&&kind!=='doll')panel.querySelector('span').textContent+=' · 仅小人';
     const controls=q('.fc-apron');
     controls.hidden=!g?.apron;
@@ -44,6 +105,8 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
       el.value=g.apron[el.name];if(el.type==='range')el.nextElementSibling.value=el.value;
     }
     rail.render(state,active);
+    host.querySelector('.wear-list').onscroll=position;
+    position();
     for(const tile of host.querySelectorAll('[data-wear]'))
       tile.style.opacity=tile.dataset.wear.split(',').every(id=>hidden.has(id))?'.45':'';
   }
@@ -52,10 +115,17 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     draw();
   }
   listen(toggle,'click',()=>{
-    panel.hidden=host.hidden=!host.hidden;
+    close();host.hidden=!host.hidden;
+    if(!host.hidden){
+      if(q('[data-measure]').getAttribute('aria-expanded')==='true')q('[data-measure]').click();
+      if(!q('#fc-wear-options').hidden)q('[data-fc=wear]').click();
+    }
     toggle.setAttribute('aria-expanded',String(!host.hidden));
     if(host.hidden){rail.reset();closet.hidden=true}
     else draw();
+  });
+  for(const el of [q('[data-measure]'),q('[data-fc=wear]')])listen(el,'click',()=>{
+    queueMicrotask(()=>{if(!host.hidden&&el.getAttribute('aria-expanded')==='true')toggle.click()});
   });
   function add([,slot,key,name],before){
     try{
@@ -65,8 +135,12 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
         key.startsWith('saved:')?readGraph(shelf.list().find(r=>String(r.id)===key.slice(6))?.payload):start(key);
       active='cut'+(++seq);
       items.set(active,graph);
-      if(current().source?.preset==='ua-tucked-skirt'&&!graph.source?.variant&&!graph.apron&&slot!=='bottom')plan.order.push(active);
-      else plan.order.unshift(active);
+      // The first tile is outermost. A manual drop overrides default dressing order.
+      const rank=g=>g.apron?0:g.slot==='bottom'||g.source?.preset==='ua-tucked-skirt'?1:2;
+      const anchor=plan.order.find(id=>rank(graphFor(id))>=rank(graph));
+      const first=plan.groups.find(group=>group.includes(anchor))?.[0]??anchor;
+      plan.order.splice(first===undefined?plan.order.length:plan.order.indexOf(first),0,active);
+      expanded=false;
       placeWear(plan,active,before);
       apply();
     }catch{items.delete(active);plan.order=plan.order.filter(id=>id!==active);active='current';notice('这份纸样无法试穿',true)}
@@ -87,10 +161,10 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     const keep=id=>id!==active;
     plan.order=plan.order.filter(keep);
     plan.groups=plan.groups.map(group=>group.filter(keep)).filter(group=>group.length>1);
-    active='current';apply();
+    active='current';close();apply();
   });
   return (body,fit)=>{
-    if(kind!==body&&!closet.hidden)closet.hidden=true;
+    if(kind!==body){close();closet.hidden=true}
     kind=body;adapt=fit;apply();
   };
 }

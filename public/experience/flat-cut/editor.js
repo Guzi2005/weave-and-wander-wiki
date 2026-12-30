@@ -57,9 +57,18 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
       <div class="fc-form">
         <nav aria-label="人台">${Object.entries({doll:'本站小人',child:'幼儿',female:'成人女',male:'成人男'}).map(([k,t])=>`<button data-form="${k}" aria-pressed="${k==='doll'}">${t}</button>`).join('')}
         <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button>
-        <button data-layers aria-expanded="false">穿搭层次</button></nav>
+        </nav>
+        <div class="fc-measures" hidden>
+          <strong>参考尺寸 · cm</strong>
+          ${Object.entries(bodyFields).map(([k,label])=>`<button data-tape="${k}">${label}<output></output></button>`).join('')}
+          <button data-fc="custom">按人台起版</button>
+        </div>
+      </div>
+      <button type="button" data-layers aria-expanded="false" title="穿搭层次" aria-label="穿搭层次"><img src="/library/icons/tabler/hanger.svg" width="21" alt=""></button>
         <div class="fc-stack" hidden>
-          <span></span><button data-visible>隐藏</button><button data-remove>移除</button>
+          <header><span></span><button type="button" data-dismiss title="收起" aria-label="收起"><img src="/library/icons/tabler/arrow-left.svg" width="15" alt=""></button></header>
+          <div class="fc-layer-options"></div>
+          <footer><button data-visible>隐藏</button><button data-remove>移除</button></footer>
           <div class="fc-apron" hidden>
             <select aria-label="面料" name="apronFabric"><option value="cotton">棉布</option><option value="linen">亚麻</option><option value="silk">丝绸</option></select>
             <input type="color" name="apronColor" aria-label="围裙颜色">
@@ -67,12 +76,6 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
             <label>宽<input type="range" name="apronWidth" min=".55" max="1.45" step=".01"><output></output></label>
           </div>
         </div>
-        <div class="fc-measures" hidden>
-          <strong>参考尺寸 · cm</strong>
-          ${Object.entries(bodyFields).map(([k,label])=>`<button data-tape="${k}">${label}<output></output></button>`).join('')}
-          <button data-fc="custom">按人台起版</button>
-        </div>
-      </div>
       <div class="fc-outfit" hidden></div><div class="fc-cloth">
         <button data-fc="fasten" aria-pressed="false" hidden>领扣</button>
         <select id="fc-rigidity" aria-label="布料弯曲刚度"><option value="0">柔软</option><option value="${linenRigidity}">亚麻</option><option value="0.5">适中</option><option value="1">硬挺</option></select>
@@ -106,7 +109,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   let kind='doll';
   let dimensions,adapt=true;
   const adaptButton=q('[data-adapt]');
-  const refreshLayers=createCutLayers({q,listen,signal,shelf,notice,getView:()=>view,current:()=>g,show});
+  const refreshLayers=createCutLayers({q,listen,signal,shelf,notice,getView:()=>view,current:()=>g,show,recolor:(from,to)=>change(()=>{for(const piece of g.pieces)if(piece.color===from)piece.color=to})});
   function refreshGarment(){
     adaptButton.hidden=!!g.toga||(g.form||'doll')===kind;
     view?.update(adapt?fitGraph(g,kind):g);
