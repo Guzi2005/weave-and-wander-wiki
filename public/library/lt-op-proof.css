@@ -52,11 +52,6 @@
 @media(max-width:600px){.lop-tools,.lop-hint{padding-right:2.7rem}#view .lop-tools select{min-width:3.7rem;padding-inline:.28rem}}
 
 .lop [hidden]{display:none!important}
-.lop-versions{display:flex;align-items:center;gap:.8rem;padding:.28rem 0 .6rem;flex-wrap:wrap;color:var(--ink-soft);font-size:.84rem}
-.lop-versions button{background:none;border:0;border-radius:0;cursor:pointer;padding:.32rem .15rem;font:inherit;color:var(--ink)}
-.lop-versions button[aria-pressed=true]{color:var(--sage,#187b74);box-shadow:inset 0 -2px currentColor;font-weight:700}
-.lop-versions small{font:inherit}
-
 .lop-native,.lop-meta,.lop-distribution small,.lop-pair figcaption{font:400 .88rem/1.5 var(--sans);color:var(--ink-soft)}
 .lop-native{font-size:1.04rem;margin-inline-start:.5em}
 .lop-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-block:1rem .4rem;border-block:1px solid var(--line)}
@@ -92,3 +87,23 @@
  .lop:has(.lop-pair) :is(.lop-distribution,.lt-notes){padding-right:2.75rem}
  .lop:has(.lop-pair) .lop-meta{font-size:.78rem}
 }
+
+.lop nav .lop-tabs,.lop nav .lop-samples{width:100%;gap:.24rem}
+.lop .lop-tabs a{font-size:.82rem;gap:.4rem}
+.lop-tabs a small{opacity:.75}
+.lop .lop-tabs a[aria-current]{color:var(--paper);background:var(--sage)}
+.lop .lop-samples a{flex-direction:column;gap:.12rem;padding:.12rem .25rem;font-size:.72rem}
+.lop .lop-samples .lop-thumb svg{background:var(--paper)}
+.lop .lop-samples .lop-thumb svg image{mix-blend-mode:multiply}
+.lop .lop-check{display:block;color:var(--ink-soft);margin-top:.5rem}
+.lop-pair [data-mode=mix] .lop-vector{mix-blend-mode:plus-lighter}
+.lop-pair [data-mode=mix] .lop-art{isolation:isolate}
+@media(max-width:600px){.lop .lop-tabs a{font-size:.75rem}.lop .lop-samples a{padding:.08rem .12rem}.lop .lop-samples img{width:1.65rem;height:1.65rem}}
+
+#view .lop[data-plate] header h1{font:500 1.55rem/1.4 var(--sans)}
+.lop[data-plate=op] .lop-frame:not([data-mode=diff]){mix-blend-mode:multiply}
+.lop .lop-caption strong{font-size:1.12rem}
+.lop .lop-caption .lop-native{font-size:.94rem}
+.lop .lop-samples .lop-thumb{isolation:isolate}
+.lop .lop-samples a:is(:hover,:focus-visible) img{visibility:hidden}
+.lop .lop-samples a:is(:hover,:focus-visible) svg{background:transparent}

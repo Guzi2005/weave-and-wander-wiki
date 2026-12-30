@@ -56,14 +56,14 @@ const details={
 
 export const motifPic=t=>`<img loading="lazy" src="/assets/patterns/lt-op/xix-${t.no}.webp" alt="${t.zh}">`;
 export const names=t=>!t.folk?'':t.folk.split(', ').map((s,i)=>`<i lang="lt">${s}</i> ${t.folkZh?.[i]||''}`).join('、');
-export function commentary(no){
+export function commentary(no,cite=page){
   const chapter=chapters.find(c=>c[0]===no);
   if(chapter){
     const [,start,,text,end,hypothesis,a,b]=chapter;
-    return `<p>${text}${page(start,end)}</p><p><b>作者推测　</b>${hypothesis}${page(a,b)}${page([33,34].includes(no)?225:224)}</p>`;
+    return `<p>${text}${cite(start,end)}</p><p><b>作者推测　</b>${hypothesis}${cite(a,b)}${cite([33,34].includes(no)?225:224)}</p>`;
   }
   const d=details[no];
-  return d?`<p>${d[0]}${page(d[1],d[2])}${d[3]?page(d[3]):''}</p>`:'';
+  return d?`<p>${d[0]}${cite(d[1],d[2])}${d[3]?cite(d[3]):''}</p>`:'';
 }
 
 export function bandNote(key,id,sourceFooter){

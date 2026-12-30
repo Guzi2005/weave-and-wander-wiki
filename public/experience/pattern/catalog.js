@@ -47,8 +47,8 @@ function matrix(m){
   return [dx,dy,-dy*aspect,dx*aspect,(a+x)/2,(b+y)/2];
 }
 function art(m){
-  const {paper,layers}=entry(m.key);
-  if(layers)return layers.map(([fill,path],i)=>({path,slot:fill===layers[0][0]?m.color:fill,even:false}));
+  const {paper,layers,ink}=entry(m.key);
+  if(layers)return layers.map(([fill,path],i)=>({path,slot:fill===ink?m.color:fill,even:false}));
   const parts=paths(m.key).map(({path,even,ink})=>({path,even,slot:ink??m.color}));
   if(m.paper&&paper)parts.unshift({path:'M-100 -100H100V100H-100Z',slot:paper});
   return parts;
