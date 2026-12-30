@@ -7,6 +7,13 @@ function density(page,signal){
   const axis=page.querySelector('.deck-size input');
   if(!axis)return;
   const grid=page.querySelector('.deck-postcards')||page.querySelector('.deck-grid,.deck-list');
+  // A short first group must not cap the column control for every other game.
+  const sizes=Array.from(grid.querySelectorAll('.deck-game'),group=>{
+    const size=group.querySelectorAll('[data-cover-set]').length;
+    group.style.setProperty('--sets',size);
+    return size;
+  });
+  const count=sizes.length?Math.max(...sizes):grid.childElementCount;
   const preferred=Number(axis.defaultValue);
   let key;
   function resize(){
@@ -16,7 +23,7 @@ function density(page,signal){
   function layout(){
     const width=grid.clientWidth;
     const packets=grid.classList.contains('deck-list');
-    const max=Math.max(1,Math.min(grid.childElementCount,12,Math.floor(width/(packets?138:98))));
+    const max=Math.max(1,Math.min(count,12,Math.floor(width/(packets?138:98))));
     const nextKey='wiki.deck.columns.'+preferred+'.'+max;
     if(nextKey===key)return;
     key=nextKey;

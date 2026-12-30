@@ -219,6 +219,29 @@ function directory(){
   return `<h1 class="image-heading">卡片</h1><div class="image-toolbar">${imageNavigation(cardsHref)}</div>${shelves.join('')}`;
 }
 
+// The suited packs include regional suits and decks with fewer than 52 cards.
+// Classify the dedicated games by edition, independently of their subject tags.
+const playGroups=[
+  ['拼人牌',['golly-misfitz','many-folk-misfitz','national-misfitz']],
+  ['四联牌',['trachten-quartett','kostuum-kwartet']],
+  ['家庭牌',['happy-families']],
+  ['教育游戏牌',['nationalities']],
+  ['扑克牌']
+];
+
+function byPlay(sets){
+  const groups=playGroups.map(([title])=>({title,items:[]}));
+  for(const set of sets){
+    const index=playGroups.findIndex(([,ids])=>!ids||ids.includes(set.id));
+    groups[index].items.push(set);
+  }
+  return `<div class="deck-list deck-by-play">${groups.filter(group=>group.items.length).map(({title,items})=>
+    `<section class="deck-game">
+      <h2 class="deck-group" data-toc-title="${title}">${title}${countDot(items.length,'套')}</h2>
+      ${items.map(packet).join('')}
+    </section>`).join('')}</div>`;
+}
+
 function intro(){
   return `<aside class="deck-intro" data-ai-section="cards-playing:intro" data-content-origin="translation">
     <h2>引言</h2>
@@ -262,7 +285,7 @@ function shelf(category,set,rows){
     <h1>${name}</h1>${count}
     ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${subjectTags(album)}${topicTags(album)}</div>`:''}
     <div class="deck-options">${sizeAxis(size)}${reading}${controls}</div></header>`;
-  if(packets)return header+sourceSidebar(playingIntro)+intro()+`<div class="deck-list">${sets.map(packet).join('')}</div>`;
+  if(packets)return header+sourceSidebar(playingIntro)+intro()+byPlay(sets);
   if(!album)return header+postcardShelf(rows);
   const n=album.faces.length;
   return header+sourceSidebar(album)+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>

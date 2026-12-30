@@ -31,6 +31,21 @@
 #view .deck-intro a{color:var(--ink-soft)}
 #view .deck-page h2.deck-group{display:flex;align-items:center;gap:.85rem;margin:1.8rem 0 1rem;font-size:1.2rem;line-height:1.45}
 #view .deck-page h2.deck-group::after{content:"";flex:1;min-width:1rem;height:1px;background:var(--line)}
+.deck-by-play{align-items:start}
+.deck-game{
+  --span:min(var(--sets,var(--columns)),var(--columns));
+  grid-column:span var(--span);
+  display:grid;grid-template-columns:repeat(var(--span),minmax(0,1fr));
+  gap:2rem var(--deck-gap);min-width:0;container-type:inline-size
+}
+#view .deck-page .deck-game h2.deck-group{grid-column:1/-1;margin:0 0 -1rem;gap:.6rem;font-family:var(--entry-title)}
+@container (max-width: 10rem){
+  #view .deck-page .deck-game h2.deck-group{gap:.4rem;font-size:1.05rem}
+  #view .deck-page .deck-game h2.deck-group::after{display:none}
+}
+@media(max-width:700px){
+  #view:has(.rm-article-toc.is-floating) .deck-by-play{padding-inline-end:2.5rem}
+}
 .deck-shelf .deck-list{grid-template-columns:repeat(6,minmax(0,1fr))}
 .deck-shelf .deck-postcards{grid-template-columns:repeat(5,minmax(0,1fr))}
 .deck-samples{grid-template-columns:repeat(8,minmax(0,1fr))}

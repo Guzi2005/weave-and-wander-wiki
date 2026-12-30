@@ -295,12 +295,33 @@ test('蒙古套牌按国别陈列，厂商前嵌套中国与浙江，原套和�
   assert.deepEqual(bookmarkChains(['tag:world-156','tag:cn-zj'],placeTags),[[0,1]]);
 });
 
+test('卡牌入口按玩法分组，每套只出现一次，保留各组原顺序和直达链接',()=>{
+  const view=query=>cardView(new URLSearchParams(query)).html;
+  const playing=cardSets.filter(s=>s.category?.id==='playing');
+  const groups=[...view('category=playing').matchAll(/<section class="deck-game">\s*<h2 class="deck-group" data-toc-title="([^"]+)">([\s\S]*?)<\/h2>([\s\S]*?)<\/section>/g)];
+  assert.deepEqual(groups.map(m=>m[1]),['拼人牌','四联牌','家庭牌','教育游戏牌','扑克牌']);
+  const found=groups.map(([,title,heading,html])=>{
+    const ids=[...html.matchAll(/data-cover-set="([^"]+)"/g)].map(m=>m[1]);
+    assert.ok(heading.startsWith(title)&&heading.includes('aria-label="收录 '+ids.length+' 套"'));
+    const members=playing.filter(set=>ids.includes(set.id));
+    assert.deepEqual(ids,members.map(set=>set.id));
+    for(const set of members)assert.ok(html.includes('href="'+set.href+'"'));
+    return ids;
+  });
+  assert.deepEqual(found.slice(0,4),[
+    ['golly-misfitz','many-folk-misfitz','national-misfitz'],
+    ['trachten-quartett','kostuum-kwartet'],['happy-families'],['nationalities']
+  ]);
+  assert.deepEqual(found.flat().sort(),playing.map(s=>s.id).sort());
+  for(const query of ['','category=postcards','set=many-folk-misfitz'])assert.doesNotMatch(view(query),/deck-by-play/);
+});
+
 test('卡牌封面与标题共用方形计数和套牌地域，每套简介有署名及原文链接',()=>{
   const view=query=>cardView(new URLSearchParams(query)).html;
   const directory=view('category=playing');
   assert.match(directory,/<input aria-label="每行列数"[^>]*value="4"><output>4 列<\/output>/);
   const playing=cardSets.filter(s=>s.category?.id==='playing');
-  assert.equal(directory.match(/class="deck-count"/g).length,playing.length+1);
+  assert.equal(directory.match(/class="deck-count"/g).length,playing.length+1+5);
   assert.doesNotMatch(directory,/>\d+ (张|套)</);
   for(const set of playing){
     const html=view('set='+set.id);
