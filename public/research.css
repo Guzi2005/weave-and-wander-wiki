@@ -1033,3 +1033,13 @@ img[data-silhouette]{background:none!important}
 .show-spinning-photo img{display:block;max-height:23rem;max-width:100%;width:auto;object-fit:contain}
 .show-spinning-photo figcaption{font-size:.85rem;color:var(--ink-soft)}
 ol.show-object-index{padding-inline-start:2.2em;line-height:1.9}
+
+#view .limis-show-plates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1.7rem 1rem;margin:1.6rem 0;padding:0;list-style:none}
+#view .limis-show-plates li{min-width:0;margin:0;line-height:1.55}
+#view .limis-show-frame{display:grid;place-items:center;height:clamp(11rem,22vw,18rem);background:rgba(92,89,75,.05);margin-bottom:.55rem}
+#view .limis-show-frame img{width:100%;height:100%;max-height:clamp(11rem,22vw,18rem);object-fit:contain}
+#view .limis-show-plates a{display:block;color:inherit;text-decoration:none}
+#view .limis-show-plates a:is(:hover,:focus-visible){color:var(--sage);text-decoration:underline}
+#view .limis-show-title{display:block}
+#view .limis-show-plates .limis-show-source{font-size:.83em;color:var(--ink-soft)}
+@media(max-width:540px){#view .limis-show-plates{grid-template-columns:repeat(2,minmax(0,1fr));font-size:.9rem;gap:1rem .65rem}}

@@ -7,9 +7,9 @@ import {imageCatalog,imageLibrary} from '../public/library/image-library.js';
 import {looseHref,cardCategories} from '../public/library/image-navigation.js';
 
 const page=href=>imageLibrary({records:[]},new URLSearchParams(href.split('?')[1]));
-test('LIMIS 四张明信片与七件散张分栏，附图不重复计件',()=>{
+test('LIMIS 四张明信片与原有七件散张分栏，附图不重复计件',()=>{
   assert.deepEqual(museumPostcards.map(x=>x.accession),['Kė KM F 5192','TIM AT 23240','Kė KM F 5224','LEM M 10584']);
-  assert.deepEqual(looseImages.map(x=>x.accession),['ŠAM F–Pg 1634','ŠM Fp 255/1-3','VŽM F 62','SSKCM F2 9217','TKM F. 1745/13、TKM F. 1745/27、TKM F. 1745/30','VŽM F 587','LEM M 11024']);
+  assert.deepEqual(looseImages.filter(x=>!x.show).map(x=>x.accession),['ŠAM F–Pg 1634','ŠM Fp 255/1-3','VŽM F 62','SSKCM F2 9217','TKM F. 1745/13、TKM F. 1745/27、TKM F. 1745/30','VŽM F 587','LEM M 11024']);
   const postcards=page(cardCategories.find(c=>c.id==='postcards').href).html;
   const loose=page(looseHref).html;
   assert.equal(typeof page(looseHref).mount,'function');
@@ -21,7 +21,7 @@ test('LIMIS 四张明信片与七件散张分栏，附图不重复计件',()=>{
     const {html,mount}=page(item.href);
     assert.equal(typeof mount,'function');
     for(const term of [item.record.title,item.accession,item.record.primaryAccountingNo,item.record.inventoryInfo?.author?.title,item.record.museum.title].filter(Boolean))assert.ok(html.includes(term),term);
-    if(!item.accession)assert.match(html,/展签未列/);
+    if(!item.accession)assert.match(html,/展签未列|馆录未列/);
     else assert.ok(html.includes('aria-label="馆藏号 '+item.accession+'"'));
     assert.match(html,/lang="lt"/);
     assert.doesNotMatch(html,/imageBinary|undefined|null<\/dd>/);
@@ -29,8 +29,8 @@ test('LIMIS 四张明信片与七件散张分栏，附图不重复计件',()=>{
 });
 test('数字对象逐件核实许可、文件分辨率与深链',async()=>{
   const views=limisImages.flatMap(item=>item.views);
-  assert.equal(views.length,74);
-  assert.equal(views.filter(v=>v.src.startsWith('/assets/')).length,66);
+  assert.equal(views.length,102);
+  assert.equal(views.filter(v=>v.src.startsWith('/assets/')).length,68);
   for(const item of limisImages)for(const v of item.views){
     const html=page(item.href).html;
     assert.ok(html.includes(v.source)&&html.includes((v.member.attachment?.attachment.fileName||v.obj.media.originalFile.name)));

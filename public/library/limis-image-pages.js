@@ -75,14 +75,14 @@ const translations={
 };
 function excerpt(view,original,translation,section,suffix,accessed){
   const {member:r,source}=view;
-  const ref={title:r.title,author:r.museum.title,section:r.inventoryNo+' · '+section,url:source,
+  const ref={title:r.title,author:r.museum.title,section:(r.inventoryNo||r.primaryAccountingNo)+' · '+section,url:source,
     modified:date(r.inventoryInfo.updateDateTime),accessed};
   return `<blockquote class="entry-original" lang="lt" cite="${source}">${esc(original)}</blockquote>
     <p>${esc(translation)}${paragraphNote('limis-'+r.id+'-'+suffix,ref,translation)}</p>`;
 }
 function viewPanel(view,i,count,title,grouped){
   const {obj,src,width,height,source}=view;
-  const label=view.member.attachment?'展览图版':view.member.museum.id===805191?'馆图 '+(i+1):[542492690,1176562640,363432024].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
+  const label=view.member.id===90000004118379?'展览选用图版':view.member.attachment?'展览图版':view.member.museum.id===805191?'馆图 '+(i+1):[542492690,1176562640,363432024].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
   const license=obj.licence;
   const member=view.member;
   const detail=grouped?`<div class="limis-print-meta"><bdi class="ap-accession">${esc(member.inventoryNo)}</bdi> · ${esc(member.primaryAccountingNo)}
@@ -94,16 +94,30 @@ function viewPanel(view,i,count,title,grouped){
     ${license.abbreviation==='InC-EDU'?' · 受版权保护，允许教育用途':''}${src.startsWith('https:')?' · 馆方在线图像':''}</figcaption></figure>`;
 }
 
+function exhibitNote(row){
+  const sky=row.show==='limis-sky';
+  const text=sky?'展签记载，床罩由 Emilija Patiejūnaitė 在伊格纳利纳区 Mažviliškė 村织成，纹样包括菱形与植物。':
+    '展览导言将这批幻灯片的摄影者记作 Živilė Baltušnikaitė，笔名 Živilė Baltė。';
+  const ref={title:sky?'Dangaus ženklai aukštaičių raštuose':'Beria saujom, ima glėbiais, vėl ima saujom ir dalina visiems (Grūdai)',
+    author:sky?'Virginija Bareikienė、Jūratė Zamuškienė':'Sigita Žukauskaitė',section:sky?'第 1 图展签':'导言第 2 段',
+    url:'https://www.limis.lt/v-exhibition/exhibitions/slides/'+(sky?'805272/60309':'805307/128242'),accessed:row.accessed};
+  return `<section data-ai-section="limis-image-${row.record.id}:exhibit" data-content-origin="original-edited" data-origin-url="${ref.url}"><h2>展览补记</h2>
+    <p>${text}${paragraphNote('show-'+row.record.id,ref,text)}</p></section>`;
+}
 export function limisEntry(row){
   const {record:r,title,postcard,views,source,shelf}=row;
   const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.titlePath[1],shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
   const author=r.authors?.map(a=>[a.title,names(a.roles)].filter(Boolean).join(' · ')).join('；');
   const grouped=row.members.length>1;
   const plate=r.attachment,info=r.inventoryInfo||{};
-  const facts=(row.slide?field('参展记录','<a href="#/research/item/limis-spinning">狼、丝，还是麻雀头？ · 第 '+row.slide+' 页</a>'):'')+
-    field('馆藏号',!r.inventoryNo?'展签未列':grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
+  const siblings=row.show?limisImages.filter(x=>x.show===row.show):[];
+  const showName=({'limis-sky':'奥克施泰蒂亚纹样中的天象','limis-harvest':'黑麦收割节','limis-buracas':'巴利斯·布拉恰斯镜头下的民族服饰'})[row.show];
+  const exhibit=row.show?field('参展记录',`<a href="#/research/item/${row.show}">${showName} · 第 ${row.page} 图</a>`+
+    [siblings[row.page-2],siblings[row.page]].map((t,i)=>t?`　<a href="${t.href}">${i?'下一张':'上一张'}</a>`:'').join('')):'';
+  const facts=exhibit+(row.slide?field('参展记录','<a href="#/research/item/limis-spinning">狼、丝，还是麻雀头？ · 第 '+row.slide+' 页</a>'):'')+
+    field('馆藏号',!r.inventoryNo?(plate?'展签未列':'馆录未列，见初始登记号'):grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
     field('馆藏类型',esc(row.type)+(plate?' · 展览图版':' · <span lang="lt">'+esc(r.type.title)+'</span>'))+
-    (row.institution?field('收藏机构',`<a href="#/research/institutions/entries/${row.institution}">${esc(row.museumName)}</a><br><span lang="lt">${esc(r.museum.title)}</span>`):lt('收藏机构',r.museum.title))+lt('总登记号',grouped?'':r.primaryAccountingNo)+lt('馆藏类别',r.fund)+lt('所属藏集',r.set)+
+    (row.institution?field('收藏机构',`<a href="#/research/institutions/entries/${row.institution}">${esc(row.museumName)}</a><br><span lang="lt">${esc(r.museum.title)}</span>`):lt('收藏机构',r.museum.title))+lt(row.show?'初始登记号':'总登记号',grouped?'':r.primaryAccountingNo)+lt('馆藏类别',r.fund)+lt('所属藏集',r.set)+
     lt('所属收藏',r.valuableCollection?.parentTitle)+lt('原件与复制',r.authenticity?.title)+
     lt('作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',r.creationLocation?.detailedInfo)+
     (row.place?field(row.place.role,`<a href="${row.place.href}">${esc(row.place.city)}</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', '+(row.place.country||'Lithuania')),'地图检索')}`):'')+
@@ -117,7 +131,8 @@ export function limisEntry(row){
     (r.id===542492690?field('参展记录','<a href="#/research/item/limis-weddings">立陶宛民族志博物馆藏婚礼照片 · 第 29 幅</a>'):'')+
     field('原始记录',plate?external(source,'LIMIS 展览 · 第 '+row.slide+' 页'):row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
   const summary=text(r.publicityInformation);
-  const citations=row.slide?'<p>'+esc(row.caption)+paragraphNote('lnm-spinning-'+row.slide,row.reference,row.caption)+'</p>':translations[r.id]?views.map(v=>{
+  const citations=row.show?excerpt(views[0],summary.split(/(?<=\.)\s+/).slice(0,r.id===90000004428975?4:r.id===90000004118379?3:1).join(' '),
+    row.caption,'馆藏说明及著录项 · '+(info.author?.title||r.museum.title),'caption',row.accessed):row.slide?'<p>'+esc(row.caption)+paragraphNote('lnm-spinning-'+row.slide,row.reference,row.caption)+'</p>':translations[r.id]?views.map(v=>{
     const m=v.member;
     const original=text(m.publicityInformation).split(/\n+/).map(s=>s.trim()).filter(Boolean);
     return (grouped?'<h3>'+esc(m.inventoryNo)+'</h3>':'')+
@@ -133,14 +148,15 @@ export function limisEntry(row){
     </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)||(t===row.type&&row.slide)).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
     <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>viewPanel(v,i,views.length,title,grouped)).join('')}</div>
     <dl class="ich-facts">${facts}</dl></div>
+    ${row.show&&[90000004428975,284624331].includes(r.id)?exhibitNote(row):''}
     ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>${row.slide?'展签摘译':'馆方说明与摘译'}</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
       <h2>馆方说明</h2><blockquote class="entry-original" lang="lt" cite="${source}">${esc(summary)}</blockquote>
       <p>${esc(info.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
     <section data-ai-section="${key}:catalog" data-content-origin="original" data-origin-url="${source}"><h2>数字图版与著录</h2>
       ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(plate?plate.attachment.fileName:obj.media.originalFile.name)} · ${esc(plate?plate.size.join('x'):obj.media.highestQualityImage.resolution)} px</p>`).join('')}
-      <details><summary>${plate?'展览附件著录': [542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
+      <details><summary>${plate?'展览附件著录':r.id===90000004118379?'馆方元数据 · 仅展览选用图版':[542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
       <p>${external(source,'LIMIS · '+r.museum.title)} · ${row.accessed} 采录</p></section>
-    <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo)}</span></a></div></template>
+    <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo||r.primaryAccountingNo||'展览第 '+row.slide+' 页')}</span></a></div></template>
     </article>`,mount(root,signal){
       for(const button of root.querySelectorAll('.limis-zoom')){
         const image=button.querySelector('img');

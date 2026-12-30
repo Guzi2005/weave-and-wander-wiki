@@ -698,6 +698,18 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
           el('a',{href:t.href},[...(t.accession?[el('bdi',{class:'ap-accession',text:t.accession+' '})]:[]),el('span',{text:t.label})])
         ]))));
       }
+      if(section.plates?.length){
+        const gallery=el('ol',{class:'limis-show-plates','aria-label':'展览图版'},section.plates.map(p=>{
+          const img=el('img',{src:p.cover,alt:p.title,loading:'lazy',referrerpolicy:'no-referrer'});
+          img.onerror=()=>img.replaceWith(el('span',{text:'请从馆方图版查看'}));
+          return el('li',{},[el('a',{href:p.href},[
+            el('span',{class:'limis-show-frame'},[img]),
+            el('small',{text:'第 '+p.page+' 图　'}),...(p.accession?[el('bdi',{class:'ap-accession',text:p.accession})]:[]),
+            el('span',{class:'limis-show-title',text:p.title})]),
+            el('a',{class:'limis-show-source',href:p.source,target:'_blank',rel:'noopener',text:'馆方图版 ↗'})]);
+        }));
+        content.push(gallery);
+      }
       if(section.objects?.length){
         const items=section.objects.map(([id,label,original])=>el('li',{},[
           el('a',{href:'https://www.limis.lt/valuables/e/'+section.museum+'/'+id,target:'_blank',rel:'noopener',text:label+' ↗'}),
