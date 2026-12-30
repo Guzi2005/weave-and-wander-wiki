@@ -7,6 +7,7 @@ import {validSection,sectionPayload} from '../cloud/accounts.mjs';
 import {placeTags,findTags} from '../public/library/place-tags.js';
 import {bookmarkChains} from '../public/library/bookmark-tags.js';
 import {cardPicture,cardSets,cardView} from '../public/library/playing-cards.js';
+import {pieceAngle} from '../public/library/card-turn.js';
 import {galleryImages,imageLibrary} from '../public/library/image-library.js';
 
 test('Golly Misfitz 按服饰人物选录，同底图的牌面各有入口',()=>{
@@ -70,6 +71,15 @@ test('牌背按套复用，三套 Misfitz 共用原图并分别保存修订',()=
     assert.equal(backs[0].cover,backs[0].original);
     assert.equal(backs[2].cover,backs[2].original);
   }finally{applyCardPictures([]);}
+});
+
+test('Misfitz 从头到脚逐片翻面，逆向播放时从脚先收回',()=>{
+  const sides=ms=>[0,1,2].map(i=>pieceAngle(ms,i)>Math.PI/2?'背':'正').join('');
+  const frames=[0,200,365,560];
+  assert.deepEqual(frames.map(sides),['正正正','背正正','背背正','背背背']);
+  assert.deepEqual(frames.reverse().map(sides),['背背背','背背正','背正正','正正正']);
+  assert.equal(pieceAngle(0,0),0);
+  assert.equal(pieceAngle(560,2),Math.PI);
 });
 
 test('Misfitz 整组翻面时横置三张同源牌背，单独查看牌背仍为原片',()=>{
@@ -336,6 +346,8 @@ test('二十二套图录按可见牌面计数，附图独立定位，可逐张�
 test('卡牌引言署明图录，原文主题、地域、分组与实物说明分开著录',()=>{
   const view=q=>cardView(new URLSearchParams(q)).html;
   const intro=view('category=playing');
+  assert.match(intro,/data-ai-section="cards-playing:intro" data-content-origin="translation">\s*<h2>引言<\/h2>/);
+  assert.match(intro,/<p lang="zh-Hans">长久以来，纸牌上就描绘着世界各地的民族与传统习俗。<\/p>\s*<figure lang="en">/);
   assert.match(intro,/blockquote cite="https:\/\/www.wopc.co.uk\/explore\/theme\/ethnic\/">Playing cards have long/);
   assert.doesNotMatch(view('category=postcards'),/deck-intro/);
   const mongol=view('set=mongolian-playing-cards&plate=back');

@@ -23,7 +23,10 @@
 .deck-list,.deck-grid,.deck-extras,.deck-samples{display:grid;gap:var(--deck-gap);grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
 .deck-list{row-gap:2rem}
 #view .deck-intro{margin:0 0 1.8rem;padding:.05rem 0 .05rem 1rem;border-left:3px solid var(--sage)}
-#view .deck-intro blockquote{padding:0;margin:0;border:0;font:400 1.2rem/1.4 var(--entry-text)}
+#view .deck-intro h2{display:inline;margin:0 .65rem 0 0;font-size:.9rem;color:var(--ink-soft)}
+#view .deck-intro p{display:inline;margin:0;font:400 1.12rem/1.65 var(--entry-text)}
+#view .deck-intro figure{margin:.2rem 0 0}
+#view .deck-intro blockquote{padding:0;margin:0;border:0;font:400 1.06rem/1.4 var(--entry-text)}
 #view .deck-intro figcaption{margin-top:.3rem;font:400 .88rem/1.5 var(--entry-text)}
 #view .deck-intro a{color:var(--ink-soft)}
 #view .deck-page h2.deck-group{display:flex;align-items:center;gap:.85rem;margin:1.8rem 0 1rem;font-size:1.2rem;line-height:1.45}

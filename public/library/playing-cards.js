@@ -220,8 +220,13 @@ function directory(){
 }
 
 function intro(){
-  return `<figure class="deck-intro" lang="en"><blockquote cite="${playingIntro.source}">${playingIntro.text}</blockquote>
-    <figcaption>${sourceLink('The World of Playing Cards, '+playingIntro.title,playingIntro.source)}</figcaption></figure>`;
+  return `<aside class="deck-intro" data-ai-section="cards-playing:intro" data-content-origin="translation">
+    <h2>引言</h2>
+    <p lang="zh-Hans">${playingIntro.translation}</p>
+    <figure lang="en"><blockquote cite="${playingIntro.source}">${playingIntro.text}</blockquote>
+      <figcaption>${sourceLink('The World of Playing Cards, '+playingIntro.title,playingIntro.source)}</figcaption>
+    </figure>
+  </aside>`;
 }
 
 function topicTags(album){

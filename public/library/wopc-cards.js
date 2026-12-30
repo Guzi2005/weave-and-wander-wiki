@@ -3,7 +3,8 @@
 const site='https://www.wopc.co.uk/';
 export const playingIntro={
   source:site+'explore/theme/ethnic/',title:'Ethnic, Indigenous & Tribal decks',
-  text:'Playing cards have long pictured peoples and traditions from around the world.'
+  text:'Playing cards have long pictured peoples and traditions from around the world.',
+  translation:'长久以来，纸牌上就描绘着世界各地的民族与传统习俗。'
 };
 
 export function roundCard([,,w,h],fraction){

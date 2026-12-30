@@ -1,5 +1,83 @@
 import {lineIcon} from './line-icons.js';
 
+let turnSequence=0;
+const pieceDuration=230,step=165;
+
+// A single reversible timeline keeps the three pieces in order on quick exits.
+export function pieceAngle(time,index){
+  const progress=Math.min(1,Math.max(0,(time-index*step)/pieceDuration));
+  return Math.PI*progress;
+}
+
+function figureFrame(media,face){
+  const front=media.firstElementChild;
+  return front.viewBox?.baseVal||{
+    width:front.naturalWidth||face.rect[2],height:front.naturalHeight||face.rect[3]
+  };
+}
+
+function turnPieces(d,back,picture,signal,finish){
+  const {media,face}=d,original=media.firstElementChild;
+  const frame=figureFrame(media,face),{width,height}=frame;
+  const rows=back.backRows,row=height/rows,id='card-turn-'+(++turnSequence);
+  const duration=pieceDuration+(rows-1)*step;
+  // Clip both sides in the same coordinate system. Each scan occurs only once,
+  // even when an edited front is an ordinary image rather than an SVG crop.
+  const template=document.createElement('template');
+  template.innerHTML=picture(face,false,media.matches('.deck-print'))+picture(back,false,false,frame);
+  const [front,rear]=template.content.children;
+  const panel=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  panel.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  panel.setAttribute('aria-hidden','true');
+  panel.innerHTML=`<defs><g id="${id}-front"></g><g id="${id}-back"></g>
+    ${Array.from({length:rows},(_,i)=>`<clipPath id="${id}-${i}"><rect y="${i*row}" width="${width}" height="${row}"/></clipPath>`).join('')}</defs>
+    ${Array.from({length:rows},(_,i)=>`<g clip-path="url(#${id}-${i})"><use/></g>`).join('')}`;
+  const [frontLayer,backLayer]=panel.firstElementChild.children;
+  if(front.localName==='svg')frontLayer.append(...front.children);
+  else{
+    const image=document.createElementNS(panel.namespaceURI,'image');
+    image.setAttribute('href',front.getAttribute('src'));
+    image.setAttribute('width',width);
+    image.setAttribute('height',height);
+    frontLayer.append(image);
+  }
+  backLayer.append(...rear.children);
+  const pieces=panel.querySelectorAll(':scope > g > use');
+  let time=d.back?duration:0,previous=performance.now(),request;
+  const motion=d.animation={
+    towardBack:!d.back,
+    cancel(){
+      cancelAnimationFrame(request);
+      if(panel.parentNode===media)panel.replaceWith(original);
+      if(d.animation===motion)d.animation=null;
+    }
+  };
+  function draw(){
+    pieces.forEach((piece,i)=>{
+      const projection=Math.cos(pieceAngle(time,i)),scale=Math.abs(projection);
+      const href='#'+(projection<0?backLayer:frontLayer).id;
+      if(piece.getAttribute('href')!==href)piece.setAttribute('href',href);
+      piece.setAttribute('transform',`translate(${width*(1-scale)/2} 0) scale(${scale} 1)`);
+    });
+  }
+  function tick(now){
+    if(signal.aborted||!media.isConnected||panel.parentNode!==media)return motion.cancel();
+    const delta=Math.max(0,now-previous);
+    previous=now;
+    time+=motion.towardBack?delta:-delta;
+    if(motion.towardBack?time>=duration:time<=0){
+      motion.cancel();
+      if(motion.towardBack!==Boolean(d.back))finish();
+      return;
+    }
+    draw();
+    request=requestAnimationFrame(tick);
+  }
+  draw();
+  media.replaceChildren(panel);
+  request=requestAnimationFrame(tick);
+}
+
 // Each display has its own orientation. The catalogue, thumb, permalink and
 // comparison position continue to identify the face while a back is showing.
 export function cardTurns(page,signal,rows,picture,viewport){
@@ -15,13 +93,7 @@ export function cardTurns(page,signal,rows,picture,viewport){
       const restore=host.querySelector('[data-card-restore]');
       if(restore)restore.hidden=pic.cover===pic.original;
       // Preserve the figure's frame even when an edited face replaces the scan.
-      let frame;
-      if(back?.backRows){
-        const front=media.firstElementChild;
-        frame=front.viewBox?.baseVal||{
-          width:front.naturalWidth||face.rect[2],height:front.naturalHeight||face.rect[3]
-        };
-      }
+      const frame=back?.backRows?figureFrame(media,face):undefined;
       media.innerHTML=picture(pic,false,media.matches('.deck-print'),frame);
     }
     host.classList.toggle('is-turned',turned&&!back);
@@ -89,6 +161,10 @@ export function cardTurns(page,signal,rows,picture,viewport){
     d.pending=null;
   }
   function flip(d,next){
+    if(d.animation?.towardBack!==undefined&&!reduced.matches){
+      d.animation.towardBack=Boolean(next);
+      return;
+    }
     cancel(d);
     if(next===d.back)return;
     const swap=()=>{
@@ -96,6 +172,8 @@ export function cardTurns(page,signal,rows,picture,viewport){
       show(d);
     };
     if(reduced.matches){swap();return;}
+    const back=next||d.back;
+    if(back?.backRows)return turnPieces(d,back,picture,signal,swap);
     const edge='perspective(950px) rotateY(90deg)';
     const out=d.media.animate([{transform:'none'},{transform:edge}],{duration:105,easing:'ease-in',fill:'forwards'});
     d.animation=out;
@@ -141,7 +219,12 @@ export function cardTurns(page,signal,rows,picture,viewport){
     const media=event.target.closest('.deck-print,.deck-main');
     if(!media)return;
     const d=displays.get(media.closest('[data-card-edit]'));
-    if(!d||d.inside||d.back||!d.face.backs.length||media.matches('.is-enlarged,.is-moving'))return;
+    if(!d||d.inside||!d.face.backs.length||media.matches('.is-enlarged,.is-moving'))return;
+    if(d.animation?.towardBack===false){
+      d.inside=d.preview=d.animation.towardBack=true;
+      return;
+    }
+    if(d.back)return;
     d.inside=d.preview=true;
     const back=d.lastBack||d.face.backs[0];
     d.timer=setTimeout(async()=>{
