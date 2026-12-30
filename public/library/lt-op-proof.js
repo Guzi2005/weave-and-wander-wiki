@@ -2,6 +2,7 @@ import {languageText} from './web-reference.js';
 import {bookId,pdf,regions,types,nativeRegions,regionLink,printInkFilter,references,mountNotes} from './lt-xix.js';
 import alternates from './lt-alternates.json' with {type:'json'};
 import {patternTool} from './pattern-heading.js';
+import {bandNote,names,commentary,page as printPage} from './tumenas-motifs.js';
 import rows from './lt-op-grid.json' with {type:'json'};
 import {regionalTypes,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,op14Sheet,op14Layout,op16Sheet,op16Layout,plateDir,labels,plateNames} from './lt-op-sources.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -54,6 +55,8 @@ function distributionPanel(entry,refs){
   const t=entry.regionalType;
   return `<section class="lop-distribution" data-ai-section="${entry.id}:distribution"><h2>区域分布${refs.cite('distribution')}</h2>
     <p>表 XIX · ${t.no}　${t.zh}　${languageText(t.lt,'lt')}</p>
+    <p>民间称谓　${names(t)}${printPage(t.page+1)}</p>
+    ${commentary(t.no)}
     <dl>${entry.distribution.map(({name,native,href,share})=>{
       const present=typeof share==='number';
       const label=name+'<small lang="lt">'+native+'</small>';
@@ -136,7 +139,7 @@ export function proofPage(slug,sourceFooter,entry){
       ${marks?`<label><input type="checkbox">标出 ${uncertain.length+corrections.length} 处对称校正</label>`:''}</div>
       ${dual?distributionPanel(entry,refs)+refs.end()+(sourceFooter?.({record_id:bookId,url:pdf+'#page='+t.page,pages:'表 XIX，第 '+t.no+' 类'})||''):''}
       ${plateReferences(sheet,sourceFooter)}
-    </article>`;
+    </article>`+(dual?'':bandNote(key,entry?.id||slug,sourceFooter));
 }
 export function proofFrame({original,cover,name,w,h,marks='',vectorOnly=false}){
   return `<div class="lop-frame" data-mode="${vectorOnly?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">

@@ -60,11 +60,11 @@ export const types=[
 
 const slugs=['dzukija','aukstaitija','suvalkija','zemaitija','minor'];
 const notes={
-  counts:[81,'第 81–84 页，表 XIX，样本与地区比例'],
+  counts:[81,'第 31、81–84 页，表 XIX，样本与地区比例'],
   folk:[113,'第 113–115 页，民间纹名及其变体，另见第 259 页英文摘要'],
   snake:[84,'第 84–85 页，小蛇纹及西部地区的分布'],
   bands:[256,'第 256–257 页，织带的方向和构图'],
-  names:[258,'第 258–259 页，纹样组合及民间命名'],
+  names:[258,'第 115、224、258–259 页，纹样组合及民间命名'],
   style:[74,'第 74–75 页，纹样表现方式与分布，第 1–9 项'],
   paper:[29,'第 29–33 页，表 10–14 及正文',true],
   ex75:[75,'第 75–76 页，表 X、XI，单线与压缩单线'],
@@ -103,7 +103,7 @@ export function tableXIX(reference){
   return (reference?.(source)||'')+`<link rel="stylesheet" href="/library/lt-xix.css">
   <div class="lt-study">${printInkFilter}<section class="lt19" data-ai-section="WW-PAT-LT-10:regional-xix">
     <h2>五地织带上的纹样</h2>
-    <p>图梅纳斯比较了 444 条织带。他把研究中采用或拟定的名称与民间叫法并列，按五个民族志区域统计纹样。表 XIX 第 6 类的民间叫法之一是 “小马”（<i lang="lt">žirgelių</i>），这个词又是第 7 类的类名。${cite('counts')}</p>
+    <p>方法章列 491 条织带，地区比较章记为 444 条。图梅纳斯把研究中采用或拟定的名称与民间叫法并列，按五个民族志区域统计纹样。表 XIX 第 6 类的民间叫法之一是 “小马”（<i lang="lt">žirgelių</i>），这个词又是第 7 类的类名。${cite('counts')}</p>
     <div class="lt-atlas"><div class="lt-region-picker"></div>
     <div class="lt-rank" aria-live="polite"></div></div>
     <p>在小立陶宛，小蛇纹（<i lang="lt">žalčiukas</i>）占 16%，双顶伸枝菱形（<i lang="lt">rombas su ataugėlėmis dviejose viršūnėse</i>）占 14%。在苏瓦尔基亚，同两类纹样分别占 5% 和 4%。作者将蛇纹在西部的集中分布与西波罗的海文化联系起来。${cite('snake')}</p>
@@ -114,7 +114,7 @@ export function tableXIX(reference){
     <h3>织带的构图与民间命名</h3>
     <p>从织带的长边看，顺着带长是纵向，横跨带宽是横向。图梅纳斯把单线的点、三线的十字视作基本单元。五地都用斜线，祖基亚和苏瓦尔基亚还常把横线与斜线或纵线组合。${cite('bands')}</p>
     <p>同一条带上可以并排织出几列纹样。用字母表示各列的纹样，两列可排成 AB，三列可排成 ABA 或 ABC。作者举出的五列实例来自苏瓦尔基亚，中央一列两侧按相反次序排列，形成 ABCBA。${cite('bands')}</p>
-    <p>祖基亚织带常把纹样交错排成棋盘格，也会将折线织成网，或把花形放进菱形之中。作者另将搜集到的 381 个民间称呼归为 99 类。这个分类统计的是名称，表 XIX 的 37 类则用于比较图形分布。${cite('names')}</p>
+    <p>祖基亚织带常把纹样交错排成棋盘格，也会将折线织成网，或把花形放进菱形之中。作者另将搜集到的 381 个民间称呼归为 231 组，所指图形在称名录和英文摘要记为 99 种，结论第 21 条记为 116 种。这个分类统计的是名称，表 XIX 的 37 类则用于比较图形分布。${cite('names')}</p>
   </section>${styleIndex(cite)}${end()}</div>`;
 }
 export const nativeRegions=['Dzūkija','Aukštaitija','Suvalkija','Žemaitija','Mažoji Lietuva'];

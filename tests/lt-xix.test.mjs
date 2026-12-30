@@ -58,3 +58,17 @@ test('挑织带管理入口跟在已收录卡片后，样式不会影响章节�
   assert.doesNotMatch(html,/class="ap-pattern-directories"/);
   assert.ok(html.includes('Lietuvių rinktinės juostos'));
 });
+
+test('专著章次、异名与跨版表号分别核验',async()=>{
+  const {bandNote}=await import('../public/library/tumenas-motifs.js');
+  const html=tumenasNotes(bookId);
+  assert.equal((html.match(/class="tm-motif"/g)||[]).length,9);
+  assert.match(html,/491 条[\s\S]+444 条/);
+  assert.match(html,/231 组[\s\S]+99 种[\s\S]+116 种/);
+  const keys=[...html.matchAll(/data-ai-section="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(keys).size,keys.length);
+  assert.doesNotMatch(html,/undefined|\[object Object\]/);
+  assert.match(bandNote('lt-10-25','test'),/第 24 类/);
+  assert.equal(bandNote('op-10-25','test'),'');
+  assert.ok(ltOpRecords.find(r=>r.id===bookId).readingSources.some(s=>s.record_id==='WW-BIB-LT-TUMENAS-2003'&&s.url.endsWith('#page=9')));
+});

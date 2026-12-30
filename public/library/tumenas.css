@@ -1,0 +1,15 @@
+.lt-reading .tm-original{color:var(--ink-soft);font-size:.92em;margin:-.35em 0 1em}
+.lt-reading h4{margin:1.45em 0 .4em;font-size:1.04em}
+.lt-reading .tm-scroll{overflow:auto;max-width:100%;margin:1em 0}
+.lt-reading .tm-scroll table{width:100%;border-collapse:collapse;line-height:1.65;font-size:.95em}
+.lt-reading .tm-scroll caption{text-align:left;font-weight:600;margin-bottom:.45em}
+.lt-reading .tm-scroll :is(td,th){text-align:left;vertical-align:top;padding:.55em;border-block-end:1px solid var(--line,#ccc);min-width:5em}
+.lt-reading .tm-scroll th{font-weight:500}
+.lt-reading .tm-scroll thead{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.lt-reading .tm-scroll td p{margin:0}
+.lt-reading .tm-scroll img,.lt-reading .tm-motif img{height:3.4rem;width:4.5rem;object-fit:contain;vertical-align:middle}
+.lt-reading .tm-motif img{margin-right:.8em}
+.lt-reading .tm-regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:.6em}
+.lt-reading .tm-regions div{border-top:1px solid var(--line,#ccc);padding-top:.4em}
+.lt-reading .tm-regions dd{margin:0;font-size:1.22em;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.lt-reading .tm-scroll :is(td,th){padding:.4em .25em;font-size:.94em;min-width:3.6em}.lt-reading .tm-scroll td:last-child{min-width:8em}}
