@@ -1,3 +1,4 @@
+import {bandId,bandMetadata,bandTags,bandNotes} from './shell-forehead-catalog.js';
 import {catalogRecords,referencePhotos} from './reference-photos.js';
 import {photoLink,referencePanel,selectReference} from './reference-panel.js';
 import {hasLinen,layerControls,mountLinen} from './ukrainian-layers.js';
@@ -141,7 +142,7 @@ function archiveEditor([id,editor]){
         return editor.page(params,reference,variants);
       }
       if(editor.bookId)return editor.page(params,items.find(row=>row.id===editor.bookId)?.cover)+reference;
-      if(item.entry.group==='eyewear')return editor.page(params,records.find(row=>row.id===item.entry.record_id))+reference;
+      if(editor.referenceMetadata || item.entry.group==='eyewear')return editor.page(params,records.find(row=>row.id===item.entry.record_id))+reference;
       return editor.page(params)+reference;
     },
     mount:({root,signal,onContentChanged})=>editor.mount(root,signal,onContentChanged)
@@ -174,7 +175,7 @@ const archiveEditors=[
   ['norse-band', {page:norsePage, mount:mountNorse}],
   ['leg-warmers', {page:legWarmersPage, mount:mountLegWarmers}],
   ['shell-band', {page:shellBandPage, mount:mountShellBand}],
-  ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand}],
+  ['shell-forehead-band', {page:shellForeheadBandPage, mount:mountShellForeheadBand, referenceMetadata:true}],
   ['staff-badge', {page:staffBadgePage, mount:mountStaffBadge}],
   ...eyewear.map(entry=>[entry.id,{page:(_,record)=>glassesPage(entry,record),mount:mountGlasses}]),
   ['armband', {page:armbandPage, mount:mountArmband}],
@@ -498,6 +499,7 @@ export function createAssetPreview(data,options={}){
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
     const record=item?.record,object=record?.museumObject,c=object?.catalog;
+    if(record?.id===bandId)return bandMetadata(record,row);
     if(object?.limis||object?.dimu){
       const origin=object.limis&&lemOrigin(record.id);
       const country='<a href="'+escape(record.source.regionHref)+'">'+escape(record.source.country)+'</a>';
@@ -775,6 +777,14 @@ export function createAssetPreview(data,options={}){
       field('来源',source.site||'用户提供');
     }
     const places=source.places??[{href:source.regionHref,label:source.regionLabel}];
+    if(record.id===bandId){
+      field('所属收藏',object.department);
+      field('采集人',object.collector);
+      field('入藏来源',object.credit);
+      field('图像署名',object.photographer);
+      field('馆页更新',source.modified);
+      return rows.join('');
+    }
     const geo=geography(record.id);
     const references=new Set();
     if(geo?.mapReference)references.add(geo.mapReference);
@@ -998,6 +1008,7 @@ export function createAssetPreview(data,options={}){
     if(isFu(record))return fuEvidence(record);
     if(isLatgale(record))return garmentEvidence(record);
     const source=record?.source;
+    if(record?.id===bandId)return bandNotes(false);
     const label=record?.museumObject?.label;
     if(label?.original){
       return `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description" data-origin-url="${escape(source?.url||'')}" data-content-origin="${label.translation?'translation':'original'}"><h2>展签</h2>
@@ -1326,7 +1337,7 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
-    const attribute=isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
+    const attribute=item.record?.id===bandId?bandTags()+imageLink:isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
       primaryTag+(item.record?.collection_id==='ukrainian_photo_001'?'<a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>':'')+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({

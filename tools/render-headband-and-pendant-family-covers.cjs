@@ -74,8 +74,8 @@ const path = require('path');
           build: () => buildShellForeheadBand(),
         },
         {
-          yaw: -0.58, camY: 2.27, targetY: 2.18,
-          build: () => buildShellForeheadBand({ count: 52, plaqueHeight: 1.95, redFiberColor: '#a63829' }),
+          necklace:true,yaw: -0.42, camY: 2.14, targetY: 2.00,
+          build: () => buildShellForeheadBand({wear:'necklace'}),
         },
         {
           singleName: 'norse-band-model', yaw: 0.45, camY: 2.16, targetY: 2.02,
@@ -100,7 +100,13 @@ const path = require('path');
         const v = headbandVariants[i];
         const acc = v.look ? buildNorseBand(norseLooks[v.look], contact) : v.build();
         basePlacement.decompose(acc.position, acc.quaternion, acc.scale);
-        head.add(acc);
+        const anchor=v.necklace?avatar.getObjectByName('Spine'):head;
+        const trim=[];
+        if(v.necklace){
+          avatar.traverseVisible(n=>{if(/^(Petal\d+|FlowerCenter|Button\d+)$/.test(n.name))trim.push(n)});
+          for(const n of trim)n.visible=false;
+        }
+        anchor.add(acc);
         if (v.look) {
           cam.zoom = .83;
           cam.updateProjectionMatrix();
@@ -113,7 +119,8 @@ const path = require('path');
         const shot = ren.domElement.toDataURL('image/webp', 0.95);
         if (v.singleName) out[v.singleName] = shot.split(',')[1];
         if (v.look) out['norse-' + v.look + '-look'] = shot.split(',')[1];
-        head.remove(acc);
+        anchor.remove(acc);
+        for(const n of trim)n.visible=true;
         const img = new Image();
         img.src = shot;
         await img.decode();
@@ -177,6 +184,7 @@ const path = require('path');
     });
 
     for (const [name, data] of Object.entries(images)) {
+      if (process.argv.includes('--shell-forehead') && !['shell-forehead-band-model','headbands-family'].includes(name)) continue;
       if (process.argv.includes('--norse') && !name.startsWith('norse-') && name !== 'headbands-family') continue;
       fs.writeFileSync(
         path.join(__dirname, '../public/assets/node-styles', name + '.webp'),

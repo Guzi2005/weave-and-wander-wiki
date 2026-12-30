@@ -64,6 +64,7 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
     for(const item of items){
       const label=detailTag(item),ids=pathIds(itemHeading(item).path);
       if(label&&item.kind!=='books')ids.push(name(label,'资料类型'));
+      if(item.entry?.tagIds)ids.push(...item.entry.tagIds);
       add(item.href||assetHref(item.id),item.title,ids);
       if(item.children)assets(item.children);
     }

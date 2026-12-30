@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import data from './fixtures/library-data.mjs';
+import {deriveLibrary} from '../public/library/library-store.js';
+import {LIBRARY_TAGS} from '../public/library/tag-vocabulary.js';
 import { addAustralianMuseumRecords } from '../lib/australian-museum.mjs';
 import { withResearchPresets } from '../public/library/research-presets.js';
 import { imageLibrary, recordImages } from '../public/library/image-library.js';
@@ -120,4 +122,56 @@ test('澳大利亚州与领地按采集地关联馆藏，悉尼馆址独立关�
   }
   assert.doesNotMatch(renderWorldArticle('world-036-au-nsw',directory,australianMuseumObjects),/WW-AM-SHELL-BAND/);
   assert.ok(withResearchPresets().find(r=>r.id==='australian-museum').nodeRefs.includes('#/region/world-036/adm1/au-nsw'));
+});
+
+test('贝片额带和参考实物共用有来源的著录项与多条嵌套主题',()=>{
+  const db={...data,records:[]};
+  addAustralianMuseumRecords(db);
+  const record=db.records[0],node=db.nodes.find(n=>n.id==='shell-forehead-band');
+  const snapshot=deriveLibrary(db,LIBRARY_TAGS,(_,base)=>base);
+  assert.deepEqual(new Set(node.tagIds),new Set(record.tagIds));
+  for(const tag of record.tagIds)assert.ok(snapshot.records[0]._tagIds.includes(tag),tag);
+  const page=createAssetPreview(db);
+  for(const id of [record.id,'node-shell-forehead-band']){
+    const html=page.render('asset:'+id,'all',new URLSearchParams('wear=necklace'));
+    for(const field of ['本地名称','语群','采集时间','采集地','尺寸与数量','材质','佩戴方式','描述','采集人','收藏']){
+      assert.ok(html.includes('<dt>'+field+'</dt>'),field);
+    }
+    assert.ok(html.includes('119 cm')&&html.includes('59 片')&&html.includes('Roth Collection'));
+    assert.ok(html.includes('lang="gvn"')&&html.includes('古古亚兰吉语'));
+    assert.ok((html.match(/ap-bookmark-chain/g)||[]).length>=5);
+    assert.doesNotMatch(html,/海贝头圈|昆士兰州 · |<dt>产地<|<dt>年代</);
+    if(id.startsWith('node-'))assert.match(html,/data-wear="necklace" aria-pressed="true"/);
+  }
+});
+
+test('两种戴法保持同一贝片尺寸和数量，绳体有捻股、绕线和可复位的自由端',()=>{
+  for(const wear of ['forehead','necklace']){
+    const group=buildShellForeheadBand({wear});
+    const plaques=group.getObjectByName('ShellPlaques');
+    assert.equal(plaques.count,59);
+    plaques.geometry.computeBoundingBox();
+    assert.ok(Math.abs(plaques.geometry.boundingBox.max.y*2-.0576)<1e-6);
+    assert.equal(group.getObjectByName('BoreThread').count,59);
+    for(const name of ['TwineStitchPly2','RedInnerFiberWrapBinding','RedTransitionWrapLBinding','RearBarkCordRFibre1','NapeKnot'])assert.ok(group.getObjectByName(name),name);
+    const strand=group.getObjectByName('Tail1').geometry.attributes.position.array;
+    const start=strand.slice(),matrix=plaques.instanceMatrix.array,front=29*16+12;
+    const initial=matrix[front];
+    const step=group.userData.advance;
+    for(let i=0;i<18;i++)step(1/60,.07);
+    assert.ok(Math.abs(strand.at(-3)-start.at(-3))>.012);
+    assert.equal(matrix[front]===initial,wear==='forehead');
+    assert.ok(Math.abs(strand[0]-start[0])<.01);
+    for(let i=0;i<190;i++)step(1/60,0);
+    assert.ok(Math.abs(strand.at(-3)-start.at(-3))<.01);
+    assert.equal(step(1/60,0),false);
+    step(1/60,.2,true);
+    assert.deepEqual(strand,start);
+    assert.equal(matrix[front],initial);
+    assert.ok([...matrix,...strand].every(Number.isFinite));
+    const bytes=shellForeheadBandGLB({wear}),size=new DataView(bytes).getUint32(12,true);
+    const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,size)));
+    assert.equal(gltf.nodes.filter(n=>n.name.startsWith('ShellPlaques_')).length,59);
+    assert.ok(gltf.nodes.find(n=>n.name==='RedTransitionWrapRBinding'));
+  }
 });

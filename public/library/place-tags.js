@@ -1,3 +1,4 @@
+import {bandPlaces} from './shell-forehead-catalog.js';
 import {latgaleMap} from './latgale-tags.js';
 import {lemPlaceTags} from './lem-origins.js';
 import {cardPlaces} from './card-places.js';
@@ -7,6 +8,7 @@ import names from './country-names.json' with {type:'json'};
 const area=code=>code?'area-'+code:'places';
 const branch=(id,label,parentId)=>({id,label,parentId,dimension:'group',recordIds:[]});
 export const placeTags=[
+  ...bandPlaces,
   branch('places','地域',null),
   ...cardPlaces,
   ...lemPlaceTags,

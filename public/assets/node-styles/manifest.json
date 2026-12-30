@@ -335,6 +335,7 @@
       "label": "贝片额带",
       "image": "/assets/node-styles/shell-forehead-band-model.webp",
       "record_id": "WW-AM-SHELL-BAND",
+      "tagIds": ["world-036", "au-qld", "au-cooktown-area", "culture-gugu-yalanji", "object-kind-2", "object-type-2-1", "object-type-forehead-band", "object-type-neckwear", "object-type-necklace", "feature-shell", "feature-nautilus", "feature-plant-fibre", "feature-bark-cord", "feature-twin-ply", "feature-shell-drilling"],
       "parameters": {
         "贝片数量": 59,
         "单片长度 / cm": 1.8,

@@ -1349,6 +1349,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       if (pleatedState.rig.step(dt, omega, 0.8)) moved = true;
     }
     if(garmentGroup?.userData.advance?.(dt,0,turn,{reset}))moved=true;
+    if (headbandGroup?.userData.advance?.(dt,turn,reset)) moved = true;
     if (hatGroup && updateHatPhysics(hatGroup, dt, turn)) moved = true;
     if (garmentGroup && updateGarmentPhysics(garmentGroup, dt, turn)) moved = true;
     if (pendantGroup) {

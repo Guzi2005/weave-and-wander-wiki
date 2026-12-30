@@ -1,7 +1,10 @@
-import {stopperGeometry} from './cord-knot.js';
+import {barkTwine,hangingCord} from './bark-twine.js';
+import {neckPath} from './avatar-jewelry.js';
 import * as T from '../vendor/three/build/three.module.js';
 
 export const shellForeheadBandDefaults = {
+  wear: 'forehead',
+  drop: .395,
   count: 59,
   plaqueHeight: 1.8, // cm (馆藏实测 1.8 cm)
   plaqueWidth: 0.8,  // cm (馆藏实测 0.8 cm)
@@ -20,13 +23,15 @@ export function normalizeShellForeheadBand(input = {}) {
   const count = Math.round(clamp(Number(input.count ?? shellForeheadBandDefaults.count) || 59, 24, 72));
   const plaqueHeight = Number(clamp(Number(input.plaqueHeight ?? shellForeheadBandDefaults.plaqueHeight) || 1.8, 1.2, 2.6).toFixed(2));
   const plaqueWidth = Number(clamp(Number(input.plaqueWidth ?? shellForeheadBandDefaults.plaqueWidth) || 0.8, 0.5, 1.3).toFixed(2));
-  const overlap = Number(clamp(Number(input.overlap ?? shellForeheadBandDefaults.overlap), 0.05, 0.45).toFixed(2));
+  const overlap = Number(clamp(Number(input.overlap) || shellForeheadBandDefaults.overlap, 0.05, 0.45).toFixed(2));
   const arcSpan = Math.round(clamp(Number(input.arcSpan ?? shellForeheadBandDefaults.arcSpan) || 214, 150, 260));
   const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   const shellColor = isHex(input.shellColor) ? input.shellColor : shellForeheadBandDefaults.shellColor;
   const cordColor = isHex(input.cordColor) ? input.cordColor : shellForeheadBandDefaults.cordColor;
   const redFiberColor = isHex(input.redFiberColor) ? input.redFiberColor : shellForeheadBandDefaults.redFiberColor;
-  return { count, plaqueHeight, plaqueWidth, overlap, arcSpan, shellColor, cordColor, redFiberColor };
+  const wear=input.wear==='necklace'?'necklace':'forehead';
+  const drop=clamp(Number(input.drop)||shellForeheadBandDefaults.drop,.26,.49);
+  return { wear, drop, count, plaqueHeight, plaqueWidth, overlap, arcSpan, shellColor, cordColor, redFiberColor };
 }
 
 function hash01(seed) {
@@ -34,231 +39,166 @@ function hash01(seed) {
   return x - Math.floor(x);
 }
 
-// 矩形略微弧曲、中心穿孔的鹦鹉螺贝片（含珠母贝光泽与琥珀斑纹顶点色）
-function createNautilusPlaqueGeometry(w, h, shellColor) {
-  const cols = 6;
-  const rows = 8;
-  const thickness = Math.min(w, h) * 0.11;
-  const positions = [];
-  const colors = [];
-  const indices = [];
-
-  const base = new T.Color(shellColor);
-  const amber = new T.Color('#d7b180');
-  const holeShade = new T.Color('#47392e');
-
-  // 正反两面网格点生成，边缘略收圆角
-  function pushFace(zSign, offsetVerts) {
-    for (let r = 0; r <= rows; r++) {
-      const v = r / rows; // 0..1 bottom..top
-      const yNorm = v * 2 - 1;
-      for (let c = 0; c <= cols; c++) {
-        const u = c / cols; // 0..1 left..right
-        const xNorm = u * 2 - 1;
-        const corner = Math.max(0, Math.abs(xNorm) - 0.72) * Math.max(0, Math.abs(yNorm) - 0.78);
-        const taper = 1 - corner * 0.75;
-        const x = xNorm * (w * 0.5) * taper;
-        const y = yNorm * (h * 0.5) * taper;
-        // 鹦鹉螺壳片纵向微拱贴额，中心孔位微凹
-        const distCenter = Math.hypot(xNorm * 0.6, yNorm);
-        const holeDip = Math.max(0, 1 - distCenter / 0.28);
-        const arch = -0.0018 * (yNorm * yNorm) + 0.0008 * (1 - xNorm * xNorm);
-        const z = zSign * (thickness * 0.5 * (1 - 0.35 * holeDip) * (1 - 0.18 * corner)) + arch;
-        positions.push(x, y, z);
-
-        const edgeAmber = Math.max(0, (Math.abs(yNorm) - 0.62) / 0.38) * 0.22;
-        const sheen = 0.88 + 0.14 * (1 - Math.abs(xNorm * 0.4)) + 0.06 * Math.sin(yNorm * 3.1 + 0.5);
-        const col = base.clone().multiplyScalar(sheen).lerp(amber, edgeAmber);
-        if (c === 0 || c === cols) col.multiplyScalar(0.74);
-        if (holeDip > 0.38) col.lerp(holeShade, clamp((holeDip - 0.38) / 0.62, 0, 0.85));
-        colors.push(col.r, col.g, col.b);
-      }
-    }
-    const stride = cols + 1;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const a = offsetVerts + r * stride + c;
-        const b = a + 1;
-        const d = a + stride;
-        const e = d + 1;
-        if (zSign > 0) indices.push(a, b, d, b, e, d);
-        else indices.push(a, d, b, b, d, e);
-      }
+// The inner and outer rims are connected by a real bore. The rectangle
+// and the hole share ray directions, so there is no face across the hole.
+function createNautilusPlaqueGeometry(w,h,shellColor){
+  const positions=[],colors=[],indices=[],N=32;
+  const base=new T.Color(shellColor),amber=new T.Color('#ca9669');
+  const bore=Math.min(w*.205,.0044);
+  const rings=[[0,-1],[.08,-1],[.68,-1],[1,-1],[1,1],[.7,1],[.08,1],[0,1]];
+  for(const [i,[t,side]] of rings.entries()){
+    for(let j=0;j<N;j++){
+      const edge=j/(N/4),f=(edge%1)*2-1;
+      const [u,v]=[[1,f],[-f,1],[-1,-f],[f,-1]][Math.floor(edge)];
+      const x0=u*w/2,y0=v*h/2;
+      const scale=T.MathUtils.lerp(bore/Math.hypot(x0,y0),1-.026*Math.abs(u*v)**5,t);
+      const x=x0*scale,y=y0*scale;
+      const z=side*w*.052-.0013*(2*y/h)**2+.00065*(1-u*u*t*t);
+      positions.push(x,y,z);
+      const color=base.clone().lerp(amber,.21*Math.abs(v*t)**3)
+        .multiplyScalar((t===0?.32:t===1?.77:1)+.06*Math.sin(6*u*t+v));
+      colors.push(color.r,color.g,color.b);
+      const a=i*N+j,b=i*N+(j+1)%N,c=(i+1)%rings.length*N+j,d=(i+1)%rings.length*N+(j+1)%N;
+      indices.push(a,b,c,c,b,d);
     }
   }
-
-  pushFace(1, 0);
-  const backOffset = (rows + 1) * (cols + 1);
-  pushFace(-1, backOffset);
-
-  // 闭合四周厚边
-  const stride = cols + 1;
-  const ring = [];
-  for (let c = 0; c < cols; c++) ring.push(c);
-  for (let r = 0; r < rows; r++) ring.push(r * stride + cols);
-  for (let c = cols; c > 0; c--) ring.push(rows * stride + c);
-  for (let r = rows; r > 0; r--) ring.push(r * stride);
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const fa = a;
-    const fb = b;
-    const ba = a + backOffset;
-    const bb = b + backOffset;
-    indices.push(fa, ba, fb, fb, ba, bb);
-  }
-
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
   return geo;
 }
 
-// A tensioned band spans the hairline in one plane, including the rear ties.
-function bandPoint(az) {
-  return new T.Vector3(0.310 * Math.sin(az), 0.330 + 0.055 * Math.cos(az), -0.012 + 0.334 * Math.cos(az));
+const V=T.Vector3,pi=Math.PI;
+function bandPoint(az){
+  return new V(.310*Math.sin(az),.330+.055*Math.cos(az),-.012+.334*Math.cos(az));
 }
 
-function addTwineTube(group, points, radius, color, name = 'Cord') {
-  if (points.length < 2) return null;
-  const curve = new T.CatmullRomCurve3(points, false, 'centripetal');
-  const tubularSegments = Math.max(12, Math.min(220, points.length * 3));
-  const geo = new T.TubeGeometry(curve, tubularSegments, radius, 6, false);
-  const pos = geo.attributes.position;
-  const norm = geo.attributes.normal;
-  const base = new T.Color(color);
-  const dark = base.clone().multiplyScalar(0.68);
-  const shades = new Float32Array(pos.count * 3);
-  const n = new T.Vector3();
-  const c = new T.Color();
-  for (let i = 0; i < pos.count; i++) {
-    n.fromBufferAttribute(norm, i);
-    const light = clamp(0.62 + 0.38 * (n.y * 0.55 + n.z * 0.45 + 0.35), 0.35, 1.0);
-    c.copy(dark).lerp(base, light);
-    shades[i * 3] = c.r;
-    shades[i * 3 + 1] = c.g;
-    shades[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new T.BufferAttribute(shades, 3));
-  const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
-  const mesh = new T.Mesh(geo, mat);
-  mesh.name = name;
-  group.add(mesh);
-  return mesh;
+// Profile measured in Spine coordinates on the preview mannequin. Use the
+// fitted clothing profile when available, and this one for standalone exports.
+const sections=[[-.2,.38,.199],[0,.353,.193],[.1,.32,.187],[.2,.277,.175],[.3,.211,.142],[.36,.149,.112],[.39,.118,.104],[.42,.11,.1],[.46,.086,.082]];
+function defaultProfile(a,y){
+  let i=1;
+  while(i<sections.length-1&&sections[i][0]<y)i++;
+  const lo=sections[i-1],hi=sections[i],t=clamp((y-lo[0])/(hi[0]-lo[0]),0,1);
+  return 1/Math.hypot(Math.sin(a)/T.MathUtils.lerp(lo[1],hi[1],t),Math.cos(a)/T.MathUtils.lerp(lo[2],hi[2],t));
+}
+function necklacePath(profile,phase,drop){
+  const {a,y}=neckPath(profile,phase,.42,drop,.021);
+  const radius=profile(a,y)+.021;
+  return new V(radius*Math.sin(a),y,radius*Math.cos(a));
+}
+function curvePoints(fn,n){
+  return Array.from({length:n+1},(_,i)=>fn(i/n));
 }
 
-export function buildShellForeheadBand(input = {}) {
-  const p = normalizeShellForeheadBand(input);
-  const group = new T.Group();
-  group.name = 'ShellForeheadBand';
-
-  const w = p.plaqueWidth * UNIT_PER_CM;
-  const h = p.plaqueHeight * UNIT_PER_CM;
-  const spanRad = degToRad(p.arcSpan);
-  const halfSpan = spanRad * 0.5;
-
-  const plaqueGeo = createNautilusPlaqueGeometry(w, h, p.shellColor);
-  const plaqueMat = new T.MeshBasicMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-  });
-  const plaques = new T.InstancedMesh(plaqueGeo, plaqueMat, p.count);
-  plaques.name = 'ShellPlaques';
-
-  const localUp = new T.Vector3(0, 0.334, -0.055).normalize();
-  const dummy = new T.Object3D();
-  const baseColor = new T.Color('#ffffff');
-  const warmTint = new T.Color('#f7ead7');
-
-  const innerSkinTrack = [];
-  const stitchUpper = [];
-  const stitchLower = [];
-  const stitchOffsets = [-0.0024, 0.0024];
-
-  for (let i = 0; i < p.count; i++) {
-    const u = p.count === 1 ? 0.5 : i / (p.count - 1);
-    const az = (u - 0.5) * spanRad;
-    const pos = bandPoint(az);
-    const rightDir = new T.Vector3(0.310 * Math.cos(az), -0.055 * Math.sin(az), -0.334 * Math.sin(az)).normalize();
-    const normal = rightDir.clone().cross(localUp);
-
-    const pitch = p.overlap * 0.58; // 围绕 localUp 略微倾斜形成叠瓦搭接
-    const yawJitter = (hash01(i + 1) - 0.5) * 0.045;
-    const basis = new T.Matrix4().makeBasis(rightDir, localUp, normal);
-    dummy.position.copy(pos);
-    dummy.quaternion.setFromRotationMatrix(basis);
-    dummy.rotateY(pitch);
-    dummy.rotateZ(yawJitter);
-    dummy.scale.setScalar(1);
-    dummy.updateMatrix();
-    plaques.setMatrixAt(i, dummy.matrix);
-
-    const chipTint = baseColor.clone().lerp(warmTint, hash01(i * 3.7 + 5) * 0.65);
-    plaques.setColorAt(i, chipTint);
-
-    const holeOuter = pos.clone().addScaledVector(normal, 0.003);
-    innerSkinTrack.push(pos.clone().addScaledVector(normal, -0.004));
-    stitchUpper.push(holeOuter.clone().addScaledVector(localUp, stitchOffsets[1]));
-    stitchLower.push(holeOuter.clone().addScaledVector(localUp, stitchOffsets[0]));
-  }
-  plaques.instanceMatrix.needsUpdate = true;
-  if (plaques.instanceColor) plaques.instanceColor.needsUpdate = true;
+export function buildShellForeheadBand(input={},profile=defaultProfile){
+  const p=normalizeShellForeheadBand(input),neck=p.wear==='necklace';
+  const group=new T.Group();
+  group.name='ShellForeheadBand';
+  const limit=neck?1.46:degToRad(p.arcSpan)/2;
+  const point=a=>neck?necklacePath(profile,a,p.drop):bandPoint(a);
+  const arc=t=>point((2*t-1)*limit);
+  const centers=neck?new T.CatmullRomCurve3(curvePoints(arc,128)).getSpacedPoints(p.count-1):curvePoints(arc,p.count-1);
+  const unit=UNIT_PER_CM;
+  const geo=createNautilusPlaqueGeometry(p.plaqueWidth*unit,p.plaqueHeight*unit,p.shellColor);
+  const plaques=new T.InstancedMesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),p.count);
+  plaques.name='ShellPlaques';plaques.frustumCulled=false;
   group.add(plaques);
-
-  // 正面可见双股树皮绳
-  addTwineTube(group, stitchUpper, 0.0018, p.cordColor, 'TwineStitchUpper');
-  addTwineTube(group, stitchLower, 0.0018, p.cordColor, 'TwineStitchLower');
-
-  // 贴肤侧防磨红植物纤维缠绕内绳（仅保留于前额至颞部内侧紧贴绳段）
-  addTwineTube(group, innerSkinTrack, 0.0020, p.redFiberColor, 'RedInnerFiberWrap');
-
-  // 两侧从末端贝片延伸至后脑系结的树皮绑绳 + 近端红植纤缠绕段
-  for (const sign of [-1, 1]) {
-    const startAz = sign * halfSpan;
-    const redSeg = [];
-    const cordSeg = [];
-    const redEndAz = startAz + sign * degToRad(26);
-    for (let s = 0; s <= 6; s++) {
-      const t = s / 6;
-      const az = T.MathUtils.lerp(startAz, redEndAz, t);
-      redSeg.push(bandPoint(az));
-    }
-    cordSeg.push(redSeg[redSeg.length - 1].clone());
-    const napeAz = sign * Math.PI;
-    for (let s = 1; s <= 10; s++) {
-      const t = s / 10;
-      const az = T.MathUtils.lerp(redEndAz, napeAz, t);
-      cordSeg.push(bandPoint(az));
-    }
-    // 后脑收结与轻垂绳尾
-    const knotBase = cordSeg[cordSeg.length - 1].clone();
-    const tails = [knotBase,
-      knotBase.clone().add(new T.Vector3(sign * 0.014, -0.042, -0.024)),
-      knotBase.clone().add(new T.Vector3(sign * 0.028, -0.105, -0.032)),
-      knotBase.clone().add(new T.Vector3(sign * 0.034, -0.155, -0.022)),
-    ];
-    addTwineTube(group, tails, 0.002, p.cordColor, `Tail${sign}`);
-    addTwineTube(group, redSeg, 0.0026, p.redFiberColor, `RedTransitionWrap${sign > 0 ? 'R' : 'L'}`);
-    addTwineTube(group, cordSeg, 0.0020, p.cordColor, `RearBarkCord${sign > 0 ? 'R' : 'L'}`);
+  const dummy=new T.Object3D(),basis=new T.Matrix4(),tangent=new V(),up=new V();
+  const skin=centers.map(()=>new V()),outer=centers.map(()=>new V()),directions=centers.map(()=>new V());
+  const moved=centers.map(c=>c.clone());
+  const thread=curvePoints(()=>new V(),(p.count-1)*4);
+  for(let i=0;i<p.count;i++){
+    plaques.setColorAt(i,new T.Color('#ffffff').lerp(new T.Color('#edceac'),hash01(i*3.7+5)*.55));
   }
-
-  // 后脑绳结收束左右绳端
-  const napeCenter = bandPoint(Math.PI);
-  const knotMesh = new T.Mesh(
-    stopperGeometry(.008),
-    new T.MeshBasicMaterial({ color: p.cordColor }),
-  );
-  knotMesh.name = 'NapeKnot';
-  knotMesh.position.copy(napeCenter);
-  group.add(knotMesh);
-
+  function seat(swing,lift){
+    for(let i=0;i<p.count;i++){
+      const weight=Math.sin(pi*i/(p.count-1))**2;
+      const c=moved[i].copy(centers[i]);
+      if(neck){
+        c.x+=weight*swing;
+        c.y+=weight*swing*swing*1.3;
+        c.z+=weight*(lift+Math.abs(swing)*.15);
+      }
+    }
+    for(let i=0;i<p.count;i++){
+      const c=moved[i],normal=directions[i];
+      tangent.subVectors(moved[Math.min(p.count-1,i+1)],moved[Math.max(0,i-1)]).normalize();
+      if(neck){
+        normal.set(c.x*.88,.035,c.z).normalize();
+        up.crossVectors(normal,tangent).normalize();
+      }else up.set(0,.334,-.055).normalize();
+      normal.crossVectors(tangent,up).normalize();
+      up.crossVectors(normal,tangent);
+      dummy.position.copy(c);
+      dummy.quaternion.setFromRotationMatrix(basis.makeBasis(tangent,up,normal));
+      dummy.rotateY(p.overlap*.63);
+      dummy.rotateZ((hash01(i+1)-.5)*.065);
+      dummy.updateMatrix();plaques.setMatrixAt(i,dummy.matrix);
+      outer[i].copy(c).addScaledVector(normal,.0056);
+      skin[i].copy(c).addScaledVector(normal,-.0056);
+    }
+    plaques.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<thread.length;i++){
+      const j=Math.min(p.count-2,Math.floor(i/4)),f=i/4-j;
+      thread[i].lerpVectors(outer[j],outer[j+1],f)
+        .addScaledVector(directions[j],-.004*Math.abs(2*f-1)**3);
+    }
+  }
+  seat(0,0);
+  const updateFace=barkTwine(group,'TwineStitch',thread,p.cordColor,{radius:.00365,pitch:.022});
+  const updateBack=barkTwine(group,'RedInnerFiberWrap',skin,p.cordColor,{radius:.003,wrap:p.redFiberColor});
+  // A short pass connects the front and back strands through each drilled centre.
+  const pass=new T.InstancedMesh(new T.CylinderGeometry(.00235,.00235,.0116,7),new T.MeshBasicMaterial({color:p.cordColor}),p.count);
+  pass.name='BoreThread';pass.frustumCulled=false;group.add(pass);
+  const Y=new V(0,1,0);
+  function stitch(){
+    for(let i=0;i<p.count;i++){
+      dummy.position.copy(moved[i]);dummy.quaternion.setFromUnitVectors(Y,directions[i]);
+      dummy.updateMatrix();pass.setMatrixAt(i,dummy.matrix);
+    }
+    pass.instanceMatrix.needsUpdate=true;
+  }
+  stitch();
+  const knot=point(pi);
+  const tails=[];
+  for(const sign of [-1,1]){
+    const side=sign>0?'R':'L',sweep=t=>point(sign*(limit+(pi-limit)*t));
+    const end=sign>0?.61:.52;
+    const wrapped=curvePoints(t=>sweep(t*end),30);
+    const bare=curvePoints(t=>sweep(end+t*(1-end)),25);
+    barkTwine(group,'RedTransitionWrap'+side,wrapped,p.cordColor,{radius:.0047,wrap:p.redFiberColor});
+    barkTwine(group,'RearBarkCord'+side,bare,p.cordColor,{radius:.0041});
+    tails.push(hangingCord(group,knot,sign,p,profile));
+  }
+  // Two crossing bights at different depths. The museum does not identify a knot type.
+  const tie=curvePoints(t=>{
+    const a=(t-.5)*1.9*pi;
+    return knot.clone().add(new V(Math.sin(a)+2*Math.sin(2*a),Math.cos(a)-2*Math.cos(2*a),-1.65*Math.sin(3*a)).multiplyScalar(.0052));
+  },80);
+  barkTwine(group,'NapeKnot',tie,p.cordColor,{radius:.0046,pitch:.023});
+  let slide=0,speed=0,flare=0;
+  group.userData.advance=(dt,turn=0,reset=false)=>{
+    if(!Number.isFinite(dt)||dt<=0)return false;
+    const left=tails[0](dt,turn,reset),right=tails[1](dt,turn,reset);
+    if(!neck||(!reset&&!turn&&!slide&&!speed&&!flare))return left||right;
+    if(reset)slide=speed=flare=0;
+    else{
+      const omega=clamp(turn/dt,-7,7),steps=Math.ceil(Math.min(dt,.08)*120),h=Math.min(dt,.08)/steps;
+      for(let i=0;i<steps;i++){
+        speed+=(-46*slide-7*speed-.58*omega)*h;
+        slide=clamp(slide+speed*h,-.068,.068);
+        flare+=(omega*omega*.00057-flare)*(1-Math.exp(-9*h));
+      }
+      if(!turn&&Math.abs(slide)+Math.abs(speed)+flare<.00012)slide=speed=flare=0;
+    }
+    seat(slide,flare);stitch();updateFace();updateBack();return true;
+  };
   return group;
 }
-
-export function shellForeheadBandGLB(input = {}) {
-  const model = buildShellForeheadBand(input);
+export function shellForeheadBandGLB(input = {},profile) {
+  const model = buildShellForeheadBand(input,profile);
   model.updateMatrixWorld(true);
   const doc = {
     asset: { version: '2.0', generator: 'W&W shell-forehead-band nodes' },
@@ -376,6 +316,7 @@ export function shellForeheadBandGLB(input = {}) {
 
   model.traverse(part => {
     if (part.isMesh) {
+      part.dispose?.();
       part.geometry?.dispose();
       part.material?.dispose();
     }

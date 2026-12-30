@@ -625,3 +625,13 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
   white-space:nowrap;
 }
 #view .shell-band-editor .nmp-coat-views [data-coat-view]:nth-child(-n+2) { grid-column:span 3 }
+
+.sfb-views,.sfb-views>div {display:flex;align-items:center;gap:.28rem;flex-wrap:wrap}
+.sfb-views {justify-content:space-between;gap:.6rem;margin:.8rem 0 1rem}
+.sfb-views button {background:transparent;color:var(--ink);border:1px solid var(--line);font:13px var(--sans);padding:.46rem .72rem;cursor:pointer;border-radius:4px}
+.sfb-views button:hover {background:var(--mint)}
+.sfb-views button[aria-pressed=true]{background:var(--sage);color:var(--paper);border-color:var(--sage)}
+.sfb-views button:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.sfb-editor .sfb-how{clear:both;color:var(--ink-soft);font:13px/1.65 var(--sans);margin:0 0 .8rem}
+#view .sfb-editor [hidden]{display:none}
+.sfb-meta sup a {font:11px var(--sans);padding-left:.2em}
