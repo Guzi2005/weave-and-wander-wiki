@@ -15,7 +15,7 @@ export function cropControls(dialog,canvas,read,change){
   const overlay=document.createElement('div');
   overlay.className='it-overlay';
   overlay.innerHTML='<div class="it-shade"><div class="it-outline"></div></div>'+
-    Object.entries(edges).map(([id,label])=>`<button type="button" data-edge="${id}" aria-label="调整${label}" title="${label}，方向键或滚轮微调"></button>`).join('')+
+    Object.entries(edges).map(([id,label])=>`<button type="button" data-edge="${id}" aria-label="调整${label}" title="${label}，方向键或 Alt + 滚轮微调"></button>`).join('')+
     '<div class="it-lens" hidden><canvas width="120" height="120"></canvas></div>';
   stage.append(overlay);
   const handles=Array.from(overlay.querySelectorAll('[data-edge]'));
@@ -25,13 +25,13 @@ export function cropControls(dialog,canvas,read,change){
   const active=()=>dialog.dataset.tool==='crop';
   const wheel=wheelGroup();
   let drag,last=previous();
-  function present(){
+  function position(){
     if(!active()||!dialog.open)return;
     const {frame,box}=read();
     const rect=canvas.getBoundingClientRect(),area=stage.getBoundingClientRect();
     const kx=rect.width/frame.w,ky=rect.height/frame.h;
     const left=(box.x-frame.x)*kx,top=(box.y-frame.y)*ky,w=box.w*kx,h=box.h*ky;
-    Object.assign(overlay.style,{left:rect.left-area.left+stage.scrollLeft+'px',top:rect.top-area.top+stage.scrollTop+'px',
+    Object.assign(overlay.style,{left:rect.left-area.left+'px',top:rect.top-area.top+'px',
       width:rect.width+'px',height:rect.height+'px'});
     Object.assign(overlay.querySelector('.it-outline').style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px',
       borderRadius:(box.radius||0)*kx+'px / '+(box.radius||0)*ky+'px'});
@@ -41,6 +41,11 @@ export function cropControls(dialog,canvas,read,change){
       el.style.top=top+(edge.includes('n')?0:edge.includes('s')?h:h/2)+'px';
       el.hidden=(w<48&&edge.length===1&&!edge.match(/[ew]/))||(h<48&&edge.length===1&&!edge.match(/[ns]/));
     }
+  }
+  function present(){
+    if(!active()||!dialog.open)return;
+    position();
+    const {frame,box}=read();
     for(const input of inputs){
       const k=input.dataset.box;
       input.value=box[k]-(k==='x'||k==='y'?frame[k]:0);
@@ -141,8 +146,8 @@ export function cropControls(dialog,canvas,read,change){
     overlay.classList.remove('it-fine');lens.hidden=true;
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,finish);
-  stage.addEventListener('contextmenu',e=>{if(active())e.preventDefault();});
   stage.addEventListener('wheel',e=>{
+    if(!e.altKey||e.buttons)return;
     const delta=wheelStep(e);
     if(!active()||!delta||drag||!(e.target===canvas||e.target.dataset.edge))return;
     e.preventDefault();
@@ -161,8 +166,6 @@ export function cropControls(dialog,canvas,read,change){
       (Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'))*step,
       (Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'))*step));
   });
-  const observer=new ResizeObserver(present);
-  observer.observe(canvas);observer.observe(stage);
-  dialog.addEventListener('close',()=>{observer.disconnect();clearTimeout(drag?.timer);});
-  return {present,edit,save(settings){last=settings;rememberCrop(last);}};
+  dialog.addEventListener('close',()=>clearTimeout(drag?.timer),{once:true});
+  return {present,position,edit,save(settings){last=settings;rememberCrop(last);}};
 }

@@ -4,6 +4,7 @@ import {correctCanvas,projection} from './photo-correction.js';
 import {skyMask} from './matte.js';
 import {cropSettings,sameBox} from './image-crop.js';
 import {cropControls,rememberCrop} from './image-crop-ui.js';
+import {bindImageViewport} from './image-viewport.js';
 import {bindPrecision} from './image-precision.js';
 
 const tools={layers:'图层',correct:'矫正',crop:'裁剪',tone:'调色',cut:'抠图'};
@@ -33,13 +34,14 @@ const range=(key,label,min,max,value,step=1)=>`<div class="it-range">${label}
 // Let the browser paint the pressed/busy state before CPU-heavy canvas work.
 const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 const markup=`<header><button data-cancel>取消</button><div>${action('undo','撤销')}${action('redo','重做')}${action('bg','切换预览底色')}<button data-reset>还原</button></div><button data-done>完成</button></header>
-  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span></div><output class="it-notice" role="status" aria-live="polite"></output>
+  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span>
+    <button type="button" data-fit aria-label="适应窗口" title="滚轮缩放视图，按住右键平移，点击适应窗口">视图 100%</button></div><output class="it-notice" role="status" aria-live="polite"></output>
   <aside><div class="it-panel">
     <section data-panel="layers">
       <div class="it-line"><strong>图层</strong><button data-add>＋ 添加图片</button><input type="file" accept="image/*" hidden></div>
       <div class="it-list"></div>
       <div class="it-line it-arrange">${action('up','上移一层')}${action('down','下移一层')}${action('copy','复制图层')}${action('remove','删除图层')}</div>
-      ${range('opacity','不透明度 %',0,100,100)}${range('scale','缩放 %',5,400,100)}
+      ${range('opacity','不透明度 %',0,100,100)}${range('scale','图层缩放 %',5,400,100)}
       <p>在画布上拖动选中图层。完成时合并可见图层。</p>
     </section>
     <section data-panel="tone"><div class="it-line"><strong>调色</strong><button data-neutral>重置调色</button></div>
@@ -76,7 +78,7 @@ const markup=`<header><button data-cancel>取消</button><div>${action('undo','�
     </section>
     <section data-panel="crop">
       <div class="it-line"><strong>裁剪</strong><button data-uncrop>恢复整图</button></div>
-      <p>拖边角调整大小，拖框内移动。长按后慢调，滚轮逐像素收放。</p>
+      <p>拖动边角调整选区，长按慢调。Alt + 滚轮逐像素收放选区。</p>
       <div class="it-box">${['左','上','宽','高'].map((v,i)=>`<label>${v}<input type="number" data-box="${'xywh'[i]}" min="${i>1?1:0}" step="1"></label>`).join('')}</div>
       ${range('radius','圆角半径（像素）',0,100,0)}
       <div class="it-crop-actions">
@@ -167,12 +169,6 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       <button data-perforate>识别齿孔并去底</button>
       <button data-manual>手动修边</button>`);
     for(const key of ['tolerance','soft'])$('[data-perforate]').before($('[data-key='+key+']').parentElement);
-    $('[data-zoom]').onclick=()=>{
-      const zoom=$('.it-stage').classList.toggle('it-zoom');
-      cache.clear();
-      $('[data-zoom]').textContent=zoom?'适应窗口':'放大齿孔';
-      paint();
-    };
   }
   const frame={x:0,y:0,w:img.naturalWidth,h:img.naturalHeight};
   const initial={frame,layers:[layer(img,'原图',frame)],index:0};
@@ -184,6 +180,14 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   let beforeCrop=startTool,lastGesture;
   const cropFrame=()=>state.cropBase||state.frame;
   const crop=cropControls(dialog,canvas,()=>({frame:cropFrame(),box:state.frame}),changeCrop);
+  let previewLimit=1280;
+  const viewport=bindImageViewport(dialog,canvas,crop.position,zoomed=>{
+    const limit=zoomed?3072:1280;
+    if(limit===previewLimit||!dialog.open)return;
+    previewLimit=limit;
+    cache.clear();
+    paint();
+  });
   const active=()=>state.layers[state.index];
   // Changing extraction strategy must start from the unmasked layer.
   const unmasked=()=>active().ops.at(-1)?.mask?{...active(),ops:active().ops.slice(0,-1)}:active();
@@ -211,18 +215,16 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   function preview(l){
     const old=cache.get(l.img);
     if(old?.tone===l.tone&&old.ops===l.ops)return old.raster;
-    const limit=stamp&&$('.it-stage').classList.contains('it-zoom')?3072:1280;
-    const raster=renderLayer(l,limit);
+    const raster=renderLayer(l,previewLimit);
     cache.set(l.img,{tone:l.tone,ops:l.ops,raster});
     return raster;
   }
   function paint(){
     cancelAnimationFrame(pending);
-    const zoom=$('.it-stage').classList.contains('it-zoom');
     const view=tool==='crop'?{...state,frame:cropFrame()}:tool==='correct'?state:result();
-    const ctx=composite(canvas,view,zoom?3072:1280,preview);
+    const ctx=composite(canvas,view,previewLimit,preview);
     if(tool==='correct'){
-      if(draft)correctCanvas(canvas,draft,1280);
+      if(draft)correctCanvas(canvas,draft,previewLimit);
       if($('[data-grid]').checked){
         ctx.beginPath();
         for(let i=1;i<6;i++){
@@ -234,7 +236,9 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
         ctx.lineWidth=1;ctx.strokeStyle='#fffc';ctx.stroke();
       }
     }
-    canvas.style.setProperty('--aspect',canvas.width/canvas.height);
+    // Keep the CSS geometry independent of preview raster rounding.
+    const aspect=tool==='correct'&&draft?canvas.width/canvas.height:view.frame.w/view.frame.h;
+    canvas.style.setProperty('--aspect',aspect);
     const f=state.frame;
     if(tool==='crop')crop.present();
     const size=tool==='correct'&&draft?projection(f.w,f.h,draft):null;
@@ -299,6 +303,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     if(tool===b.dataset.tool)return;
     const next=result();
     if(b.dataset.tool==='crop')beforeCrop=tool;
+    if((tool==='crop'||b.dataset.tool==='crop')&&state.cropBase)viewport.reset();
     tool=b.dataset.tool;mode='sample';
     $('.it-panel').scrollTop=0;
     commit(next);
@@ -314,7 +319,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   };
   $('[data-crop]').onclick=()=>{
     crop.save(state.lastCrop);
-    tool=beforeCrop;refresh();notify("已裁剪为 "+state.frame.w+" × "+state.frame.h,true);
+    tool=beforeCrop;viewport.reset();refresh();notify("已裁剪为 "+state.frame.w+" × "+state.frame.h,true);
   };
   function adjust(changes){
     const next={...straight,...draft,...changes};
@@ -459,14 +464,18 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     if(!rgba[3]){note.textContent='此处已透明，请另选取样点';return;}
     draft={mode,point,color:Array.from(rgba.slice(0,3))};paint();notify('已取色 · 可调整色差容限',true);
   };
-  canvas.onpointermove=e=>{
+  function ringPosition(e){
     if(tool==='cut'&&brushing()){
-      const box=$('.it-stage').getBoundingClientRect();
+      const box=canvas.parentElement.getBoundingClientRect();
       const ring=$('.it-brush');
-      ring.style.left=(e.clientX-box.left+$('.it-stage').scrollLeft)+'px';
-      ring.style.top=(e.clientY-box.top+$('.it-stage').scrollTop)+'px';
+      ring.style.left=(e.clientX-box.left)+'px';
+      ring.style.top=(e.clientY-box.top)+'px';
       ring.style.width=field('brush').value+'px';
     }
+  }
+  canvas.onpointerenter=ringPosition;
+  canvas.onpointermove=e=>{
+    ringPosition(e);
     if(!drag||!e.isPrimary)return;
     const [x,y]=coords(e),dx=x-drag.x,dy=y-drag.y;
     if(drag.ctx){stroke(x,y);return;}
