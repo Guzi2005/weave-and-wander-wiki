@@ -21,7 +21,7 @@ export function referencePanel({photo,refKey},expand,escape){
   return `<div class="rp-panel">
     <div class="ap-stage"><div class="ap-main-image"><img draggable="false" width="${photo.width}" height="${photo.height}" src="${escape(photo.path)}" alt="${escape(photo.title)}">
       <div class="rp-boxes" aria-hidden="true">${boxes}</div></div>${expand}</div>
-    <div class="rp-index"><div class="rp-heading"><strong>参考实物</strong><button type="button" data-ref-key="" aria-pressed="${!active}">原图</button><a href="#/asset/${encodeURIComponent(photo.id)}">整套 3D ↗</a></div>
+    <div class="rp-index"><div class="rp-heading"><strong>参考实物</strong><button type="button" data-ref-key="" aria-pressed="${!active}">原图</button><a href="#/asset/${encodeURIComponent(photo.id)}">${photo.entries.some(row=>row.key.startsWith('node-'))?'实例':'整套'} 3D ↗</a></div>
       ${group('配方',photo.entries.filter(r=>r.recipe))}${group('部件',photo.entries.filter(r=>!r.recipe))}
     </div></div>`;
 }

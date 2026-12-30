@@ -1,3 +1,4 @@
+import {stomffResources} from './stomff.js';
 import {heritageBySite} from './heritage-by-site.js';
 import {vdkm,vdkmStamp} from './vdkm.js';
 import {fuResources} from './fu-resources.js';
@@ -96,7 +97,7 @@ const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atk
 
 const presets=[
   ...latgaleMuseums,...latgaleSites,...fuResources,
-  ...tartanSites,heritageBySite,ihchinaSite,wopcSite,tuckSite,
+  ...stomffResources,...tartanSites,heritageBySite,ihchinaSite,wopcSite,tuckSite,
   {
     id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',
     url:'https://collections.culture.tw/nmp_collectionsweb/Index',

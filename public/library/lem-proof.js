@@ -2,7 +2,12 @@
 // by tools/render-lem-proof.mjs or tools/render-bkm-4217.mjs. Anchors use natural pixels on the unedited
 // source and on the render. Never rescale the two axes independently.
 const feltHat='WW-4DC-LT-FIG-15';
+const prince='WW-RO-STOMFF-2065';
 const studies={
+  [prince]:[
+    ['帽型',1,311,198,512,512,.224,308,'以左侧帽口和右侧帽顶为参照。帽口内侧在照片中被头发遮挡。'],
+    ['毛面与弧口',1,297,220,450,610,.224,166,'核对前额弧线与毛面轮廓。供图为单色印相，毛色与单根毛发的卷度不能由像素差确定。']
+  ],
   'WW-LIMIS-LEM-AD-631':[
     ['A 面浅地红花',1,1350,733.5,700,500,.296,201,'以中排花心为准，检查四向分叉、四个小点和相邻菱边。右侧馆图略向上斜，花心开口被红线遮住了一部分。',1,-3],
     ['B 面红地浅花',1,1067,998,700,500,.286,201,'模型取同一段的背面。红白换位后，可用中央红点和左右两处菱格交点定位。馆图中浅色细线的粗细不完全相同。',2,2],
@@ -51,6 +56,7 @@ const studies={
   ]
 };
 function proofSources(record,i,render){
+  if(record.id===prince)return {ref:record.media[0],model:'/assets/research/stomff/hat.webp'};
   const file=record.museumObject?.limis?.digitalObjectDataList?.[i-1]?.media.highestQualityImage;
   const hat=record.id===feltHat;
   const ref=hat?record.media?.[0]:file&&record.media?.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
@@ -74,7 +80,7 @@ export function lemProof(record){
   return `<section class="ap-detail-section lem-proof" data-ai-section="${record.id}:proof"><h2>叠合检验</h2>
     <div class="lp-row" role="group" aria-label="对照部位">${presets.map(([name],i)=>button(name,'view',i)).join('')}</div>
     <div class="lp-frame" tabindex="0" aria-label="拖动或用方向键微调复刻层，按住 Shift 加快">
-      <img class="lp-photo" draggable="false" loading="lazy" alt="${record.id===feltHat?'4DCulture 图 15':'LIMIS 馆藏原图'}">
+      <img class="lp-photo" draggable="false" loading="lazy" alt="${record.id===prince?'供图正面':record.id===feltHat?'4DCulture 图 15':'LIMIS 馆藏原图'}">
       <img class="lp-model" draggable="false" loading="lazy" alt="三维模型正交渲染">
       <span role="status"></span>
     </div>
@@ -135,8 +141,8 @@ export function mountLemProof(root,record){
     const hat=record.id===feltHat;
     const {ref,model:renderPath}=proofSources(record,i,render);
     const link=el.querySelector('.lp-help a');
-    link.href=ref.originalUrl;
-    link.textContent=hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
+    link.href=ref.originalUrl||record.source.url;
+    link.textContent=record.id===prince?'明信片目录 ↗':hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
     link.title=ref.label;
     photo.style.cssText=model.style.cssText='width:100%;left:0;top:0';
     photo.src=ref.path;

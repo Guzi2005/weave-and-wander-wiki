@@ -6,6 +6,8 @@ import {makePreset} from '../experience/beads/model.js';
 import {SHIBAZI} from '../experience/beads/shibazi.js';
 import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
+import {wornFurHat} from './fur-hat-model.js';
+import {furParameters} from './fur-hat-settings.js';
 import {wornCloche} from './cloche-model.js';
 import {clocheParameters} from './cloche-settings.js';
 import {wornBirzaiHat} from './birzai-felt-model.js';
@@ -130,6 +132,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'single-copper', tab: 'hair', field: 'braidStyle', label: '单圈 · 棕色变体' },
   { id: 'double-soft', tab: 'hair', field: 'braidStyle', label: '双圈 · 宽厚变体' },
   { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '圆盘八方帽' },
+  { id: 'fur-hat', tab: 'hat', field: 'hat', label: '筒形毛皮帽' },
   { id: 'cloche', tab: 'hat', field: 'hat', label: '钟形帽' },
   { id: 'birzai-felt', tab: 'hat', field: 'hat', label: '高冠毡帽' },
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
@@ -221,6 +224,7 @@ export const HAT_CHOICES = [
   ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
   ['simuna-hat','西穆纳蓝帽'],
   ['yi-adu-hat', '圆盘八方帽'],
+  ['fur-hat', '筒形毛皮帽'],
   ['cloche', '钟形帽'],
   ['birzai-felt', '高冠毡帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
@@ -672,7 +676,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     const warm = WARM_HAT_IDS.has(hatId);
     const knotColor = warm ? (isHex(d.hatKnotColor) ? d.hatKnotColor : '') : '';
     const accent = warm ? knotColor : hatId==='yi-adu-hat' ? aduOptions(d) :
-      hatId==='cloche' ? clocheParameters(d) : hatId==='birzai-felt' ? birzaiOptions(d) :
+      hatId==='fur-hat' ? furParameters(d) : hatId==='cloche' ? clocheParameters(d) : hatId==='birzai-felt' ? birzaiOptions(d) :
       hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
     const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
@@ -722,8 +726,8 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
       invalidate();
       return;
     }
-    if(hatId==='birzai-felt'||hatId==='cloche'){
-      hatGroup=hatId==='cloche'?wornCloche(accent):wornBirzaiHat(accent);
+    if(hatId==='fur-hat'||hatId==='birzai-felt'||hatId==='cloche'){
+      hatGroup=hatId==='fur-hat'?wornFurHat(accent):hatId==='cloche'?wornCloche(accent):wornBirzaiHat(accent);
       if(hatGroup) headBone.add(hatGroup);
       invalidate();
       return;

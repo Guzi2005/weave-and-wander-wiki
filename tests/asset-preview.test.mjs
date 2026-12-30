@@ -30,7 +30,7 @@ test('资料展示引用项目档案，覆盖现有资料形式和套装部件',
   crown.splice(crown.indexOf('double-yak')+1,0,'double-mosuo');
   assert.deepEqual(families.find(f=>f.style==='crown').variants.map(v=>v.id),crown);
   const hats=data.nodes.filter(row=>row.group==='hats');
-  assert.deepEqual(hats.map(hat=>hat.id),['yi-adu-hat','yi-liberation-cap-plain','lhasa-black-hat','fez','povoynik','beret','doctorate','yuden','buryat-tassel','simuna-hat','birzai-felt','manchu-warm','mongol-warm','jobawi']);
+  assert.deepEqual(hats.map(hat=>hat.id),['yi-adu-hat','yi-liberation-cap-plain','lhasa-black-hat','fez','povoynik','beret','doctorate','yuden','buryat-tassel','simuna-hat','fur-hat','birzai-felt','manchu-warm','mongol-warm','jobawi']);
   const summary=nodes.find(row=>row.id==='node-hats');
   assert.equal(summary.title,'帽子');
   assert.equal(summary.families,undefined);
@@ -97,6 +97,11 @@ test('节点样式汇总页展示帽子子卡片，子详情与直接链接保�
       assert.ok(detail.includes(`href="/assets/models/${hat.model}.glb" download`),hat.id);
     }
     if(hat.recipe)assert.ok(detail.includes(`href="${hat.recipe}" download`),hat.id);
+    else if(hat.id==='fur-hat'){
+      assert.match(detail,/data-fur-download="glb"/);
+      assert.match(detail,/data-fur-download="json"/);
+      assert.ok(detail.includes('#/asset/images-WW-RO-STOMFF-2065?ref=node-fur-hat'));
+    }
     else if(hat.id==='birzai-felt'){
       assert.match(detail,/data-birzai-download="glb"/);
       assert.match(detail,/data-birzai-download="json"/);

@@ -3,6 +3,7 @@ import {parseRevision} from '../public/library/authority.js';
 import {refPrefix} from '../public/library/authority-systems.js';
 import {shelfRequest,shelfBodyLimit} from './shelf.mjs';
 import {parseWear} from '../public/library/wear-order.js';
+import {furFields,furColors,furCrowns} from '../public/library/fur-hat-settings.js';
 import {clocheFields,clocheColors} from '../public/library/cloche-settings.js';
 import {heroFields,heroChoices,heroColors} from '../public/library/hero-settings.js';
 import {mediaIdentity} from '../public/library/media-identity.js';
@@ -117,13 +118,14 @@ export const adminWardrobeKeys = new Set([
   'badgeOrientation', 'lanyardLength', 'strapWidth', 'badgeScale', 'badgeTilt', 'chestOffset',
   'armband', 'armbandPin', 'armbandColor', 'armbandTrimColor', 'armbandStyle', 'armbandWidth', 'armbandHeight', 'armbandEase',
 ]);
-const clocheColorKeys=new Set(clocheColors.map(([key])=>key));
+const hatColorKeys=new Set([...clocheColors,...furColors].map(([key])=>key));
 const hatRanges = new Map([
   ['bagOpen',[.4,1.2]],['bagWidth',[.8,1.25]],['bagBud',[.7,1.6]],['bagPuff',[.6,4]],['bagCore',[.8,1.15]],['bagMouth',[.25,1]],['bagTail',[.5,1.4]],
   ['petalPinch',[0,1]],['petalCount',[3,12]],['flowerCore',[.6,1.6]],['petalWidth',[.65,1.35]],['petalLength',[.65,1.35]],['petalDepth',[.5,3.6]],['petalCup',[0,45]],['petalTwist',[-40,40]],
   ['flowerZ',[-10,30]],['flowerX',[0,100]],['flowerY',[0,100]],['flowerScale',[.5,1.6]],['flowerTurn',[-180,180]],
   ['agLength',[2,11]],['agSpread',[.15,.9]],['agSwing',[0,2]],['agSoftness',[0,1]],['agDamping',[2,14]],
   ...heroFields.map(([k,,min,max])=>[k,[min,max]]),
+  ...furFields.map(([k,,min,max])=>[k,[min,max]]),
   ...clocheFields.map(([k,,min,max])=>[k,[min,max]]),
   ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
   ['aduCurve',[-.09,.12]],['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
@@ -141,7 +143,8 @@ function validHatField(key, value) {
   if(key==='wearLayers')return !!parseWear(value);
   if(key==='heroBand')return value==='none'||value==='yi-hero-band';
   if(key==='agTuftStyle')return value==='fine'||value==='classic';
-  if(key==='agColor'||Object.hasOwn(heroColors,key)||clocheColorKeys.has(key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  if(key==='furCrown')return furCrowns.some(([id])=>value===id);
+  if(key==='agColor'||Object.hasOwn(heroColors,key)||hatColorKeys.has(key))return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
   const choice=heroChoices.find(([name])=>name===key);
   if(choice)return choice[2].some(([v])=>v===value);
   if(key==='petalCount'&&!Number.isInteger(value))return false;
@@ -160,7 +163,7 @@ function validHatField(key, value) {
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
 const wardrobeKeys = new Set([
-  ...clocheColorKeys,
+  ...hatColorKeys,'furCrown',
   'wearLayers',
   'lensAspect','bridgeWidth','bridgeRise','frameTilt','faceDistance','faceCurve','lenses','pads','padHeight','padSpread','padOpacity','sleeveLength','sleeveOpacity','temples','templeRadius','earHook','earGrip','nosePad','browColor',
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',

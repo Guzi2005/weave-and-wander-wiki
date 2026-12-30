@@ -3,6 +3,12 @@ import {ipTags} from './ip-tags.js';
 export const OBJECT_TYPES={'服装':['上衣','裙装','鞋履'],'饰品':['头饰','珠饰','腰饰'],'布艺':['鞋垫','面料','流苏'],'工具':['制作工具','测量工具','生活工具'],'玩具':['玩偶','游戏用具'],'其他':[],'纹样':[]};
 export const LIBRARY_TAGS=[
   ...bandTerms,
+  {id:'object-type-fur-hat',dimension:'object-type',label:'毛皮帽',parentId:'object-type-2-1'},
+  {id:'object-type-cusma',dimension:'object-type',label:'cușmă',parentId:'object-type-fur-hat'},
+  {id:'object-type-postcard',dimension:'object-type',label:'明信片',parentId:'object-kind-6'},
+  {id:'object-type-photo-postcard',dimension:'object-type',label:'摄影明信片',parentId:'object-type-postcard'},
+  {id:'feature-royalty',dimension:'feature',label:'王室'},
+  {id:'feature-royal-romania',dimension:'feature',label:'罗马尼亚王室',parentId:'feature-royalty'},
   {id:'culture-mosuo',dimension:'culture',label:'摩梭人'},
   ...Object.keys(OBJECT_TYPES).map((label,index)=>({id:`object-kind-${index+1}`,dimension:'object-kind',label})),
   ...Object.entries(OBJECT_TYPES).flatMap(([parent,labels],i)=>labels.map((label,j)=>({id:`object-type-${i+1}-${j+1}`,dimension:'object-type',label,parentId:`object-kind-${i+1}`}))),

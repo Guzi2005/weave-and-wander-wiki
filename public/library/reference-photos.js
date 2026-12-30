@@ -31,7 +31,7 @@ export function catalogRecords(records,motifs=[]){
   return retired.size?records.filter(r=>!retired.has(r.id)):records;
 }
 
-export function referencePhotos({records,assets={},motifs=[]}){
+export function referencePhotos({records,assets={},motifs=[],nodes=[]}){
   const byId=new Map(records.map(r=>[r.id,r]));
   const photos=[];
   for(const [id,{referencePhoto:photo}] of Object.entries(assets)){
@@ -41,7 +41,8 @@ export function referencePhotos({records,assets={},motifs=[]}){
     if(!source)continue;
     const entries=[];
     for(const [key,boxes] of Object.entries(photo.parts)){
-      const component=byId.get(key);
+      const node=nodes.find(n=>'node-'+n.id===key&&n.record_id===id);
+      const component=byId.get(key)||(node&&{title:node.label});
       if(component && validRegions(boxes))entries.push({key,boxes,label:component.title,href:'#/asset/'+encodeURIComponent(key)});
     }
     for(const recipe of motifs){

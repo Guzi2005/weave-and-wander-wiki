@@ -1,6 +1,14 @@
 {
   "version": 1,
   "assets": {
+    "WW-RO-STOMFF-2065": {
+      "model": "fur_hat_nicolae", "label": "白色 cușmă", "cover": "/assets/research/stomff/hat.webp",
+      "physicalMaterials": true, "staticPreview": true, "initialYaw": 0,
+      "referencePhoto": {
+        "path": "/assets/research/stomff/photo.jpg", "width": 695, "height": 1024,
+        "parts": {"node-fur-hat": [[32.7,12,24,16.4]]}
+      }
+    },
     "WW-LIMIS-LEM-AD-631": {
       "model": "lem_ad_631",
       "label": "红白菱格小玫瑰纹挑织带",

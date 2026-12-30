@@ -645,3 +645,8 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 #view .cloche-page .outfit-fields [data-try-on]{color:var(--sage);border-color:var(--sage)}
 #view .cloche-page .cloche-colors label{display:grid;gap:.25rem;text-align:center;justify-items:center;flex:1}
 #view .cloche-page .cloche-colors input{width:100%;height:2rem;background:none;border:none;padding:0;cursor:pointer}
+
+#view .fur-hat-page .outfit-fields label.bf-axis[hidden]:has(input[type=range]) {display:none}
+#view .fur-hat-page .outfit-fields .lp-row {display:flex;flex-wrap:wrap;gap:.45rem}
+#view .fur-hat-page .outfit-fields .lp-row button {border:1px solid var(--sage);padding:.32em .65em;color:var(--sage)}
+#view .fur-hat-page .outfit-fields .lp-row button:is(:hover,:focus-visible) {background:var(--sage);color:white}

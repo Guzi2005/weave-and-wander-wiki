@@ -165,7 +165,9 @@ const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
 const postcards=cardSets.filter(isSinglePostcard);
 const covers=cardSets.filter(s=>s.postalCover).sort((a,b)=>b.year.localeCompare(a.year));
 const editions=cardSets.filter(s=>s.postcardSeries);
-const postcardCount=museumPostcards.length+postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
+const princeCard={views:[{width:695,height:1024}],href:'#/asset/images-WW-RO-STOMFF-2065',
+  cover:'/assets/research/stomff/photo.jpg',record:{title:'戴白色毛皮帽的尼古拉王子'},title:'尼古拉王子',accession:'34'};
+const postcardCount=1+museumPostcards.length+postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
@@ -199,7 +201,7 @@ function albumRows(set){
 function postcardShelf(rows){
   return `<h2 class="deck-group">套系</h2><div class="deck-list deck-series">${editions.map(packet).join('')}</div>
     <h2 class="deck-group">散张</h2>
-    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${museumPostcards.map(museumTile).join('')}</div>`;
+    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${museumPostcards.map(museumTile).join('')}${museumTile(princeCard)}</div>`;
 }
 
 function countDot(value,unit){

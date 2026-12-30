@@ -1,3 +1,5 @@
+import {princeId,princeMetadata,princeNotes} from './stomff-detail.js';
+import {furHatEditor} from './fur-hat-page.js';
 import {bandId,bandMetadata,bandTags,bandNotes} from './shell-forehead-catalog.js';
 import {catalogRecords,referencePhotos} from './reference-photos.js';
 import {photoLink,referencePanel,selectReference} from './reference-panel.js';
@@ -163,6 +165,7 @@ const archiveEditors=[
   ...uaEditors,
   ...nmpEditors,
   ['cloche',clocheEditor],
+  ['fur-hat',furHatEditor],
   ['birzai-felt',birzaiEditor],
   ...warmEditors,
   ['shibazi',shibaziEditor],
@@ -285,7 +288,7 @@ export function createAssetItems(data){
     const asset=data.assets[record.id];
     if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
     if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:record.collection_id==='taquile-monthly-motifs'?'motifs':'files',title:record.title,cover:null,record});
-    if(asset)items.push({id:record.id,kind:'models',title:record.title,cover:record._previewCover||asset.cover,record,asset});
+    if(asset)items.push({id:record.id,kind:'models',title:record.id===princeId?'白色毛皮帽':record.title,cover:record._previewCover||asset.cover,record,asset});
     if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||record.museumObject?.dimu||((!asset||record.category==='图像')&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
@@ -503,6 +506,7 @@ export function createAssetPreview(data,options={}){
   function entryArchiveMetadata(item,code){
     const row=item?.kind==='books'?'':archiveNumber(item?.record,code);
     const record=item?.record,object=record?.museumObject,c=object?.catalog;
+    if(record?.id===princeId)return princeMetadata(row);
     if(record?.id===bandId)return bandMetadata(record,row);
     if(object?.limis||object?.dimu){
       const origin=object.limis&&lemOrigin(record.id);
@@ -797,6 +801,12 @@ export function createAssetPreview(data,options={}){
       field('来源',source.site||'用户提供');
     }
     const places=source.places??[{href:source.regionHref,label:source.regionLabel}];
+    if(record.id===princeId){
+      field('影像来源','用户供图');
+      field('原图尺寸','695 × 1024 px');
+      field('目录主题词',object.postcard.descriptors.join('、'));
+      return rows.join('');
+    }
     if(record.id===bandId){
       field('所属收藏',object.department);
       field('采集人',object.collector);
@@ -1105,7 +1115,7 @@ export function createAssetPreview(data,options={}){
     const record=id&&data.records.find(row=>row.id===id);
     if(!record)return '';
     const cover=record.media?.find(entry=>entry.role==='source')||record.media?.[0];
-    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':item.entry?.id==='pleated-skirt'?'参考影像':['hero-band','adu','buryat','estonian-dance','simuna','eyewear','kirillov','sarafan-fit'].includes(record.collection_id)?'参考影像':'参考实物'}</small>
+    const object=`<template data-source-site><div class="rm-toc-site node-object"><small>${isPaper(record)?'参考论文':isBook(record)?'参考图书':item.entry?.id==='pleated-skirt'?'参考影像':['stomff','hero-band','adu','buryat','estonian-dance','simuna','eyewear','kirillov','sarafan-fit'].includes(record.collection_id)?'参考影像':'参考实物'}</small>
       ${isPaper(record)?renderShelfBook(record,{direct:true}):`<a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>`}
     </div></template>`;
     return object+sourceFooter({record},true);
@@ -1349,7 +1359,7 @@ export function createAssetPreview(data,options={}){
     const title=item.record?.museumObject?.regionalDress?item.record.museumObject.kind:variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
     // Retain earlier catalog titles in the search index, without repeating
     // the heading for a subtitle or a language note already in the catalog.
-    const titleNames=isLatgale(item.record)?item.record.names?.map(n=>{
+    const titleNames=item.id===princeId?[{lang:'ro',text:'Cușmă albă'}]:isLatgale(item.record)?item.record.names?.map(n=>{
       // Keep the complete source title searchable, but print its number only once.
       const suffix=' ('+item.record.museumObject.accession+')';
       return n.text.endsWith(suffix)?{...n,text:n.text.slice(0,-suffix.length)}:n;
@@ -1376,7 +1386,10 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
-    const attribute=item.record?.id===bandId?bandTags()+imageLink:isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
+    const attribute=item.record?.id===princeId?imageLink+titleTags(shown.path)+
+      [['object-type-photo-postcard','摄影明信片'],['feature-royal-romania','罗马尼亚王室'],['object-type-cusma','cușmă']]
+        .map(([key,label])=>'<span class="ap-bookmark-tag" data-primary-tag data-tag-id="'+key+'">'+label+'</span>').join(''):
+      item.record?.id===bandId?bandTags()+imageLink:isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
       primaryTag+(item.record?.collection_id==='ukrainian_photo_001'?'<a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>':'')+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+illustrationLink+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
@@ -1423,7 +1436,8 @@ export function createAssetPreview(data,options={}){
       </figure>`;
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const feltHat=item.asset?.model==='bkm_gek_4217';
-    const switchesByStage=limis||dimu||feltHat;
+    const prince=item.record?.id===princeId;
+    const switchesByStage=limis||dimu||feltHat||prince;
     const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
@@ -1443,7 +1457,8 @@ export function createAssetPreview(data,options={}){
       ${switchesByStage?switches:''}
       ${mode==='model'&&item.asset?.model==='lem_ad_7241_2'?vestClothPanel():''}
       ${sampler?entryArchiveMetadata(item):''}
-      ${limis||feltHat?lemProof(item.record):''}
+      ${limis||feltHat||prince&&item.kind==='models'?lemProof(item.record):''}
+      ${prince?princeNotes(item):''}
       ${feltHat?`<section class="ap-detail-section" data-ai-section="${item.id}:felt-form">
         <h2>毡帽形制与复原依据</h2>
         <p><a href="#/asset/node-birzai-felt">试戴并调整高冠毡帽</a>　<a href="#/research/institutions/entries/birzai-sela">查看收藏机构</a></p>
@@ -1822,6 +1837,7 @@ export function createAssetPreview(data,options={}){
       ukrainian_overskirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow|OverskirtWoven)$/
     };
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb',
+      ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
       prepareModel:current.asset.model==='lem_ad_7241_2'?model=>{
         vestCloth??=mountVestCloth(root,()=>viewer?.invalidate());

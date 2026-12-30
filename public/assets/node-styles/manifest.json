@@ -906,6 +906,7 @@
       "parameters": {},
       "record_id": "WW-EST-002"
     },
+    {"id":"fur-hat","label":"筒形毛皮帽","group":"hats","record_id":"WW-RO-STOMFF-2065","image":"/assets/node-styles/fur-hat.webp","parameters":{"furCrown":"round","furSize":51,"furOval":1.12,"furHeight":13.7,"furFlare":1.12,"furShoulder":3.7,"furDome":1.2,"furArch":2.8,"furPeak":8,"furFold":0.78,"furCuff":0,"furDepth":0,"furTilt":15,"furLength":7,"furDensity":1,"furGauge":1,"furCurl":0.62,"furLock":0.66,"furFlow":28,"furLoft":0.74,"furSheen":0.24,"furRoot":"#c9b9a7","furTip":"#fffaf0","furLining":"#a3907d"}},
     {"id": "birzai-felt", "label": "高冠毡帽", "group": "hats", "record_id": "WW-4DC-LT-FIG-15", "image": "/assets/node-styles/birzai-felt.webp", "parameters": {"height":16,"taper":0.64,"brim":2.2,"slope":28,"color":"#191715"}},
     {"id": "manchu-warm", "label": "红绒结顶暖帽", "group": "hats", "image": "/assets/node-styles/manchu-warm.webp", "parameters": {}},
     {"id": "mongol-warm", "label": "蒙古四瓣暖帽", "group": "hats", "image": "/assets/node-styles/mongol-warm.webp", "parameters": {}},
