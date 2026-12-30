@@ -121,7 +121,6 @@
 .fc .fc-wear input:disabled{cursor:default}
 .fc .fc-wear button{color:#135559;border-radius:5px;background:#daeae9}
 @container(max-width:490px){
- .fc .fc-pose label:has([data-arm]){display:none}
  .fc .fc-pose button{padding:0 5px}
  .fc:not([data-layout=body]) .fc-model:has(.fc-wear:not([hidden]) #fc-wear-options:not([hidden])) .fc-stage{bottom:min(192px,44%)}
  .fc:not([data-layout=body]) .fc-model:has(.fc-wear:not([hidden]) #fc-wear-options:not([hidden])) .fc-form{visibility:hidden}
@@ -163,3 +162,11 @@
 .fc-closet header{display:flex;align-items:center;justify-content:space-between}
 .fc-closet header button{color:#176961}
 .fc-paper:has(.fc-closet:not([hidden])) > :not(.fc-closet){visibility:hidden}
+
+.fc .fc-limb,.fc .fc-arm-pair{display:flex}
+.fc .fc-arm-pair{max-width:100%;flex-wrap:wrap;justify-content:center}
+.fc .fc-limb button{padding:0 7px;border-radius:0}
+.fc .fc-limb button[aria-pressed=true]{background:#d3e5e3;color:#135559}
+.fc .fc-pose label[hidden]{display:none}
+.fc .fc-bend output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+.fc .fc-bend input[type=range]{width:clamp(64px,5vw,98px)}

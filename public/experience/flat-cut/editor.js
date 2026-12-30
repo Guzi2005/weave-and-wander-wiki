@@ -88,7 +88,9 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
           <button data-fc="wear-reset">还原穿法</button>
         </div>
       </div>
-      <div class="fc-pose"><button data-fc="wear" aria-controls="fc-wear-options" aria-expanded="false">穿法</button><button data-fc="rest" hidden>原姿</button>${button('down','垂手')}${button('raise','平举')}${['左','右'].map((t,i)=>`<label>${t}<input type="range" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
+      <div class="fc-pose"><button data-fc="wear" aria-controls="fc-wear-options" aria-expanded="false">穿法</button><button data-fc="rest" hidden>原姿</button>${button('down','垂手')}${button('raise','平举')}<span class="fc-limb">${[['UpperArm','肩'],['Forearm','肘'],['Hand','腕']].map(([k,t],i)=>`<button type="button" data-limb="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</span>
+      <span class="fc-arm-pair">${['左','右'].map((t,i)=>`<label>${t}<input type="range" aria-label="${t}肩" data-arm="${i}" min="0" max="58" value="${angles[i]}"></label>`).join('')}
+      ${['左','右'].map((t,i)=>`<label class="fc-bend" hidden>${t}<input type="range" step="1" data-bend="${i?'R':'L'}"><output></output></label>`).join('')}</span>
       <label class="fc-relief"><input type="checkbox" id="fc-relief">白模</label>
       <label><input type="checkbox" id="fc-bones">骨架</label>${button('camera','复位','zoom-reset')}</div></section>
       <aside class="fc-info"></aside>

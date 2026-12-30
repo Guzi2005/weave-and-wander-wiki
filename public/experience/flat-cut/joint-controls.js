@@ -15,10 +15,56 @@ export function rotationInView(bone,camera,initial,radians,limit){
   return angle>limit?rest.slerp(q,limit/angle):q;
 }
 
+// Signed twist about the view normal. Changing the view only changes the
+// readout. Turning the dial retains the swing set from other views.
+export function screenTwist(bone,camera,q){
+  const axis=camera.getWorldDirection(new Vector3()).negate()
+    .applyQuaternion(bone.parent.getWorldQuaternion(new Quaternion()).invert());
+  return 2*Math.atan2(axis.x*q.x+axis.y*q.y+axis.z*q.z,q.w);
+}
+
 export function jointControls(host,camera,signal,repose){
   const byForm=new Map(),bases=new WeakMap(),handles=[];
   let model,offsets,shown,drag;
   const rad=Math.PI/180;
+  const bar=host.parentElement.querySelector('.fc-pose');
+  const dials=bar.querySelectorAll('[data-bend]');
+  let limb='UpperArm';
+  function refreshDials(){
+    if(limb==='UpperArm')return;
+    for(const input of dials){
+      const key=limb+input.dataset.bend,bone=model?.getObjectByName(key);
+      input.disabled=!bone;
+      const angle=bone?Math.round(screenTwist(bone,camera,offsets.get(key)||new Quaternion())/rad):0;
+      input.value=angle;
+      input.nextElementSibling.value=angle+'°';
+      input.style.setProperty('--fill',(50+50*angle/input.max)+'%');
+    }
+  }
+  function choose(name){
+    limb=name;
+    for(const b of bar.querySelectorAll('[data-limb]'))b.setAttribute('aria-pressed',String(b.dataset.limb===name));
+    for(const input of bar.querySelectorAll('[data-arm]'))input.parentElement.hidden=name!=='UpperArm';
+    const [,label,,limit]=limbs.find(row=>row[0]===name);
+    for(const input of dials){
+      input.parentElement.hidden=name==='UpperArm';
+      input.min=-limit;input.max=limit;
+      input.setAttribute('aria-label',(input.dataset.bend==='L'?'左':'右')+label);
+      input.title='沿当前视图旋转，双击还原';
+    }
+    project(shown);
+  }
+  for(const b of bar.querySelectorAll('[data-limb]'))b.addEventListener('click',()=>choose(b.dataset.limb),{signal});
+  for(const input of dials){
+    input.addEventListener('input',()=>{
+      const key=limb+input.dataset.bend,bone=model?.getObjectByName(key);
+      if(!bone)return;
+      const q=offsets.get(key)||new Quaternion();
+      offsets.set(key,rotationInView(bone,camera,q,input.valueAsNumber*rad-screenTwist(bone,camera,q),input.max*rad));
+      repose();refreshDials();
+    },{signal});
+    input.addEventListener('dblclick',()=>{offsets?.delete(limb+input.dataset.bend);repose()},{signal});
+  }
   function restore(){
     for(const {bone} of handles)if(bone&&bases.has(bone))bone.quaternion.copy(bases.get(bone));
   }
@@ -35,15 +81,15 @@ export function jointControls(host,camera,signal,repose){
     }
   }
   function project(enabled){
-    shown=enabled;
+    shown=enabled;refreshDials();
     const projected=[];
     for(const {el,bone,key} of handles){
-      el.hidden=!bone||(!enabled&&!key.startsWith('Hand'));
+      el.hidden=!bone||(!enabled&&!key.startsWith('Hand')&&!key.startsWith('Forearm'));
       if(el.hidden)continue;
       const p=bone.getWorldPosition(new Vector3()).project(camera);
       el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
       projected.push({el,p});
-      el.classList.toggle('visible',enabled);
+      el.classList.toggle('visible',enabled||(limb!=='UpperArm'&&key.startsWith(limb)));
       const degrees=Math.round((offsets.get(key)?.angleTo(new Quaternion())||0)/rad);
       el.dataset.angle=degrees+'°';
       el.setAttribute('aria-valuenow',degrees);
@@ -77,11 +123,10 @@ export function jointControls(host,camera,signal,repose){
     el.addEventListener('pointerdown',e=>{
       if(drag||e.button!==0||!h.bone)return;
       e.stopPropagation();
-      // Without the skeleton keep the wrist as an end handle for the arm.
-      const target=shown?h:handles.find(item=>item.key==='UpperArm'+side);
-      const bone=target.bone;
+      if(name==='Hand'||name==='Forearm')choose(name);
+      const bone=h.bone;
       const pivot=bone.getWorldPosition(new Vector3());
-      const tip=!shown?h.bone:end&&model.getObjectByName(end+side);
+      const tip=end&&model.getObjectByName(end+side);
       const dir=tip?tip.getWorldPosition(new Vector3()).sub(pivot):
         pivot.clone().sub(bone.parent.getWorldPosition(new Vector3()));
       const v=dir.applyQuaternion(camera.getWorldQuaternion(new Quaternion()).invert());
@@ -90,13 +135,13 @@ export function jointControls(host,camera,signal,repose){
       const radius=MathUtils.clamp(length*pixels,38,140);
       // Use a virtual lever so pressing the exact pivot never causes a jump.
       const x=length<.015?0:v.x/length,y=length<.015?-1:v.y/length;
-      const initial=offsets.get(target.key)||new Quaternion();
+      const initial=offsets.get(key)||new Quaternion();
       el.setPointerCapture(e.pointerId);
       drag={id:e.pointerId,move:event=>{
         const dx=event.clientX-e.clientX,dy=e.clientY-event.clientY;
         const tangent=x*dy-y*dx;
         const turn=Math.atan2(tangent,Math.max(.2*radius,radius+x*dx+y*dy))+.36*tangent/radius;
-        offsets.set(target.key,rotationInView(bone,camera,initial,MathUtils.clamp(turn,-2.6,2.6),(shown?max:150)*rad));
+        offsets.set(key,rotationInView(bone,camera,initial,MathUtils.clamp(turn,-2.6,2.6),max*rad));
         repose();
       }};
     },{signal});
