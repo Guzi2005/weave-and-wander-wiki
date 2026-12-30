@@ -39,7 +39,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length+products.length+121+1);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length+121+1+45);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
@@ -108,7 +108,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+1,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+1+45,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
       seen.add(id);
     }
   }
-  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id),'WW-GSM-39450']));
+  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id),'WW-GSM-39450',...db.records.filter(r=>r.collection_id==='swedish-dolls').map(r=>r.id)]));
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
@@ -444,7 +444,7 @@ test('芭比历年目录保留原厂年份、藏家异录、同国异版与可�
   }
 });
 
-test('实物各成一图并返回各自目录，柏林馆藏归属与编号进入侧栏',async()=>{
+test('实物各成一图并返回各自目录，柏林馆藏归属与编号进入元数据栏',async()=>{
   const dolls=db.records.filter(record=>dollIds.includes(record.id));
   const images=recordImages(db.records).filter(row=>dollIds.includes(row.recordId));
   assert.equal(images.length,dollIds.length);
@@ -461,7 +461,9 @@ test('实物各成一图并返回各自目录，柏林馆藏归属与编号进�
     assert.equal(rows[0].source,'mek-berlin');
     const page=preview.render('asset:'+record.id);
     const sidebar=page.match(/<template data-source-site[^>]*>[\s\S]*?<\/template>/)[0];
-    for(const value of ['馆藏机构',mek.title,record.museumObject.accession,researchEntryHref(mek)])assert.ok(sidebar.includes(value),value);
+    assert.doesNotMatch(sidebar,/馆藏机构|入藏编号/);
+    assert.ok(sidebar.indexOf('rm-source-identity')<sidebar.indexOf('rm-source-actions'));
+    for(const value of ['收藏机构',mek.title,record.museumObject.accession,researchEntryHref(mek)])assert.ok(page.replace(sidebar,'').includes(value),value);
     assert.ok(page.includes(record.source.site));
     assert.ok(page.includes(record.source.url));
     assert.equal(page.includes('所属文化区</dt>'),Boolean(record.culture?.text));
@@ -712,4 +714,33 @@ test('Rättvik 服饰人偶按服饰地点嵌套，收藏馆和手工艺店分�
   const parent=t=>tags.find(n=>n.id===t.parentId);
   assert.equal(parent(area).label,'达拉纳');
   assert.equal(parent(parent(area)).label,'瑞典');
+});
+
+test('瑞典馆录按馆藏号去重，服饰地域嵌套且购藏地点不当作制作者',async()=>{
+  const {seedDollTags}=await import('../public/library/doll-tags.js');
+  const records=db.records.filter(r=>r.collection_id==='swedish-dolls');
+  assert.equal(new Set(records.map(r=>r.id)).size,45);
+  assert.equal(new Set(records.map(r=>r.source.url)).size,45);
+  const photos=records.flatMap(r=>r.media);
+  assert.equal(new Set(photos.map(p=>p.originalUrl)).size,65);
+  for(const photo of photos){
+    const {width,height}=await sharp('public'+photo.path).metadata();
+    assert.deepEqual([width,height],[photo.width,photo.height]);
+    assert.equal(Math.max(width,height),1200);
+    assert.match(photo.credit,/CC BY 3.0/);
+  }
+  const tags=seedDollTags(db.records);
+  for(const r of records){
+    const o=r.museumObject;
+    let leaf=tags.find(t=>t.label===r.culture.text&&t.filter==='culture'&&t.recordIds.includes(r.id));
+    for(const label of ['瑞典',...o.culturePath].reverse()){
+      assert.equal(leaf?.label,label,r.id);
+      leaf=tags.find(t=>t.id===leaf.parentId);
+    }
+    if(o.purchase&&o.accession.startsWith('VM'))assert.equal(o.maker,undefined);
+  }
+  const set=records.find(r=>r.museumObject.accession==='DM 12134');
+  assert.equal(set.museumObject.maker,'Anders Netzell');
+  assert.match(set.museumObject.photoScope,/女像/);
+  assert.equal(set.media.length,3);
 });

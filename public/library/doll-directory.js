@@ -107,7 +107,9 @@ function physicalDirectory(params,dolls,series,items){
   });
   const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
   const content=[...catalogs,...photos,...volumes.map(g=>groupSection(g,items))].join('');
-  return {filters,content:content||empty};
+  const swedishCatalog=params.get('region')==='瑞典'&&!params.has('culture')
+    ?'<p class="rm-note"><a href="#/research/institutions/entries/sormlands-museum">南曼兰省手工艺协会 · 服饰人偶馆藏目录</a></p>':'';
+  return {filters,content:(content||empty)+swedishCatalog};
 }
 
 // The new periodical entries use the figure on the scan. The existing interactive

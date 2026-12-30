@@ -228,7 +228,7 @@ export function readIndex() {
           ...(isSampler(r)?[isPatternModel(r)&&'母花',r.museumObject.stitch,r.museumObject.technique,r.museumObject.original,r.museumObject.inscription,
             r.museumObject.repository,...(r.observations||[]),...(r.citations||[]).map(c=>c.title)]:[]),
           ...(isDoll(r)?[dollKind(r).name,r.museumObject.original,r.museumObject.brand,r.museumObject.mark,r.museumObject.repository,r.museumObject.country,
-            r.source?.site,r.museumObject.model,r.museumObject.bodyMaker,r.museumObject.dimensions,
+            r.source?.site,r.museumObject.model,r.museumObject.bodyMaker,r.museumObject.dimensions,r.museumObject.purchase,r.museumObject.provenance,...(r.museumObject.culturePath||[]),
             r.museumObject.catalog?.ipName,r.museumObject.catalog?.series,r.museumObject.catalog?.country,
             r.museumObject.catalog?.publisher,r.museumObject.catalog?.line,...(r.museumObject.catalog?.regions||[]),
             ...(r.museumObject.catalog?.tags||r.museumObject.dressTags||[]),r.museumObject.distribution,r.museumObject.otherNumber,r.museumObject.listTitle,
@@ -301,7 +301,7 @@ export function readIndex() {
         cover: r.wallCover || r.cover || '',
         wanderBucket: 'research',
         rich: Boolean(r.cover || r.summary),
-        search: fold([r.title, r.id, code, mappedEntry(researchEntryHref(r))?.refs.map(ref=>ref.status==='verified'?ref.value:'').join(' '), (Array.isArray(r.names)?r.names:[]).map(n => n?.text).join(' '), r.place, r.country, r.host, r.summary].filter(Boolean).join(' ')),
+        search: fold([r.title, r.id, code, mappedEntry(researchEntryHref(r))?.refs.map(ref=>ref.status==='verified'?ref.value:'').join(' '), (Array.isArray(r.names)?r.names:[]).map(n => n?.text).join(' '), r.place, r.country, r.host, r.summary,r.keywords].filter(Boolean).join(' ')),
       });
     }
 

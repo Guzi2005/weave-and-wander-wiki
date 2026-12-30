@@ -837,8 +837,10 @@ export function createAssetPreview(data,options={}){
       const museum=websites.get(source.site_id);
       if(record.collection_id==='eyewear'&&!object.accession)field('影像来源',source.author,researchEntryHref(museum));
       else if(object.repository)field(isFu(record)&&object.venue?'拍摄场馆':'收藏机构',object.repository,(isLatgale(record)||isFu(record))&&museum?researchEntryHref(museum):undefined);
-      else if(museum&&!isDoll(record)&&!isFu(record))field('收藏机构',museum.title,researchEntryHref(museum));
-      if(!isDoll(record)||object.repository||museum?.kind!=='institutions')field('入藏编号',object.accession);
+      else if(museum&&!isFu(record)&&(!isDoll(record)||museum.kind==='institutions'))field('收藏机构',museum.title,researchEntryHref(museum));
+      if(isDoll(record)&&object.accession){
+        rows.push('<dt>入藏编号</dt><dd><bdi class="ap-accession">'+escape(object.accession)+'</bdi></dd>');
+      }else field('入藏编号',object.accession);
       if(object.dimu){
         field('署名',object.dimu.inscription.replace(/^Signatur: /,''));
         field('分类',object.dimu.classification);
@@ -957,6 +959,9 @@ export function createAssetPreview(data,options={}){
         field('国家归属',object.country);
         field('数量',object.quantity);
         field('配件',object.accessories);
+        field('购藏记录',object.purchase);
+        field('图版范围',object.photoScope);
+        field('收藏系列',object.provenance);
         field('称呼（摄影者）',object.localName);
         field(photoNote?'服饰（摄影者）':'服饰',object.costume);
         field('面部（摄影者）',object.technique);
@@ -1189,9 +1194,7 @@ export function createAssetPreview(data,options={}){
       const more=isSampler(item.record)?[]:(item.record.citations||[]).filter(ref=>ref.title);
       const citations=more.map(ref=>`<li>${webReference(ref)}${ref.quote?`<blockquote>${languageRun(ref.quote,ref.language)}</blockquote>`:''}</li>`).join('');
       const wikiLabel=site.id==='wikipedia'?({ja:'日文',en:'英文',de:'德文'}[source.language]||'')+'　'+source.title:'';
-      const holding=isDoll(item.record)&&institution?.kind==='institutions'&&!item.record.museumObject.repository;
       siteCard=`<template data-source-site${wikiLabel?' data-wiki-label="'+escape(wikiLabel)+'"':''}><div class="rm-toc-site">
-        ${holding?`<small>馆藏机构　<a href="${researchEntryHref(institution)}">${escape(institution.title)}</a>${item.record.museumObject.accession?'<br>入藏编号　'+escape(item.record.museumObject.accession):''}</small>`:''}
         <div class="rm-source-identity">
           <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}${site.kind==='institutions'&&site.cover&&!site.logoOnly&&(site.logo||site.backdropLogo)&&site.cover!==(site.logo||site.backdropLogo)?image(site.cover,''):''}</a>
           <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>${citations?`<ol>${citations}</ol>`:''}</div>
@@ -1202,7 +1205,7 @@ export function createAssetPreview(data,options={}){
         </div>
       </div></template>`;
     }
-    if(institution?.kind==='institutions'&&institution!==site){
+    if(institution?.kind==='institutions'&&institution!==site&&!isDoll(item.record)){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
     if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);

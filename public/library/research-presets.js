@@ -3,6 +3,7 @@ import {vdkm,vdkmStamp} from './vdkm.js';
 import {fuResources} from './fu-resources.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
+import {swedishMuseums} from './swedish-museums.js';
 import {rattvikResources} from './rattvik.js';
 import {beskidResources} from './beskid.js';
 import {tuckSite} from './tuck-site.js';
@@ -281,6 +282,7 @@ const presets=[
   },
   ...mapInstitutions,
   ...polishInstitutions,
+  ...swedishMuseums,
   ...rattvikResources,
   ...beskidResources,
   {
