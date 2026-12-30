@@ -102,7 +102,7 @@ const cossack=album({
   makers:[['发起方',['world-643'],'Bakay（Каневская）']],
   excerptBy:'Valentin Krasavin',excerpt:'Artwork by O. Panchenko dedicated to the revival of the traditions of the Kuban Cossacks or Kubanians, who live in the Kuban region of Russia.',
   context:['库班哥萨克的衣装与马具','据 E. Grigorenko 的说明，国王与侍从穿不同颜色的车尔克斯长衣和绗缝缎袍（beshmet），头戴高筒羔皮帽。四张 A 集中描绘马鞍、鞭和军刀，点数牌则把村庄日常和战事画进花色之间。随附年历印的是 1995 年。'],
-  featured:['1-2','1-9','2-5']
+  featured:['1-15','2-6','2-4']
 },({grid,faces,plate})=>{
   const a=grid(1,[199,395,593,799,998],[149,298],5),b=grid(2,[300,597,898],[460,919],4);
   faces('人物牌（合图露出的上半部）',a.slice(0,12),[...'♣♥♠♦'].flatMap(s=>ranks(s,'К Д В')));

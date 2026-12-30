@@ -107,13 +107,42 @@ export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wop
   const shared=set.shareRules?{rules:playing.rules,variant:playing.variant,note:playing.note}:{};
   // Cover faces run from back to front. Keep the clearest costume unobscured.
   const coverFaces=set.featured?.map(id=>faces.find(pic=>pic.id===id));
-  return {...set,...shared,href,category,faces,extras,coverFaces,images:[...faces,...extras]};
+  const box=extras.find(pic=>pic.id==='box');
+  const defaultCover=coverFaces&&box?[box,...coverFaces]:coverFaces;
+  return {...set,...shared,href,category,faces,extras,images:[...faces,...extras],
+    defaultCover,coverParts:defaultCover,coverRevision:0,
+    get coverFaces(){return this.coverParts?.slice(-this.featured.length);}
+  };
 });
 
 export const cardPictures=new Map(cardSets.flatMap(set=>set.images.map(pic=>[pic.key,pic])));
 
+// Store only local plate IDs. Reuse the live picture objects so that later
+// cropping or restoration of a plate is also reflected in its cover.
+export function coverPayload(set,parts){
+  if(!set.defaultCover||parts.length!==set.defaultCover.length||
+      new Set(parts).size!==parts.length||parts.some(p=>!set.images.includes(p)))throw Error('请选择本套中不同的图片');
+  const reset=parts.every((p,i)=>p===set.defaultCover[i]);
+  return {id:'card-cover:'+set.id,revision:set.coverRevision,
+    changes:reset?[]:parts.map((pic,i)=>[i,i?'sample':'main',pic.id])};
+}
+
+export function applyCardCover(set,row){
+  set.coverParts=set.defaultCover;
+  set.coverRevision=row?.revision||0;
+  if(!row)return;
+  try{
+    const changes=JSON.parse(row.changes);
+    if(!Array.isArray(changes)||changes.length!==set.defaultCover.length)return;
+    const parts=changes.map((change,i)=>Array.isArray(change)&&change[0]===i&&change[1]===(i?'sample':'main')
+      ?set.images.find(pic=>pic.id===change[2]):null);
+    if(parts.every(Boolean)&&new Set(parts).size===parts.length)set.coverParts=parts;
+  }catch{/* A broken selection must not hide the original cover. */}
+}
+
 export function applyCardPictures(rows){
-  const edits=new Map(rows.filter(row=>row.id?.startsWith('card-picture:')).map(row=>[row.id,row]));
+  const edits=new Map(rows.filter(row=>row.id?.startsWith('card-')).map(row=>[row.id,row]));
+  for(const set of cardSets)if(set.defaultCover)applyCardCover(set,edits.get('card-cover:'+set.id));
   for(const pic of cardPictures.values()){
     const row=edits.get(pic.key);
     pic.cover=pic.original;

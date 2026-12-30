@@ -45,16 +45,17 @@ function toggle(button,panel){
   button.setAttribute('aria-expanded',String(!panel.hidden));
 }
 
+// Preserve the artwork's own aspect ratio inside the rotated cover slot.
+export function fitCover(media){
+  const box=media.closest('.deck-art');
+  if(!box)return;
+  const rect=media.viewBox?.baseVal;
+  const ratio=rect?rect.width/rect.height:media.naturalWidth/media.naturalHeight;
+  if(ratio)box.style.setProperty('--art-ratio',ratio);
+}
+
 export function mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack}){
   density(page,signal);
-  // Preserve the artwork's own aspect ratio inside the rotated cover slot.
-  function fitCover(media){
-    const box=media.closest('.deck-art');
-    if(!box)return;
-    const rect=media.viewBox?.baseVal;
-    const ratio=rect?rect.width/rect.height:media.naturalWidth/media.naturalHeight;
-    if(ratio)box.style.setProperty('--art-ratio',ratio);
-  }
   for(const media of page.querySelectorAll('.deck-art>[data-card-image]'))fitCover(media);
   page.addEventListener('load',e=>{if(e.target.matches('img'))fitCover(e.target);},{capture:true,signal});
   for(const print of page.querySelectorAll('[data-print-ratio]'))print.style.aspectRatio=print.dataset.printRatio;

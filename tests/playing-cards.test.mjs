@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {applyCardPictures,cardPictures} from '../public/library/card-catalog.js';
+import {applyCardPictures,cardPictures,coverPayload} from '../public/library/card-catalog.js';
 import {cardCategories,imageNavigation} from '../public/library/image-navigation.js';
 import {validSection,sectionPayload} from '../cloud/accounts.mjs';
 import {placeTags,findTags} from '../public/library/place-tags.js';
@@ -247,6 +247,61 @@ test('卡片和卡牌两级封面用选定的服饰牌，牌盒垫底，展示�
   assert.equal(front('trachten-quartett'),'女子');
   assert.match(front('african-renaissance'),/ Q$/);
   assert.match(front('bretagne'),/Pont-Aven/);
+});
+
+test('哥萨克封面只取完整牌，选图独立保存并复用矫正图，恢复默认保留版本号',()=>{
+  const deck=cardSets.find(s=>s.id==='cossack');
+  assert.deepEqual(deck.defaultCover.map(pic=>pic.title),['牌盒','Joker','♣5','♠7']);
+  assert.ok(deck.defaultCover.every(pic=>pic.rect[3]>pic.rect[2]));
+  const [box,joker,five,seven]=deck.defaultCover;
+  const custom=[seven,box,deck.extras.at(-1),five];
+  const payload=coverPayload(deck,custom);
+  assert.ok(validSection(payload));
+  assert.equal(payload.id,'card-cover:cossack');
+  assert.equal(payload.revision,0);
+  const row={id:payload.id,changes:sectionPayload(payload),revision:1};
+  const edited={id:five.key,revision:4,changes:'[[0,"cover","/media/edited.png"]]'};
+  try{
+    applyCardPictures([row,edited]);
+    assert.deepEqual(deck.coverParts,custom);
+    assert.equal(deck.coverFaces.at(-1),five);
+    for(const query of ['','category=playing']){
+      const {html}=cardView(new URLSearchParams(query));
+      const art=html.split('data-cover-set="cossack">')[1].split('</div>')[0];
+      assert.deepEqual([...art.matchAll(/data-card-image="([^"]+)"/g)].map(m=>m[1]),custom.map(p=>p.key));
+      assert.ok(art.includes('/media/edited.png'));
+      assert.ok(html.includes('data-card-edit="'+seven.key+'"><a href="'+deck.href+'"'));
+      assert.doesNotMatch(html,/data-pick-cover/);
+    }
+    const reset=coverPayload(deck,deck.defaultCover);
+    assert.equal(reset.revision,1);
+    assert.deepEqual(reset.changes,[]);
+    assert.ok(validSection(reset));
+    applyCardPictures([{...row,revision:2,changes:sectionPayload(reset)},edited]);
+    assert.equal(deck.coverParts,deck.defaultCover);
+    assert.equal(deck.coverRevision,2);
+    assert.equal(five.revision,4);
+    assert.equal(five.cover,'/media/edited.png');
+    assert.throws(()=>coverPayload(deck,[box,joker,seven,seven]));
+    assert.throws(()=>coverPayload(deck,[cardSets[0].faces[0],joker,five,seven]));
+    for(const changes of ['{','{}','[]',row.changes.replace('2-4','2-6'),row.changes.replace('2-4','missing')]){
+      applyCardPictures([{...row,changes}]);
+      assert.equal(deck.coverParts,deck.defaultCover);
+    }
+  }finally{applyCardPictures([]);}
+});
+
+test('各套卡牌和明信片的主图例图可互换，组图不跨套',()=>{
+  const sets=cardSets.filter(s=>s.defaultCover);
+  const rows=sets.map(set=>{
+    const input=coverPayload(set,set.defaultCover.slice().reverse());
+    assert.ok(validSection(input));
+    return {id:input.id,revision:1,changes:sectionPayload(input)};
+  });
+  try{
+    applyCardPictures(rows);
+    for(const set of sets)assert.deepEqual(set.coverParts,set.defaultCover.slice().reverse(),set.id);
+  }finally{applyCardPictures([]);}
 });
 
 test('影像首页以代表图进入各栏目，筛选时保留紧凑的栏目导航',()=>{

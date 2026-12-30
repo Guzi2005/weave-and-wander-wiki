@@ -321,6 +321,70 @@ html:has(.deck-zoom[open]){overflow:hidden}
 #view .ap-card[data-card-edit]>a{display:block;color:inherit;text-decoration:none}
 #view [data-card-edit] .ap-expand{cursor:pointer;border-radius:0;right:6px;top:6px;bottom:auto}
 #view [data-card-edit] [data-card-restore]{top:46px}
+#view [data-card-edit] [data-pick-cover]{right:46px}
+#view .cover-picker{
+  width:min(58rem,94vw);max-width:none;max-height:94dvh;padding:0;
+  border:1px solid var(--line);border-radius:0;background:var(--paper,#f8f7ef);
+  color:var(--ink);font:400 .95rem/1.4 var(--sans);overflow:hidden
+}
+.cover-picker::backdrop{background:#111619a8;backdrop-filter:blur(10px)}
+html:has(.cover-picker[open]){overflow:hidden}
+#view .cover-picker[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.cover-picker :is(header,footer){display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem}
+.cover-picker header{border-bottom:1px solid var(--line)}
+.cover-picker header strong{font:500 1.18rem var(--entry-title);flex:none}
+.cover-picker header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
+.cover-picker footer{border-top:1px solid var(--line)}
+.cover-picker output{flex:1;font-size:.85rem;color:var(--rust)}
+#view .cover-picker button{
+  color:inherit;background:transparent;border:1px solid transparent;padding:.4rem .66rem;
+  border-radius:0;cursor:pointer;font:inherit;min-width:0
+}
+#view .cover-picker button:disabled{opacity:.47;cursor:default}
+#view .cover-picker button:enabled:hover{border-color:var(--sage)}
+#view .cover-picker header button{margin-left:auto;font-size:1.6rem;line-height:1}
+#view .cover-picker [data-save]{background:var(--sage);color:white}
+.cover-layout{display:grid;grid-template-columns:40% 1fr;min-height:0;height:min(37rem,70dvh)}
+.cover-plan{display:grid;align-content:center;gap:1rem;min-width:0;padding:1rem;background:#8873450b}
+.cover-preview{width:min(93%,32dvh);margin:auto}
+.cover-slots,.cover-choices{display:grid;gap:.45rem}
+.cover-slots{grid-auto-flow:column;grid-auto-columns:1fr}
+.cover-choices{
+  grid-template-columns:repeat(auto-fill,minmax(5.1rem,1fr));align-content:start;overflow:auto;
+  border-left:1px solid var(--line);padding:1rem;overscroll-behavior:contain;scrollbar-width:none
+}
+.cover-choices::-webkit-scrollbar{display:none}
+#view .cover-picker :is([data-slot],[data-choice]){
+  position:relative;padding:.35rem;display:grid;grid-template-rows:auto auto;gap:.35rem;
+  align-content:start;justify-items:center;font-size:.82rem
+}
+#view .cover-picker [aria-pressed=true]{border-color:var(--sage);background:#20867c10}
+#view .cover-picker [data-slot][aria-pressed=true]{background:var(--sage);color:white}
+#view .cover-picker :is([data-slot],[data-choice])>[data-card-image]{display:block;width:100%;height:6.25rem;object-fit:contain}
+#view .cover-picker [data-slot] [data-card-image]{height:clamp(3rem,10dvh,5rem)}
+.cover-choices small:empty{display:none}
+.cover-choices small{position:absolute;top:0;left:0;background:var(--sage);color:white;padding:.1rem .32rem}
+.cover-choices span{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view .cover-plan p{margin:0;font:400 .85rem/1.5 var(--sans);color:var(--ink-soft)}
+@media(max-width:730px){
+  .deck-options:has([data-pick-cover]){flex-wrap:wrap}
+  .cover-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:74dvh}
+  .cover-plan{grid-template-columns:28% 1fr;padding:.6rem;gap:.45rem}
+  .cover-preview{width:100%}
+  .cover-plan p{grid-column:1/-1}
+  .cover-choices{padding:.55rem;border-left:0;border-top:1px solid var(--line);grid-template-columns:repeat(auto-fill,minmax(4.3rem,1fr))}
+  #view .cover-picker [data-slot] [data-card-image]{height:3.25rem}
+  #view .cover-picker footer{gap:.2rem;padding:.45rem}
+  #view .cover-picker footer button{flex:none;padding:.45rem}
+}
+@media(max-height:540px) and (min-width:600px){
+  .cover-layout{grid-template-columns:40% 1fr;grid-template-rows:minmax(0,1fr)}
+  .cover-plan{grid-template-columns:1fr;gap:.45rem;padding:.5rem;overflow:auto;scrollbar-width:none}
+  .cover-preview{width:26dvh}
+  #view .cover-picker [data-slot] [data-card-image]{height:2.6rem}
+  #view .cover-picker :is(header,footer){padding:.25rem .7rem}
+  .cover-choices{border-top:0;border-left:1px solid var(--line)}
+}
 #view .card-tools [hidden]{display:none}
 
 .card-tools output:not(:empty){position:absolute;bottom:0;right:0;z-index:7;background:var(--paper,#f7f5ed);padding:.35rem;font:400 .85rem/1.5 var(--sans)}

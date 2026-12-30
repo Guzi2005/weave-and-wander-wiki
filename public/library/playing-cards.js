@@ -158,7 +158,7 @@ export function mountCardEditors(root,signal,allowed){
   Promise.resolve(allowed).then(async canEdit=>{
     if(!canEdit||signal.aborted||!root.querySelector('[data-card-edit]'))return;
     const {attachCardEditors}=await import('./card-picture-editor.js');
-    if(!signal.aborted)attachCardEditors(root,signal,cardPicture);
+    if(!signal.aborted)attachCardEditors(root,signal,cardPicture,coverHTML);
   });
 }
 
@@ -178,12 +178,15 @@ function countDot(value,unit){
   return `<span class="deck-count" aria-label="${label}" title="${label}">${value}</span>`;
 }
 
-function packet(set){
-  const box=set.extras.find(p=>p.id==='box');
-  const [lead,...samples]=box?[box,...set.coverFaces]:set.coverFaces;
+function coverHTML(set,parts){
+  const [lead,...samples]=parts;
   const front=samples.pop();
-  return `<div data-card-edit="${lead.key}"><a href="${set.href}">
-    <div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead,false,true)}${samples.map(pic=>`<span>${cardPicture(pic,false,true)}</span>`).join('')}<span class="deck-front"><span class="deck-art">${cardPicture(front,false,true)}${countDot(set.faces.length,'张')}</span></span></div>
+  return `<div class="deck-cover" data-cover-set="${set.id}">${cardPicture(lead,false,true)}${samples.map(pic=>`<span>${cardPicture(pic,false,true)}</span>`).join('')}<span class="deck-front"><span class="deck-art">${cardPicture(front,false,true)}${countDot(set.faces.length,'张')}</span></span></div>`;
+}
+
+function packet(set){
+  return `<div data-card-edit="${set.coverParts[0].key}"><a href="${set.href}">
+    ${coverHTML(set,set.coverParts)}
     <strong>${set.title}</strong><small>${compactTags(locationPath(set))}</small>
   </a></div>`;
 }

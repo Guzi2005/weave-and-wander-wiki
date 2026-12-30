@@ -1,4 +1,5 @@
-import {cardPictures} from './card-catalog.js';
+import {cardPictures,cardSets} from './card-catalog.js';
+import {pickCover} from './card-cover-editor.js';
 import {editImage} from './image-tools.js';
 import {lineIcon} from './line-icons.js';
 import {write,upload} from './picture-storage.js';
@@ -18,7 +19,14 @@ async function editSource(pic){
   return canvas.toDataURL();
 }
 
-export function attachCardEditors(root,signal,render){
+export function attachCardEditors(root,signal,render,coverHTML){
+  const albumId=root.querySelector('[data-deck]')?.dataset.deck;
+  const album=cardSets.find(set=>set.id===albumId);
+  const options=root.querySelector('.deck-heading .deck-options');
+  if(album?.defaultCover&&options&&!options.querySelector('[data-pick-cover]')){
+    options.insertAdjacentHTML('beforeend',`<button type="button" class="deck-info-toggle" data-pick-cover aria-haspopup="dialog">${lineIcon('layers')}<span>封面</span></button>`);
+    options.querySelector('[data-pick-cover]').onclick=()=>pickCover(root,signal,album,render,coverHTML);
+  }
   for(const host of root.querySelectorAll('[data-card-edit]')){
     if(host.querySelector('.card-tools'))continue;
     const panel=document.createElement('div');
@@ -27,6 +35,12 @@ export function attachCardEditors(root,signal,render){
       <button type="button" class="ap-expand" data-card-restore title="恢复原图" aria-label="恢复原图">${lineIcon('restore')}</button>
       <output role="status"></output>`;
     host.append(panel);
+    const cover=host.querySelector('[data-cover-set]');
+    if(cover){
+      const set=cardSets.find(s=>s.id===cover.dataset.coverSet);
+      panel.insertAdjacentHTML('afterbegin',`<button type="button" class="ap-expand" data-pick-cover title="选择封面主图和例图" aria-label="选择封面主图和例图" aria-haspopup="dialog">${lineIcon('layers')}</button>`);
+      panel.querySelector('[data-pick-cover]').onclick=()=>pickCover(root,signal,set,render,coverHTML,host);
+    }
     const status=panel.querySelector('output');
     const current=()=>cardPictures.get(host.dataset.cardEdit);
     const restore=panel.querySelector('[data-card-restore]');

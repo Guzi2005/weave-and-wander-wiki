@@ -15,7 +15,7 @@ origin = 'https://ww-wiki.fluorescentmice.fun'
 api = 'https://api.cloudflare.com/client/v4'
 pattern = re.compile(r'/media/[\w-]+\.(?:webp|png)')
 where = """id LIKE 'institution:%:composition' OR id LIKE 'book-cover:%' OR id LIKE 'sticker-page:%' OR id LIKE 'doll-picture:%' OR id LIKE 'card-picture:%'
- OR id LIKE 'book-text:%' OR id LIKE 'WW-BIB-%:catalog' OR id LIKE 'WW-BIB-%:intro'
+ OR id LIKE 'card-cover:%' OR id LIKE 'book-text:%' OR id LIKE 'WW-BIB-%:catalog' OR id LIKE 'WW-BIB-%:intro'
  OR id LIKE 'WW-BIB-%:preface' OR id LIKE '#/asset/WW-BIB-%|基本信息|0'
  OR id LIKE '#/asset/WW-BIB-%|内容简介|0'"""
 
