@@ -206,8 +206,24 @@ summary:hover,#more[open] summary{background:#26362c0c;color:var(--ink)}
 .content strong{display:block;white-space:pre-wrap;font-weight:400;letter-spacing:1.5px;line-height:24px;margin-bottom:5px}
 .content a{display:inline-block;font-weight:700;color:inherit;padding:0 5px;margin-inline:4px;background:#8882;cursor:pointer}
 .content a:hover{background:#8885}
-.content input{vertical-align:-1px;margin-right:7px}
-.done .content{text-decoration:line-through;opacity:.6}
+.tally{margin-left:auto;white-space:nowrap;font-size:14px;opacity:.8}
+.tally.complete:before{content:"✓ ";font-family:var(--ui)}
+.checklist{margin:0;padding:0;list-style:none;clear:both}
+.checklist li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;line-height:23px}
+.checklist li+li{border-top:1px dashed color-mix(in srgb,currentColor 19%,transparent)}
+.checklist input[type=checkbox]{
+  appearance:none;display:grid;place-content:center;width:16px;height:16px;margin:3px 0 0 1px;
+  color:inherit;border:1.5px solid currentColor;border-radius:2px;background:transparent;
+  outline-color:currentColor;box-shadow:0 0 0 4px transparent
+}
+.checklist input:checked:before{
+  content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(42deg)
+}
+.checklist .finished span{text-decoration:line-through;opacity:.57}
+.checklist .finished input{opacity:.72}
+.content:has(.checklist){padding-block:11px 14px}
+.content:has(.checklist) .stamp{margin-bottom:8px}
 .stamp{display:block;margin:0 auto 17px;width:95px;height:70px;transform:rotate(-5deg)}
 .paper footer{container-type:inline-size;border-top:1px dashed color-mix(in srgb,currentColor 35%,transparent);padding-top:13px}
 .metadata{gap:2px;line-height:20px;flex-wrap:wrap;margin-bottom:9px;opacity:.85}
@@ -298,6 +314,7 @@ dialog button,.file{font-size:14px}
   #wall{grid-template-columns:1fr;gap:20px}
   .ticket .paper{padding:15px 21px 23px}
   .ticket .stamp{float:right;width:74px;margin:0 0 8px 8px}
+  .ticket.todo .stamp{float:none;width:58px;height:44px;margin:0 auto 5px}
   .content{padding:10px 0 17px}
   .barcode{height:13px}
   .search{position:relative;width:32px;height:36px;justify-content:center;flex:none;cursor:text}

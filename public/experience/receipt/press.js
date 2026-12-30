@@ -1,3 +1,5 @@
+import {checklist,copyText,setTask,taskOrder} from './tasks.js';
+import {setupInbox} from './inbox.js';
 import {addNotes,blank,colors,mergeBackup,readBackup,tagColor} from './book.js';
 import {setupAssistant} from './assistant.js';
 import {enableDrag,feed,shred} from './motion.js';
@@ -15,7 +17,7 @@ const key='ww.memo-press.v1';
 let book=blank(), filter='', paper, timer, writable=true;
 const samples=[
   {text:'写一张小票\n选好纸色，按下打印。单击小票就能复制。',tag:'备忘',color:colors[0][1]},
-  {text:'勾掉这条待办\n拖动票头唤出碎纸机，或点右上角的叉删除。',tag:'待办',todo:true,color:colors[1][1]},
+  {text:'勾掉这条待办\n拖动票头试试碎纸机\n选好纸色',tag:'待办',todo:true,checked:[2],color:colors[1][1]},
   {text:'整理资料\n在「AI 整理」里粘贴笔记和链接，分张打印。',tag:'资源',color:colors[5][1]}
 ].map((row,i)=>({...row,id:'sample'+i,sample:i,number:i+1}));
 
@@ -48,7 +50,7 @@ function update(mutate){
     if(!writable) throw Error();
     const raw=localStorage.getItem(key);
     const next=raw?readBackup(raw):blank();
-    mutate(next);
+    if(mutate(next)===false) return true;
     localStorage.setItem(key,JSON.stringify(next));
     book=next;
     return true;
@@ -112,8 +114,13 @@ function setPaper(value){
 }
 function selectTag(){
   $('#task').checked=category.value==='待办';
+  taskHint();
   setPaper(tagColor(book,category.value));
 }
+function taskHint(){
+  memo.placeholder=$('#task').checked?'每行一件待办，完成后自动排到末尾\n可用「# 标题」作为第一行':'写点什么…';
+}
+$('#task').onchange=taskHint;
 category.onchange=selectTag;
 function render(){
   const old=category.value;
@@ -162,7 +169,7 @@ document.addEventListener('keydown',event=>{
     more.querySelector('summary').focus();
   }
 });
-$('#dismiss').onclick=()=>{if(update(next=>next.examples=false)) reset();};
+$('#dismiss').onclick=()=>{if(update(next=>{next.examples=false;})) reset();};
 
 function appendContent(node,text){
   for(const part of text.split(/(https?:\/\/[^\s<>"，。！？、（）]+)/ig)){
@@ -177,9 +184,57 @@ function appendContent(node,text){
     node.append(link);
   }
 }
+function renderChecklist(note,head,content){
+  const {title,items}=checklist(note.text);
+  const tally=el('span','tally');
+  head.insertBefore(tally,head.lastChild);
+  if(title){
+    const heading=el('strong');
+    appendContent(heading,title);
+    content.append(heading);
+  }
+  const list=el('ul','checklist');
+  content.append(list);
+  const rows=items.map((text,index)=>{
+    const row=el('li'), box=el('input'), label=el('span');
+    box.type='checkbox';
+    box.setAttribute('aria-label',text);
+    appendContent(label,text);
+    row.append(box,label);
+    box.onchange=()=>{
+      const state=box.checked;
+      if(note.sample!==undefined) setTask(note,index,state);
+      else {
+        let saved;
+        if(!update(next=>{
+          saved=next.notes.find(n=>n.id===note.id);
+          setTask(saved,index,state);
+        })){box.checked=!state;return;}
+        note.checked=saved.checked;
+        note.done=saved.done;
+      }
+      arrange();
+      box.focus({preventScroll:true});
+    };
+    return row;
+  });
+  function arrange(){
+    const done=new Set(note.checked);
+    tally.textContent=done.size+' / '+items.length;
+    tally.setAttribute('aria-label','已完成 '+done.size+' 项，共 '+items.length+' 项');
+    tally.classList.toggle('complete',done.size===items.length);
+    for(const i of taskOrder(items.length,note.checked)){
+      rows[i].firstChild.checked=done.has(i);
+      rows[i].classList.toggle('finished',done.has(i));
+      list.append(rows[i]);
+    }
+  }
+  arrange();
+}
+
 function ticket(note){
   const node=el('article','ticket');
-  node.classList.toggle('done',!!note.done);
+  node.classList.toggle('todo',!!note.todo);
   node.dataset.id=note.id;
   node.tabIndex=0;
   node.title='单击复制 · 拖动票头可碎纸';
@@ -193,23 +248,14 @@ function ticket(note){
   head.append(el('span','category','# '+note.tag),del);
   const content=el('div','content');
   if(note.sample!==undefined) content.append(stamp(note.sample));
-  const [first,...rest]=note.text.split('\n');
-  const heading=el('strong');
-  if(note.todo){
-    const check=el('input');
-    check.type='checkbox';
-    check.checked=!!note.done;
-    check.setAttribute('aria-label','标记完成');
-    check.onchange=()=>{
-      if(note.sample!==undefined) note.done=check.checked;
-      else if(!update(next=>{next.notes.find(n=>n.id===note.id).done=check.checked;})) check.checked=!check.checked;
-      node.classList.toggle('done',check.checked);
-    };
-    heading.append(check);
+  if(note.todo) renderChecklist(note,head,content);
+  else {
+    const [first,...rest]=note.text.split('\n');
+    const heading=el('strong');
+    appendContent(heading,first);
+    content.append(heading);
+    appendContent(content,rest.join('\n'));
   }
-  appendContent(heading,first);
-  content.append(heading);
-  appendContent(content,rest.join('\n'));
   const footer=el('footer'), meta=el('div','row metadata');
   const date=new Date(note.created??Date.now());
   const fmt=value=>String(value).padStart(2,'0');
@@ -221,7 +267,7 @@ function ticket(note){
   footer.append(meta,barcode);
   receipt.append(head,content,footer);
   node.append(receipt);
-  const copyNote=async()=>notice(await copy(note.text)?'已复制小票内容':'复制失败，请允许剪贴板访问');
+  const copyNote=async()=>notice(await copy(copyText(note))?'已复制小票内容':'复制失败，请允许剪贴板访问');
   node.onclick=e=>{if(!e.target.closest('button,input,a')) copyNote();};
   node.onkeydown=e=>{
     if(e.target===node && ['Enter',' '].includes(e.key)){e.preventDefault();copyNote();}
@@ -327,3 +373,4 @@ $('#restore').onchange=async e=>{
 };
 setupAssistant({$,el,copy,paint,getBook:()=>book,print});
 load();
+setupInbox({$,update,render,notice});

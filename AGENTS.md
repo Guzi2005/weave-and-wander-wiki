@@ -4,6 +4,12 @@
 
 根目录的本地 `TODO.md` 供本工作区各会话共用。用户说“记一下”“加入 todo”“查看待办”或继续相关任务时，先读最新文件，按模块、子项目和可验收事项分层合并，保留其他会话的记录。新增用 `- [ ]`，验证完成后原位改为 `- [x]`，未完成保留。只记录用户交办或确认的事项。可直接在 Codex 侧栏打开此文件。个人清单不提交或发布。
 
+### 后续对话的小票收件箱
+
+在本工作区的后续对话中，把用户提出或确认的新待办按上面的规则写入本地 `TODO.md`，每次新增、勾选或重新打开后都在根目录运行 `node tools/receipt-inbox.mjs sync`。同一小节本次新增事项会合为一张清单。首次使用先运行一次 `node tools/receipt-inbox.mjs init` 建立旧清单基线。保留任务原文，在原位切换勾选。
+
+把对话中用户给出或答复中实际推荐的可复用资源（书目、工具、资料链接等），按主题整理为短标题和原始链接或出处，用 UTF-8 标准输入将 JSON 数组传给 `node tools/receipt-inbox.mjs add`，例如 `[{"tag":"资源","text":"资源名\nhttps://example.org/"}]`。一次最多 50 张。核对命令结果，失败时如实说明。无需再次询问。用户要求不记录时跳过。不记录整段对话、凭据、私密访问链接、临时调试信息或自行规划的步骤。个人收件箱 `小票收件箱.json` 及本地基线不提交、不上传、不随站点构建。
+
 This is the independent Wiki and Git root at `D:/workspace/W&W Wiki`. The Godot game is the sibling project at `D:/workspace/weave-and-wander`. Game asset export scripts use `tools/wiki_paths.gd` in the game repository to write to this Wiki's `public/assets` directory.
 
 Preserve staged, unstaged, and untracked changes. `data/records.json` and `public/media/` are local user data excluded from Git; never replace them with seed data or delete them during tests. Run Wiki checks from this directory with `npm run check` and `npm test`.

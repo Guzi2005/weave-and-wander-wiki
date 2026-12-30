@@ -53,6 +53,7 @@
           <summary aria-label="更多操作" title="更多操作">•••</summary>
           <div class="options">
             <button id="tags">标签管理</button>
+            <button id="openInbox">对话收件箱</button>
             <button id="backup">备份与导入</button>
             <button id="dismiss" hidden>收起示例</button>
             <a href="/#/experience">返回工坊</a>
@@ -105,6 +106,18 @@
       <div class="row"><button id="return">返回</button><button class="action" id="batch"></button></div>
     </div>
     <p id="aiMessage" role="alert"></p>
+  </dialog>
+  <dialog id="mail" aria-labelledby="mailTitle">
+    <div class="row"><h2 id="mailTitle">对话收件箱</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <p>选择工作区里的「小票收件箱.json」。连接后，页面打开时会自动接收新增的资源和待办。只读取你选择的文件，不上传对话。</p>
+    <p>勾选和删除保存在当前浏览器，不会改写工作区。断开连接会保留已收到的小票。</p>
+    <p id="mailState" role="status"></p>
+    <div class="row">
+      <button class="action" id="linkInbox">选择收件箱</button>
+      <label class="file">单次导入<input type="file" id="mailFile" accept=".json,application/json"></label>
+      <button id="unlinkInbox" hidden>断开</button>
+    </div>
+    <p role="alert"></p>
   </dialog>
   <dialog id="files" aria-labelledby="fileTitle">
     <div class="row"><h2 id="fileTitle">小票备份</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
