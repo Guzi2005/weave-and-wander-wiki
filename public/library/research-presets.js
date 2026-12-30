@@ -8,6 +8,7 @@ import {fuResources} from './fu-resources.js';
 import {additions as limisInstitutions,imagesAt,limisIssues,laceShow,weddingShow} from './limis-collections.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
+import {catalogMuseums,withCatalogHost} from './catalog-museums.js';
 import {swedishMuseums} from './swedish-museums.js';
 import {rattvikResources} from './rattvik.js';
 import {beskidResources} from './beskid.js';
@@ -290,6 +291,7 @@ const presets=[
   ...mapInstitutions,
   ...polishInstitutions,
   ...swedishMuseums,
+  ...catalogMuseums,
   ...rattvikResources,
   ...beskidResources,
   {
@@ -1057,7 +1059,7 @@ const presets=[
     ]
   }
 
-].map(withMuseumProfile).map(withResearchImages);
+].map(withCatalogHost).map(withMuseumProfile).map(withResearchImages);
 
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');

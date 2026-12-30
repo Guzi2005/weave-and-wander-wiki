@@ -38,6 +38,7 @@ import {createStyleItems} from './style-catalog.js';
 import {textileEditors} from './textile-nodes.js';
 import {bookShelfRows,isChineseEdition,groupIssues,magazineIssue} from './book-index.js';
 import {bookLanguages} from './book-languages.js';
+import {museumCredit,repositoryId} from './museum-credits.js';
 import {bookMetadata} from './book-metadata.js';
 import {bookReadings} from './book-readings.js';
 import {tumenasNotes} from './tumenas-notes.js';
@@ -562,6 +563,10 @@ export function createAssetPreview(data,options={}){
     const readUrl=originalHref({url},item);
     return `<figure class="ap-paper-face">${renderShelfBook(item,{readUrl})}<figcaption><a href="${escape(readUrl)}" target="_blank" rel="noopener noreferrer">${escape(label==='全文'?'阅读原文':label)} ↗</a></figcaption></figure>`;
   }
+  function museumText(name){
+    const org=websites.get(museumCredit(name));
+    return org?'<a href="'+researchEntryHref(org)+'">'+escape(name)+'</a>':escape(name);
+  }
   function paperCatalog(item){
     const {dc,paper,source}=item.record;
     const student=source.documentType==='D/OL',conference=source.documentType==='C/OL',working=source.documentType==='R/OL';
@@ -574,7 +579,7 @@ export function createAssetPreview(data,options={}){
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
       <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?(dc.isPartOf.includes('硕士')?'硕士学位论文':'学生毕业研究'):paper.report?'研究报告':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
-      ${rows.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
+      ${rows.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${key==='出版者'?museumText(value):escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
       ${resources.length?`<dt>查阅</dt><dd>${resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
@@ -597,10 +602,14 @@ export function createAssetPreview(data,options={}){
         if(credits.has(name))credited.set(name,org);
       }
     }
+    for(const name of credits){
+      const org=websites.get(museumCredit(name));
+      if(org)credited.set(name,org);
+    }
     const row=([label,value])=>{
       const text=Array.isArray(value)
-        ? value.map(name=>credited.has(name)?institutionReference(credited.get(name),'',true):`<span class="ap-book-credit">${escape(name)}</span>`).join('；')
-        : escape(value);
+        ? value.map(name=>museumCredit(name)?museumText(name):credited.has(name)?institutionReference(credited.get(name),'',true):`<span class="ap-book-credit">${escape(name)}</span>`).join('；')
+        : label==='出版社'||label==='出版者'?museumText(value):escape(value);
       if(label==='语言'&&languages.length){
         return `<dt>语言</dt><dd>${languageTerms(languages)}</dd>`;
       }
@@ -803,6 +812,10 @@ export function createAssetPreview(data,options={}){
     const rows=[];
     function field(label,value,href){
       if(!value)return;
+      if(!href&&['收藏机构','摄影','图像署名'].includes(label)){
+        const org=websites.get(museumCredit(value));
+        if(org)href=researchEntryHref(org);
+      }
       const text=escape(value);
       if(isFu(record)&&href?.startsWith('https://')){
         rows.push('<dt>'+label+'</dt><dd><a href="'+escape(href)+'" target="_blank" rel="noopener noreferrer">'+text+' ↗</a></dd>');
@@ -1260,6 +1273,8 @@ export function createAssetPreview(data,options={}){
         </div>
       </div></template>`;
     }
+    const owner=websites.get(repositoryId(item.record));
+    if(owner&&owner!==institution&&owner!==site)siteCard+=institutionReference(owner,'收藏机构');
     if(institution?.kind==='institutions'&&institution!==site&&!isDoll(item.record)){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }

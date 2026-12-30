@@ -178,12 +178,12 @@ export function jointControls(host,camera,signal,repose){
       const tip=end&&model.getObjectByName(end+side);
       const dir=tip?tip.getWorldPosition(new Vector3()).sub(pivot):
         pivot.clone().sub(bone.parent.getWorldPosition(new Vector3()));
-      const v=dir.applyQuaternion(camera.getWorldQuaternion(new Quaternion()).invert());
+      const start=pivot.clone().project(camera),tipScreen=dir.add(pivot).project(camera);
+      const v={x:(tipScreen.x-start.x)*host.clientWidth*.5,y:(tipScreen.y-start.y)*host.clientHeight*.5};
       const length=Math.hypot(v.x,v.y);
-      const pixels=host.clientHeight*camera.zoom/(camera.top-camera.bottom);
-      const radius=MathUtils.clamp(length*pixels,38,140);
+      const radius=MathUtils.clamp(length,38,140);
       // Use a virtual lever so pressing the exact pivot never causes a jump.
-      const x=length<.015?0:v.x/length,y=length<.015?-1:v.y/length;
+      const x=length<2?0:v.x/length,y=length<2?-1:v.y/length;
       const initial=offsets.get(key)||new Quaternion();
       el.setPointerCapture(e.pointerId);
       drag={id:e.pointerId,move:event=>{

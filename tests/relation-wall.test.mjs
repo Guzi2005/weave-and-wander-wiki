@@ -104,7 +104,9 @@ test('地域只补可见端点间的区划，补入的州县不自动扩散',()=
   assert.ok(!has(mg,sc));
   assert.deepEqual(model.nodes.filter(n=>n.connector).map(n=>n.href),[sc,ls]);
   assert.ok(!model.nodes.some(n=>n.href==='#/region/513431'||n.href==='#/region/abroad'));
-  assert.equal(neighborhood(graph,sc,{depth:8}).nodes.length,1);
+  // 四川另有摩梭文化直连。单独检查行政区划与影像，不把真实文化数据当作空图。
+  const province=neighborhood(graph,sc,{depth:8});
+  assert.deepEqual(province.nodes.map(n=>n.href).filter(h=>h.startsWith('#/region/')||h==='#/asset/photo'),[sc]);
 });
 
 test('支系可向下展开，上溯只见直属民族，分布地不反查其他民族',()=>{

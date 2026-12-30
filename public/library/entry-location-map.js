@@ -23,7 +23,8 @@ const petersburg='59.93806,30.33444';
 const berlin='52.455604,13.292651';
 const museumMaps=['54.687222,25.289167','44.4247142,26.0998104','44.4800285,26.0697898','56.205033,24.753207','54.899894,23.912','54.866417,24.201076','49.8253737,34.5231653','49.81417,20.11751','22.76069,121.09136','59.93872,30.33231','62.06775,35.22346'];
 const swedishMaps=['58.746334,17.013779','60.605833,15.627222','58.37972,12.32917','60.87222,15.11556','57.706389,11.963333'];
-const streetMaps = new Set(['54.680716,25.289852','54.8967,23.8856',...swedishMaps,'57.31667,12.56667','57.725351,12.935049',...museumMaps,gamma,frankivsk,berlin,petersburg,
+const catalogMaps=['40.832721,-73.945716','27.87523,102.252964',"35.18222,-83.37961", "41.50889,-81.61167", "44.9425,-93.09861", "43.053123,141.496845", "51.49667,-0.17194", "40.7847,-73.9581", "-41.2906,174.7819", "30.225,120.1472", "35.724497,140.219081", "41.03181,28.97519", "38.8887,-77.0046", "37.865,112.5264", "35.755972,139.7206", "-36.86028,174.77778", "52.16920168,4.48281034"];
+const streetMaps = new Set([...catalogMaps,'54.680716,25.289852','54.8967,23.8856',...swedishMaps,'57.31667,12.56667','57.725351,12.935049',...museumMaps,gamma,frankivsk,berlin,petersburg,
   '55.31539,25.55506','54.90028,23.91194',
   '55.28667,23.97889','55.2525,22.28417','55.527002,25.09783',
   '60.1749,24.9294','58.395645,26.745595','47.5115,19.0814','57.94306,27.65083',
@@ -60,11 +61,11 @@ export function entryLocationMapHTML({ kind, regionId, coordinates, place, addre
   const code = /^\d{6}$/.test(regionId) ? '156' : String(regionId).replace(/^world-/, '');
   const label = coordinates.label || place || address || formatCoordinates(lat, lng);
   const key = lat + ',' + lng;
-  const href = `https://www.openstreetmap.org/?mlat=${lat}&amp;mlon=${lng}#map=16/${lat}/${lng}`;
+  const href = coordinates.approximate?`https://www.openstreetmap.org/#map=16/${lat}/${lng}`:`https://www.openstreetmap.org/?mlat=${lat}&amp;mlon=${lng}#map=16/${lat}/${lng}`;
   const map = streetMaps.has(key) ? `
       <a class="entry-location-canvas" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="在 OpenStreetMap 中查看${esc(label)}">
         <img loading="lazy" src="/assets/research/locations/${key}.webp" alt="${esc(label)}周边街区图">
-        <span class="entry-map-pin">${esc(label)}</span>
+        ${coordinates.approximate?'<small>'+esc(label)+'</small>':'<span class="entry-map-pin">'+esc(label)+'</span>'}
       </a>
       <small class="entry-map-credit">${[tallinn,frankivsk,gamma,berlin,petersburg,...museumMaps].includes(key)?'':'<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · '}<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small>` : '';
   return `<section class="entry-location-map" data-toc-title="地理位置" aria-label="地理位置地图">

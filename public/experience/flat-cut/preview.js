@@ -28,13 +28,22 @@ export function drape(p){
 
 import {jointControls,legEnvelope} from './joint-controls.js';
 
+// Leave a symmetric margin for the top and bottom toolbars without shifting the orbit pivot.
+export function framingHeight(form,angles,w,h,margin){
+  const height=form?.H??2.54;
+  const reach=form?Math.max(form.span,form.S+(form.arm+.20)*Math.sin(Math.max(...angles)*Math.PI/180))+.085:1.06;
+  const visible=Math.max(h*.47,h-2*margin);
+  return Math.max(height*.63,height*.55*h/visible,reach*h/w);
+}
+
 export function preview(host,signal,select,notice,onReady){
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.02,50);
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   host.append(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);
-  controls.enablePan=true;controls.zoomToCursor=true;controls.minZoom=.7;controls.maxZoom=4;
+  controls.enablePan=true;controls.zoomToCursor=true;
+  let homeDistance=0;
   controls.minPolarAngle=.46;controls.maxPolarAngle=2.6;
   const sun=new T.DirectionalLight('#fff8ef',1.7);
   sun.position.set(3,5,4);
@@ -232,21 +241,34 @@ export function preview(host,signal,select,notice,onReady){
   }
   function fit(){
     const center=(avatar?.userData.form?.H??2.54)/2;
-    camera.position.set(0,center+.05,5);
-    camera.zoom=1;controls.target.set(0,center,0);
-    controls.update();resize();
+    controls.target.set(0,center,0);
+    camera.position.set(0,center+.045,1);
+    homeDistance=0;
+    resize();
   }
+  const poseBar=host.parentElement.querySelector('.fc-pose');
+  const topBar=host.parentElement.querySelector('.fc-model-tools')||host.parentElement.querySelector('.fc-cloth');
   function resize(){
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     const form=avatar?.userData.form;
-    const y=form?Math.max(form.H*.65,(Math.max(form.span,form.S+(form.arm+.20)*Math.sin(Math.max(...angles)*Math.PI/180))+.085)*h/w):Math.max(1.62,1.06*h/w);
-    Object.assign(camera,{top:y,bottom:-y,left:-y*w/h,right:y*w/h});
+    const margin=Math.max(poseBar?.offsetHeight||0,topBar?.offsetHeight||0)+16;
+    const y=framingHeight(form,angles,w,h,margin);
+    // Fit the plane through the mannequin. Keep the user's orbit and relative dolly.
+    const ratio=homeDistance?camera.position.distanceTo(controls.target)/homeDistance:1;
+    homeDistance=y/Math.tan(T.MathUtils.degToRad(camera.fov*.5));
+    camera.aspect=w/h;
+    camera.far=Math.max(50,homeDistance*4);
+    controls.minDistance=Math.max(.9,homeDistance/4);
+    controls.maxDistance=homeDistance/.7;
+    camera.position.sub(controls.target).setLength(homeDistance*ratio).add(controls.target);
     camera.updateProjectionMatrix();
+    controls.update();
     renderer.setSize(w,h);dirty=true;
   }
   const observer=new ResizeObserver(resize);
-  observer.observe(host);fit();
+  for(const element of [host,poseBar,topBar])if(element)observer.observe(element);
+  fit();
   function dispose(obj){
     if(obj?.userData.release){obj.userData.release();obj.removeFromParent();return}
     obj?.traverse(n=>{if(obj.userData.gathered)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});

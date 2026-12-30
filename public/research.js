@@ -34,6 +34,7 @@ import {mountRelationEntry} from './library/relation-entry.js';
 import {atlasNodes,atlasRecords} from './atlas.js';
 import {activeTopics,INITIAL_TOPICS} from './library/library-management.js';
 import {loadKnowledgeBase} from './library/knowledge-base.js';
+import {museumBooks,repositoryId} from './library/museum-credits.js';
 import {withResearchPresets} from './library/research-presets.js';
 import {recordCard,regionCardGrid} from './library/region-entry-cards.js';
 import {mountCurationCover} from './library/curation-cover.js';
@@ -585,6 +586,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const institutions=related.filter(row=>row.kind==='institutions');
     const host=institutions.find(row=>row.title===entry.host)
       || (entry.host&&institutions.length===1?institutions[0]:resources.find(row=>row.kind==='institutions'&&row.title===entry.host));
+    if(host&&place===host.title)place=link(researchEntryHref(host),place);
     if(host&&!institutions.includes(host))institutions.push(host);
     const shows=related.filter(row=>row.kind==='exhibitions'&&row.online);
     const platforms=related.filter(row=>row.kind==='websites');
@@ -783,7 +785,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       mountBlackSilkDirectory(directory,bootstrap.data.records);
     }else{
       const groups=new Map();
-      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id ||
+      const siteRecords=records.filter(record=>record.category!=='地区' && (repositoryId(record)===entry.id || record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id ||
         (entry.id==='nmkk' && record.museumObject?.nmkk)));
       for(const record of siteRecords){
         const country=record.source.country||'其他资料';
@@ -813,6 +815,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.kind==='institutions'){
       const refs=new Set((entry.relatedLinks||[]).map(link=>link.href));
       for(const source of entry.sources||[])if(source.bookId)refs.add(assetHref(source.bookId));
+      for(const record of records)if(museumBooks(record).has(entry.id))refs.add(assetHref(record.id));
       for(const book of books){
         const href=assetHref(book.id);
         if(book.cover&&refs.has(href))linkedBooks.set(href,book);
@@ -835,7 +838,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       page.append(el('footer',{class:'research-sources',...(curated?{'data-ai-section':entry.id+':references'}:{})},[el('h2',{text:'资料来源'}),citations]));
     }
-    const siteRecordIds=new Set(records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id).map(record=>record.id));
+    const siteRecordIds=new Set(records.filter(record=>repositoryId(record)===entry.id || record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id).map(record=>record.id));
     const relatedCards=[
       ...relatedProps(entry.id),
       ...(entry.ensembleIds||[]).map(i=>{const rec=ensembles.find(r=>r.id===i);return rec?recordCard(rec):{title:i,href:assetHref(i),category:'套装'};}),
@@ -847,6 +850,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       ...(bootstrap.data.nodes||[]).flatMap(n=>(n.culturalStyles||[]).filter(style=>style.record_id&&siteRecordIds.has(style.record_id))
         .map(style=>({title:style.title,href:assetHref('node-'+n.id)+'?preset='+encodeURIComponent(style.id),category:'节点样式',cover:style.image||n.image}))),
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
+      ...books.filter(book=>!book.cover&&museumBooks(book.record).has(entry.id)).map(book=>({title:book.title,href:assetHref(book.id),category:'相关文献'})),
       ...(entry.relatedLinks||[]).filter(l=>!linkedBooks.has(l.href)).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
     ];
     for(const resource of related){

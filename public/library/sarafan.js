@@ -24,7 +24,7 @@ const steps=html=>'<div class="toga-steps">'+html+'</div>';
 const lookButtons=sarafanPresets.map(({label},i)=>`<button data-sar-look="${i}"><i></i>${label}</button>`).join('');
 export function sarafanPage(id='sarafan'){
   const item=costume[id],hat=id==='povoynik';
-  const meta=[['地域','俄罗斯'],['年代',item.period],['馆藏','俄罗斯博物馆'],['编号',item.number],['尺寸',item.size],['材质与技法',item.materials],['标签',item.tags.join(' · ')]];
+  const meta=[['地域','俄罗斯'],['年代',item.period],['馆藏','<a href="#/research/institutions/entries/state-russian-museum">俄罗斯博物馆</a>'],['编号',item.number],['尺寸',item.size],['材质与技法',item.materials],['标签',item.tags.join(' · ')]];
   return `<article class="shell-band-page toga-page sarafan-page" data-sar-node="${id}">
     ${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],[hat?'帽子':id==='rubakha'?'上衣':'服装版型','#/asset/node-'+item.group],item.label)}
     <header class="ap-detail-heading"><h1>${item.label} <small lang="ru">${item.ru}</small></h1>
