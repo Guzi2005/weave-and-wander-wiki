@@ -103,3 +103,23 @@ test('23 号四个 V 形的黑白宽度比为 2∶1',()=>{
   assert.ok(Math.abs(line.stroke/(pitch-line.stroke)-2)<.001);
   assert.match(grid[5],/111111000111111/);
 });
+
+test('表 10 已收录条目逐项匹配表 XIX，双版透底并共用原图',()=>{
+  const browser=patternBrowser({settReference:s=>s.record_id},()=>''),tree=patternTree([]);
+  for(const [number,no,count] of [['01',1,5],['02',2,5],['17',16,2],['19',18,2],['22',21,3],['25',24,2]]){
+    const id='WW-PAT-LT-10-'+number,node=tree.nodes.get(id),html=browser.render(id,[]);
+    assert.equal(node.regionalType.no,no);
+    assert.equal(node.regionHrefs.length,count);
+    assert.equal(node.tagIds.length,count+1);
+    if(number==='25')assert.deepEqual(node.tagIds,['world-440','lt-dzukija','lt-suvalkija']);
+    assert.ok(html.includes(node.nameZh)&&html.includes(node.native));
+    assert.equal(html.match(/class="lop-original"/g).length,2);
+    assert.equal(html.match(/class="lop-vector"/g).length,2);
+    for(const {file} of node.variants){
+      assert.ok(html.includes('download="'+file+'.svg"'));
+      assert.doesNotMatch(readFileSync('public'+plateDir+file+'.svg','utf8'),/fill="(?:white|#fff(?:fff)?)"/i);
+    }
+    for(const href of node.regionHrefs)assert.ok(html.includes(href));
+    for(const ref of node.related_ids)assert.ok(ltOpRecords.find(r=>r.id===ref).related_ids.includes(id));
+  }
+});

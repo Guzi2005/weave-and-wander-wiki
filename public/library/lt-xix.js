@@ -73,7 +73,7 @@ const notes={
   ex78:[78,'第 78 页，表 XV 续、XVI，宽线开格与耙齿线'],
   ex79:[79,'第 79 页，表 XVII、XVIII，点饰面与锯齿轮廓']
 };
-function references(){
+export function references(entries=notes){
   const refs=new Map();
   const cite=key=>{
     if(!refs.has(key))refs.set(key,{n:refs.size+1,uses:0});
@@ -82,7 +82,7 @@ function references(){
   };
   function end(){
     return `<section class="lt-notes"><h2>注释</h2><ol>${[...refs].map(([key,{n}])=>{
-      const [page,text,paper]=notes[key];
+      const [page,text,paper]=entries[key];
       const title=paper?'探寻波罗的海织带的符号体系：从学术解释到传统民间分类':'立陶宛传统挑织带纹样：类型学与语义学';
       const imprint=paper?'Acta Academiae Artium Vilnensis，31，2003':'Vilnius，Diemedis，2002';
       return `<li tabindex="-1" id="lt-note-${n}"><span>Vytautas Tumėnas，《<a href="#/asset/${paper?'WW-BIB-LT-TUMENAS-2003':bookId}?pdfPage=${page-(paper?20:1)}">${title}</a>》，${imprint}，${text}。</span> <a href="#lt-ref-${n}-1" data-lt-return aria-label="回到注释 ${n} 的引用处">↩</a></li>`;
@@ -96,7 +96,7 @@ export const printInkFilter=`<svg width="0" height="0" aria-hidden="true" style=
     <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 1 0"/>
   </filter></defs></svg>`;
 const pic=t=>`<img src="/assets/patterns/lt-op/xix-${t.no}.webp" alt="${t.zh}" loading="lazy">`;
-const regionLink=i=>'#/region/world-440/ethno/'+slugs[i];
+export const regionLink=i=>'#/region/world-440/ethno/'+slugs[i];
 export function tableXIX(reference){
   const source={record_id:bookId,url:pdf+'#page=81',pages:'第 82–84 页 · 表 XIX',title:'立陶宛传统挑织带纹样：类型学与语义学'};
   const {cite,end}=references();
@@ -117,7 +117,7 @@ export function tableXIX(reference){
     <p>祖基亚织带常把纹样交错排成棋盘格，也会将折线织成网，或把花形放进菱形之中。作者另将搜集到的 381 个民间称呼归为 99 类。这个分类统计的是名称，表 XIX 的 37 类则用于比较图形分布。${cite('names')}</p>
   </section>${styleIndex(cite)}${end()}</div>`;
 }
-const nativeRegions=['Dzūkija','Aukštaitija','Suvalkija','Žemaitija','Mažoji Lietuva'];
+export const nativeRegions=['Dzūkija','Aukštaitija','Suvalkija','Žemaitija','Mažoji Lietuva'];
 function mapRegions(map,features){
   map.innerHTML=renderLithuaniaFeatures(features,'ethnic');
   const svg=map.querySelector('.lt-map-svg'),legend=map.querySelector('.lt-map-legend');
@@ -180,6 +180,29 @@ export function mountXIX(root,signal){
     if(i===undefined)focus.focus({preventScroll:true});
     if(find)focus.scrollIntoView({block:'center'});
   }
+  mountNotes(box,signal);
+  box.addEventListener('click',e=>{
+    const control=e.target.closest('[data-area],[data-row],[data-col],[data-find]');
+    if(control){
+      if(control.hasAttribute('data-area')){
+        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        e.preventDefault();e.stopPropagation();
+      }
+      sort(control);
+    }
+  },{signal});
+  box.addEventListener('keydown',e=>{
+    if(e.target.matches('[data-area]')&&e.key===' '){e.preventDefault();sort(e.target)}
+  },{signal});
+  draw();
+  loadLithuaniaLayer('ethnic').then(geo=>{
+    if(signal?.aborted)return;
+    mapRegions(map,geo.features);
+    highlight();
+  }).catch(()=>{map.innerHTML='<a href="#/region/world-440">立陶宛 · Lietuva</a>'});
+}
+
+export function mountNotes(box,signal){
   const tip=box.querySelector('.lt-tip');
   function show(a){
     tip.textContent=box.querySelector(a.hash+' span').textContent;
@@ -211,23 +234,6 @@ export function mountXIX(root,signal){
       if(jump.dataset.ltNote)dest.querySelector('[data-lt-return]').hash=jump.id;
       dest.focus({preventScroll:true});dest.scrollIntoView({block:'center'});tip.hidden=true;return;
     }
-    const control=e.target.closest('[data-area],[data-row],[data-col],[data-find]');
-    if(control){
-      if(control.hasAttribute('data-area')){
-        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-        e.preventDefault();e.stopPropagation();
-      }
-      sort(control);
-    }
   },{signal});
-  box.addEventListener('keydown',e=>{
-    if(e.key==='Escape')tip.hidden=true;
-    if(e.target.matches('[data-area]')&&e.key===' '){e.preventDefault();sort(e.target)}
-  },{signal});
-  draw();
-  loadLithuaniaLayer('ethnic').then(geo=>{
-    if(signal?.aborted)return;
-    mapRegions(map,geo.features);
-    highlight();
-  }).catch(()=>{map.innerHTML='<a href="#/region/world-440">立陶宛 · Lietuva</a>'});
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')tip.hidden=true},{signal});
 }

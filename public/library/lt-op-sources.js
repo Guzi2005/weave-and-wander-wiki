@@ -67,6 +67,11 @@ const monograph={
   related_ids:['WW-PAT-LT-10',paper.id],
   readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3'],['书末出版记录',tumenasPdf+'#page=279']]
 };
+// 2003 table 10 → comparable drawings in 2002 table XIX, not identical numbering.
+export const regionalTypes={'01':1,'02':2,'17':16,'19':18,'22':21,'25':24};
+for(const record of [paper,monograph,ltSheet]){
+  record.related_ids=[...record.related_ids||[],...Object.keys(regionalTypes).map(n=>'WW-PAT-LT-10-'+n)];
+}
 export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,op14Sheet,op14Layout,op16Sheet,op16Layout];
 
 // The Polish booklet numbers the plates. Component labels in both languages are editorial.

@@ -198,7 +198,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
   function mount(root,signal){
     const ui=root.querySelector('[data-pattern-browser]');
     if(!ui)return;
-    if(ui.classList.contains('lop'))return mountProof(ui);
+    if(ui.classList.contains('lop'))return mountProof(ui,signal);
     if(ui.classList.contains('kas-catalog'))return mountKashubian(ui);
     if(here===jiangnanId||here===jiangnanId+'-NANTONG')mountGradeKey(root,signal);
     if(ui.querySelector('[data-cloth-trait]'))mountClothFilters(ui,children(here));
