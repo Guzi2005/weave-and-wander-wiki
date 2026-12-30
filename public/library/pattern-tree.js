@@ -1,3 +1,4 @@
+import {styleIndex} from './lt-line-styles.js';
 import {proofPage,mountProof,albums,accepted,plateReferences,proofId} from './lt-op-proof.js';
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
@@ -7,7 +8,7 @@ import {motifSubject,subjectLinks,mountSubjects} from './motif-subjects.js';
 import {plaids,plaidsAlbum} from '../experience/plaid/hickman.js';
 import {plaidGallery,plaidPlate} from './hickman-plates.js';
 import {bookLinkTitle} from './book-link-title.js';
-import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage,treeProofId,treeProof} from './by-symbols.js';
+import {belarusRoot,symbolAlbum,symbolGroups,symbols,sheetReference,symbolPage,symbolProvenance,treeProofId,treeProof} from './by-symbols.js';
 import {bookId as folkBookId,scanPath} from './by1953-sources.js';
 import {patternHeading} from './pattern-heading.js';
 import {folkAlbum,folkPlates,weavingPage} from './by-weaving.js';
@@ -172,7 +173,9 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       heading=patternHeading(heading,`<a class="by-album-book" href="${href(folkBookId)}" title="${label}" aria-label="${label}"><img src="${esc(cover)}" alt=""></a>`);
     }
     if(slug===jiangnanId||slug===jiangnanId+'-NANTONG')heading=clothHeading(heading);
+    if(slug===symbolAlbum.id)heading+=symbolProvenance();
     if(current?.sheet)heading+=plateReferences(current.sheet,settReference);
+    if(slug==='WW-PAT-LT-10')heading+=styleIndex();
     const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';

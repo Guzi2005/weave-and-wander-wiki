@@ -11,8 +11,10 @@ import {lineIcon} from './line-icons.js?v=download-types';
 // one-based within a row of slide 29, independent of the review numbers.
 const lesson='https://nsportal.ru/shkola/izobrazitelnoe-iskusstvo/library/2020/10/21/formirovanie-duhovno-nravstvennogo-vospitaniya';
 const belarusText='https://polpred.com/news?page=10&ss%5B401%5D=on#:~:text=%D1%80%D0%BE%D0%BC%D0%B1%20%D1%81%20%D1%82%D0%BE%D1%87%D0%BA%D0%BE%D0%B9%20%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B8';
+export const lessonFile='https://nsportal.ru/sites/default/files/2020/10/24/rus_narod_kostyum1.pptx';
+const lessonName='Е. Н. Каблукова · Воспитание этнокультурной компетенции посредством изучения символики русского костюма';
 const ru=(row,column,feature)=>({id:'world-643',title:'俄罗斯',url:lesson,
-  source:'俄罗斯民间服饰课件 · 第 29 页',locator:row+'第 '+column+' 图',feature});
+  source:'Каблукова · 俄罗斯服饰符号教学 · 第 29 页',locator:row+'第 '+column+' 图',feature});
 const matches={
   sun_01:[ru('夜太阳',1,'外圆内八齿、单圆心')],
   sun_02:[ru('夜太阳',2,'内外两圈旋芒，尖端向左')],
@@ -61,15 +63,25 @@ export const belarusRoot={id:'by-ornament-library',title:'白俄罗斯纹样',co
 export const symbolAlbum={id:'by-ornament-symbols',title:'白俄罗斯符号及其含义',cover:symbols[5].cover};
 export const symbolSheet={
   id:'WW-IMG-BY-SYMBOLS',record_type:'object',category:'图像',status:'已整理',revision:1,
-  title:symbolAlbum.title,collection_id:'by-symbols-sheet',
-  source:{title:symbolAlbum.title,site:'用户提供的图表',regionHref:'#/region/world-112',regionLabel:'白俄罗斯'},
+  title:symbolAlbum.title,collection_id:'by-symbols-sheet',tagIds:['world-112','world-643'],
+  citations:[{title:lessonName+' · 29',url:lesson},{title:'PPTX · 29',url:lessonFile}],
+  source:{title:symbolAlbum.title,site:'用户提供的图表',places:[{href:'#/region/world-112',label:'白俄罗斯'},{href:'#/region/world-643',label:'俄罗斯'}]},
   media:[{role:'source',path:'/assets/patterns/belarus/symbols.webp',width:1812,height:2560,label:symbolAlbum.title}]
 };
 
+export function symbolProvenance(){
+  const cite=(pages)=>`<sup><a href="${lessonFile}" title="${lessonName}">Каблукова，幻灯片 ${pages}</a></sup>`;
+  return `<details data-ai-section="by-ornament-symbols:teaching-source"><summary>图表来源与对照</summary>
+  <p>供图题名指向白俄罗斯。俄罗斯美术教师 Е. Н. Каблукова 的教学演示中，夜太阳、生命之树、丰饶和土地四组图形与供图对应。俄罗斯标签记录这一教学用例，单个纹样的地域依据另列。${cite('2、29')}</p>
+  <p>第 29 页的生命之树图链接经 LiveInternet 转向 Rodniki 的 <code>s_drevo_3.gif</code>。原站图片尚未核实，图表最初的编绘者和年代待考。${cite('29')}</p>
+  <p>第 23 页展示三条腰带纹样，第 24 页介绍用织板、带孔槽的织筘和手指编织的方法。第 25 页的符号释义缺少逐图出处。${cite('23–25')}</p>
+  <a href="${lesson}" target="_blank" rel="noopener noreferrer">教学文章与原附件</a></details>`;
+}
 export function sheetReference(p){
-  const references=p?p.regions:[{source:'俄罗斯民间服饰课件',url:lesson,locator:'第 29 页'}];
+  const references=p?p.regions:[{source:'Каблукова · 俄罗斯服饰符号教学',url:lesson,locator:'第 29 页'}];
   return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small>
     <a href="#/asset/${symbolSheet.id}"><img src="${symbolSheet.media[0].path}" alt=""><span>${symbolSheet.title}</span></a>
+    ${references.some(r=>r.url===lesson)?`<a href="${lessonFile}" title="${lessonName}"><span>课件原件 · PPTX</span></a>`:''}
     ${references.map(r=>`<a href="${r.url}" target="_blank" rel="noopener noreferrer"><span>${r.source}<br>${r.locator}</span></a>`).join('')}
   </div></template>`;
 }

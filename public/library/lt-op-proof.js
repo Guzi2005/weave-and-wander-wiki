@@ -1,7 +1,7 @@
 import alternates from './lt-alternates.json' with {type:'json'};
 import {patternTool} from './pattern-heading.js';
 import rows from './lt-op-grid.json' with {type:'json'};
-import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,plateDir,labels} from './lt-op-sources.js';
+import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,plateDir,labels} from './lt-op-sources.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {lineIcon} from './line-icons.js?v=download-types';
 
@@ -12,7 +12,9 @@ const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
 const firstBatch=new Set(['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d']);
 const approved=new Set([...firstBatch,'op-08-a','op-08-b','op-08-c','op-08-d']);
-const sheetFor=key=>lt(key)?ltSheet:key.startsWith('op-08-')?op08Sheet:opSheet;
+const thirdBatch=new Set(['lt-10-01','lt-10-02','lt-10-22','op-10-a','op-10-b','op-10-c','op-10-d']);
+const batchNumber=k=>firstBatch.has(k)?1:thirdBatch.has(k)?3:2;
+const sheetFor=key=>lt(key)?ltSheet:key.startsWith('op-10-')?op10Sheet:key.startsWith('op-08-')?op08Sheet:opSheet;
 function thumb(row,selected){
   const [key,box]=row;
   const file=sheetFor(key).media[0];
@@ -34,13 +36,13 @@ function reference(sheet){
   return `<template data-source-site><div class="rm-toc-site by-scan"><small>参考图</small><a href="#/asset/${sheet.id}"><img src="${sheet.media[0].path}" alt="${sheet.title}"></a></div></template>`;
 }
 export function plateReferences(sheet,sourceFooter){
-  return reference(sheet)+(sheet===opSheet?reference(opLayout):sheet===op08Sheet?reference(op08Layout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
+  return reference(sheet)+(sheet===op10Sheet?reference(op10Layout):sheet===opSheet?reference(opLayout):sheet===op08Sheet?reference(op08Layout):'')+(sourceFooter?.({...sheet.source,hidePageLabel:true})||'');
 }
 export function proofPage(slug,sourceFooter,entry){
   const row=rows.find(([k])=>proofId(k)===slug);
   if(!row)return null;
   const [key,[x,y,w,h],unit,uncertain=[],bounds]=row;
-  const batch=rows.filter(([k])=>firstBatch.has(k)===firstBatch.has(key));
+  const batch=rows.filter(([k])=>batchNumber(k)===batchNumber(key));
   const group=batch.find(([k])=>!lt(k))[0].split('-')[1];
   const grid=lt(key),sheet=sheetFor(key),file=sheet.media[0];
   const title=grid?'立陶宛挑织带':'奥波莱刺绣';

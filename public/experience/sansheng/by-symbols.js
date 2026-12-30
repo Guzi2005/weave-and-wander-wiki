@@ -64,17 +64,16 @@ const sun=[
 const fork='M-4 0C-4 -30 33 -41 53 -28C71 -15 54 8 32 -2C21 -7 24 -18 33 -13C50 -4 56 -18 44 -23C25 -30 5 -18 5 0Z';
 // Reversed contour keeps the reflected branches filled where they meet the stem.
 const leftFork='M4 0L-5 0C-5 -18 -25 -30 -44 -23C-56 -18 -50 -4 -33 -13C-24 -18 -21 -7 -32 -2C-54 8 -71 -15 -53 -28C-33 -41 4 -30 4 0Z';
-// A single outline keeps the lower edge of each triangular tip collinear
-// with its branch all the way to the trunk, even at print resolution.
+// Each arrow has its own shaft. The lower shaft overlaps the preceding
+// six-unit tip slightly to avoid a hairline seam in raster previews.
 function treeWithTips(){
-  const right=[[5,-101]];
-  for(let i=0;i<3;i++){
+  return repeat(3,i=>{
     const y=-101.5+68.5*i;
-    right.push([5,y+50],[35,y+20],[35,y],[69,y]);
-    if(i<2)right.push([5,y+64]);
-  }
-  const left=right.slice().reverse().map(([x,y])=>[-x,y]);
-  return poly(...right.flat(),0,104.5,...left.flat());
+    const right=[[5,y+(i?4:.5)],[5,y+50],[35,y+20],[35,y],[69,y]];
+    const tip=i===2?[0,y+69]:[3,y+66,-3,y+66];
+    const shaft=i?[ -3,y-3,3,y-3 ]:[];
+    return poly(...right.flat(),...tip,...right.reverse().flatMap(([x,v])=>[-x,v]),...shaft);
+  });
 }
 const tree=[
   [105,rect(-5,-2,10,105)+line(10,-67,-67,34,33)+line(10,67,-67,-34,33)+line(10,-34,-99,67,1)+line(10,34,-99,-67,1)],
