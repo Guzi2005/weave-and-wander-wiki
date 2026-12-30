@@ -1076,6 +1076,7 @@ export function createAssetPreview(data,options={}){
     }
     if(record.id==='WW-TAQUILE-P01')return `<section class="ap-detail-section" data-ai-section="WW-TAQUILE-P01:description"><h2>图像色卡</h2><p><a href="#/assets?type=colors&paint=taquile-rosas-image">打开可复制的六色色卡</a></p>${description}</section>`;
     if(!description)return '';
+    if(record.id==='WW-LIMIS-LEM-AD-7241-1')return `<section class="ap-detail-section" data-content-origin="translation" data-origin-url="${escape(source.url)}" data-ai-section="${record.id}:description"><h2>${escape(heading)}</h2>${description}<small><a href="${escape(source.url)}" target="_blank" rel="noreferrer">LIMIS 馆藏说明原文 ↗</a></small></section>`;
     if(record.id==='WW-LIMIS-LEM-AD-631')return '<section class="ap-detail-section" data-content-origin="translation" data-origin-url="'+escape(source.url)+'" data-ai-section="'+record.id+':description"><h2>'+escape(heading)+'</h2>'+description+'<small><a href="'+escape(source.url)+'" target="_blank" rel="noreferrer">LIMIS 制作说明 ↗</a></small></section>';
     return heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>`
       : description.replaceAll('<p>','<p data-entry-text>');
@@ -1929,7 +1930,7 @@ export function createAssetPreview(data,options={}){
         const key=button.dataset.skirtView;
         const view=skirtViews(current.asset?.model)?.[key];
         const group=button.closest('.ap-viewer-controls'),pair=group?.querySelector('[data-skirt-view=outfit]');
-        if(key==='flat'&&viewer&&current.asset?.model==='lem_ad_7241_2'){
+        if(key==='flat'&&viewer&&['lem_ad_7241_1','lem_ad_7241_2'].includes(current.asset?.model)){
           const active=viewer,stage=root.querySelector('.ap-stage');
           const show=!stage?.dataset.modelUrl?.includes('_flat.glb');
           const file='/assets/models/'+current.asset.model+(show?'_flat':'')+'.glb';

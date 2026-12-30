@@ -51,6 +51,14 @@
       "physicalMaterials": true,
       "initialYaw": 0
     },
+    "WW-LIMIS-LEM-AD-7241-1": {
+      "model": "lem_ad_7241_1",
+      "label": "苏瓦尔基亚蓝地十二花围裙（三维试作）",
+      "cover": "/assets/research/limis/lem-ad-7241-1-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-PAD-1079-2": {
       "model": "lem_pad_1079_2",
       "label": "横带彩花毛围裙",

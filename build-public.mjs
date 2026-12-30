@@ -202,6 +202,7 @@ await writeFile(path.join(output, 'assets', 'catalog.json'), JSON.stringify(cata
 const nodeStyleManifest = JSON.parse(await readFile(path.join(source, 'assets', 'node-styles', 'manifest.json'), 'utf8'));
 const modelNames = new Set([
   'lem_pad_1079_set',
+  'lem_ad_7241_1_flat',
   'lem_ad_7241_2_flat',
   ...Object.values(catalog.assets).map(a => a.model).filter(Boolean),
   ...nodeStyleManifest.entries.map(entry => entry.model).filter(Boolean),

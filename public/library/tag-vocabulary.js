@@ -28,7 +28,7 @@ export const LIBRARY_TAGS=[
   ...[
     ['linen-yarn','亚麻线'],['pickup-weaving','挑织'],['warp-fringe','经线穗'],
     ['diamond-grid','菱格纹','checks'],['rozele','小玫瑰纹','flower-motif'],
-    ['wool-yarn','羊毛线'],['flower-inlay','挑花织造'],['machine-sewn','机缝'],['flower-motif','花卉纹','2'],
+    ['wool-yarn','羊毛线'],['skaistgijos','skaistgijos','wool-yarn'],['flower-inlay','挑花织造'],['machine-sewn','机缝'],['flower-motif','花卉纹','2'],
     ['vertical-stripes','纵条纹','stripes'],['horizontal-stripes','横条纹','stripes'],
     ['stripes','条纹','2'],['flat-pleats','平褶','3'],['hand-sewn','手缝'],['hook-eye','钩眼扣'],
     ['checks','格纹','2'],['gathers','抽褶','3'],['pressed-pleats','压褶','3'],

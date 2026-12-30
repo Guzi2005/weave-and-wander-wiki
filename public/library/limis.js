@@ -66,9 +66,32 @@ export function limisDetails(record,escape,{localViews}={}){
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
     <div class="lem-closeups">${gallery}</div>
     <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 ${v.digitalObjectDataList.map((_,i)=>i+1).join("、")}</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
-  return costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  return ensemble7241(record,escape)+costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+(v.publicityInformation?'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>':'')+
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
+}
+
+function ensemble7241(record,escape){
+  if(!/^WW-LIMIS-LEM-AD-7241-[123]$/.test(record.id))return '';
+  const members=['围裙','马甲','竖纹裙'].map((name,i)=>{
+    const id='WW-LIMIS-LEM-AD-7241-'+(i+1);
+    const label=name+' <bdi class="ap-accession">LEM AD 7241/'+(i+1)+'</bdi>';
+    return record.id===id?'<strong>'+label+'</strong>':'<a href="#/asset/'+id+'">'+label+'</a>';
+  });
+  const link=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
+  const ref=link(record.source.url,'LIMIS 馆录');
+  const photo=link(record.media[0].originalUrl,'正面馆图');
+  const trial=record.id.endsWith('-1')?`<section class="ap-detail-section" data-ai-section="${record.id}:construction">
+    <h2>十二朵挑花与横带</h2>
+    <p>从腰头往下数，每排三朵，花下各有一道横带。第一排和第四排的左右两朵都是红黄方心，上排红在上，下排黄在上。第二排右花的白色方心分成八瓣，深蓝底布从瓣间露出。横带中央的深浅格子有宽窄两种，两侧有红、绿和紫色细条。最下方一道紧贴裙边。${photo}</p>
+    <p>另见<a href="#/asset/WW-LIMIS-LEM-PAD-1079-2">横带彩花毛围裙 LEM PAD 1079/2</a>。那件的五排花落在彩色横带上，这件的四排花落在深蓝地上。${photo}、${link('https://www.limis.lt/valuables/e/805307/815788033','1079/2 馆录与图像')}</p>
+  </section><section class="ap-detail-section" data-ai-section="${record.id}:trial"><h2>三维试作与推定范围</h2>
+    <p>长 77 厘米，腰宽 51 厘米，下摆宽 71 厘米。馆方制作年代栏记约 1930 年，创作年代和说明记约 1930–1932 年。${ref}</p>
+    <p>平展版与围系版共用花位和横带。挑花由横向毛线段组成，线粗、挑线间隔、褶内花枝和两端带长按正面估计。<strong>背面与系结为推定。</strong>馆图中两带散开，围系版示范一种后腰系法。背面只示意底布和横带，未推演花线在背面的走向。${photo}</p>
+    <p>立陶宛民族志博物馆提供原图，未署摄影者。${link(record.citations[0].url,'CC BY-NC-ND 4.0')}。模型纹样独立绘制。<a href="/assets/models/lem_ad_7241_1_flat.glb" download>下载平展版 GLB</a></p>
+  </section>`:'';
+  return `<section class="ap-detail-section" data-ai-section="${record.id}:ensemble-7241"><h2>同套服饰</h2>
+    <p>${members.join('　')}</p><p>馆方列出四件，另有一件衬衫。三件已收录藏品的初始登记号依次为 LEM LEM 54572/1、54572/2 和 54572/3。${[1266182567,1266187360,1266188172].map((n,i)=>link('https://www.limis.lt/valuables/e/805307/'+n,'馆录 '+(i+1))).join('、')}</p></section>`+trial;
 }
 
 function costumeNotes(record,escape){

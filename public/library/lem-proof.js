@@ -1,9 +1,23 @@
+import {flowers,rows,bands,flowerU,span} from './lem-7241-apron.js';
 // Each camera is an orthographic render of the downloadable GLB, produced
 // by tools/render-lem-proof.mjs or tools/render-bkm-4217.mjs. Anchors use natural pixels on the unedited
 // source and on the render. Never rescale the two axes independently.
 const feltHat='WW-4DC-LT-FIG-15';
 const prince='WW-RO-STOMFF-2065';
 const studies={
+  'WW-LIMIS-LEM-AD-7241-1':[
+    ...flowers.map(([x,y,,,,,label,note],i)=>{
+      const t=rows[Math.floor(i/3)];
+      // 2800 px orthographic image, 0.88 m high. Never rectify one axis alone.
+      const mx=1320.5+(flowerU(i)-.5)*span(t)*2800/.88;
+      return [label+'花',1,x,y,mx,175+2450*t,[.74,.77,.76,.78][Math.floor(i/3)],518,note,1,
+        [10,1,-6,3,0,-5,4,0,-5,4,0,-4][i]];
+    }),
+    ['格带与白线',1,1230,1046,1597,175+2450*bands[1],.755,540,'第二道格带中央有四行深浅小格，宽格与窄格相接。对照两侧白线和红、绿、紫各道。格距会随布幅和褶面变化。',1,-5],
+    ['灰带接缝',1,1520,106,2098,196,.75,525,'核对右上角灰带接入腰头的位置。两端的扭转、带长按平铺照估计，原图没有打结。',1,-12],
+    ['下摆',1,1204,2000,1635,175+2450*bands[3],.736,658,'下摆的第四道格带较窄，下缘只留半道绿色和紫色细边。折入量未见著录。',1,-3],
+    ['整幅',1,951,1088,1320.5,1400,.765,1990,'按总长核对四排花和四道横带。平展模型按馆录的腰宽、摆宽放样，原图腰边弯曲，中央纵褶遮住部分花枝，左右轮廓不能同时贴合。']
+  ],
   [prince]:[
     ['帽型',1,311,198,512,512,.224,308,'以左侧帽口和右侧帽顶为参照。帽口内侧在照片中被头发遮挡。'],
     ['毛面与弧口',1,297,220,450,610,.224,166,'核对前额弧线与毛面轮廓。供图为单色印相，毛色与单根毛发的卷度不能由像素差确定。']
@@ -95,7 +109,7 @@ export function lemProof(record){
     }).join('')}</div>
     <div class="lp-row lp-help"><a target="_blank" rel="noopener noreferrer"></a><span>拖动复刻层微调位置，方向键逐像素移动</span></div>
     <p class="lp-reading" aria-live="polite"></p>
-    <small>复刻层取自本条目${record.id==='WW-LIMIS-LEM-AD-7241-2'?'平展版':''} GLB 的固定视角，按馆图局部定位。差异图越暗表示像素颜色越接近，光照、阴影和褶向也会影响结果。上方三维视角独立转动。</small>
+    <small>复刻层取自本条目${/^WW-LIMIS-LEM-AD-7241-[12]$/.test(record.id)?'平展版':''} GLB 的固定视角，按馆图局部定位。差异图越暗表示像素颜色越接近，光照、阴影和褶向也会影响结果。上方三维视角独立转动。</small>
   </section>`;
 }
 

@@ -1,3 +1,4 @@
+import {lemProof,proofPair} from '../public/library/lem-proof.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -95,7 +96,7 @@ test('每组试样绑定同一图版的纹样、配色和原照，有独立纹�
   }
 });
 test('马甲独立著录，保留两张原图、两项日期、登记号、许可和各处局部定位',async()=>{
-  assert.equal(db.records.length,2);
+  assert.equal(db.records.length,3);
   const {metadataPath,limis:v,detailViews}=r.museumObject;
   assert.deepEqual(v,JSON.parse(file(metadataPath)));
   assert.equal(v.id,1266187360);assert.equal(v.inventoryNo,'LEM AD 7241/2');
@@ -164,5 +165,65 @@ test('平展与围合版保留六处真实折返、连续织纹、里布和前�
       assert.deepEqual(widths.map(x=>Math.round(2000*x)),[375,400,440]);
       assert.equal(Math.round(1000*(attr('Front R cloth 0')[0][1]-attr('Front R cloth 2').at(-89)[1])),520);
     }
+  }
+});
+
+test('7241/1 以馆号去重，原始照片、十八处定位、区域、站馆与同套三件互通',async()=>{
+  const a=db.records[2],{limis:v,detailViews,metadataPath}=a.museumObject;
+  assert.equal(a.id,'WW-LIMIS-LEM-AD-7241-1');
+  assert.deepEqual(v,JSON.parse(file(metadataPath)));
+  assert.equal(v.primaryAccountingNo,'LEM LEM 54572/1');
+  assert.equal(v.inventoryNo,'LEM AD 7241/1');
+  assert.match(a.museumObject.dimensions,/77 cm.*腰宽 51 cm.*下摆宽 71 cm/);
+  assert.equal(a.source.license,'CC BY-NC-ND 4.0');
+  assert.equal(a.media.length,1);
+  const {width,height}=await sharp(file(a.media[0].path)).metadata();
+  assert.deepEqual([width,height],[1946,2155]);
+  assert.equal(detailViews.length,18);
+  assert.ok(detailViews.every(d=>d.objectId===1313847887&&d.x>0&&d.x<1&&d.y>0&&d.y<1));
+  for(const tag of ['object-type-1-2','object-type-apron','feature-wool-yarn','feature-skaistgijos','feature-flower-inlay','feature-horizontal-stripes','lt-suvalkija'])assert.ok(a.tagIds.includes(tag));
+  const graph=buildRelations({data:structuredClone(db)}),url='#/asset/'+a.id;
+  for(const other of ['#/region/world-440',lemOrigin(a.id).href,'#/research/item/lem-lithuania','#/research/item/limis',...db.records.slice(0,2).map(r=>'#/asset/'+r.id)]){
+    assert.ok(graph.get(url).edges.some(e=>e.href===other),other);
+    assert.ok(graph.get(other).edges.some(e=>e.href===url),other);
+  }
+  for(const member of db.records)for(const peer of db.records)if(peer!==member){
+    assert.equal(member.related_ids.filter(id=>id===peer.id).length,1);
+    assert.ok(limisDetails(member,String).includes('href="#/asset/'+peer.id+'"'));
+  }
+  assert.match(limisDetails(a,String),/背面与系结为推定/);
+  const proof=lemProof(a);
+  assert.equal(proof.match(/data-proof-view=/g).length,16);
+  assert.equal(proof.match(/data-proof-mode=/g).length,4);
+  const {model}=proofPair(a);
+  assert.deepEqual((await sharp(file(model[0])).metadata()).height,2800);
+});
+test('围系和平展版都沿布面量宽，十二花独立成网，系带与腰头共边',()=>{
+  const model=catalog.assets[db.records[2].id].model;
+  for(const flat of [true,false]){
+    const data=file('/assets/models/'+model+(flat?'_flat':'')+'.glb');
+    const g=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
+    assert.equal(g.asset.extras.flat,flat);
+    assert.equal(g.meshes.filter(m=>m.name.startsWith('Flower ')).length,12);
+    const vertex=(name,i)=>{
+      const mesh=g.meshes.find(m=>m.name===name);
+      const a=g.accessors[mesh.primitives[0].attributes.POSITION];
+      const start=28+data.readUInt32LE(12)+g.bufferViews[a.bufferView].byteOffset;
+      return [0,1,2].map(k=>data.readFloatLE(start+12*i+4*k));
+    };
+    const width=(name,offset)=>{
+      let d=0;
+      for(let i=offset;i<offset+320;i++){
+        const p=vertex(name,i);
+        d+=Math.hypot(...vertex(name,i+1).map((x,j)=>x-p[j]));
+      }
+      return d;
+    };
+    const belt='Grey binding, 51 cm';
+    assert.ok(Math.abs(width(belt,0)-.51)<.0001);
+    assert.ok(Math.abs(width('Apron face',140*321)-.71)<.0005);
+    assert.ok(Math.abs(vertex(belt,0)[1]-vertex('Apron face',140*321)[1]-.77)<1e-6);
+    for(const side of [0,1])for(let i=0;i<=8;i++)
+      assert.deepEqual(vertex('Continuous tie '+side,i),vertex(belt,i*321+side*320));
   }
 });

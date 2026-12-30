@@ -16,6 +16,8 @@ try{
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
  jobs.lem_ad_631=[.705,.41,0];
+ jobs.lem_ad_7241_1=[.65,.83,.385];
+ jobs.lem_ad_7241_1_flat=[.83,.88,.385];
  jobs.lem_ad_7241_2=[.54,.56,.26];
  jobs.lem_ad_7241_2_flat=[.54,.56,.26];
  jobs.lem_ad_7241_3=[.78,.94,.4375];
@@ -79,7 +81,7 @@ try{
    for(const [i,data] of raw.entries()){
      const image=sharp(Buffer.from(data,'base64'));
      if(!i&&!name.endsWith('_flat'))await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
-     if((name!=='lem_ad_631'||i)&&!name.endsWith('set')&&name!=='lem_ad_7241_2')await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(name==='lem_ad_631'?i:i+1)+'.webp');
+     if((name!=='lem_ad_631'||i)&&!name.endsWith('set')&&name!=='lem_ad_7241_2'&&name!=='lem_ad_7241_1'&&!(name==='lem_ad_7241_1_flat'&&i))await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(name==='lem_ad_631'?i:i+1)+'.webp');
      if(process.env.PROOF_DIR)await image.clone().resize({width:520,height:655,fit:'inside'}).flatten({background:'#faf9f5'}).png().toFile(process.env.PROOF_DIR+'/'+name+i+'.png');
    }
    console.log(name);

@@ -63,7 +63,7 @@ byRecord.set('WW-LIMIS-LEM-B-2164',{
 const suvalkija='WW-4DC-LT-SUVALKIJA',href=geography(suvalkija).href;
 nodes.set('lt-suvalkija',{id:'lt-suvalkija',label:'苏瓦尔基亚',aliases:['Suvalkija','Sūduva'],
   href,parentId:'world-440',dimension:'region',recordIds:[]});
-for(const part of [2,3])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
+for(const part of [1,2,3])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
   place:'苏瓦尔基亚',href,point:null});
 const dressAreas=new Map();
 for(const [code,{name,native}] of Object.entries(lithuaniaProfiles)){

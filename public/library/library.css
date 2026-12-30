@@ -1681,4 +1681,4 @@ a.rm-auto-brand:is(:hover,:focus-visible){background-color:color-mix(in srgb,var
 .lem-proof .lp-reading{margin:.75rem 0 .38rem;padding-left:.8rem;border-left:3px solid var(--sage)}
 .lem-pair{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
 .lem-pair img{width:4rem;height:5.2rem;object-fit:contain}
-@media(max-width:600px){.lem-proof button{padding:.38rem .44rem;font-size:.81rem}.lp-frame{aspect-ratio:1.3}.lp-frame.lp-full{aspect-ratio:1.15}}
+@media(max-width:600px){.lem-proof .lp-axes{padding-inline-end:2.55rem}.lem-proof button{padding:.38rem .44rem;font-size:.81rem}.lp-frame{aspect-ratio:1.3}.lp-frame.lp-full{aspect-ratio:1.15}}
