@@ -236,7 +236,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...catalogRows,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/jiangnan-restored\.png|library\/book-covers\/(?:shikisai-[1-6]|tudian-3|fushi-[24])\.svg|library\/book-covers\/(?:(?:textiles|slips)\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|latgale|fu|by1953|4dculture|limis|digitaltmuseum|rear-aprons|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/jiangnan-restored\.png|library\/book-covers\/(?:shikisai-[1-6]|tudian-3|fushi-[24]|slips\/knk-(?:\d{3}|s[1-6]))\.svg|library\/book-covers\/(?:(?:textiles|slips)\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|latgale|fu|by1953|4dculture|limis|digitaltmuseum|rear-aprons|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
@@ -284,6 +284,9 @@ const publicRecords = sourceRecords.map(r => ({
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
   dc:r.dc, paper:r.paper,
+  ...(r.id.startsWith('WW-BIB-KNK-')?{
+    journal:r.journal,catalogUrl:r.catalogUrl,readingLinks:r.readingLinks
+  }:{}),
   ...(isBookRecord(r)&&r.media?.[0]?.path?.startsWith('/library/book-covers/')?{
     coverNote:r.coverNote,coverSource:r.coverSource?.startsWith('https://')?r.coverSource:undefined
   }:{}),
@@ -313,6 +316,12 @@ const publicRecords = sourceRecords.map(r => ({
       ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
+const journalIssues=publicRecords.filter(r=>r.id.startsWith('WW-BIB-KNK-'));
+for(const issue of journalIssues){
+  const doll=publicRecords.find(r=>r.id===issue.journal?.dollId);
+  if(!issue.media.length||!issue.catalogUrl||!issue.readingLinks?.length||doll?.source.record_id!==issue.id)
+    throw new Error('原刊缺少题签、出处或随刊人偶关联：'+issue.id);
+}
 // 校验正式站实际导出的缩略图和出处，防止预览正常而发布时丢失图注或署名。
 for(const r of publicRecords.filter(r=>r.collection_id==='fu-clothing')){
   for(const m of r.media){
