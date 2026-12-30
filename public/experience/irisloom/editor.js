@@ -5,7 +5,7 @@ import {openDrawer} from './drawer.js';
 import {levelBands} from './level.js';
 import {scanColors,mergeBands} from './extract.js';
 import {rectangle,rectify,validRegion,sampleLine,validLine,moveEdge,centerLine,linePosition,translateSelection} from './region.js';
-import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe} from './modes.js';
+import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe,sleeveRegions,sleeveSample} from './modes.js';
 import {panelAt,renderOverlay} from './overlay.js';
 
 const pct=n=>Number(n.toFixed(4)).toString();
@@ -29,7 +29,7 @@ const panels=[
 ];
 const iconButton=(key,label,icon)=>'<button type="button" class="il-icon" data-il-act="'+key+'" title="'+label+'" aria-label="'+label+'">'+lineIcon(icon)+'</button>';
 const toolbar=`<strong>IrisLoom</strong>
-  <div class="il-types" role="group" aria-label="作品模式"><button data-type="general">通用</button><button data-type="bangdian">邦典</button><button data-type="skirt">拼接半裙</button></div>
+  <div class="il-types" role="group" aria-label="作品模式"><button data-type="general">通用</button><button data-type="bangdian">邦典</button><button data-type="skirt">拼接</button><button data-type="sleeves">色动袖</button></div>
   <div class="il-history">${iconButton('undo','撤销','arrow-back-up')}${iconButton('redo','重做','arrow-back-up')}</div>
   <div class="il-popup">${iconButton('upload','上传','upload')}
     <div hidden>${action('file','上传图片')}${action('images','从抽屉选图')}${action('json','导入 JSON')}${action('example','恢复示例')}</div></div>
@@ -83,6 +83,7 @@ const template=`<section class="irisloom" tabindex="-1" aria-label="IrisLoom 条
         <span class="il-note">点图取色 · 拖动分界调宽</span></header>
       <div class="il-compare">
         <canvas class="il-detail" aria-label="矫正的参考图局部，点击取色"></canvas>
+        <canvas class="il-partner" aria-label="另一袖的取样，点击切换编辑"></canvas>
         <div class="il-stage"><canvas aria-label="选取条带或拖动分界以调整宽度"></canvas>
           <div class="il-pane-edit"><div class="il-handles"></div><div class="il-guide"></div></div></div>
       </div>
@@ -112,6 +113,9 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   let untouchedDemo=example,dirty=false,line=null,messageTimer;
   let level=!!initial.level,manual=!!initial.manual,startNew=false,previewFrame=0,scan=null,filtered=null;
   let focused=manual,zoom=2,mode=initial.mode||'general',active=initial.activePanel||0,projects={};
+  const multi=()=>mode==='bangdian'||mode==='sleeves';
+  const demos=new Map();
+  let demo=null,modeRequest=0,initialLoad;
   let panes=(initial.panels||[initial]).map(p=>({
     stripes:p.stripes,vertical:p.direction==='vertical',region:p.region||rectangle(),line:p.sampleLine||null,
     merge:p.merge??22,manual:!!p.manual,level:!!p.level,startNew:false,selected:0
@@ -130,6 +134,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   const source=q('.il-frame'),original=q('.il-frame canvas'),detailCanvas=q('.il-detail'),box=q('.il-reference');
   const stage=q('.il-stage'),canvas=q('.il-stage canvas'),handles=q('.il-handles'),list=q('.il-band-list');
   const paneEdit=q('.il-pane-edit');
+  const partner=q('.il-partner');
+  let partnerPanel=null,partnerImage=null;
   const color=q('[type=color]'),hex=q('.il-hex'),weightInput=q('.il-weight'),slider=q('.il-threshold [type=range]'),threshold=q('.il-threshold [type=number]');
   const overlay=q('.il-overlay'),proof=q('.il-proof'),peers=q('.il-peers');
   const opacity=proof.querySelector('[type=range]'),readout=proof.querySelector('[type=number]');
@@ -140,7 +146,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   const capture=()=>({stripes:stripes.map(s=>({...s})),selected,vertical,line,region,level,manual,startNew,merge:Number(slider.value)});
   const currentPanes=()=>panes.map((p,i)=>i===active?capture():p);
   let lastCount=mode==='bangdian'?panes.length:3;
-  const snapshot=()=>({...capture(),revision,mode,panes,active,projects,lastCount});
+  const snapshot=()=>({...capture(),revision,mode,panes,active,projects,lastCount,demo});
   function result(){
     const parts=currentPanes().map(p=>({stripes:p.stripes,level:p.level,manual:p.manual&&!p.startNew,
       direction:p.vertical?'vertical':'horizontal',region:p.region,sampleLine:p.line,merge:p.merge}));
@@ -171,6 +177,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     editing=false;
     const entry=history[cursor+=step];
     mode=entry.mode;active=entry.active;panes=entry.panes;lastCount=entry.lastCount;
+    if(entry.revision===revision&&entry.demo&&entry.demo!==demo)showDemo(entry.demo);
     projects=entry.revision===revision?entry.projects:{};
     restore(entry.revision===revision?entry:{...entry,region,line});
     dirty=true;
@@ -191,7 +198,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   // fractional display scales and when the canvas width isn't divisible by 3.
   const paneEdge=i=>Math.round(canvas.width*i/panes.length)/canvas.width;
   function paintOverlay(){
-    overlay.hidden=mode!=='bangdian'||!pixels||view==='source';
+    overlay.hidden=!multi()||!pixels||view==='source';
     if(overlay.hidden||!source.clientWidth||!source.clientHeight)return;
     const scale=Math.min(3,devicePixelRatio||1,1600/Math.max(source.clientWidth,source.clientHeight));
     const w=Math.max(1,Math.round(source.clientWidth*scale)),h=Math.max(1,Math.round(source.clientHeight*scale));
@@ -254,7 +261,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     drawRows(sum);
     const band=stripes[selected];
     if(document.activeElement!==weightInput)weightInput.value=adjustment(band);
-    if(mode==='bangdian'&&root.classList.contains('il-focus')){
+    if(multi()&&root.classList.contains('il-focus')){
       for(const button of q('.il-pieces').children){
         paintRecipe(button.firstElementChild,parts[button.dataset.pane]);
       }
@@ -326,13 +333,30 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     e.preventDefault();select(Math.max(0,Math.min(stripes.length-1,to)));
     rows.querySelector('[data-il-index="'+selected+'"]')?.focus({preventScroll:true});
   });
+  function compareSleeves(focus){
+    const other=panes[1-active];
+    const paired=mode==='sleeves'&&pixels&&!focus&&vertical&&other.vertical;
+    root.classList.toggle('il-paired',!!paired);
+    if(!paired){partnerPanel=partnerImage=null;return}
+    detailCanvas.style.gridColumn=active+1;
+    partner.style.gridColumn=2-active;
+    if(partnerPanel===other&&partnerImage===pixels)return;
+    const axis=other.line||(other.manual?centerLine(other.region,true):null);
+    let image=axis?sampleLine(pixels,axis,true):rectify(pixels,other.region,true);
+    if(other.level&&!axis)image=levelBands(image,true);
+    partner.width=image.width;partner.height=image.height;
+    partner.getContext('2d').putImageData(new ImageData(image.data,image.width,image.height),0,0);
+    partnerPanel=other;partnerImage=pixels;
+  }
   function renderMode(){
-    const bang=mode==='bangdian',skirt=mode==='skirt',focus=focused&&manual&&!!pixels;
+    const bang=mode==='bangdian',sleeves=mode==='sleeves',skirt=mode==='skirt',focus=focused&&manual&&!!pixels;
     root.dataset.type=mode;
-    proof.hidden=!bang||!pixels;
+    root.classList.toggle('il-multi',multi());
+    proof.hidden=!multi()||!pixels;
     stage.style.setProperty('--il-panels',panes.length);
-    canvas.setAttribute('aria-label',panes.length>1?'邦典拼合预览，点击任一幅编辑条带':'选取条带或拖动分界以调整宽度');
+    canvas.setAttribute('aria-label',sleeves?'色动袖拼合预览，点击左袖或右袖编辑条带':panes.length>1?'邦典拼合预览，点击任一幅编辑条带':'选取条带或拖动分界以调整宽度');
     root.classList.toggle('il-focus',focus);
+    compareSleeves(focus);
     root.style.setProperty('--il-zoom',focus?zoom:1);
     for(const btn of bar.querySelectorAll('[data-type]'))btn.setAttribute('aria-pressed',btn.dataset.type===mode);
     q('.il-presets').hidden=mode!=='general'||sourcePath!==sample;
@@ -340,26 +364,27 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     for(const btn of root.querySelectorAll('[data-count]'))btn.setAttribute('aria-pressed',Number(btn.dataset.count)===panes.length);
     act('detect').hidden=mode==='general';
     act('detect').disabled=!pixels;
-    act('detect').textContent=bang?'重新分幅':'识别拼片';
-    act('detect').title=bang?'按整图重新识别各幅，替换全部色序':'按选框识别横拼或竖拼，替换当前色序';
+    act('detect').textContent=sleeves?'重置双袖':bang?'重新分幅':'识别拼片';
+    act('detect').title=sleeves?'恢复两袖取样线并重新分析双袖':bang?'按整图重新识别各幅，替换全部色序':'按选框识别横拼或竖拼，替换当前色序';
     act('level').hidden=manual;
     act('focus').hidden=!manual||!pixels;
     act('focus').textContent=focus?'调整选区':'放大取色';
     q('.il-zoom').hidden=!focus;
     for(const btn of root.querySelectorAll('[data-zoom]'))btn.setAttribute('aria-pressed',Number(btn.dataset.zoom)===zoom);
-    q('[data-il-dir=horizontal]').textContent=skirt?'横拼':'横纹';
-    q('[data-il-dir=vertical]').textContent=skirt?'竖拼':'竖纹';
+    q('[data-il-dir=horizontal]').textContent=skirt||sleeves?'横拼':'横纹';
+    q('[data-il-dir=vertical]').textContent=skirt||sleeves?'竖拼':'竖纹';
     const pieces=q('.il-pieces');
     pieces.hidden=mode==='general';
     if(skirt)pieces.textContent=line?'A → B':vertical?'左侧 → 右侧':'腰头 → 裙摆';
-    if(bang){
-      if(pieces.childElementCount!==panes.length){
-        const names=[[],['单幅'],['左幅','右幅'],['左幅','中幅','右幅']][panes.length];
+    if(multi()){
+      if(pieces.dataset.mode!==mode||pieces.childElementCount!==panes.length){
+        pieces.dataset.mode=mode;
+        const names=sleeves?['左袖','右袖']:[[],['单幅'],['左幅','右幅'],['左幅','中幅','右幅']][panes.length];
         pieces.innerHTML=names.map((name,i)=>'<button data-pane="'+i+'"><canvas width="120" height="128"></canvas>'+name+'</button>').join('');
       }
       for(const b of pieces.children)b.setAttribute('aria-pressed',Number(b.dataset.pane)===active);
     }
-    q('.il-order h3').textContent=skirt?'拼片色序':bang?'第 '+(active+1)+' 幅':'色序';
+    q('.il-order h3').textContent=sleeves?(active?'右袖':'左袖')+'色序':skirt?'拼片色序':bang?'第 '+(active+1)+' 幅':'色序';
     act('add').textContent=skirt?'插入拼片':'插入条带';
   }
   function render(){
@@ -372,7 +397,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     act('manual').setAttribute('aria-pressed',manual);
     act('sequence').hidden=!manual;
     act('sequence').textContent=startNew?'接续当前':'从头取色';
-    q('.il-note').textContent=manual?(startNew?'点击取色，开始新色序':'点击追加到色序'):panes.length>1?'点选各幅 · 拖动分界调宽':'点图取色 · 拖动分界调宽';
+    q('.il-note').textContent=manual?(startNew?'点击取色，开始新色序':'点击追加到色序'):mode==='sleeves'?'点选左右袖 · 拖动分界调宽':panes.length>1?'点选各幅 · 拖动分界调宽':'点图取色 · 拖动分界调宽';
     root.dataset.direction=vertical?'vertical':'horizontal';
     for(const btn of root.querySelectorAll('[data-il-dir]'))btn.setAttribute('aria-pressed',btn.dataset.ilDir===root.dataset.direction);
     const band=stripes[selected],count=stripes.length;
@@ -476,7 +501,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     const place=(button,[x,y])=>{button.style.left=x*100+'%';button.style.top=y*100+'%'};
     source.dataset.mode=line?'line':'box';
     // Only the active panel has grips. The other outlines never intercept a drag.
-    const others=mode==='bangdian'?panes.filter((_,i)=>i!==active):[];
+    const others=multi()?panes.filter((_,i)=>i!==active):[];
     while(peers.childElementCount>others.length)peers.lastElementChild.remove();
     others.forEach((p,i)=>{
       if(!peers.children[i])peers.append(document.createElementNS(peers.namespaceURI,'polyline'));
@@ -594,6 +619,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     const at=point(e,detailCanvas);
     pick(detail,manual?probe(at,true):at);
   });
+  listen(partner,'click',()=>{if(!selection&&!drag)switchPane(1-active)});
   function moveHandles({old,oldLine,corner,edge,end,shift:whole},dx,dy){
     const shift=(points,i)=>points.map((p,j)=>i===j?[clamp(p[0]+dx),clamp(p[1]+dy)]:p);
     if(whole!==undefined){
@@ -645,7 +671,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       stripes=history[cursor].stripes.map(s=>({...s}));selected=history[cursor].selected;
       updateDetail();render();return;
     }
-    if(!moved&&mode==='bangdian'&&corner===undefined&&edge===undefined&&end===undefined&&shift===undefined){
+    if(!moved&&multi()&&corner===undefined&&edge===undefined&&end===undefined&&shift===undefined){
       const next=panelAt(livePanes(),active,at,source.clientWidth,source.clientHeight);
       if(next>=0&&next!==active){switchPane(next);return}
     }
@@ -664,11 +690,22 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   // a view should never silently analyse and replace its edited stripes.
   const key=()=>mode+panes.length;
   function recognize(count,points){
-    const bang=mode==='bangdian',skirt=mode==='skirt';
-    const areas=bang?(sourcePath===sample?(count===1?[panels[1]]:panels.slice(0,count)):panelRegions(pixels,count)):[points];
+    const bang=mode==='bangdian',skirt=mode==='skirt',sleeves=mode==='sleeves';
+    let areas=[points];
+    if(bang){
+      if(sourcePath===sample)areas=count===1?[panels[1]]:panels.slice(0,count);
+      else areas=pixels?panelRegions(pixels,count):Array.from({length:count},(_,i)=>rectangle(i/count,0,1/count,1));
+    }
+    if(sleeves)areas=sleeveRegions(sourcePath===sleeveSample);
     const seed=capture(),prior=currentPanes();
     panes=areas.map((region,i)=>{
       const previous=prior[i]||seed;
+      if(sleeves){
+        const line=centerLine(region,true),merge=sourcePath===sleeveSample?46:32;
+        const profile=pixels?scanColors(sampleLine(pixels,line,true),true,full):[];
+        const stripes=profile.length?mergeBands(profile,merge):previous.stripes;
+        return {region,vertical:true,line,manual:false,startNew:false,level:false,merge,stripes,selected:0};
+      }
       if(!pixels)return {...previous,region,line:null};
       const horizontal=rectify(pixels,region,false);
       const vertical=skirt&&skirtVertical(horizontal);
@@ -682,10 +719,46 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     restore(panes[active]);
     status('');
   }
-  function switchMode(next,count=1,detect=false){
+  // Only the built-in examples change images with the mode. Cache the two
+  // original bitmaps so undo and tab switches restore the same sampling space.
+  function showDemo(path){
+    const image=demos.get(path);
+    original.width=image.width;original.height=image.height;
+    original.getContext('2d').putImageData(image,0,0);
+    pixels=image;sourcePath=demo=path;
+    label=path===sample?'三幅彩条':'色动袖';
+    q('.il-name').textContent=label;
+    onSource?.(path===sample?'三幅彩条 · 中幅':label);
+  }
+  async function chooseMode(next){
+    const request=++modeRequest;
+    if(!pixels&&initialLoad)await initialLoad;
+    if(request!==modeRequest||signal.aborted)return;
+    const path=next==='sleeves'?sleeveSample:sample;
+    if(demo&&demo!==path&&!demos.has(path)){
+      const image=new Image();
+      image.src=path;
+      try{await image.decode()}catch{
+        if(request===modeRequest)status('示例图加载失败，请重试。');
+        return;
+      }
+      if(request!==modeRequest||signal.aborted||selection||drag)return;
+      const temp=document.createElement('canvas');
+      temp.width=image.naturalWidth;temp.height=image.naturalHeight;
+      const ctx=temp.getContext('2d');
+      ctx.drawImage(image,0,0);
+      demos.set(path,ctx.getImageData(0,0,temp.width,temp.height));
+    }
+    switchMode(next,next==='bangdian'?lastCount:next==='sleeves'?2:1,false,demo&&path);
+  }
+  function switchMode(next,count=1,detect=false,path=null){
     if(!detect&&next===mode&&count===panes.length)return;
     cancelAnimationFrame(previewFrame);
     if(!detect)projects={...projects,[key()]:{active,panes:currentPanes()}};
+    if(path&&demo!==path){
+      showDemo(path);
+      region=path===sample?panels[1]:rectangle();
+    }
     mode=next;
     const cached=!detect&&projects[next+count];
     if(cached){
@@ -697,6 +770,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     publish(false,!detect);
   }
   async function load(url,name,points,auto,savedLine=null){
+    modeRequest++;
     const id=++revision,before=history[cursor];
     status('正在读取图片…');
     try{
@@ -710,6 +784,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
       g.drawImage(image,0,0,original.width,original.height);
       pixels=g.getImageData(0,0,original.width,original.height);
       line=savedLine;region=points||rectangle();sourcePath=assetImagePath(url);label=name||'参考图';
+      demo=auto&&(url===sample||url===sleeveSample)?url:null;
+      if(demo)demos.set(demo,pixels);
       q('.il-name').textContent=label;
       source.hidden=false;q('.il-empty').hidden=true;root.classList.add('il-loaded');
       projects={};
@@ -724,12 +800,17 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
           history.shift();cursor=0;render();
         }
       }else{
+        if(mode==='sleeves'&&!points){
+          const regions=sleeveRegions(sourcePath===sleeveSample);
+          panes=currentPanes().map((p,i)=>({...p,region:regions[i],line:centerLine(regions[i],p.vertical)}));
+          region=panes[active].region;line=panes[active].line;
+        }
         updateDetail();render();
         history[cursor]=snapshot();
         if(id!==1)dirty=true;
         onChange(result());status('已载入参考图，保留原有色序。');
       }
-      untouchedDemo=auto&&sourcePath===sample;
+      untouchedDemo=!!demo;
       if(scale<1)status('大图已缩至 '+original.width+' × '+original.height+' 像素。');
     }catch(err){if(id===revision)status('图片读取失败，请重新选择。')}
   }
@@ -805,8 +886,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   function exportImage(){
     const c=document.createElement('canvas'),recipe=result();
     const length=Math.max(4096,vertical?detail?.width||0:detail?.height||0,...(recipe.panels||[recipe]).map(p=>p.stripes.length));
-    c.width=recipe.panels?1024*panes.length:vertical?length:1024;
-    c.height=vertical&&!recipe.panels?1024:length;
+    c.width=mode==='sleeves'?length:recipe.panels?1024*panes.length:vertical?length:1024;
+    c.height=mode==='sleeves'||vertical&&!recipe.panels?1024:length;
     paintRecipe(c,recipe);
     const a=document.createElement('a');
     a.download=current().name+'.png';a.href=c.toDataURL();a.click();
@@ -833,7 +914,7 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
     closeMenus();
     if(b.dataset.proof){setView(b.dataset.proof);return}
     if(b.dataset.type){
-      switchMode(b.dataset.type,b.dataset.type==='bangdian'?lastCount:1);return;
+      void chooseMode(b.dataset.type);return;
     }
     if(b.dataset.count){switchMode('bangdian',Number(b.dataset.count));return}
     if(b.dataset.pane!==undefined){switchPane(Number(b.dataset.pane));return}
@@ -869,7 +950,10 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
         return;
       case 'file':file.click();return;
       case 'json':json.click();return;
-      case 'example':manual=false;startNew=false;vertical=false;onSource?.('三幅彩条 · 中幅');void load(sample,'三幅彩条',panels[1],true);return;
+      case 'example':
+        if(mode==='sleeves')void load(sleeveSample,'色动袖',null,true);
+        else{manual=false;startNew=false;vertical=false;onSource?.('三幅彩条 · 中幅');void load(sample,'三幅彩条',panels[1],true)}
+        return;
       case 'images':drawer(true);return;
       case 'drawer':drawer();return;
       case 'recipe':download();return;
@@ -910,8 +994,8 @@ export function mountIrisLoom(host,{palette,shelf,hud,current,save,open,download
   });
   observer.observe(box);observer.observe(stage);
   render();
-  if(example)void load(sample,'三幅彩条',panels[1],true);
-  else if(assetImagePath(sourceImage))void load(assetImagePath(sourceImage),sourceName,null,true);
-  else if(initial.sourceImage)void load(initial.sourceImage,initial.sourceName,initial.region,false,initial.sampleLine);
+  if(example)initialLoad=load(sample,'三幅彩条',panels[1],true);
+  else if(assetImagePath(sourceImage))initialLoad=load(assetImagePath(sourceImage),sourceName,null,true);
+  else if(initial.sourceImage)initialLoad=load(initial.sourceImage,initial.sourceName,initial.region,false,initial.sampleLine);
   return ()=>{revision++;cancelAnimationFrame(previewFrame);clearTimeout(messageTimer);bar.remove();abort.abort();cancelAnimationFrame(frameId);observer.disconnect();root.remove()};
 }

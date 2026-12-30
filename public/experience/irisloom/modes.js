@@ -1,6 +1,17 @@
 import {rectangle} from './region.js';
 import {scanColors} from './extract.js';
 
+export const sleeveSample='/assets/node-styles/irisloom-saekdong.png';
+
+// Positions are image-left to image-right. The two scanlines on the 256×207
+// example avoid the cuffs, sash and dress body. Other sources start with
+// adjustable guides for a garment laid flat with its sleeves outstretched.
+export function sleeveRegions(example){
+  return example
+    ? [rectangle(20/256,16/207,79/256,34/207),rectangle(156/256,20/207,80/256,40/207)]
+    : [rectangle(.08,.1,.31,.2),rectangle(.61,.1,.31,.2)];
+}
+
 // Keep the measured pitch independent of any subsequent relative adjustment.
 export function adjustedBand(band,value){
   const baseWeight=band.baseWeight??band.weight;

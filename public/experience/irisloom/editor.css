@@ -28,11 +28,11 @@
 .irisloom .il-proof button{font:12px var(--sans);min-height:24px;padding:3px 5px;color:var(--ink)}
 .xp-app-shell[data-app=palette] .irisloom .il-proof input[type=number]{appearance:textfield;font:13px var(--mono);width:3.5ch;text-align:right;min-height:0;padding:3px 0;background:transparent;border:0;border-radius:0;border-bottom:1px solid #979993}
 .il-proof input::-webkit-inner-spin-button{appearance:none}
-.irisloom[data-type=bangdian] .il-frame{isolation:isolate}
-.irisloom[data-type=bangdian] .il-frame path{display:none}
+.irisloom.il-multi .il-frame{isolation:isolate}
+.irisloom.il-multi .il-frame path{display:none}
 .il-peers polyline{fill:none;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
-.irisloom[data-type=bangdian] .il-frame :is(polygon,.il-trace){stroke:#ffcf35}
-.irisloom[data-type=bangdian] .il-frame :is(.il-peers,polygon){filter:drop-shadow(0 0 1px #000b)}
+.irisloom.il-multi .il-frame :is(polygon,.il-trace){stroke:#ffcf35}
+.irisloom.il-multi .il-frame :is(.il-peers,polygon){filter:drop-shadow(0 0 1px #000b)}
 .il-frame{position:relative;touch-action:none;user-select:none;cursor:crosshair}
 .il-frame :is(canvas,svg),.il-stage :is(canvas,.il-handles){position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
 .il-frame path{fill:#10101480}
@@ -52,14 +52,19 @@
 .il-compare{display:flex;gap:2px;background:#fff}
 .il-detail,.il-stage{min-width:0;min-height:0;flex:1 1 0;position:relative;width:100%;height:100%;touch-action:none}
 .il-pane-edit{position:absolute;inset-block:0;overflow:hidden;pointer-events:none}
-.irisloom[data-type=bangdian] .il-stage{flex-grow:var(--il-panels);cursor:pointer}
+.irisloom.il-multi .il-stage{flex-grow:var(--il-panels);cursor:pointer}
 .irisloom[data-type=bangdian]:not(.il-focus) .il-compare{flex-direction:row}
-.irisloom[data-type=bangdian]:not(.il-focus) .il-pieces canvas{display:none}
-.irisloom[data-type=bangdian]:not(.il-focus) .il-pieces button{padding:3px;min-height:26px}
+.irisloom.il-multi:not(.il-focus) .il-pieces canvas{display:none}
+.irisloom.il-multi:not(.il-focus) .il-pieces button{padding:3px;min-height:26px}
 @media(min-width:1061px){
   .irisloom[data-type=bangdian]:not(.il-focus) .il-body{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) clamp(208px,16vw,252px)}
 }
 .il-detail{cursor:crosshair;image-rendering:pixelated}
+.il-partner{display:none}
+.irisloom.il-paired .il-compare{display:grid;grid-template: minmax(0,1fr) minmax(0,2fr) / repeat(2,minmax(0,1fr));column-gap:0}
+.il-paired .il-partner{display:block;width:100%;height:100%;min-width:0;min-height:0;cursor:pointer;image-rendering:pixelated}
+.il-paired :is(.il-detail,.il-partner){grid-row:1}
+.il-paired .il-stage{grid-area:2/1/3/3}
 .irisloom:not(.il-loaded) .il-detail{display:none}
 .il-guide{position:absolute;inset:var(--from) 0 var(--until);pointer-events:none;border-block:1px solid var(--il-boundary)}
 .il-stage:has(button:focus-visible) .il-guide{border-color:#f59b00}
@@ -228,10 +233,12 @@
   .il-focus .il-body .il-order{grid-row:4}
   .irisloom .il-body .il-order:has(.il-pieces:not([hidden])){grid-template-rows:38px auto auto 36px}
 }
-@media(max-width:670px){
+@media(max-width:740px){
   .xp-app-shell[data-app=palette] .xp-hud:has(.il-types){position:relative;height:82px;padding-bottom:36px}
   .il-types{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);margin:0}
   .il-popup>div{z-index:1}
+}
+@media(max-width:670px){
   .irisloom.il-focus .il-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(230px,52dvh) 66px 36px auto}
   .il-focus .il-work header,.il-focus .il-compare{grid-column:1}
   .il-focus .il-work .il-tools{grid-area:4/1}

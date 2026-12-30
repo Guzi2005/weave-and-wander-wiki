@@ -74,7 +74,7 @@ export function openDrawer({shelf,signal,current,save,open,reference,images=fals
           }else{
             const palette=parsePalette(row.payload);
             art=preview(palette);
-            const size=palette.panels?'邦典 · '+palette.panels.length+' 幅':palette.stripes.length+(palette.mode==='skirt'?' 片':' 条');
+            const size=palette.mode==='sleeves'?'色动袖 · 双袖':palette.panels?'邦典 · '+palette.panels.length+' 幅':palette.stripes.length+(palette.mode==='skirt'?' 片':' 条');
             info.textContent=size+' · '+(row.id===state.id?'当前作品':row.material?'作为副本打开':'打开');
           }
         }catch{continue}

@@ -7,14 +7,16 @@ export const hexColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(valu
 export function parsePalette(input){
   const palette=parsePanel(input);
   if(input.mode==='skirt')palette.mode='skirt';
-  if(input.mode==='bangdian'){
+  if(input.mode==='bangdian'||input.mode==='sleeves'){
     const {panels,activePanel=0}=input;
+    if(input.mode==='sleeves'&&(!Array.isArray(panels)||panels.length!==2||![0,1].includes(activePanel)))
+      throw Error('色动袖需要左、右两袖，并指定当前袖。');
     if(!Array.isArray(panels)||!panels.length||panels.length>3||!Number.isInteger(activePanel)||activePanel<0||activePanel>=panels.length)
       throw Error('邦典需要一至三幅，并指定有效的当前幅。');
     // The top level remains a single usable palette for older workshop tools.
     const parts=Array.from(panels,p=>parsePanel({...p,sourceImage:input.sourceImage,sourceName:input.sourceName}));
     parts[activePanel]={...palette};
-    return {...palette,mode:'bangdian',panels:parts,activePanel};
+    return {...palette,mode:input.mode,panels:parts,activePanel};
   }
   return palette;
 }

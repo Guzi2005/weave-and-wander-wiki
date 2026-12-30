@@ -80,8 +80,33 @@ test('色彩分析校色与重开留在原视图，草稿只在确认名字后�
 
 import {rectangle,rectify,validRegion,withShare,moveEdge,sampleLine,validLine,centerLine,linePosition,translateSelection} from '../public/experience/irisloom/region.js';
 import {extractBands,mergeBands,scanColors} from '../public/experience/irisloom/extract.js';
-import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe} from '../public/experience/irisloom/modes.js';
+import {adjustedBand,panelRegions,skirtVertical,skirtProfile,paintRecipe,sleeveRegions,sleeveSample} from '../public/experience/irisloom/modes.js';
 import {panelAt,renderOverlay} from '../public/experience/irisloom/overlay.js';
+
+test('色动袖 · 两袖默认横向取样、竖拼，左右独立保存并在原图定位',()=>{
+  for(const demo of [true,false]){
+    const panels=sleeveRegions(demo).map((region,i)=>{
+      const sampleLine=centerLine(region,true);
+      assert.ok(validRegion(region)&&validLine(sampleLine));
+      assert.equal(sampleLine[0][1],sampleLine[1][1]);
+      assert.ok(sampleLine[0][0]<sampleLine[1][0]);
+      return {stripes:[{color:i?'#0000ff':'#ff0000',weight:1}],direction:'vertical',region,sampleLine,merge:46};
+    });
+    assert.ok(panels[0].sampleLine[1][0]<panels[1].sampleLine[0][0]);
+    const recipe=parsePalette({...panels[1],panels,mode:'sleeves',activePanel:1,sourceImage:sleeveSample});
+    assert.equal(recipe.mode,'sleeves');
+    assert.deepEqual(parsePalette(JSON.parse(JSON.stringify(recipe))),recipe);
+    assert.deepEqual(recipe.panels.map(p=>p.sampleLine),panels.map(p=>p.sampleLine));
+    assert.throws(()=>parsePalette({...recipe,panels:panels.slice(0,1)}));
+    assert.throws(()=>parsePalette({...recipe,activePanel:2}));
+    const image={width:256,height:207,data:new Uint8ClampedArray(256*207*4)};
+    renderOverlay(image,panels.map(p=>({...p,line:p.sampleLine,vertical:true})));
+    const pixel=(x,y)=>[...image.data.slice(4*(y*256+x),4*(y*256+x+1))];
+    assert.deepEqual(pixel(55,38),[255,0,0,255]);
+    assert.deepEqual(pixel(205,38),[0,0,255,255]);
+    assert.equal(pixel(128,38)[3],0);
+  }
+});
 
 test('邦典叠合 · 三幅横竖及反向取样各自对齐，拼缝无透明裂隙',()=>{
   const image={width:12,height:8,data:new Uint8ClampedArray(12*8*4)};
