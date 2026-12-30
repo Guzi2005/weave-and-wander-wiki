@@ -111,8 +111,11 @@
   filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #a54413);
 }
 
-.region-cover-map[data-active-layer="ethnic"] .av-territory{display:none}
-.lt-region-cover .av-region-legend button.av-territory-key{
+.local-division-cover .region-cover-map.division-cover{height:var(--cover-height);margin:0}
+.local-division-cover .region-cover-legend{padding-top:1rem}
+.local-division-cover:has([data-active-layer="admin"]) .region-cover-legend{display:none}
+.local-division-cover:has([data-active-layer="admin"]) .av-map:after{display:none}
+.region-cover .av-region-legend button.av-territory-key{
   --lt-fill:repeating-linear-gradient(55deg,var(--sage) 0 1.5px,transparent 1.5px 4px);
   color:var(--sage);font-weight:700
 }

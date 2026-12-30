@@ -209,7 +209,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const path=layer.querySelector('.av-divisions[data-layer="parishes"] [data-region="'+CSS.escape(key)+'"]');
     if(!path)return;
     layer.querySelectorAll('.av-home-region,.av-selected').forEach(p=>p.classList.remove('av-home-region','av-selected'));
-    host.dataset.parish=region=key;
+    host.dataset.parish=coverRegion=region=key;
     selected=path;
     path.classList.add('av-home-region','av-selected');
     selectedLabel=label.value='';
@@ -249,6 +249,10 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     thumb.animate([{transform:shift},{transform:'none'}],{duration:280,easing:'cubic-bezier(.22,.8,.22,1)'});
   }
   function renderScope(){
+    renderControls();
+    showTerritoryKey();
+  }
+  function renderControls(){
     for(const child of [...scope.children])if(child!==track)child.remove();
     if(!country)track.remove();
     // Keep a manual override through selection and zoom. Reset on entering
@@ -318,11 +322,6 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       return;
     }
-    if(entryMap){
-      scope.append(settings);
-      if(selected&&selected.dataset.region!==coverRegion)link(selected.dataset.name,'#/region/'+selected.dataset.region);
-      return;
-    }
     if(!cover)scope.prepend(button(scope,'‹ 世界地图','返回世界地图',()=>chooseCountry('')));
     const base=outline?{admin:'地理位置'}:country==='lithuania'?lithuaniaLayers:
       country==='china'?{admin:'省级区划',ethnic:'民族志区域'}:
@@ -331,7 +330,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       ...(single?{distribution:gregLabel}:{}),
       ...(recorded?{admin:distribution?.title||(cityProvince?'市级非遗记录':'主要分布')}:{})
     }:{...base,...mapEditions(country)};
-    const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
+    const active=activeLayer();
     if(!cover&&footer){
       const plate=views[active]?.work;
       if(plate&&!host.querySelector(':scope > .map-information'))updateMapInfo(host,layerSource(country,active,views[active]));
@@ -350,13 +349,16 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(cover&&host.dataset.activeLayer!==active){
       const info=layerSource(country,active,views[active],outline);
       const credits=host.closest('.rm-article')?.querySelector('.region-map-sources');
-      updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','20 世纪 60 年代初的族群分布（论文第 12 页）']:info,active==='admin'?distribution:null);
+      if(entryMap&&entryCredit){
+        host.querySelector(':scope > .map-information')?.remove();
+        host.append(entryCredit);
+      }else updateMapInfo(host,active==='distribution'&&single?['GREG','#/asset/WW-BIB-GREG-2010','20 世纪 60 年代初的族群分布（论文第 12 页）']:info,active==='admin'?distribution:null);
       if(credits)host.querySelector('.map-information figcaption').append(credits);
       host.dataset.activeLayer=active;
       host.dataset.mapSource=mapSourceId(country,active);
       host.dispatchEvent(new CustomEvent('region-map-layer',{bubbles:true}));
     }
-    const tabs=host.dataset.parish?[]:Object.entries(views);
+    const tabs=Object.entries(views);
     const segmented=tabs.length>1;
     if(!segmented)track.remove();
     else if(track.parentNode!==scope)scope.append(track);
@@ -379,7 +381,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(views[active]?.work?'?layer='+active:country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
     scope.append(settings);
     if(segmented)placeThumb();
-    if(cover&&!theme&&!outline&&country!=='lithuania')renderDivisionLegend();
+    if(cover&&!theme&&!outline&&country!=='lithuania'&&!entryMap)renderDivisionLegend();
     if(cover&&country==='lithuania'&&!theme){
       const legend=document.createElement('div');
       legend.className='av-region-legend';
@@ -391,7 +393,6 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         entry.textContent=path.dataset.name;
         legend.append(entry);
       }
-      if(territoryKey&&ltLayer!=='ethnic')legend.prepend(territoryKey);
       if(legend.childElementCount)legendHost.append(legend);
     }
     if(theme){
@@ -418,7 +419,6 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
           item.style.setProperty('--lt-fill',byCountry?paths[0].style.getPropertyValue('--lt-fill'):gregColor(id));
           item.setAttribute('aria-pressed',String(byCountry?selected?.dataset.division===id:selected?.dataset.groups?.split(' ').includes(String(id))||false));
         }
-        if(territoryKey)legend.prepend(territoryKey);
         if(legend.childElementCount){
           legendHost.append(legend);
           legendHost.scrollTop=legendScroll;
@@ -510,35 +510,82 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       link(name,href);
     }
   }
-  const coverRegion=cover&&focusRegion?region:'';
-  const entryMap=cover&&country==='china'&&!!coverRegion;
-  // The article's territory stays independent of the layer being explored.
-  // Keep it outside the replaceable divisions, below the labels and out of hit testing.
-  let territoryPattern,territoryKey;
-  if(coverRegion&&country==='lithuania'&&host.dataset.coverLayer==='ethnic'){
-    const key='av-territory-'+(++nextHatch);
-    const defs=svgNode('defs');
-    territoryPattern=svgNode('pattern',{id:key,patternUnits:'userSpaceOnUse',width:9,height:9});
-    territoryPattern.append(svgNode('rect',{width:2.4,height:9,fill:'var(--sage,#247d72)',opacity:.68}),
-      svgNode('rect',{x:2.4,width:1.25,height:9,fill:'var(--paper,#fffef9)',opacity:.7}));
-    defs.append(territoryPattern);svg.prepend(defs);
-    const territory=svgNode('path',{class:'av-territory',fill:'url(#'+key+')','fill-rule':'evenodd',
-      stroke:'var(--sage,#247d72)','stroke-width':1.25,'vector-effect':'non-scaling-stroke',
-      'pointer-events':'none','aria-hidden':'true'});
-    layer.after(territory);
-    loadLithuaniaLayer('ethnic').then(({features})=>{
-      if(controller.signal.aborted)return;
-      const feature=features.find(f=>f.properties.id===coverRegion);
-      if(!feature)return;
-      territory.setAttribute('d',geometryPath(feature.geometry,flatAtlasPoint,3));
-      const name=feature.properties.name;
-      territoryKey=button(document.createDocumentFragment(),name,'聚焦民族志区域 · '+name,()=>focusPath(territory));
-      territoryKey.className='av-territory-key';
-      if(host.dataset.activeLayer&&host.dataset.activeLayer!=='ethnic')renderScope();
-    }).catch(()=>territory.remove());
+  const homeCountry=country;
+  let coverRegion=cover?(host.dataset.parish||(focusRegion?region:'')):'';
+  const homeLayer=host.dataset.parish?'parishes':host.dataset.coverLayer||'admin';
+  const chinaEntry=!!coverRegion&&homeCountry==='china';
+  let entryMap=chinaEntry&&!theme&&!chinaEthno;
+  let territory,territoryPattern,territoryKey;
+  function activeLayer(){
+    return theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
+  }
+  function comparing(){
+    return coverRegion&&country===homeCountry&&activeLayer()!==homeLayer;
+  }
+  // Resolve the entry from its own dataset even when a shared link opens on
+  // another layer. Reuse the same projected rows and cache as the visible map.
+  async function homeShape(id){
+    const parish=homeLayer==='parishes'?'parishes':'';
+    const rows=await divisionRows(homeCountry,parish,homeLayer,false,parish?mapEditions(homeCountry).parishes:null);
+    const match=rows.find(row=>row.id===id);
+    if(match||!chinaEntry)return match;
+    const parent=chinaMapParents(id).at(-1);
+    if(parent&&hasChildren(parent)){
+      return (await childRows(parent,'china')).find(row=>row.id===id);
+    }
+  }
+  function showTerritoryKey(){
+    if(!territoryKey||!comparing()||!legendSlot)return;
+    let legend=legendSlot.querySelector('.av-region-legend');
+    if(!legend){
+      legend=document.createElement('div');
+      legend.className='av-region-legend';
+      legendSlot.append(legend);
+    }
+    legend.prepend(territoryKey);
+  }
+  async function syncTerritory(request){
+    if(territory){
+      territory.style.display=comparing()?'':'none';
+      if(!comparing()||territory.dataset.home===coverRegion)return;
+      territory.removeAttribute('d');
+      territoryKey=null;
+    }
+    if(!comparing())return;
+    let row;
+    try{row=await homeShape(coverRegion);}
+    catch{if(request===divisionRequest&&!controller.signal.aborted)label.value='本区边界加载失败';return;}
+    if(!row?.d||request!==divisionRequest||controller.signal.aborted)return;
+    if(!territory){
+      const key='av-territory-'+(++nextHatch);
+      const defs=svgNode('defs');
+      territoryPattern=svgNode('pattern',{id:key,patternUnits:'userSpaceOnUse',width:9,height:9});
+      territoryPattern.append(svgNode('rect',{width:2.4,height:9,fill:'var(--sage,#247d72)',opacity:.68}),
+        svgNode('rect',{x:2.4,width:1.25,height:9,fill:'var(--paper,#fffef9)',opacity:.7}));
+      defs.append(territoryPattern);svg.prepend(defs);
+      // Outside replaceable layers, below labels. Keep pointer events on the map.
+      territory=svgNode('path',{class:'av-territory',fill:'url(#'+key+')','fill-rule':'evenodd',
+        stroke:'var(--sage,#247d72)','stroke-width':1.25,'vector-effect':'non-scaling-stroke',
+        'pointer-events':'none','aria-hidden':'true'});
+      layer.after(territory);
+      resizeTerritory();
+    }
+    territory.dataset.home=coverRegion;
+    territory.setAttribute('d',row.d);
+    const name=row.name.split(' · ')[0];
+    territoryKey=button(document.createDocumentFragment(),name,'聚焦'+name,()=>focusPath(territory));
+    territoryKey.className='av-territory-key';
+    showTerritoryKey();
+  }
+  // The five Lithuanian cultural articles use the national framing.
+  function comparisonTarget(){
+    return homeLayer!=='ethnic'&&comparing()&&territory?.dataset.home===coverRegion?territory:null;
+  }
+  function resizeTerritory(){
+    if(box&&viewportWidth)territoryPattern?.setAttribute('patternTransform','rotate(-35) scale('+box[2]/viewportWidth+')');
   }
   let entryOutline;
-  if(entryMap){
+  if(chinaEntry){
     // Child polygons cover the parent's own stroke. Keep just its outline above them.
     entryOutline=svgNode('path',{fill:'none',stroke:'var(--av-national)','stroke-width':1.5,
       'vector-effect':'non-scaling-stroke','pointer-events':'none','aria-hidden':'true'});
@@ -559,7 +606,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   function drawBox(){
     clearTimeout(settleTimer);
     stripes?.resize(box[2]/viewportWidth);
-    territoryPattern?.setAttribute('patternTransform','rotate(-35) scale('+box[2]/viewportWidth+')');
+    resizeTerritory();
     zoomBuffer=null;plane.style.transform='';setViewport(box);
     updateDivisionColors();
     scheduleLabels();
@@ -693,6 +740,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     target=[...box];
     drawBox();
     if(abroad||recorded||single)focusDistribution();
+    else if(comparisonTarget())focusPath(territory);
     else if(host.dataset.parish&&layer.querySelector('.av-home-region'))revealParish(layer.querySelector('.av-home-region'));
     else if(cover&&country==='lithuania'&&!theme){
       // The local polygons can arrive before both the stylesheet and the world basemap.
@@ -713,6 +761,9 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   zoomButton('out','缩小地图',()=>zoom(1/.7));
   if(cover)zoomButton('reset','复位地图',()=>{
     selected?.classList.remove('av-selected');selected=null;
+    if(comparisonTarget()){
+      label.value=selectedLabel='';renderScope();focusPath(territory);return;
+    }
     const homeRegion=coverTarget();
     if(homeRegion){
       if(entryMap){drillFocus=homeRegion;expandChildren(homeRegion,true);}
@@ -810,72 +861,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     colorFocus=null;
     while(layer.lastElementChild!==background)layer.lastElementChild.remove();
   }
-  async function chooseCountry(id,initial=false,nextLayer){
-    const request=++divisionRequest;
-    clearTimeout(regionTimer);
-    const keepView=id===country&&nextLayer!==undefined&&!depth&&!abroad;
-    const editions=mapEditions(id);
-    const previous=theme;
-    if(!initial)theme=Object.hasOwn(editions,nextLayer)?nextLayer:'';
-    const distribution=theme==='distribution';
-    setAbroad(single&&Boolean(id)&&distribution);
-    abroadSwitch.disabled=distribution;
-    const edition=editions[theme];
-    const changingLayer=!distribution&&!previous&&id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');
-    depth=0;
-    drillFocus=null;
-    if(!initial)chinaEthno=id==='china'&&nextLayer==='ethnic';
-    if(id==='lithuania'&&nextLayer&&!distribution)ltLayer=nextLayer;
-    else if(!initial)ltLayer='county';
-    country=id;
-    background.classList.toggle('av-world-colors',!id&&!distribution);
-    if(!initial)region=theme?'':coverRegion;
-    selected?.classList.remove('av-selected');selected=null;
-    label.value=selectedLabel=cover?'':areaName(id);
-    if(!changingLayer)clearDivisions();
-    renderScope();
-    svg.setAttribute('aria-label',distribution?gregLabel:id==='lithuania'?names[id]+lithuaniaLayers[ltLayer].name:id?names[id]+(edition?.label||'一级区划'):'世界地图');
-    if(!initial && !changingLayer)onCountry(id,recorded&&!distribution?'admin':distribution?theme:id==='lithuania'?(ltLayer==='county'?'counties':'ethnic'):chinaEthno?'ethnic':theme);
-    if(distribution||id!=='lithuania'){
-      try{await loadBackground();}
-      catch{
-        if(request===divisionRequest && !controller.signal.aborted){
-          label.value='世界底图加载失败';
-          button(scope,'重试','重新加载世界底图',()=>chooseCountry(id,true));
-        }
-        return;
-      }
-      if(request!==divisionRequest||controller.signal.aborted)return;
-    }
-    if(distribution){
-      if(!keepView&&!single){
-        if(id)focusPath(countryShapes.get(id));
-        else camera([...home],true);
-      }
-      selectedLabel=cover?'':areaName(id);
-      label.value='正在载入民族分布…';
-      try{await drawGreg(id,request);}
-      catch{
-        if(request!==divisionRequest||controller.signal.aborted)return;
-        label.value='民族分布加载失败';
-        button(scope,'重试','重新加载民族分布',()=>chooseCountry(id,false,'distribution'));
-      }
-      return;
-    }
-    if(!id){
-      const overview=[...home];
-      camera(overview,true);return;
-    }
-    const countryPath=countryShapes.get(id);
-    // A cultural layer builds its legend from the loaded polygons. Fit the
-    // country after that legend wraps, especially on narrow screens.
-    const fitAfterLegend=!cover&&theme==='culture'&&!recorded&&!keepView;
-    if(!fitAfterLegend&&!recorded&&!keepView && id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
-    if(outline){
-      countryPath.classList.add('av-outline');
-      svg.setAttribute('aria-label',areaName(id)+'地理位置');
-      return;
-    }
+  function divisionRows(id,theme,ltLayer,chinaEthno,edition){
     const datasetKey=id==='lithuania'?'lithuania-'+ltLayer:chinaEthno?'china-ethno':theme?id+'-'+theme:id;
     if(edition?.points&&!datasets.has(datasetKey)){
       datasets.set(datasetKey,edition.points.map((point,i)=>{
@@ -912,8 +898,108 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         return shapes;
       }).catch(error=>{datasets.delete(datasetKey);throw error;}));
     }
+    return datasets.get(datasetKey);
+  }
+  function childRows(id,division){
+    const key='children-'+id;
+    if(!datasets.has(key)){
+      const rows=division==='japan'?datasets.get('japan').then(rows=>rows.filter(r=>r.id==='world-392-26100')):
+        childGeometry(id,options).then(async geo=>{
+          const shapes=[];
+          let start=performance.now();
+          for(const {properties,geometry} of geo.features){
+            if(performance.now()-start>5){
+              await new Promise(resolve=>requestAnimationFrame(resolve));
+              if(controller.signal.aborted)return [];
+              start=performance.now();
+            }
+            shapes.push({id:String(properties.adcode),name:properties.name,d:geometryPath(geometry,subdivisionPoint,String(properties.adcode).length>6?5:3)});
+          }
+          return shapes;
+        });
+      datasets.set(key,rows.catch(error=>{datasets.delete(key);throw error;}));
+    }
+    return datasets.get(key);
+  }
+  async function chooseCountry(id,initial=false,nextLayer){
+    const request=++divisionRequest;
+    clearTimeout(regionTimer);
+    const keepView=id===country&&nextLayer!==undefined&&(!depth||chinaEntry)&&!abroad;
+    const editions=mapEditions(id);
+    const previous=theme;
+    if(!initial)theme=Object.hasOwn(editions,nextLayer)?nextLayer:'';
+    const distribution=theme==='distribution';
+    setAbroad(single&&Boolean(id)&&distribution);
+    abroadSwitch.disabled=distribution;
+    const edition=editions[theme];
+    const changingLayer=!distribution&&!previous&&id==='lithuania' && country===id && nextLayer!==undefined && layer.querySelector('.av-divisions[data-layer]');
+    depth=0;
+    drillFocus=null;
+    if(!initial)chinaEthno=id==='china'&&nextLayer==='ethnic';
+    if(id==='lithuania'&&nextLayer&&!distribution)ltLayer=nextLayer;
+    else if(!initial)ltLayer='county';
+    country=id;
+    background.classList.toggle('av-world-colors',!id&&!distribution);
+    entryMap=chinaEntry&&country===homeCountry&&!theme&&!chinaEthno;
+    entryOutline?.removeAttribute('d');
+    if(coverRegion)region=comparing()?'':coverRegion;
+    else if(!initial)region='';
+    selected?.classList.remove('av-selected');selected=null;
+    label.value=selectedLabel=cover?'':areaName(id);
+    if(!changingLayer)clearDivisions();
+    const hatch=syncTerritory(request);
+    renderScope();
+    svg.setAttribute('aria-label',distribution?gregLabel:id==='lithuania'?names[id]+lithuaniaLayers[ltLayer].name:id?names[id]+(edition?.label||'一级区划'):'世界地图');
+    if(!initial&&!changingLayer){
+      const view=activeLayer();
+      onCountry(id,view==='county'?'counties':view==='admin'&&!recorded&&!host.dataset.parish?'':view);
+    }
+    if(distribution||id!=='lithuania'){
+      try{await loadBackground();}
+      catch{
+        if(request===divisionRequest && !controller.signal.aborted){
+          label.value='世界底图加载失败';
+          button(scope,'重试','重新加载世界底图',()=>chooseCountry(id,true));
+        }
+        return;
+      }
+      if(request!==divisionRequest||controller.signal.aborted)return;
+    }
+    if(distribution){
+      if(!keepView&&!single){
+        if(id)focusPath(countryShapes.get(id));
+        else camera([...home],true);
+      }
+      selectedLabel=cover?'':areaName(id);
+      label.value='正在载入民族分布…';
+      try{
+        await drawGreg(id,request);
+        await hatch;
+        if(initial&&request===divisionRequest&&!controller.signal.aborted&&comparisonTarget())focusPath(territory);
+      }
+      catch{
+        if(request!==divisionRequest||controller.signal.aborted)return;
+        label.value='民族分布加载失败';
+        button(scope,'重试','重新加载民族分布',()=>chooseCountry(id,false,'distribution'));
+      }
+      return;
+    }
+    if(!id){
+      const overview=[...home];
+      camera(overview,true);return;
+    }
+    const countryPath=countryShapes.get(id);
+    // A cultural layer builds its legend from the loaded polygons. Fit the
+    // country after that legend wraps, especially on narrow screens.
+    const fitAfterLegend=!cover&&theme==='culture'&&!recorded&&!keepView;
+    if(!fitAfterLegend&&!recorded&&!keepView && id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
+    if(outline){
+      countryPath.classList.add('av-outline');
+      svg.setAttribute('aria-label',areaName(id)+'地理位置');
+      return;
+    }
     try{
-      let rows=await datasets.get(datasetKey);
+      let rows=await divisionRows(id,theme,ltLayer,chinaEthno,edition);
       if(theme==='textilebase'){
         const byCode=new Map(rows.map(row=>[row.id,row]));
         rows=latgalePlaces.filter(p=>p.id!=='LVL').map(p=>{
@@ -967,7 +1053,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       }
       if(!theme&&!chinaEthno&&id!=='lithuania')registerLevel(group);
       if(recorded)focusDistribution();
-      if(initial&&region&&id==='china'&&!selected&&!chinaEthno){
+      if((initial||entryMap)&&region&&id==='china'&&!selected&&!chinaEthno){
         for(const parent of chinaMapParents(region)){
           if(selected||request!==divisionRequest||!hasChildren(parent))break;
           const path=layer.querySelector('.av-face[data-region="'+parent+'"]');
@@ -981,7 +1067,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(coverRegion==='world-392-26100'&&!theme){
         const parent=group.querySelector('[data-region="world-392-26"]');
         if(parent)await expandChildren(parent,true);
-      }else if(initial&&focusRegion&&selected&&(!coverRegion||entryMap)){
+      }else if((initial||entryMap)&&focusRegion&&selected&&(!coverRegion||entryMap)){
         drillFocus=selected;
         await expandChildren(selected);
         if(entryMap&&drillFocus){
@@ -990,8 +1076,11 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         }
       }
       if(request!==divisionRequest||controller.signal.aborted)return;
+      await hatch;
+      if(request!==divisionRequest||controller.signal.aborted)return;
       if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
-      if(id==='lithuania'&&!changingLayer)focusPath(group);
+      if(initial&&comparisonTarget())focusPath(territory);
+      else if(id==='lithuania'&&!changingLayer)focusPath(group);
       else if((initial&&focusRegion)||coverTarget())focusPath(coverTarget()||selected||countryPath);
       else if(fitAfterLegend)focusPath(group);
       scheduleLabels();
@@ -1039,7 +1128,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   function focusPath(path){
     stopFlight();
     // Focus the mainland without losing remote islands or overseas regions from the layer.
-    const extent=path.dataset.region==='US-AK'?[-164.99,72,-130,54]:{usa:[-125,49,-66,25],france:[-5,51,10,41],uk:[-9,61,2,50],ukraine:[22,52.5,40.5,44]}[path.dataset.country];
+    const extent=(path.dataset.region||path.dataset.home)==='US-AK'?[-164.99,72,-130,54]:{usa:[-125,49,-66,25],france:[-5,51,10,41],uk:[-9,61,2,50],ukraine:[22,52.5,40.5,44]}[path.dataset.country];
     let b=path.getBBox();
     if(path.classList.contains('av-place-point')){
       const whole=path.parentNode.getBBox();
@@ -1070,7 +1159,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     camera([x,b.y+(b.height-h)/2-h*(top-bottom)/2,w,h],true);
   }
   function renderDivisionLegend(){
-    if(!legendSlot)return;
+    if(!legendSlot||entryMap)return;
     const paths=chinaEthno?layer.querySelectorAll('.av-face[data-region^="ethno:"]'):(colorFocus||levels[0])?.paths;
     if(!paths?.length)return;
     const scroll=legendSlot.scrollTop;
@@ -1130,7 +1219,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         path.style.setProperty('--area-fill',muted?'#e0e7e4':path.dataset.locality?'#bd6733':recorded?'#73b9aa':color);
       });
     }
-    if(changed&&legendSlot){
+    if(changed&&legendSlot&&!entryMap){
       legendSlot.scrollTop=0;
       renderDivisionLegend();
     }
@@ -1153,26 +1242,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     const {region:id,division}=path.dataset;
     if(!hasChildren(id)||levels.some(level=>level.parent===path))return;
     const request=divisionRequest;
-    const key='children-'+id;
-    if(!datasets.has(key)){
-      const rows=division==='japan'?datasets.get('japan').then(rows=>rows.filter(r=>r.id==='world-392-26100')):
-        childGeometry(id,options).then(async geo=>{
-          const shapes=[];
-          let start=performance.now();
-          for(const {properties,geometry} of geo.features){
-            if(performance.now()-start>5){
-              await new Promise(resolve=>requestAnimationFrame(resolve));
-              if(controller.signal.aborted)return [];
-              start=performance.now();
-            }
-            shapes.push({id:String(properties.adcode),name:properties.name,d:geometryPath(geometry,subdivisionPoint,String(properties.adcode).length>6?5:3)});
-          }
-          return shapes;
-        });
-      datasets.set(key,rows.catch(error=>{datasets.delete(key);throw error;}));
-    }
     try{
-      const rows=await datasets.get(key);
+      const rows=await childRows(id,division);
       if(controller.signal.aborted||request!==divisionRequest||(!restoring&&selected!==path))return;
       if(!rows.length||levels.some(level=>level.parent===path))return;
       const group=svgNode('g',{class:'av-divisions av-children','data-parent':id});
@@ -1191,6 +1262,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       location.hash=parishHref(path.dataset.region);
       return;
     }
+    if(focus&&coverRegion&&!path.dataset.division){focusPath(path);return;}
     if(focus&&theme==='distribution'&&!path.dataset.division&&gregRegion(path.dataset.region)){
       chooseCountry(areaKey(path.dataset.region.slice(6)),false,'distribution');return;
     }

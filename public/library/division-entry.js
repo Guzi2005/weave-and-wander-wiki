@@ -93,7 +93,11 @@ function interactiveCover(root,id){
   slot.dataset.coverCountry='china';
   slot.dataset.coverDivision=id;
   slot.setAttribute('aria-label','行政区划');
-  root.prepend(slot);
+  const header=document.createElement('header');
+  header.className='region-cover local-division-cover';
+  header.innerHTML='<div class="region-cover-legend" aria-label="图例"></div><div class="region-cover-switch"></div>';
+  header.prepend(slot);
+  root.prepend(header);
   const unit=locality(id)?.parent||id;
   slot.insertAdjacentHTML('beforeend',divisionCredit(chinaChildren(unit).length?unit:rowFor(unit)?.parent||unit));
   const caption=slot.querySelector('figcaption');
@@ -162,11 +166,14 @@ export function divisionLayout(host,id,knowledge,pathFor){
     if(row.parent==='710000')main.querySelector('figcaption').innerHTML=source.innerHTML;
     source.remove();
   }
-  if(cover===main&&(chinaDivision(id)||province||mappedCounty(id))){
-    main.remove();
-    interactiveCover(root,id);
-  }else{
-    root.prepend(cover);
-    paint(main,pathFor,focus);
-  }
+  if(cover!==main){
+    // Keep Liangshan's source-specific schemes and their overlapping county
+    // markers available alongside the national map layers.
+    const details=document.createElement('details');
+    details.innerHTML='<summary>凉山服饰三式与地方七支</summary>';
+    cover.replaceWith(details);
+    details.append(cover);
+    paint(main,pathFor);
+  }else main.remove();
+  interactiveCover(root,id);
 }

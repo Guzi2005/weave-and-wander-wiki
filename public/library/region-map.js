@@ -150,10 +150,10 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
       const branch=ethnicBranches.find(b=>b.id===current),cities=branch?.cities;
       const group=current==='ethnic-ainu'?18:current==='ethnic-buryat'?221:ethnicGregId(ethnic?.name);
       const map=await mountAtlasMap(slot,{
-        country,cover:true,region:parish||(country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):slot.dataset.coverDivision),focusRegion:!!slot.dataset.coverDivision,
+        country,cover:true,region:parish||slot.dataset.coverDivision||(country==='estonia'&&query.get('layer')==='parishes'?query.get('parish'):''),focusRegion:!!slot.dataset.coverDivision,
         distribution:distributionInfo(ethnic,branch),distributionRegions:cities||ethnic?.distribution.flatMap(edge=>edge.localities?.map(place=>place.id)??[edge.region]),
         distributionGroup:group,cityProvince:(cities?cities[0].slice(0,2)+'0000':undefined),
-        lithuaniaLayer:parish?'parishes':query.get('layer')||slot.dataset.coverLayer||(country==='lithuania'?'ethnic':''),
+        lithuaniaLayer:query.get('layer')||slot.dataset.coverLayer||(parish?'parishes':country==='lithuania'?'ethnic':''),
         onCountry:(_,layer)=>{
           if(destroyed||revision!==selectionRevision)return;
           const [path,search]=location.hash.split('?');
@@ -181,7 +181,8 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const revision=++selectionRevision,previous=current;
     const isCountry=/^world-\d{3}$/.test(id);
     const isParish=id.startsWith(parishPrefix);
-    const reuse=isParish&&coverMap&&$('.region-cover-map[data-active-layer="parishes"]');
+    const layer=isParish&&new URLSearchParams(location.hash.split('?')[1]).get('layer');
+    const reuse=isParish&&coverMap&&(!layer||layer==='parishes')&&$('.region-cover-map[data-parish][data-active-layer="parishes"]');
     if(!reuse){coverMap?.destroy();coverMap=null;}
     const hasWorldCover=isParish||isCountry||/^world-(?:392-\d+|\d{3}-[a-z]{2}-[a-z0-9]+)$/i.test(id);
     $('.rm-shell').classList.toggle('has-region-cover',hasWorldCover||!!knowledge?.ethnicMap.has(id)||peopleById.has(id)||ethnicBranches.some(b=>b.id===id&&b.cities));
