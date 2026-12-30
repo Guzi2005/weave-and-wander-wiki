@@ -81,7 +81,7 @@ test('地区代码、地名检索及坐标均有依据，名录不限定地域�
     }
   }
   assert.deepEqual(japan.find(r=>r.id==='303-62').regions.map(r=>r.code),['26','17','13']);
-  assert.deepEqual(japan.find(r=>r.id==='313-219').regions,[]);
+  assert.deepEqual(japan.filter(r=>!r.regions.length).map(r=>r.id),['313-213']);
   assert.equal(nationalRegion('belarus','BY-BR'),'#/region/world-112/adm1/by-br');
   assert.equal(nationalRegion('japan','02'),'#/region/world-392-02');
 });
@@ -124,4 +124,41 @@ test('两国纺织与服饰逐条关联双规范，沿用世界项目证据，�
   assert.equal(belt.Q192296,'技艺');
   assert.equal(belt.Q134560,'成品');
   assert.equal(belt.Q45057822,'纹样');
+});
+
+test('地方记录逐段有据，研习、师承、工房与历史流传分别标示',()=>{
+  const local=japan.filter(r=>r.locality);
+  assert.equal(local.length,18);
+  for(const r of local){
+    const {role,notes,refs}=r.locality;
+    assert.equal(notes.length,refs.length);
+    assert.ok(nationalText('japan',r).includes(role));
+    assert.ok(refs.every(ref=>ref.author&&ref.part&&new URL(ref.url).protocol==='https:'));
+  }
+  const find=id=>local.find(r=>r.id===id);
+  assert.deepEqual(find('304-00000113').regions.map(r=>r.code),['21']);
+  assert.equal(find('304-00000113').locality.role,'研习记录');
+  assert.deepEqual(find('304-00000115').regions.map(r=>r.code),['13']);
+  assert.deepEqual(find('303-65').regions.map(r=>r.code),['13','11']);
+  assert.equal(find('313-219').regions[0].sites[0].label,'台东区');
+});
+
+test('两国非遗图版按出处区分外链、署名实物例证与世界名录图集',()=>{
+  for(const r of belarus){
+    assert.ok(r.plates.length);
+    for(const u of r.plates){
+      assert.equal(new URL(u).origin,'https://heritage.gov.by');
+      assert.ok(decodeURI(u).includes('/exhibits/'+r.code));
+    }
+  }
+  for(const r of [...japan,...belarus]){
+    if(r.world)assert.ok(JSON.parse(read('../../assets/ich-photos/galleries/'+r.world+'.json')).photos.length);
+    if(japan.includes(r))assert.ok(r.bunkaPhotos||r.illustration||r.world||r.examples?.length,r.id);
+    if(r.illustration)assert.ok(r.illustration.label&&new URL(r.illustration.url).protocol==='https:');
+    if(r.bunkaPhotos)assert.equal(new URL(officialHref(r)).hostname,'kunishitei.bunka.go.jp');
+    for(const p of r.examples||[]){
+      assert.ok(p.credit&&p.caption&&new URL(p.url).hostname==='colbase.nich.go.jp');
+      assert.equal(readFileSync(new URL('../public'+p.src,import.meta.url)).readUInt16BE(0),0xffd8);
+    }
+  }
 });

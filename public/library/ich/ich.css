@@ -285,3 +285,11 @@
  .national-frame{max-width:28rem}
  .national-body .ich-facts{grid-template-columns:minmax(4.6em,25%) minmax(0,1fr)}
 }
+
+.national-evidence{margin-block:1.4rem;overflow-wrap:anywhere}
+.national-evidence ol{margin:.7rem 0 .2rem;padding-left:1.6em;font:.88rem/1.7 var(--sans)}
+.national-evidence small{color:var(--ink-soft)}
+.national-plates{display:flex;gap:.32rem;flex-wrap:wrap}
+.national-plates a{display:grid;place-items:center;min-width:2rem;min-height:2rem;background:#25746912}
+.national-plates a:hover{background:#25746924}
+.national-ich .ich-photo-gallery:not(.has-thumbnails) .ich-neighbor{display:none}

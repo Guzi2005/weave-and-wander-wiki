@@ -42,6 +42,7 @@ export function locationPanel(el,key,row){
     for(const p of points)info.append(src('https://www.geonames.org/'+p.geo,p.pointLabel||p.label),' ');
   }
   panel.append(frame);
+  if(row.locality&&regions.length)panel.append(el('small',{text:row.locality.role}));
   const controls=new Map();
   let focus;
   for(const r of regions){
@@ -55,7 +56,7 @@ export function locationPanel(el,key,row){
     }
     panel.append(line);
   }
-  if(!regions.length)panel.append(el('small',{text:'日本　未限定具体地域'}));
+  if(!regions.length)panel.append(el('small',{text:'日本　'+(row.locality?.role||'未限定具体地域')}));
   if(points.length)panel.append(el('small',{text:'点位为市町村、区或岛屿等地名参照，点选地名可放大。'}));
   async function draw(){
     if(!cache.has(key))cache.set(key,boundaries(key).catch(e=>{cache.delete(key);throw e;}));
@@ -75,7 +76,9 @@ export function locationPanel(el,key,row){
     // Tokyo includes remote Pacific islands. Fit the mainland and any
     // explicitly named islands without dropping them from the base layer.
     const fit=svgNode('g',{visibility:'hidden'},svg);
-    for(const path of selected.children){
+    // Frame a cluster of documented sites together, not the whole prefectures.
+    const sitesOnly=row.locality&&points.length>1&&regions.every(r=>r.sites.some(p=>p.geo));
+    for(const path of sitesOnly?[]:selected.children){
       const code=path.dataset.region;
       const d=path.getAttribute('d');
       if(!jp||!regions.length||code!=='13')svgNode('path',{d},fit);
@@ -89,7 +92,7 @@ export function locationPanel(el,key,row){
       const idx=points.indexOf(place);
       const island=jp&&regions.length===1&&['13','46','47'].includes(regions[0].code)&&pos.length===1;
       const [cx,cy]=pos[idx]||(island?pos[0]:[x+width/2,y+height/2]);
-      const w=place?(jp?36:22):island?110:Math.max(width,height*1.4,36)*1.14;
+      const w=place?(sitesOnly?18:jp?36:22):island?110:Math.max(width,height*1.4,36)*1.14;
       svg.setAttribute('viewBox',[cx-w/2,cy-w/2.8,w,w/1.4].join(' '));
       for(const [p,b] of controls)b.setAttribute('aria-pressed',String(p===place));
       dots.forEach((dot,i)=>{

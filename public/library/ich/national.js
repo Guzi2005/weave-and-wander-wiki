@@ -24,7 +24,7 @@ const variants='県县 広广 島岛 児儿 宮宫 縄绳 東东 長长 愛爱 �
 const simplified=Object.fromEntries(variants.map(x=>[...x]));
 export const normalizeNational=s=>[...s.normalize('NFKC').toLowerCase()].map(c=>simplified[c]||c).join('').replace(/[\s・、·“”「」]/g,'');
 export function nationalText(key,row){
-  const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,
+  const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,row.locality?.role,
     ...(row.regions||[]).flatMap(r=>[r.name,...r.sites.map(p=>p.label)]),areaName(row),row.place,row.date,row.world,row.textile?'服饰 纺织 染织':'',...(row.decisions||[]).map(r=>r.date),
     ...(row.inventory||[]).flatMap(r=>[r.code,r.name,r.page])].filter(Boolean).join(' ');
   return terms+' '+normalizeNational(terms);

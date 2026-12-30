@@ -4,6 +4,7 @@ import {loadHeritageCatalog} from './catalog-loader.js';
 import {mountRelationEntry} from '../relation-entry.js';
 import {lineIcon} from '../line-icons.js';
 import {titleTags} from '../title-tags.js';
+import {mountPhotoGallery} from './photo-gallery.js';
 import {locationPanel} from './national-map.js';
 import {nationalRegion,nations,japanLists,areaName,groupName,loadNational,nationalHref,officialHref,nationalText,normalizeNational} from './national.js';
 
@@ -29,6 +30,7 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
   const region=link('#/region/'+info.region,info.country,'ap-bookmark-tag');
   const tags=el('nav',{class:'mp-asset-links national-tags'},[region]);
   page.append(tags);
+  let gallery;
   if(row){
     const related=r=>link(nationalHref(key,r.id),r.name+(r.place?'　'+r.place.split(',').slice(0,2).join(', '):''));
     const facts=el('dl',{class:'ich-facts'});
@@ -78,7 +80,28 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
     }
     field('来源',ext(officialHref(row),(row.agency||info.agency)+(row.page?' 第 '+row.page+' 页':'')+' ↗'));
     if(world)field('世界非遗',link('#/research/techniques/element/'+world.id,world.titleZh||world.title));
-    page.append(el('div',{class:'national-body'},[el('div',{class:'national-record'},[facts]),locationPanel(el,key,row)]));
+    if(row.bunkaPhotos)field('官方图版',ext(officialHref(row)+'#:~:text='+encodeURIComponent('写真一覧'),'文化厅「写真一覧」　'+row.bunkaPhotos+' 张 ↗'));
+    if(row.illustration)field('相关图版',ext(row.illustration.url,row.illustration.label+' ↗'));
+    if(row.plates)field('官方图版',el('span',{class:'national-plates'},row.plates.map((url,i)=>{
+      const a=ext(url,String(i+1));
+      a.setAttribute('aria-label','查看白俄罗斯国家名录原图 '+(i+1));
+      return a;
+    })));
+    const record=el('div',{class:'national-record'},[facts]);
+    if(row.locality){
+      const {role,notes,refs,accessed}=row.locality;
+      const section=el('section',{class:'national-evidence','data-ai-section':'national-'+key+'-'+id+':places'},[
+        el('h2',{text:role}),el('p',{},notes.flatMap((note,i)=>[note,el('sup',{},[ext(refs[i].url,'['+(i+1)+']')])])),
+        el('ol',{},refs.map(r=>el('li',{},[ext(r.url,r.author+'　'+r.part)]))),
+        el('small',{text:'查阅于 '+accessed})
+      ]);
+      record.append(section);
+    }
+    page.append(el('div',{class:'national-body'},[record,locationPanel(el,key,row)]));
+    if(world||row.examples){
+      gallery=el('figure',{class:'ap-detail-media ich-photo-gallery'+(row.examples?.length===1?'':' has-thumbnails'),'aria-label':world?'世界非遗项目照片':'馆藏实物例证'});
+      page.prepend(gallery);
+    }
   }else if(id)page.append(link(index,'返回名录'));
   else{
     tags.append(ext(info.source,info.agency+' ↗'));
@@ -113,7 +136,7 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
       results.replaceChildren(el('div',{class:'national-total',role:'status',text:found.length+' 条记录'}));
       const list=el('ol',{class:'national-list'});
       for(const [r] of found.slice((current-1)*size,current*size)){
-        const details=[r.zh,r.type||r.kind,r.regions.map(g=>g.name).join('、')||areaName(r)].filter(t=>t&&t!==r.name&&t!==groupName(r)).join('　');
+        const details=[r.zh,r.type||r.kind,[r.locality?.role,r.regions.map(g=>g.name).join('、')||areaName(r)].filter(Boolean).join('　')].filter(t=>t&&t!==r.name&&t!==groupName(r)).join('　');
         const label=el('span',{},[el('strong',{lang:info.lang,text:r.name})]);
         if(details)label.append(el('small',{text:details}));
         list.append(el('li',{},[el('a',{href:nationalHref(key,r.id)},[
@@ -131,6 +154,13 @@ export async function renderNational({key,id,view,el,isStale,token,params}){
     render(params.get('page'));
   }
   view.replaceChildren(page);
+  if(gallery&&world)void mountPhotoGallery(gallery,world,el,params.get('photo'));
+  else if(gallery){
+    const photos=row.examples;
+    const captions=photos.map(p=>el('span',{},[p.caption+'　'+p.credit+'　',ext('https://colbase.nich.go.jp/pages/term','使用条件'),'　']));
+    const sources=new Map(photos.map(p=>[p.url,ext(p.url,'ColBase ↗')]));
+    void mountPhotoGallery(gallery,{url:officialHref(row)},el,null,{photos,captions,sources});
+  }
   if(row)mountRelationEntry(page,nationalHref(key,row.id));
   window.scrollTo({top:0,behavior:'instant'});
 }
