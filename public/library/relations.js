@@ -31,6 +31,7 @@ import {topicRoute} from './library-store.js';
 import {tagHref} from './knowledge-base.js';
 import {withResearchPresets} from './research-presets.js';
 import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
+import {festivalCatalogs} from './ich/festival-catalogs.js';
 import {ethnoTagHref} from './ethno-regions.js';
 
 const assetPage=recordHref;
@@ -516,6 +517,11 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       if (!nodes.has(target) && target.startsWith('#/region/')) add(target, cal.country || target.slice(9), 'region');
       reference(href, target, '关联地域', '相关节日');
     }
+  }
+  for(const catalog of festivalCatalogs){
+    add(catalog.href,catalog.title,'nationalIch');
+    reference(catalog.href,'#/region/'+catalog.region,'国家或地区','国家名录选录');
+    for(const {entry} of catalog.rows)reference(calendarEntryHref(entry.id),catalog.href,'国家名录','相关节日');
   }
   // ── 结构补边：让每个节点都能沿关系走到主图 ─────────────────────────────
   // 行政区划（地市与县级单元）挂回所属省级地域。民族志区域标签只连到行政单元，

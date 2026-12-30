@@ -44,15 +44,16 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
   page.append(breadcrumb(el,...trail,...(parts[3]==='china'?[[CHINA_CATALOG_TITLE,CHINA_INDEX]]:[]),title),el('h1',{class:'page-title',text:title}));
   document.title=title+' · W&W Wiki';
   const community=row=>culturalGroups.find(g=>g.project===row.id);
-  function tags(row){
-    const places=projectPlaces(row.id);
+  function tags(row,listed=false){
+    const places=projectPlaces(row.id).filter(p=>!listed||!row.area.includes(p.name));
     const links=places.map(place=>el('a',{class:'ap-bookmark-tag',href:'#/region/'+place.id,text:place.name}));
     // The protection unit has its own address, distinct from the declaring area.
     const address=places.length===2&&places[1].parent===places[0].id&&
       row.protectionUnit?.includes(places[0].name+places[1].name);
     const group=el('div',{class:'mp-asset-links'},[
       ...culturalGroups.filter(g=>g.project===row.id).map(g=>el('span',{class:'ap-bookmark-chain','data-title-path':''},[el('span',{class:'ap-bookmark-tag',text:'族群'}),el('a',{class:'ap-bookmark-tag',href:g.href,text:g.name})])),
-      ...[...row.ethnicIds,...row.regionIds].map(id=>{
+      ...[...new Set([...row.ethnicIds,...row.regionIds])].filter(id=>!listed||id.startsWith('ethnic-')||
+        (!row.area.includes(catalog.tagNames[id])&&!places.some(p=>p.id===id))).map(id=>{
         const ethnic=id.startsWith('ethnic-');
         return el('a',{class:'ap-bookmark-tag'+(ethnic?' ap-community-tag':''),href:(ethnic?'#/ethnic/':'#/region/')+id,text:catalog.tagNames[id]});
       })
@@ -61,6 +62,30 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       group.append(el('span',{role:'group','aria-label':'保护单位所在地'},[el('span',{class:'ap-bookmark-chain'},links)]));
     }else group.prepend(...links);
     return group;
+  }
+  function projectRow(row){
+    // Preserve the original declaration, even where today's administrative hierarchy differs.
+    const area=el('span',{class:'ich-declared'});
+    const names=[...row.regionIds.map(id=>({id,name:catalog.tagNames[id]})),...projectPlaces(row.id)]
+      .filter(p=>p.name).sort((a,b)=>b.name.length-a.name.length);
+    let rest=row.area;
+    while(rest){
+      const place=names.find(p=>rest.startsWith(p.name));
+      if(!place){area.append(rest);break;}
+      area.append(link('#/region/'+place.id,place.name));
+      rest=rest.slice(place.name.length);
+    }
+    const meta=el('p',{text:[row.projectCode,row.category].filter(Boolean).join(' · ')});
+    if(row.area)meta.append(' · ',area);
+    const body=el('div',{class:'ich-project-info'},[el('h3',{},[link(detailHref(row.id),row.title)]),meta]);
+    const related=tags(row,true);
+    if(related.childElementCount)body.append(related);
+    const li=el('li',{},[el('div',{class:'ich-year',text:row.year?String(row.year):'—'}),body]);
+    const cover=projectImages[row.id];
+    if(cover)li.append(el('a',{href:detailHref(row.id),'aria-label':row.title,tabindex:'-1'},[
+      el('img',{class:'ich-project-thumb',src:cover.src,alt:'',loading:'lazy'})
+    ]));
+    return li;
   }
   let gallery;
   if(selected){
@@ -114,7 +139,9 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
       if(tag)tag.insertAdjacentHTML('afterend',note(tag.textContent,'民族归属参考',row.ethnicSource));
     }
   }else if(parts[3]!=='china'){
-    page.append(el('section',{},[el('h2',{text:'简介'}),...introduction.map(text=>el('p',{class:'ich-summary',text}))]));
+    page.classList.add('ich-china-index');
+    page.append(el('details',{class:'ich-more'},[el('summary',{text:'名录简介与编号说明'}),
+      ...introduction.map(text=>el('p',{class:'ich-summary',text})),external(catalog.source,'中国非物质文化遗产网 · 名录原文 ↗')]));
     const form=el('form',{class:'ich-filter',role:'search','aria-label':'筛选中国服饰相关非遗'});
     const query=el('input',{type:'search',name:'q',value:params.get('q')||'',placeholder:'名称、编号、民族、地区或保护单位'});
     form.append(el('label',{},['查找项目',query]));
@@ -148,10 +175,7 @@ export async function renderChinaHeritage({view,el,params,pathPart,isStale,token
     const requested=Number(params.get('page'))||1;
     const current=Math.max(1,Math.min(total,Number.isInteger(requested)?requested:1));
     page.append(el('p',{class:'ich-count',role:'status',text:'共 '+rows.length+' 个子项 · 第 '+current+' / '+total+' 页'}));
-    page.append(el('ol',{class:'ich-results'},rows.slice((current-1)*24,current*24).map(row=>el('li',{},[
-      el('div',{class:'ich-year',text:row.year?String(row.year):'—'}),
-      el('div',{},[...(projectImages[row.id]?[el('img',{class:'ich-project-thumb',src:projectImages[row.id].src,alt:'',loading:'lazy'})]:[]),el('h3',{},[link(detailHref(row.id),row.title)]),el('p',{text:[row.projectCode,row.area,row.category].filter(Boolean).join(' · ')}),tags(row)])
-    ]))));
+    page.append(el('ol',{class:'ich-results'},rows.slice((current-1)*24,current*24).map(projectRow)));
     if(!rows.length)page.append(el('p',{text:'没有符合条件的项目。'}));
     if(total>1){
       const href=n=>{const search=new URLSearchParams(params);search.set('page',String(n));return CHINA_INDEX+'?'+search;};

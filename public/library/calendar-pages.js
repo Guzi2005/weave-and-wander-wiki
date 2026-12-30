@@ -5,6 +5,7 @@ import {resolveFestivalDates, formatRuleSummary, toIsoDate, almanac2027} from '.
 import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO, calendarSpot,coverNotes} from './calendar-art.js';
 import {holidayList,holidaySchedule,paintedDay,scopePicker} from './calendar-almanac.js';
 import {holidayScopes} from './calendar-holidays.js';
+import {festivalCatalog} from './ich/festival-catalogs.js';
 import {languageText} from './web-reference.js';
 import {loadMediaAnnotations} from './image-taxonomy.js';
 import {recordImages, exhibitionImages} from './image-library.js';
@@ -190,6 +191,8 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     addFact('关联国家 / 地区', entry.country);
   }
 
+  const inventory=festivalCatalog(entry);
+  if(inventory)addFact('国家非遗',el('a',{href:inventory.href,text:inventory.title}));
   const summarySec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:summary`}, [
     el('h2', {text: '节俗概要'}),
     el('p', {text: entry.summary}),
@@ -205,7 +208,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
       refs.append(el('li',{},[el('a',{href:url,text:label,...attrs})]));
     });
     if(entry.edition||entry.id==='festival-spring'){
-      const notes=sentenceNotes[entry.id];
+      const notes=entry.sentenceNotes||sentenceNotes[entry.id];
       const sentences=notes?entry.summary.split(/(?<=。)/u):[entry.summary];
       p.replaceChildren();
       sentences.forEach((sentence,index)=>{

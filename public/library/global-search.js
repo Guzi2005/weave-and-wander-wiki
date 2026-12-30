@@ -40,6 +40,7 @@ import {kamonImageHref} from './black-silk.js';
 import {props,propsHref} from './prop-catalog.js';
 import {tabSections} from './navigation-sections.js';
 import {CALENDAR_ENTRIES, calendarEntryHref} from './calendar-data.js';
+import {festivalCatalogs} from './ich/festival-catalogs.js';
 
 const fold = value => String(value ?? '').normalize('NFKC').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -384,6 +385,10 @@ export function readIndex() {
       items.push({group:'地域与民族',title:tag.name,sub:tag.level==='macro'?'地理大区':'民族志区域',
         code:'WW-GEO-156-'+(tag.level==='macro'?'AREA':'ETHNO')+'-'+tag.id.toUpperCase(),
         href:'#/region/ethno/'+tag.id,search:fold(tag.name+' '+tag.id)});
+    }
+    for(const catalog of festivalCatalogs){
+      items.push({group:'研究资料',title:catalog.title,sub:'国家非遗 · 2027 年节庆与工艺',href:catalog.href,
+        search:fold([catalog.title,catalog.country+'国家非遗',...catalog.rows.map(r=>r.project)].join(' '))});
     }
     for (const cal of CALENDAR_ENTRIES) {
       items.push({

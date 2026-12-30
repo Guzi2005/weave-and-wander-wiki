@@ -5,6 +5,8 @@ import {CALENDAR_ENTRIES,findCalendarEntry} from '../public/library/calendar-dat
 import {resolveFestivalDates,resolveLunarDate} from '../public/library/calendar-rules.js';
 import {buildYearSchedule} from '../public/library/calendar-pages.js';
 import {heritageReference} from '../public/library/article-toc.js';
+import {inventoryDays,registerEvidence} from '../public/library/calendar-inventories.js';
+import {festivalCatalogs,festivalCatalog} from '../public/library/ich/festival-catalogs.js';
 import {holidaySchedule} from '../public/library/calendar-almanac.js';
 import {holidayScopes,holidays2027} from '../public/library/calendar-holidays.js';
 import {calendarSpot,monthBannerMeta,MONTHS_INFO,coverNotes} from '../public/library/calendar-art.js';
@@ -25,7 +27,7 @@ test('2027 年公农历、节气、复活节前后与地方节日各循本地历
 test('节庆出处、世界名录编号、同日多项与跨年分段均可回查',async()=>{
   const {entries}=JSON.parse(await readFile('public/library/ich/catalog.json','utf8'));
   assert.equal(new Set(CALENDAR_ENTRIES.map(e=>e.id)).size,CALENDAR_ENTRIES.length);
-  assert.equal(CALENDAR_ENTRIES.filter(e=>e.edition===2027).length,75);
+  assert.equal(CALENDAR_ENTRIES.filter(e=>e.edition===2027).length,91);
   for(const entry of CALENDAR_ENTRIES){
     assert.ok(resolveFestivalDates(entry,2027),entry.id);
     if(entry.edition){
@@ -46,13 +48,47 @@ test('节庆出处、世界名录编号、同日多项与跨年分段均可回�
   assert.equal(pasto('01-06').dayIndex,9);
   assert.equal(pasto('12-28').totalDays,10);
   assert.equal(pasto('12-31').dayIndex,3);
-  assert.equal(byDate.get('2027-02-06').length,4);
+  assert.equal(byDate.get('2027-02-06').length,5);
   for(const tag of ['国家非遗','世界非遗']){
     const filtered=buildYearSchedule(2027,tag).entries;
     assert.ok(filtered.some(row=>row.entry.id==='festival-spring'));
     assert.ok(filtered.some(row=>row.entry.id==='festival-mibu'));
     assert.ok(filtered.every(row=>row.entry.tags.includes(tag)));
   }
+});
+
+test('国家名录按登记来源分组，节期按地方日历或活动日期取日',()=>{
+  const anchors={huaconada:'01-01',laufarija:'01-03','brigid-cross':'02-01','kerry-biddy':'02-01',
+    busojaras:'02-04',chingay:'02-19',gregorcki:'03-11',eimaischen:'03-29',ponagar:'04-26',
+    echternach:'05-18',vlcnov:'05-29','sinjska-alka':'08-01',cuadrillas:'11-14',
+    'nino-viajero':'12-24',paixtles:'12-25','wren-day':'12-26'};
+  assert.equal(inventoryDays.length,Object.keys(anchors).length);
+  assert.equal(dates('busojaras').end,'2027-02-09');
+  assert.equal(dates('vlcnov').end,'2027-05-30');
+  assert.equal(dates('chingay').end,'2027-02-20');
+  for(const entry of inventoryDays){
+    const key=entry.id.slice(9);
+    assert.equal(dates(key).start,'2027-'+anchors[key]);
+    assert.ok(entry.tags.includes('服饰与手工艺'));
+    assert.equal(entry.sentenceNotes.length,entry.summary.split('。').length-1);
+    assert.ok(entry.sentenceNotes.every(indices=>indices.length&&indices.every(i=>entry.sources[i-1])));
+  }
+  assert.equal(festivalCatalogs.length,31);
+  assert.equal(new Set(festivalCatalogs.map(c=>c.href)).size,festivalCatalogs.length);
+  for(const c of festivalCatalogs){
+    assert.ok(c.rows.length);
+    for(const {entry,source,span} of c.rows){
+      assert.equal(entry.country,c.country);
+      assert.ok(entry.tags.includes('国家非遗')&&entry.sources.includes(source));
+      assert.equal(festivalCatalog(entry),c);
+      assert.ok(span.start.startsWith('2027-'));
+    }
+  }
+  for(const key of Object.keys(registerEvidence)){
+    const e=findCalendarEntry('festival-'+key);
+    assert.equal(festivalCatalog(e).rows.find(r=>r.entry===e).source,registerEvidence[key]);
+  }
+  assert.equal(festivalCatalog(findCalendarEntry('festival-chutillos')),undefined);
 });
 
 test('丘蒂略斯节以文字直达世界非遗项目，保留项目前导零',()=>{

@@ -2,6 +2,7 @@
 // and all 24 Solar Terms, structured for global expansion and cross-entry references.
 
 import {heritageFestivals} from './calendar-heritage.js';
+import {inventoryDays,registerEvidence} from './calendar-inventories.js';
 
 export const calendarEntryHref = id => '#/research/calendar/entries/' + encodeURIComponent(id);
 
@@ -958,6 +959,7 @@ export const CALENDAR_ENTRIES = [
     costumeNote: '服饰全由社区工坊用纸板、铁丝与层层剪裁的彩色皱纹纸（Crepe Paper）手工糊制，色彩浓烈如流动雕塑。',
   },
   ...heritageFestivals,
+  ...inventoryDays,
 ];
 
 const nationalFestivals={
@@ -969,7 +971,7 @@ const solarSources=[
   ['UNESCO 00647 · 二十四节气，整体项目','https://ich.unesco.org/en/RL/twenty-four-solar-terms-knowledge-in-china-of-time-and-practices-developed-through-observation-of-the-suns-annual-motion-00647']
 ];
 const craftEntries=new Set([
-  'spring','lantern','qixi','midautumn','muertos','sisters-meal','march-thread','parachicos','blaise',
+  'spring','lantern','qixi','midautumn','muertos','sisters-meal','march-thread','parachicos','blaise','surova','pahela-baishakh',
   'tryphon','gion-saki','gion-ato','takayama-spring','takayama-autumn','gorjani','hayachine',
   'oga','mendrisio','lastovo','junkanoo','naadam','binche-carnival','pasto-carnival'
 ].map(key=>'festival-'+key));
@@ -985,6 +987,12 @@ for(const entry of CALENDAR_ENTRIES){
   }
   if(entry.ichId||entry.sources?.some(([label])=>label.startsWith('UNESCO')))entry.tags.push('世界非遗');
   if(entry.sources?.some(([label])=>/^(中国非物质文化遗产网|日本文化厅)/.test(label)))entry.tags.push('国家非遗');
+  const evidence=registerEvidence[entry.id.slice('festival-'.length)];
+  if(evidence){
+    entry.tags.push('国家非遗');
+    entry.sources=[...(entry.sources||[]),evidence];
+    entry.registerSource=evidence;
+  }
   entry.tags=[...new Set(entry.tags)];
 }
 

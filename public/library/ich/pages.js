@@ -1,4 +1,5 @@
 import {nations,nationalHref,loadNational} from './national.js';
+import {directoryByCountry,festivalCatalogs,renderFestivalCatalog} from './festival-catalogs.js';
 import {languageRun} from '../catalog-type.js';
 import {continents,countryContinent} from './continents.js';
 import {thesaurusDomains,conceptTopics} from './thesaurus-domains.js';
@@ -64,6 +65,8 @@ function pageNumber(value, total) {
 
 export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,isStale,token}) {
   setNavCurrent('research');
+  const inventory=festivalCatalogs.find(c=>c.href==='#'+pathPart);
+  if(inventory)return renderFestivalCatalog({view,el},inventory);
   const match=/^\/research\/techniques\/(?:catalog\/(japan|belarus)|(japan|belarus)\/([^/]+))$/.exec(pathPart);
   if(match){
     const {renderNational}=await import('./national-pages.js');
@@ -175,11 +178,11 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
       el('section',{'data-ai-section':'techniques:clothing'},[
         el('h2',{text:'服饰类别'}),windows(directoryClothing)
       ]),el('h2',{text:'目录'}),el('div',{class:'ich-directory-cards'},[
-      card(CHINA_INDEX,CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
+      card(CHINA_INDEX,'中国 · '+CHINA_CATALOG_TITLE,'国家级名录中的服饰与纺织染绣相关子项，按地域、年份和类别查阅。'),
       card(nationalHref('japan'),nations.japan.title,'日本文化厅名录中的服饰、染织与相关保存技术。'),
       card(nationalHref('belarus'),nations.belarus.title,'白俄罗斯国家历史文化遗产库中的服饰、纺织与鞋履制作。'),
       card(unescoHref,unescoTitle,`收录 ${entries.length} 项服饰相关项目，可按国家、年份和主题查阅。`)
-    ]));
+    ]),directoryByCountry(el));
   }
   function unesco(){
     heading(unescoTitle);
