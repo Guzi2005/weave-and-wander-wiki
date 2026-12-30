@@ -63,33 +63,15 @@
 .doll-books{display:flex;gap:1.5rem;margin-block:1rem}
 .doll-books a{font:.88rem/1.6 var(--sans);text-align:center;max-width:12rem}
 .doll-books img{display:block;height:14rem;max-width:100%;margin:0 auto .6rem;object-fit:contain;object-position:bottom}
-.doll-style[data-options="2"]{--options:2}
-.doll-style[data-options="3"]{--options:3}
-.doll-style[data-options="4"]{--options:4}
-.doll-style[data-options="5"]{--options:5}
-.doll-style[data-options="6"]{--options:6}
-.doll-style[data-options="7"]{--options:7}
-.doll-style{grid-column:span min(var(--options),var(--columns,7));display:grid;grid-template-columns:subgrid;align-content:start;min-width:0}
-.doll-style h3{grid-column:1/-1;margin:0;font:500 .96rem/1.3 var(--doll-type);overflow-wrap:anywhere}
-.doll-photos .doll-style h3 small{display:inline;margin:0 0 0 .35rem;white-space:nowrap}
-.doll-photos{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8rem .38rem;margin-top:.56rem}
-.doll-photos a{text-align:center;font:400 .98rem/1.32 var(--doll-type);text-wrap:balance}
-.doll-photos img{display:block;width:100%;height:min(15cqi,13rem);object-fit:contain;margin-bottom:.22rem}
-.doll-photos .doll-edition img{height:auto;aspect-ratio:.72;object-fit:cover;background:white}
-.doll-photos .doll-edition img.doll-wide{object-fit:contain}
-.doll-photos .doll-edition img.doll-square{aspect-ratio:1}
-.doll-photos .doll-edition small{font-size:.78rem;line-height:1.25;margin-top:.12rem;font-variant-numeric:tabular-nums;word-break:keep-all}
-.doll-shortcuts{display:flex;gap:.4rem .8rem;align-items:center;flex-wrap:wrap;font:400 .85rem/1.5 var(--sans)}
-#view .doll-shortcuts a{white-space:nowrap;color:var(--sage);text-decoration:none}
-#view .doll-shortcuts :is([aria-current],:hover,:focus-visible){font-weight:700;color:var(--ink)}
-.doll-photos a{min-width:0;overflow-wrap:anywhere}
+.doll-photos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.5rem 1rem;margin-top:.9rem;align-items:start}
+.doll-photos a{display:block;min-width:0;overflow-wrap:anywhere;text-align:center;font:400 .98rem/1.42 var(--doll-type);text-wrap:balance}
+#view .doll-photos a img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;margin:0 0 .55rem}
 .doll-photos small,.doll-heading>span,.doll-directory .image-filters>a{font:400 .85rem/1.5 var(--sans);color:var(--ink-soft)}
-.doll-photos small{display:block;margin-top:.25rem}
+.doll-photos small{display:block;margin-top:.15rem;line-height:1.4;font-variant-numeric:tabular-nums}
 .doll-directory .image-filters{max-width:100%;gap:.5rem .85rem}
 .doll-directory .image-filters label{min-width:0;max-width:100%}
 .doll-directory .image-filters select{max-width:min(10rem,42cqi)}
-.doll-directory .image-filters:has([data-doll-filter=year]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
-.doll-directory .image-filters:has([data-doll-filter=year]) select{flex:1;width:0;max-width:none}
+.doll-directory .image-filters:has(>.doll-tools) select{flex:1;width:0;max-width:none}
 .doll-heading>span{overflow-wrap:anywhere}
 .doll-empty{padding-block:2rem}
 .doll-covers{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:clamp(1.6rem,3cqi,3rem) 1cqi;margin:1.6rem 0}
@@ -109,19 +91,13 @@
 @container(max-width:54rem){
   [data-doll-album]{grid-template-columns:1fr}
   :is(.doll-toys,.doll-pets) canvas{height:min(21cqi,9rem)}
-  .doll-photos{--columns:5;grid-template-columns:repeat(5,minmax(0,1fr))}
-  .doll-photos img{height:20cqi}
-  .doll-directory .image-filters:has([data-doll-filter=year]){grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @container(max-width:36rem){
   .doll-covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.45rem .75rem}
   .doll-cover[data-ip=lettie]{grid-column:1/-1}
   .doll-cover[data-ip=dolly] .doll-cast{height:22cqi}
   .doll-cast{height:clamp(9rem,40cqi,12rem)}
-  .doll-photos{--columns:3;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem .25rem}
-  .doll-photos img{height:33cqi}
   .doll-photos a{font-size:.88rem}
-  .doll-directory .image-filters:has([data-doll-filter=year]){grid-template-columns:repeat(2,minmax(0,1fr));gap:.32rem .64rem}
   .doll-sources .doll-heading small{flex-basis:auto}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -166,32 +142,24 @@
   .doll-cover:is([data-ip=lettie],[data-ip=betty],[data-ip=perkins]){grid-column:span 4}
 }
 
-/* 旅行纪念品：主筛选与展开的附加条件共用列宽。 */
-[data-souvenir] .image-filters:has([data-doll-filter=year]),
-[data-souvenir] .doll-more>div{
+/* 人偶目录：主筛选与展开的附加条件共用列宽。 */
+.doll-directory .image-filters:has(>.doll-tools),
+.doll-directory .doll-more>div{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem 1rem;
 }
-[data-souvenir] .image-filters:has([data-doll-filter=year]){margin-top:.45rem;padding-bottom:.65rem}
-[data-souvenir] .doll-tools{grid-column:1/-1}
-#view [data-souvenir] .doll-tools>a{float:right;text-decoration:none;color:var(--sage);font:400 .86rem/1.6 var(--sans)}
-[data-souvenir] .doll-more{font:400 .86rem/1.6 var(--sans);color:var(--sage)}
-[data-souvenir] .doll-more summary{width:fit-content;cursor:pointer}
-[data-souvenir] .doll-more>div{margin-top:.65rem}
-[data-souvenir] .doll-photos{
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:1.5rem 1rem;margin-top:.9rem;align-items:start
-}
-[data-souvenir] .doll-photos a{display:block;line-height:1.42}
-#view [data-souvenir] .doll-photos a img{
-  width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;margin:0 0 .55rem
-}
-[data-souvenir] .doll-photos small{margin-top:.15rem;line-height:1.4}
+.doll-directory .image-filters:has(>.doll-tools){width:100%;margin-top:.45rem;padding-bottom:.65rem}
+.doll-directory .doll-tools{grid-column:1/-1}
+#view .doll-directory .doll-tools>a{float:right;text-decoration:none;color:var(--sage);font:400 .86rem/1.6 var(--sans)}
+.doll-directory .doll-more{font:400 .86rem/1.6 var(--sans);color:var(--sage)}
+.doll-directory .doll-more summary{width:fit-content;cursor:pointer}
+.doll-directory .doll-more>div{margin-top:.65rem}
 @container(max-width:56rem){
-  [data-souvenir] .doll-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
-  [data-souvenir] .image-filters:has([data-doll-filter=year]),[data-souvenir] .doll-more>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .doll-directory .doll-photos{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .doll-directory .image-filters:has(>.doll-tools),.doll-directory .doll-more>div{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container(max-width:36rem){
-  [data-souvenir] .doll-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem .75rem}
-  #view [data-souvenir] .doll-heading h2{font-size:1.5rem}
-  [data-souvenir] .doll-heading{gap:.2rem .6rem}
-  [data-souvenir] .image-filters:has([data-doll-filter=year]),[data-souvenir] .doll-more>div{gap:.6rem}
+  .doll-directory .doll-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem .75rem}
+  #view .doll-directory .doll-heading h2{font-size:1.5rem}
+  .doll-directory .doll-heading{gap:.2rem .6rem}
+  .doll-directory .image-filters:has(>.doll-tools),.doll-directory .doll-more>div{gap:.6rem}
 }

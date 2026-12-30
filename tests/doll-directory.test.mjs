@@ -116,9 +116,9 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
     const ids=[...page.matchAll(/href="#\/asset\/([^"]+)"/g)].map(m=>m[1]);
     if(kind.sheets)assert.deepEqual(ids,kind.sheets.map(s=>s.recordId));
     else assert.equal(ids.length,counts[kind.id]);
+    assert.doesNotMatch(page,/mp-asset-links|class="doll-style"|doll-shortcuts/);
+    if(!kind.sheets)assert.match(page,/class="doll-more"/);
     if(kind.id==='souvenir'){
-      assert.doesNotMatch(page,/mp-asset-links|class="doll-style"|doll-shortcuts/);
-      assert.match(page,/class="doll-more"/);
       assert.match(page,/Peskinukke/);
       for(const id of ['WW-MEK-516627','WW-MEK-516628','WW-MEK-2004161',...others])assert.ok(ids.includes(id));
     }
@@ -261,7 +261,9 @@ test('人偶先按 IP 聚合，再按款式选项展示，实拍角度留在详�
   const page=q=>render(dollsHref+'&'+q);
   const count=q=>(page(q).match(/href="#\/asset\/WW-CAT-/g)||[]).length;
   const pika=page('ip=pikachu');
-  assert.equal(pika.match(/class="doll-style"/g).length,2);
+  assert.doesNotMatch(pika,/class="doll-style"|mp-asset-links/);
+  assert.match(pika,/class="doll-more" open/);
+  assert.match(pika,/<span[^>]*>[^<]*琉舞ピカチュウ/);
   assert.equal(count('ip=pikachu&style=琉舞ピカチュウ'),4);
   assert.equal(count('ip=pikachu&style=琉舞ピカチュウ&year=2017'),2);
   assert.equal(count('ip=sanrio&style=琉装'),9);

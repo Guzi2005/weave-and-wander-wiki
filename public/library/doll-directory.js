@@ -1,7 +1,6 @@
 import {series as journalTitle} from './knk.js';
 import {plateIndex,dollBookId,plateLink} from './mudragel-index.js';
 import {paperBooksHref,paperPlates} from './paper-directory.js';
-import {titleTags} from './title-tags.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {paperGroupId,imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
 import {recordHref} from './geography.js';
@@ -36,7 +35,7 @@ export function dollKind(record){
     dollKinds.find(kind=>kind.id===(type==='萨米服饰人偶'?'souvenir':'costume'));
 }
 
-function photoSection(name,href,dolls,series,flat){
+function photoSection(name,href,dolls,series){
   const styles=new Map();
   for(const record of dolls){
     const style=dollStyle(record)||record.title;
@@ -48,38 +47,31 @@ function photoSection(name,href,dolls,series,flat){
     if(!photo)return '';
     const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
-      const okinawa=catalog.regions?.includes('冲绳');
       const subject=dollLabel('culture',record.culture.text);
       const details=[dollLabel('variant',record.museumObject.variant),catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
-      const label=grouped&&(record.title===style||record.title===style+'キティ')?details||subject:record.title;
+      const label=record.title;
       const caption=[...new Set([subject,details])].filter(value=>value&&value!==label).map(esc).join(' · ');
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(record.title)+'">'+
-        '<img class="doll-wide'+(okinawa||['asunarosya','asahi'].includes(catalog.id)?' doll-square':'')+'" loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
+        '<img loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
         '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
     if(catalog?.year){
-      const label=[catalog.id==='knk'?record.title:dollLabel('culture',record.culture.text),dollLabel('variant',record.museumObject.variant)].filter(Boolean).join(' · ');
+      const subject=catalog.id==='knk'?record.title:dollLabel('culture',record.culture.text);
+      const label=[...new Set([grouped&&style!==subject&&style,subject,dollLabel('variant',record.museumObject.variant)])].filter(Boolean).join(' · ');
       const meta=catalog.id==='knk'?record.museumObject.model+' · '+catalog.year:catalog.year;
       const title=record.title+' · '+meta;
       return '<a class="doll-edition" href="'+recordHref(record.id)+'" title="'+esc(title)+'">'+
-        '<img loading="lazy" decoding="async" '+(record.museumObject.wide?'class="doll-wide" ':'')+
-        'src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
+        '<img loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(label)+'</span>'+
         '<small>'+esc(meta)+'</small></a>';
     }
     const label=grouped&&record.title===style?dollLabel('variant',record.museumObject.variant)||record.title:record.title;
     const culture=catalog&&dollLabel('culture',record.culture?.text);
-    const showStyle=flat&&grouped&&!label.includes(style);
+    const showStyle=grouped&&!label.includes(style);
     const caption=[showStyle&&label,culture].filter(Boolean).join(' · ');
     return '<a href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
       esc(photo.path)+'" alt=""><span>'+esc(showStyle?style:label)+'</span>'+(caption?'<small>'+esc(caption)+'</small>':'')+'</a>';
   }
-  const cards=[];
-  for(const [style,rows] of styles){
-    const entries=rows.map(r=>card(r,style,rows.length>1)).filter(Boolean);
-    if(flat||entries.length<2){cards.push(...entries);continue}
-    cards.push('<section class="doll-style" data-options="'+Math.min(7,entries.length)+'"><h3>'+esc(style)+
-      ' <small>'+entries.length+' 项</small></h3>'+entries.join('')+'</section>');
-  }
+  const cards=[...styles].flatMap(([style,rows])=>rows.map(r=>card(r,style,rows.length>1))).filter(Boolean);
   if(!cards.length)return '';
   return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+esc(href)+'">'+
     esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+styles.size+' 款 · '+dolls.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
@@ -87,8 +79,6 @@ function photoSection(name,href,dolls,series,flat){
 
 function physicalDirectory(params,dolls,series,items){
   const {filters,visible,volumes,empty}=filterDolls(params,dolls.filter(d=>!dollKind(d).paper),series,dollKind);
-  const flat=params.get('kind')==='souvenir';
-  const section=(name,href,rows,series)=>photoSection(name,href,rows,series,flat);
   const collections=new Map(),others=[];
   for(const record of visible){
     const catalog=record.museumObject.catalog;
@@ -102,14 +92,14 @@ function physicalDirectory(params,dolls,series,items){
     if(c.id==='knk'){
       const order=r=>Number(r.id.split('-').at(-1).replace('S','10'));
       rows.sort((a,b)=>order(a)-order(b));
-      return section(journalTitle,'#/research/books?magazine=KNK',rows,c.publisher);
+      return photoSection(journalTitle,'#/research/books?magazine=KNK',rows,c.publisher);
     }
-    if(c.ip)return section(dollLabel('ip',c.ipName),filterHref({ip:c.ip}),rows);
-    if(c.family)return section(c.family,filterHref({line:c.family}),rows);
-    if(c.id==='usaburo')return section(dollLabel('line',c.series),filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
-    return section(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+dollLabel('line',c.series));
+    if(c.ip)return photoSection(dollLabel('ip',c.ipName),filterHref({ip:c.ip}),rows);
+    if(c.family)return photoSection(c.family,filterHref({line:c.family}),rows);
+    if(c.id==='usaburo')return photoSection(dollLabel('line',c.series),filterHref({catalog:c.id}),rows,c.country+' · '+source.site);
+    return photoSection(c.publisher||source.site,filterHref({catalog:c.id}),rows,c.country+' · '+dollLabel('line',c.series));
   });
-  const photos=dollKinds.map(kind=>section(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
+  const photos=dollKinds.map(kind=>photoSection(kind.name,dollHref(kind),others.filter(d=>dollKind(d)===kind)));
   const content=[...catalogs,...photos,...volumes.map(g=>groupSection(g,items))].join('');
   const swedishCatalog=params.get('region')==='瑞典'&&!params.has('culture')
     ?'<p class="rm-note"><a href="#/research/institutions/entries/sormlands-museum">南曼兰省手工艺协会 · 服饰人偶馆藏目录</a></p>':'';
@@ -184,7 +174,6 @@ export function dollDirectory(params,items,records,requested){
   const kind=params.get('kind');
   // Old paper bookmarks used both topic=dolls and kind=paper.
   const paper=ip?.paper||kind==='paper'||requested.href===paperDollsHref;
-  const souvenir=!paper&&kind==='souvenir';
   const topic=paper?dollTopic(oldPaperKind):requested;
   const kinds=paper?[]:dollKinds.filter(group=>dolls.some(record=>dollKind(record)===group));
   const series=dollGroups.filter(group=>dollTopic(group)===topic&&
@@ -202,8 +191,7 @@ export function dollDirectory(params,items,records,requested){
   }:physicalDirectory(params,dolls,series,items);
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
-      '<section class="ap-image-library doll-directory"'+(souvenir?' data-souvenir':'')+'>'+crumb+'<h1 class="image-heading">'+(current?current.name:topic.name)+'</h1>'+
-      (current&&!souvenir?'<div class="mp-asset-links">'+titleTags([['影像',imageLibraryHref],[topic.name,topic.href]])+'</div>':'')+
+      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name:topic.name)+'</h1>'+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
       (!paper&&!current?'<p>'+plateLink+'</p>':'')+content+'</section>',
     async mount(root,signal){
