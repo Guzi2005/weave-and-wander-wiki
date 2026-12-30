@@ -666,6 +666,12 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     drawBox();
     if(abroad||recorded||single)focusDistribution();
     else if(host.dataset.parish&&layer.querySelector('.av-home-region'))revealParish(layer.querySelector('.av-home-region'));
+    else if(cover&&country==='lithuania'&&!theme){
+      // The local polygons can arrive before both the stylesheet and the world basemap.
+      // Restore the same country framing when layout interrupts the initial zoom.
+      const group=layer.querySelector('.av-divisions[data-layer="'+ltLayer+'"]');
+      if(group)focusPath(group);
+    }
     else if(cover&&countryShapes.has(country))focusPath(coverTarget()||colorFocus?.parent||countryShapes.get(country));
   }
   function zoomButton(icon,title,action){
