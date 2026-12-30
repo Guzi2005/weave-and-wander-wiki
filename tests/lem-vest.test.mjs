@@ -10,11 +10,60 @@ import {limisDetails} from '../public/library/limis.js';
 import {skirtViews} from '../public/library/lem-study.js';
 import {vestPlates,clothBase,vestClothPanel} from '../public/library/lem-vest-cloth.js';
 import {museumPick,repeat} from '../tools/lem-vest-weave.mjs';
+import {bands,expandBand,sampler} from '../public/library/lem-7241-pattern.js';
 import catalog from '../public/assets/catalog.json' with {type:'json'};
 const file=path=>readFileSync(new URL('../public'+path,import.meta.url));
 const db={records:[]};
 addLemVest(db);addLemVest(db);
 const [r]=db.records;
+test('同套裙子区分两幅原图和八处局部，按原号关联马甲、馆录、区域和 3D',async()=>{
+  const s=db.records[1],v=s.museumObject.limis;
+  assert.equal(s.id,'WW-LIMIS-LEM-AD-7241-3');
+  assert.ok(r.related_ids.includes(s.id)&&s.related_ids.includes(r.id));
+  assert.equal(v.inventoryNo,'LEM AD 7241/3');
+  assert.equal(v.primaryAccountingNo,'LEM LEM 54572/3');
+  assert.equal(lemOrigin(s.id).area,lemOrigin(r.id).area);
+  assert.equal(s.museumObject.detailViews.length,8);
+  assert.equal(s.media.length,2);
+  assert.deepEqual(v,JSON.parse(file(s.museumObject.metadataPath)));
+  for(const m of s.media){
+    const img=await sharp(file(m.path)).metadata();
+    assert.deepEqual([img.width,img.height],[m.width,m.height]);
+  }
+  assert.match(limisDetails(s,String),/data-band-export="umber,indigo"/);
+  assert.match(limisDetails(r,String),/data-band-export="vest"/);
+  const data=file('/assets/models/'+catalog.assets[s.id].model+'.glb');
+  const g=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
+  assert.ok(data.length<20*1024*1024);
+  assert.deepEqual(g.asset.extras.flatMeasuresCm,[87.5,33,101.5]);
+  const part=g.meshes[0].primitives[0].attributes;
+  const a=g.accessors[part.POSITION],start=28+data.readUInt32LE(12)+g.bufferViews[a.bufferView].byteOffset;
+  const point=i=>[0,1,2].map(j=>data.readFloatLE(start+12*i+4*j));
+  const width=a.count/105;
+  for(const [j,length] of [[0,.66],[104,2.03]]){
+    let total=0;
+    for(let i=j*width;i<(j+1)*width-1;i++){
+      const p=point(i),q=point(i+1);
+      total+=Math.hypot(...q.map((x,k)=>x-p[k]));
+    }
+    assert.ok(Math.abs(total-length)<.002,String(total));
+  }
+  assert.ok(a.max[0]<.38&&a.min[0]>-.38);
+  assert.ok(Math.abs(g.asset.extras.indigoYaw*180/Math.PI-skirtViews('lem_ad_7241_3').blue[1])<.1);
+});
+test('黄带单元可重复，裙料侧列对称，马甲第二个半波上下翻转',()=>{
+  for(const b of Object.values(bands)){
+    const read=sampler(b);
+    for(const p of expandBand(b)){
+      assert.ok(read(p.at,p.cross));
+      assert.equal(read(p.at,p.cross).type,read(p.at-b.period,p.cross).type);
+      const shift=b.axis==='horizontal'?b.period/2:0;
+      assert.equal(read(p.at,p.cross).type,read(p.at+shift,-p.cross).type);
+    }
+  }
+  assert.equal(bands.umber.cells,bands.indigo.cells);
+  assert.ok(bands.umber.span>bands.indigo.span);
+});
 test('背中蓝花隔行错半格，黄带波峰位于下一行花上方',()=>{
   const raised=(x,y)=>museumPick(x,y,1)[2]>.8;
   for(const a of [0,1,-1]){
@@ -46,7 +95,7 @@ test('每组试样绑定同一图版的纹样、配色和原照，有独立纹�
   }
 });
 test('马甲独立著录，保留两张原图、两项日期、登记号、许可和各处局部定位',async()=>{
-  assert.equal(db.records.length,1);
+  assert.equal(db.records.length,2);
   const {metadataPath,limis:v,detailViews}=r.museumObject;
   assert.deepEqual(v,JSON.parse(file(metadataPath)));
   assert.equal(v.id,1266187360);assert.equal(v.inventoryNo,'LEM AD 7241/2');

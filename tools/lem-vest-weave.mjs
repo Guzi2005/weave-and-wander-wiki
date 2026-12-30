@@ -3,31 +3,22 @@
 import sharp from 'sharp';
 import {writeFile} from 'node:fs/promises';
 import {vestPlates,clothBase} from '../public/library/lem-vest-cloth.js';
+import {bands,sampler} from '../public/library/lem-7241-pattern.js';
+const vestGold=sampler(bands.vest);
 const {PI,sin,floor,abs,sqrt,min,max}=Math;
 const f=x=>x-floor(x),wave=x=>sin(2*PI*x);
 const centre=x=>f(x+.5)-.5;
 // Motifs repeat after one horizontal step or TWO vertical steps.
 export const repeat=[3.48,2.58];
 const navy=[11,18,39],indigo=[39,56,91],slate=[64,97,138],blue=[75,125,182],
-      bronze=[149,102,58],straw=[229,192,115],gold=[247,213,132],honey=[193,156,95];
+      bronze=[149,102,58],gold=[247,213,132],honey=[213,174,104];
 export function museumPick(a,b,top){
  // The yellow crest sits above the next flower, the trough below the last.
- const t=centre(b),s=centre(a+floor(b+.5)*.5),x=abs(s);
+ const t=centre(b),s=centre(a+floor(b+.5)*.5);
  const base=top?navy:indigo;
  if(abs(t)<.14){
-   // Read from centre to selvedge: two upper floats, one connecting
-   // pick, one middle float, then the reflection across the band.
-   const d=x>.25?.5-x:x,y=x>.25?-t:t;
-   const dist=d<.156?abs(d-.08):d<.197?abs(d-.176):.25-d;
-   const rise=d<.156?.091:d<.197?.047:0;
-   const width=d<.156?.065:d<.197?.029:.064;
-   const dy=abs(y+rise);
-   if(dy<.033&&dist<width*(1-.29*(dy/.033)**3))
-     return [dy>.025?honey:top?gold:straw,1,.83];
-   // Pinpoints appear opposite the long floats in three unequal rows.
-   const k=floor((t+.14)/.094),dot=abs(centre(24*a+.11*(k%2)));
-   if(y>-.012&&abs(t)<.128&&dot<.28&&abs(centre(t/.094))<.355&&f(48*b)<.67)
-     return [dot<.16?straw:honey,1,.62];
+   const g=vestGold(s*bands.vest.period,t*102);
+   if(g)return [g.type==='dots'?honey:gold,1,g.type==='dots'?.57:.87,g.shine];
    return [base,top,.37];
  }
  const r=f(b)-.5,j=abs(r);
@@ -120,11 +111,11 @@ async function maps(id,w,h){
      pick=m<55?[top?[31,29,49]:[47,43,62],top,.33]:
        [m<155?[132,92,64]:top?[241,218,190]:[214,172,133],1,.72];
    }else pick=id==='x'?rose(a/2,b/2,top):stripe(id,a/2,b/2,top);
-   const [rgb,horizontal,high]=pick;
+   const [rgb,horizontal,high,threadLight=1]=pick;
    const strand=sqrt(max(0,1-(horizontal?dy:dx)**2));
    const gloss=.72+.32*strand+.085*wave((horizontal?warp:weft)*1.8+dx*.2+dy*.2);
    const rib=loom?1+.19*wave(horizontal?weft:warp)+.07*wave(71*u-48*v):1;
-   const intensity=rib*(lining?.79+.21*gloss:gloss)*(.86+.26*rnd())*(1+.038*wave(71*u+wave(3*v)));
+   const intensity=threadLight*rib*(lining?.79+.21*gloss:gloss)*(.86+.26*rnd())*(1+.038*wave(71*u+wave(3*v)));
    for(let c=0;c<3;c++)pixels[3*i+c]=min(255,rgb[c]*intensity);
    z[i]=high*(.46+.5*strand)+.05*rnd();
  }

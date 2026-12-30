@@ -17,13 +17,15 @@ try{
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
  jobs.lem_ad_7241_2=[.54,.56,.26];
  jobs.lem_ad_7241_2_flat=[.54,.56,.26];
+ jobs.lem_ad_7241_3=[.78,.94,.4375];
  for(const [name,size] of Object.entries(jobs)){
    if(process.argv[2]&&!name.includes(process.argv[2]))continue;
    const folder='public/assets/research/limis/'+name.replaceAll('_','-');
    const raw=await page.evaluate(async ({name,size:[w,h,y]})=>{
      const T=await import('/vendor/three/build/three.module.js');
      const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
-     const model=(await new GLTFLoader().loadAsync('/assets/models/'+name+'.glb')).scene;
+     const gltf=await new GLTFLoader().loadAsync('/assets/models/'+name+'.glb');
+     const model=gltf.scene;
      const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
      const height=name==='lem_ad_1062'?3620:2800;
      renderer.setSize(Math.round(height*w/h),height);
@@ -37,6 +39,16 @@ try{
        model.rotation.y=sign*Math.PI;
        renderer.render(scene,camera);
        frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+     }
+     if(name==='lem_ad_7241_3'){
+       renderer.setSize(1000,1300);
+       const macro=new T.OrthographicCamera(-.05,.05,.065,-.065,.01,10);
+       macro.position.set(0,.192,3);
+       for(const angle of [0,gltf.asset.extras.indigoYaw]){
+         model.rotation.y=angle;
+         renderer.render(scene,macro);
+         frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+       }
      }
      if(name==='lem_pad_1079_1'){
        model.rotation.y=0;

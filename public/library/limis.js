@@ -1,7 +1,9 @@
 import {skirtStudy} from './lem-study.js';
 import {vestPatterns} from './lem-vest-sources.js';
+import {study7241,mountBandStudy} from './lem-7241-study.js';
 
 export function mountLemDetails(root){
+  mountBandStudy(root);
   for(const img of root.querySelectorAll('.lem-closeups img[data-crop]')){
     const [zoom,x,y]=img.dataset.crop.split(',').map(Number);
     img.style.width=zoom*100+'%';
@@ -69,7 +71,17 @@ export function limisDetails(record,escape,{localViews}={}){
 }
 
 function costumeNotes(record,escape){
-  if(record.id==='WW-LIMIS-LEM-AD-7241-2')return vestNotes(record,escape);
+  if(record.id==='WW-LIMIS-LEM-AD-7241-2')return study7241(record)+vestNotes(record,escape);
+  if(record.id==='WW-LIMIS-LEM-AD-7241-3'){
+    const cite=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noreferrer">'+label+' ↗</a>';
+    return study7241(record)+`<section class="ap-detail-section" data-ai-section="${record.id}:construction">
+      <h2>裙幅与收褶</h2>
+      <p>馆方把制作年代记作约 1930 年，说明中给出的织造和缝制时间为约 1930–1932 年。裙长 87.5 厘米，腰宽 33 厘米，下摆宽 101.5 厘米。材料栏列棉和羊毛，说明指出以细羊毛作纬，技术栏记家庭织造。黄花是否另加绣线未见单独著录。 ${cite(record.source.url,'馆录、材料与尺寸')}</p>
+      <p>模型把腰宽和摆宽按平量折算为约 66 和 203 厘米的周长。腰口压平，褶裥从下方展开。按全貌图可见的条带间距，暂以一圈六对花带排布，估计每个纵向花回约 3.1 厘米。背面未单独拍摄，整圈条数、褶量、腰边与折边宽度均为推定。 ${cite(record.media[0].originalUrl,'馆图 1')}、${cite(record.media[1].originalUrl,'馆图 2')}</p>
+      <p>单元划分参考 <a href="#/asset/WW-BIB-KUMPIKAITE-KOT-2014">Kumpikaitė 与 Kot 的裙料研究</a>。本件的排列和颜色依据本件馆图。 ${cite(record.citations.at(-1).url,'第 206–207 页')}</p>
+      <p>馆图由立陶宛民族志博物馆提供，摄影者未详。 ${cite(record.citations[0].url,'CC BY-NC-ND 4.0')}。模型以独立绘制的纹样表现面料。</p>
+    </section>`;
+  }
   if(!record.id.startsWith('WW-LIMIS-LEM-PAD-1079-'))return '';
   const apron=record.id.endsWith('-2'),partner=apron?1:2;
   const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'">'+label+' ↗</a>';

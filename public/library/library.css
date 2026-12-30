@@ -1008,6 +1008,14 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lem-cloth small{display:block;font-size:.85rem;color:var(--ink-soft);font-weight:400}
 .lem-cloth .lem-cloth-credit{margin:.6rem 0 .15rem;line-height:1.65}
 .lem-cloth [role=status]{color:var(--sage)}
+.lm7241-layers,.lm7241-samples{display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.lm7241-layers label{display:flex;gap:.3rem;align-items:center;cursor:pointer}
+.lm7241-layers input{accent-color:var(--sage)}
+.lm7241-samples{flex-wrap:nowrap;justify-content:center}
+.lm7241-samples figure{flex:1 1 0;min-width:0;text-align:center;margin:0}
+.lm7241-samples svg{display:block;width:100%;max-height:24rem;margin:auto;overflow:hidden}
+.lm7241-samples figcaption{font-size:.86rem;color:var(--ink-soft);margin-top:.45rem}
+.lm7241 button{background:var(--paper);border:1px solid var(--sage);color:var(--sage);cursor:pointer;padding:.2rem .6rem;font:inherit}
 @media(max-width:600px){.lem-cloth [role=group]{grid-template-columns:repeat(3,minmax(0,1fr))}.lem-cloth button{font-size:.84rem}.lem-cloth img{height:3.4rem}}
 .region-model-card{position:relative;display:grid;min-width:0}
 .region-model-card>.region-entry-card>:last-child{padding-inline-end:1.55rem}
