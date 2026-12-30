@@ -185,6 +185,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     }
     if(outfit.kind==='full'){
       ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);
+      if(outfit.showLegs)ctx.rect(x,doll.legs,w,y+h-doll.legs);
       // Jane's party dress includes stockings, but the sleeves are open.
       if(outfit.keepArms)ctx.rect(x,doll.neck,w,outfit.keepArms);
       ctx.clip();
