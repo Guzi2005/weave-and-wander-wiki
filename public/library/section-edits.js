@@ -328,7 +328,8 @@ export async function mountSectionEdits(view,canEdit){
     }
   }catch{}
   function scan(){
-    const route=location.hash.split('?')[0];
+    const photo=view.querySelector('.limis-image[data-limis-id]');
+    const route=photo?'#/entry/limis-image-'+photo.dataset.limisId:location.hash.split('?')[0];
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;
     showCatalogReferences(view,[...references.values()].flat());
     if(canEdit)for(const book of view.querySelectorAll('.ap-book-overview[data-book-id]')){

@@ -349,6 +349,8 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。
   for(const row of limisImages){
     add(row.href,row.title,row.postcard?'postcard':'photo');
+    if(row.institution)reference(row.href,researchPage(row.institution),'收藏机构',row.postcard?'馆藏明信片':'馆藏照片');
+    if(row.place)reference(row.href,row.place.href,row.place.role,'相关影像');
     nodes.get(row.href).cover=row.cover;
     reference(row.href,researchPage('limis'),'来源站点',row.postcard?'馆藏明信片':'馆藏照片');
   }

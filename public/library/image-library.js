@@ -174,7 +174,7 @@ export function imageCatalog(data,items=[]){
     const {width,height}=row.views[0];
     rows.push({title:row.accession+' · '+row.title,titlePath:row.titlePath,cover:row.cover,href:row.href,accession:row.accession,width,height,
       imageKind:row.record.type.title==='atvirlaiškis'?'postcard':'photo',
-      photoTone:row.record.type.title==='atvirlaiškis'?undefined:'monochrome',
+      photoTone:row.record.techniques?.some(t=>t.title==='nespalvotoji fotografija')?'monochrome':undefined,
       source:row.postcard?'cards':'loose'});
   }
   return {resources,rows};
@@ -208,8 +208,9 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   }
   if(params.get('topic')==='fu')return fuDirectoryView(data.records,params);
   if(params.get('topic')==='latgale')return latgaleDirectory(data.records,params);
+  if(params.get('topic')==='limis')return looseDirectory(params.get('tag'));
   if(params.get('topic')==='loose'){
-    const row=looseImages.find(r=>String(r.record.id)===params.get('item'));
+    const row=looseImages.find(r=>r.members.some(m=>String(m.id)===params.get('item')));
     return row?limisEntry(row):looseDirectory();
   }
   if(['cards','first-day-covers'].includes(params.get('topic')))return cardView(params,permissions);

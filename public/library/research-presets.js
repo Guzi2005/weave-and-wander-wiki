@@ -1,6 +1,7 @@
 import {stomffResources} from './stomff.js';
 import {heritageBySite} from './heritage-by-site.js';
 import {vdkm,vdkmStamp} from './vdkm.js';
+import {photoMuseums,photoLinks} from './limis-photo-museums.js';
 import {fuResources} from './fu-resources.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
@@ -96,7 +97,7 @@ const lnmSource=(title,path)=>({author:lnmName,title,url:lnmHome+path,accessed:'
 const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atkurimo-dirbtuves/');
 
 const presets=[
-  ...latgaleMuseums,...latgaleSites,...fuResources,
+  ...photoMuseums,...latgaleMuseums,...latgaleSites,...fuResources,
   ...stomffResources,...tartanSites,heritageBySite,ihchinaSite,wopcSite,tuckSite,
   {
     id:'nmp-collections',kind:'websites',title:'国立台湾史前文化博物馆藏品查询系统',
@@ -179,7 +180,7 @@ const presets=[
     url:'https://www.limis.lt/',logo:'/assets/research/limis/limis-logo.svg',
     cover:'/assets/research/limis/limis-home.webp',siteSplit:30,
     siteImages:[{src:'/assets/research/limis/limis-logo.svg',alt:'LIMIS 标志'},{src:'/assets/research/limis/limis-home.webp',alt:'LIMIS 首页',homepage:true}],
-    relatedResources:['lem-lithuania','vdkm',lemExhibition.id],relatedLinks:[vdkmStamp],curated:true,summaryOrigin:'original-edited',
+    relatedResources:['lem-lithuania','vdkm',lemExhibition.id,...photoMuseums.map(m=>m.id)],relatedLinks:[vdkmStamp,...photoLinks],curated:true,summaryOrigin:'original-edited',
     summary:'LIMIS 的公共门户 Lietuvos muziejų kolekcijos 汇集立陶宛各馆藏品。在裙子《Sijonas》的条目里，可以核对馆藏号、制作地点、尺寸和图像使用许可。',
     sources:[
       {author:'LIMIS',title:'Lietuvos muziejų kolekcijos',url:'https://www.limis.lt/',accessed:'2026-12-29'},

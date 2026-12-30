@@ -1035,5 +1035,762 @@ export const records=[
     "thumbnailId": 1317833469,
     "audioVideoGuide": {},
     "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 212019457,
+    "authors": [
+      {
+        "id": 1300744,
+        "title": "Nežinomas autorius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XX a. 3 deš. – XX a. 4 deš.",
+    "title": "Kėdainiečių šeima",
+    "publicityInformation": "<p>Kėdainiečių šeima.</p>",
+    "descriptionAudio": false,
+    "scienceInfo": {},
+    "audioVideoInfo": {},
+    "graphicInfo": {},
+    "historyInfo": {},
+    "inventoryInfo": {
+      "author": {
+        "id": 16450407,
+        "title": "Valdas Sedeika",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2017-12-14T14:39:38.549",
+      "updateDateTime": "2026-12-23T10:58:42.343"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805633,
+      "title": "Kėdainių krašto muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 822024,
+      "title": "fotoatvirukas"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "Kė KM F 5224",
+    "authenticity": {
+      "id": 1932645,
+      "title": "kopija"
+    },
+    "themes": [
+      {
+        "title": "istorija"
+      }
+    ],
+    "creationRelatedPeriodEvents": [
+      {
+        "title": "1918–1940 m. Lietuva tarpukario metais"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Fotografija",
+    "primaryAccountingNo": "Kė KM Kė KM Gek 9689/11",
+    "measurements": [
+      "aukštis x plotis – 13,9 x 8,9 cm (2017-12-14)"
+    ],
+    "materials": [
+      {
+        "id": 836302,
+        "title": "fotografinis popierius"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696518,
+        "title": "fotografija"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 212019471,
+        "descriptionId": 212019470,
+        "title": "Kėdainiečių šeima",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 212019472,
+            "name": "KėKM_Gek 9689_11.tif"
+          },
+          "thumbnail": {
+            "id": 212019476,
+            "name": "KėKM_Gek 9689_11_miniatiura.jpeg",
+            "resolution": "72x110",
+            "format": "JPEG",
+            "size": "25,4x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 212019473,
+            "name": "KėKM_Gek 9689_11_auksciausia.jpeg",
+            "resolution": "497x760",
+            "format": "JPEG",
+            "size": "152,4x254 (mm)"
+          },
+          "highQualityImage": {
+            "id": 212019474,
+            "name": "KėKM_Gek 9689_11_auksta.jpeg",
+            "resolution": "497x760",
+            "format": "JPEG",
+            "size": "152,4x254 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 212019475,
+            "name": "KėKM_Gek 9689_11_zema.jpeg",
+            "resolution": "497x760",
+            "format": "JPEG",
+            "size": "152,4x254 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527233,
+          "abbreviation": "CC BY-NC-ND",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true,
+          "imageExtension": "svg"
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 212019475,
+    "audioVideoGuide": {},
+    "valuableCollection": {
+      "parentId": 88562693,
+      "parentTitle": "Henriko Grinevičiaus kolekcija",
+      "type": "EXHIBIT_COLLECTION"
+    },
+    "museumAllowsToOrderImg": true
+  },
+  {
+    "id": 1301050546,
+    "authors": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1988-10-30",
+    "title": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+    "publicityInformation": "<p>Sąjūdžio mitingas Tauragės vasaros estradoje.&nbsp;</p><p>&nbsp;</p><p>Benjaminas Pocius (1939 – 2023) – fotožurnalistas, fotomenininkas iš Tauragės. &nbsp;Dirbo fotografu laikraščiuose „Šilalės artojas“, „Tauragiškių balsas“.&nbsp; Nuo 1961 dalyvavo rajoninėse ir respublikinėse fotografijų paroduose Tauragėje, Klaipėdoje, Telšiuose, Panevėžyje, Kėdainiuose ir kitur. Priklausė Lietuvos fotomenininkų draugijai, Tauragės fotografų klubui „Fotojūra“.&nbsp;</p>",
+    "descriptionAudio": false,
+    "scienceInfo": {},
+    "audioVideoInfo": {},
+    "graphicInfo": {},
+    "historyInfo": {},
+    "inventoryInfo": {
+      "author": {
+        "id": 853069831,
+        "title": "Mindaugas Černeckas",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2026-12-15T14:16:46.035",
+      "updateDateTime": "2026-12-28T08:01:02.466"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805984,
+      "title": "Tauragės krašto muziejus „Santaka“",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 822078,
+      "title": "fotografija"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "TKM F. 1745/13",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "mitingai"
+      },
+      {
+        "title": "žmonės"
+      }
+    ],
+    "manufacturers": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Fotografija",
+    "primaryAccountingNo": "TKM GEK P. 14864/13",
+    "measurements": [
+      "aukštis x plotis – 13 x 18,2 cm"
+    ],
+    "materials": [
+      {
+        "id": 836302,
+        "title": "fotografinis popierius"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696622,
+        "title": "nespalvotoji fotografija"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 1301050541,
+      "title": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva",
+      "detailedInfo": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 1301050572,
+        "descriptionId": 1301050568,
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1301050574,
+            "name": "BPS_042.tif"
+          },
+          "thumbnail": {
+            "id": 1301050578,
+            "name": "BPS_042_miniatiura.jpeg",
+            "resolution": "149x110",
+            "format": "JPEG",
+            "size": "52,56x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1301050575,
+            "name": "BPS_042_auksciausia.jpeg",
+            "resolution": "2381x1762",
+            "format": "JPEG",
+            "size": "839,96x621,59 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1301050576,
+            "name": "BPS_042_auksta.jpeg",
+            "resolution": "1400x1036",
+            "format": "JPEG",
+            "size": "493,89x365,48 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1301050577,
+            "name": "BPS_042_zema.jpeg",
+            "resolution": "800x592",
+            "format": "JPEG",
+            "size": "282,22x208,84 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527243,
+          "abbreviation": "InC-EDU",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://rightsstatements.org/page/InC-EDU/1.0/?language=lt",
+          "allowOrder": false,
+          "allowDownload": false,
+          "imageExtension": "svg"
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 1301050577,
+    "audioVideoGuide": {},
+    "valuableCollection": {
+      "parentId": 1300910363,
+      "parentTitle": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+      "type": "EXHIBIT_COLLECTION"
+    },
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 1301291169,
+    "authors": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1988-10-30",
+    "title": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+    "publicityInformation": "<p>Sąjūdžio mitingas Tauragės vasaros estradoje. Iškilmingai nešama Lietuvos trispalvė&nbsp;vėliava.</p><p>&nbsp;</p><p>Benjaminas Pocius (1939 – 2023) – fotožurnalistas, fotomenininkas iš Tauragės. &nbsp;Dirbo fotografu laikraščiuose „Šilalės artojas“, „Tauragiškių balsas“.&nbsp; Nuo 1961 dalyvavo rajoninėse ir respublikinėse fotografijų paroduose Tauragėje, Klaipėdoje, Telšiuose, Panevėžyje, Kėdainiuose ir kitur. Priklausė Lietuvos fotomenininkų draugijai, Tauragės fotografų klubui „Fotojūra“.&nbsp;</p>",
+    "descriptionAudio": false,
+    "scienceInfo": {},
+    "audioVideoInfo": {},
+    "graphicInfo": {},
+    "historyInfo": {},
+    "inventoryInfo": {
+      "author": {
+        "id": 853069831,
+        "title": "Mindaugas Černeckas",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2026-12-15T14:16:50.582",
+      "updateDateTime": "2026-12-28T08:01:11.123"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805984,
+      "title": "Tauragės krašto muziejus „Santaka“",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 822078,
+      "title": "fotografija"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "TKM F. 1745/27",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "mitingai"
+      },
+      {
+        "title": "žmonės"
+      }
+    ],
+    "manufacturers": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Fotografija",
+    "primaryAccountingNo": "TKM GEK P. 14864/27",
+    "measurements": [
+      "aukštis x plotis – 12,8 x 18,2 cm"
+    ],
+    "materials": [
+      {
+        "id": 836302,
+        "title": "fotografinis popierius"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696622,
+        "title": "nespalvotoji fotografija"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 1301291165,
+      "title": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva",
+      "detailedInfo": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 1301291191,
+        "descriptionId": 1301291189,
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1301291193,
+            "name": "BPS_055.tif"
+          },
+          "thumbnail": {
+            "id": 1301291201,
+            "name": "BPS_055_miniatiura.jpeg",
+            "resolution": "156x110",
+            "format": "JPEG",
+            "size": "55,03x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1301291195,
+            "name": "BPS_055_auksciausia.jpeg",
+            "resolution": "2442x1717",
+            "format": "JPEG",
+            "size": "861,48x605,72 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1301291197,
+            "name": "BPS_055_auksta.jpeg",
+            "resolution": "1400x984",
+            "format": "JPEG",
+            "size": "493,89x347,13 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1301291199,
+            "name": "BPS_055_zema.jpeg",
+            "resolution": "800x562",
+            "format": "JPEG",
+            "size": "282,22x198,26 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527243,
+          "abbreviation": "InC-EDU",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://rightsstatements.org/page/InC-EDU/1.0/?language=lt",
+          "allowOrder": false,
+          "allowDownload": false,
+          "imageExtension": "svg"
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 1301291199,
+    "audioVideoGuide": {},
+    "valuableCollection": {
+      "parentId": 1300910363,
+      "parentTitle": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+      "type": "EXHIBIT_COLLECTION"
+    },
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 1302772270,
+    "authors": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1988-10-30",
+    "title": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+    "publicityInformation": "<p>Sąjūdžio mitingas Tauragės vasaros estradoje. Lietuvos trispalvės vėliavos pakėlimas.</p><p>&nbsp;</p><p>Benjaminas Pocius (1939 – 2023) – fotožurnalistas, fotomenininkas iš Tauragės. &nbsp;Dirbo fotografu laikraščiuose „Šilalės artojas“, „Tauragiškių balsas“.&nbsp; Nuo 1961 dalyvavo rajoninėse ir respublikinėse fotografijų paroduose Tauragėje, Klaipėdoje, Telšiuose, Panevėžyje, Kėdainiuose ir kitur. Priklausė Lietuvos fotomenininkų draugijai, Tauragės fotografų klubui „Fotojūra“.&nbsp;</p>",
+    "descriptionAudio": false,
+    "scienceInfo": {},
+    "audioVideoInfo": {},
+    "graphicInfo": {},
+    "historyInfo": {},
+    "inventoryInfo": {
+      "author": {
+        "id": 853069831,
+        "title": "Mindaugas Černeckas",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2026-12-15T14:16:51.655",
+      "updateDateTime": "2026-12-28T08:01:11.753"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805984,
+      "title": "Tauragės krašto muziejus „Santaka“",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 822078,
+      "title": "fotografija"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "TKM F. 1745/30",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "mitingai"
+      },
+      {
+        "title": "žmonės"
+      }
+    ],
+    "manufacturers": [
+      {
+        "id": 807883686,
+        "title": "Benjaminas Pocius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Fotografija",
+    "primaryAccountingNo": "TKM GEK P. 14864/30",
+    "measurements": [
+      "aukštis x plotis – 39,8 x 29,8 cm"
+    ],
+    "materials": [
+      {
+        "id": 836302,
+        "title": "fotografinis popierius"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696622,
+        "title": "nespalvotoji fotografija"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 1302772266,
+      "title": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva",
+      "detailedInfo": "J. Tumo-Vaižganto g. 1A, Tauragė, Tauragės r. sav., Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 1302772292,
+        "descriptionId": 1302772290,
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1302772294,
+            "name": "BPS_057_2.tif"
+          },
+          "thumbnail": {
+            "id": 1302772306,
+            "name": "BPS_057_2_miniatiura.jpeg",
+            "resolution": "78x110",
+            "format": "JPEG",
+            "size": "27,52x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1302772296,
+            "name": "BPS_057_2_auksciausia.jpeg",
+            "resolution": "1722x2436",
+            "format": "JPEG",
+            "size": "607,48x859,37 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1302772298,
+            "name": "BPS_057_2_auksta.jpeg",
+            "resolution": "990x1400",
+            "format": "JPEG",
+            "size": "349,25x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1302772300,
+            "name": "BPS_057_2_zema.jpeg",
+            "resolution": "566x800",
+            "format": "JPEG",
+            "size": "199,67x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527243,
+          "abbreviation": "InC-EDU",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://rightsstatements.org/page/InC-EDU/1.0/?language=lt",
+          "allowOrder": false,
+          "allowDownload": false,
+          "imageExtension": "svg"
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 1302772300,
+    "audioVideoGuide": {},
+    "valuableCollection": {
+      "parentId": 1300910363,
+      "parentTitle": "Sąjūdžio mitingas Tauragės vasaros estradoje",
+      "type": "EXHIBIT_COLLECTION"
+    },
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 80956049,
+    "authors": [
+      {
+        "id": 1363769,
+        "title": "Nežinomas fotografas",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1946 m.",
+    "title": "A. Žukauskas-Vienuolis su Anykščių gimnazijos gimnazistais bei mokytojais",
+    "publicityInformation": "<p>Rašytojas Antanas Žukauskas-Vienuolis (sėdi centre) su Anykščių gimnazijos gimnazistais bei&nbsp;mokytojais.</p><p>Fotografija iš A. Vienuolio albumo.</p>",
+    "descriptionAudio": false,
+    "scienceInfo": {},
+    "audioVideoInfo": {},
+    "graphicInfo": {},
+    "historyInfo": {},
+    "inventoryInfo": {
+      "author": {
+        "id": 1116973,
+        "title": "Audronė Macienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2026-12-28T08:59:15.24"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805488,
+          "title": "A. Baranausko ir A. Vienuolio-Žukausko memorialinis muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805488,
+      "title": "A. Baranausko ir A. Vienuolio-Žukausko memorialinis muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 822078,
+      "title": "fotografija"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "VŽM F 587",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "literatūra"
+      },
+      {
+        "title": "švietimas ir ugdymas"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Fotografjos rinkiniai",
+    "primaryAccountingNo": "VŽM VŽM 3554",
+    "measurements": [
+      "aukštis x plotis – 8,5 x 13 cm"
+    ],
+    "materials": [
+      {
+        "id": 836302,
+        "title": "fotografinis popierius"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696622,
+        "title": "nespalvotoji fotografija"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Dėmėta</p>",
+    "creationLocation": {
+      "id": 1143943449,
+      "title": "Anykščiai, Anykščių vls., Utenos apskr., Lietuvos SSR, SSRS",
+      "detailedInfo": "Anykščiai, Anykščių vls., Utenos apskr., Lietuvos SSR, SSRS"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 80956518,
+        "descriptionId": 80956517,
+        "title": "VŽM-3554-F-587",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 80956519,
+            "name": "VZM_3554_i_av.tif"
+          },
+          "thumbnail": {
+            "id": 80956523,
+            "name": "VZM_3554_i_av_miniatiura.jpeg",
+            "resolution": "170x110",
+            "format": "JPEG",
+            "size": "50,8x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 80956520,
+            "name": "VZM_3554_i_av_auksciausia.jpeg",
+            "resolution": "1592x1032",
+            "format": "JPEG",
+            "size": "558,8x355,6 (mm)"
+          },
+          "highQualityImage": {
+            "id": 80956521,
+            "name": "VZM_3554_i_av_auksta.jpeg",
+            "resolution": "1400x908",
+            "format": "JPEG",
+            "size": "482,6x304,8 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 80956522,
+            "name": "VZM_3554_i_av_zema.jpeg",
+            "resolution": "800x519",
+            "format": "JPEG",
+            "size": "279,4x177,8 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527184,
+          "abbreviation": "PD",
+          "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+          "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true,
+          "imageExtension": "svg"
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 80956522,
+    "audioVideoGuide": {},
+    "museumAllowsToOrderImg": false
   }
 ];

@@ -14,3 +14,8 @@
 #view .limis-image .page-title .ap-accession{font-size:.52em;vertical-align:middle}
 #view .limis-image .limis-zoom[hidden]{display:none}
 @media(max-width:580px){#view .loose-prints{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#view .limis-print-meta{margin:1.4rem 0 .75rem;line-height:1.7}
+#view .limis-layout figure:first-child .limis-print-meta{margin-top:0}
+#view .limis-print-meta bdi{font-size:1.05rem}
+.limis-caption{position:absolute;inset:auto 0 0;background:#171818e6;color:white;padding:.7rem 1rem;text-align:center;pointer-events:none}
