@@ -509,7 +509,22 @@ const ARTS = {
      <path d="M50 62h20l4 16H46Z" fill="#f6ce46"/>`,
 };
 
+const spots={
+  laba:8,xiaonian:11,chuxi:9,spring:0,lantern:1,longtaitou:4,hanshi:13,qingming:2,shangsi:3,
+  dragonboat:4,qixi:5,zhongyuan:10,midautumn:6,chongyang:7,hanyi:10,dongzhi:25,
+  xiaohan:14,dahan:14,lichun:3,yushui:13,jingzhe:3,chunfen:2,guyu:13,lixia:12,xiaoman:15,
+  mangzhong:30,xiazhi:12,xiaoshu:12,dashu:12,liqiu:15,chushu:15,bailu:13,qiufen:15,hanlu:7,
+  shuangjiang:7,lidong:14,xiaoxue:14,daxue:14,pasto:16,surova:18,binche:17,basel:1,
+  fallas:18,nowruz:13,baishakh:16,winehorses:22,corpuschristi:16,danoje:31,pyreneesfire:18,
+  naadam:22,nachifire:18,rotterdam:17,chutillos:29,meskel:18,sanpacho:28,deepavali:20,junkanoo:17
+};
+
+export function calendarSpot(entry){
+  return '/assets/calendar/2027/spot-'+(entry.spot??spots[entry.artKey])+'.webp';
+}
+
 export function festivalArtSvg(artKey) {
+  if(/^spot-\d+$/.test(artKey))return wrap(`<image href="/assets/calendar/2027/${artKey}.webp" x="16" width="88" height="88"/>`);
   return wrap(ARTS[artKey] || ARTS.spring);
 }
 
@@ -529,10 +544,18 @@ const MONTH_META = [
 ];
 
 export const MONTHS_INFO = MONTH_META;
-export const monthBannerMeta = month1to12 => MONTH_META[(month1to12 - 1 + 12) % 12];
+const paintedMonths=[
+  '雪夜接星','牵着羊灯过年','春燕衔红白线','雨中泼水','鲤鱼迎风','湖畔的笛声',
+  '草原小骑手','银河穿针','月下兔灯','树下分苹果','水上灯船','星灯与白狐'
+];
+export function monthBannerMeta(month,year){
+  const meta=MONTH_META[(month-1+12)%12];
+  return year===2027?{...meta,img:'/assets/calendar/2027/'+String(meta.month).padStart(2,'0')+'.webp',
+    theme:paintedMonths[meta.month-1]}:meta;
+}
 
 export function monthBannerHtml(month1to12, year) {
-  const m = monthBannerMeta(month1to12);
-  return `<div class="wc-banner-frame"><img class="wc-banner-img" src="${m.img}" alt="${year} 年 ${m.zh} · ${m.en}" decoding="async"></div>`;
+  const m = monthBannerMeta(month1to12,year);
+  return `<div class="wc-banner-frame"><img class="wc-banner-img" src="${m.img}" alt="${year} 年 ${m.zh} · ${m.theme}" decoding="async"></div>`;
 }
 

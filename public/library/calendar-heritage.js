@@ -1,0 +1,96 @@
+// Dates mark the named observance. Annual traditions are not promises of a public performance.
+const cn=(id,part='项目介绍')=>['中国非物质文化遗产网 · '+part,'https://www.ihchina.cn/project_details/'+id];
+const jp=id=>['日本文化厅 · 国指定文化财数据库，公开日及详细解说','https://kunishitei.bunka.go.jp/heritage/detail/302/'+id];
+const unesco=(id,slug)=>['UNESCO · '+id+' 项目说明','https://ich.unesco.org/en/RL/'+slug+'-'+id];
+const fixed=(month,day,durationDays=1)=>({type:'gregorian',month,day,durationDays});
+const lunar=(month,day,durationDays=1)=>({type:'lunar',month,day,durationDays});
+const easter=(easterDelta,durationDays,label)=>({type:'easter-offset',easterDelta,durationDays,label});
+const weekday=(month,weekday)=>({type:'nth-weekday',month,weekday,nth:1});
+
+function festival(key,title,country,code,dateRule,spot,summary,ichId,sources=[],native=null){
+  const category=code==='156'?'传统节日':'世界节庆';
+  const regionId=code?'world-'+code:null;
+  return {id:'festival-'+key,title,country,regionId,kind:'calendar',edition:2027,category,tags:[category],
+    nodeRefs:[...(regionId?['#/region/'+regionId]:[]),...(ichId?['#/research/techniques/element/'+ichId]:[])],
+    names:native?[{lang:native[0],text:native[1]}]:[],ichId,sources,summary,dateRule,spot,artKey:'spot-'+spot,bg:'#fff6df'};
+}
+
+export const heritageFestivals=[
+  festival('dainichido','大日堂舞乐','日本','392',fixed(1,2),31,
+    '正月初二，秋田县鹿角市八幡平的四个社区会聚大日堂，在堂内搭设的舞台上分别表演各自传承的舞蹈。','00275',[jp(15)],['ja','大日堂舞楽']),
+  festival('parachicos','帕拉奇科斯节庆开幕','墨西哥','484',fixed(1,4),16,
+    '恰帕德科尔索的大节庆从 1 月 4 日延续至 23 日。帕拉奇科斯舞者戴雕木面具，披上刺绣披肩，摇着沙锤走过街道。此处标记首日。','00399'),
+  festival('lastovo','拉斯托沃狂欢季开始','克罗地亚','191',fixed(1,17),17,
+    '拉斯托沃的波克拉德狂欢季始于 1 月 17 日，延续至圣灰星期三。游行中，一头驴驮着稻草人偶前进。','02314'),
+  festival('timkat','埃塞俄比亚主显节','埃塞俄比亚','231',fixed(1,18,2),23,
+    '庆祝从 1 月 18 日前夕开始，人们护送教区的约柜复制品前往水边。19 日是正节，队伍伴着歌声返回各自的教堂。',null,
+    [unesco('01491','timkat-ethiopian-epiphany')],['en','Ethiopian Epiphany']),
+  festival('blaise','杜布罗夫尼克圣布莱斯节','克罗地亚','191',fixed(2,3),26,
+    '节日前夕，杜布罗夫尼克响起教堂钟声，人们放飞白鸽。次日，各教区的旗手换上传统服装，走在游行队伍前面。','00232'),
+  festival('tryphon','圣特里丰节与科洛舞','克罗地亚','191',fixed(2,3),24,
+    '移居克罗地亚的科托尔湾社群以圣特里丰瞻礼日和博卡之夜为节庆中心。博卡海军成员穿传统制服表演科洛链舞。','01891'),
+  festival('barranquilla','巴兰基亚狂欢节','哥伦比亚','170',easter(-50,4,'西方教会四旬期开始前四日'),17,
+    '在哥伦比亚加勒比海岸，巴兰基亚连续四天举行狂欢活动。多种鼓、沙锤和响棒为舞者伴奏。','00051'),
+  festival('march-thread','三月一日红白线习俗','保加利亚、北马其顿、摩尔多瓦、罗马尼亚',null,fixed(3,1),2,
+    '人们把红白两色的线编在一起，相赠并佩戴。见到开花的树、燕子或鹳时，就把它解下来。',null,[unesco('01287','cultural-practices-associated-with-the-1st-of-march')]),
+  festival('watt-town','瓦特镇朝圣','牙买加','388',weekday(3,4),27,
+    '每年三月第一个星期四，各地的乐队前往瓦特镇。朝圣者身穿色彩鲜明的花衣，带着鲜花、水果和食物相聚。','02137'),
+  festival('nauryz-mongolia','蒙古国哈萨克族纳吾鲁孜节','蒙古国','496',fixed(3,22),10,
+    '蒙古国哈萨克社群在日出时点起两支蜡烛，把酸奶、牛奶或泉水装进容器，并煮制科杰汤。这里按该社群记载的日期单列。','02097'),
+  festival('popayan','波帕扬圣周游行','哥伦比亚','170',easter(-5,5,'复活节前的星期二至星期六'),27,
+    '波帕扬连续五晚举行游行。队伍沿街前进，每一支队伍的中心都有一座用鲜花装点的圣像台。','00259'),
+  festival('mendrisio','门德里西奥圣周游行','瑞士','756',easter(-3,2,'濯足星期四与耶稣受难日'),10,
+    '傍晚，门德里西奥熄灭街灯。木框上半透明的画从内部点亮，映出圣经故事的场景。','01460'),
+  festival('hvar','赫瓦尔岛跟随十字架游行','克罗地亚','191',easter(-3,1,'复活节前的濯足星期四'),10,
+    '赫瓦尔岛六个村庄的队伍各自出发，依次经过其余村庄。背十字架的人走在前面，两位朋友手持烛台随后。','00242'),
+  festival('zhuang-sanyuesan','壮族三月三','中国','156',lunar(3,3),31,
+    '广西武鸣是壮族三月三的主要流传地之一。农历三月初三，各地在这一天举行祭祖、祭祀和青年交往等活动。',null,
+    [['中国非物质文化遗产网 · 壮族三月三，首段','https://www.ihchina.cn/ccr_detail/14951/']]),
+  festival('songkran','泰国宋干节','泰国','764',fixed(4,13,3),23,
+    '宋干节迎接泰国传统新年。人们与家人团聚，用水表达敬意与祝福。月历采用泰国政府列出的传统三日。',null,
+    [unesco('01719','songkran-in-thailand-traditional-thai-new-year-festival'),['泰国政府 · 宋干节介绍首段','https://thailand.go.th/public/visit-thailand-detail/001_02_250']],['en','Songkran']),
+  festival('takayama-spring','高山祭春祭屋台巡行','日本','392',fixed(4,14,2),28,
+    '文化厅将高山祭的屋台行事分列在春秋两季。春祭的名录日期为 4 月 14 日和 15 日。','02292',[jp(74)],['ja','高山祭の屋台行事']),
+  festival('sisters-meal','台江苗族姊妹节','中国','156',lunar(3,15,3),29,
+    '贵州台江老屯、施洞一带的苗族青年在农历三月十五至十七相聚。姑娘们穿上盛装，佩戴银饰到鼓场踩鼓，也一起吃姊妹饭、交换信物。',null,[cn('14964/','苗族姊妹节，首段及踩鼓段')]),
+  festival('hidrellez','希德雷莱兹迎春庆典','土耳其、北马其顿',null,fixed(5,6),13,
+    '社群把 5 月 6 日视为自然苏醒的日子，围绕大地与水举行仪式，祈求一年安康、丰产。','01284'),
+  festival('bruges','布鲁日圣血游行','比利时','056',easter(39,1,'西方教会耶稣升天节'),24,
+    '布鲁日市民或步行、或乘车、或骑马，在铜管乐队的引领下演出圣经故事和城市历史。','00263'),
+  festival('miao-fourth','苗族四月八','中国','156',lunar(4,8),19,
+    '农历四月初八，苗族群众相聚庆祝。国家名录的项目说明也记述了在京苗族群众过节的由来。',null,[cn('15099/','苗族四月八，首段')]),
+  festival('gorjani','戈尔亚尼女王春游','克罗地亚','191',easter(49,1,'西方教会圣灵降临主日'),19,
+    '戈尔亚尼的姑娘分饰国王与女王。国王戴男帽、持军刀，女王则戴白色新娘头饰。','00235'),
+  festival('mibu','壬生花田植','日本','392',weekday(6,0),30,
+    '广岛县北广岛町在实际插秧结束后举行仪式。耕牛披上装饰，少女们边退边插下秧苗，长者领唱。','00411',[jp(121)],['ja','壬生の花田植']),
+  festival('gion-saki','祇园祭前祭山鉾巡行','日本','392',fixed(7,17),28,
+    '京都祇园祭的前祭在 7 月 16 日迎来宵山，次日举行山鉾巡行。此处标记巡行日。','02292',[jp(97)],['ja','京都祇園祭の山鉾行事']),
+  festival('gion-ato','祇园祭后祭山鉾巡行','日本','392',fixed(7,24),28,
+    '京都祇园祭的后祭于 7 月 23 日举行宵山，24 日举行山鉾巡行。','02292',[jp(97)],['ja','京都祇園祭の山鉾行事']),
+  festival('hezhang-torch','赫章彝族火把节','中国','156',lunar(6,24),18,
+    '贵州赫章县的彝族聚居村寨在农历六月二十四日过火把节。此处采用赫章的地方记录。',null,[cn('14948','彝族火把节，贵州赫章项目首段')]),
+  festival('hayachine','早池峰神乐','日本','392',fixed(8,1),16,
+    '岩手县花卷市早池峰神社的大祭上，舞者佩戴面具，随鼓、钹和笛声演出神乐。此处标记神社祭礼日。','00272',[jp(7)],['ja','早池峰神楽']),
+  festival('nadun','三川纳顿节开场','中国','156',lunar(7,12),17,
+    '青海民和三川地区各村按收割先后依次举行纳顿。农历七月十二日从宋家纳顿开始，月历只标首日。',null,
+    [['中国非物质文化遗产网 · 土族纳顿节，三川各村举行顺序','https://www.ihchina.cn/art/detail/id/14972.html']]),
+  festival('algemesi','阿尔赫梅西健康圣母节','西班牙','724',fixed(9,7,2),27,
+    '瓦伦西亚的阿尔赫梅西连续两天举行游行，队伍中既有儿童演出的短剧，也有人塔、音乐和舞蹈。','00576'),
+  festival('ozren','奥兹伦山采伊瓦草','波斯尼亚和黑塞哥维那','070',fixed(9,11),13,
+    '村民登上戈斯蒂利山，在高草间寻找伊瓦草。采集结束后，许多人换上当地服装，一起奏乐、唱歌和跳舞。','01289'),
+  festival('takayama-autumn','高山祭秋祭屋台巡行','日本','392',fixed(10,9,2),28,
+    '秋祭的屋台行事见于日本文化厅高山祭项目，与同一条目中的四月春祭分别列日。','02292',[jp(74)],['ja','高山祭の屋台行事']),
+  festival('zapopan','萨波潘圣母朝圣','墨西哥','484',fixed(10,12),24,
+    '人们护送圣母像回到萨波潘大教堂，许多原住民舞蹈团体沿途参与。这一天也是始于五月的仪式周期的尾声。','01400'),
+  festival('qiang-year','茂县羌年','中国','156',lunar(10,1),15,
+    '四川茂县的日麦节一般从农历十月初一开始，当地人庆丰收、送祝福。各地节期可持续三至五天，这里只标首日。',null,[cn('20110.html','羌年，日麦节介绍首段'),unesco('02155','qiang-new-year-festival')]),
+  festival('muertos','墨西哥亡灵节','墨西哥','484',fixed(11,1,2),27,
+    '墨西哥不同社区的纪念活动跨越十月底和十一月初。这里选取 11 月 1 日和 2 日，人们用鲜花装饰祭坛，纪念已故亲友。',null,
+    [unesco('00054','day-of-the-dead-heritage'),['墨西哥农业部门 · 亡灵节花卉介绍，首段','https://www.gob.mx/agricultura/hidalgo/articulos/cempasuchil-y-mano-de-leon-flores-que-adornan-la-celebracion-del-dia-de-muertos']],['es','Día de Muertos']),
+  festival('panwang','瑶族盘王节','中国','156',lunar(10,16),31,
+    '盘王节源自农历十月十六的歌会。瑶族群众以歌舞纪念盘王，不同社区的仪式时长有别。',null,[cn('14954/','瑶族盘王节，首段')]),
+  festival('colindat','科林达特平安夜歌唱','罗马尼亚、摩尔多瓦',null,fixed(12,24),21,
+    '平安夜，青年男子挨家挨户演唱，按各户的情况改编歌词。主人以食物或礼物相赠。','00865'),
+  festival('oga','男鹿来访神','日本','392',fixed(12,31),16,
+    '秋田县男鹿的来访神行事在日本文化厅的指定记录中有 12 月 31 日和 1 月 16 日两种日期。此处列年末一例。','01271',[jp(17)],['ja','男鹿のナマハゲ'])
+];

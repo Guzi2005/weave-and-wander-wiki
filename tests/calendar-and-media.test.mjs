@@ -51,12 +51,14 @@ test('世界日历规则引擎准确解析 2026 年中国传统节日、跨多�
   assert.equal(resolveFestivalDates(findCalendarEntry('festival-deepavali'), 2026).start, '2026-11-08');
   assert.equal(resolveFestivalDates(findCalendarEntry('festival-pasto-carnival'), 2026).durationDays, 6);
 
-  // Every calendar entry has valid dates in 2026 and bespoke black-line flat-filled SVG art
+  // The original edition retains its dates and black-line flat-filled SVG art.
   const solarCount = CALENDAR_ENTRIES.filter(e => (e.tags || [e.category]).includes('二十四节气')).length;
   assert.equal(solarCount, 24);
   const worldCount = CALENDAR_ENTRIES.filter(e => e.category === '世界节庆').length;
   assert.ok(worldCount >= 18);
-  for (const entry of CALENDAR_ENTRIES) {
+  const originals = CALENDAR_ENTRIES.filter(entry => !entry.edition);
+  assert.equal(originals.length, 57);
+  for (const entry of originals) {
     assert.ok(resolveFestivalDates(entry, 2026), entry.id);
     const svg = festivalArtSvg(entry.artKey);
     assert.match(svg, /^<svg /);

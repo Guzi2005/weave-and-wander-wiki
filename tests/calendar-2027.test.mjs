@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {CALENDAR_ENTRIES,findCalendarEntry} from '../public/library/calendar-data.js';
+import {resolveFestivalDates,resolveLunarDate} from '../public/library/calendar-rules.js';
+import {buildYearSchedule} from '../public/library/calendar-pages.js';
+import {holidaySchedule} from '../public/library/calendar-almanac.js';
+import {holidayScopes,holidays2027} from '../public/library/calendar-holidays.js';
+import {calendarSpot,monthBannerMeta,MONTHS_INFO} from '../public/library/calendar-art.js';
+
+const dates=id=>resolveFestivalDates(findCalendarEntry('festival-'+id),2027);
+test('2027 年公农历、节气、复活节前后与地方节日各循本地历法',()=>{
+  const anchors={laba:'01-15',xiaonian:'01-30',chuxi:'02-05',spring:'02-06',lantern:'02-20',
+    longtaitou:'03-09',popayan:'03-23',shangsi:'04-09','sisters-meal':'04-21',bruges:'05-06',
+    'miao-fourth':'05-13',mibu:'06-06',dragonboat:'06-09','hezhang-torch':'07-27',
+    qixi:'08-08',nadun:'08-13',midautumn:'09-15',chongyang:'10-08','qiang-year':'10-29',panwang:'11-13'};
+  for(const [key,md] of Object.entries(anchors))assert.equal(dates(key).start,'2027-'+md,key);
+  assert.equal(dates('sisters-meal').end,'2027-04-23');
+  assert.equal(resolveLunarDate(2027,12,30),null);
+  const terms=buildYearSchedule(2027,'二十四节气').entries.map(r=>r.span.start.slice(5));
+  assert.deepEqual(terms,'01-05 01-20 02-04 02-19 03-06 03-21 04-05 04-20 05-06 05-21 06-06 06-21 07-07 07-23 08-08 08-23 09-08 09-23 10-08 10-23 11-07 11-22 12-07 12-22'.split(' '));
+});
+
+test('节庆出处、世界名录编号、同日多项与跨年分段均可回查',async()=>{
+  const {entries}=JSON.parse(await readFile('public/library/ich/catalog.json','utf8'));
+  assert.equal(new Set(CALENDAR_ENTRIES.map(e=>e.id)).size,CALENDAR_ENTRIES.length);
+  assert.equal(CALENDAR_ENTRIES.filter(e=>e.edition===2027).length,36);
+  for(const entry of CALENDAR_ENTRIES){
+    assert.ok(resolveFestivalDates(entry,2027),entry.id);
+    if(entry.edition){
+      assert.equal(resolveFestivalDates(entry,2026),null);
+      assert.equal(resolveFestivalDates(entry,2028),null);
+      assert.ok(entry.summary&&(entry.ichId||entry.sources.length),entry.id);
+    }
+    for(const [label,url] of entry.sources||[])assert.ok(label&&new URL(url).protocol==='https:',entry.id);
+    if(entry.ichId){
+      assert.ok(entries.some(row=>row.id===entry.ichId),entry.id);
+      assert.ok(entry.nodeRefs.includes('#/research/techniques/element/'+entry.ichId));
+      assert.ok(entry.tags.includes('世界非遗'));
+    }
+  }
+  const {byDate}=buildYearSchedule(2027);
+  const pasto=md=>byDate.get('2027-'+md).find(row=>row.entry.id==='festival-pasto-carnival');
+  assert.equal(pasto('01-01').dayIndex,4);
+  assert.equal(pasto('01-06').dayIndex,9);
+  assert.equal(pasto('12-28').totalDays,10);
+  assert.equal(pasto('12-31').dayIndex,3);
+  assert.equal(byDate.get('2027-02-06').length,2);
+  for(const tag of ['国家非遗','世界非遗']){
+    const filtered=buildYearSchedule(2027,tag).entries;
+    assert.ok(filtered.some(row=>row.entry.id==='festival-spring'));
+    assert.ok(filtered.some(row=>row.entry.id==='festival-mibu'));
+    assert.ok(filtered.every(row=>row.entry.tags.includes(tag)));
+  }
+});
+
+test('各地假期与节期独立，保留调休上班日、补假、同日两项和地区差异',()=>{
+  assert.equal(holidayScopes.length,13);
+  assert.equal(holidays2027.length,167);
+  assert.ok(holidays2027.some(r=>r.key==='us'&&r.start==='2027-12-31'&&r.title.includes('2028')));
+  assert.equal(holidaySchedule(2026,'all').length,0);
+  assert.equal(holidaySchedule(2027,'世界非遗').length,0);
+  const off=key=>holidaySchedule(2027,'公共假期',key);
+  for(const {key} of holidayScopes){
+    assert.ok(off(key).length);
+    for(const row of off(key)){
+      assert.ok(row.source&&row.url.startsWith('https://')&&row.start<=row.end);
+      for(const iso of [row.start,row.end])assert.equal(new Date(iso).toISOString().slice(0,10),iso);
+    }
+  }
+  const cn=off('cn'),spring=cn.find(row=>row.title==='春节');
+  assert.deepEqual([spring.start,spring.end],['2027-02-05','2027-02-13']);
+  assert.equal(dates('spring').end,'2027-02-12');
+  assert.deepEqual(cn.filter(row=>row.mark==='班').map(row=>row.start.slice(5)),['01-31','02-14','05-08','09-26','10-09']);
+  assert.equal(off('in').filter(r=>r.start==='2027-08-15').length,2);
+  assert.equal(off('in').find(r=>r.title.includes('排灯节')).start,'2027-10-29');
+  assert.equal(off('sg').find(r=>r.title.includes('排灯节')).start,'2027-10-28');
+  assert.ok(off('nz').some(r=>r.start==='2027-06-25'&&r.title==='毛利新年'));
+});
+
+test('2027 年十二幅月画与三十二枚小图可读取，其他年份沿用原图',async()=>{
+  const art=new Set(CALENDAR_ENTRIES.map(calendarSpot));
+  assert.equal(art.size,32);
+  for(const info of MONTHS_INFO){
+    assert.equal(monthBannerMeta(info.month,2026).img,info.img);
+    art.add(monthBannerMeta(info.month,2027).img);
+  }
+  assert.equal(art.size,44);
+  for(const file of art){
+    const bytes=await readFile('public'+file);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+    assert.ok(bytes.length>1000,file);
+  }
+});

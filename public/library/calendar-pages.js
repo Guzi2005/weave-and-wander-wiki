@@ -1,8 +1,11 @@
 import {createArticleToc,heritageReference} from './article-toc.js';
 import {breadcrumb} from './breadcrumb.js';
 import {CALENDAR_ENTRIES, calendarEntryHref, findCalendarEntry} from './calendar-data.js';
-import {resolveFestivalDates, formatRuleSummary, toIsoDate} from './calendar-rules.js';
-import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO} from './calendar-art.js';
+import {resolveFestivalDates, formatRuleSummary, toIsoDate, almanac2027} from './calendar-rules.js';
+import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO, calendarSpot} from './calendar-art.js';
+import {holidayList,holidaySchedule,paintedDay,scopePicker} from './calendar-almanac.js';
+import {holidayScopes} from './calendar-holidays.js';
+import {languageText} from './web-reference.js';
 import {loadMediaAnnotations} from './image-taxonomy.js';
 import {recordImages, exhibitionImages} from './image-library.js';
 import {withResearchPresets} from './research-presets.js';
@@ -20,8 +23,11 @@ const WEEKDAYS = [
 const FILTERS = [
   ['all', '全部'],
   ['世界节庆', '世界节庆'],
+  ['世界非遗', '世界非遗'],
+  ['国家非遗', '国家非遗'],
   ['传统节日', '中国传统节日'],
   ['二十四节气', '二十四节气'],
+  ['公共假期', '公共假期'],
 ];
 
 const YEAR_RANGE = [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031];
@@ -34,23 +40,29 @@ function ensureCalendarCss() {
   document.head.append(link);
 }
 
-function buildYearSchedule(year, filter = 'all') {
+export function buildYearSchedule(year, filter = 'all') {
   const byDate = new Map();
   const entries = [];
   for (const entry of CALENDAR_ENTRIES) {
     if (filter !== 'all' && !(entry.tags || [entry.category]).includes(filter)) continue;
-    const span = resolveFestivalDates(entry, year);
-    if (!span) continue;
-    entries.push({entry, span});
-    span.dates.forEach((iso, idx) => {
-      if (!byDate.has(iso)) byDate.set(iso, []);
-      byDate.get(iso).push({
-        entry,
-        span,
-        dayIndex: idx,
-        totalDays: span.durationDays,
+    const first = resolveFestivalDates(entry, year);
+    if (!first) continue;
+    const spans=[first];
+    if(entry.decemberStart)spans.push(resolveFestivalDates({dateRule:{
+      type:'gregorian',month:12,day:entry.decemberStart,durationDays:32-entry.decemberStart
+    }},year));
+    for(const span of spans){
+      entries.push({entry, span});
+      span.dates.forEach((iso, idx) => {
+        if (!byDate.has(iso)) byDate.set(iso, []);
+        const decemberDays=entry.decemberStart?32-entry.decemberStart:0;
+        byDate.get(iso).push({
+          entry,span,
+          dayIndex: idx+(span===first?decemberDays:0),
+          totalDays: first.durationDays+decemberDays,
+        });
       });
-    });
+    }
   }
   for (const list of byDate.values()) {
     list.sort((a, b) => {
@@ -111,23 +123,31 @@ function createYearPicker(el, year, onChange) {
   return wrap;
 }
 
-function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
+function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) {
   const page = el('article', {class: 'research-page research-detail wc-page'});
-  page.append(breadcrumb(el, ['研究资料', '#/research'], ['世界日历', '#/research/calendar'], entry.title));
+  const back=new URLSearchParams(params);
+  back.set('year',String(year));
+  back.delete('month');
+  page.append(breadcrumb(el, ['研究资料', '#/research'], ['世界日历', '#/research/calendar?'+back], entry.title));
   document.title = `${entry.title} · 世界日历 · W&W Wiki`;
 
   const span = resolveFestivalDates(entry, year);
   const hero = el('header', {class: 'wc-entry-hero'});
-  hero.style.setProperty('--wc-bg', entry.bg || '#f8efe0');
+  hero.style.setProperty('--wc-bg', year===2027?'#f7edcf':entry.bg || '#f8efe0');
 
   const artBox = el('div', {class: 'wc-entry-art-box'});
-  artBox.innerHTML = festivalArtSvg(entry.artKey);
+  if(year===2027)artBox.append(el('img',{alt:'',src:calendarSpot(entry)}));
+  else artBox.innerHTML = festivalArtSvg(entry.artKey);
 
   const head = el('div', {class: 'wc-entry-head'}, [
     el('h1', {text: entry.title}),
-    ...(entry.names?.[0]?.text ? [el('p', {class: 'wc-entry-en', text: entry.names[0].text})] : []),
     el('div', {class: 'wc-entry-tags'}, (entry.tags || [entry.category]).map(t => el('span', {class: 'wc-entry-tag', text: t}))),
   ]);
+  if(entry.names?.[0]?.text){
+    const original=el('p',{class:'wc-entry-en'});
+    original.innerHTML=languageText(entry.names[0].text,entry.names[0].lang);
+    head.querySelector('h1').after(original);
+  }
   hero.append(artBox, head);
 
   const facts = el('dl', {class: 'wc-entry-facts'});
@@ -136,7 +156,12 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
     facts.append(typeof content === 'string' ? el('dd', {text: content}) : el('dd', {}, [content]));
   };
   addFact('日期计算规则', formatRuleSummary(entry.dateRule));
-  if (span) addFact(`${year} 年公历日期`, formatRangeText(span));
+  if (span) addFact(`${year} 年公历日期`, formatRangeText(span)+(entry.decemberStart?'、'+year+'-12-'+entry.decemberStart+' 至 '+year+'-12-31':''));
+  else addFact('公历日期',year+' 年暂无核实日期');
+  if(year===2027&&['lunar','lunar-eve','solar-term'].includes(entry.dateRule.type)){
+    addFact('历表',el('a',{href:almanac2027,target:'_blank',rel:'noopener',text:'香港天文台 · 2027 年公历与农历日期对照表，第 1 页'}));
+  }
+  if(year===2027&&entry.source2027)addFact('当年公告',el('a',{text:entry.source2027[0],href:entry.source2027[1],target:'_blank',rel:'noopener'}));
   if (entry.country && entry.regionId) {
     addFact('关联国家 / 地区', el('a', {href: '#/region/' + encodeURIComponent(entry.regionId), text: entry.country}));
   } else if (entry.country) {
@@ -144,14 +169,31 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
   }
 
   if (span) {
-    const month = Number(span.start.split('-')[1]);
-    addFact('在月历中查看', el('a', {href: `#/research/calendar?year=${year}&month=${month}`, text: `${year} 年 ${month} 月月历 →`}));
+    const returnMonth=Number(params.get('month'));
+    const month=(entry.decemberStart&&returnMonth===12)||span.dates.some(d=>Number(d.slice(5,7))===returnMonth)
+      ? returnMonth : Number(span.start.slice(5,7));
+    back.set('month',String(month));
+    addFact('在月历中查看', el('a', {href: '#/research/calendar?'+back, text: `${year} 年 ${month} 月月历 →`}));
   }
 
   const summarySec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:summary`}, [
     el('h2', {text: '节俗概要'}),
     el('p', {text: entry.summary}),
   ]);
+  const citations=[...(entry.sources||[])];
+  if(entry.ichId)citations.push(['UNESCO '+entry.ichId+' · 项目介绍','#/research/techniques/element/'+entry.ichId]);
+  if(citations.length){
+    const p=summarySec.querySelector('p');
+    const refs=el('ol',{class:'wc-sources'});
+    citations.forEach(([label,url],i)=>{
+      const attrs=url.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{};
+      if(entry.edition||entry.id==='festival-spring'){
+        p.append(el('sup',{},[el('a',{href:url,title:label,text:'['+(i+1)+']',...attrs})]));
+      }
+      refs.append(el('li',{},[el('a',{href:url,text:label,...attrs})]));
+    });
+    summarySec.append(el('small',{text:'名录与节期来源'}),refs);
+  }
   const costumeSec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:costume`}, [
     el('h2', {text: '服饰与器物风尚'}),
     el('p', {text: entry.costumeNote || '相关节令服饰与器物材料持续增补中。'}),
@@ -161,7 +203,9 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
     el('p', {class: 'wc-footer-rule', text: '正在检索引用本节日的图像与档案…'}),
   ]);
 
-  page.append(hero, facts, summarySec, costumeSec, refsSec);
+  page.append(hero, facts, summarySec);
+  if(entry.costumeNote)page.append(costumeSec);
+  page.append(refsSec);
   if(entry.ichId){
     page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title}]));
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
@@ -181,11 +225,11 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
     const allImages = [...recordImages(records, annotations), ...exhibitionImages(resources, annotations)];
     const matchedImages = allImages.filter(img => img.festivalIds?.includes(entry.id));
 
-    // Also include archival UNESCO photos for this ICH festival entry!
+    // A single UNESCO listing can cover multiple towns or ceremonies.
     const ichImgList = entry.ichId && Array.isArray(ichPhotos?.[entry.ichId])
       ? ichPhotos[entry.ichId].slice(0, 6).map((p, idx) => ({
           cover: `/assets/ich-photos/images/${p.id}.webp`,
-          title: `${entry.title} · 非遗图档 ${idx + 1}`,
+          title: `UNESCO ${entry.ichId} · 项目图档 ${idx + 1}`,
           href: `#/research/techniques/element/${encodeURIComponent(entry.ichId)}?photo=${encodeURIComponent(p.id)}`,
         }))
       : [];
@@ -208,7 +252,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year}) {
       )));
     }
     if (!body.length) {
-      body.push(el('p', {class: 'wc-footer-rule', text: '暂未关联具体图像或词条，管理员可在后台「图像管理」智能表格中为照片勾选此节日。'}));
+      refsSec.hidden=true;
     }
     refsSec.replaceChildren(el('h2', {text: '关联图像与引用词条'}), ...body);
   });
@@ -220,7 +264,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
 
   const parts = pathPart.split('/');
   const today = new Date();
-  const defaultYear = 2026;
+  const defaultYear = 2027;
   const reqYear = parseInt(params.get('year'), 10);
   let year = reqYear >= 2020 && reqYear <= 2035 ? reqYear : defaultYear;
 
@@ -234,7 +278,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       ]));
       return;
     }
-    renderEntryDetail({view, el, api, isStale, token, entry, year});
+    renderEntryDetail({view, el, api, isStale, token, entry, year:entry.edition||year,params});
     return;
   }
 
@@ -243,6 +287,19 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
   let month = reqMonth >= 1 && reqMonth <= 12 ? reqMonth : 0;
   let filter = FILTERS.some(([k]) => k === params.get('filter')) ? params.get('filter') : 'all';
 
+  let scope=holidayScopes.find(row=>row.key===params.get('scope'))?.key||'';
+  const selectedHolidays=()=>holidaySchedule(year,filter,scope);
+  function entryHref(entry){
+    const q=new URLSearchParams({year,month});
+    if(filter!=='all')q.set('filter',filter);
+    if(scope)q.set('scope',scope);
+    return calendarEntryHref(entry.id)+'?'+q;
+  }
+  function addScope(toolbar){
+    if(year===2027&&['all','公共假期'].includes(filter)){
+      toolbar.append(scopePicker(el,scope,next=>{scope=next;draw();shell.querySelector('.wc-scope')?.focus({preventScroll:true})}));
+    }
+  }
   const page = el('article', {class: 'research-page wc-page'});
   const shell = el('div');
   page.append(breadcrumb(el, ['研究资料', '#/research'], '世界日历'), shell);
@@ -250,7 +307,8 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
 
   function syncUrl() {
     const q = new URLSearchParams();
-    if (year !== defaultYear) q.set('year', String(year));
+    q.set('year', String(year));
+    if(year===2027&&scope)q.set('scope',scope);
     if (month >= 1 && month <= 12) q.set('month', String(month));
     if (filter !== 'all') q.set('filter', filter);
     const qs = q.toString();
@@ -260,9 +318,9 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
 
   function makeFilterGroup() {
     return el('div', {class: 'wc-filters', role: 'group', 'aria-label': '筛选节令类型'},
-      FILTERS.map(([key, label]) => {
+      FILTERS.filter(([key])=>year===2027||key!=='公共假期').map(([key, label]) => {
         const btn = el('button', {type: 'button', class: 'wc-filter-btn', 'aria-pressed': String(filter === key), text: label});
-        btn.onclick = () => { filter = key; draw(); };
+        btn.onclick = () => { filter = key; draw(); shell.querySelector('.wc-filter-btn[aria-pressed=true]')?.focus({preventScroll:true}); };
         return btn;
       })
     );
@@ -283,7 +341,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     const head = el('header', {class: 'wc-year-head'}, [
       el('div', {}, [
         el('h1', {text: `${year} 世界日历`}),
-        el('p', {class: 'wc-year-sub', text: '按月翻阅世界各地的传统节庆、非遗游行与二十四节气，点击任意月份卡头展开月历。'}),
+        el('p', {class: 'wc-year-sub', text: year===2027?'节庆按当地传统节期列日，公共假期按各地公告另列。月画与小图为原创插画。':'按月翻阅世界节庆、中国传统节日与二十四节气。'}),
       ]),
     ]);
 
@@ -292,27 +350,31 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       makeFilterGroup(),
     ]);
 
-    const cards = MONTHS_INFO.map(info => {
+    addScope(toolbar);
+    const holidays=selectedHolidays();
+    const cards = MONTHS_INFO.map(meta => {
+      const info=monthBannerMeta(meta.month,year);
       const prefix = `${year}-${String(info.month).padStart(2, '0')}-`;
       const monthItems = entries.filter(({span}) => span.dates.some(d => d.startsWith(prefix)));
+      const off=holidays.filter(h=>h.start.startsWith(prefix));
       const art = el('div', {class: 'wc-month-card-art'});
       art.style.setProperty('--wc-bg', info.bg);
-      art.append(el('img', {src: info.img, alt: `${year} 年 ${info.zh} · ${info.en}`, loading: info.month <= 6 ? 'eager' : 'lazy', decoding: 'async'}));
+      art.append(el('img', {src: info.img, alt: `${year} 年 ${info.zh} · ${info.theme}`, loading: info.month <= 6 ? 'eager' : 'lazy', decoding: 'async'}));
 
-      const chips = monthItems.slice(0, 5).map(({entry}) => el('span', {class: 'wc-month-card-chip', text: entry.title}));
-      if (monthItems.length > 5) chips.push(el('span', {class: 'wc-month-card-chip', text: `等 ${monthItems.length} 项`}));
-
+      const highlights=monthItems.length?monthItems.map(({entry})=>entry.title):off.map(h=>h.title);
+      const chips=[...new Set(highlights)].slice(0,4).map(title=>el('span',{class:'wc-month-card-chip',text:title}));
+      const counts=[monthItems.length?monthItems.length+' 项节令':'',off.length?off.length+' 条安排':''].filter(Boolean);
       const card = el('a', {
         class: 'wc-month-card',
-        href: `#/research/calendar?year=${year}&month=${info.month}${filter !== 'all' ? '&filter=' + encodeURIComponent(filter) : ''}`,
+        href: `#/research/calendar?year=${year}&month=${info.month}${filter !== 'all' ? '&filter=' + encodeURIComponent(filter) : ''}${scope?'&scope='+scope:''}`,
       }, [
         art,
         el('div', {class: 'wc-month-card-body'}, [
           el('div', {class: 'wc-month-card-top'}, [
             el('strong', {text: `${info.zh} · ${info.en}`}),
-            el('span', {text: `${monthItems.length} 项节令`}),
+            el('span', {text: counts.join(' · ')||'暂无记录'}),
           ]),
-          el('div', {class: 'wc-month-card-chips'}, chips.length ? chips : [el('span', {class: 'wc-month-card-chip', text: info.theme})]),
+          el('div', {class: 'wc-month-card-chips'}, chips),
         ]),
       ]);
       card.onclick = e => {
@@ -333,7 +395,9 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     syncUrl();
     const {byDate, entries} = buildYearSchedule(year, filter);
     const todayIso = toIsoDate(today.getFullYear(), today.getMonth() + 1, today.getDate());
-    const bannerMeta = monthBannerMeta(month);
+    const bannerMeta = monthBannerMeta(month,year);
+    const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+    const off=selectedHolidays().filter(h=>h.start.startsWith(prefix));
 
     const backYearBtn = el('button', {type: 'button', class: 'wc-nav-btn is-ghost', text: '← 全年总览'});
     const prevBtn = el('button', {type: 'button', class: 'wc-nav-btn', 'aria-label': '上一个月', text: '‹ 上月'});
@@ -363,11 +427,12 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       makeFilterGroup(),
     ]);
 
+    addScope(toolbar);
     const monthStrip = el('nav', {class: 'wc-month-strip', 'aria-label': '月份快速切换'},
       Array.from({length: 12}, (_, idx) => {
         const m = idx + 1;
         const btn = el('button', {type: 'button', class: 'wc-month-tab', 'aria-current': String(m === month), text: `${m}月`});
-        btn.onclick = () => { month = m; draw(); };
+        btn.onclick = () => { month = m; draw(); shell.querySelector('.wc-month-tab[aria-current=true]')?.focus({preventScroll:true}); };
         return btn;
       })
     );
@@ -396,7 +461,9 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       const cell = el('div', {class: 'wc-cell' + (iso === todayIso ? ' is-today' : '') + (dayEvents.length ? ' has-event' : ''), 'data-date': iso});
       cell.append(el('span', {class: 'wc-day-num', text: String(dayNum)}));
 
-      if (dayEvents.length) {
+      if(year===2027){
+        paintedDay(el,cell,iso,dayEvents,off,entryHref);
+      }else if (dayEvents.length) {
         const primary = dayEvents[0];
         cell.style.setProperty('--wc-bg', primary.entry.bg || '#f7e5b7');
         if (primary.totalDays > 1 && primary.dayIndex > 0 && slot % 7 !== 0) {
@@ -411,7 +478,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
         }
         const card = el('a', {
           class: 'wc-event-card',
-          href: calendarEntryHref(primary.entry.id),
+          href: entryHref(primary.entry),
           title: `${primary.entry.title}（${primary.entry.country || ''}）· ${formatRuleSummary(primary.entry.dateRule)}`,
         }, [
           artWrap,
@@ -423,7 +490,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
           const extras = el('div', {class: 'wc-secondary-badges'}, dayEvents.slice(1).map(item =>
             el('a', {
               class: 'wc-secondary-pill',
-              href: calendarEntryHref(item.entry.id),
+              href: entryHref(item.entry),
               text: item.entry.title,
               title: `${item.entry.title} · ${formatRuleSummary(item.entry.dateRule)}`,
             })
@@ -439,7 +506,7 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
       el('div', {class: 'wc-grid', role: 'grid', 'aria-label': `${year} 年 ${month} 月日历`}, cells),
     ]);
 
-    const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+
     const monthItems = entries.filter(({span}) => span.dates.some(d => d.startsWith(prefix)));
     const worldThisMonth = monthItems.filter(({entry}) => entry.category === '世界节庆');
     const festivalsThisMonth = monthItems.filter(({entry}) => (entry.tags || [entry.category]).includes('传统节日'));
@@ -448,8 +515,8 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
     const renderSummaryList = items => items.length
       ? el('ul', {class: 'wc-footer-list'}, items.map(({entry, span}) => el('li', {}, [
           el('div', {}, [
-            el('a', {href: calendarEntryHref(entry.id), text: entry.title}),
-            ...(entry.country && entry.category === '世界节庆' ? [el('span', {class: 'wc-footer-country', text: entry.country})] : []),
+            el('a', {href: entryHref(entry), text: entry.title}),
+            ...(entry.country ? [el('span', {class: 'wc-footer-country', text: entry.country})] : []),
             el('div', {class: 'wc-footer-rule', text: formatRuleSummary(entry.dateRule)}),
           ]),
           el('span', {
@@ -459,30 +526,25 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
         ])))
       : el('p', {class: 'wc-footer-rule', text: '本月暂无此类记录。'});
 
-    const footerCols = [];
-    if (worldThisMonth.length || filter === '世界节庆') {
-      footerCols.push(el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: '世界节庆（馆藏非遗）'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
-        renderSummaryList(worldThisMonth),
+    const footerSheet=el('section',{class:'wc-footer-sheet','aria-label':'本月节令一览'});
+    for(const [name,items] of [['世界节庆',worldThisMonth],['中国传统节日',festivalsThisMonth],['二十四节气',termsThisMonth]]){
+      if(items.length)footerSheet.append(el('div',{class:'wc-footer-col'},[
+        el('h2',{text:name}),renderSummaryList(items)
       ]));
     }
-    footerCols.push(
-      el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: '中国传统节日'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
-        renderSummaryList(festivalsThisMonth),
-      ]),
-      el('div', {class: 'wc-footer-col'}, [
-        el('h2', {text: '二十四节气'}),el('div',{class:'mp-card-tags'},[el('span',{class:'ap-bookmark-tag',text:`${month} 月`})]),
-        renderSummaryList(termsThisMonth),
-      ])
-    );
-
-    const footerSheet = el('section', {class: 'wc-footer-sheet', 'aria-label': '本月节令一览'}, footerCols);
-
-    shell.replaceChildren(toolbar, monthStrip, banner, calendarScroll, footerSheet);
+    if(off.length)footerSheet.append(el('div',{class:'wc-footer-col wc-holiday-section'},[
+      el('h2',{text:'公共假期与调休 · '+off.length+' 条'}),
+      el('p',{class:'wc-footer-rule',text:'按当地日期列示。休为假期，班为调休上班日，补假及适用对象请核对各地公告。'}),
+      holidayList(el,off)
+    ]));
+    if(!footerSheet.childElementCount)footerSheet.append(el('p',{text:'本月没有符合筛选条件的记录。'}));
+    shell.replaceChildren(el('h1',{class:'wc-month-heading',text:year+' 年 '+bannerMeta.zh+' · '+(year===2027?bannerMeta.theme:bannerMeta.en)}),
+      toolbar, monthStrip, banner, calendarScroll, footerSheet);
   }
 
   function draw() {
+    if(year!==2027&&filter==='公共假期')filter='all';
+    page.classList.toggle('wc-storybook',year===2027);
     if (month >= 1 && month <= 12) drawMonthView();
     else drawYearView();
   }

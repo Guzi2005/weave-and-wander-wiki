@@ -1,6 +1,8 @@
 // World Calendar catalog: Chinese traditional festivals (including multi-day spans)
 // and all 24 Solar Terms, structured for global expansion and cross-entry references.
 
+import {heritageFestivals} from './calendar-heritage.js';
+
 export const calendarEntryHref = id => '#/research/calendar/entries/' + encodeURIComponent(id);
 
 export const CALENDAR_ENTRIES = [
@@ -63,10 +65,14 @@ export const CALENDAR_ENTRIES = [
     country: '中国',
     regionId: 'world-156',
     nodeRefs: ['#/region/world-156'],
-    dateRule: {type: 'lunar', month: 1, day: 1, durationDays: 7, label: '农历正月初一至初七（跨 7 日传统年节）'},
+    dateRule: {type: 'lunar', month: 1, day: 1, durationDays: 7, label: '农历正月初一，本站展示初一至初七。放假日期见公共假期。'},
     bg: '#f7c95c',
     artKey: 'spring',
-    summary: '农历岁首新春，自正月初一拜年贺岁延续至初七「人日」，涵盖迎春、走亲、庙会、舞龙舞狮等连续七日年节礼俗。',
+    summary: '农历正月初一是新年第一天。人们在家中团聚，走访亲友，互道新年祝福。社区、文化机构和文艺团体也会组织公共庆祝活动。',
+    sources: [
+      ['中国非物质文化遗产网 · 春节，项目介绍首段','https://www.ihchina.cn/project_details/14904'],
+      ['UNESCO 02126 · 春节，项目说明','https://ich.unesco.org/en/RL/spring-festival-social-practices-of-the-chinese-people-in-celebration-of-the-traditional-new-year-02126']
+    ],
     costumeNote: '传统年服讲究焕然一新：盘扣棉袍、马面裙、虎头帽鞋、银锁与彩绣荷包最集中亮相于新春拜年与庙会。',
   },
   {
@@ -151,6 +157,8 @@ export const CALENDAR_ENTRIES = [
   },
   {
     id: 'festival-dragonboat',
+    ichId: '00225',
+    sources: [['中国非物质文化遗产网 · 端午节首段','https://www.ihchina.cn/project_details/20215']],
     title: '端午节',
     names: [{lang: 'en', text: 'Dragon Boat Festival'}],
     kind: 'calendar',
@@ -628,7 +636,8 @@ export const CALENDAR_ENTRIES = [
     regionId: 'world-170',
     ichId: '00287',
     nodeRefs: ['#/region/world-170', '#/research/techniques/element/00287'],
-    dateRule: {type: 'gregorian', month: 1, day: 2, durationDays: 6, label: '公历 1 月 2 日至 7 日（跨 6 日）'},
+    dateRule: {type: 'gregorian', month: 1, day: 1, durationDays: 6, label: '12 月 28 日至次年 1 月 6 日，跨年分段显示'},
+    decemberStart: 28,
     bg: '#f2c864',
     artKey: 'pasto',
     summary: '哥伦比亚南部帕斯托市每年初举行的盛大狂欢节，融合安第斯原住民、西班牙与非洲裔传统，以「黑人日」「白人日」涂彩与巨型花车巡游闻名。',
@@ -840,6 +849,7 @@ export const CALENDAR_ENTRIES = [
   },
   {
     id: 'festival-rotterdam-carnival',
+    source2027: ['主办方 · 街头巡游日期与出发地点','https://rotterdamunlimited.com/straatparade/'],
     title: '鹿特丹夏季狂欢节',
     names: [{lang: 'nl', text: 'Rotterdam Summer Carnival'}],
     kind: 'calendar',
@@ -866,7 +876,8 @@ export const CALENDAR_ENTRIES = [
     regionId: 'world-068',
     ichId: '01958',
     nodeRefs: ['#/region/world-068', '#/research/techniques/element/01958'],
-    dateRule: {type: 'gregorian', month: 8, day: 24, durationDays: 3, label: '公历 8 月 24 日至 26 日（跨 3 日）'},
+    dateRule: {type: 'gregorian', month: 8, day: 24, durationDays: 8, label: '玻利维亚公报所列节期，8 月 24 日至 31 日'},
+    sources: [['玻利维亚官方公报 · 丘蒂略斯节期条款','https://www.gacetaoficialdebolivia.gob.bo/normas/verGratis_gob/9906']],
     bg: '#b9b4ec',
     artKey: 'chutillos',
     summary: '玻利维亚高原古城波托西年度最盛大的文化交汇节庆，汇聚安第斯各部族音乐、舞蹈与传统手工艺巡游。',
@@ -883,7 +894,7 @@ export const CALENDAR_ENTRIES = [
     regionId: 'world-231',
     ichId: '00858',
     nodeRefs: ['#/region/world-231', '#/research/techniques/element/00858'],
-    dateRule: {type: 'gregorian', month: 9, day: 27, durationDays: 1, label: '公历 9 月 27 日（埃塞俄比亚历梅斯克勒姆月 17 日）'},
+    dateRule: {type: 'gregorian', month: 9, day: 26, durationDays: 1, label: '按 UNESCO 项目说明标记 9 月 26 日点燃篝火的仪式'},
     bg: '#f4cf6a',
     artKey: 'meskel',
     summary: '埃塞俄比亚雨季结束、金黄色玛斯卡尔雏菊漫山盛开时的盛大庆典，全城齐聚点燃高耸篝火（Demera）歌咏祈福。',
@@ -900,7 +911,7 @@ export const CALENDAR_ENTRIES = [
     regionId: 'world-170',
     ichId: '00640',
     nodeRefs: ['#/region/world-170', '#/research/techniques/element/00640'],
-    dateRule: {type: 'gregorian', month: 10, day: 3, durationDays: 3, label: '公历 10 月 3 日至 5 日（高潮主祭跨 3 日）'},
+    dateRule: {type: 'gregorian', month: 10, day: 3, durationDays: 3, label: '9 月 3 日至 10 月 5 日，列出 10 月 3 日水上巡游至闭幕三日'},
     bg: '#efaa76',
     artKey: 'sanpacho',
     summary: '哥伦比亚太平洋沿岸乔科省基布多的非洲裔社区主保节庆，十二个街区轮番以彩旗、花车、铜管乐队（Chirimía）与舞蹈献礼。',
@@ -908,6 +919,7 @@ export const CALENDAR_ENTRIES = [
   },
   {
     id: 'festival-deepavali',
+    source2027: ['印度人事培训部 · 2027 年假期通知第 6 条，地区间日期可有差异','https://nhai.gov.in/assets/pdf/DOPT_List_of_Holidays_2027.pdf#page=2'],
     title: '迪瓦利节（排灯节）',
     names: [{lang: 'en', text: 'Deepavali / Diwali'}],
     kind: 'calendar',
@@ -921,7 +933,7 @@ export const CALENDAR_ENTRIES = [
       type: 'yearly-table',
       datesByYear: {'2025': '2025-10-20', '2026': '2026-11-08', '2027': '2027-10-29', '2028': '2028-10-17'},
       durationDays: 1,
-      label: '印度历迦尔提克月新月日（2026 年为公历 11 月 8 日）',
+      label: '印度历迦尔提克月新月日，按年度资料列日',
     },
     bg: '#b0bedf',
     artKey: 'deepavali',
@@ -945,7 +957,29 @@ export const CALENDAR_ENTRIES = [
     summary: '巴哈马最具凝聚力的年度街头狂欢，在节礼日与元旦凌晨伴随山羊皮鼓、铜牛铃与号角展开通宵盛装巡游。',
     costumeNote: '服饰全由社区工坊用纸板、铁丝与层层剪裁的彩色皱纹纸（Crepe Paper）手工糊制，色彩浓烈如流动雕塑。',
   },
+  ...heritageFestivals,
 ];
+
+const nationalFestivals={
+  'festival-lantern':'15069.html','festival-qingming':'14907.html','festival-qixi':'14926/',
+  'festival-midautumn':'14931/','festival-chongyang':'14939/'
+};
+const solarSources=[
+  ['中国非物质文化遗产网 · 农历二十四节气，项目介绍','https://www.ihchina.cn/news2_details/15059.html'],
+  ['UNESCO 00647 · 二十四节气，整体项目','https://ich.unesco.org/en/RL/twenty-four-solar-terms-knowledge-in-china-of-time-and-practices-developed-through-observation-of-the-suns-annual-motion-00647']
+];
+for(const entry of CALENDAR_ENTRIES){
+  const national=nationalFestivals[entry.id];
+  if(national)entry.sources=[['中国非物质文化遗产网 · '+entry.title+'，项目介绍','https://www.ihchina.cn/project_details/'+national]];
+  if(entry.tags.includes('二十四节气'))entry.sources=[...(entry.sources||[]),...solarSources];
+  if(entry.ichId){
+    const href='#/research/techniques/element/'+entry.ichId;
+    if(!entry.nodeRefs.includes(href))entry.nodeRefs.push(href);
+  }
+  if(entry.ichId||entry.sources?.some(([label])=>label.startsWith('UNESCO')))entry.tags.push('世界非遗');
+  if(entry.sources?.some(([label])=>/^(中国非物质文化遗产网|日本文化厅)/.test(label)))entry.tags.push('国家非遗');
+  entry.tags=[...new Set(entry.tags)];
+}
 
 export const CALENDAR_BY_ID = new Map(CALENDAR_ENTRIES.map(e => [e.id, e]));
 export const findCalendarEntry = id => CALENDAR_BY_ID.get(id) || null;

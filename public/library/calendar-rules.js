@@ -63,6 +63,11 @@ const LUNAR_MONTH_MAP = {
 };
 
 const lunarYearCache = new Map();
+// Hong Kong Observatory, 2027 Gregorian–Lunar Calendar Conversion Table, p.1.
+// ICU releases disagree on the new moon near midnight in February.
+export const almanac2027='https://www.hko.gov.hk/tc/gts/time/calendar/pdf/files/2027.pdf';
+const firstDays2027=['01-08','02-06','03-08','04-07','05-06','06-05','07-04',
+  '08-02','09-01','09-30','10-29','11-28','12-28'].map(md=>'2027-'+md);
 
 function buildLunarYearIndex(year) {
   if (lunarYearCache.has(year)) return lunarYearCache.get(year);
@@ -91,10 +96,17 @@ function buildLunarYearIndex(year) {
 }
 
 export function resolveLunarDate(year, month, day) {
+  if(year===2027){
+    const i=month===12?0:month;
+    if(!Number.isInteger(i)||month<1||month>12||!Number.isInteger(day)||day<1)return null;
+    const iso=addDaysIso(firstDays2027[i],day-1);
+    return iso<firstDays2027[i+1]?iso:null;
+  }
   return buildLunarYearIndex(year).byKey.get(`${month}-${day}`) || null;
 }
 
 export function resolveLunarEveDate(year) {
+  if(year===2027)return addDaysIso(firstDays2027[1],-1);
   return buildLunarYearIndex(year).eveIso || null;
 }
 
@@ -120,6 +132,7 @@ export function resolveNthWeekday(year, month, weekday, nth) {
 }
 
 export function resolveFestivalDates(entry, year = 2026) {
+  if(entry?.edition && entry.edition!==year)return null;
   const rule = entry?.dateRule;
   if (!rule || typeof rule !== 'object') return null;
   let start = null;

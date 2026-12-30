@@ -14,6 +14,7 @@ import {mountRelationEntry} from '../relation-entry.js';
 import {SDGS,SDG_INDEX,SDG_SOURCE,sdgNumber,sdgEntries,sdgTile} from './sdg.js';
 import {CHINA_INDEX,CHINA_CATALOG_TITLE,renderChinaHeritage} from './china-pages.js';
 import {pageNavigation} from './page-navigation.js';
+import {CALENDAR_ENTRIES,calendarEntryHref} from '../calendar-data.js';
 
 const root = '#/research/techniques';
 const unescoHref = root + '/catalog/unesco';
@@ -257,6 +258,10 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     heading(titleOf(entry),entry.title,entry.titleZhOfficial);
     const facts=el('dl',{class:'ich-facts'});
     field(facts,'项目编号',entry.id);
+    const festivals=CALENDAR_ENTRIES.filter(row=>row.ichId===entry.id);
+    field(facts,'世界日历',festivals.flatMap((row,i)=>[
+      ...(i?['、']:[]),link(calendarEntryHref(row.id)+'?year=2027',row.title)
+    ]));
     field(facts,'列入年份',entry.year&&String(entry.year));
     const listTitle = englishLists[entry.list] || entry.list;
     if(entry.list)field(facts,'名录',[el('span',{text:listName(entry.list)}), listTitle!==listName(entry.list) ? el('span',{class:'ich-fact-original',lang:'en',text:listTitle}) : null]);
