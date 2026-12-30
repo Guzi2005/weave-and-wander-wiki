@@ -1,8 +1,9 @@
 import {divisionTint,readPalette,setPalette,currentStyle} from './atlas-colors.js';
 import {loadDefault} from './atlas-style.js';
+import {equalEarthPoint} from './atlas-projection.js';
 
-let japanese;
-async function shapes(id){
+let japanese,detailAreas;
+async function shapes(id,detail=false){
   if(id.startsWith('JP-')){
     japanese??=fetch('/library/japan-boundaries.svg').then(r=>r.text()).catch(e=>{japanese=null;throw e});
     const doc=new DOMParser().parseFromString(await japanese,'image/svg+xml');
@@ -11,18 +12,21 @@ async function shapes(id){
     }));
   }
   const {loadWorldMapData,topologyGeometryPath}=await import('./world-map.js');
-  const {topology,data}=await loadWorldMapData('mnr');
+  const {topology,data}=await loadWorldMapData(detail?'detail':'mnr');
   const features=topology.objects['分国设色无底色'].geometries;
-  return data.countries.map(row=>({
-    code:'world-'+row.m49Code,
-    d:topologyGeometryPath(topology,features[row.featureIndex],([x,y])=>[x*1000,-y*1000])
-  }));
+  // Coordinates are available on the detailed Equal Earth basemap only.
+  const project=detail?([x,y])=>[x,-y]:([x,y])=>[x*1000,-y*1000];
+  return data.countries.map(row=>{
+    const d=topologyGeometryPath(topology,features[row.featureIndex],project);
+    return {code:'world-'+row.m49Code,d,path:detail?new Path2D(d):null};
+  });
 }
 
 // Crop to the highlighted shape with enough neighbouring land for orientation.
-export async function drawDollLocator(holder,id){
+export async function drawDollLocator(holder,id,location){
   const link=holder.querySelector('a');
-  const [areas]=await Promise.all([shapes(id),loadDefault().catch(()=>{})]);
+  const dataset=location?(detailAreas??=shapes(id,true).catch(error=>{detailAreas=null;throw error})):shapes(id);
+  const [areas]=await Promise.all([dataset,loadDefault().catch(()=>{})]);
   const target=areas.find(a=>a.code===id);
   if(!target||!link)return;
   setPalette(readPalette());
@@ -40,19 +44,33 @@ export async function drawDollLocator(holder,id){
   const {x,y,width,height}=measure.getBBox();
   svg.remove();
   if(!width||!height)return;
-  const scale=Math.min(350/width,205/height,jp?1.6:10);
+  const point=location?.point&&equalEarthPoint(location.point);
+  // Distant islands on either side of the map seam must not shrink a locator to world scale.
+  const wide=point&&width>320;
+  const scale=wide?2.2:Math.min(350/width,205/height,location?80:jp?1.6:10);
   ctx.translate(300,175);
   ctx.scale(scale,scale);
-  ctx.translate(-x-width/2,-y-height/2);
+  if(wide)ctx.translate(-point[0],point[1]);
+  else ctx.translate(-x-width/2,-y-height/2);
   ctx.lineWidth=1.5/scale;
   ctx.strokeStyle=currentStyle.lines.division;
   for(const [index,area] of areas.entries()){
     const [color]=divisionTint(area.code,index);
     ctx.fillStyle=target===area?'#187970':color;
     ctx.globalAlpha=target===area?1:.25;
-    const path=new Path2D(area.d);
+    const path=area.path||new Path2D(area.d);
     ctx.fill(path,'evenodd');
     if(currentStyle.lines.visible)ctx.stroke(path);
+  }
+  if(point){
+    ctx.globalAlpha=1;
+    ctx.beginPath();
+    ctx.arc(point[0],-point[1],15/scale,0,Math.PI*2);
+    ctx.fillStyle='#ae4653';
+    ctx.fill();
+    ctx.lineWidth=6/scale;
+    ctx.strokeStyle='#fffdf6';
+    ctx.stroke();
   }
   link.prepend(canvas);
 }

@@ -38,7 +38,7 @@ import {withResearchPresets} from './library/research-presets.js';
 import {recordCard,regionCardGrid} from './library/region-entry-cards.js';
 import {mountCurationCover} from './library/curation-cover.js';
 import {createArticleToc} from './library/article-toc.js';
-import {entryLocationMapHTML} from './library/entry-location-map.js';
+import {entryLocationMapHTML,institutionLocator} from './library/entry-location-map.js';
 const curations=[
   {id:'eight-pointed-star',name:'八角星与人们',cover:'/assets/research/eight-pointed-star-cover.png'},
   {id:'game-basics',name:'游戏基础资产',topic:'topic-game-basics',cover:'/assets/research/game-basics-cover.png'}
@@ -206,8 +206,9 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const setTitle=title=>{document.title=title+' · W&W Wiki';page.setAttribute('aria-label',title);};
   const heading=title=>{setTitle(title);page.append(el('h1',{text:title}));};
   const crumb=(...segments)=>page.append(breadcrumb(el,['研究资料',home],...segments));
+  const composable=entry=>entry.kind==='institutions'&&institutionMark(entry)&&!entry.logoOnly&&entry.cover!==institutionMark(entry);
   function institutionImage(entry, attrs) {
-    if (entry.kind!=='institutions'||!institutionMark(entry)||entry.logoOnly||entry.cover===institutionMark(entry)) return el('img',{src:entry.cover,...attrs});
+    if (!composable(entry)) return el('img',{src:entry.cover,...attrs});
     return institutionScene(entry,compositions.get(compositionKey(entry.id)),attrs);
   }
   function iconLink(href,label,symbol){
@@ -480,12 +481,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     const parent=entry.kind==='institutions'&&institutionCategories.find(row=>row.label===categoryOf(entry));
     page.classList.add('research-detail');
     crumb([directories[entry.kind],home+'/'+entry.kind],...(parent?[[parent.label,categoryHref(parent)]]:[]),entry.title);
-    const image=!websiteDetail&&entry.cover&&!(entry.logoOnly&&entry.cover===entry.logo)&&institutionImage(entry,{class:'research-detail-cover',alt:entry.title});
+    const image=!websiteDetail&&entry.cover&&entry.kind!=='institutions'&&el('img',{src:entry.cover,class:'research-detail-cover',alt:entry.title});
     if(entry.kind==='institutions'){
       setTitle(entry.title);
-      if(image){
+      if(entry.cover&&entry.cover!==institutionMark(entry)){
         const facade=el('img',{alt:entry.title+' · '+(entry.buildingName||'建筑'),class:'research-detail-cover'});
-        const viewer=compositionViewer(el,facade,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api,image,updated=>compositions.set(updated.id,updated));
+        const viewer=compositionViewer(el,facade,entry,compositions.get(compositionKey(entry.id)),canEditComposition&&composable(entry),api,updated=>compositions.set(updated.id,updated));
         page.append(el('header',{class:'research-museum-hero institution-facade'},[viewer]));
       }
       const title=el('h1',{text:entry.title});
@@ -519,9 +520,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.prepend(el('h1',{class:'research-poster-heading'},[image]));
     }else{
       if(image)image.onerror=()=>image.remove();
-      if(entry.kind==='institutions'&&image)page.append(image);
       heading(entry.title);
-      if(entry.kind!=='institutions'&&image)page.append(image);
+      if(image)page.append(image);
     }
     if(entry.kind==='exhibitions'){
       page.classList.add('exhibition-entry');
@@ -675,11 +675,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         ...(section.origin?{'data-content-origin':section.translation?'translation':section.origin}:{})},content));
       else (unit?units:page).append(...content);
     }
+    if(entry.kind==='institutions'&&entry.regionId)page.append(institutionLocator(el,entry));
     const locationMap=entryLocationMapHTML(entry);
     if(locationMap){
       const holder=el('div');
       holder.innerHTML=locationMap;
-      if(entry.sidebarMap){
+      if(entry.sidebarMap&&entry.kind!=='institutions'){
         const template=el('template',{'data-source-site':''});
         template.content.append(el('div',{class:'rm-toc-site research-map'},[
           el('small',{text:entry.sidebarMap}),holder.querySelector('figure')

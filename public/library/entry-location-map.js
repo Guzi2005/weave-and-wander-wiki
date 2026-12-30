@@ -34,6 +34,22 @@ const streetMaps = new Set([...swedishMaps,'57.31667,12.56667','57.725351,12.935
   '31.206218,121.410545', '26.651213,106.639051', '31.232619,121.466619', '-15.4758,145.2471',
 ]);
 
+// This overview stays in the article rail even when the body has a street map.
+export function institutionLocator(el,entry){
+  const {regionId,coordinates}=entry;
+  const country=/^\d{6}$/.test(regionId)?'world-156':regionId.split('/')[0];
+  const name=entry.sidebarMap||entry.place||entry.country||entry.title;
+  const link=el('a',{href:'#/region/'+regionId},[el('span',{text:name})]);
+  const credit=el('figcaption',{},[el('a',{href:'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/',text:'Natural Earth 5.1.1',target:'_blank',rel:'noopener'})]);
+  const figure=el('figure',{class:'national-location institution-locator','aria-label':'机构所在地'},[link,credit]);
+  const lat=coordinates?.lat,lng=coordinates?.lng;
+  const point=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180?[lng,lat]:null;
+  import('./map-information.js').then(({installMapInfo})=>installMapInfo(figure));
+  import('./doll-locator.js').then(({drawDollLocator})=>drawDollLocator(figure,country,{point}))
+    .catch(()=>{ /* Retain the region link if the basemap is unavailable. */ });
+  return figure;
+}
+
 export function entryLocationMapHTML({ kind, regionId, coordinates, place, address, showHostLocation } = {}) {
   if (kind === 'websites' && !showHostLocation) return '';
   const lat = Number(coordinates?.lat);

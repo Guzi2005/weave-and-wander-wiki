@@ -142,27 +142,14 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
   return scene;
 }
 
-export function compositionViewer(el,image,entry,row,canEdit,api,composite=image,onSaved){
+export function compositionViewer(el,image,entry,row,canEdit,api,onSaved){
   const holder=el('div',{class:'institution-picture'+(entry.id==='cnarts-library'?' compact':'')});
   const zoom=el('button',{type:'button',class:'institution-zoom','aria-label':'放大查看'+entry.title},[image]);
   holder.append(zoom);
-  // Only saved layouts replace the standalone photo. Use a fresh scene for
-  // zoom so SVG filters belong to the reader, not to a duplicate DOM id.
-  const scene=()=>institutionScene(entry,row,{class:'research-detail-cover',alt:entry.title});
-  zoom.onclick=()=>{
-    const shown=zoom.firstElementChild;
-    const thumb=shown===image?image:scene();
-    if(thumb!==image)thumb.setAttribute('viewBox',shown.getAttribute('viewBox'));
-    openImageReader({thumbs:[thumb],trigger:zoom});
-  };
+  // Layout transforms belong to the card. Edits to each image still appear in the article.
+  zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
   const render=()=>{
     const state=compositionValues(row,entry);
-    const arranged=state.front||state.layers.some(([x,y,k])=>x||y||k!==100);
-    if(arranged&&composite.localName==='svg'&&!entry.coverIncludesLogo){
-      zoom.replaceChildren(scene());
-      return;
-    }
-    if(zoom.firstElementChild!==image)zoom.replaceChildren(image);
     const linked=entry.linkedInterior&&!state.processed[1]&&!state.masks[1];
     image.onerror=linked?()=>{
       image.onerror=null;
@@ -183,7 +170,7 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
     }
   };
   render();
-  if(canEdit&&!entry.coverIncludesLogo&&composite.localName==='svg'){
+  if(canEdit&&!entry.coverIncludesLogo){
     const edit=el('button',{type:'button',class:'institution-edit research-action',title:'抠图与排版','aria-label':'抠图与排版'});
     edit.innerHTML=lineIcon('scissors');
     const loadEditor=()=>import('./institution-editor.js');

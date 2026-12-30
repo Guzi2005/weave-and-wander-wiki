@@ -22,15 +22,15 @@ const museums=[
     '馆史以 1872-03-05 为创立日。这一天，János Xántus 受任为匈牙利国家博物馆民族志部的保管人。','https://www.neprajz.hu/en/muzeumrol/a-muzeum-tortenete.html',
     'The History of the Museum of Ethnography','The history of science considers March 5, 1872, to be the museum’s founding date.','城市公园新馆'],
   ['varska','et','Värska talumuuseum','Värska Farm Museum','韦尔斯卡','Pikk 56, Värska',
-    57.94306,27.65083,seto+'varska-farm-museum','seto-logo.png','vb1','Setu_museum_entry.jpg','Onchigor',
+    57.94306,27.65083,seto+'varska-farm-museum','varska-logo.png','vb1','Setu_museum_entry.jpg','Onchigor',
     '这座露天博物馆以农庄为展场，展示约一百年前塞托家庭的生活。',null,
     'Värska Farm Museum','This open-air museum farm provides a great insight into the life of a Seto family a hundred years ago.','农庄入口'],
   ['obinitsa','et','Obinitsa muuseum','Obinitsa Museum','奥比尼察','Muuseumi 10, Obinitsa',
-    57.81,27.44278,seto+'obinitsa-museum','seto-logo.png','ob1','Obinitsa_muuseum_(2015).jpg','Ivo Kruusamägi',
+    57.81,27.44278,seto+'obinitsa-museum','obinitsa-logo.png','ob1','Obinitsa_muuseum_(2015).jpg','Ivo Kruusamägi',
     '馆内展览以百年前塞托妇女的生活为主题，涉及歌唱传统与手工艺。',null,
     'Obinitsa museum','The museum features an exciting exhibition about the lives of Seto women a hundred years ago.','木屋展馆'],
   ['saatse','et','Saatse muuseum','Saatse Museum','萨采','Muuseumi, Samarina küla, Setomaa vald',
-    57.88194,27.785,seto+'saatse-museum','seto-logo.png','sa0','Saatse_Seto_Museum1.jpg','NOSSER',
+    57.88194,27.785,seto+'saatse-museum','saatse-logo.png','sa0','Saatse_Seto_Museum1.jpg','NOSSER',
     '一楼分为两个展区。其中较早布置的展区用照片、实物、故事和影片片段讲述萨采地区的历史。',null,
     'Saatse museum',"On the first floor, you'll find two different exhibition spaces.",'萨采馆正面'],
   ['moniste','et','Mõniste Talurahvamuuseum','Mõniste Rural Life Museum','库齐','Kuutsi küla, Rõuge vald, Võrumaa',
@@ -42,8 +42,10 @@ const orgs=museums.map(([id,lang,native,english,place,address,lat,lng,url,logo,k
   const [country,regionId]=({fi:['芬兰','world-246'],hu:['匈牙利','world-348'],et:['爱沙尼亚','world-233']})[lang];
   const summaryReference=source(title,about||url,'馆史与展陈介绍',native);
   const facadeSource=commons+encodeURIComponent(file);
-  const usesSeto=logo==='seto-logo.png';
-  const sources=[summaryReference,source(native,url,usesSeto?'Setomaa Muuseumid 共用馆徽、页尾地址及坐标':'馆方页首标志、联系地址',native),
+  const branch={varska:'varska-talumuuseum',obinitsa:'obinitsa-muuseum',saatse:'saatse-muuseum'}[id];
+  const sources=[summaryReference,branch
+    ?source(native,'https://www.setomuuseum.ee/et/'+branch,'分馆联系信息区的专属馆徽与地址','Setomaa Muuseumid')
+    :source(native,url,'馆方页首标志、联系地址',native),
     source(buildingName,facadeSource,'馆舍示意图据实景补绘',author)];
   const sections=[];
   if(id==='erm-ee'){
@@ -54,10 +56,10 @@ const orgs=museums.map(([id,lang,native,english,place,address,lat,lng,url,logo,k
   if(id==='moniste')sources.push(source('Kuutsi','https://en.wikipedia.org/wiki/Kuutsi','村落定位，非入口坐标','Wikipedia'));
   return {id,title:fuMuseums[id],kind:'institutions',institutionType:'博物馆',curated:true,country,regionId,nodeRefs:['#/region/'+regionId],
     place,address,url,coordinates:{lat,lng,label:id==='moniste'?'Kuutsi 村 · 示意位置':buildingName},
-    names:[{lang,text:native},{lang:'en',text:english}],logo:folder+logo,buildingSticker:true,buildingName,cover:folder+key+'-skyline.webp',
+    names:[{lang,text:native},{lang:'en',text:english}],logo:folder+logo,logoLabel:branch?native+' · 分馆标志':undefined,buildingSticker:true,buildingName,cover:folder+key+'-skyline.webp',
     facadeSource,facadeCredit:author+(lang==='fi'?' · 原图公有领域，馆舍由 AI 补绘':' · 原图与 AI 补绘均依 CC BY-SA 4.0 许可'),facadeLabel:'参考实景',
     facadeLicense:lang==='fi'?'https://creativecommons.org/publicdomain/mark/1.0/':'https://creativecommons.org/licenses/by-sa/4.0/',
-    facadeWidth:lang==='fi'?1030:2150,logoBox:lang==='fi'?[65,20,980,288]:[36,10,800,255],
+    facadeWidth:lang==='fi'?1030:2150,logoBox:branch?[80,8,300,378]:lang==='fi'?[65,20,980,288]:[36,10,800,255],
     summary,summaryOrigin:'original-edited',summaryHeading:'馆史与展陈',summaryReference,summarySourceUrl:summaryReference.url,
     summaryQuote:quote,summaryLanguage:id==='moniste'?'et':lang==='fi'?'fi':'en',sections,sources,
     relatedResources:[siteId,...(['skm-fi','erm-ee'].includes(id)?[liv,set]:[set])],

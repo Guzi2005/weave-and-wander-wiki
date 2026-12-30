@@ -609,7 +609,7 @@ const presets=[
     ]
   },
   {
-    id:'cnarts',
+    id:'cnarts',regionId:'110000',place:'北京市',
     facadeWidth:1820,
     buildingSticker:true,
     backdropLogo:'/assets/institution-cnarts.png',
@@ -622,6 +622,7 @@ const presets=[
     summary: "中国艺术研究院由中国戏曲研究院、中国音乐研究所和中国美术研究所发展而来。1980年10月，中国艺术研究院经国务院批准定名。2006年8月，研究院加挂“中国非物质文化遗产保护中心”牌子。",
     summaryOrigin: "original-edited",
     sources: [
+      {author:'中国艺术研究院',title:'联系我们',url:'https://www.zgysyjy.org.cn/contact_us.html',accessed:'2026-12-30'},
       {
         author: "中国艺术研究院",
         title: "我院简介",
@@ -631,7 +632,7 @@ const presets=[
     ]
   },
   {
-    id:'cnarts-library',
+    id:'cnarts-library',regionId:'110000',place:'北京市',
     backdropLogo:'/assets/institution-cnarts-library.png',
     buildingSticker:true,
     title:'中国艺术研究院艺术与文献馆',
@@ -645,6 +646,7 @@ const presets=[
     summaryOrigin: "original-edited",
     sections: [{key: "collections",title: "馆藏",text: "馆藏大量珍贵书画作品、金石拓片、名家手稿等。",lang: "zh",origin: "original"}],
     sources: [
+      {author:'中国艺术研究院',title:'办公地址变更公告',url:'https://lib.zgysyjy.org.cn/notice_detail/649183.html',accessed:'2026-12-30'},
       {
         author: "中国艺术研究院",
         title: "艺术与文献馆",
@@ -655,7 +657,7 @@ const presets=[
     ]
   },
   {
-    id:'kaunas-university-of-technology',
+    id:'kaunas-university-of-technology',regionId:'world-440',
     kind:'institutions',
     institutionType:'大学',
     title:'考纳斯理工大学',
@@ -667,6 +669,8 @@ const presets=[
     url:'https://en.ktu.edu/',
     logo:'/assets/research/ktu-en.svg',
     cover:'/assets/research/ktu-santaka-cover.webp',coverIncludesLogo:true,
+    // Keep the baked-in wordmark on the card only. Follow the roofline in the detail viewer.
+    coverMask:[[0,36],[21,36],[30.5,25.8],[33,22.3],[33,0],[100,0],[100,100],[0,100]],
     buildingSticker:true,
     relatedResources:['fourdculture'],
     curated: true,

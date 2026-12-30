@@ -426,7 +426,6 @@ img[src$="/portraits/pkudh-logo.png"], image[href$="/portraits/pkudh-logo.png"],
 img[src$="/portraits/music-logo.png"]:not(.site-collage-tile img){filter:brightness(.22)}
 .museum-attributes{display:flex;flex-wrap:wrap;gap:.3rem .5rem}
 .museum-attributes>span{background:color-mix(in srgb,var(--sage) 12%,transparent);padding:0 .5em;font-size:.93em}
-img[src$="/fu/seto-logo.png"],image[href$="/fu/seto-logo.png"]{filter:brightness(0) opacity(.82)}
 .research-institution-logo[src$="/guizhou-museum-logo.png"]{width:70px}
 #view .research-info a:has(> .research-institution-logo[src$="/smtc-logo.png"]){
   display:block;max-width:32rem
@@ -604,7 +603,6 @@ img[src$="/fu/seto-logo.png"],image[href$="/fu/seto-logo.png"]{filter:brightness
 .research-detail .institution-facade{display:block;margin:0 0 1rem}
 .institution-facade .institution-picture{width:100%}
 .institution-facade .institution-zoom img.research-detail-cover{width:auto;height:auto;object-fit:contain;object-position:center;max-width:100%;max-height:clamp(9rem,32vh,23rem);margin:0 auto}
-.institution-facade:has(.institution-zoom .institution-composite) + .institution-title-row button:has(.research-institution-logo){display:none}
 .institution-title-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block:1rem}
 .institution-title-row h1{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
 .institution-title-row button{border:0;cursor:zoom-in;padding:0;background:none;flex:0 0 30%;min-width:0;min-height:44px;max-width:17rem}
@@ -679,8 +677,6 @@ img[src$="/fu/seto-logo.png"],image[href$="/fu/seto-logo.png"]{filter:brightness
 .institution-dialog [aria-busy=true],.institution-dialog[aria-busy=true]{cursor:progress}
 .institution-dialog .composition-tools button[aria-busy=true]{background:var(--accent);color:white;opacity:1}
 .institution-dialog .composition-confirm button[aria-busy=true]{opacity:1}
-.contents-reader .reader-strip svg.institution-composite:not(:has([data-light-logo])){background:var(--paper,#faf9f0)}
-.institution-facade .institution-zoom svg.research-detail-cover{display:block;width:100%;max-height:clamp(9rem,32vh,23rem);margin:0 auto}
 .institution-picture .institution-zoom{border-radius:0}
 .institution-dialog button svg{display:block;width:19px;height:19px;pointer-events:none}
 .composition-history button:last-child svg{transform:scaleX(-1)}
@@ -817,6 +813,11 @@ img[data-silhouette]{background:none!important}
 }
 @media(max-width:760px){.wns-standard aside{height:80dvh;padding-right:2.65rem}.wns-standard .wns-filters{gap:.2rem}}
 
+.institution-locator{position:relative;margin:0 0 .8rem}
+.institution-locator>a{display:block;font:.84rem/1.5 var(--sans);color:var(--ink-soft);overflow-wrap:anywhere;text-decoration:none}
+.institution-locator>a span{display:block;line-height:1.4;min-height:30px;box-sizing:border-box;padding:5px 30px 5px 0}
+#view .institution-locator .map-information{bottom:0;right:0}
+#view .institution-locator .map-information>figcaption{width:max-content;max-width:12rem}
 #view .research-map .entry-location-canvas{aspect-ratio:1.15;min-height:0}
 #view .research-map .entry-map-pin{font-size:.75rem;padding:.18rem .32rem;max-width:94%;box-sizing:border-box}
 #view .research-map .entry-location-figure figcaption{font-size:.81rem;line-height:1.4}
