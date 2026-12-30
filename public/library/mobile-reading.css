@@ -1,4 +1,5 @@
 html,body { overscroll-behavior-y: none; }
+.ap-detail-section li small a { overflow-wrap:anywhere; }
 @media (pointer:coarse) {
   html { touch-action:pan-x pan-y; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   input:not([type]),input:is([type=text],[type=search],[type=email],[type=url],[type=password],[type=number]),textarea,select {
@@ -19,6 +20,14 @@ html,body { overscroll-behavior-y: none; }
     gap:var(--floating-gap);
   }
   body>.rm-page-history button {
+    width:var(--floating-hit);
+    height:var(--floating-hit);
+  }
+  #view .wa-map-canvas>.map-information {
+    bottom:calc(var(--floating-bottom) + 2 * (var(--floating-hit) + var(--floating-gap)));
+    right:var(--floating-right);
+  }
+  #view .wa-map-canvas>.map-information>button {
     width:var(--floating-hit);
     height:var(--floating-hit);
   }

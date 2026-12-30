@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  validateNodeStylesManifest, safeNodeStyleAsset, classifyNodeStyle, formatParameter,
+  braidComparison, validateNodeStylesManifest, safeNodeStyleAsset, classifyNodeStyle, formatParameter,
   EXPECTED_NODE_STYLE_IDS, NODE_STYLES_SCHEMA, BRAID_REFERENCE_P1,
 } from '../public/node-styles.js';
 import { applyStyleUpdate, normalizeMosuoLabel, stylePatch, PHOTO_ID, HEADWEAR_ID } from '../import-mosuo-style-update.mjs';
@@ -40,6 +40,17 @@ test('manifest validation accepts ww-node-styles-v1 and rejects schema/field dev
   const badParams = validManifest();
   badParams.entries[0].parameters = [1, 2];
   assert.throws(() => validateNodeStylesManifest(badParams), /parameters/);
+});
+
+test('发型页从实际共享清单选出六款发型并校验配方与封面', () => {
+  const data = JSON.parse(readFileSync(new URL('../public/assets/node-styles/manifest.json', import.meta.url)));
+  const { entries } = braidComparison(data);
+  assert.deepEqual(entries.map(e => e.id).sort(), [...EXPECTED_NODE_STYLE_IDS].sort());
+  for (const entry of entries) {
+    for (const path of [entry.image, entry.recipe]) assert.ok(readFileSync(new URL('../public' + path, import.meta.url)).length);
+  }
+  entries[0].image = '/assets/other.png';
+  assert.throws(() => braidComparison(data), /image/);
 });
 
 test('asset paths are confined to /assets/node-styles with the matching extension', () => {

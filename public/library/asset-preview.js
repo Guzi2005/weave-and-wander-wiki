@@ -542,13 +542,14 @@ export function createAssetPreview(data,options={}){
     const resources=paper.resources.slice(!item.record.media?.length&&paper.firstPage&&paper.readable?1:0);
     const doi=dc.identifier.startsWith('https://doi.org/')?dc.identifier.slice(16):'';
     return `<section class="ap-book-catalog"${reviewAttribute(item,null,'catalog')}><h2 hidden>基本信息</h2><dl class="ich-facts">
-      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?(dc.isPartOf.includes('硕士')?'硕士学位论文':'学生毕业研究'):working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
+      <dt>文献类型</dt><dd><a href="#/research/books?type=paper">论文</a> · ${student?(dc.isPartOf.includes('硕士')?'硕士学位论文':'学生毕业研究'):paper.report?'研究报告':working?'工作论文':conference?'会议论文':'期刊论文'}</dd>
       ${rows.filter(([,value])=>value).map(([key,value])=>`<dt>${key}</dt><dd>${escape(value)}</dd>`).join('')}
       <dt>语言</dt><dd>${languageTerms(bookLanguages(item.record))}</dd>
       ${doi?`<dt>DOI</dt><dd>${external(doi,dc.identifier)}</dd>`:''}
       ${resources.length?`<dt>查阅</dt><dd>${resources.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
       <dt>引用</dt><dd><span>${escape(dc.bibliographicCitation)}</span> <button type="button" class="ap-copy-citation" data-citation-url="${escape(doi?'':dc.identifier)}" aria-live="polite">复制引用</button></dd>
       ${paper.related?.length?`<dt>延伸阅读</dt><dd>${paper.related.map(([label,url])=>external(label,url)).join(' · ')}</dd>`:''}
+      ${paper.map?`<dt>相关地图</dt><dd><a href="${escape(paper.map.href)}">${escape(paper.map.label)} · ${escape(paper.map.locator)}</a></dd>`:''}
       <dt>元数据</dt><dd><a download="${escape(item.id)}.jsonld" href="data:application/ld+json;charset=utf-8,${encodeURIComponent(dcJsonLd(dc))}">Dublin Core · JSON-LD</a></dd>
       ${archiveNumber(item.record)}</dl></section>`;
   }

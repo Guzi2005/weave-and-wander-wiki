@@ -86,9 +86,9 @@ test('论文按标签单独排在中外图书之后，题名、主题、DOI 与�
   assert.equal(new Set(papers.map(p=>p.id)).size,papers.length);
   const books=[{id:'a',title:'书'},{id:'b',title:'Book'},...papers,{id:'c',title:'中文论文',_tagIds:['book-format-paper']}];
   const rows=bookShelfRows(books);
-  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',60]]);
+  assert.deepEqual(rows.map(r=>[r.id,r.items.length]),[['chinese',1],['foreign',1],['papers',62]]);
   const html=renderBookshelf(books.map(record=>({id:record.id,title:record.title,record})));
-  assert.equal(html.match(/class="ap-book ap-paper"/g).length,60);
+  assert.equal(html.match(/class="ap-book ap-paper"/g).length,62);
   assert.equal(html.match(/class="ap-paper-scan"/g).length,38);
   const articles=bookShelfRows(atlasRecords(db)).find(r=>r.id==='papers');
   assert.ok(articles.items.some(r=>r.id==='WW-BIB-GREG-2010'));

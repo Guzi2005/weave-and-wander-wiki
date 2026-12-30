@@ -761,7 +761,13 @@ async function route() {
       setNavCurrent('contribute');view.replaceChildren(el('h1',{class:'page-title',text:'题库编辑'}),el('p',{text:'题库编辑请在本地工程中打开。'}),el('a',{href:'#/contribute',text:'返回参与共创'}));
     } else if(pathPart === '/contribute'){
       renderContribute({view,el,setNavCurrent,readOnly:!hasPermission(currentUser,'content')});
-    } else if (pathPart === '/intake' && !PUBLIC_SITE) {
+    } else if (pathPart === '/intake' && PUBLIC_SITE) {
+      setNavCurrent('contribute');
+      document.title='快速收录 · W&W Wiki';
+      view.replaceChildren(el('h1',{class:'page-title',text:'快速收录'}),
+        el('p',{text:'快速收录需要在本地工程中使用有内容编辑权限的管理员账户。'}),
+        el('a',{href:'#/contribute',text:'返回参与共创'}));
+    } else if (pathPart === '/intake') {
       renderIntake();
     } else if (pathPart === '/workshop') {
       await renderWorkshop(params,token);

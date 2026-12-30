@@ -24,6 +24,7 @@ import { bandDrawing, moveBand } from '../public/experience/aigala/bands.js';
 import { createAigalaPhysics } from '../public/experience/aigala/physics.js';
 import { applyAigalaPhysics, buildAigalaMesh, buildPompomObject, exportAigalaGLB } from '../public/experience/aigala/mesh.js';
 import { detectPinchHold, resolveArTarget, trackNecklacePose } from '../public/experience/aigala/try-on/tracker.js';
+import { showSuspension } from '../public/experience/aigala/try-on/ar-stage.js';
 import { workThumbnail } from '../public/experience/work-thumbnails.js';
 import { createAssetPreview, assetHref } from '../public/library/asset-preview.js';
 import { tabSections } from '../public/library/navigation-sections.js';
@@ -395,6 +396,21 @@ test('双面绕线在同一副骨架交替换面，每一匝两面的各边均�
     assert.equal(core.getObjectByName('MainEyeRing0').geometry.userData.strandCount, bandTurns[0]);
     built.dispose();
     assert.doesNotMatch(exportAigalaSvg(d), /NaN|undefined/);
+  }
+});
+
+test('试戴切换项链和手持时同步隐藏、恢复整条编绳或双股串珠绳', () => {
+  for (const style of ['braided', 'beaded']) {
+    const design = defaultAigala();
+    Object.assign(design.cord, { style, beadCount: 5 });
+    const { rig, dispose } = buildAigalaMesh(design);
+    const parts = style === 'braided' ? [rig.braid] : [rig.topCordLeft, rig.topCordRight, ...rig.topCordBeads];
+    for (const visible of [true, false, true]) {
+      showSuspension(rig, visible);
+      assert.equal(rig.anchorGroup.visible, visible);
+      for (const part of parts) assert.equal(part.mesh.visible, visible);
+    }
+    dispose();
   }
 });
 

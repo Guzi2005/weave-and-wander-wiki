@@ -1,0 +1,62 @@
+[
+  {
+    "id": "FI-TALVE-IA",
+    "name": "西南芬兰",
+    "nativeName": "Lounais-Suomi",
+    "code": "IA"
+  },
+  {
+    "id": "FI-TALVE-IAa",
+    "name": "奥兰群岛",
+    "nativeName": "Ahvenanmaa",
+    "code": "IAa"
+  },
+  {
+    "id": "FI-TALVE-IB",
+    "name": "南博滕",
+    "nativeName": "Etelä-Pohjanmaa",
+    "code": "IB"
+  },
+  {
+    "id": "FI-TALVE-IC",
+    "name": "中博滕",
+    "nativeName": "Keski-Pohjanmaa",
+    "code": "IC"
+  },
+  {
+    "id": "FI-TALVE-IIA",
+    "name": "东南芬兰",
+    "nativeName": "Kaakkois-Suomi",
+    "code": "IIA"
+  },
+  {
+    "id": "FI-TALVE-IIAa",
+    "name": "东南芬兰西部",
+    "nativeName": "Kaakkois-Suomen länsiosa",
+    "code": "IIAa"
+  },
+  {
+    "id": "FI-TALVE-IIAb",
+    "name": "边境卡累利阿",
+    "nativeName": "Raja-Karjala",
+    "code": "IIAb"
+  },
+  {
+    "id": "FI-TALVE-IIB",
+    "name": "萨沃－卡累利阿",
+    "nativeName": "Savo-Karjala",
+    "code": "IIB"
+  },
+  {
+    "id": "FI-TALVE-IIC",
+    "name": "北芬兰",
+    "nativeName": "Pohjois-Suomi",
+    "code": "IIC"
+  },
+  {
+    "id": "FI-TALVE-IICa",
+    "name": "托尔尼奥河谷",
+    "nativeName": "Tornionjokilaakso",
+    "code": "IICa"
+  }
+]

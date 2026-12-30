@@ -3,6 +3,16 @@ import { computeAigalaLayout } from '../model.js';
 import { createAigalaPhysics } from '../physics.js';
 import { applyAigalaPhysics, buildAigalaMesh, makeYarnMaterial } from '../mesh.js';
 
+export function showSuspension(rig, visible) {
+  rig.anchorGroup.visible = visible;
+  if (rig.braid) rig.braid.mesh.visible = visible;
+  else {
+    rig.topCordLeft.mesh.visible = visible;
+    rig.topCordRight.mesh.visible = visible;
+  }
+  for (const bead of rig.topCordBeads) bead.mesh.visible = visible;
+}
+
 function createDynamicNeckCurve(segments, radialSegs, material) {
   const vertsPerRing = radialSegs + 1;
   const pos = new Float32Array((segments + 1) * vertsPerRing * 3);
@@ -169,10 +179,7 @@ export function createAigalaArRenderer(canvas, design) {
         renderer.clear();
         return;
       }
-      built.rig.anchorGroup.visible = true;
-      built.rig.topCordLeft.mesh.visible = true;
-      built.rig.topCordRight.mesh.visible = true;
-      for (const b of built.rig.topCordBeads) b.mesh.visible = true;
+      showSuspension(built.rig, true);
       const totalM = Math.max(0.18, layout.totalHeightCm * 0.01);
       const pxPerM = Math.min((h * 0.66) / totalM, (w * 0.72) / Math.max(0.14, (layout.rxCm * 2 + 4.5) * 0.01)) * userScale;
       chestPivot.position.set(0, totalM * pxPerM * 0.45, 0);
@@ -202,10 +209,7 @@ export function createAigalaArRenderer(canvas, design) {
     deltaYaw += target.deltaYaw || 0;
 
     if (target.kind === 'pinch') {
-      built.rig.anchorGroup.visible = true;
-      built.rig.topCordLeft.mesh.visible = true;
-      built.rig.topCordRight.mesh.visible = true;
-      for (const b of built.rig.topCordBeads) b.mesh.visible = true;
+      showSuspension(built.rig, true);
       neckCordGroup.visible = false;
 
       pend.swayVelX += (-52 * pend.swayX - 9 * pend.swayVelX - ax * 0.04) * dt;
@@ -218,10 +222,7 @@ export function createAigalaArRenderer(canvas, design) {
       pendantHolder.position.set(0, 0, 0);
     } else {
       // Necklace mode: dynamic fluid chest pendulum suspended from V-straps
-      built.rig.anchorGroup.visible = false;
-      built.rig.topCordLeft.mesh.visible = false;
-      built.rig.topCordRight.mesh.visible = false;
-      for (const b of built.rig.topCordBeads) b.mesh.visible = false;
+      showSuspension(built.rig, false);
 
       const neckX = target.x - w * 0.5;
       const neckY = h * 0.5 - target.y;

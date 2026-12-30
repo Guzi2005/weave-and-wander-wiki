@@ -1,5 +1,6 @@
 import {supplyTitleSlip} from './book-title-slips.js';
 import works from './cited-works.json' with {type:'json'};
+import {talveMap} from './cultural-areas.js';
 
 // Keep the URL of the cited edition separate from its location in a particular entry.
 const second='https://www.cnacs.net.cn/14/202401/5641.html';
@@ -43,6 +44,21 @@ export const citedWorks=works.map(([key,title,foreign,author,year,language,url,l
     record.source.documentType=(type||'J')+'/OL';
     record.tagIds=['book-format-paper'];
     record.paper={resources:[[full?'全文':url.includes('doi.org')?'摘要':'出版页',url]],firstPage:cover,readable:full,pages};
+    if(key==='BG-VAKARELSKI-X'||key==='BG-NCRD-2014-7'){
+      record.paper.resources=[['题录',url]];
+      record.paper.map={href:'#/region/world-100',label:'保加利亚 · 民族志分组',locator:location};
+      if(key==='BG-NCRD-2014-7'){
+        record.paper.report=true;
+        record.paper.related=[
+          ['附件七 · 原链接（可能失效）','https://www.tourism.government.bg/sites/tourism.government.bg/files/uploads/raionirane/p7.pdf#page=2'],
+          ['旧版链接（可能失效）','https://www.tourism.government.bg/sites/trsm.gateway.bg/archive/files/useruploads/files/turisticheska_politika/pril_7-koncepcia.pdf#page=2']
+        ];
+      }
+    }
+    if(id===talveMap.work){
+      const {href,label,locator}=talveMap;
+      record.paper.map={href,label,locator};
+    }
     if(key==='TAN-XU-2024')record.paper.resources=[['上篇',url],['下篇',second]];
     record.dc={title:original,alternative:title,creator:creators,language,issued:year,identifier:url,isPartOf:venue,
       subject:[],type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+({C:'c_5794',D:'c_46ec'}[type]||'c_6501')],
@@ -63,7 +79,7 @@ export function workReference(url){
   const href='#/asset/'+r.id+(page?'?pdfPage='+page:'');
   const title=esc(r.title);
   const locator=location||(page?'PDF 第 '+page+' 页':'');
-  const label=/EWINS-2009|EVM-GUIDE/.test(r.id)?'查看书介':r.id.endsWith('ADV-DE')?'查看项目':url.includes('doi.org')?'查看摘要':'查看原文';
+  const label=r.paper?.resources[0][0]==='题录'?'查看题录':/EWINS-2009|EVM-GUIDE/.test(r.id)?'查看书介':r.id.endsWith('ADV-DE')?'查看项目':url.includes('doi.org')?'查看摘要':'查看原文';
   const face=r.paper?`<a class="ap-book ap-paper" href="${href}" aria-label="${title}"><span class="ap-book-cover">${cover?`<img class="ap-paper-scan" src="${cover}" alt="">`:''}<span class="ap-paper-sheet"><span class="ap-paper-meta">论文 <time>${r.source.year}</time></span><strong>${title}</strong><span class="ap-paper-byline">${esc(r.dc.creator[0])}${r.dc.creator.length>1?' 等':''}</span></span></span></a>`
     :`<a href="${href}">${cover?`<img src="${cover}" alt="${title}">`:title}</a>`;
   return `<template data-source-site><div class="rm-toc-site node-object" data-work="${r.id}"><small>${r.paper?'参考论文':'参考图书'}</small>${face}${locator?`<span class="ref-location">${esc(locator)}</span>`:''}<a class="rm-site-original" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>${r.id==='WW-BIB-TAN-XU-2024'?`<span class="ref-location">下篇图 10、15–16</span><a href="${second}" target="_blank" rel="noopener noreferrer">查看下篇</a>`:''}</div></template>`;

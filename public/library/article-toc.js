@@ -175,7 +175,8 @@ export function createArticleToc(resources,compositions){
       try{addReference(JSON.parse(el.dataset.sectionCite).url)}catch{}
     }
     for(const link of article.querySelectorAll('a[href]')){
-      if(citedWork(link.href))addReference(link.href);
+      // SVG 地图的 href 是 SVGAnimatedString，取属性值才能与书目网址比对。
+      addReference(typeof link.href==='string'?link.href:link.getAttribute('href'));
     }
     for(const org of all.filter(r=>r.kind==='institutions'&&r.nodeRefs?.includes(regionPath(id)))){
       const holder=document.createElement('div');

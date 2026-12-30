@@ -1,5 +1,7 @@
 import {fuLayer} from './fu-places.js';
 import {workReference,citedWork} from './cited-works.js';
+import {talveAreas,talveMap} from './cultural-areas.js';
+import {languageText} from './web-reference.js';
 import {estonianRegionIndex} from './estonian-regions.js';
 import {gregRegion,gregLabel} from './greg.js';
 import coverage from './atlas-coverage.json' with {type:'json'};
@@ -33,6 +35,7 @@ export const japanMap={key:'japan',type:'都道府县'};
 editions.japan={distribution:['GREG','GREG-2010',gregNote+' 日本部分只列日本人和阿伊努人两类。北海道的五处阿伊努人图斑不代表其全部传统活动范围，原图也未单列琉球人。']};
 export function mapEditions(country){
   const views={};
+  if(country==='finland')views.culture=talveMap;
   if(country==='estonia')views.parishes={
     label:'历史教区（RA / EKI）',file:'estonia-parishes',
     url:'https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus/ajalooline-haldusjaotus-p827.html',
@@ -85,13 +88,11 @@ const culturalStudies={
   japan:['国立历史民俗博物馆 · 地域性研究','https://rekihaku.repo.nii.ac.jp/record/511/files/kenkyuhokoku_035_08.pdf#page=17','日本民俗学对地域类型与文化领域有不同划分。大林太良比较东西、南北及沿海文化，文化厅《日本民俗地图》第八卷则专论衣生活。'],
   estonia:['爱沙尼亚露天博物馆 · 导览','https://pood.evm.ee/en/toode/guide-to-the-estonian-open-air-museum/','馆内按北部、西部、南部和岛屿组织乡村建筑展陈。四区可用于比较聚落文化，展区布局本身不能确定地理界线。'],
   ukraine:['利沃夫大学 · 历史民族志分区研究','https://ojstest.lnu.edu.ua/bulletins/index.php/history/article/download/752/768#page=1','乌克兰历史民族志分区须结合地方文化与历史沿革考察。行政区和自然地理分区各有不同的划分依据。'],
-  finland:['坦佩雷大学 · 芬兰文化区图','https://trepo.tuni.fi/bitstream/10024/67510/1/951-44-6367-6.pdf#page=40','参见图 4（Suomen kulttuurialueet）。芬兰文化区在东西差异之外还有更细的地域划分。'],
   germany:['波恩大学 · 德国民俗地图集','https://www.iak.uni-bonn.de/de/museen/adv','图集按民俗项目绘制分布图。调查范围跨越今天的德国国界，各项习俗的分布也有差异。'],
   france:['欧洲与地中海文明博物馆 · 范热内普藏品','https://mucem.org/les-collections-du-mucem/explorez-les-collections/?author=Arnold+Van+Gennep','《法国民俗地图集》的调查问卷可用于追溯民俗采集方法，问卷本身未划定全国文化区。'],
   mongolia:['蒙古国立大学 · 巴达姆哈坦田野影像','https://catalog.num.edu.mn/cgi-bin/koha/opac-ISBDdetail.pl?biblionumber=139914','田野照片记录地方服饰、礼仪与日常生活。拍摄地点仅能定位个案。'],
   uk:['爱丁堡大学 · 苏格兰研究档案','https://sssa-search.is.ed.ac.uk/','档案收录苏格兰地方民俗资料，覆盖范围限于区域研究。'],
   ireland:['爱尔兰国家民俗收藏','https://www.duchas.ie/en/info/cbe-collections','地方民俗调查与传统四省的划分依据不同。地图中的传统省份单独列出。'],
-  bulgaria:['保加利亚旅游部 · 分区文献附图','https://www.tourism.government.bg/sites/trsm.gateway.bg/archive/files/useruploads/files/turisticheska_politika/pril_7-koncepcia.pdf#page=2','附图收录历史群体划分方案，读图时须区分地方群体、综合文化区和旅游区。'],
   usa:['史密森学会 · 美洲印第安人国家博物馆','https://americanindian.si.edu/exhibitions/infinityofnations/arctic-subarctic.html','该展览按美洲原住民文化区组织馆藏。北极与亚北极等文化区跨越国界，适用范围限于相应的原住民文化。']
 };
 
@@ -106,7 +107,31 @@ export function mapVersionSection(country,code,esc){
   const layer=(href,label,note)=>'<div class="edition-layer"><a href="'+href+'">'+esc(label)+'</a><p>'+note+'</p></div>';
   layers.push(layer(countryUrl,country.type==='行政区划'?country.type:country.type+' · 行政区划',admin+(coverage[code]&&!country.source?' 5.1.1，按图源版本展示。':'')+(additions[code]&&country.key!=='latvia'?' 5.1.1。':'')+scope));
   let index=country.key==='estonia'?estonianRegionIndex():'';
+  if(country.key==='bulgaria'){
+    const original='https://geography.bg/publication/magazines/item/691-vol10-1942-11';
+    const appendix='https://www.tourism.government.bg/bg/node/6118';
+    const names=[['多布罗加人','Добруджанци'],['色雷斯人','Тракийци'],['鲁普齐人','Рупци'],['波良齐人','Полянци'],
+      ['巴尔干山区人','Балканци'],['绍普人','Шопи'],['马其顿人','Македонци']];
+    index='<h3>瓦卡雷尔斯基的七组划分</h3>'+
+      '<p>据保加利亚国家区域发展中心 2014 年报告转述，瓦卡雷尔斯基以方言和日常生活文化为依据，在当时的地域范围内区分七组。他指出，组与组之间的界线往往并不明确。'+
+      '<a href="#/asset/WW-BIB-BG-NCRD-2014-7">[1] 附件七第 2 页「民族志划分」及图 1</a></p>'+
+      '<details class="edition-index"><summary>历史分组名称（7）</summary><ul>'+
+      names.map(([zh,bg])=>'<li>'+zh+' '+languageText(bg,'bg')+'</li>').join('')+
+      '</ul><p>中文为图例译名。原刊目录按 1942 年第 10 卷著录，报告书目另记索非亚 1943 年。'+
+      '<a href="#/asset/WW-BIB-BG-VAKARELSKI-X">[2] 原刊题录</a> · <a href="'+appendix+'">[1] 附件七第 5 页书目</a></p></details>'+
+      workReference(original)+workReference(appendix);
+  }
+  if(country.key==='finland'){
+    index='<details class="edition-index"><summary>芬兰民间文化区及分区（'+talveAreas.length+'）</summary><ul>'+
+      talveAreas.map(area=>'<li><a href="'+esc(area.href)+'"><strong>'+esc(area.code+' · '+area.name)+'</strong>'+
+        '<span>'+languageText(area.nativeName,'fi')+'</span></a></li>').join('')+
+      '</ul><a href="'+talveMap.url+'">原图编号与芬兰语图例 · '+talveMap.locator+'</a></details>'+workReference(talveMap.url);
+  }
   for(const [key,{label,book,note,points,url}] of Object.entries(mapEditions(country.key))){
+    if(country.key==='finland'&&key==='culture'){
+      layers.push(layer(esc(talveMap.href),label,esc(note)+' <a href="#/asset/'+talveMap.work+'?pdfPage=40">[1] '+talveMap.locator+'</a>'));
+      continue;
+    }
     if(!book){
       layers.push(layer(countryUrl+'&amp;layer='+key,label,esc(note)+' <a href="'+url+'">分区出处</a>'));
       continue;

@@ -429,6 +429,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const layout=detail||section==='edit'&&!readOnly?el('div',{class:'research-article-layout'},[page]):page;
   const collage=websiteDetail && websiteCollage(el,entry,compositions.get(websiteCollageKey(entry.id)),canEditComposition,api);
   view.replaceChildren(...(collage?[collage,layout]:[layout]));
+  // 新条目从标题开始。图片深链和浏览历史会在布局完成后定位到目标。
+  if(detail)window.scrollTo({top:0,left:0,behavior:'instant'});
   if(page.classList.contains('curation-gallery')){
     window.scrollTo(0,0);
     mountCurationCover(page);
@@ -437,8 +439,22 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(page.isConnected)page.querySelector('.research-topic-sheet')?.scrollIntoView();
   });
   if(detail && params.has('photo')){
-    const selected=[...page.querySelectorAll('.research-exhibition-gallery img,.research-exhibition-text img')].find(img=>img.getAttribute('src')===params.get('photo'));
-    if(selected)requestAnimationFrame(()=>{if(selected.isConnected)selected.scrollIntoView({block:'center'});});
+    const photos=[...page.querySelectorAll('.research-exhibition-gallery img,.research-exhibition-text img')];
+    const selected=photos.find(img=>img.getAttribute('src')===params.get('photo'));
+    if(selected){
+      const start=window.scrollY;
+      // 正文插图没有预留高度。等目标和它上方的插图排好再定位。
+      const pending=photos.slice(0,photos.indexOf(selected)+1).filter(img=>
+        img===selected||img.closest('.research-exhibition-text'));
+      const images=pending.map(img=>{
+        img.loading='eager';
+        return img.decode();
+      });
+      Promise.allSettled([...images,document.fonts.ready]).then(()=>requestAnimationFrame(()=>{
+        if(selected.isConnected&&Math.abs(window.scrollY-start)<2)
+          selected.scrollIntoView({block:'center',behavior:'instant'});
+      }));
+    }
   }
   if(detail){
     const shownResources=(entry.relatedResources||[]).map(id=>home+'/item/'+encodeURIComponent(id));

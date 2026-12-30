@@ -5,6 +5,45 @@ import {adminCountries} from '../public/library/adm1.js';
 import {mapEditions,mapSourceId,mapVersionSection,resolveMapLayer} from '../public/library/map-editions.js';
 import {includeMapBooks,mapBooks,mapInstitutions} from '../public/library/map-sources.js';
 import {lithuaniaSwatch,lithuaniaLayerLabel} from '../public/library/lithuania-map.js';
+import {talveMap,talveAreas} from '../public/library/cultural-areas.js';
+import {citedWork} from '../public/library/cited-works.js';
+
+test('芬兰十个民间文化区及分区保留图例编号、原名、聚焦链接与论文回链',async()=>{
+  const {culture,distribution}=mapEditions('finland');
+  assert.equal(culture,talveMap);
+  assert.equal(resolveMapLayer('finland','ethnic'),'distribution');
+  assert.equal(resolveMapLayer('finland','culture'),'culture');
+  assert.notEqual(culture.file,distribution.file);
+  const data=JSON.parse(await readFile(new URL('../public/library/'+culture.file+'.geo.json',import.meta.url)));
+  assert.equal(data.source.url,culture.url);
+  const paper=citedWork(culture.url).record;
+  assert.equal(paper.id,culture.work);
+  assert.equal(paper.paper.map.href,culture.href);
+  const html=mapVersionSection(adminCountries['246'],'246',String);
+  assert.match(html,/world-246:map-editions/);
+  assert.ok(html.includes('#/asset/'+paper.id+'?pdfPage=40'));
+  assert.deepEqual(talveAreas.map(a=>a.code),['IA','IAa','IB','IC','IIA','IIAa','IIAb','IIB','IIC','IICa']);
+  assert.deepEqual(data.features.map(f=>f.properties),talveAreas.map(({href,...area})=>area));
+  for(const area of talveAreas){
+    assert.ok(html.includes(area.href)&&html.includes(area.nativeName));
+    assert.equal(new URLSearchParams(area.href.split('?')[1]).get('region'),area.id);
+  }
+});
+
+test('保加利亚七组仅据转引编目，保留卷年与出版年，不移植为现行边界',()=>{
+  const html=mapVersionSection(adminCountries['100'],'100',String);
+  for(const name of ['Добруджанци','Тракийци','Рупци','Полянци','Балканци','Шопи','Македонци']){
+    assert.ok(html.includes(name));
+  }
+  assert.match(html,/1942 年第 10 卷.+1943 年/);
+  assert.equal(mapEditions('bulgaria').culture,undefined);
+  for(const url of ['https://geography.bg/publication/magazines/item/691-vol10-1942-11','https://www.tourism.government.bg/bg/node/6118']){
+    const {record}=citedWork(url);
+    assert.ok(html.includes('#/asset/'+record.id));
+    assert.equal(record.paper.map.href,'#/region/world-100');
+    assert.equal(record.paper.readable,false);
+  }
+});
 
 test('专题版次可回溯图版与书目，地图只用短后缀',async()=>{
   for(const code of ['616','112','643']){

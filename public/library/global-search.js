@@ -6,6 +6,7 @@ import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich
 import {garmentTags,isLatgale,latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {recordIps} from './ip-tags.js';
 import {systems,systemHref} from './authority-systems.js';
+import {talveAreas} from './cultural-areas.js';
 import {loadMappings,register} from './authority-register.js';
 import {belarusRoot,symbolAlbum,symbols} from './by-symbols.js';
 import {pages as motifTopics} from './motif-vocabulary.js';
@@ -375,6 +376,10 @@ export function readIndex() {
         search:fold([row.name,row.sourceName,row.id].join(' '))});
     }
     const regions=await readPageJSON('/library/china-ethno-regions.geo.json').catch(missing(null));
+    for(const area of talveAreas){
+      items.push({group:'地域与民族',title:area.name,sub:'芬兰民族志区域 · Talve '+area.code,href:area.href,
+        search:fold([area.name,area.nativeName,area.id,'芬兰 民族志区域 Talve',area.code].join(' '))});
+    }
     for(const tag of regions?.tags||[]){
       items.push({group:'地域与民族',title:tag.name,sub:tag.level==='macro'?'地理大区':'民族志区域',
         code:'WW-GEO-156-'+(tag.level==='macro'?'AREA':'ETHNO')+'-'+tag.id.toUpperCase(),

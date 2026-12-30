@@ -333,6 +333,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     }:{...base,...mapEditions(country)};
     const active=theme||(country==='lithuania'?ltLayer:chinaEthno?'ethnic':'admin');
     if(!cover&&footer){
+      const plate=views[active]?.work;
+      if(plate&&!host.querySelector(':scope > .map-information'))updateMapInfo(host,layerSource(country,active,views[active]));
       const showSources=active==='textilebase';
       if(active==='fu')updateMapInfo(host,['Finno-Ugric Dataspace',views.fu.url,views.fu.note],{title:'著录地点与坐标',sources:views.fu.points.map(p=>[p.name,p.source])});
       if(showSources&&!host.querySelector(':scope > .map-information')){
@@ -343,7 +345,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
             ['GeoNames · Abrene','https://www.geonames.org/search.html?country=RU&q=Pitalovo']]
         });
       }
-      if(!showSources&&active!=='fu')host.querySelector(':scope > .map-information')?.remove();
+      if(!showSources&&active!=='fu'&&!plate)host.querySelector(':scope > .map-information')?.remove();
     }
     if(cover&&host.dataset.activeLayer!==active){
       const info=layerSource(country,active,views[active],outline);
@@ -374,7 +376,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     for(const old of previous.slice(segmented?tabs.length:0)){
       old.remove();
     }
-    if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
+    if(!cover)link(areaName(country),country==='china'?'#/regions':'#/region/world-'+areaCode(country)+(views[active]?.work?'?layer='+active:country==='lithuania'&&!theme&&ltLayer==='county'?'?layer=counties':''));
     scope.append(settings);
     if(segmented)placeThumb();
     if(cover&&!theme&&!outline&&country!=='lithuania')renderDivisionLegend();
@@ -830,7 +832,10 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       camera(overview,true);return;
     }
     const countryPath=countryShapes.get(id);
-    if(!recorded&&!keepView && id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
+    // A cultural layer builds its legend from the loaded polygons. Fit the
+    // country after that legend wraps, especially on narrow screens.
+    const fitAfterLegend=!cover&&theme==='culture'&&!recorded&&!keepView;
+    if(!fitAfterLegend&&!recorded&&!keepView && id!=='lithuania' && (!initial||!focusRegion))focusPath(countryPath);
     if(outline){
       countryPath.classList.add('av-outline');
       svg.setAttribute('aria-label',areaName(id)+'地理位置');
@@ -953,6 +958,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(changingLayer)onCountry(id,ltLayer==='county'?'counties':'ethnic');
       if(id==='lithuania'&&!changingLayer)focusPath(group);
       else if((initial&&focusRegion)||coverTarget())focusPath(coverTarget()||selected||countryPath);
+      else if(fitAfterLegend)focusPath(group);
       scheduleLabels();
       // A slow or unavailable world basemap must not block the official county layer.
       if(id==='lithuania')loadBackground().catch(()=>{});
@@ -1165,6 +1171,7 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       if(entryMap)showPeers(path);
     }
     if(!cover&&theme==='fu'&&path.dataset.ref)onRegion(path.dataset.region,focus,path.dataset.division,theme);
+    if(!cover&&theme==='culture'&&path.dataset.division===country)onRegion(path.dataset.region,focus,country,theme);
     if(!cover&&theme==='textilebase'&&path.dataset.placeKey)onRegion(path.dataset.region,focus,'latvia',theme);
     if(!cover&&path.dataset.division==='china'&&!chinaEthno&&!theme){
       if(focus)onRegion(path.dataset.region,true);

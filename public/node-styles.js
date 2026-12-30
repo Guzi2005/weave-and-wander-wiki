@@ -89,6 +89,15 @@ export function validateNodeStylesManifest(data) {
   return data;
 }
 
+// 共享清单还收录了非发型节点，它们有自己的封面格式与配方。
+export function braidComparison(data) {
+  if (!Array.isArray(data?.entries)) return validateNodeStylesManifest(data);
+  return validateNodeStylesManifest({
+    ...data,
+    entries: data.entries.filter(entry => EXPECTED_NODE_STYLE_IDS.includes(entry?.id)),
+  });
+}
+
 function sourceP1Block(el) {
   return el('div', { class: 'ns-source' }, [
     el('p', { class: 'ns-source-title', text: '参考来源 P1' }),
@@ -135,7 +144,7 @@ export async function renderNodeStyles(params, helpers) {
   try {
     const res = await fetch(NODE_STYLES_MANIFEST_PATH, { cache: 'no-store' });
     if (!res.ok) throw new Error(`清单请求失败（${res.status}）：节点样式资产可能尚未由根级工序生成`);
-    manifest = validateNodeStylesManifest(await res.json());
+    manifest = braidComparison(await res.json());
   } catch (err) {
     if (isStale(token)) return;
     view.replaceChildren(
@@ -151,8 +160,10 @@ export async function renderNodeStyles(params, helpers) {
   if (isStale(token)) return;
 
   view.replaceChildren(
-    el('h1', { class: 'page-title', text: manifest.title }),
-    el('p', { class: 'page-sub', text: manifest.description }),
+    el('h1', { class: 'page-title', text: '发型节点样式对比' }),
+    el('p', { class: 'page-sub' }, [
+      el('a', { href: '#/assets?type=nodes', text: '查看全部节点样式' }),
+    ]),
     el('div', { class: 'panel' }, [
       el('p', { class: 'hint', text: '除 double-yak 外，所有变体均为游戏支持的通用程序化发型节点，不作文化归属。legacy-single 是保留的旧版单圈盘旋资产，并非真实传统发式的断言；double-yak 是参考摩梭人案例照片 P1 的适配，不是民族志分类。' }),
       el('p', { class: 'hint', text: '参数单位为模型米，是游戏模型的相对尺寸，不是实测历史尺寸。' }),
