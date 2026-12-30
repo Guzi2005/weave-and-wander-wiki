@@ -91,12 +91,16 @@ test('国家名录按登记来源分组，节期按地方日历或活动日期�
   assert.equal(festivalCatalog(findCalendarEntry('festival-chutillos')),undefined);
 });
 
-test('丘蒂略斯节以文字直达世界非遗项目，保留项目前导零',()=>{
-  const {ichId:id,title}=findCalendarEntry('festival-chutillos');
-  const ref=heritageReference([{id,title,textOnly:true}]);
-  assert.match(ref,/href="#\/research\/techniques\/element\/01958"/);
-  assert.doesNotMatch(ref,/<img|\?photo=/);
-  assert.match(heritageReference([{id,title}]),/<img/);
+test('日历侧栏使用名录代表图，保留项目前导零并直达项目而非单图',()=>{
+  assert.equal(findCalendarEntry('festival-watt-town').ichId,'02137');
+  assert.equal(findCalendarEntry('festival-chutillos').ichId,'01958');
+  for(const {ichId:id,title} of CALENDAR_ENTRIES.filter(e=>e.ichId)){
+    const ref=heritageReference([{id,title}]);
+    assert.ok(ref.includes('href="#/research/techniques/element/'+id+'"'),title);
+    assert.match(ref,/<img src="\/assets\/ich-photos\/images\/\d+\.webp"/,title);
+    assert.doesNotMatch(ref,/\?photo=/);
+    if(id==='02137')assert.match(ref,/18056\.webp.*Clinton A\. Hutton/);
+  }
 });
 
 test('公共假期只选录传统节日等相关安排，同日无关纪念日及其调休一并排除',()=>{

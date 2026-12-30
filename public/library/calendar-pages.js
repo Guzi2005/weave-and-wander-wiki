@@ -239,7 +239,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
   if(entry.costumeNote)page.append(costumeSec);
   page.append(refsSec);
   if(entry.ichId){
-    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title,textOnly:true}]));
+    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title}]));
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
     const toc=createArticleToc([]);
     toc.mount('calendar:'+entry.id,page);
