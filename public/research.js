@@ -525,7 +525,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       page.append(row);
       if(entry.facadeSource)page.append(el('small',{},[
         entry.buildingName+' · ',
-        ...(entry.facadeCredit?['AI 参照实景补绘 · ',entry.facadeLicense?el('a',{href:entry.facadeLicense,text:entry.facadeCredit,target:'_blank',rel:'noopener'}):entry.facadeCredit,' · ']:[]),
+        ...(entry.facadeCredit?[entry.facadePhoto?'':'AI 参照实景补绘 · ',entry.facadeLicense?el('a',{href:entry.facadeLicense,text:entry.facadeCredit,target:'_blank',rel:'noopener'}):entry.facadeCredit,' · ']:[]),
         el('a',{href:entry.facadeSource,text:entry.facadeLabel||'查看馆方原照',target:'_blank',rel:'noopener'})
       ]));
     }else if(entry.brandHeading&&image){

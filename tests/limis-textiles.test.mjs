@@ -10,11 +10,11 @@ import {limisImages} from '../public/library/limis-images.js';
 import {laceShow,weddingShow,additions} from '../public/library/limis-collections.js';
 import {magazineIssue} from '../public/library/book-index.js';
 
-test('十四件实物与两种期刊重复加载不增件，逐图核对尺寸和馆号',async()=>{
+test('十四件实物、一套五部件女装与两种期刊重复加载不增件，逐图核对尺寸和馆号',async()=>{
   const db={records:[]};
   addLimisTextiles(db);
   addLimisTextiles(db);
-  assert.equal(db.records.length,16);
+  assert.equal(db.records.length,22);
   assert.equal(textileEntries.length,14);
   assert.equal(textileEntries.flatMap(r=>r.media).length,19);
   const graph=buildRelations({data:db});

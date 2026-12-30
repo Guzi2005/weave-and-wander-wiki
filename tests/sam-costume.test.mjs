@@ -1,0 +1,90 @@
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {picks,face,inverse} from '../public/library/sam-bands.js';
+import {addSamCostume} from '../lib/sam-costume.mjs';
+import {limisDetails} from '../public/library/limis.js';
+import {limisImages} from '../public/library/limis-images.js';
+import {imageLibrary} from '../public/library/image-library.js';
+
+test('同题照片逐张保存，正面限定，纺纱器物与现场照分列',()=>{
+  const group=limisImages.find(r=>r.record.id===50000014592710);
+  assert.deepEqual(group.members.map(r=>r.id),[50000014592710,50000014591730]);
+  assert.ok(group.members.every(r=>r.title===group.record.title&&r.creationDateStr==='1902-07-27'));
+  assert.deepEqual(limisImages.filter(r=>[150000030049408,150000029994450].includes(r.record.id))
+    .map(r=>r.views.map(v=>v.obj.id)),[[150000030049431],[150000029994488]]);
+  const photos=limisImages.filter(r=>r.show==='limis-spindles');
+  const tools=photos.filter(r=>r.tool);
+  assert.equal(photos.length-tools.length,3);
+  assert.deepEqual(['纺杆','纺锤','插针'].map(k=>tools.filter(t=>t.type===k).length),[7,5,1]);
+  assert.equal(tools.flatMap(r=>r.views).filter(v=>v.src.startsWith('/')).length,26);
+  assert.equal(tools.flatMap(r=>r.views).length,29);
+  const {html}=imageLibrary({records:[]},new URLSearchParams(tools[0].shelf.split('?')[1]));
+  for(const row of photos)assert.equal(html.includes(row.href),row.tool);
+});
+test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面',async()=>{
+  const db={records:[]};
+  addSamCostume(db);addSamCostume(db);
+  const [set,...parts]=db.records;
+  assert.equal(parts.length,5);
+  assert.ok(parts.every(p=>p.parent_id===set.id&&!p.museumObject&&p.status==='试作'));
+  assert.equal(set.museumObject.accession,'ŠAM E–O 23/1-5');
+  assert.match(limisDetails(set,String),/data-sam-study/);
+  const {assets}=JSON.parse(readFileSync('public/assets/catalog.json'));
+  for(const entry of db.records){
+    const {model,cover}=assets[entry.id];
+    assert.ok((await sharp('public'+cover).metadata()).hasAlpha);
+    const bytes=readFileSync('public/assets/models/'+model+'.glb');
+    const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+    const names=doc.nodes.map(n=>n.name);
+    const groups=new Set(names.map(n=>n.split('_')[0].toLowerCase()));
+    assert.deepEqual(groups,new Set(entry===set?['vest','apron','skirt','belt','necklace']:[model.split('_').at(-1)]));
+    if(groups.has('necklace'))assert.equal(names.filter(n=>n.startsWith('Necklace_')).length,2);
+    if(groups.has('vest')){
+      const index=names.indexOf('Vest_pleats');
+      const primitive=doc.meshes[doc.nodes[index].mesh].primitives[0];
+      const a=doc.accessors[primitive.attributes.POSITION];
+      const data=20+bytes.readUInt32LE(12)+8+doc.bufferViews[a.bufferView].byteOffset;
+      // At three heights the face advances right, doubles back and then
+      // returns under the right edge, including across the centre front.
+      for(let fold=0;fold<31;fold++)for(const row of [2,12,21]){
+        const x=k=>bytes.readFloatLE(data+12*((fold*25+row)*15+k));
+        assert.ok(x(6)>x(0)&&x(6)>x(10)&&x(14)>x(10));
+        if(fold<30)assert.ok(Math.abs(x(14)-x(375))<1e-6);
+      }
+    }
+    if(groups.has('belt'))for(const part of ['wrap_and_knot','short','long','short_fringe','long_fringe'])assert.ok(names.includes('Belt_'+part));
+    for(const a of doc.accessors)if(a.min)assert.ok([...a.min,...a.max].every(Number.isFinite));
+  }
+});
+test('原图同坐标叠合，左右织带和前腰的 RGB 逐通道平均绝对差',async()=>{
+  const [a,b]=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(async f=>{
+    const im=sharp('public/assets/research/limis/'+f);
+    const {width,height}=await im.metadata();
+    assert.deepEqual([width,height],[781,2048]);
+    return im.ensureAlpha().raw().toBuffer();
+  }));
+  for(const [x1,x2,y1,y2,limit] of [
+    [297,320,965,1490,24],[415,447,958,1688,27],[205,580,778,879,40],
+    [478,607,936,1032,26],[478,607,1148,1250,25],[478,607,1350,1454,24],
+    [478,607,1550,1655,27],[178,274,1729,1828,28]
+  ]){
+    let d=0;
+    for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){
+      const i=(781*y+x)*4;
+      assert.ok(b[i+3]);
+      for(let k=i;k<i+3;k++)d+=Math.abs(a[k]-b[k]);
+    }
+    assert.ok(d/((x2-x1)*(y2-y1)*3)<limit);
+  }
+});
+
+test('围裙五层图案的半周期不等价，主纹与上下两边相位相反',()=>{
+  assert.equal(face.length,20);
+  for(const line of [face,inverse]){
+    for(let k=1;k<line.length;k++)assert.notEqual(line.slice(k)+line.slice(0,k),line);
+  }
+  assert.deepEqual(picks.map(part=>part.map(row=>row===face?'A':'B').join('')),['AB','B','ABBA','B','BA']);
+  assert.ok([...face].every((c,i)=>c!==inverse[i]));
+});

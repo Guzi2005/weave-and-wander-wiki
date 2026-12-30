@@ -26,6 +26,7 @@ const postcardTypes=new Set(['fotoatvirukas','atvirlaiškis','atvirukas']);
 const rally=[1301050546,1301291169,1302772270];
 const group=rally.map(id=>records.find(r=>r.id===id));
 const collections={
+  805391:['sam-lt','希奥利艾“晨曦”博物馆'],
   805272:['etnocosmos','立陶宛民族宇宙学博物馆'],
   805209:['cdm','M. K. 丘尔廖尼斯国家艺术博物馆'],
   805180:['lndm','立陶宛国家艺术博物馆'],
@@ -50,21 +51,22 @@ const locations={
   1301050546:['拍摄地','陶拉格','J. Tumo-Vaižganto g. 1A, Tauragė',7],
   80956049:['拍摄地','阿尼克什奇艾','Anykščiai',9]
 };
-const galleryById=new Map(galleryData.map(item=>[item.record.id,item]));
-export const limisImages=records.concat(additions,greetingCard,galleryData.map(item=>item.record)).filter(r=>!rally.slice(1).includes(r.id)).map(record=>{
+const estate=[50000014592710,50000014591730];
+export const galleryById=new Map(galleryData.map(item=>[item.record.id,item]));
+export const limisImages=records.concat(additions,greetingCard,galleryData.map(item=>item.record)).filter(r=>!rally.slice(1).includes(r.id)&&r.id!==estate[1]).map(record=>{
   const {id,museum,inventoryNo:accession}=record;
   const gallery=galleryById.get(id);
   const [title,type]=gallery?[gallery.title,gallery.type]:titles[id];
   const postcard=postcardTypes.has(record.type.title);
-  const topic=imageTopics.find(t=>t.label===type);
-  const shelf=topic?topic.href+'&category='+topic.category:postcard?postcardShelf:looseHref;
+  const topic=imageTopics.find(t=>gallery?.tool?t.id==='tools':t.label===type);
+  const shelf=topic?topic.href+'&category='+(gallery?.tool?'textile-tools':topic.category):postcard?postcardShelf:looseHref;
   const href=shelf+(postcard?'&set=limis-':'&item=')+id;
   const source='https://www.limis.lt/valuables/e/'+museum.id+'/'+id;
-  const members=id===rally[0]?group:[record];
+  const members=id===rally[0]?group:id===estate[0]?estate.map(k=>galleryById.get(k).record):[record];
   const [institution,museumName]=collections[museum.id]||[];
   const tags=gallery?.tags||subjects[id]||[];
   const [role,city,address,area]=locations[id]||[];
-  const place=gallery?{role:gallery.role,city:gallery.city,address:gallery.city,href:'#/region/world-440'+(gallery.area?'/adm1/'+gallery.area:'')}:id===363432024?{role:'寄出地',city:'扎科帕内',address:'Zakopane',country:'Poland',href:'#/region/world-616'}:area?{role,city,address,href:'#/region/world-440/adm1/'+area}:null;
+  const place=gallery?{role:gallery.role,city:gallery.city,address:gallery.address||gallery.city,href:'#/region/world-440'+(gallery.area?'/adm1/'+gallery.area:'')}:id===363432024?{role:'寄出地',city:'扎科帕内',address:'Zakopane',country:'Poland',href:'#/region/world-616'}:area?{role,city,address,href:'#/region/world-440/adm1/'+area}:null;
   const views=members.flatMap(member=>member.digitalObjectDataList.map(obj=>{
     const {media,licence}=obj;
     const local=['PD','CC BY-NC-ND','CC BY-NC'].includes(licence.abbreviation);
@@ -75,9 +77,9 @@ export const limisImages=records.concat(additions,greetingCard,galleryData.map(i
       src:local?'/assets/research/limis/image-'+obj.id+'.jpg':
         'https://www.limis.lt/api/media/image/'+member.id+'/'+file.id+'/false'};
   }));
-  const titlePath=topic?[topic.name,topic.label]:postcard?['卡片','明信片']:['散张'];
+  const titlePath=gallery?.tool?[topic.name,'纺织工具',type]:topic?[topic.name,topic.label]:postcard?['卡片','明信片']:['散张'];
   const accessed=gallery||additions.includes(record)||record===greetingCard?'2026-12-31':'2026-12-30';
-  return {record,topic,accessed,show:gallery?.show,page:gallery?.page,caption:gallery?.caption,members,views,title,type,institution,museumName,tags,place,accession:members.length>1?members.map(m=>m.inventoryNo).join('、'):accession||'',postcard,shelf,href,source,titlePath,cover:views[0].src,
+  return {record,topic,tool:gallery?.tool,accessed,show:gallery?.show,page:gallery?.page,caption:gallery?.caption,members,views,title,type,institution,museumName,tags,place,accession:members.length>1?members.map(m=>m.inventoryNo).join('、'):accession||'',postcard,shelf,href,source,titlePath,cover:views[0].src,
     year:record.creationDateStr||record.manufactureDateStr||''};
 }).concat(spinningTools);
 export const looseImages=limisImages.filter(r=>!r.postcard&&!r.topic);

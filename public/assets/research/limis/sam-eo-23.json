@@ -1,0 +1,217 @@
+{
+  "id": 167179628,
+  "title": "Šatrijos Raganos (Marijos Pečkauskaitės) moteriškas tautinis kostiumas",
+  "publicityInformation": "<p>Tautinis moteriškas kostiumas, priklausęs žymiai lietuvių rašytojai Šatrijos Raganai (Marijai Pečkauskaitei).</p>",
+  "additionalValuableNames": [
+    {
+      "id": 167179659,
+      "title": "Tautinis kostiumas, moteriškas",
+      "language": {
+        "id": 690162,
+        "title": "lietuvių kalba"
+      },
+      "type": {
+        "title": "įrašas pirminės apskaitos knygoje"
+      },
+      "dateStr": "1973-05-04"
+    }
+  ],
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "exhibitions": [
+    {
+      "title": "Literatūros kūrėjų pasaulis ir likimai",
+      "startDateStr": "1995-02-10",
+      "endDateStr": "2010-04-11",
+      "museumLocations": [
+        {
+          "id": 808348,
+          "title": "Poeto Jovaro namas-muziejus",
+          "type": "MUSEUM",
+          "museumType": "DEPARTMENT",
+          "publishable": true,
+          "questionable": false
+        }
+      ],
+      "curators": [
+        {
+          "id": 150000012808783,
+          "title": "Dalia Striogaitė",
+          "type": "OTHER",
+          "publishable": false,
+          "questionable": false
+        }
+      ],
+      "organizers": [
+        {
+          "id": 150000012808783,
+          "title": "Dalia Striogaitė",
+          "type": "OTHER",
+          "publishable": false,
+          "questionable": false
+        }
+      ],
+      "institution": {
+        "id": 805391,
+        "title": "Šiaulių „Aušros“ muziejus",
+        "type": "MUSEUM",
+        "museumType": "MUSEUM",
+        "publishable": true,
+        "questionable": false
+      },
+      "note": "Ekspozicija &bdquo;Literatūros kūrėjų pasaulis ir likimai&ldquo;."
+    }
+  ],
+  "inventoryInfo": {
+    "author": {
+      "id": 807541,
+      "title": "Sigita Milvidienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2017-03-29T12:10:52.836",
+    "updateDateTime": "2025-06-03T09:10:11.339"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805391,
+    "title": "Šiaulių „Aušros“ muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "title": "tautinis kostiumas"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "ŠAM E–O 23/1-5",
+  "themes": [
+    {
+      "title": "apranga ir mada"
+    },
+    {
+      "title": "istorija"
+    },
+    {
+      "title": "rašytojai"
+    },
+    {
+      "title": "tautinis kostiumas"
+    }
+  ],
+  "manufactureDateStr": "XX a. 3 deš.",
+  "fund": "PAGRINDINIS",
+  "set": "Tekstilė (E–O)",
+  "primaryAccountingNo": "ŠAM 1SK 1667, 1672, 1669, 1671, 1670",
+  "materials": [
+    {
+      "id": 841638,
+      "title": "linas (audinys)"
+    },
+    {
+      "id": 841594,
+      "title": "satinas"
+    },
+    {
+      "title": "medvilniniai siūlai"
+    },
+    {
+      "title": "fabrikinės vilnos siūlai"
+    },
+    {
+      "id": 839200,
+      "title": "gintaras"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696188,
+      "title": "audimas"
+    },
+    {
+      "id": 697798,
+      "title": "siuvimas"
+    },
+    {
+      "id": 698068,
+      "title": "šlifavimas"
+    },
+    {
+      "id": 697278,
+      "title": "gręžimas"
+    },
+    {
+      "title": "vėrimas"
+    },
+    {
+      "id": 696272,
+      "title": "rinktinis audimas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 211140388,
+      "descriptionId": 211140386,
+      "title": "Šatrijos Raganos (Marijos Pečkauskaitės) moteriškas tautinis kostiumas",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 211140389,
+          "name": "E-O23_1-5.tif"
+        },
+        "thumbnail": {
+          "id": 211140393,
+          "name": "E-O23_1-5_miniatiura.jpeg",
+          "resolution": "42x110",
+          "format": "JPEG",
+          "size": "0x25,4 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 211140390,
+          "name": "E-O23_1-5_auksciausia.jpeg",
+          "resolution": "781x2048",
+          "format": "JPEG",
+          "size": "254x711,2 (mm)"
+        },
+        "highQualityImage": {
+          "id": 211140391,
+          "name": "E-O23_1-5_auksta.jpeg",
+          "resolution": "534x1400",
+          "format": "JPEG",
+          "size": "177,8x482,6 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 211140392,
+          "name": "E-O23_1-5_zema.jpeg",
+          "resolution": "305x800",
+          "format": "JPEG",
+          "size": "101,6x279,4 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527184,
+        "abbreviation": "PD",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 211140392,
+  "audioVideoGuide": {},
+  "valuableCollection": {
+    "type": "EXHIBIT_COLLECTION"
+  },
+  "museumAllowsToOrderImg": false
+}

@@ -8,8 +8,8 @@ const link=row=>({href:row.href,label:[row.accession,row.title].filter(Boolean).
 
 function exhibition(id,path,title,original,curator,period,subject,quote,summary,units){
   const pages=limisImages.filter(r=>r.show===id);
-  const cover=pages[id==='limis-buracas'?1:0];
-  const url='https://www.limis.lt/v-exhibition/exhibitions/slides/'+path;
+  const cover=pages[id==='limis-spindles'?13:id==='limis-buracas'?1:0];
+  const url='https://www.limis.lt/v-exhibition/exhibitions/'+(id==='limis-spindles'?'linear/':'slides/')+path;
   const ref=section=>source(curator,original,url,section);
   const sections=units.map(([key,heading,text,location],i)=>({
     key,title:heading,text,reference:ref(location),origin:'original-edited',
@@ -44,6 +44,14 @@ export const galleryShows=[
     '巴利斯·布拉恰斯生于 1897-01-18，家乡是旧希奥利艾县的 Sidariai 村。1915 年，他用自己雕刻的手杖向一名德国士兵换来第一部皮腔相机。1928 年起，他专注于地方调查，用摄影记录立陶宛各地的生活。',[
       ['history','从田野调查到纪念展','1937 年，布拉恰斯凭 27 幅民族志照片在巴黎世界博览会上获得大奖。为纪念他诞辰 120 周年，丘尔廖尼斯国家艺术博物馆于 2017-08-17 至 2017-09-17 举办实体摄影展。这组线上照片选自当时展出的民族服饰专题。','导言第 2–3 段'],
       ['dress','服饰、身份与节日','展览涉及奥克施泰蒂亚、祖基亚、苏瓦尔基亚和萨莫吉希亚四个民族志地区。馆方把歌手、婚礼参与者和乐手的摆拍与现场纪实放在一起，借女子的花饰头冠、长巾、方巾和便帽讨论家庭身份，也记录了男子用帽、腰带和花袜搭配长衬衫、长裤、马甲或深色西装的方式。','导言末段及第 1–25 图']
+    ]),
+  exhibition('limis-spindles','805209/403887','早期纺纱工具 · 纺杆与纺锤','Pirmieji verpimo įrankiai: verpstė ir verpstukas',
+    'Gražina Daunienė','19 世纪器物与 1936–1937 年照片','纺杆 · 纺锤 · 插针 · 纺纱',
+    'Prie pastarosios pritvirtindavo verpalų kuodelį, o ant verpstuko vyniodavo siūlą.',
+    '把待纺的纤维束固定在纺杆上，纺出的线绕到纺锤上。展览以馆藏木器和田野照片介绍两件工具怎样配合使用。',[
+      ['methods','站着纺与坐着纺','展览引述民族志学者的记录。站着纺时把纺杆夹在腋下，让纺锤下坠，捻合纤维，速度较快。坐着纺时手放得很低，用手转动纺锤，速度较慢。','导言 Etnografų teigimu 一段'],
+      ['pin','板头上的小孔','纺杆由板头、杆身和坐板组成。插针穿过板头的小孔，固定待纺的纤维束。有时也用绳子绑住。纤维遮住板头内侧，装饰多集中在外侧。','导言 Verpstė sudaryta 至 Atskiros verpsčių dalys 各段及第 7 件'],
+      ['collection','馆藏与田野记录','馆方记载，1925 年从立陶宛美术协会接收了 11 件纺杆，1937 年的考察又留下 37 件。这里按展览顺序列出 7 件纺杆、5 件纺锤、1 件插针，以及 3 张纺纱照片。','导言 Muziejuje saugomos 一段及展品 1–16']
     ])
 ];
 
@@ -56,16 +64,41 @@ function museum(id,show,english,url,about,contact,place,address,lat,lng,article,
   return {...base,id,kind:'institutions',institutionType:'博物馆',title:row.museumName,names:[{lang:'lt',text:native},{lang:'en',text:english}],
     place,address,url,coordinates:{lat,lng,label:row.museumName},summary,summaryQuote,summaryHeading:'馆史与收藏',summaryLanguage:language,
     summarySourceUrl:url+about,summaryReference,buildingSticker:true,buildingName:place+' · '+row.museumName,
-    logo:folder+id+'-logo.png',logoBox:id==='cdm'?[60,20,300,300]:[30,10,840,240],cover:folder+id+'-skyline.webp',
-    facadeSource,facadeLicense,facadeLabel:'参考实景',facadeWidth:id==='cdm'?1931:958,
-    facadeCredit:author+' · Wikimedia Commons · ImageGen 馆舍示意，局部遮挡与边缘经补绘 · 实景与补绘 CC BY-SA '+version,
-    relatedResources:['limis',show],relatedLinks:limisImages.filter(t=>t.institution===id).map(link),
+    logo:folder+id+'-logo.png',logoBox:id==='cdm'?[60,20,300,300]:[30,10,840,240],cover:folder+id+'-skyline.webp',facadePhoto:id==='etnocosmos',
+    facadeSource,facadeLicense,facadeLabel:'参考实景',facadeWidth:id==='cdm'?1931:642,
+    facadeCredit:id==='etnocosmos'?author+' · Wikimedia Commons · 2012 年春季实景，沿轮廓取景 · CC BY-SA '+version:author+' · Wikimedia Commons · ImageGen 馆舍示意，局部遮挡与边缘经补绘 · 实景与补绘 CC BY-SA '+version,
+    relatedResources:['limis',show,...(id==='cdm'?['limis-spindles']:[])],relatedLinks:limisImages.filter(t=>t.institution===id).map(link),
     sources:[summaryReference,source(native,native,url,'官网馆标'),source(native,native,url+contact,'访客地址',language),
       source('Vikipedija',native,'https://lt.wikipedia.org/wiki/'+encodeURIComponent(article),'坐标栏'),
-      source(author,file,facadeSource,'馆舍参考实景及补绘依据 · CC BY-SA '+version),
+      source(author,file,facadeSource,'馆舍实景 · CC BY-SA '+version),
       source(native,'LIMIS',row.source,'馆藏目录 · '+row.accession)]};
 }
+const native='Šiaulių „Aušros“ muziejus';
+const site='https://www.ausrosmuziejus.lt/';
+const facade='https://lt.wikipedia.org/wiki/Vaizdas:Venclauskio.jpg';
+const museumRef=source(native,'Apie mus',site+'apie-mus/','馆史首段');
+const directory=source(native,'LIMIS · '+native,'https://www.limis.lt/api/museums/805391?language=lt','aboutInfo 与 collectionsInfo 首段');
+const addressRef=source('Military Heritage Tourism','Venclauskių namai-muziejus','https://militaryheritagetourism.info/lt/military/sites/view/794','地址、坐标及馆舍沿革');
+const mark='https://www.ausrosmuziejus.lt/uploads/news/id360/pictures/0001_sam-logotipas-patvirtinta_1565698933.png';
+const sam={...base,id:'sam-lt',kind:'institutions',institutionType:'博物馆',title:'希奥利艾“晨曦”博物馆',
+  names:[{lang:'lt',text:native},{lang:'en',text:'Šiauliai “Aušros” Museum'}],url:site,place:'希奥利艾',
+  address:'Venclauskių namai-muziejus · Vytauto g. 89, Šiauliai',
+  coordinates:{lat:55.92757,lng:23.31558,label:'文茨劳斯基家宅博物馆（分馆）'},
+  summaryHeading:'馆史与收藏',summaryQuote:'Muziejus įkurtas 1923 m. ir pavadintas pirmojo lietuviško laikraščio „Aušra“ vardu.',
+  summary:'博物馆于 1923 年成立，得名于立陶宛语报纸《晨曦》。馆藏分属考古、民族志、历史、近现代史、美术与摄影等部门。',
+  summaryReference:directory,summarySourceUrl:directory.url,
+  sections:[{key:'house',title:'文茨劳斯基家宅分馆',origin:'original-edited',reference:addressRef,
+    text:'这栋住宅于 1926 年为文茨劳斯基一家建造，1991 年由家族捐给博物馆。这里的街区图标出家宅分馆。'}],
+  logo:folder+'sam-lt-logo.png',logoBox:[0,0,128,128],
+  buildingSticker:true,buildingName:'希奥利艾 · 文茨劳斯基家宅',cover:folder+'sam-lt-skyline.webp',
+  facadeSource:facade,facadeLicense:facade,facadeWidth:1433,facadeLabel:'馆藏明信片',
+  facadeCredit:'ŠAM 藏明信片 · 立陶宛语维基百科标为公有领域，未细列依据 · ImageGen 补绘，树后、暗部及开窗细节有推定',
+  relatedResources:['limis'],relatedLinks:limisImages.filter(t=>t.institution==='sam-lt').map(link),
+  sources:[museumRef,directory,addressRef,source(native,'Venclauskių namai-muziejus',site+'venclauskiu-namai/','分馆'),
+    source(native,'Venclauskio.jpg',facade,'馆藏明信片及使用标记'),source(native,'ŠAM',mark,'馆方标志原图'),
+    source(native,'ŠAM','https://shop.ausrosmuziejus.lt/','馆方商店网站图标 · Google 站点图标缓存')]};
 export const galleryMuseums=[
+  sam,
   museum('etnocosmos','limis-sky','Lithuanian Museum of Ethnocosmology','https://etnokosmomuziejus.lt/','apie-muzieju/','kontaktai/',
     '库廖尼斯','Žvaigždžių g. 10, Kulionys, Molėtų r.',55.31539,25.55506,'Lietuvos_etnokosmologijos_muziejus',
     'Lithuanian_Museum_of_Ethnocosmology_in_Spring_2012.jpg','Daugilas','3.0',

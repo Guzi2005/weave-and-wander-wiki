@@ -115,13 +115,14 @@ export function relatedStickers(item,items){
 
 export function modelControls(item,fullscreen=false){
   const views=skirtViews(item.asset?.model);
-  const layers=item.asset?.model==='lem_ad_7241_set'?
+  const sam=item.asset?.model==='sam_eo_23_set';
+  const layers=sam||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
-    [['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']].map(([key,label])=>
+    (sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙']]:[['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
       '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'';
   if(views)return layers+Object.entries(views)
     .map(([view,[title]])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');
-  if(item.asset?.staticPreview)return '';
+  if(item.asset?.staticPreview)return layers;
   const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/library/icons/motion/actions.svg#${id}"/></svg>`;
   const modes=previewModes;
   return `<div id="motion-mode" class="ap-motion-row" role="group" aria-label="模型动作">${modes.map(([id,label,glyph])=>`<button type="button" data-motion-choice="${id}" aria-label="${label}" title="${label}" aria-pressed="${id==='idle'}">${icon(glyph)}</button>`).join('')}<button type="button" data-motion-pause aria-label="暂停动作" title="暂停动作">${icon('pause')}${icon('play')}</button></div>`;

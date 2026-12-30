@@ -1,6 +1,54 @@
 {
   "version": 1,
   "assets": {
+      "WW-LIMIS-SAM-EO-23": {
+        "model": "sam_eo_23_set",
+        "label": "沙特里娅·拉加娜的民族女装",
+        "cover": "/assets/research/limis/sam-eo-23-set.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-LIMIS-SAM-EO-23-NECKLACE": {
+        "model": "sam_eo_23_necklace",
+        "label": "双圈琥珀项链",
+        "cover": "/assets/research/limis/sam-eo-23-necklace.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-LIMIS-SAM-EO-23-VEST": {
+        "model": "sam_eo_23_vest",
+        "label": "格纹褶摆马甲",
+        "cover": "/assets/research/limis/sam-eo-23-vest.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-LIMIS-SAM-EO-23-SKIRT": {
+        "model": "sam_eo_23_skirt",
+        "label": "同料格纹半裙",
+        "cover": "/assets/research/limis/sam-eo-23-skirt.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-LIMIS-SAM-EO-23-BELT": {
+        "model": "sam_eo_23_belt",
+        "label": "长垂织带与流苏",
+        "cover": "/assets/research/limis/sam-eo-23-belt.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-LIMIS-SAM-EO-23-APRON": {
+        "model": "sam_eo_23_apron",
+        "label": "五道花带围裙",
+        "cover": "/assets/research/limis/sam-eo-23-apron.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
     "WW-RO-STOMFF-2065": {
       "model": "fur_hat_nicolae", "label": "白色 cușmă", "cover": "/assets/research/stomff/hat.webp",
       "physicalMaterials": true, "staticPreview": true, "initialYaw": 0,
