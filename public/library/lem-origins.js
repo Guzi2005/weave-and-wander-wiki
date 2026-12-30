@@ -5,11 +5,14 @@ import {geography} from './geography.js';
 // string on the record. GeoNames LT (2026-12-29) settlement centres are
 // matched by municipality. They do not locate individual workshops.
 const districts={
+  anyksciai:['UT','阿尼克什奇艾区'],birstonas:['KU','Birštonas 市镇'],
   kaisiadorys:['KU','Kaišiadorys 区'],kaunas:['KU','Kaunas 区'],varena:['AL','Varėna 区'],kazlu:['MR','Kazlų Rūda 市镇'],
   trakai:['VL','Trakai 区'],sakiai:['MR','Šakiai 区'],prienai:['KU','Prienai 区'],
   silute:['KL','Šilutė 区'],kretinga:['KL','Kretinga 区']
 };
 const origins={
+  7217:['anyksciai','Mitošiūnai 村',11312061,55.6867,24.77738,'2026-09-05'],
+  'lnm-1826':['birstonas','Vanagai 村',11307001,54.49768,23.98626,'2026-08-27'],
   631:['kaisiadorys'],
   rumsiskes:['kaisiadorys','Rumšiškės 镇',595110,54.86688,24.21927,'2026-10-18'],
   1395:['kaunas','Garliava',599504,54.82139,23.87130,'2021-11-18'],
@@ -45,7 +48,7 @@ for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(orig
     if(municipality)add('lt-municipality-'+district,municipality);
     if(locality)add(geoId?'lt-geonames-'+geoId:'lt-lem-'+key,locality);
   }
-  const ids=key==='rumsiskes'?['WW-LIMIS-LEM-PAD-1079-1','WW-LIMIS-LEM-PAD-1079-2']:['WW-LIMIS-LEM-AD-'+key];
+  const ids=key==='lnm-1826'?['WW-LIMIS-LNM-EMD-1826-2']:key==='rumsiskes'?['WW-LIMIS-LEM-PAD-1079-1','WW-LIMIS-LEM-PAD-1079-2']:['WW-LIMIS-LEM-AD-'+key];
   for(const id of ids)byRecord.set(id,{area,layer:county?'county':'ethnic',tagIds,
     place:[municipality|| (key==='6893'?'Dzūkija':''),locality].filter(Boolean).join(' '),
     href:region.href,county:region.county?.name,
@@ -63,16 +66,19 @@ byRecord.set('WW-LIMIS-LEM-B-2164',{
 const suvalkija='WW-4DC-LT-SUVALKIJA',href=geography(suvalkija).href;
 nodes.set('lt-suvalkija',{id:'lt-suvalkija',label:'苏瓦尔基亚',aliases:['Suvalkija','Sūduva'],
   href,parentId:'world-440',dimension:'region',recordIds:[]});
-for(const part of [1,2,3])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
-  place:'苏瓦尔基亚',href,point:null});
+for(const part of [1,2,3,4])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkija,layer:'ethnic',tagIds:['world-440','lt-suvalkija'],
+  place:'苏瓦尔基亚',href,point:null,role:'产地'});
 const dressAreas=new Map();
 for(const [code,{name,native}] of Object.entries(lithuaniaProfiles)){
   const area='WW-4DC-LT-'+code,id='lt-'+code.toLowerCase(),href=geography(area).href;
   if(!nodes.has(id))nodes.set(id,{id,label:name,aliases:[native],href,parentId:'world-440',dimension:'region',recordIds:[]});
   dressAreas.set(code,{area,layer:'ethnic',tagIds:['world-440',id],place:name,href,point:null});
 }
-const juosta=byRecord.get('WW-LIMIS-LEM-AD-631');
-juosta.ethnic=dressAreas.get('AUKSTAITIJA');
-juosta.tagIds.push('lt-aukstaitija');
+for(const key of [631,7217]){
+  const entry=byRecord.get('WW-LIMIS-LEM-AD-'+key);
+  entry.ethnic=dressAreas.get('AUKSTAITIJA');
+  entry.tagIds.push('lt-aukstaitija');
+}
+byRecord.get('WW-LIMIS-LNM-EMD-1826-2').role='创作地';
 export const lemPlaceTags=[...nodes.values()];
 export const lemOrigin=recordId=>byRecord.get(recordId)??(recordId?.startsWith('WW-LTD-')?dressAreas.get(recordId.split('-')[2]):undefined);

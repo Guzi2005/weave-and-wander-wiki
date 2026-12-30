@@ -1,0 +1,142 @@
+{
+  "id": 1171414544,
+  "title": "Rankšluostis dekoratyvinis",
+  "publicityInformation": "<p>Servetinis audimas,&nbsp;ploni lininiai siūlai. Galai puošti vašeliu nertais nėriniais. Audė Stefanija Andrikonytė - Bartulienė, gyvenusi Mitošiūnų k.,&nbsp;Anykščių r. (Aukštaitija). Puoštas kryželiu siuvinėta monograma.&nbsp;&nbsp;</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 830758736,
+      "title": "Daiva Zubrienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-12-22T18:03:46.23",
+    "updateDateTime": "2026-12-22T18:03:46.167"
+  },
+  "copyright": {},
+  "museumEmail": "direktorius@lemu.lt",
+  "museum": {
+    "id": 805307,
+    "title": "Lietuvos etnografijos muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 826494,
+    "title": "rankšluostis"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LEM AD 7217",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "buitis, namų ūkis"
+    }
+  ],
+  "manufactureDateStr": "~1920 m.",
+  "fund": "PAGRINDINIS",
+  "set": "Audiniai, drabužiai",
+  "primaryAccountingNo": "LEM LEM 54465",
+  "measurements": [
+    "ilgis x plotis – (su nėriniu) 185,5 x 43,5 cm (2026-03-18)"
+  ],
+  "materials": [
+    {
+      "id": 841824,
+      "title": "lininiai siūlai"
+    },
+    {
+      "title": "medvilniniai siūlai"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 696200,
+      "title": "namų audimas"
+    },
+    {
+      "id": 697634,
+      "title": "nėrimas vąšeliu"
+    },
+    {
+      "id": 697956,
+      "title": "siuvinėjimas kryželiu"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "manufactureLocation": {
+    "id": 1171414540,
+    "title": "Mitošiūnų k., Anykščių r. sav., Lietuva",
+    "detailedInfo": "Mitošiūnų k., Anykščių r. sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1239739382,
+      "descriptionId": 1239739380,
+      "title": "Rankšluostis dekoratyvinis",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1239739384,
+          "name": "103497 LEM-54465 AD-7217 bv1.tif"
+        },
+        "thumbnail": {
+          "id": 1239739392,
+          "name": "103497 LEM-54465 AD-7217 bv1_miniatiura.jpeg",
+          "resolution": "94x110",
+          "format": "JPEG",
+          "size": "33,16x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1239739386,
+          "name": "103497 LEM-54465 AD-7217 bv1_auksciausia.jpeg",
+          "resolution": "1891x2217",
+          "format": "JPEG",
+          "size": "667,1x782,11 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1239739388,
+          "name": "103497 LEM-54465 AD-7217 bv1_auksta.jpeg",
+          "resolution": "1194x1400",
+          "format": "JPEG",
+          "size": "421,22x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1239739390,
+          "name": "103497 LEM-54465 AD-7217 bv1_zema.jpeg",
+          "resolution": "682x800",
+          "format": "JPEG",
+          "size": "240,59x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527233,
+        "abbreviation": "CC BY-NC-ND",
+        "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageBinary": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjMsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMjg2cHgiIGhlaWdodD0iNjRweCIgdmlld0JveD0iMCAwIDI4NiA2NCIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMjg2IDY0IiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxwYXRoIGZpbGw9IiM2NDY0NjQiIGQ9Ik0xMDUuOTQxLDBjOC45ODcsMCwxNi41NjksMy4wODUsMjIuNzQyLDkuMjU3YzYuMjA5LDYuMjEsOS4zMTQsMTMuNzkxLDkuMzE0LDIyLjc0Mw0KCQljMCw4Ljk5Mi0zLjA0OSwxNi40NzYtOS4xNDYsMjIuNDU3Yy02LjQ3Nyw2LjM2My0xNC4xMTIsOS41NDMtMjIuOTEyLDkuNTQzYy04LjY0OCwwLTE2LjE1Mi0zLjE0My0yMi41MTUtOS40Mw0KCQljLTYuMjg0LTYuMjg1LTkuNDI5LTEzLjgwNy05LjQyOS0yMi41N2MwLTguNzYsMy4xNDUtMTYuMzQxLDkuNDI5LTIyLjc0MkM4OS42LDMuMDg0LDk3LjEwNCwwLDEwNS45NDEsMCBNMTA2LjA1Niw1Ljc3Mg0KCQljLTcuMjc2LDAtMTMuNDI5LDIuNTUzLTE4LjQ1Niw3LjY1N2MtNS4yMjIsNS4zMzQtNy44MywxMS41MjUtNy44MywxOC41NzFjMCw3LjA4NSwyLjU5LDEzLjIyLDcuNzcxLDE4LjM5OA0KCQljNS4xODEsNS4xODIsMTEuMzU0LDcuNzcsMTguNTE1LDcuNzdjNy4xMjIsMCwxMy4zMzQtMi42MDUsMTguNjMtNy44MjZjNS4wMjctNC44NCw3LjU0My0xMC45NTEsNy41NDMtMTguMzQzDQoJCWMwLTcuMjc2LTIuNTU1LTEzLjQ2NS03LjY1Ni0xOC41NzFDMTE5LjQ2NSw4LjMyNSwxMTMuMjk0LDUuNzcyLDEwNi4wNTYsNS43NzIgTTExNC42MjgsMjQuMDU4djEzLjA4NWgtMy42NTR2MTUuNTQxaC05Ljk0NQ0KCQlWMzcuMTQzaC0zLjY1NVYyNC4wNThjMC0wLjU3MiwwLjItMS4wNTcsMC41OTktMS40NTdjMC40MDEtMC4zOTksMC44ODgtMC42LDEuNDU3LTAuNmgxMy4xNDZjMC41MzMsMCwxLjAxLDAuMiwxLjQyOCwwLjYNCgkJQzExNC40MTcsMjMsMTE0LjYyOCwyMy40ODcsMTE0LjYyOCwyNC4wNTggTTEwMS41NDEsMTUuODNjMC0zLjAwOCwxLjQ4NC00LjUxNCw0LjQ1OC00LjUxNGMyLjk3NSwwLDQuNDU3LDEuNTA0LDQuNDU3LDQuNTE0DQoJCWMwLDIuOTcxLTEuNDg1LDQuNDU3LTQuNDU3LDQuNDU3UzEwMS41NDEsMTguODAxLDEwMS41NDEsMTUuODMiLz4NCgk8cGF0aCBmaWxsPSIjNjQ2NDY0IiBkPSJNMzEuOTQsMGM4Ljk1LDAsMTYuNTcsMy4xMjUsMjIuODU1LDkuMzcyYzMuMDA4LDMuMDA5LDUuMjk1LDYuNDQ4LDYuODU3LDEwLjMxNA0KCQljMS41NjEsMy44NjcsMi4zNDQsNy45NzEsMi4zNDQsMTIuMzE0YzAsNC4zOC0wLjc3Miw4LjQ4Ni0yLjMxMywxMi4zMTJjLTEuNTQzLDMuODI4LTMuODE5LDcuMjExLTYuODI3LDEwLjE0NQ0KCQljLTMuMTIzLDMuMDg0LTYuNjY2LDUuNDQ3LTEwLjYyOSw3LjA4NkM0MC4yNjYsNjMuMTgyLDM2LjE2OSw2NCwzMS45NDIsNjRjLTQuMjI4LDAtOC4yNzYtMC44MDktMTIuMTQ1LTIuNDMNCgkJYy0zLjg2NC0xLjYxNy03LjMzMi0zLjk2MS0xMC4zOTgtNy4wMjdjLTMuMDY3LTMuMDY0LTUuMzk5LTYuNTIxLTctMTAuMzcxQzAuNzk4LDQwLjMyNSwwLDM2LjI3LDAsMzIuMDAxDQoJCWMwLTQuMjI5LDAuODEtOC4yOTQsMi40MjgtMTIuMTk5YzEuNjE5LTMuOTA1LDMuOTczLTcuNCw3LjA1OC0xMC40ODZDMTUuNTc5LDMuMTA2LDIzLjA2NCwwLDMxLjk0LDAgTTMyLjA1Nyw1Ljc3Mg0KCQljLTcuMzE0LDAtMTMuNDY4LDIuNTUzLTE4LjQ2LDcuNjU3Yy0yLjUxNCwyLjU1My00LjQ0Niw1LjQxOS01Ljc5OSw4LjZDNi40NDQsMjUuMjEsNS43NywyOC41MzUsNS43NywzMi4wMDENCgkJYzAsMy40MjksMC42NzUsNi43MzQsMi4wMjgsOS45MTRjMS4zNTQsMy4xODQsMy4yODUsNi4wMjEsNS43OTksOC41MTZjMi41MTYsMi40OTYsNS4zNTMsNC4zOTgsOC41MTcsNS43MTUNCgkJYzMuMTYxLDEuMzE0LDYuNDc3LDEuOTczLDkuOTQzLDEuOTczYzMuNDI4LDAsNi43NS0wLjY2Niw5Ljk3My0yYzMuMjE5LTEuMzM0LDYuMTIxLTMuMjU2LDguNzEzLTUuNzcNCgkJYzQuOTktNC44NzUsNy40ODQtMTAuOTksNy40ODQtMTguMzQ1YzAtMy41NDItMC42NDgtNi44OTUtMS45NDMtMTAuMDU2Yy0xLjI5My0zLjE2Mi0zLjE4LTUuOTgtNS42NTQtOC40NTgNCgkJQzQ1LjQ4Myw4LjM0NSwzOS4yOTUsNS43NzIsMzIuMDU3LDUuNzcyIE0zMS42NTUsMjYuNjg4bC00LjI4NywyLjIyOWMtMC40NTgtMC45NTEtMS4wMTktMS42MTktMS42ODUtMg0KCQljLTAuNjY4LTAuMzgtMS4yODYtMC41NzEtMS44NTgtMC41NzFjLTIuODU2LDAtNC4yODYsMS44ODUtNC4yODYsNS42NTdjMCwxLjcxNCwwLjM2MiwzLjA4MywxLjA4Niw0LjExM3MxLjc5MSwxLjU0MywzLjIsMS41NDMNCgkJYzEuODY3LDAsMy4xODEtMC45MTQsMy45NDQtMi43NDJsMy45NCwyYy0wLjgzOCwxLjU2My0yLDIuNzkxLTMuNDg1LDMuNjg2Yy0xLjQ4MywwLjg5Ni0zLjEyMiwxLjM0NC00LjkxMywxLjM0NA0KCQljLTIuODU3LDAtNS4xNjMtMC44NzUtNi45MTUtMi42MjljLTEuNzUyLTEuNzUyLTIuNjI5LTQuMTg5LTIuNjI5LTcuMzEyYzAtMy4wNDgsMC44ODctNS40NjYsMi42NTctNy4yNTcNCgkJYzEuNzcxLTEuNzksNC4wMDktMi42ODYsNi43MTYtMi42ODZDMjcuMTA0LDIyLjA1OSwyOS45NCwyMy42MDIsMzEuNjU1LDI2LjY4OCBNNTAuMTEyLDI2LjY4OGwtNC4yMjksMi4yMjkNCgkJYy0wLjQ1Ny0wLjk1MS0xLjAyLTEuNjE5LTEuNjg2LTJjLTAuNjY4LTAuMzgtMS4zMDctMC41NzEtMS45MTQtMC41NzFjLTIuODU3LDAtNC4yODcsMS44ODUtNC4yODcsNS42NTcNCgkJYzAsMS43MTQsMC4zNjMsMy4wODMsMS4wODYsNC4xMTNzMS43ODksMS41NDMsMy4yMDEsMS41NDNjMS44NjUsMCwzLjE4LTAuOTE0LDMuOTQxLTIuNzQybDQsMg0KCQljLTAuODc1LDEuNTYzLTIuMDU4LDIuNzkxLTMuNTQxLDMuNjg2Yy0xLjQ4NiwwLjg5Ni0zLjEwNSwxLjM0NC00Ljg1NywxLjM0NGMtMi44OTYsMC01LjIwOS0wLjg3NS02Ljk0MS0yLjYyOQ0KCQljLTEuNzM0LTEuNzUyLTIuNjAyLTQuMTg5LTIuNjAyLTcuMzEyYzAtMy4wNDgsMC44ODUtNS40NjYsMi42NTgtNy4yNTdjMS43Ny0xLjc5LDQuMDA4LTIuNjg2LDYuNzEzLTIuNjg2DQoJCUM0NS42MTYsMjIuMDU5LDQ4LjQzOCwyMy42MDIsNTAuMTEyLDI2LjY4OCIvPg0KCTxwYXRoIGZpbGw9IiM2NDY0NjQiIGQ9Ik0xNzkuOTQsMGM4Ljk4OSwwLDE2LjU3MSwzLjA4NSwyMi43NDMsOS4yNTZjNi4yMDgsNi4xNzIsOS4zMTQsMTMuNzUzLDkuMzE0LDIyLjc0NA0KCQljMCw4Ljk5Mi0zLjA0OSwxNi40NzYtOS4xNDYsMjIuNDU4Yy02LjQ3Nyw2LjM2MS0xNC4xMTMsOS41NDEtMjIuOTEzLDkuNTQxYy04LjY4NywwLTE2LjE4OC0zLjE2Mi0yMi41MTUtOS40ODQNCgkJYy02LjI4My02LjI4Ny05LjQzLTEzLjc4OS05LjQzLTIyLjUxNWMwLTguNzYxLDMuMTQ2LTE2LjM0Miw5LjQzLTIyLjc0M0MxNjMuNTk5LDMuMDg1LDE3MS4xMDMsMCwxNzkuOTQsMCBNMTU1LjE5OSwyMy4zNzINCgkJYy0wLjk1MywyLjYyOC0xLjQzLDUuNTA1LTEuNDMsOC42MjljMCw3LjA4NSwyLjU5LDEzLjIyLDcuNzcsMTguNGM1LjIyMSw1LjE0MywxMS4zOTQsNy43MTUsMTguNTE2LDcuNzE1DQoJCWM3LjIwMSwwLDEzLjQwOC0yLjYwOSwxOC42MzEtNy44M2MxLjg2NS0xLjc4OSwzLjMzMi0zLjY1Niw0LjM5Ni01LjYwMmwtMTIuMDU3LTUuMzcxYy0wLjQyMSwyLjAyLTEuNDM4LDMuNjY2LTMuMDU3LDQuOTM5DQoJCWMtMS42MjMsMS4yNzctMy41MzUsMi4wMTQtNS43NDQsMi4yMDF2NC45MTRoLTMuNzE1di00LjkxNGMtMy41NDMtMC4wMzctNi43ODEtMS4zMTMtOS43MTMtMy44MjhsNC4zOTgtNC40NTcNCgkJYzIuMDk2LDEuOTQzLDQuNDc3LDIuOTE0LDcuMTQ1LDIuOTE0YzEuMTA0LDAsMi4wNDctMC4yNDYsMi44My0wLjc0NGMwLjc3Ny0wLjQ5MiwxLjE3Mi0xLjMxMSwxLjE3Mi0yLjQ1NQ0KCQljMC0wLjgwMy0wLjI4Ny0xLjQ0Ny0wLjg1Ny0xLjk0M2wtMy4wODYtMS4zMTRsLTMuNzcxLTEuNzE1bC01LjA4Ni0yLjIyOUwxNTUuMTk5LDIzLjM3MnogTTE4MC4wNTUsNS43MTMNCgkJYy03LjI3NSwwLTEzLjQyOCwyLjU3MS0xOC40NTYsNy43MTRjLTEuMjU5LDEuMjU4LTIuNDM4LDIuNjg2LTMuNTQ0LDQuMjg3bDEyLjIyOSw1LjQ4NWMwLjUzMy0xLjY3NiwxLjU0MS0zLjAxOSwzLjAyOC00LjAyOA0KCQljMS40ODMtMS4wMDksMy4yMTgtMS41NzEsNS4xOTgtMS42ODZ2LTQuOTE1aDMuNzE3djQuOTE1YzIuOTM2LDAuMTUzLDUuNjAyLDEuMTQzLDgsMi45NzFsLTQuMTc0LDQuMjg2DQoJCWMtMS43OTMtMS4yNTctMy42MTctMS44ODUtNS40ODQtMS44ODVjLTAuOTg4LDAtMS44NzUsMC4xOTEtMi42NTQsMC41NzFjLTAuNzgxLDAuMzgxLTEuMTc0LDEuMDI5LTEuMTc0LDEuOTQzDQoJCWMwLDAuMjY3LDAuMDk4LDAuNTMzLDAuMjg1LDAuOGw0LjA1OSwxLjgzbDIuODAxLDEuMjU3bDUuMTQ1LDIuMjg1bDE2LjM5Niw3LjMxNGMwLjUzNS0yLjI0OCwwLjgwMS00LjUzMywwLjgwMS02Ljg1Nw0KCQljMC03LjM1NC0yLjU1My0xMy41NDMtNy42NTYtMTguNTczQzE5My41MDQsOC4yODUsMTg3LjMzLDUuNzEzLDE4MC4wNTUsNS43MTMiLz4NCgk8cGF0aCBmaWxsPSIjNjQ2NDY0IiBkPSJNMjUzLjk0MiwwYzguOTUyLDAsMTYuNTMyLDMuMTA1LDIyLjc0Myw5LjMxNEMyODIuODkzLDE1LjQ4NywyODYsMjMuMDQ2LDI4NiwzMi4wMDENCgkJYzAsOC45NTMtMy4wNTEsMTYuNDU3LTkuMTQ2LDIyLjUxM0MyNzAuNDE2LDYwLjgzOCwyNjIuNzc3LDY0LDI1My45NDEsNjRjLTguNjUsMC0xNi4xNTItMy4xNDMtMjIuNTE0LTkuNDMNCgkJYy02LjI4NS02LjI4NS05LjQzLTEzLjgwOS05LjQzLTIyLjU3YzAtOC43MjMsMy4xNDUtMTYuMjg2LDkuNDMtMjIuNjg1QzIzNy42MzksMy4xMDUsMjQ1LjE0NCwwLDI1My45NDIsMCBNMjU0LjA1OSw1Ljc3MQ0KCQljLTcuMjc1LDAtMTMuNDMsMi41Ny0xOC40NTgsNy43MTVjLTUuMjIsNS4yOTctNy44MjksMTEuNDY4LTcuODI5LDE4LjUxNGMwLDcuMTI1LDIuNTksMTMuMjU1LDcuNzcsMTguNA0KCQljNS4xODQsNS4xODIsMTEuMzU0LDcuNzcsMTguNTE4LDcuNzdjNy4xMjEsMCwxMy4zMy0yLjYwNywxOC42MjctNy44MjhjNS4wMjUtNC44NzUsNy41NDMtMTAuOTg4LDcuNTQzLTE4LjM0MQ0KCQljMC03LjMxMy0yLjU1Ny0xMy40ODUtNy42NTYtMTguNTE0QzI2Ny41MDIsOC4zNDIsMjYxLjMzMiw1Ljc3MSwyNTQuMDU5LDUuNzcxIE0yNjYuMTE1LDI5Ljk0MWgtMjMuMjU3di01LjQ4NWgyMy4yNTdWMjkuOTQxeg0KCQkgTTI2Ni4xMTUsNDAuMjI1aC0yMy4yNTd2LTUuNDhoMjMuMjU3VjQwLjIyNXoiLz4NCjwvZz4NCjwvc3ZnPg0K",
+        "imageExtension": "svg"
+      },
+      "allowOrder": true
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1239739390,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

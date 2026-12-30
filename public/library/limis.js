@@ -19,7 +19,7 @@ export function limisDetails(record,escape,{localViews}={}){
   const names=rows=>rows?.map(o=>o.title).join('、');
   const original=fields([
     ['馆方题名',v.title],['藏品类型',v.valuableType],['类别',v.type.title],['主题',v.themes.map(t=>t.title).join('、')],
-    ['原件',v.authenticity.title],['藏品分级',v.fund],['收藏部类',v.set],
+    ['原件',v.authenticity?.title],['藏品分级',v.fund],['收藏部类',v.set],
     ['馆藏号',v.inventoryNo],['初始登记号',v.primaryAccountingNo],['制作年代',v.manufactureDateStr],
     ['制作地',v.manufactureLocation?.title],['制作说明',v.manufactureNote],
     ['作者',names(v.authors)],['制作者',names(v.manufacturers)],['制作过程',text(v.manufactureDescription)],
@@ -72,8 +72,8 @@ export function limisDetails(record,escape,{localViews}={}){
 }
 
 function ensemble7241(record,escape){
-  if(!/^WW-LIMIS-LEM-AD-7241-[123]$/.test(record.id))return '';
-  const members=['围裙','马甲','竖纹裙'].map((name,i)=>{
+  if(!/^WW-LIMIS-LEM-AD-7241-[1234]$/.test(record.id))return '';
+  const members=['围裙','马甲','竖纹裙','衬衫'].map((name,i)=>{
     const id='WW-LIMIS-LEM-AD-7241-'+(i+1);
     const label=name+' <bdi class="ap-accession">LEM AD 7241/'+(i+1)+'</bdi>';
     return record.id===id?'<strong>'+label+'</strong>':'<a href="#/asset/'+id+'">'+label+'</a>';
@@ -81,6 +81,9 @@ function ensemble7241(record,escape){
   const link=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
   const ref=link(record.source.url,'LIMIS 馆录');
   const photo=link(record.media[0].originalUrl,'正面馆图');
+  const shirt=record.id.endsWith('-4')?`<section class="ap-detail-section" data-ai-section="${record.id}:catalog-notes"><h2>织造与年代</h2>
+    <p>技术栏列出家庭织造和镂空绣，说明中的“Namų audimas (?)”对家庭织造存疑。制作年代栏记约 1930 年，创作年代栏和说明给出的范围为约 1930–1932 年。${ref}</p>
+  </section>`:'';
   const trial=record.id.endsWith('-1')?`<section class="ap-detail-section" data-ai-section="${record.id}:construction">
     <h2>十二朵挑花与横带</h2>
     <p>从腰头往下数，每排三朵，花下各有一道横带。第一排和第四排的左右两朵都是红黄方心，上排红在上，下排黄在上。第二排右花的白色方心分成八瓣，深蓝底布从瓣间露出。横带中央的深浅格子有宽窄两种，两侧有红、绿和紫色细条。最下方一道紧贴裙边。${photo}</p>
@@ -91,7 +94,7 @@ function ensemble7241(record,escape){
     <p>立陶宛民族志博物馆提供原图，未署摄影者。${link(record.citations[0].url,'CC BY-NC-ND 4.0')}。模型纹样独立绘制。<a href="/assets/models/lem_ad_7241_1_flat.glb" download>下载平展版 GLB</a></p>
   </section>`:'';
   return `<section class="ap-detail-section" data-ai-section="${record.id}:ensemble-7241"><h2>同套服饰</h2>
-    <p>${members.join('　')}</p><p>馆方列出四件，另有一件衬衫。三件已收录藏品的初始登记号依次为 LEM LEM 54572/1、54572/2 和 54572/3。${[1266182567,1266187360,1266188172].map((n,i)=>link('https://www.limis.lt/valuables/e/805307/'+n,'馆录 '+(i+1))).join('、')}</p></section>`+trial;
+    <p>${members.join('　')}</p><p>四件均属小学教师 Antanina Jonkaitytė-Banionienė 的同一套服装。初始登记号依次为 LEM LEM 54572/1、54572/2、54572/3 和 54572/4。${[1266182567,1266187360,1266188172,1266188678].map((n,i)=>link('https://www.limis.lt/valuables/e/805307/'+n,'馆录 '+(i+1))).join('、')}</p></section>`+shirt+trial;
 }
 
 function costumeNotes(record,escape){

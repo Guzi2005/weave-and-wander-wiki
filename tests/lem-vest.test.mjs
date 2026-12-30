@@ -96,7 +96,7 @@ test('每组试样绑定同一图版的纹样、配色和原照，有独立纹�
   }
 });
 test('马甲独立著录，保留两张原图、两项日期、登记号、许可和各处局部定位',async()=>{
-  assert.equal(db.records.length,3);
+  assert.equal(db.records.length,4);
   const {metadataPath,limis:v,detailViews}=r.museumObject;
   assert.deepEqual(v,JSON.parse(file(metadataPath)));
   assert.equal(v.id,1266187360);assert.equal(v.inventoryNo,'LEM AD 7241/2');
@@ -168,7 +168,7 @@ test('平展与围合版保留六处真实折返、连续织纹、里布和前�
   }
 });
 
-test('7241/1 以馆号去重，原始照片、十八处定位、区域、站馆与同套三件互通',async()=>{
+test('7241/1 以馆号去重，原始照片、十八处定位、区域、站馆与同套四件互通',async()=>{
   const a=db.records[2],{limis:v,detailViews,metadataPath}=a.museumObject;
   assert.equal(a.id,'WW-LIMIS-LEM-AD-7241-1');
   assert.deepEqual(v,JSON.parse(file(metadataPath)));

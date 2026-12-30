@@ -310,6 +310,11 @@
 @media(max-width:720px){
   .ap-detail-media.has-thumbnails{--thumb-width:52px;--thumb-gap:8px;--gallery-height:390px}
   .has-thumbnails .ap-main-image{padding:8px}
+  .limis-media.has-thumbnails{--gallery-height:clamp(15rem,75vw,24rem)}
+  .limis-media.has-thumbnails .ap-image-gallery{grid-template-columns:minmax(0,1fr)}
+  .limis-media .ap-thumbnails{flex-direction:row;flex-wrap:wrap;max-height:none;padding-inline-end:2.7rem}
+  .limis-media .ap-thumbnails button{width:var(--thumb-width)}
+  .limis-media.has-thumbnails>.ap-caption{margin-inline-end:2.7rem}
 }
 .ap-pattern-text{margin:0 0 28px}
 .ap-pattern-section{max-width:72ch;margin-top:22px}

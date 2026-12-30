@@ -104,7 +104,7 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
     const current=features.find(f=>f.properties.id===selected);
     if(!current)return '';
     if(origin){
-      const context=origin.point?'产地':origin.county?'产地所在县':'可能的产地';
+      const context=origin.role||(origin.point?'产地':origin.county?'产地所在县':'可能的产地');
       const name=origin.point?origin.place:origin.county||origin.place;
       const source=origin.county
         ?`行政县界取自 <a href="${countySource}" target="_blank" rel="noopener noreferrer">Registrų centras</a>（2026-03，CC BY 4.0）`

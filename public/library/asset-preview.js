@@ -512,7 +512,7 @@ export function createAssetPreview(data,options={}){
       const origin=object.limis&&lemOrigin(record.id);
       const country='<a href="'+escape(record.source.regionHref)+'">'+escape(record.source.country)+'</a>';
       const place=object.dimu?country+' 西约特兰历史省 Marks härad 的 Kungsäter':origin?country+' <a href="'+escape(origin.href)+'" title="'+escape(record.place)+'">'+escape(origin.place)+'</a>':escape(record.place);
-      const facts=[['年代',escape(record.date_text)],[object.dimu?'使用地':'产地',place],['材质',escape(object.material)],['工艺',escape(object.technique)]];
+      const facts=[['年代',escape(record.date_text)],[object.dimu?'使用地':object.placeRole||'产地',place],['材质',escape(object.material)],['工艺',escape(object.technique)]];
       if(origin?.ethnic)facts.splice(2,0,['民族志区','<a href="'+escape(origin.ethnic.href)+'">'+escape(origin.ethnic.place)+'</a>']);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="藏品元数据" data-toc-title="著录项">'+
         facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('')+row+'</dl>';
@@ -849,7 +849,7 @@ export function createAssetPreview(data,options={}){
       if(record.collection_id==='eyewear'&&!object.accession)field('影像来源',source.author,researchEntryHref(museum));
       else if(object.repository)field(isFu(record)&&object.venue?'拍摄场馆':'收藏机构',object.repository,(isLatgale(record)||isFu(record))&&museum?researchEntryHref(museum):undefined);
       else if(museum&&!isFu(record)&&(!isDoll(record)||museum.kind==='institutions'))field('收藏机构',museum.title,researchEntryHref(museum));
-      if(isDoll(record)&&object.accession){
+      if((isDoll(record)||object.limis)&&object.accession){
         rows.push('<dt>入藏编号</dt><dd><bdi class="ap-accession">'+escape(object.accession)+'</bdi></dd>');
       }else field('入藏编号',object.accession);
       if(object.dimu){
@@ -863,8 +863,9 @@ export function createAssetPreview(data,options={}){
         if(platform)field('收录站点',platform.title,researchEntryHref(platform));
       }
       if(object.limis){
-        field('初始登记号',object.limis.primaryAccountingNo);
-        field(object.limis.manufacturers||object.designer?'制作者':'织造者',object.maker);
+        if(object.limis.primaryAccountingNo)rows.push('<dt>初始登记号</dt><dd><bdi class="ap-accession">'+escape(object.limis.primaryAccountingNo)+'</bdi></dd>');
+        field(object.makerRole||(object.limis.manufacturers||object.designer?'制作者':'织造者'),object.maker);
+        field('三维复刻',object.modelStatus);
         field('设计者',object.designer);
         field('保存状况',object.condition);
         field('图像许可',source.license);
@@ -1076,7 +1077,7 @@ export function createAssetPreview(data,options={}){
     }
     if(record.id==='WW-TAQUILE-P01')return `<section class="ap-detail-section" data-ai-section="WW-TAQUILE-P01:description"><h2>图像色卡</h2><p><a href="#/assets?type=colors&paint=taquile-rosas-image">打开可复制的六色色卡</a></p>${description}</section>`;
     if(!description)return '';
-    if(record.id==='WW-LIMIS-LEM-AD-7241-1')return `<section class="ap-detail-section" data-content-origin="translation" data-origin-url="${escape(source.url)}" data-ai-section="${record.id}:description"><h2>${escape(heading)}</h2>${description}<small><a href="${escape(source.url)}" target="_blank" rel="noreferrer">LIMIS 馆藏说明原文 ↗</a></small></section>`;
+    if(record.museumObject?.limis&&heading==='馆藏说明译文')return `<section class="ap-detail-section" data-content-origin="translation" data-origin-url="${escape(source.url)}" data-ai-section="${record.id}:description"><h2>${escape(heading)}</h2>${description}<small><a href="${escape(source.url)}" target="_blank" rel="noreferrer">LIMIS 馆藏说明原文 ↗</a></small></section>`;
     if(record.id==='WW-LIMIS-LEM-AD-631')return '<section class="ap-detail-section" data-content-origin="translation" data-origin-url="'+escape(source.url)+'" data-ai-section="'+record.id+':description"><h2>'+escape(heading)+'</h2>'+description+'<small><a href="'+escape(source.url)+'" target="_blank" rel="noreferrer">LIMIS 制作说明 ↗</a></small></section>';
     return heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>`
       : description.replaceAll('<p>','<p data-entry-text>');
@@ -1380,7 +1381,7 @@ export function createAssetPreview(data,options={}){
       :imageTagged&&illustrationOrigin(item.record);
     const illustrationLink=origin?`<a class="ap-bookmark-tag" data-primary-tag href="${escape(illustrationSourceHref(origin))}">${item.kind==='books'?'文献插图':'同出处插图'}</a>`:'';
     const imageLink=`<a class="ap-bookmark-tag" data-primary-tag href="${imageLibraryHref}">图像</a>`;
-    const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged)?'':`<span class="ap-bookmark-tag" data-primary-tag${(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)&&detailLabel==='服装'?' data-tag-id="object-kind-1"':''}>${escape(detailLabel)}</span>`;
+    const primaryTag=item.kind==='books' || (detailLabel==='图像' && imageTagged) || (item.record?.museumObject?.limis&&item.record.category==='其他')?'':`<span class="ap-bookmark-tag" data-primary-tag${(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)&&detailLabel==='服装'?' data-tag-id="object-kind-1"':''}>${escape(detailLabel)}</span>`;
     // 以 record_id 反查节点样式：馆藏条目与参数化节点互相可达，无需在记录里写死链接。
     const styles=sourceStyles(data.nodes,item.record?.id);
     const styleCards=styles.length?`<template data-source-site><div class="rm-toc-site node-object"><small>${escape(styles[0].relation)}${escape(styles[0].objectType)}</small>${styles.map(style=>
@@ -1430,7 +1431,7 @@ export function createAssetPreview(data,options={}){
     const isModel=mode==='model'&&item.asset?.modelAvailable;
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager" draggable="false"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const showPhoto=mode==='images'&&item.photo&&sameMedia(selectedFile(item),item.photo.path);
-    const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
+    const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}${item.record?.museumObject?.limis?' limis-media':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
         ${showPhoto?referencePanel(item,expandIcon('image'),escape)+thumbnails:`<div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}${isModel&&hasLinen(item)?layerControls():''}</div>`}
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
         ${plateLink}

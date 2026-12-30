@@ -180,7 +180,7 @@ const presets=[
     url:'https://www.limis.lt/',logo:'/assets/research/limis/limis-logo.svg',
     cover:'/assets/research/limis/limis-home.webp',siteSplit:30,
     siteImages:[{src:'/assets/research/limis/limis-logo.svg',alt:'LIMIS 标志'},{src:'/assets/research/limis/limis-home.webp',alt:'LIMIS 首页',homepage:true}],
-    relatedResources:['lem-lithuania','vdkm',lemExhibition.id,...photoMuseums.map(m=>m.id)],relatedLinks:[vdkmStamp,...photoLinks],curated:true,summaryOrigin:'original-edited',
+    relatedResources:['lem-lithuania','national-museum-of-lithuania','vdkm',lemExhibition.id,...photoMuseums.map(m=>m.id)],relatedLinks:[vdkmStamp,...photoLinks],curated:true,summaryOrigin:'original-edited',
     summary:'LIMIS 的公共门户 Lietuvos muziejų kolekcijos 汇集立陶宛各馆藏品。在裙子《Sijonas》的条目里，可以核对馆藏号、制作地点、尺寸和图像使用许可。',
     sources:[
       {author:'LIMIS',title:'Lietuvos muziejų kolekcijos',url:'https://www.limis.lt/',accessed:'2026-12-29'},
@@ -214,8 +214,9 @@ const presets=[
   {
     id:'national-museum-of-lithuania',kind:'institutions',institutionType:'博物馆',
     title:'立陶宛国家博物馆',names:[{lang:'lt',text:lnmName},{lang:'lt',text:'LNM'},{lang:'en',text:'National Museum of Lithuania'}],
-    country:'立陶宛',regionId:'world-440',place:'立陶宛 · 维尔纽斯',address:'Arsenalo g. 1, LT-01143 Vilnius',
-    url:lnmHome+'en/about-the-museum/',nodeRefs:['#/region/world-440'],relatedResources:['lnm-lt'],
+    country:'立陶宛',regionId:'world-440',place:'维尔纽斯',address:'Arsenalo g. 1, LT-01143 Vilnius',
+    coordinates:{lat:54.687222,lng:25.289167,label:'立陶宛国家博物馆'},
+    url:lnmHome+'en/about-the-museum/',nodeRefs:['#/region/world-440'],relatedResources:['lnm-lt','limis'],
     logo:lnmLogo,cover:'/assets/research/lnm/new-arsenal.jpg',buildingName:'新军械库（Naujasis arsenalas）',
     buildingSticker:true,facadeWidth:1326,logoBox:[100,85,820,219],coverBox:[-50,12,1466,1100],
     coverAspect:4/3,coverMask:[
@@ -229,6 +230,7 @@ const presets=[
     summary:'立陶宛国家博物馆的馆史可追溯至 1855 年创办的维尔纽斯古物博物馆。馆方在维尔纽斯及其他城市设有多处展馆，收藏和研究立陶宛的考古遗物、历史文献与民间生活用品。',
     sections:[{key:'festive-dress',sourceUrl:lnmWorkshop().url,title:'节庆服饰',origin:'original-edited',text:'馆藏中有一批 19 世纪至 20 世纪初的农民节庆服饰。2007 年，博物馆设立纺织品复原工作坊。研究人员从馆藏中挑选服装和面料样本，参照图像、文字记录和研究文献核对细节，再由织工、裁缝、刺绣师等制作复制品和复原件，配成整套服装展出。'}],
     sources:[lnmSource('About the museum','en/about-the-museum/'),lnmSource('Collections','en/collections/'),lnmWorkshop(),
+      {author:'Wikidata',title:'National Museum of Lithuania',section:'Q1790447, P625',url:'https://www.wikidata.org/wiki/Q1790447#P625',accessed:'2026-12-31'},
       lnmSource('Contacts','en/contacts/'),lnmSource('New Arsenal','en/museums/new-arsenal/'),
       lnmSource('新军械库外景','wp-content/uploads/2021/04/naujasis-arsenalas-2-scaled.jpg'),
       lnmSource('馆标','wp-content/uploads/2021/04/LNM-logotipas-baltas-RGB.png')]
@@ -247,7 +249,7 @@ const presets=[
     id:'lnm-textile-workshop',kind:'institutions',institutionType:'复原工作室',
     title:'纺织品复原工作坊',names:[{lang:'lt',text:'Tekstilės atkūrimo dirbtuvės'},{lang:'en',text:'Textile reconstruction workshop'}],
     parentInstitutionId:'national-museum-of-lithuania',parentDepartment:'民族文化与人类学藏品部',
-    country:'立陶宛',place:'立陶宛 · 维尔纽斯',regionId:'world-440',nodeRefs:['#/region/world-440'],
+    country:'立陶宛',place:'维尔纽斯',regionId:'world-440',nodeRefs:['#/region/world-440'],
     url:lnmWorkshop().url,relatedResources:['lnm-lt'],logo:lnmLogo,cover:'/assets/research/lnm/workshop-loom.jpg',
     nonArchitectural:true,buildingName:'工作坊的手工织机',logoBox:[435,12,810,217],curated:true,summaryOrigin:'original-edited',
     summary:'纺织品复原工作坊于 2007 年在立陶宛国家博物馆民族文化与人类学藏品部成立，复制和复原 18 世纪至 20 世纪初的农民节庆服饰。',

@@ -1,0 +1,137 @@
+{
+  "id": 1071780159,
+  "authors": [
+    {
+      "id": 1071752950,
+      "title": "M.Raulinavičienė",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "1969 m.",
+  "title": "Lango užuolaidėlė",
+  "publicityInformation": "<p>Lango užuolaidėlė, kirpta iš balto popieriaus. Simetriškas ornamentas suskirstytas rombais, kuriuose penkiomis eilėmis įkomponuotos skirtingų formų žvaigždės.</p>",
+  "descriptionAudio": false,
+  "scienceInfo": {},
+  "audioVideoInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 372902589,
+      "title": "Edita Prelgauskienė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2026-01-12T11:23:30.719",
+    "updateDateTime": "2026-12-23T12:00:33.427"
+  },
+  "copyright": {},
+  "museumEmail": "muziejus@lnm.lt",
+  "museum": {
+    "id": 805191,
+    "title": "Lietuvos nacionalinis muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 692936,
+    "title": "karpinys"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LNM EMD 1826/2",
+  "themes": [
+    {
+      "title": "liaudies menas"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Liaudies meistrų darbai",
+  "primaryAccountingNo": "LNM GRD 102893/240",
+  "measurements": [
+    "aukštis x plotis – 71 × 62 cm"
+  ],
+  "materials": [
+    {
+      "id": 840800,
+      "title": "popierius"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 697380,
+      "title": "karpymas"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "conditionDescription": "<p>Popierius vietomis pageltęs.</p>",
+  "creationLocation": {
+    "id": 1071780155,
+    "title": "Vanagų k., Birštono sav., Lietuva",
+    "detailedInfo": "Vanagų k., Birštono sav., Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 1071780177,
+      "descriptionId": 1071780174,
+      "title": "Užuolaidėlė",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 1071780178,
+          "name": "EMD 1826 2_IMG_8897.JPG"
+        },
+        "thumbnail": {
+          "id": 1071780182,
+          "name": "EMD 1826 2_IMG_8897_miniatiura.jpeg",
+          "resolution": "154x110",
+          "format": "JPEG",
+          "size": "54,33x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 1071780179,
+          "name": "EMD 1826 2_IMG_8897_auksciausia.jpeg",
+          "resolution": "1400x1000",
+          "format": "JPEG",
+          "size": "493,89x352,78 (mm)"
+        },
+        "highQualityImage": {
+          "id": 1071780180,
+          "name": "EMD 1826 2_IMG_8897_auksta.jpeg",
+          "resolution": "1400x1000",
+          "format": "JPEG",
+          "size": "493,89x352,78 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 1071780181,
+          "name": "EMD 1826 2_IMG_8897_zema.jpeg",
+          "resolution": "800x571",
+          "format": "JPEG",
+          "size": "282,22x201,44 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527208,
+        "abbreviation": "CC BY",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageBinary": "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAxNi4wLjMsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4Ig0KCSB3aWR0aD0iMTM4cHgiIGhlaWdodD0iNjRweCIgdmlld0JveD0iMCAwIDEzOCA2NCIgZW5hYmxlLWJhY2tncm91bmQ9Im5ldyAwIDAgMTM4IDY0IiB4bWw6c3BhY2U9InByZXNlcnZlIj4NCjxnPg0KCTxwYXRoIGZpbGw9IiM2NDY0NjQiIGQ9Ik0xMDUuOTQzLDBjOC45ODgsMCwxNi41NywzLjA4NSwyMi43NDIsOS4yNTdDMTM0Ljg5MywxNS40NjcsMTM4LDIzLjA0OCwxMzgsMzINCgkJYzAsOC45OTEtMy4wNTEsMTYuNDc3LTkuMTQ2LDIyLjQ1NkMxMjIuMzc1LDYwLjgxOSwxMTQuNzQsNjQsMTA1Ljk0MSw2NGMtOC42NDgsMC0xNi4xNTMtMy4xNDQtMjIuNTE2LTkuNDMNCgkJYy02LjI4NS02LjI4Ni05LjQzLTEzLjgwOS05LjQzLTIyLjU3YzAtOC43NjEsMy4xNDUtMTYuMzQyLDkuNDMtMjIuNzQyQzg5LjYwMiwzLjA4NSw5Ny4xMDQsMCwxMDUuOTQzLDAgTTEwNi4wNTcsNS43NzINCgkJYy03LjI3NSwwLTEzLjQyOCwyLjU1My0xOC40NTcsNy42NTdjLTUuMjIxLDUuMzM0LTcuODI4LDExLjUyNS03LjgyOCwxOC41NzNjMCw3LjA4NiwyLjU5LDEzLjIxOSw3Ljc3LDE4LjM5Nw0KCQljNS4xODIsNS4xODIsMTEuMzUyLDcuNzcxLDE4LjUxNCw3Ljc3MWM3LjEyMywwLDEzLjMzNC0yLjYwNSwxOC42MjktNy44MjhjNS4wMjktNC44MzgsNy41NDMtMTAuOTUxLDcuNTQzLTE4LjM0Mw0KCQljMC03LjI3Ni0yLjU1My0xMy40NjUtNy42NTQtMTguNTcxQzExOS40NjcsOC4zMjQsMTEzLjI5NSw1Ljc3MiwxMDYuMDU3LDUuNzcyIE0xMTQuNjI5LDI0LjA1N3YxMy4wODVoLTMuNjU2djE1LjU0MWgtOS45NDENCgkJVjM3LjE0M2gtMy42NTRWMjQuMDU3YzAtMC41NzIsMC4xOTctMS4wNTcsMC42LTEuNDU3YzAuNC0wLjM5OSwwLjg4Ny0wLjYsMS40NTctMC42aDEzLjE0M2MwLjUzMywwLDEuMDEyLDAuMiwxLjQzLDAuNg0KCQlDMTE0LjQxOCwyMywxMTQuNjI5LDIzLjQ4NiwxMTQuNjI5LDI0LjA1NyBNMTAxLjU0MywxNS44MjljMC0zLjAwOCwxLjQ4NC00LjUxNCw0LjQ1Ny00LjUxNHM0LjQ1NywxLjUwNCw0LjQ1Nyw0LjUxNA0KCQljMCwyLjk3MS0xLjQ4Niw0LjQ1Ny00LjQ1Nyw0LjQ1N1MxMDEuNTQzLDE4LjgsMTAxLjU0MywxNS44MjkiLz4NCgk8cGF0aCBmaWxsPSIjNjQ2NDY0IiBkPSJNMzEuOTQxLDAuMDAxYzguOTUxLDAsMTYuNTcyLDMuMTI1LDIyLjg1Nyw5LjM3MmMzLjAwOCwzLjAwOSw1LjI5NSw2LjQ0OCw2Ljg1NSwxMC4zMTQNCgkJYzEuNTYzLDMuODY3LDIuMzQ0LDcuOTcxLDIuMzQ0LDEyLjMxNGMwLDQuMzgxLTAuNzcxLDguNDg0LTIuMzEzLDEyLjMxM2MtMS41NDMsMy44MjgtMy44Miw3LjIxLTYuODI4LDEwLjE0Mw0KCQljLTMuMTIzLDMuMDg1LTYuNjY2LDUuNDQ4LTEwLjYyOSw3LjA4NkM0MC4yNjgsNjMuMTgyLDM2LjE3Miw2NCwzMS45NDMsNjRzLTguMjc1LTAuODA4LTEyLjE0My0yLjQyOQ0KCQljLTMuODY3LTEuNjE4LTcuMzM0LTMuOTYxLTEwLjQtNy4wMjZzLTUuNC02LjUyMy03LTEwLjM3M2MtMS42LTMuODQ4LTIuNC03LjkwNC0yLjQtMTIuMTdjMC00LjIyOSwwLjgwOS04LjI5NiwyLjQyOC0xMi4yMDENCgkJczMuOTc0LTcuNCw3LjA1OS0xMC40ODZDMTUuNTgsMy4xMDcsMjMuMDY1LDAuMDAxLDMxLjk0MSwwLjAwMSBNMzIuMDU3LDUuNzczYy03LjMxMywwLTEzLjQ2NywyLjU1My0xOC40NTcsNy42NTcNCgkJYy0yLjUxNiwyLjU1My00LjQ0OCw1LjQxOS01LjgwMSw4LjZjLTEuMzU0LDMuMTgxLTIuMDI5LDYuNTA1LTIuMDI5LDkuOTcyYzAsMy40MywwLjY3Niw2LjczNCwyLjAyOSw5LjkxMw0KCQljMS4zNTQsMy4xODMsMy4yODUsNi4wMjEsNS44MDEsOC41MTdjMi41MTQsMi40OTYsNS4zNTEsNC4zOTgsOC41MTUsNS43MTZjMy4xNjEsMS4zMTMsNi40NzYsMS45NzEsOS45NDIsMS45NzENCgkJYzMuNDI5LDAsNi43NS0wLjY2NSw5Ljk3NC0xLjk5OWMzLjIyLTEuMzM1LDYuMTIxLTMuMjU3LDguNzEzLTUuNzcxYzQuOTktNC44NzcsNy40ODMtMTAuOTg5LDcuNDgzLTE4LjM0NA0KCQljMC0zLjU0Mi0wLjY0Ny02Ljg5Ni0xLjk0Mi0xMC4wNThjLTEuMjkzLTMuMTYyLTMuMTgtNS45OC01LjY1My04LjQ1OEM0NS40ODQsOC4zNDUsMzkuMjk1LDUuNzczLDMyLjA1Nyw1Ljc3MyBNMzEuNjU2LDI2LjY4OA0KCQlsLTQuMjg3LDIuMjI5Yy0wLjQ1OC0wLjk1MS0xLjAyLTEuNjE5LTEuNjg2LTJjLTAuNjY2LTAuMzgtMS4yODUtMC41NzEtMS44NTctMC41NzFjLTIuODU1LDAtNC4yODYsMS44ODUtNC4yODYsNS42NTgNCgkJYzAsMS43MTMsMC4zNjIsMy4wODQsMS4wODUsNC4xMTJjMC43MjUsMS4wMjksMS43OTEsMS41NDQsMy4yMDEsMS41NDRjMS44NjcsMCwzLjE4Mi0wLjkxNSwzLjk0My0yLjc0M2wzLjk0MywyDQoJCWMtMC44NCwxLjU2My0yLDIuNzkxLTMuNDg2LDMuNjg4Yy0xLjQ4NCwwLjg5Ni0zLjEyMywxLjM0My00LjkxNCwxLjM0M2MtMi44NTcsMC01LjE2My0wLjg3NS02LjkxNS0yLjYyOQ0KCQljLTEuNzUzLTEuNzUyLTIuNjI4LTQuMTg5LTIuNjI4LTcuMzEzYzAtMy4wNDksMC44ODYtNS40NjcsMi42NTYtNy4yNThjMS43NzEtMS43OSw0LjAxLTIuNjg2LDYuNzE1LTIuNjg2DQoJCUMyNy4xMDQsMjIuMDU5LDI5Ljk0MSwyMy42MDIsMzEuNjU2LDI2LjY4OCBNNTAuMTEzLDI2LjY4OGwtNC4yMjksMi4yMjljLTAuNDU3LTAuOTUxLTEuMDIxLTEuNjE5LTEuNjg4LTINCgkJYy0wLjY2OC0wLjM4LTEuMzA5LTAuNTcxLTEuOTE0LTAuNTcxYy0yLjg1NSwwLTQuMjg3LDEuODg1LTQuMjg3LDUuNjU4YzAsMS43MTMsMC4zNjMsMy4wODQsMS4wODgsNC4xMTINCgkJYzAuNzIzLDEuMDI5LDEuNzg3LDEuNTQ0LDMuMTk5LDEuNTQ0YzEuODY1LDAsMy4xODItMC45MTUsMy45MzktMi43NDNsNCwyYy0wLjg3NSwxLjU2My0yLjA1NywyLjc5MS0zLjU0MSwzLjY4OA0KCQljLTEuNDg0LDAuODk2LTMuMTA0LDEuMzQzLTQuODU1LDEuMzQzYy0yLjg5NiwwLTUuMjA5LTAuODc1LTYuOTM5LTIuNjI5Yy0xLjczNi0xLjc1Mi0yLjYwNC00LjE4OS0yLjYwNC03LjMxMw0KCQljMC0zLjA0OSwwLjg4Ny01LjQ2NywyLjY1OC03LjI1OGMxLjc3MS0xLjc5LDQuMDA4LTIuNjg2LDYuNzEzLTIuNjg2QzQ1LjYxNywyMi4wNTksNDguNDM4LDIzLjYwMiw1MC4xMTMsMjYuNjg4Ii8+DQo8L2c+DQo8L3N2Zz4NCg==",
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 1071780181,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}
