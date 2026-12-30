@@ -1,6 +1,7 @@
 """Sync institution compositions, book covers, descriptions and paper doll plates."""
 import argparse, hashlib, json, os, re, sqlite3, time
 from pathlib import Path
+from threading import local
 from concurrent.futures import ThreadPoolExecutor
 import requests
 try:
@@ -24,13 +25,22 @@ def artwork(key):
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
+# Reuse a TLS connection per worker only for public, read-only image checks.
+# Cloudflare writes and authenticated requests keep their original retry policy.
+_image_clients = local()
+
 def call(method,url,**kw):
-    for attempt in range(4):
+    image = method=='GET' and url.startswith(origin+'/media/')
+    if image and not hasattr(_image_clients, 'session'):
+        _image_clients.session = requests.Session()
+    request = _image_clients.session.request if image else requests.request
+    attempts = 10 if image else 4
+    for attempt in range(attempts):
         try:
-            r=requests.request(method,url,timeout=35,allow_redirects=False,**kw)
+            r=request(method,url,timeout=(12,35) if image else 35,allow_redirects=False,**kw)
             if r.status_code<500 and r.status_code!=429: break
         except requests.RequestException:
-            if attempt==3: raise
+            if attempt+1==attempts: raise
         time.sleep(1+attempt)
     if not 200<=r.status_code<300:
         raise RuntimeError(f'{method} {url.split("/")[-1]} HTTP {r.status_code}')
