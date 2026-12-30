@@ -162,6 +162,11 @@ export function mountPropViewer(host,asset,onError){
   const rim=new T.DirectionalLight(0xfff7e5,.55);
   rim.position.set(3,1,-2);
   scene.add(key,rim,new T.HemisphereLight(0xfffaff,0xe0dacf,asset.cloth?1.38:1.8));
+  if(asset.game){
+    key.shadow.bias=-.0005;
+    key.shadow.normalBias=.012;
+    key.shadow.mapSize.set(2048,2048);
+  }
   if(asset.parts||asset.cloth){
     key.position.set(-3,3,2);
     key.intensity=2.45;
@@ -210,7 +215,7 @@ export function mountPropViewer(host,asset,onError){
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    camera.zoom=Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
+    camera.zoom=asset.game?Math.min(1,w/h*.65):Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
     camera.setViewOffset(w,h,0,h*.008,w,h);
     camera.updateProjectionMatrix();
     draw();
@@ -219,6 +224,7 @@ export function mountPropViewer(host,asset,onError){
   observer.observe(host);
   orbit.addEventListener('change',draw);
   function view(index,detail){
+    if(asset.views[index].target)detail=asset.views[index];
     selected=index;
     detailView=detail;
     if(!span)return;
@@ -231,7 +237,7 @@ export function mountPropViewer(host,asset,onError){
       camera.position.setFromSphericalCoords(detail.distance,T.MathUtils.degToRad(90-(detail.elevation??0)),
         T.MathUtils.degToRad(detail.azimuth??0)).add(orbit.target);
     }else{
-      if(asset.details)orbit.target.set(asset.views[index].focusX??0,centerY,0);
+      if(asset.details||asset.game)orbit.target.set(asset.views[index].focusX??0,centerY,0);
       orbit.target.y=focusHeight??centerY;
       orbit.minDistance=span*.8;
       camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
@@ -307,6 +313,7 @@ export function mountPropViewer(host,asset,onError){
     parts=bindParts({model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
     view(selected);
     host.dataset.ready='true';
+    if(asset.game)host.closest('figure').querySelector('[data-hint]').textContent='拖动旋转，滚轮缩放';
   }).catch(error=>{
     if(stopped)return;
     console.error(error);

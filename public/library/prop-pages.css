@@ -72,3 +72,8 @@ html:has(.prop-lightbox[open]){overflow:hidden}
   .prop-page figcaption button{padding:.2rem .32rem}
   .prop-page .prop-pair figcaption>span{flex-basis:100%}
 }
+
+.prop-game figure{grid-column:1/-1}
+.prop-game .prop-stage{height:auto;aspect-ratio:1.9;min-height:15rem;max-height:62vh;user-select:none}
+.prop-game [data-hint]{margin-inline-start:auto;color:var(--ink-soft)}
+.prop-game [data-reset]{margin-inline-start:.65rem}

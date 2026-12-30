@@ -5,6 +5,20 @@ export const propFilter=tag=>propsHref+'?tag='+encodeURIComponent(tag);
 const folder='/assets/guide/props/';
 
 export const props=[{
+  id:'WW-GAME-REST-BENCH',game:true,title:'三人长椅',original:'Rest Bench',lang:'en',
+  tagPaths:[['家具','座椅','长椅'],['游戏原生模型','店铺设施']],
+  keywords:['休息长椅','小睡','坐休','rest_bench','Weave & Wander'],
+  model:folder+'rest-bench.glb',cover:folder+'rest-bench.webp',
+  initial:0,views:[
+    {label:'全貌',azimuth:28,elevation:19,distance:1.92},
+    {label:'正面',azimuth:0,elevation:6,distance:1.88},
+    {label:'背面',azimuth:180,elevation:12,distance:1.88},
+    {label:'俯视',azimuth:0,elevation:82,distance:1.96},
+    {label:'坐垫条纹',target:[1.12,.68,.37],azimuth:-28,elevation:18,distance:2.05},
+    {label:'靠枕',target:[-1.15,1.04,-.26],azimuth:8,elevation:12,distance:2.74},
+    {label:'编织篮',target:[0,.24,.44],azimuth:9,elevation:3,distance:2.4},
+  ]
+},{
   id:'WW-LIMIS-LEM-B-1799',accession:'LEM B 1799',title:'收音机小桌',
   original:'Staliukas',lang:'lt',english:'Radio table',date:'约 1930 年',
   tagPaths:[['家具','桌子'],['木材'],['约 1930 年'],['立陶宛','考纳斯县','考纳斯']],
@@ -118,8 +132,8 @@ export const props=[{
   initial:0,views:[
     {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-37.92,elevation:15.36,distance:2.497,roll:-1.85,fov:29.05,focusHeight:.46,focusX:-.009}
   ]
-}].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
-  areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));
+}].map(row=>({...row,displayTitle:[row.accession,row.title].filter(Boolean).join(' '),tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
+  areaHref:geography(row.area)?.href,countryHref:row.country&&'#/region/'+row.country}));
 
 export function relatedProps(id){
   return props.filter(p=>id&&[p.museum,p.site,p.country,p.area].includes(id))

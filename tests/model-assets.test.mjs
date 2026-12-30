@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import sharp from 'sharp';
 import {tabSections} from '../public/library/navigation-sections.js';
 import {propsHref,propFilter,props,relatedProps} from '../public/library/prop-catalog.js';
+import {reserveSeats} from '../public/library/game-guide.js';
 import {propPage,propDirectory} from '../public/library/prop-pages.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {buildRelations} from '../public/library/relations.js';
@@ -608,7 +609,7 @@ test('花架四块托板、双向外撇的架腿和四组斜削托木与斜撑',
 });
 
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
-  for(const asset of props){
+  for(const asset of props.filter(row=>row.site==='limis')){
     const html=propPage(asset);
     const heading=html.match(/<header class="ap-detail-heading">([\s\S]+?)<\/header>/)[1];
     assert.match(heading,/ap-title-row.*<h1>.*ap-accession.*entry-inline-names.*ap-download-menu.*ap-download-icon/);
@@ -629,4 +630,43 @@ test('模型资产沿用标题、标签链和侧栏，切图留在站内，所�
   }
   assert.ok(propDirectory('立陶宛').includes(p.href));
   assert.match(propDirectory('桌子'),/ap-bookmark-tag[^>]*aria-current="page">桌子/);
+});
+
+test('三人长椅沿用游戏原网格，包含软垫纹理，可检索和单独下载',async()=>{
+  const asset=props.find(p=>p.id==='WW-GAME-REST-BENCH');
+  const html=propPage(asset);
+  assert.ok(propDirectory('长椅').includes(asset.href));
+  assert.ok(!propDirectory('立陶宛').includes(asset.href));
+  assert.equal(asset.displayTitle,'三人长椅');
+  assert.match(html,/ap-title-row.*entry-inline-names.*ap-download-menu/);
+  assert.doesNotMatch(html,/undefined|馆藏号|limis|参考馆图|馆藏著录/i);
+  assert.match(html,/href="#\/guide\?section=rest"/);
+  assert.equal((html.match(/ download>/g)||[]).length,1);
+  assert.ok(html.includes('href="'+asset.model+'" download>'));
+  for(const tag of asset.tags)assert.ok(html.includes('href="'+propFilter(tag)+'"'));
+  for(const i of asset.views.keys())assert.ok(html.includes('data-view="'+i+'"'));
+  const graph=buildRelations({data:{records:[]}});
+  assert.ok(graph.get(propFilter('长椅')).edges.some(e=>e.href===asset.href));
+  assert.equal((await sharp(file(asset.cover)).metadata()).format,'webp');
+  const source=JSON.parse(file('/assets/bench/bench.json'));
+  const bytes=file(asset.model),size=bytes.readUInt32LE(12);
+  const gltf=JSON.parse(bytes.toString('utf8',20,20+size));
+  assert.equal(bytes.length,bytes.readUInt32LE(8));
+  assert.equal(gltf.nodes[0].extras.source,source.source);
+  const primitive=gltf.meshes[0].primitives[0];
+  assert.equal(gltf.accessors[primitive.indices].count,source.indexCount);
+  const position=gltf.accessors[primitive.attributes.POSITION];
+  assert.equal(position.max[0]-position.min[0],4);
+  for(const key of ['NORMAL','COLOR_0','TEXCOORD_0'])assert.equal(gltf.accessors[primitive.attributes[key]].count,position.count);
+  const texture=gltf.bufferViews[gltf.images[0].bufferView];
+  const atlas=await sharp(bytes.subarray(28+size+texture.byteOffset,28+size+texture.byteOffset+texture.byteLength)).metadata();
+  assert.deepEqual([atlas.width,atlas.height],[4096,1024]);
+});
+
+test('长椅预约按体力与相邻空位安排，坐休取最左空位',()=>{
+  for(const [mask,expected] of [[0,[0,1]],[1,[1,2]],[2,[0]],[3,[2]],[4,[0,1]],[5,[1]],[6,[0]],[7,[]]]){
+    const occupied=[1,2,4].map(bit=>!!(mask&bit));
+    for(const energy of [0,15])assert.deepEqual(reserveSeats(energy,occupied),expected);
+    assert.deepEqual(reserveSeats(16,occupied),expected.slice(0,1));
+  }
 });

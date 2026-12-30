@@ -1,3 +1,4 @@
+import {showGuide} from './library/game-guide.js';
 import {practice} from './library/practice.js';
 export function eligibleQuestions(questions) {
   return questions.filter(q => q.status === 'approved' && !q.needs_review);
@@ -131,9 +132,9 @@ export function renderGuide({view, el, setNavCurrent, params}) {
   }
   const chapters = [
     {id:'start', title:'第一次开店', image:'view', content:[
-      paragraph('从观察店铺开始：选中一名员工，安排一次工作，再留意体力与休息。熟悉这一轮之后，再逐步安排其他员工。'),
+      paragraph('先选中一名员工，安排一次工作，观察体力变化。等员工休息后重新上岗，再试着同时照看几个人。'),
       table('上手顺序', ['先做什么', '接下来留意'], [
-        [entry('观察与选择', 'view'), '单击小人跟随观察；需要回到全店视角时按 Home。'],
+        [entry('观察与选择', 'view'), '单击小人跟随观察。需要回到全店视角时按 Home。'],
         [entry('安排工作', 'staff'), '拖放员工，或选中员工后单击设施。查看个性，了解工作与恢复节奏。'],
         [entry('照顾体力', 'rest'), '留出长椅空位，体力很低时需要两个相邻空位才能躺下。'],
         [entry('认识服饰', 'research'), '从套装进入部件档案，对照来源图像与三维模型。'],
@@ -158,7 +159,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
       ]),
     ]},
     {id:'rest', title:'长椅与小睡', image:'rest', content:[
-      paragraph('长椅提供持续体力恢复。', entry('员工个性', 'staff'), '影响休息时机与恢复速度；', entry('薄荷糖', 'mint'), '提供一次性的体力补充。'),
+      paragraph('长椅提供持续体力恢复。', entry('员工个性', 'staff'), '影响休息时机与恢复速度。', entry('薄荷糖', 'mint'), '提供一次性的体力补充。'),
       table('休息条件', ['条件或项目', '行为或数值'], [
         ['长椅容量', '3 个座位'],
         ['预约时体力 ≤ 15%，且有两个相邻空位', '侧躺小睡，占用两席'],
@@ -167,7 +168,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
       ]),
     ]},
     {id:'mint', title:'前台薄荷糖', image:'mint', content:[
-      paragraph('顾客离店前有机会去茶桌取糖，无需购物。员工也能取糖；需要持续恢复时，会使用', entry('长椅', 'rest'), '。'),
+      paragraph('顾客离店前有机会去茶桌取糖，无需购物。员工也能取糖。需要持续恢复时，会使用', entry('长椅', 'rest'), '。'),
       table('取糖与体力', ['项目或条件', '规则'], [
         ['员工每次取糖', '体力 +5%，≤ 100%'],
         ['同一员工两次取糖间隔', '≥ 45 秒模拟时间'],
@@ -179,7 +180,7 @@ export function renderGuide({view, el, setNavCurrent, params}) {
         ['糖碟容量', '12 颗'],
         ['余量 ≤ 3 颗，且后备糖还有剩余', '安排一名空闲员工补货'],
         ['每趟补货', '≤ 6 颗'],
-        ['每日后备糖', '12 颗；用完后当日停止补货'],
+        ['每日后备糖', '12 颗，用完后当日停止补货'],
       ]),
     ]},
     {id:'staff', title:'员工个性', image:'staff', content:[
@@ -191,97 +192,66 @@ export function renderGuide({view, el, setNavCurrent, params}) {
       ]),
     ]},
     {id:'research', title:'查询与练习', image:'read', content:[
-      paragraph('在', link('服饰图鉴', '#/assets'), '中点图打开模型，点图名进入档案。可从',
-        link('摩梭人服饰套装', '#/record/WW-MOS-001'), '或',
-        link('乌克兰套装', '#/record/WW-UKR-001'), '查看整套与部件的关系。'),
-      paragraph('阅读原图与出处后，进入', link('答题练习', '#/practice'), '；答案解析会链接回相关资料。制作时可查阅',
-        link('节点样式', '#/node-styles'), '与', link('纹样和材质', '#/motifs'), '。'),
+      paragraph('在', link('服饰图鉴', '#/assets'), '中找到来源影像，点击立方体图标预览模型。可从',
+        link('摩梭人服饰套装', '#/asset/images-WW-MOS-001'), '或',
+        link('乌克兰套装', '#/asset/images-WW-UKR-001'), '查看整套与部件的关系。'),
+      paragraph('阅读原图与出处后，进入', link('答题练习', '#/practice'), '。答案解析会链接回相关资料。制作时可查阅',
+        link('节点样式', '#/assets?type=nodes'), '与', link('纹样和材质', '#/assets?type=motifs'), '。'),
       table('看图时可以做什么', ['入口', '用途'], [
         ['套装与部件', '先看穿着整体，再查看头饰、上衣、裙装等局部。'],
-        ['来源图像', '观察照片里的纹样、配色与佩戴位置；打开原图查看细节。'],
+        ['来源图像', '观察照片里的纹样、配色与佩戴位置。打开原图查看细节。'],
         ['三维模型', '转动模型观察不同角度，对照游戏中的数字化呈现。'],
-        ['图纸', '查看模型 UV 展开；它用于贴图定位，并不是可直接裁布的纸样。'],
+        ['图纸', '查看模型 UV 展开。它用于贴图定位，并不是可直接裁布的纸样。'],
       ]),
     ]},
   ];
   chapters.push(
     {id:'mobile', title:'手机与平板', image:'mobile', content:[
-      paragraph('手机和平板可以直接浏览 Wiki。游戏本体的触屏操作说明将在移动端适配完成后补充；本页的键盘快捷键对应桌面版。'),
+      paragraph('手机和平板可以直接浏览 Wiki。游戏本体的触屏操作说明将在移动端适配完成后补充。本页的键盘快捷键对应桌面版。'),
       table('在触屏上查阅', ['想做什么', '操作'], [
-        ['打开资料', '轻点条目名称；轻点带 3D 标记的图像进入模型预览。'],
+        ['打开资料', '轻点条目名称。轻点带 3D 标记的图像进入模型预览。'],
         ['查看原图', '进入条目后打开原图，用浏览器查看细节。'],
-        ['阅读宽表格', '在表格区域横向滑动；也可以将设备横过来。'],
+        ['阅读宽表格', '在表格区域横向滑动。也可以将设备横过来。'],
         ['切换来源与模型', '通过条目和模型入口切换，触屏无需依赖鼠标悬停。'],
       ]),
     ]},
     {id:'wiki', title:'怎样使用 Wiki', image:'wiki', content:[
-      paragraph('把 Wiki 当作随手翻阅的服饰图鉴与游戏说明书。从', link('资料库', '#/archive'), '寻找感兴趣的图像，再沿条目链接阅读套装、部件与相关资料。'),
+      paragraph('把 Wiki 当作随手翻阅的服饰图鉴与游戏说明书。从', link('资料库', '#/assets?type=images'), '寻找感兴趣的图像，再沿条目链接阅读套装、部件与相关资料。'),
       table('从问题找到入口', ['你的问题', '去哪里'], [
-        ['这件衣服有哪些部件？', link('套装图鉴', '#/atlas')],
-        ['照片与游戏模型有哪些不同？', link('原图与模型对照', '#/record/WW-MOS-001')],
-        ['想转动模型，看看动作效果', link('资产预览', '#/workshop')],
-        ['珠串、发辫、纹样能怎样变化？', link('节点样式', '#/node-styles')],
+        ['这件衣服有哪些部件？', link('服饰模型', '#/assets?type=models')],
+        ['照片与游戏模型有哪些不同？', link('摩梭人服饰影像', '#/asset/images-WW-MOS-001')],
+        ['想转动模型，看看动作效果', link('资产预览', '#/assets?type=models')],
+        ['珠串、发辫、纹样能怎样变化？', link('节点样式', '#/assets?type=nodes')],
         ['想检查自己记住了多少', link('答题练习', '#/practice')],
       ]),
-      paragraph('正文中有下划线的条目名称可以继续点开。指南目录也可以直接跳到对应章节，分享当前地址即可定位到这一节。'),
+      paragraph('分享当前地址，可以让对方直接打开这一节。'),
     ]},
     {id:'co-create', title:'一起共创', image:'co-create', content:[
-      paragraph('你可以从一张照片、一条来源或一个制作方法开始参与。打开', link('参与共创', '#/contribute'), '查看入口；公开站目前以查阅为主，资料编辑与题目整理在本地研究模式中进行。'),
+      paragraph('你可以从一张照片、一条来源或一个制作方法开始参与。打开', link('参与共创', '#/contribute'), '查看入口。公开站目前以查阅为主，资料编辑与题目整理在本地研究模式中进行。'),
       table('可以贡献什么', ['内容', '一起提供的信息'], [
         ['图像与资料', '原始链接、作者或收藏机构，以及你想指出的部位。'],
         ['条目修订', '条目名称、需要更正的内容与可追溯的依据。'],
         ['题目', '题干、选项、答案、解析与对应资料。'],
         ['模型与参数样式', '预览、参考来源、参数配置和使用许可。'],
       ]),
-      paragraph('数字化编辑器系列成熟后，Wiki 将提供直达编辑器的入口。现在可以先从', link('节点样式', '#/node-styles'), '与', link('纹样和材质', '#/motifs'), '了解可生成的变化。'),
+      paragraph('数字化编辑器系列成熟后，Wiki 将提供直达编辑器的入口。现在可以先从', link('节点样式', '#/assets?type=nodes'), '与', link('纹样和材质', '#/assets?type=motifs'), '了解可生成的变化。'),
     ]},
     ...[
-      ['workshop-design','工坊设计','规划自己的制作空间，围绕手作安排工坊。', '先通过资产预览熟悉服饰与部件；空间编辑和制作流程正在筹备。', '#/workshop','浏览资产'],
-      ['supply','供应目录','查阅制作所需的材料与供应内容，为工坊准备物料。','供应目录、采购方式与材料消耗规则正在筹备。','#/motifs','认识纹样与材质'],
+      ['workshop-design','工坊设计','规划自己的制作空间，围绕手作安排工坊。', '先通过资产预览熟悉服饰与部件。空间编辑和制作流程正在筹备。', '#/assets?type=models','浏览资产'],
+      ['supply','供应目录','查阅制作所需的材料与供应内容，为工坊准备物料。','供应目录、采购方式与材料消耗规则正在筹备。','#/assets?type=motifs','认识纹样与材质'],
       ['quiz','答题','看邮票辨描绘地区，读家纹识题材，查非遗项目的申报地区。','每组最多十题，答完可查原条目、重练错题。图文练习取材于本站条目，游戏审定题单独列出。','#/practice','进入练习'],
-      ['market','赶集','走进集市，与小贩和各色人物相遇，发现手作与物件。','集市活动、交易内容与开放安排正在筹备。','#/archive','先逛资料库'],
-      ['fieldwork','采风','带着问题观察不同地方的衣饰、工艺与日常生活。','采风地点、记录方式与游戏内收集流程正在筹备。','#/archive','查看来源资料'],
-      ['exhibition','布展','把收集与制作的成果组织成展示，让服饰与背后的故事一起被看见。先看整套穿着，再对照头饰、上衣、裙装等部件，沿来源链接阅读背后的故事。','布展空间、展品摆放与观展互动正在筹备。','#/atlas','浏览套装图鉴'],
+      ['market','赶集','走进集市，与小贩和各色人物相遇，发现手作与物件。','集市活动、交易内容与开放安排正在筹备。','#/assets?type=images','先逛资料库'],
+      ['fieldwork','采风','带着问题观察不同地方的衣饰、工艺与日常生活。','采风地点、记录方式与游戏内收集流程正在筹备。','#/assets?type=images','查看来源资料'],
+      ['exhibition','布展','把收集与制作的成果组织成展示，让服饰与背后的故事一起被看见。先看整套穿着，再对照头饰、上衣、裙装等部件，沿来源链接阅读背后的故事。','布展空间、展品摆放与观展互动正在筹备。','#/research/exhibitions','浏览展览'],
       ['residence','换个驻地','把旅途带到新的驻地，在新的环境中继续手作与探索。','驻地选择、迁移条件与物品携带规则正在筹备。','#/guide?section=start','回到起步指南'],
-    ].map(([id,title,intro,note,href,label])=>({id,title,image:id,planned:true,content:[paragraph(intro),paragraph(note),paragraph(link(label,href))]})),
+    ].map(([id,title,intro,note,href,label])=>({id,title,image:id,planned:id!=='quiz',content:[paragraph(intro),paragraph(note),paragraph(link(label,href))]})),
   );
-  const illustratedNotes = {
-    rest: ['rest', '工坊小憩'],
-    supply: ['banner', '供应目录中的布料与缝线'],
-    'workshop-design': ['finished', '制作完成的绣花上衣'],
-  };
-  for (const chapter of chapters) {
-    const illustration = illustratedNotes[chapter.id];
-    if (illustration) chapter.content.push(el('img', {
-      class:'guide-event-art', src:'/assets/guide/ui-' + illustration[0] + '.jpg',
-      alt:illustration[1], loading:'lazy',
-    }));
+  for(const [id,image,alt] of [['supply','banner','布料与缝线'],['workshop-design','finished','绣花上衣']]){
+    chapters.find(c=>c.id===id).content.push(el('img',{class:'guide-event-art',src:'/assets/guide/ui-'+image+'.jpg',alt}));
   }
-  const sections = chapters.map(chapter => el('section', {
-    class:'guide-row', id:'guide-' + chapter.id, tabindex:'-1', 'aria-labelledby':'heading-' + chapter.id,
-  }, [
-    chapter.image ? el('img', {class:'guide-illustration', src:'/assets/guide/' + chapter.image + '-game-blocks.png', alt:chapter.title, width:138, height:138, loading:'lazy'}) : null,
-    el('div', {class:'guide-text'}, [
-      el('h2', {id:'heading-' + chapter.id}, [entry(chapter.title, chapter.id)]),
-      ...(chapter.planned ? [el('span',{class:'guide-planned',text:'筹备中'})] : []),
-      ...chapter.content,
-    ]),
-  ]));
-  view.replaceChildren(
-    el('header', {class:'guide-heading'}, [
-      el('img', {src:'/assets/ww-logo.jpg', alt:'Weave & Wander', class:'guide-logo'}),
-      el('div', {}, [el('h1', {class:'page-title', text:'游戏指南'}),
-        el('nav', {class:'guide-contents', 'aria-label':'指南目录'}, chapters.map(chapter => entry(chapter.title, chapter.id)))]),
-    ]),
-    el('div', {class:'guide-chapters'}, sections),
-  );
-  const requested = params?.get('section');
-  const target = sections.find(section => section.id === 'guide-' + requested);
-  if (target) {
-    target.scrollIntoView({block:'start'});
-    target.focus({preventScroll:true});
-  }
+  showGuide(view,el,chapters,params?.get('section'));
 }
+
 export function renderContribute({view,el,setNavCurrent,readOnly}) {
   setNavCurrent('contribute');
   const entries=[

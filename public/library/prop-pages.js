@@ -170,8 +170,8 @@ function heading(p){
   const downloads=downloadMenu(
     option(p.model,'download-model',p.cloth?'书柜 GLB':'模型 GLB')+
     (p.cloth?option(p.cloth,'download-model','盖布 GLB'):'')+
-    option(p.model.replace(/\.glb$/,'.json'),'download-recipe','馆藏著录 JSON')+
-    p.views.map(v=>option(v.photo,'images',v.label+' JPG')).join('')
+    (p.game?'':option(p.model.replace(/\.glb$/,'.json'),'download-recipe','馆藏著录 JSON')+
+    p.views.map(v=>option(v.photo,'images',v.label+' JPG')).join(''))
   );
   return '<header class="ap-detail-heading"><div class="ap-heading-copy">'+
     '<div class="ap-title-row"><h1>'+accessionHTML(p.accession)+'<span class="prop-name">'+esc(p.title)+'</span>'+names+'</h1>'+
@@ -192,7 +192,23 @@ function references(p,v,facts,cite){
     '</div></template>';
 }
 
+function gamePropPage(p){
+  return '<template data-source-site><section class="prop-facts" data-ai-section="'+p.id+':facts">'+
+    '<h2>模型信息</h2><dl class="kamon-metadata" aria-label="元数据">'+
+    '<dt>来源</dt><dd>Weave &amp; Wander</dd><dt>用途</dt><dd>员工休息</dd>'+
+    '<dt>座位</dt><dd>3 席</dd><dt>格式</dt><dd>GLB</dd></dl></section></template>'+
+    breadcrumbHTML(guide,['模型资产',propsHref],p.title)+heading(p)+
+    '<div class="prop-pair prop-game" data-toc-title="三维模型">'+
+    '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="长椅模型预览" draggable="false"></div>'+
+    '<figcaption>'+p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('')+
+    '<button type="button" data-reset>复位</button><span data-hint role="status">正在载入模型…</span></figcaption></figure></div>'+
+    '<section class="ap-detail-section" data-ai-section="'+p.id+':description"><h2>长椅与小睡</h2>'+
+    '<p>条纹坐垫沿边缝有滚条，座下的三只编织篮各对着一个座位。员工坐下时占一席，侧躺小睡时需要两个相邻的空位。</p>'+
+    '<p><a href="#/guide?section=rest">试着安排座位，看看员工会坐下还是躺下 →</a></p></section>';
+}
+
 export function propPage(p){
+  if(p.game)return gamePropPage(p);
   const {data:v,facts,translation,reconstruction}=records[p.id],info=v.inventoryInfo;
   const url='https://www.limis.lt/valuables/e/'+v.museum.id+'/'+v.id;
   const source={url,date:info.publicationDateTime.slice(0,10),modified:info.updateDateTime.slice(0,10)};
@@ -257,13 +273,17 @@ export function renderProps(view,path,params){
   },{signal:events.signal});
   const photo=get('.prop-photo img'),host=get('.prop-canvas');
   const dialog=get('dialog'),stage=get('dialog div'),image=get('dialog img');
-  const files=records[p.id].data.digitalObjectDataList;
+  const files=records[p.id]?.data.digitalObjectDataList;
   let viewer,stopImage,index=p.initial,disposed=false;
   const buttons=[...page.querySelectorAll('button[data-view]')];
   function choose(i,detail){
     index=i;
     const v=p.views[i];
     buttons.forEach((button,j)=>button.setAttribute('aria-pressed',i===j));
+    if(!photo){
+      viewer?.view(i);
+      return;
+    }
     photo.src=v.photo;
     photo.alt=p.title+'（'+(detail?.label||v.label)+'）';
     photo.classList.toggle('is-detail',!!detail);
@@ -285,23 +305,26 @@ export function renderProps(view,path,params){
     const detail=p.details[button.dataset.detail];
     button.onclick=()=>choose(detail.view??p.initial,detail);
   }
-  get('[data-reset]').onclick=()=>p.details?choose(p.initial):viewer?.reset();
+  get('[data-reset]').onclick=()=>(p.game||p.details)?choose(p.initial):viewer?.reset();
   choose(index);
-  bindDialogMotion(dialog);
-  get('.prop-photo').onclick=()=>{
-    image.src=photo.src;
-    image.alt=photo.alt;
-    openDialog(dialog);
-    stopImage=mountImageView(stage,image,get('dialog nav'));
-    stage.focus();
-  };
-  get('[data-close]').onclick=()=>closeDialog(dialog);
-  dialog.onclose=()=>stopImage?.();
+  if(dialog){
+    bindDialogMotion(dialog);
+    get('.prop-photo').onclick=()=>{
+      image.src=photo.src;
+      image.alt=photo.alt;
+      openDialog(dialog);
+      stopImage=mountImageView(stage,image,get('dialog nav'));
+      stage.focus();
+    };
+    get('[data-close]').onclick=()=>closeDialog(dialog);
+    dialog.onclose=()=>stopImage?.();
+  }
   function fallback(){
     get('[data-hint]').textContent='三维视图暂时不可用';
     get('[data-reset]').hidden=true;
     for(const button of page.querySelectorAll('[data-drawer],[data-door],[data-cloth],[data-detail]'))button.hidden=true;
     if(p.parts)get('.prop-actions').hidden=true;
+    if(p.game)buttons.forEach(button=>button.hidden=true);
   }
   import('./prop-viewer.js').then(({mountPropViewer})=>{
     if(disposed)return;
@@ -310,5 +333,5 @@ export function renderProps(view,path,params){
     viewer=mountPropViewer(host,p,fallback);
     viewer.view(index);
   }).catch(error=>{console.error(error);fallback();});
-  return ()=>{disposed=true;events.abort();toc.cleanup();viewer?.dispose();stopImage?.();dialog.close();};
+  return ()=>{disposed=true;events.abort();toc.cleanup();viewer?.dispose();stopImage?.();dialog?.close();};
 }
