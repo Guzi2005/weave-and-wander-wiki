@@ -148,6 +148,7 @@ function archiveEditor([id,editor]){
     mount:({root,signal,onContentChanged})=>editor.mount(root,signal,onContentChanged)
   });
 }
+import {clocheEditor} from './cloche-page.js';
 import {birzaiEditor} from './birzai-felt-page.js';
 import {warmEditors} from './warm-hat-page.js';
 import {rearEditors} from './rear-apron-page.js';
@@ -159,6 +160,7 @@ const archiveEditors=[
   ...rearEditors,
   ...uaEditors,
   ...nmpEditors,
+  ['cloche',clocheEditor],
   ['birzai-felt',birzaiEditor],
   ...warmEditors,
   ['shibazi',shibaziEditor],

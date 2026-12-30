@@ -46,6 +46,7 @@ import {
   updateBadgePhysics,
   buildArmband,
 } from './modern-accessories-model.js';
+import {clocheFields,clocheColors,clocheLooks} from './cloche-settings.js';
 import {
   AIGALA_PENDANT_PRESETS,
   BRAID_STYLE_CHOICES,
@@ -836,6 +837,12 @@ export function mountProfileWardrobe({ skirtPanel, skirtControls, button, dialog
           +swatchesHTML('hatColor','帽面配色',PALETTES.textile,p.hatColor)
           +choicesHTML('aduCord','红色系绳',[['off','无'],['on','系于颏下']],'off')
           +(p.aduCord==='on'?rangeHTML(...aduFields.at(-1)):'');
+      }
+      if(state.hat==='cloche'){
+        return hats+clocheFields.map(field=>rangeHTML(...field)).join('')
+          +clocheColors.map(([key,name,color])=>swatchesHTML(key,name,[...new Set([
+            ...clocheLooks.map(([,look])=>look[key]),...PALETTES.textile
+          ])],color)).join('');
       }
       if(state.hat==='birzai-felt'){
         return hats

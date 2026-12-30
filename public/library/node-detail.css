@@ -635,3 +635,13 @@ article:has(> .shell-band-editor), .ag-node-detail-page {
 .sfb-editor .sfb-how{clear:both;color:var(--ink-soft);font:13px/1.65 var(--sans);margin:0 0 .8rem}
 #view .sfb-editor [hidden]{display:none}
 .sfb-meta sup a {font:11px var(--sans);padding-left:.2em}
+
+.cloche-page h1 small{font-size:.54em;color:var(--ink-soft);font-style:italic}
+.cloche-actions,.cloche-looks,.cloche-colors{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.cloche-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cloche-actions{justify-content:space-between;margin-bottom:.25rem}
+#view .cloche-page .outfit-fields button{display:flex;gap:.4rem;align-items:center;padding:.32rem .55rem;border:1px solid var(--line);border-radius:2px;color:var(--ink);background:transparent}
+#view .cloche-page .outfit-fields button:hover,#view .cloche-page .outfit-fields button[aria-pressed=true]{border-color:var(--sage);background:color-mix(in srgb,var(--sage) 9%,transparent)}
+#view .cloche-page .outfit-fields [data-try-on]{color:var(--sage);border-color:var(--sage)}
+#view .cloche-page .cloche-colors label{display:grid;gap:.25rem;text-align:center;justify-items:center;flex:1}
+#view .cloche-page .cloche-colors input{width:100%;height:2rem;background:none;border:none;padding:0;cursor:pointer}

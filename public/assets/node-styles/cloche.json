@@ -1,0 +1,20 @@
+{
+  "schema": "ww-node-recipe-v1",
+  "id": "cloche",
+  "label": "钟形帽",
+  "model": "cloche",
+  "parameters": {
+    "clocheHeight": 14,
+    "clocheBrim": 3.6,
+    "clochePitch": 49,
+    "clocheTurn": 0.54,
+    "clocheBand": 2.7,
+    "clocheBow": 1,
+    "clocheAngle": 53,
+    "clocheFelt": "#276363",
+    "clocheRibbon": "#133038",
+    "clocheEdge": "#173f42",
+    "clocheInside": "#c6a477",
+    "clochePin": "#d7aa62"
+  }
+}

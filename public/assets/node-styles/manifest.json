@@ -366,6 +366,16 @@
       "parameters": {}
     },
     {
+      "id": "cloche",
+      "group": "modern-accessories",
+      "label": "钟形帽（盆帽）",
+      "model": "cloche",
+      "image": "/assets/node-styles/cloche.webp",
+      "recipe": "/assets/node-styles/cloche.json",
+      "tags": ["钟形帽", "盆帽", "Cloche", "1920年代"],
+      "parameters": {}
+    },
+    {
       "id": "staff-badge",
       "group": "modern-accessories",
       "label": "工牌",

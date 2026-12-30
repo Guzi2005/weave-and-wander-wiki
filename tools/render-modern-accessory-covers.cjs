@@ -96,6 +96,19 @@ const path = require('path');
       }
       out['eyewear-family']=lineup.toDataURL('image/webp',.96).split(',')[1];
 
+      const {buildCloche,wornCloche}=await import('/library/cloche-model.js');
+      const cloche=buildCloche();
+      avatar.visible=false;
+      scene.add(cloche);
+      const hatCam=new T.OrthographicCamera(-.146,.146,.136,-.136,.01,10);
+      hatCam.position.set(.53,.32,.88);
+      hatCam.lookAt(0,.055,0);
+      ren.setSize(840,780);
+      ren.render(scene,hatCam);
+      out.cloche=ren.domElement.toDataURL('image/webp',.96).split(',')[1];
+      scene.remove(cloche);
+      avatar.visible=true;
+
       // Render a full 5-person panoramic row (1420x352, upper-body busts with full uncropped heads)
       const bustCam = new T.OrthographicCamera(-0.66, 0.66, 0.78, -0.78, 0.01, 20);
       ren.setSize(380, 450);
@@ -105,8 +118,12 @@ const path = require('path');
           items: () => [buildStaffBadge({ ...staffBadgeDefaults })],
         },
         {
-          cam: [0.25, 2.02, 3.2], target: [0, 1.95, 0],
-          items: () => [buildStaffBadge({ ...staffBadgeDefaults, orientation: 'horizontal', lanyardColor: '#bb4e59', holderColor: '#3936a5', cardAccent: '#247d72' })],
+          cam: [1.15, 2.27, 3.0], target: [0, 2.12, 0],
+          items: () => {
+            const hat=wornCloche();
+            avatar.getObjectByName('Head').add(hat);
+            return [hat];
+          },
         },
         {
           cam: [-1.45, 2.00, 2.85], target: [-0.04, 1.95, 0],
@@ -136,12 +153,12 @@ const path = require('path');
       for (let i = 0; i < variants.length; i++) {
         const v = variants[i];
         const added = v.items();
-        for (const obj of added) scene.add(obj);
+        for (const obj of added) if(!obj.parent)scene.add(obj);
         bustCam.position.set(...v.cam);
         bustCam.lookAt(...v.target);
         ren.render(scene, bustCam);
         const shot = ren.domElement.toDataURL('image/webp', 0.95);
-        for (const obj of added) scene.remove(obj);
+        for (const obj of added) obj.removeFromParent();
         const img = new Image();
         img.src = shot;
         await img.decode();
@@ -151,6 +168,7 @@ const path = require('path');
       return out;
     });
     for (const [name, data] of Object.entries(images)) {
+      if(process.argv.includes('--cloche')&&!['cloche','modern-accessories-family'].includes(name))continue;
       fs.writeFileSync(
         path.join(__dirname, '../public/assets/node-styles', name + '.webp'),
         Buffer.from(data, 'base64'),
