@@ -1,7 +1,7 @@
 """Rebuild LEM B 2375 in Blender 4.2 LTS.
 blender -b --factory-startup --python-exit-code 1 -P tools/build-lem-b-2375.py
 
-Millimetres in X, depth (towards viewer), height. Front at glTF +Z.
+Millimetres in X and depth (towards viewer), height in survey levels. Front at glTF +Z.
 The corner of the top is restored. Joinery and travel are estimates.
 """
 from pathlib import Path
@@ -17,6 +17,14 @@ from mathutils.geometry import delaunay_2d_cdt
 target = Path(__file__).resolve().parents[1]/'public/assets/guide/props/lem-b-2375.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng = random.Random(2375)
+
+# LIMIS lists L82 W52 H94 cm. Fitting the two views independently gives
+# frontal width/height ~1.145 and ~1.137. The L/H exchange is a hypothesis.
+# Keep the original 0..940 elevation grid for the measured carving locations.
+LEVEL = 820/940
+TO_METRES = np.array([.001,-.001,.001*LEVEL])
+POST = 411
+HINGE = 376
 
 
 def material(name, color, roughness, metal=0):
@@ -161,7 +169,7 @@ class Mesh:
 
     def build(self):
         mesh = bpy.data.meshes.new(self.name)
-        local = (np.array(self.points)-self.pivot)*[.001, -.001, .001]
+        local = (np.array(self.points)-self.pivot)*TO_METRES
         mesh.from_pydata(local.tolist(), [], self.faces)
         materials = list(dict.fromkeys(m for m, *_ in self.shading))
         for m in materials:
@@ -201,7 +209,7 @@ class Mesh:
                 if m==foot_wood:
                     # Unwrap each turned profile continuously around its axis.
                     # Split at the back, never at the front diagonal.
-                    dx = p[0]-351*np.sign(p[0])
+                    dx = p[0]-POST*np.sign(p[0])
                     dy = p[1]-204
                     if abs(normal.z)>.9999:
                         uv[k].uv = (.5+dx/124,.5+dy/124)
@@ -213,16 +221,16 @@ class Mesh:
                 elif m == field_wood and patch==(0,0):
                     uv[k].uv = ((12+1.55*(p[2]-115))/1024,(6+2*p[0])/1024)
                 elif m == field_wood and other==1:
-                    uv[k].uv = (.5+(p[2]-433)/660, .51+(abs(p[0])-155)/390+.064*np.sign(p[0]))
+                    uv[k].uv = (.5+(p[2]-433)/660, .51+(abs(p[0])-188)/390+.064*np.sign(p[0]))
                 else:
                     uv[k].uv = off[0]+u, off[1]+v
                 c = shade*self.tones.get(index,1)
                 if m == wood:
-                    if self.name==base and abs(p[0])<360 and 104<p[2]<919:
+                    if self.name==base and abs(p[0])<420 and 104<p[2]<919:
                         c *= min(1., .29+.71*max(0., (p[1]+180)/390))
-                    if self.name==base and 113<p[2]<919 and abs(p[0])<=362 and p[1]<184:
+                    if self.name==base and 113<p[2]<919 and abs(p[0])<=422 and p[1]<184:
                         c *= .51
-                    if self.name==base and p[2]<920 and abs(p[0])>370 and p[1]<184:
+                    if self.name==base and p[2]<920 and abs(p[0])>430 and p[1]<184:
                         c *= 1.22
                 if m==foot_wood:
                     c *= np.interp(p[2],[0,9,20,32,43,47,52,60,66,74,81,83],
@@ -231,7 +239,7 @@ class Mesh:
                                         min(.995,c*(1.03-.03*c)), 1.)
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.collection.objects.link(obj)
-        obj.location = self.pivot*[.001, -.001, .001]
+        obj.location = self.pivot*TO_METRES
         return obj
 
 
@@ -282,27 +290,29 @@ def oval(x, d, z, w, h, depth, tint, part=body, mat=wood, steps=10):
 
 
 # Chamfered work surface with a continuous, repaired nose.
-ledge(0,820,-260,260,922,[(0,1),(2,0),(5,0),(10,2),(14,5),(17,9),(18,13)],.99)
+ledge(0,940,-260,260,922,[(0,1),(2,0),(5,0),(10,2),(14,5),(17,9),(18,13)],.99)
 # The sides stop short of the projecting pilasters. Eight boards close the back.
 for s in [-1,1]:
-    box(s*374,-31,506,25,425,840,.76,bevel=1)
-    box(s*350,158,507,64,65,833,.49,bevel=1.5)
-    box(s*351,203,837,70,42,166,.59,bevel=1)
-    box(s*351,198,420,60.5,25,672,.55,bevel=1)
-    box(s*350,-208,45,56,62,90,.43,bevel=1.2)
+    box(s*434,-31,506,25,425,840,.76,bevel=1)
+    box(s*410,158,507,64,65,833,.49,bevel=1.5)
+    box(s*POST,203,837,70,42,166,.59,bevel=1)
+    # The upper cove is cut back behind the face of the long stile.
+    box(s*POST,198,355,60.5,25,542,.55,bevel=1)
+    box(s*POST,192,661,60,15,73,.53,bevel=.6)
+    box(s*410,-208,45,56,62,90,.43,bevel=1.2)
     # Drawer runners and side guides.
-    box(s*300,-20,774,36,426,21,.45,1,1)
-    box(s*320,-32,831,12,381,112,.47,1)
+    box(s*360,-20,774,36,426,21,.45,1,1)
+    box(s*380,-32,831,12,381,112,.47,1)
     for d in [-170,95]:
-        box(s*352,d,382,22,50,20,.41,1,1)
+        box(s*412,d,382,22,50,20,.41,1,1)
 for i in range(8):
-    box(90.6*(i-3.5),-234,508,90.4,15,837,rng.uniform(.42,.61))
-box(0,-17,99,731,418,24,.53,0,1)
-box(0,200,99,644,41,26,.60,0,2)
-box(0,-24,401,724,414,18,.54,0,1)
-box(0,-22,761,721,407,14,.37,0)
-box(0,203,766,638,39,23,.66,0,1.4)
-box(0,204,909,635,33,27,.56,0,1.5)
+    box(105.6*(i-3.5),-234,508,105.4,15,837,rng.uniform(.42,.61))
+box(0,-17,99,851,418,24,.53,0,1)
+box(0,200,99,764,41,26,.60,0,2)
+box(0,-24,401,844,414,18,.54,0,1)
+box(0,-22,761,841,407,14,.37,0)
+box(0,203,766,758,39,23,.66,0,1.4)
+box(0,204,909,755,33,27,.56,0,1.5)
 
 # Spindle cut across the grain. The two end discs have flat cheeks,
 # incised circular end grain, then a deep neck and a double ogee.
@@ -325,7 +335,7 @@ def roll(x,z,d,width,r,pin=False):
             t = i*2*pi/n
             cut = pin and .145<=abs(a)<=.735 and i==n-2
             radius = r*b-(1.25 if cut else 0)
-            ring.append((x+a*width/2,d+radius*cos(t),z+radius*sin(t)))
+            ring.append((x+a*width/2,d+radius*LEVEL*cos(t),z+radius*sin(t)))
         rings.append(ring)
     start = len(body.points)
     body.surface(rings,.58,0,smooth=True)
@@ -356,7 +366,7 @@ def tablet(x,z,d,w,h,depth):
 
 # Triangulate the cut lines as constraints in the surface itself. The
 # border ring is stitched to a recessed back, including new edge vertices.
-def carved_face(points,edges,project,shade):
+def carved_face(points,edges,project,shade,back=202.25,side=.54):
     vertices,_,triangles,*_ = delaunay_2d_cdt([Vector(p) for p in points],edges,[],0,.0001)
     start = len(body.points)
     patch = (rng.random(),rng.random())
@@ -378,16 +388,16 @@ def carved_face(points,edges,project,shade):
     border = dict(perimeter)
     root = a = next(iter(border))
     centre = len(vertices)
-    body.points.append((sum(body.points[start+k][0] for k in border)/len(border),202.25,
+    body.points.append((sum(body.points[start+k][0] for k in border)/len(border),back,
                         sum(body.points[start+k][2] for k in border)/len(border)))
     bottom = {}
     for k in border:
         x,_,z = body.points[start+k]
         bottom[k] = len(body.points)-start
-        body.points.append((x,202.25,z))
+        body.points.append((x,back,z))
     while True:
         b = border.pop(a)
-        face([a,b,bottom[b],bottom[a]],.54)
+        face([a,b,bottom[b],bottom[a]],side)
         face([bottom[a],bottom[b],centre],.39)
         a = b
         if a==root:
@@ -395,13 +405,33 @@ def carved_face(points,edges,project,shade):
     assert not border
 
 
+def scroll_cheek(x):
+    # Undercut the end of the drawer stile around the circular score.
+    # The turn ends halfway into the cheek, leaving wood above and below.
+    outline = [(180,692),(180,754.5),(226,754.5),(226,745.5)]
+    for i in range(1,24):
+        a = pi*i/24
+        outline.append((226-14*sin(a),726+19.5*cos(a)))
+    outline += [(226,706.5),(226,692)]
+    start = len(body.points)
+    front = len(body.shading)
+    body.surface([[(x+t*31.65,d,z) for d,z in outline] for t in (-1,1)],.69)
+    # Cast shade from the drawer and scroll onto the two short flats.
+    for i in (2,len(outline)-2):
+        mat,_,grain,patch,smooth = body.shading[front+i]
+        body.shading[front+i] = (mat,.22,grain,patch,smooth)
+    for k in range(len(outline)):
+        for offset in (0,len(outline)):
+            body.tones[start+offset+k] = .79 if 3<=k<len(outline)-1 else 1
+
+
 def lattice(x,z,s,phase):
     # One continuous ogee from the small bead into the large scroll.
     # Dimensions below are offsets along the post and depths in mm.
-    contour = [(-29,228),(-26,227),(-23,224),(-17,221),(-11,219.4),
-               (-6,218.9),(0,219),(6,219.8),(12,221.5),(18,224),
-               (23,227.5),(27,231),(31,235),(34,236),(36,233.5),
-               (38,230),(42,229)] if s>0 else [
+    contour = [(-29,228),(-26,223),(-23,218),(-17,213),(-11,210),
+               (-6,208.6),(0,208),(6,208.3),(12,209.5),(17,211.3),
+               (20,213),(23,215.3),(25,217.5),(27,220.1),(29,222.9),
+               (30,224.28),(31,224.28)] if s>0 else [
                (-29,228),(-24,225),(-19,222),(-14,220),(-7,219),
                (0,219.6),(7,221),(12,223),(17,226),(22,230),
                (26,234),(29,236),(31,236),(33,230),(37,228),(49,228)]
@@ -411,8 +441,9 @@ def lattice(x,z,s,phase):
     def segment(p,q):
         edges.append((len(verts),len(verts)+1))
         verts.extend([p,q])
+    half = 31.65 if s>0 else 31
     for y,_ in contour:
-        segment((-31,y),(31,y))
+        segment((-half,y),(half,y))
     for offset in [-1.04,0,1.04]:
         a,b = w+offset,h+offset
         for sign in [-1,1]:
@@ -435,9 +466,12 @@ def lattice(x,z,s,phase):
     def tone(u,v):
         f = groove(u,v)
         if f>=.999:
-            return .30 if abs(u)<w and abs(v)<h else .49
+            tone = .30 if abs(u)<w and abs(v)<h else .49
+            if s>0:
+                tone *= np.interp(v,[-29,-10,9,23,31],[1.18,1,.76,.48,.31])
+            return tone
         return .20 if groove(u+.17,v+.45)>f else 2.18
-    carved_face(verts,edges,xyz,tone)
+    carved_face(verts,edges,xyz,tone,194 if s>0 else 202.25,.7 if s>0 else .54)
 
 
 def sun(x,z,s):
@@ -502,14 +536,15 @@ def post_foot(x):
 
 
 def pilaster(s):
-    x = s*351
+    x = s*POST
     tablet(x,839,223,33,108,16)
     post_foot(x)
     # Heights estimated independently from the two photographs using
     # the drawer rail and the top of the foot as local registration points.
-    for z in (307,726):
-        roll(x,z,229,63,26.6)
-        box(x,209,z,60.85,34,53,.52,bevel=1)
+    roll(x,307,229,63,26.6)
+    box(x,209,307,60.85,34,53,.52,bevel=1)
+    scroll_cheek(x)
+    roll(x,726,229,63,26.6)
     tablet(x,522,208,43,152,29)
     for sign,z,base_z in [(1,661,626),(-1,381,419)]:
         lattice(x,z,sign,7.64 if s*sign>0 else 8.05)
@@ -547,27 +582,27 @@ def escutcheon(part,x,z):
 
 def leaf(s):
     name = 'LeftDoor' if s<0 else 'RightDoor'
-    x,z = 158.5*s,433
-    part = Mesh(name,(s*316,216,115))
+    x,z = 188.5*s,433
+    part = Mesh(name,(s*HINGE,216,115))
     motion[name] = 90*s
     # Separate rails and stiles allow cross-grain and longitudinal timber.
     for side in [-1,1]:
         if s==1 and side==-1:
             # The first end cap faces into the cupboard.
             cap = len(part.shading)+8
-        box(x+side*133,198,z,46,26,636,.63,2,1.1,part)
+        box(x+side*163,198,z,46,26,636,.63,2,1.1,part)
         if s==1 and side==-1:
             part.shading[cap] = (field_wood,.95,2,(0,0),False)
-        box(x,198,z+side*293,220,26,50,.60,0,.85,part)
-    box(x,194,z,224,12,540,.64,2,1,part,field_wood)
-    mould(x,z,211,228,544,[(0,-9),(0,0),(2,3.7),(4,4.5),(7,4.3),(8,2),
+        box(x,198,z+side*293,280,26,50,.60,0,.85,part)
+    box(x,194,z,284,12,540,.64,2,1,part,field_wood)
+    mould(x,z,211,288,544,[(0,-9),(0,0),(2,3.7),(4,4.5),(7,4.3),(8,2),
           (11,.3),(13,-2),(15,-1),(16,-1.5),(18,-6),(19,-10),(19,-13)],.54,part)
-    mould(x,z,185,223,539,[(0,7),(0,.9),(3,0),(9,1),(15,3.7),(17,6.5)],.72,part)
+    mould(x,z,185,283,539,[(0,7),(0,.9),(3,0),(9,1),(15,3.7),(17,6.5)],.72,part)
     escutcheon(part,s*32,483)
     for h in [226,648]:
-        turned(s*316,216,h-21,[(0,2),(3,2.7),(4,2.5),(36,2.5),(39,2.7),(42,2)],
+        turned(s*HINGE,216,h-21,[(0,2),(3,2.7),(4,2.5),(36,2.5),(39,2.7),(42,2)],
                .39,part,12,brass)
-        box(s*313,211,h,5,2.4,33,.29,part=part,mat=brass)
+        box(s*(HINGE-3),211,h,5,2.4,33,.29,part=part,mat=brass)
     # Mortise lock visible along the free edge on the open photograph.
     box(s*3,198,483,2.2,16,84,.45,part=part,mat=brass)
     box(s*2,198,493,1,9,23,.13,part=part,mat=brass)
@@ -580,11 +615,11 @@ for s in (-1,1):
 
 drawer = Mesh('Drawer',(0,0,0))
 motion['Drawer'] = 333
-box(0,207,836,625,26,108,.65,0,1.9,drawer)
-box(0,-14,790,605,418,10,.87,0,1,drawer)
+box(0,207,836,745,26,108,.65,0,1.9,drawer)
+box(0,-14,790,725,418,10,.87,0,1,drawer)
 for s in (-1,1):
-    box(s*296,-14,832,14,418,81,.9,1,1,drawer)
-box(0,-215,832,578,14,81,.79,0,.8,drawer)
+    box(s*356,-14,832,14,418,81,.9,1,1,drawer)
+box(0,-215,832,698,14,81,.79,0,.8,drawer)
 keyhole(drawer,0,219.9,836,1.25)
 # Remnant and fixing heads to the sides of the exposed key slot.
 box(-36,220,837,8,3.4,36,.5,bevel=.8,part=drawer,mat=brass)
@@ -596,6 +631,7 @@ objects = {name: part.build() for name,part in parts.items()}
 objects[base]['referenceViews'] = [1282597277,1282597285]
 objects[base]['limis'] = 'https://www.limis.lt/valuables/e/805307/1282597244'
 objects[base]['units'] = 'metres'
+objects[base]['dimensionBasis'] = 'Photo estimate, W/D/H 94/52/82 cm. LIMIS lists ilgis 82, plotis 52, aukštis 94 cm.'
 scene = bpy.context.scene
 scene.render.fps = 24
 scene.frame_start,scene.frame_end = 0,15

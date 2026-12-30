@@ -83,8 +83,8 @@ export const props=[{
   model:folder+'lem-b-2375.glb',cover:folder+'lem-b-2375.webp',
   parts:[['柜门',['LeftDoor','左门'],['RightDoor','右门']],['抽屉',['Drawer','上屉']]],
   initial:0,rakingLight:true,views:[
-    {label:'闭合',photo:folder+'lem-b-2375-1.jpg',azimuth:-30.94,elevation:14.99,distance:2.89,roll:.82,fov:28.06,focusHeight:.47,focusX:.038,open:[]},
-    {label:'右门与抽屉开启',photo:folder+'lem-b-2375-2.jpg',azimuth:-32.27,elevation:14.89,distance:2.85,roll:3.19,fov:28.76,focusHeight:.472,focusX:.129,open:['RightDoor'],partial:{Drawer:.32}}
+    {label:'闭合',photo:folder+'lem-b-2375-1.jpg',azimuth:-37.64,elevation:14.83,distance:2.47,roll:1.71,fov:28.71,focusHeight:.393,focusX:.027,open:[]},
+    {label:'右门与抽屉开启',photo:folder+'lem-b-2375-2.jpg',azimuth:-38.5,elevation:14.27,distance:2.65,roll:3.57,fov:29.4,focusHeight:.392,focusX:.118,open:['RightDoor'],partial:{Drawer:.32}}
   ]
 },{
   id:'WW-LIMIS-LEM-B-694',accession:'LEM B 694',title:'五角星孔纹靠背椅',

@@ -438,6 +438,9 @@ test('LEM B 2375 两幅馆图分别还原闭合和右门、抽屉开启的状态
   const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
   const html=propPage(item);
   assert.equal(rec.id,1282597244);
+  assert.ok(html.includes('长 82 × 宽 52 × 高 94 厘米'));
+  assert.ok(html.includes('模型尺寸（推定）')&&html.includes('正面宽 94 × 深 52 × 高 82 厘米'));
+  assert.ok(html.includes('未经馆方确认'));
   assert.equal(item.original,rec.title);
   assert.equal(rec.primaryAccountingNo,'LEM LBM 11748');
   assert.ok(html.includes(rec.publicityInformation.slice(3).split('&nbsp;')[0]));
@@ -460,7 +463,7 @@ test('LEM B 2375 两幅馆图分别还原闭合和右门、抽屉开启的状态
   }
 });
 
-test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动部件独立',()=>{
+test('厨房小柜保留馆录，按两幅馆图推定长高，柱头内收，三件可动部件独立',()=>{
   const item=props.find(row=>row.accession==='LEM B 2375');
   const bytes=file(item.model),size=bytes.readUInt32LE(12);
   const j=JSON.parse(bytes.toString('utf8',20,20+size));
@@ -470,8 +473,9 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
   const a=j.accessors[id];
   assert.deepEqual(JSON.parse(file(item.model.replace('.glb','.json'))).measurements,
     ['aukštis – 94 cm','plotis – 52 cm','ilgis – 82 cm']);
-  assert.deepEqual(a.min.map(v=>Math.round(v*1000)),[-410,0,-260]);
-  assert.deepEqual(a.max.map(v=>Math.round(v*1000)),[410,940,260]);
+  assert.match(body.extras.dimensionBasis,/Photo estimate/);
+  assert.deepEqual(a.min.map(v=>Math.round(v*1000)),[-470,0,-260]);
+  assert.deepEqual(a.max.map(v=>Math.round(v*1000)),[470,820,260]);
   const floats=i=>{
     const a=j.accessors[i],view=j.bufferViews[a.bufferView];
     const start=28+size+(view.byteOffset||0)+(a.byteOffset||0);
@@ -480,27 +484,30 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
   const points=floats(id).map(x=>x*1000);
   const foot=j.meshes[body.mesh].primitives.find(p=>j.materials[p.material].name==='Rubbed foot');
   const feet=floats(foot.attributes.POSITION).map(x=>x*1000);
-  const near=(values,x,y,z)=>values.some((a,i)=>i%3===0&&Math.hypot(a-x,values[i+1]-y,values[i+2]-z)<.1);
+  const level=820/940;
+  const near=(values,x,y,z)=>values.some((a,i)=>i%3===0&&Math.hypot(a-x,values[i+1]-y*level,values[i+2]-z)<.1);
   for(const sign of [-1,1]){
-    const x=351*sign;
+    const x=411*sign;
     assert.ok(near(feet,x,29,256.7)&&near(feet,x,60,230)&&near(feet,x,74,244),'扁圆脚、收腰和脚圈');
     assert.ok(near(points,x+1.5,82,237)&&near(points,x+28,268,223),'下柱宽面向脚圈收尖');
     for(const y of [307,726]){
-      assert.ok(near(points,x+31.5,y,229+26.6*.961),'卷饰端面');
-      assert.ok(near(points,x+31.5*.932,y,229+26.6*.716),'端面同心刻槽');
+      assert.ok(near(points,x+31.5,y,229+26.6*.961*level)&&near(points,x+31.5,y+26.6*.961,229),'卷饰保持圆形');
+      assert.ok(near(points,x+31.5*.932,y,229+26.6*.716*level),'端面同心刻槽');
     }
-    assert.ok(points.some((x,i)=>i%3===0&&x*sign>395&&points[i+1]>939&&points[i+2]>240));
+    assert.ok(points.some((x,i)=>i%3===0&&x*sign>455&&points[i+1]>819&&points[i+2]>240));
+    assert.ok(near(points,x+sign*31.65,726,212)&&near(points,x+sign*31.65,692,226),'侧面环抱卷饰并接入凹面');
     for(const [h,dir] of [[661,1],[381,-1]]){
-      // The hollow reaches 219 mm on the centre line. Check the actual
-      // valleys and shoulders where the diagonals cross that section.
+      // Measure the valley and shoulders through the incised diamonds.
       const cuts=[];
       for(let i=0;i<points.length;i+=3){
-        const v=dir*(points[i+1]-h);
-        if(Math.abs(points[i]-x)<21&&Math.abs(v)<.01&&points[i+2]>218)cuts.push(points[i+2]);
+        const v=dir*(points[i+1]/level-h);
+        if(Math.abs(points[i]-x)<21&&Math.abs(v)<.01&&points[i+2]>207)cuts.push(points[i+2]);
+        if(dir===1&&Math.abs(points[i]-x)<32&&v>0&&v<32)
+          assert.ok(points[i+2]<226.1,'上卷饰下方没有外凸方棱');
       }
-      const bed=dir===1?219:219.6;
+      const bed=dir===1?208:219.6;
       assert.ok(cuts.length>=6&&Math.min(...cuts)<bed+.03&&Math.max(...cuts)>bed+1.65);
-      assert.ok(near(points,x+31,h+dir*(dir===1?34:29),237.72),'菱格板向卷饰翻出');
+      if(dir===-1)assert.ok(near(points,x+31,h-29,237.72),'下菱格面向卷饰翻出');
     }
   }
   assert.deepEqual(body.children.map(i=>j.nodes[i].name).sort(),['Drawer','LeftDoor','RightDoor']);
@@ -515,7 +522,7 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
       assert.ok(box.min[2]+out.at(-1)<.14&&box.max[2]+out.at(-1)>.55);
     }else{
       const side=node.name==='LeftDoor'?-1:1;
-      assert.equal(Math.round(node.translation[0]*1000),side*316);
+      assert.equal(Math.round(node.translation[0]*1000),side*376);
       assert.ok(Math.abs(360*Math.atan2(out[5],out[7])/Math.PI-90*side)<.001);
     }
   }
