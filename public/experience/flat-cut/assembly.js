@@ -171,11 +171,22 @@ function shoulderContact(avatar,form){
       back[id]=Math.min(back[id],depth);
     }
   }
-  return (q,face)=>{
+  return (q,face,nape)=>{
     const x=Math.round(q.x/step)+size/2,y=Math.round((q.y-low)/step);
     if(x<1||x>=size-1||y<1||y>=rows)return;
     const id=y*size+x;
     const pad=.013+.007*T.MathUtils.smoothstep(base-q.y,.055,.14);
+    // At the nape the cloth stays on the back of the neck. Looking for
+    // a shorter escape over the skull here makes the rim hop between cells.
+    if(nape&&face<0){
+      const u=q.x/step+size/2,v=(q.y-low)/step;
+      const i=Math.max(1,Math.floor(u)),j=Math.min(rows-2,Math.floor(v));
+      const sample=k=>T.MathUtils.lerp(Math.min(back[k-1],back[k]),Math.min(back[k],back[k+1]),u-i);
+      const a=sample(j*size+i),b=sample((j+1)*size+i);
+      const floor=T.MathUtils.lerp(a,b,Math.min(1,v-j));
+      if(floor<1)q.z=Math.min(q.z,floor-pad);
+      return;
+    }
     const near=Math.max(front[id],front[id-1],front[id+1])+pad;
     const far=Math.min(back[id],back[id-1],back[id+1])-pad;
     if(near<far||(q.z>near&&face>=0)||(q.z<far&&face<=0))return;
@@ -516,7 +527,8 @@ export function assemble(g,initialAvatar){
     root.children[button.userData.index].add(button);
   }
   const order=panels.find(p=>p.body&&p.p.place==='front')?.p.x<0?1:-1;
-  for(const {body,edges} of panels)if(body){
+  for(const {body,edges,p} of panels)if(body){
+    if(p.place==='back'&&p.y===0)for(const v of edges[0])v.point.nape=true;
     const row=edges[0].concat(edges[1].slice(1));
     for(let i=1;i<row.length-1;i++)rims.push([row[i-1].point,row[i].point,row[i+1].point]);
   }
@@ -765,7 +777,7 @@ export function assemble(g,initialAvatar){
       const p=q.pos;
       motion.subVectors(q.target,q.goal).clampLength(0,.055);
       q.goal.add(motion);
-      delta.subVectors(p,q.prev).multiplyScalar(.87).clampLength(0,.036);
+      delta.subVectors(p,q.prev).multiplyScalar(q.nape?.45:.87).clampLength(0,.036);
       q.prev.copy(p);
       p.add(delta).addScaledVector(motion,.76);
       const lag=turn*(.12+.46*T.MathUtils.smoothstep(1.8-p.y,0,1.4));
@@ -994,7 +1006,13 @@ export function assemble(g,initialAvatar){
         if(q.x*side<rim)q.x=side*rim;
       }
     }else if(contact&&q.y>(form?.shoulderY??1.955)-.217){
-      contact(q,face);
+      if(particle.nape){
+        const reach=form?.S??.19;
+        const side=T.MathUtils.smoothstep(Math.abs(goal.x),.28*reach,.57*reach);
+        q.y=T.MathUtils.lerp(q.y,goal.y+side*.019,.55);
+        q.z=T.MathUtils.lerp(q.z,goal.z,.28*side);
+      }
+      contact(q,face,particle.nape);
       if(form&&face){
         const row=ringAt(q.y);
         const t=T.MathUtils.smoothstep(form.shoulderY-q.y,.048,.196);

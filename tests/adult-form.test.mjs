@@ -271,3 +271,34 @@ test('平裁 · 上推单袖、敞襟、下拉与还原独立于纸样',()=>{
   assert.ok(Math.abs(reset.y-base.y)<.01&&reset.l.distanceTo(base.l)<.01);
   assert.deepEqual(g,paper);
 });
+
+for(const [kind,cm] of [['female',24],['male',27]])test('平裁 · '+kind+' 长衬衫单独放码袖口，平举后领保持稳定',()=>{
+  const model=createForm(bytes,kind);
+  model.userData.form.pose([90,90]);
+  model.updateMatrixWorld(true);
+  const original=start('long'),paper=structuredClone(original),g=fitGraph(original,kind);
+  const cloth=assemble(g,model);
+  const edge=(name,n)=>{
+    const i=g.pieces.findIndex(p=>p.name===name),points=g.pieces[i].points;
+    const pos=cloth.children[i].geometry.attributes.position,ids=tessellate(points,9).edges[n];
+    return ()=>ids.map(id=>new Vector3().fromBufferAttribute(pos,id));
+  };
+  const back=['左','右'].map(s=>edge(s+'后片',0));
+  for(let i=0;i<40;i++)cloth.userData.advance(1/60,0);
+  const rest=back.map(read=>read());
+  for(let i=0;i<18;i++){
+    cloth.userData.advance(1/60,0);
+    back.forEach((read,k)=>read().forEach((p,j)=>{
+      assert.ok(p.distanceTo(rest[k][j])<.005,'后领静态位移超过 5 mm');
+    }));
+  }
+  for(const side of ['左','右']){
+    const name=side+'袖口',pts=g.pieces.find(p=>p.name===name).points;
+    assert.ok(Math.abs(pts[1][0]-pts[0][0]-cm)<1e-6);
+    const loop=edge(name,2)();
+    const perimeter=loop.slice(1).reduce((sum,v,i)=>sum+v.distanceTo(loop[i]),0);
+    assert.ok(Math.abs(perimeter*100-cm)<2);
+  }
+  assert.deepEqual(original,paper);
+  assert.deepEqual(g.seams,original.seams);
+});

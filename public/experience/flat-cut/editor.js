@@ -34,7 +34,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
-      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫</option><option value="reference">乌克兰 · 60 × 50 直袖</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="atayal">${atayalInfo.label}</option><option value="ua-tucked-skirt">${uaCutInfo.label}</option></select>${button('custom','定尺寸')}
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫 · Сорочка</option><option value="reference">女子衬衫 · Рубаха женская（60 × 50 直袖）</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="atayal">${atayalInfo.label}</option><option value="ua-tucked-skirt">${uaCutInfo.label}</option></select>${button('custom','定尺寸')}
       <select aria-label="裙款与配色" id="fc-ua-variant" hidden>${Object.values(uaCutVariants).map(v=>`<option value="${v.key}">${v.label}</option>`).join('')}</select>
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>

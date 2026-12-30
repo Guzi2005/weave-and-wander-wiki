@@ -153,7 +153,7 @@ export function referenceSleeves(){
     cuff:24,height:116,chest:50,hem:62});
   g.form='female';
   g.rigidity=linenRigidity;
-  g.name='乌克兰长衬衫 · 60 × 50 直袖';
+  g.name='女子衬衫 · Рубаха женская（60 × 50 直袖）';
   return g;
 }
 export const wearDefaults={L:0,R:0,spread:0,drop:0};
@@ -222,13 +222,17 @@ const fitSizes={doll:[1.955,.68,.58],child:[.70,.29,.24],female:[1.32,.50,.44],m
 export function fitGraph(graph,target){
   const source=graph.form||'doll';
   if(graph.toga||source===target)return graph;
+  // Gathered cuffs grade at the wrist independently of sleeve fullness.
+  // Values are fitting allowances, not measurements from the source drawing.
+  const wrist={doll:47,child:18,female:24,male:27};
   const [length,width,arm]=fitSizes[target].map((n,i)=>n/fitSizes[source][i]);
   return {...graph,...(graph.source?.preset==='ua-tucked-skirt'?{cutScale:[width,length]}:{}),pieces:graph.pieces.map(p=>{
     if(p.place==='flat')return p;
     const sleeve=p.place==='L'||p.place==='R',sy=sleeve?arm:length;
     const {x,y,w,h}=bounds(p.points);
     // Leave room for the stylized wrist when grading the short cuff pieces.
-    const sx=sleeve&&target==='doll'&&h<=8&&w>=18?Math.max(width,62/w):width;
+    const gathered=sleeve&&h<=9&&p.y>0&&p.name.endsWith('袖口')&&graph.name===presets.long[0];
+    const sx=gathered?wrist[target]/wrist[source]:sleeve&&target==='doll'&&h<=8&&w>=18?Math.max(width,62/w):width;
     return {...p,x:p.x*width,y:p.y*sy,points:p.points.map(([u,v])=>[x+(u-x)*sx,y+(v-y)*sy])};
   })};
 }
