@@ -4,7 +4,7 @@ import {createChildForm,childZones} from './child-form.js';
 const bindHands=new WeakMap();
 // Turn the doll's thumb edge forward at rest. Twist about the forearm
 // in parent space so the wrist pivot and arm length stay fixed.
-export function relaxWrist(model,side,lift){
+export function relaxWrist(model,side,lift,followPalm){
   const hand=model.getObjectByName('Hand'+side);
   const turn=(side==='L'?1:-1)*(1-T.MathUtils.smoothstep(lift,0,58));
   const axis=hand.position.clone().normalize();
@@ -25,10 +25,20 @@ export function relaxWrist(model,side,lift){
   const {pivot,rest}=bind,pos=mesh.geometry.attributes.position,v=new T.Vector3();
   const sign=side==='L'?-1:1;
   const center=new T.Vector3(sign*.315,1.207,.033);
+  const joint=new T.Vector3(sign*.315,1.17,.038);
+  const bend=followPalm?.(hand);
+  const partial=new T.Quaternion(),undo=bend?.clone().invert();
   for(let i=0;i<pos.count;i++){
     v.fromBufferAttribute(rest,i);
     const t=T.MathUtils.smoothstep(v.y,1.135,1.225);
     v.sub(center).applyAxisAngle(axis,(1-t)*turn*1.23).add(center);
+    if(bend){
+      // The mitten is rigidly skinned. Keep its forearm overlap fixed,
+      // blend through the wrist and let the palm carry the full rotation.
+      partial.identity().slerp(bend,1-T.MathUtils.smoothstep(rest.getY(i),1.11,1.207));
+      v.sub(joint).applyQuaternion(partial).add(joint);
+      v.sub(pivot).applyQuaternion(undo).add(pivot);
+    }
     v.sub(pivot).applyAxisAngle(axis,-turn*1.23).add(pivot);
     pos.setXYZ(i,v.x,v.y,v.z);
   }

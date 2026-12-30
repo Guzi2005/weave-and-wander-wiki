@@ -1,7 +1,7 @@
 import {Quaternion, Vector3, MathUtils} from '../../vendor/three/build/three.module.js';
 
 const limbs=[
-  ['UpperArm','肩','Forearm',150],['Forearm','肘','Hand',140],['Hand','腕',null,65],
+  ['UpperArm','肩','Forearm',150],['Forearm','肘','Hand',140],['Hand','腕',null,42],
   ['Thigh','髋','Shin',105],['Shin','膝','Foot',135],['Foot','踝',null,45]
 ];
 
@@ -23,26 +23,70 @@ export function screenTwist(bone,camera,q){
   return 2*Math.atan2(axis.x*q.x+axis.y*q.y+axis.z*q.z,q.w);
 }
 
+// Resolve a bend in the forearm frame. Palm flexion and side deviation
+// share one envelope. Pronation belongs to the forearm, never the hand.
+const degrees=Math.PI/180;
+export function wristBend(hand,camera,base,initial,delta){
+  const shaft=hand.position.clone().normalize();
+  const index=hand.children.find(b=>b.name.endsWith('Index1'));
+  const little=hand.children.find(b=>b.name.endsWith('Pinky1'));
+  const across=index&&little?index.position.clone().sub(little.position):
+    new Vector3(hand.name==='HandR'?-1:1,0,0);
+  across.applyQuaternion(base).projectOnPlane(shaft).normalize();
+  const normal=new Vector3().crossVectors(shaft,across);
+  const view=camera.getWorldDirection(new Vector3()).negate()
+    .applyQuaternion(hand.parent.getWorldQuaternion(new Quaternion()).invert());
+  const bend=new Vector3(initial.x,initial.y,initial.z);
+  bend.setLength(2*Math.atan2(bend.length(),initial.w));
+  // Near an end-on view fade the lever instead of normalising a tiny axis.
+  const axis=view.projectOnPlane(shaft);
+  axis.divideScalar(Math.max(.35,axis.length()));
+  bend.addScaledVector(axis,delta);
+  const flex=bend.dot(across),side=bend.dot(normal);
+  const flexLimit=(index?42:34)*degrees,sideLimit=18*degrees;
+  const load=Math.hypot(flex/flexLimit,side/sideLimit);
+  const scale=Math.hypot(axis.dot(across)/flexLimit,axis.dot(normal)/sideLimit);
+  const limit=scale>0?axis.lengthSq()/scale:0;
+  bend.copy(across).multiplyScalar(flex).addScaledVector(normal,side).divideScalar(Math.max(1,load));
+  const angle=bend.length(),reading=bend.dot(axis);
+  return {rotation:new Quaternion().setFromAxisAngle(bend.normalize(),angle),reading,limit};
+}
+
 export function jointControls(host,camera,signal,repose){
   const byForm=new Map(),bases=new WeakMap(),handles=[];
   let model,offsets,shown,drag;
   const rad=Math.PI/180;
   const bar=host.parentElement.querySelector('.fc-pose');
   const dials=bar.querySelectorAll('[data-bend]');
-  let limb='UpperArm';
+  let limb='UpperArm',selected=false;
+  function wrist(bone,q,delta=0){
+    return wristBend(bone,camera,bases.get(bone)||bone.quaternion,q,delta);
+  }
+  function turnJoint(bone,q,delta,limit){
+    return bone.name.startsWith('Hand')?wrist(bone,q,delta).rotation:rotationInView(bone,camera,q,delta,limit);
+  }
+  function reading(bone,q){
+    return bone.name.startsWith('Hand')?wrist(bone,q).reading:screenTwist(bone,camera,q);
+  }
   function refreshDials(){
     if(limb==='UpperArm')return;
     for(const input of dials){
       const key=limb+input.dataset.bend,bone=model?.getObjectByName(key);
       input.disabled=!bone;
-      const angle=bone?Math.round(screenTwist(bone,camera,offsets.get(key)||new Quaternion())/rad):0;
+      const q=offsets?.get(key)||new Quaternion();
+      const angle=bone?Math.round(reading(bone,q)/rad):0;
+      if(bone&&limb==='Hand'){
+        const max=Math.round(wrist(bone,q).limit/rad);
+        input.disabled=max===0;
+        input.max=Math.max(1,max,Math.abs(angle));input.min=-input.max;
+      }
       input.value=angle;
       input.nextElementSibling.value=angle+'°';
       input.style.setProperty('--fill',(50+50*angle/input.max)+'%');
     }
   }
   function choose(name){
-    limb=name;
+    limb=name;selected=true;
     for(const b of bar.querySelectorAll('[data-limb]'))b.setAttribute('aria-pressed',String(b.dataset.limb===name));
     for(const input of bar.querySelectorAll('[data-arm]'))input.parentElement.hidden=name!=='UpperArm';
     const [,label,,limit]=limbs.find(row=>row[0]===name);
@@ -60,7 +104,8 @@ export function jointControls(host,camera,signal,repose){
       const key=limb+input.dataset.bend,bone=model?.getObjectByName(key);
       if(!bone)return;
       const q=offsets.get(key)||new Quaternion();
-      offsets.set(key,rotationInView(bone,camera,q,input.valueAsNumber*rad-screenTwist(bone,camera,q),input.max*rad));
+      selected=true;
+      offsets.set(key,turnJoint(bone,q,input.valueAsNumber*rad-reading(bone,q),input.max*rad));
       repose();refreshDials();
     },{signal});
     input.addEventListener('dblclick',()=>{offsets?.delete(limb+input.dataset.bend);repose()},{signal});
@@ -81,6 +126,7 @@ export function jointControls(host,camera,signal,repose){
     }
   }
   function project(enabled){
+    if(enabled!==shown)selected=enabled||limb!=='UpperArm';
     shown=enabled;refreshDials();
     const projected=[];
     for(const {el,bone,key} of handles){
@@ -89,7 +135,7 @@ export function jointControls(host,camera,signal,repose){
       const p=bone.getWorldPosition(new Vector3()).project(camera);
       el.style.left=(p.x+1)*50+'%';el.style.top=(1-p.y)*50+'%';
       projected.push({el,p});
-      el.classList.toggle('visible',enabled||(limb!=='UpperArm'&&key.startsWith(limb)));
+      el.classList.toggle('visible',selected&&(enabled||(limb!=='UpperArm'&&key.startsWith(limb))));
       const degrees=Math.round((offsets.get(key)?.angleTo(new Quaternion())||0)/rad);
       el.dataset.angle=degrees+'°';
       el.setAttribute('aria-valuenow',degrees);
@@ -117,13 +163,16 @@ export function jointControls(host,camera,signal,repose){
       if(e.key==='Home'||e.key==='Delete'){e.preventDefault();clear();return}
       if(!step)return;
       e.preventDefault();
-      offsets.set(key,rotationInView(h.bone,camera,offsets.get(key)||new Quaternion(),step*rad*(e.shiftKey?5:1),max*rad));
+      selected=true;
+      offsets.set(key,turnJoint(h.bone,offsets.get(key)||new Quaternion(),step*rad*(e.shiftKey?5:1),max*rad));
       repose();
     },{signal});
     el.addEventListener('pointerdown',e=>{
       if(drag||e.button!==0||!h.bone)return;
       e.stopPropagation();
+      selected=true;
       if(name==='Hand'||name==='Forearm')choose(name);
+      else project(shown);
       const bone=h.bone;
       const pivot=bone.getWorldPosition(new Vector3());
       const tip=end&&model.getObjectByName(end+side);
@@ -141,7 +190,7 @@ export function jointControls(host,camera,signal,repose){
         const dx=event.clientX-e.clientX,dy=e.clientY-event.clientY;
         const tangent=x*dy-y*dx;
         const turn=Math.atan2(tangent,Math.max(.2*radius,radius+x*dx+y*dy))+.36*tangent/radius;
-        offsets.set(key,rotationInView(bone,camera,initial,MathUtils.clamp(turn,-2.6,2.6),max*rad));
+        offsets.set(key,turnJoint(bone,initial,MathUtils.clamp(turn,-2.6,2.6),max*rad));
         repose();
       }};
     },{signal});
@@ -149,7 +198,24 @@ export function jointControls(host,camera,signal,repose){
     el.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId){drag=null;project(shown)}},{signal});
   }
   const legsMoved=()=>handles.some(({key})=>/^(Thigh|Shin|Foot)/.test(key)&&offsets?.get(key)?.w<.999999);
-  return {bind,restore,apply,project,legsMoved,reset(){offsets?.clear();drag=null}};
+  return {bind,restore,apply,project,legsMoved,
+    deselect(){
+      selected=false;
+      // OrbitControls captures the canvas pointer without moving keyboard focus.
+      for(const {el} of handles)if(el.matches(':focus'))el.blur();
+      project(shown);
+    },
+    // The doll pronates as the arm lowers. Transport its bend with the
+    // palm so changing elevation cannot turn flexion into side deviation.
+    followPalm(hand){
+      const q=offsets.get(hand.name),last=bases.get(hand);
+      if(q&&last&&!last.equals(hand.quaternion)){
+        const change=hand.quaternion.clone().multiply(last.clone().invert());
+        q.premultiply(change).multiply(change.invert()).normalize();
+      }
+      return q;
+    },
+    reset(){offsets?.clear();drag=null}};
 }
 
 // Sample the posed skin once per pose. Spread the radial support around

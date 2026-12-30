@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3,Quaternion,OrthographicCamera} from '../public/vendor/three/build/three.module.js';
-import {createForm} from '../public/experience/flat-cut/mannequin.js';
-import {rotationInView,legEnvelope,screenTwist} from '../public/experience/flat-cut/joint-controls.js';
+import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {createForm,relaxWrist} from '../public/experience/flat-cut/mannequin.js';
+import {rotationInView,legEnvelope,screenTwist,wristBend} from '../public/experience/flat-cut/joint-controls.js';
 
 const bytes=Uint8Array.from(readFileSync(new URL('../public/experience/flat-cut/forms.bin',import.meta.url))).buffer;
 for(const kind of ['female','male']){
@@ -50,4 +51,41 @@ for(const kind of ['female','male'])test('平裁 · '+kind+' 屈肘后单独转�
   assert.ok(elbow.quaternion.equals(before));
   assert.ok(hand.getWorldPosition(new Vector3()).distanceTo(pivot)<1e-7);
   assert.ok(other.getWorldQuaternion(new Quaternion()).angleTo(right)<1e-6);
+});
+
+test('腕关节 · 重复换视角拖动不引入前臂轴向旋转，掌屈和侧偏共用限位',()=>{
+  const camera=new OrthographicCamera();
+  for(const kind of ['female','male','child'])for(const side of ['L','R']){
+    const model=createForm(bytes,kind),hand=model.getObjectByName('Hand'+side);
+    const shaft=hand.position.clone().normalize(),base=hand.quaternion.clone();
+    let q=new Quaternion();
+    for(let i=0;i<48;i++){
+      camera.rotation.set(i*.37,i*.65,0);
+      q=wristBend(hand,camera,base,q,i%3?2:-2).rotation;
+      assert.ok(q.angleTo(new Quaternion())<=42*Math.PI/180+1e-7);
+      assert.ok(Math.abs(new Vector3(q.x,q.y,q.z).dot(shaft))<1e-7);
+    }
+    camera.quaternion.setFromUnitVectors(new Vector3(0,0,1),shaft);
+    assert.ok(wristBend(hand,camera,base,q,2).rotation.angleTo(q)<1e-6);
+  }
+});
+
+test('小人腕口 · 屈腕时前臂接缝不动，掌端运动，复位无累积',async()=>{
+  const data=readFileSync(new URL('../public/experience/profile-granddaughter.glb',import.meta.url));
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(data).buffer,'');
+  for(const side of ['L','R'])for(const lift of [0,58]){
+    const mesh=scene.getObjectByName(side==='L'?'Mitten':'Mitten2');
+    const points=bend=>{
+      relaxWrist(scene,side,lift,()=>bend);
+      if(bend)scene.getObjectByName('Hand'+side).quaternion.premultiply(bend);
+      scene.updateMatrixWorld(true);
+      return Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>mesh.getVertexPosition(i,new Vector3()));
+    };
+    const rest=points(),bent=points(new Quaternion().setFromAxisAngle(new Vector3(0,0,1),.30));
+    const reset=points();
+    assert.ok(rest.every((p,i)=>p.distanceTo(reset[i])<1e-6));
+    const overlap=rest.map((p,i)=>p.y>1.21?p.distanceTo(bent[i]):-1);
+    assert.ok(Math.max(...overlap)>=0&&Math.max(...overlap)<1e-5);
+    assert.ok(rest.some((p,i)=>p.distanceTo(bent[i])>.02));
+  }
 });

@@ -263,7 +263,7 @@ export function preview(host,signal,select,notice,onReady){
       // Leave room for the palm where the skirt reaches the resting hand.
       const clearance=inspect?0:Math.max(0,...stack.map(m=>m.userData.palmLift??0));
       poseBlouseArm(avatar,side,Math.max(angles[i],clearance));
-      relaxWrist(avatar,side,angles[i]);
+      relaxWrist(avatar,side,angles[i],joints.followPalm);
     }
     joints.apply();
     avatar.updateMatrixWorld(true);
@@ -412,6 +412,7 @@ export function preview(host,signal,select,notice,onReady){
     ray.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera);
     const hit=ray.intersectObjects(garment.children,false)[0];
     if(hit&&!inspect&&garment.visible)select(hit.object.userData.index);
+    else joints.deselect();
   },{signal});
   controls.addEventListener('change',()=>dirty=true);
   function tick(now){
