@@ -1,4 +1,4 @@
-export function mountImageView(stage, image, controls, focus) {
+export function mountImageView(stage, image, controls, focus, onTransform) {
   const events = new AbortController();
   const options = {signal: events.signal};
   let zoom = 1;
@@ -24,6 +24,7 @@ export function mountImageView(stage, image, controls, focus) {
     y = Math.min(limitY, Math.max(-limitY, y));
     image.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
     stage.classList.toggle('is-zoomed', limitX > 0 || limitY > 0);
+    onTransform?.({x, y, zoom});
   }
 
   function setZoom(value, originX = 0, originY = 0) {
@@ -72,6 +73,11 @@ export function mountImageView(stage, image, controls, focus) {
     }, options);
   }
   stage.addEventListener('keydown', event => {
+    if (['+', '=', '-', 'Home'].includes(event.key)) {
+      event.preventDefault();
+      setZoom(event.key === 'Home' ? 1 : zoom * (event.key === '-' ? 1 / 1.5 : 1.5));
+      return;
+    }
     const offsets = {ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40]};
     const offset = offsets[event.key];
     if (!offset) return;

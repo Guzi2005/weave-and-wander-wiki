@@ -210,17 +210,28 @@ export function mountPropViewer(host,asset,onError){
     renderer.render(scene,camera);
     camera.quaternion.copy(rotation);
   };
-  const resize=()=>{
+  let frame={x:0,y:0,zoom:1};
+  const project=()=>{
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    renderer.setSize(w,h,false);
     camera.aspect=w/h;
-    camera.zoom=asset.game?Math.min(1,w/h*.65):Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
-    camera.setViewOffset(w,h,0,h*.008,w,h);
+    if(asset.proof){
+      // Match object-fit:contain and the photo's transform in CSS pixels.
+      const {width,height,focal,cx,cy}=asset.proof;
+      const scale=Math.min(w/width,h/height)*frame.zoom;
+      camera.fov=T.MathUtils.radToDeg(2*Math.atan(h/(2*focal*scale)));
+      camera.setViewOffset(w,h,(width/2-cx)*scale-frame.x,(height/2-cy)*scale-frame.y,w,h);
+    }else{
+      camera.zoom=asset.game?Math.min(1,w/h*.65):Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
+      camera.setViewOffset(w,h,0,h*.008,w,h);
+    }
     camera.updateProjectionMatrix();
     draw();
   };
-  const observer=new ResizeObserver(resize);
+  const observer=new ResizeObserver(()=>{
+    renderer.setSize(host.clientWidth,host.clientHeight,false);
+    project();
+  });
   observer.observe(host);
   orbit.addEventListener('change',draw);
   function view(index,detail){
@@ -243,7 +254,7 @@ export function mountPropViewer(host,asset,onError){
       camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
     }
     orbit.update();
-    resize();
+    project();
   }
   canvas.onkeydown=event=>{
     const direction=new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
@@ -321,5 +332,6 @@ export function mountPropViewer(host,asset,onError){
     dispose();
     onError();
   });
-  return {view,dispose,reset(){parts?.pose();view(selected);}};
+  return {view,dispose,reset(){parts?.pose();view(selected);},
+    setFrame(next){frame=next;project();}};
 }

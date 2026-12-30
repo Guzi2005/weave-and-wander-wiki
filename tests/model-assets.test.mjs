@@ -544,7 +544,7 @@ test('靠背椅实尺，后脚先直后弯，浅凹座板有 141 个真实通孔
   assert.equal(keys.size-edges.size+index.count/3,2-2*141);
 });
 
-test('LEM B 2456 木制花架收录一张馆图，四个支架近景共用原件',async()=>{
+test('LEM B 2456 木制花架在同一画面叠合原图和三维复刻，可调不透明度',async()=>{
   const item=props.find(row=>row.accession==='LEM B 2456');
   const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
   assert.equal(rec.id,1282547960);
@@ -555,9 +555,14 @@ test('LEM B 2456 木制花架收录一张馆图，四个支架近景共用原件
   const {width,height}=await sharp(file(item.views[0].photo)).metadata();
   assert.equal(width+'x'+height,rec.digitalObjectDataList[0].media.highestQualityImage.resolution);
   const html=propPage(item);
-  for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.','左端斜切','右端斜切','前撑接头','后撑接头',
+  for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.',
       rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()])assert.ok(html.includes(title),title);
-  assert.equal(item.details.length,4);
+  assert.deepEqual([item.proof.width,item.proof.height],[width,height]);
+  assert.equal((html.match(/<figure\b/g)||[]).length,1);
+  assert.match(html,/data-toc-title="叠合检验".*prop-photo.*prop-canvas.*<\/figure>/);
+  assert.match(html,/type="range" min="0" max="100" value="50"/);
+  assert.deepEqual([...html.matchAll(/data-mode="(\w+)"/g)].map(m=>m[1]),['photo','overlay','model','difference']);
+  assert.doesNotMatch(html,/data-detail|左端斜切|右端斜切|前撑接头|后撑接头/);
   assert.ok(file(item.cover).length);
   assert.ok(propDirectory('花架').includes(item.href));
   for(const id of [item.site,item.museum,item.country,item.area])assert.ok(relatedProps(id).some(row=>row.href===item.href));

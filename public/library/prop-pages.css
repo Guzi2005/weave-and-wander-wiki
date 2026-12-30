@@ -1,3 +1,4 @@
+@import url("./node-range.css");
 .prop-page{overflow-wrap:anywhere;line-height:1.8}
 .prop-page h1 .prop-name{white-space:nowrap}
 #view .prop-page h1 .entry-inline-names{display:inline-flex;align-items:baseline;flex-wrap:wrap;max-width:100%}
@@ -87,3 +88,28 @@ html:has(.prop-lightbox[open]){overflow:hidden}
 .prop-page [data-hint]:empty{display:none}
 .prop-game [data-hint]{margin-inline-start:auto;color:var(--ink-soft)}
 .prop-game [data-reset]{margin-inline-start:.65rem}
+
+.prop-pair.prop-proof{display:block}
+.prop-proof figure{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto min(64vh,135vw,42rem) auto;
+  isolation:isolate}
+.prop-proof .prop-photo,.prop-proof .prop-canvas{position:relative;grid-area:2/1;height:100%;user-select:none}
+.prop-proof .prop-photo{cursor:default;touch-action:pan-y}
+.prop-proof .prop-photo.is-zoomed{cursor:grab;touch-action:none}
+.prop-proof .prop-photo.is-dragging{cursor:grabbing}
+.prop-proof .prop-canvas[inert]{pointer-events:none}
+.prop-proof [data-layer=model] .prop-photo img{visibility:hidden}
+.prop-proof [data-layer=difference] .prop-canvas{mix-blend-mode:difference}
+.prop-proof [data-credit]{grid-area:3/1;font-size:.75rem;color:var(--ink-soft)}
+.prop-proof figcaption{grid-area:1/1;justify-content:space-between;gap:.25rem 1rem;margin:0 0 .5rem}
+.prop-proof figcaption>div:not([hidden]){display:flex;gap:.15rem}
+.prop-page .prop-proof figcaption button{border-radius:0;padding:.24rem .45rem}
+.prop-proof label:not([hidden]){display:flex;align-items:center;gap:.5rem;flex:1 1 16rem;white-space:nowrap}
+.prop-proof input{flex:1;width:100%}
+.prop-proof output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.prop-proof [data-layer=model] :is([data-image-zoom=in],[data-image-zoom=out]){visibility:hidden}
+@media(max-width:800px){
+  .prop-proof label{order:-1;flex-basis:100%}
+  .prop-proof figcaption>div{flex-grow:1}
+  .prop-proof figcaption button{flex:auto}
+}
