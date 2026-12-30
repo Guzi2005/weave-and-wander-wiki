@@ -7,6 +7,7 @@ export async function feed(tickets) {
   $('.machine').classList.add('busy');
   $('#lamp').textContent='正在打印';
   const outlet=$('.outlet');
+  const roller=$('.roller');
   // Feed at the real slot. Use the first few sheets to keep large batches quick.
   const visible=tickets.slice(0,3);
   visible.forEach(ticket=>ticket.style.visibility='hidden');
@@ -14,7 +15,9 @@ export async function feed(tickets) {
     if(run!==cycle || !ticket.isConnected) break;
     const sheet=ticket.firstElementChild.cloneNode(true);
     sheet.inert=true;
-    sheet.style.setProperty('--paper',ticket.style.getPropertyValue('--paper'));
+    const color=ticket.style.getPropertyValue('--paper');
+    roller.style.setProperty('--feeding',color);
+    sheet.style.setProperty('--paper',color);
     sheet.style.setProperty('--print',ticket.style.getPropertyValue('--print'));
     sheet.style.maxHeight='100%';
     sheet.style.overflow='hidden';
@@ -36,6 +39,7 @@ export async function feed(tickets) {
   }
   visible.forEach(ticket=>ticket.style.visibility='');
   if(run===cycle){
+    roller.style.removeProperty('--feeding');
     $('.machine').classList.remove('busy');
     $('#lamp').textContent='打印完成';
   }

@@ -106,6 +106,7 @@ function palette(host,current,choose){
 }
 function setPaper(value){
   paper=value;
+  $('.roller').style.setProperty('--paper',paper);
   paint($('.draft'),paper);
   palette($('#colors'),paper,setPaper);
 }
