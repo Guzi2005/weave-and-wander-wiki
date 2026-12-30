@@ -55,6 +55,7 @@ export const paperDollStudies=[
     title:'“A Story, Exemplified in a Series of Figures”: Paper Doll versus Moral Tale in the Nineteenth Century',
     creator:['Hannah Field'],issued:'2012',publisher:'Berghahn Journals',venue:'Girlhood Studies',pages:'5(1), 37–56',
     doi:'10.3167/ghs.2012.050104',abstract:'https://www.berghahnbooks.com/journals/ghs/issue/5/1',
+    links:[['论文在线版 · Academia.edu','https://www.academia.edu/2053097/A_Story_Exemplified_in_a_Series_of_Figures_Paper_Doll_versus_Moral_Tale_in_the_Nineteenth_Century']],
     subject:['纸偶','童书','换装','性别']
   },
   {

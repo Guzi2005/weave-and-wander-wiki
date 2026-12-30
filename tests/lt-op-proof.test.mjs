@@ -1,15 +1,16 @@
+import layers from '../public/experience/pattern/lt-op-layers.json' with {type:'json'};
 import variants from '../public/library/lt-alternates.json' with {type:'json'};
 import {imageInfo} from '../public/library/image-attribution.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ltOpRecords,ltSheet,opSheet,op08Sheet,op08Layout,op10Sheet,op10Layout,plateDir} from '../public/library/lt-op-sources.js';
+import {ltOpRecords,ltSheet,opSheet,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout,plateDir} from '../public/library/lt-op-sources.js';
 import {proofId} from '../public/library/lt-op-proof.js';
 import samples from '../public/library/lt-op-grid.json' with {type:'json'};
 import {includePrintBook} from '../public/library/uyghur-print-book.js';
 import {patternBrowser,patternTree} from '../public/library/pattern-tree.js';
 
-test('两份原文和七份原页可反查，审核图不混入正式目录',()=>{
+test('两份原文和九份原页可反查，审核图不混入正式目录',()=>{
   const db={records:[]};
   includePrintBook(db);includePrintBook(db);
   for(const record of ltOpRecords){
@@ -19,12 +20,12 @@ test('两份原文和七份原页可反查，审核图不混入正式目录',()=
     assert.equal(png.readUInt32BE(16),media.width);
     assert.equal(png.readUInt32BE(20),media.height);
   }
-  assert.equal(samples.length,21);
+  assert.equal(samples.length,28);
   const browser=patternBrowser({settReference:s=>s.record_id},()=>''),tree=patternTree([]);
   const index=browser.render('WW-PAT-LT-10',[]);
   assert.equal(index.match(/:style-/g).length,8);
   for(const [key,[x,y,w,h],units,marks,box] of samples){
-    const id=proofId(key),html=browser.render(id,[]),sheet=key.startsWith('lt')?ltSheet:key.startsWith('op-10-')?op10Sheet:key.startsWith('op-08-')?op08Sheet:opSheet;
+    const id=proofId(key),html=browser.render(id,[]),sheet=key.startsWith('lt')?ltSheet:key.startsWith('op-12-')?op12Sheet:key.startsWith('op-10-')?op10Sheet:key.startsWith('op-08-')?op08Sheet:opSheet;
     assert.ok(!tree.nodes.has(id));
     assert.ok(html.includes(sheet.id)&&html.includes(sheet.source.record_id));
     assert.ok(x>=0&&y>=0&&x+w<=sheet.media[0].width&&y+h<=sheet.media[0].height);
@@ -32,14 +33,16 @@ test('两份原文和七份原页可反查，审核图不混入正式目录',()=
     assert.doesNotMatch(svg,/<image|href=|<script/);
     assert.ok(!html.includes('PDF 第'));
     const node=[...tree.nodes.values()].find(n=>n.plateKey===key);
-    const approved=key.startsWith('op-08-')||['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d'].includes(key);
+    const approved=key.startsWith('op-10-')||['lt-10-01','lt-10-02','lt-10-22'].includes(key)||key.startsWith('op-08-')||['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d'].includes(key);
     assert.equal(Boolean(node),approved,key);
     const third=['lt-10-01','lt-10-02','lt-10-22'].includes(key)||key.startsWith('op-10-');
     assert.equal(html.includes(proofId('op-10-a')),third);
+    if(sheet===op12Sheet)assert.ok(html.includes(op12Layout.id)&&!node);
     if(sheet===op10Sheet)assert.ok(html.includes(op10Layout.id)&&!html.includes(opSheet.id));
     assert.equal(html.match(/class="lop-thumb"/g).length,7);
     if(sheet===op08Sheet)assert.ok(html.includes(op08Layout.id)&&!html.includes(opSheet.id));
     if(node){
+      assert.ok(layers.find(([id])=>id===key)?.[1].layers.length,key);
       const detail=browser.render(node.id,[]);
       assert.ok(detail.includes('preset='+key)&&detail.includes(sheet.id));
       assert.ok(!detail.includes('叠合审核'));
@@ -56,7 +59,7 @@ test('两份原文和七份原页可反查，审核图不混入正式目录',()=
       assert.equal(html.match(/<rect /g)?.length||0,marks.length);
       assert.ok(box[0]+box[2]<w&&box[1]+box[3]<h);
     }else{
-      assert.equal(svg.match(/<path /g).length,({'op-10-a':16,'op-10-b':3,'op-10-c':6,'op-10-d':7,'op-08-a':7,'op-08-b':14,'op-08-c':10,'op-08-d':4}[key]??units*2+(key.endsWith('c')?-1:0)));
+      assert.equal(svg.match(/<path /g).length,({'op-12-a':12,'op-12-b':6,'op-12-c':3,'op-12-d':2,'op-10-a':16,'op-10-b':3,'op-10-c':6,'op-10-d':7,'op-08-a':7,'op-08-b':14,'op-08-c':10,'op-08-d':4}[key]??units*2+(key.endsWith('c')?-1:0)));
       assert.ok(svg.includes('viewBox="'+[x,y,w,h].map(v=>v/4).join(' ')+'"'));
     }
   }

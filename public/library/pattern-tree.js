@@ -1,5 +1,4 @@
 import {tableXIX,mountXIX} from './lt-xix.js';
-import {styleIndex} from './lt-line-styles.js';
 import {proofPage,mountProof,albums,accepted,plateReferences,proofId} from './lt-op-proof.js';
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
@@ -176,7 +175,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     if(slug===jiangnanId||slug===jiangnanId+'-NANTONG')heading=clothHeading(heading);
     if(slug===symbolAlbum.id)heading+=symbolProvenance();
     if(current?.sheet)heading+=plateReferences(current.sheet,settReference);
-    if(slug==='WW-PAT-LT-10')heading+=tableXIX(settReference)+styleIndex();
+
     const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
@@ -188,7 +187,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
       return `<section data-ai-section="${slug}:${g.id}"><h2>${g.title} <small lang="ru">${g.native}</small></h2>
         <div class="by-grid ap-filter-results">${entries.map(n=>card(n)).join('')}</div></section>`;
     }).join('')+sheetReference():current?.settGroup?groupInfo(current.settGroup,settReference)+tartanAlbum(nestedSetts(current)):loose.length&&loose.every(n=>n.plaid)?plaidGallery(loose):loose.length&&loose.every(n=>n.tartan)?tartanAlbum(loose):loose.length&&slug!=='jp-kamon'?`<div class="${loose.every(n=>n.stamp)?'by-grid':'lr-masonry'} ap-filter-results">${loose.map(n=>n.stamp&&!n.plateKey?`<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt=""></div><div class="ap-card-caption"><span>${n.title}</span><span lang="be">${n.native}</span></div></a>`:card(n)).join('')}</div>`:'';
-    return (slug?'':subjectLinks())+head+note+clothStudies(slug,settReference)+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}
+    return (slug?'':subjectLinks())+head+note+clothStudies(slug,settReference)+`<div data-pattern-browser>${error&&canEditTags?'<p role="alert">分类读取失败，已暂停编辑</p>':''}${edit}${slug===jiangnanId?clothFilters(groups):''}${nav}${search}${grid}${slug==='WW-PAT-LT-10'?tableXIX(settReference):''}
       ${by?source():slug==='jp-kamon'?blackSilkDirectory():''}</div>`;
   }
   function mount(root,signal){

@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {bookId,types,pdf,tableXIX} from '../public/library/lt-xix.js';
@@ -20,4 +21,15 @@ test('表 XIX 分页、缺值与原书定位',()=>{
   assert.ok(tableXIX().includes('data-ai-section="WW-PAT-LT-10:regional-xix"'));
   const html=patternBrowser({settReference:s=>s.record_id},()=> '').render('WW-PAT-LT-10',[]);
   assert.ok(html.includes(bookId)&&html.includes('WW-BIB-LT-TUMENAS-2003'));
+});
+
+test('表 XIX 图例、文末脚注与风格图版逐一对应',()=>{
+  const html=tableXIX();
+  assert.doesNotMatch(html,/<details|<select|type="search"/);
+  assert.match(html,/class="lt-atlas"/);
+  const notes=[...html.matchAll(/data-lt-note="(\d+)"/g)];
+  assert.ok(notes.length>=10);
+  for(const [,n] of notes)assert.ok(html.includes('id="lt-note-'+n+'"'));
+  for(const {no} of types)assert.ok(existsSync('public/assets/patterns/lt-op/xix-'+no+'.webp'));
+  for(let i=10;i<=18;i++)assert.ok(html.includes('lt-style-'+i+'.webp'));
 });

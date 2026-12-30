@@ -205,3 +205,6 @@ button.sett-compare{cursor:crosshair}
 .by-plate>.trace-pair{width:min(100%,25rem);margin:1.4rem auto}
 .trace-pair:focus>svg,:focus-visible>.trace-pair>svg,button[aria-pressed=true]>.trace-pair>svg{opacity:1}
 @media(hover:hover){.trace-pair:hover>svg{opacity:1}}
+
+.rm-article-toc .lop-reference a{max-width:7rem;margin-inline:auto}
+.rm-article-toc .lop-reference a img{display:block;width:100%;max-height:8rem;object-fit:contain;height:auto}

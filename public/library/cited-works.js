@@ -8,6 +8,7 @@ const base=url=>url.split('#')[0];
 const references=new Map();
 // 核对到原书或原件首页的资料，图像出处与文中引用页分开。
 const facsimiles={
+  'BROMLEY-1974':'原刊论文首页','HLUSHKO-2009':'原刊论文首页',
   'EWINS-2009':'作者网站 · 封面',MAEDEUPJANG:'原书封面','MAEDEUP-INTRO':'讲义首页',
   'PRC-STAMPS-1963':'原刊增刊封面','HK-WEDDING-2013':'香港邮政邮折 · 扫描件首页','DHU-2025':'原版手册封面'
 };
@@ -59,6 +60,8 @@ export const citedWorks=works.map(([key,title,foreign,author,year,language,url,l
       const {href,label,locator}=talveMap;
       record.paper.map={href,label,locator};
     }
+    if(key==='BG-VAKARELSKI-X')record.paper.resources.push(['期刊附件 · PDF','https://geography.bg/images/JBGS/vol10_1942/JBGS_vol10_1942_Vakarelski_Hr.pdf']);
+    if(key==='HULKENBERG-MASI')record.paper.resources.push(['南太平洋大学机构库','https://repository.usp.ac.fj/id/eprint/8721/']);
     if(key==='TAN-XU-2024')record.paper.resources=[['上篇',url],['下篇',second]];
     record.dc={title:original,alternative:title,creator:creators,language,issued:year,identifier:url,isPartOf:venue,
       subject:[],type:['http://purl.org/dc/dcmitype/Text','http://purl.org/coar/resource_type/'+({C:'c_5794',D:'c_46ec'}[type]||'c_6501')],

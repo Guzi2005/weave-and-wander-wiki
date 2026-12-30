@@ -1,35 +1,23 @@
-import {labels} from './lt-op-sources.js';
-
-// The numbers here refer to motifs in table 10, never to the column indices in tables 11–14.
-export const lineStyles=[
-  ['plain','单线','paprastų linijų','用单道线勾出母题。',[1,2,3,5,7,8,9,10,13,20,22,24,26,27,29]],
-  ['multiple','复线','keliagubų linijų','沿同一走向重复轮廓，形成多道线。',[1,2,3,5,7,8,9,10,13,20,22,24,27,29]],
-  ['compressed','压缩线','suspaustų linijų','多道轮廓紧密排列。原表将复线和压缩线合列，正文分别列举。',[1,2,3,5,7,8,9,10,13,20,22,24,27,29]],
-  ['rake','耙齿线','grėbliukinių linijų','从主线伸出成排短枝。',[3,7,20,29]],
-  ['window','方格线','languotų linijų','线带内部留出连续的小格。',[1,22]],
-  ['tooth','锯齿线','dantytų linijų','轮廓边缘连续起伏成齿。',[1,2,5,10,22,27]],
-  ['dot','点饰线','taškuotų linijų','用分离的点状单元装饰线带。',[2,8,22,29]],
-  ['hook','钩线','kabliukinių linijų','线端折回成钩。作者在另一篇论文中用这个词描述小马纹。',[7]]
+const styles=[
+ ['plain','单线','Paprastų linijų',10,75,'各地都有简洁的单线纹。把线条排得紧密的压缩式是它的一个分支，在小立陶宛尤其常见。'],
+ ['ground','底色勾边','Fonu apvedžiotų kontūrų',12,76,'用底色沿纹样外缘勾出一圈负形，像一道贴着轮廓的影子。苏瓦尔基亚常见，祖基亚较少。'],
+ ['fine','细线随形','Siauresnėmis rašto linijomis apvedžiotų pagrindinių linijų',13,76,'一条或几条细线沿主线走向重复。细线宽一根纱，留出的底色也宽一根纱。'],
+ ['multiple','复线','Keliagubų atkartotų linijų',14,77,'三根纱宽的轮廓重复两次或更多次，中间隔一根纱宽的底色。也可在宽轮廓内重复细线。'],
+ ['window','宽线开格','Labai plačios linijos su langučiais kontūro viduje',15,78,'宽线内部留出一格格空隙。苏瓦尔基亚最流行，祖基亚次之，萨莫吉希亚和奥克施泰蒂亚较少见。'],
+ ['rake','耙齿线','Grėbliukinės linijos',16,78,'短枝垂直伸出主线，形如小耙或尖刺。除小立陶宛外，各地都很常见。'],
+ ['dot','点饰面','Taškuotų plotų',17,79,'用点填饰成片的区域，常与底色勾边合用。多见于苏瓦尔基亚和萨莫吉希亚，小立陶宛也有。'],
+ ['tooth','锯齿轮廓','Dantytų siluetų',18,79,'在菱形、十字、半菱形折线组合等纹样的边缘加齿。主要见于祖基亚和苏瓦尔基亚。']
 ];
-const paper=(page,text)=>`<a href="#/asset/WW-BIB-LT-TUMENAS-2003?pdfPage=${page-20}">${text}</a>`;
-const extra='<a href="https://tautosmenta.lt/wp-content/uploads/2013/12/Tumenas_Vytautas/Tumenas_LK_2004_6.pdf#page=9" target="_blank" rel="noopener noreferrer">Tumėnas 2004，页 27，图 16 i</a>';
-const names={1:'菱形',2:'小十字',3:'小蔷薇',5:'小蛙',7:'小马',8:'两端出枝菱形',9:'小云杉',10:'斜线',13:'屋顶形',20:'小耙',22:'横向折线',24:'星形小十字',26:'猫爪',27:'回纹',29:'山羊蹄'};
-function motif(i){
-  const n=String(i).padStart(2,'0'),key='lt-10-'+n;
-  const name=n+' '+names[i];
-  return labels[key]?`<a href="#/asset/WW-PAT-PROOF-LT-10-${n}">${name}</a>`:name;
-}
-export function styleIndex(){
-  const source=paper(30,'Tumėnas 2003，页 30');
-  return `<link rel="stylesheet" href="/library/lt-op-proof.css">
-  <section class="lt-styles" data-ai-section="WW-PAT-LT-10:line-styles"><h2>线条风格</h2>
-  <p>表 10 按母题分类。下列词条按作者列举的表现方式查找相关母题，编号沿用表 10。同一母题可有多种画法。<sup>${paper(29,'表 10')} · ${paper(30,'表 11–14')}</sup></p>
-  <p>作者提到八种表现方式。表中列六行，正文把复线和压缩线分开，共可核实七个名称。钩线据 2004 年论文补列，尚不能确认它就是 2003 年所指的第八种。<sup>${source} · ${extra}</sup></p>
-  <div class="lt-terms">${lineStyles.map(([id,zh,lt,note,ids])=>`<details data-ai-section="WW-PAT-LT-10:style-${id}"><summary>${zh} <span lang="lt">🇱🇹 ${lt}</span></summary>
-    <p>${note} <sup>${id==='hook'?extra:source}</sup></p><p>${ids.map(motif).join('　')}</p></details>`).join('')}</div>
-  <details data-ai-section="WW-PAT-LT-10:reading"><summary>织工怎样区分纹样 · 选译</summary>
-  <p>「乡村织工把那些在风格上已经远离基本理想型的符号看成不同的类型，因为她们给它们起了不同的名字。」<sup>${paper(29,'页 29，左栏')}</sup></p>
-  <p>「猫爪纹只有单线式。」作者还举出小云杉作为反例。它虽然古老，表现方式却不多，因此不能只凭风格数量判断母题的年代。<sup>${source}</sup></p>
-  <p>「民族纹样的形成并不单由织造技术及由此形成的传统构图规则决定。」作者认为，纹样的传播、借用以及不同地方织工的创造活动也可能产生重要影响。<sup>${paper(30,'页 30 末')}–${paper(31,'31 页左栏')}</sup></p>
-  <small>引号内为原文节译，其余为整理。词条释义据图表归纳。表 11–14 的列号与表 10 的编号不同。</small></details></section>`;
+export function styleIndex(cite){
+  const roman=['X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII'];
+  const strip=(plate,page)=>`<a class="lt-strip" href="#/asset/WW-BIB-LT-TUMENAS-2002?pdfPage=${page-1}" title="查看原书表 ${roman[plate-10]}"><img loading="lazy" src="/assets/patterns/lt-op/lt-style-${plate}.webp" alt="表 ${roman[plate-10]} 织带局部"></a>`;
+  return `<section class="lt-styles" data-ai-section="WW-PAT-LT-10:line-styles"><h2>同一母题的不同织法</h2>
+  <p>表 10 按母题区分图形。下图按线条与轮廓的处理方式排列，取自图梅纳斯专著的前八类。原书另列较晚出现的文字纹。次年论文提到八种表现方式，表 11–14 的分组与专著并不完全相同。${cite('style')}${cite('paper')}</p>
+  <div class="lt-terms">${styles.map(([id,zh,lt,plate,page,text])=>`<section data-ai-section="WW-PAT-LT-10:style-${id}"><h2>${zh} ${cite('ex'+page)}</h2>
+    <div class="lt-strips">${strip(plate,page)}${plate===10?strip(11,76):''}</div><p>${text}</p><small lang="lt">🇱🇹 ${lt}</small></section>`).join('')}</div></section>
+  <section class="lt-reading" data-ai-section="WW-PAT-LT-10:reading"><h2>织工怎样区分纹样</h2>
+  <p>「乡村织工把那些在风格上已经远离基本理想型的符号看成不同的类型，因为她们给它们起了不同的名字。」${cite('paper')}</p>
+  <p>「猫爪纹只有单线式。」作者举出小云杉作为反例。它虽然古老，表现方式却不多，因此不能只凭风格数量判断母题的年代。${cite('paper')}</p>
+  <p>「民族纹样的形成并不单由织造技术及由此形成的传统构图规则决定。」纹样的传播、借用以及不同地方织工的创造活动也可能影响纹样形成。${cite('paper')}</p>
+  <small>引号内为节译，其余为转述。图版可点开原页。</small></section>`;
 }

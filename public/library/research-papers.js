@@ -142,6 +142,7 @@ const articles=[
     key:'CHILD-SHAPE-2015',zh:'3 至 11 岁儿童站姿体型的参数化模型',title:'Parametric body shape model of standing children aged 3–11 years',
     creator:['Byoung-Keon Park','Matthew P. Reed'],issued:'2015-10-03',publisher:'Taylor & Francis',venue:'Ergonomics',pages:'58(10), 1714–1725',
     doi:'10.1080/00140139.2015.1033480',subject:['儿童','人体测量','体型'],abstract:'https://pubmed.ncbi.nlm.nih.gov/25933223/',
+    links:[['作者研究说明','https://mreed.umtri.umich.edu/mreed/updates/2015-05-first-parametric-body-shape-model-of-children-available-online.html']],
     description:'作者根据儿童站姿扫描数据建立统计体型模型，分析儿童身材与身体表面形态之间的关系。'
   },
   {
@@ -154,6 +155,9 @@ const articles=[
 
 export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher,venue,pages,subject,description,doi,conference,working,student,isbn,language='en',fullText,abstract,catalog,ref,version,excerpt,links=[],related=[],citationYear=issued.slice(0,4)})=>{
   const identifier=ref?'https://ww-wiki.fluorescentmice.fun/#/asset/WW-BIB-'+key:doi?'https://doi.org/'+doi:fullText||catalog||abstract;
+  const issue={'SHAO-NANTONG-2019':'2019-04','ZHANG-YUYAO-2024':'2024-09'}[key];
+  const issueCover=issue&&{path:'/library/book-covers/sich-'+issue+'.jpg',label:'《丝绸》'+issue+' 期封面',role:'source',
+    originalUrl:'https://img.resource.qikan.cn/qkimages/sich/sich'+issue.replace('-','')+'-l.jpg'};
   const firstPage=fullText?'/library/book-covers/paper-'+key.toLowerCase()+'.webp':null;
   const resources=[[fullText?(version||'全文'):ref?'转引自邓璐瑶等，第 44 页参考文献 ['+ref+']':catalog?'题录':'摘要',fullText||abstract||catalog],...links];
   const dc={
@@ -168,7 +172,7 @@ export const researchPapers=articles.map(({key,zh,title,creator,issued,publisher
     tagIds:subject.includes('民族色')?['book-format-paper','book-subject-color','book-subject-ethnic-color']:['book-format-paper',...(subject.includes('纸偶')?['book-subject-dolls']:[])],bookTitles:{chinese:zh,foreign:language==='zh'?'':title,language},
     source:{author:creator.join('；'),title,language,year:issued.slice(0,4),url:identifier,documentType:student?'D/OL':working?'R/OL':conference?'C/OL':'J/OL'},
     notes:`${publisher?'出版社：'+publisher+'\n':''}${student?'学年':'出版日期'}：${issued}\n语言：${language==='zh'?'中文':language==='ja'?'日语':language==='es'?'西班牙语':'英语'}\n${isbn?'ISBN：'+isbn+'\n':''}${description?'简介：'+description:''}`,
-    dc,paper:{isbn,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}
+    dc,paper:{isbn,issueCover,firstPage,pages,resources,related,excerpt,readable:Boolean(fullText)}
   };
 });
 

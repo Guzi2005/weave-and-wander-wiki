@@ -52,6 +52,8 @@ export const op08Sheet=plate(book,'op-08','WW-IMG-PL-OPOLE-08','奥波莱刺绣 
 export const op08Layout=plate(book,'op-08-layout','WW-IMG-PL-OPOLE-08-LAYOUT','奥波莱刺绣 · wzór_08 组合图',opURL,24,'wzór_08 · PDF 第 24 页',[1786,2526]);
 export const op10Sheet=plate(book,'op-10','WW-IMG-PL-OPOLE-10','奥波莱刺绣 · wzór_10 构件与色板',opURL,27,'wzór_10 · PDF 第 27 页',[2382,3368]);
 export const op10Layout=plate(book,'op-10-layout','WW-IMG-PL-OPOLE-10-LAYOUT','奥波莱刺绣 · wzór_10 组合图',opURL,28,'wzór_10 · PDF 第 28 页',[1786,2526]);
+export const op12Sheet=plate(book,'op-12','WW-IMG-PL-OPOLE-12','奥波莱刺绣 · wzór_12 构件与色板',opURL,31,'wzór_12 · PDF 第 31 页',[2382,3368]);
+export const op12Layout=plate(book,'op-12-layout','WW-IMG-PL-OPOLE-12-LAYOUT','奥波莱刺绣 · wzór_12 组合图',opURL,32,'wzór_12 · PDF 第 32 页',[1786,2526]);
 const monograph={
   ...publication(tumenasId,'立陶宛传统挑织带纹样：类型学与语义学','Lietuvių tradicinių rinktinių juostų ornamentas: tipologija ir semantika',
     {...lt,year:'2002',url:tumenasPdf,author,documentType:'M/OL'},['book-format-illustrated'],
@@ -61,9 +63,11 @@ const monograph={
   related_ids:['WW-PAT-LT-10',paper.id],
   readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3'],['书末出版记录',tumenasPdf+'#page=279']]
 };
-export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout];
+export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout,op12Sheet,op12Layout];
 
 export const labels={
+  'lt-10-03':'roželė','lt-10-14':'panevala','lt-10-23':'keturių V raidžių pavidalo kryžiukas',
+  'op-12-a':'花苞','op-12-b':'红花','op-12-c':'白花','op-12-d':'双叶',
   'lt-10-01':'rombas','lt-10-02':'kryžiukas','lt-10-22':'skersinis zigzagas',
   'op-10-a':'主花','op-10-b':'白花','op-10-c':'花苞与双叶','op-10-d':'三叶枝',
   'lt-10-07':'žirgeliai','lt-10-24':'žvaigždinis kryžiukas','lt-10-32':'išilginis zigzagas',

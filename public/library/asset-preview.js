@@ -212,7 +212,7 @@ export function renderShelfBook(item,{direct=false,readUrl="",pdfPage="",paperLa
   const record=item.record||item;
   if(isPaper(record)){
     const {dc,source}=record;
-    const scan=item.cover||record.paper?.firstPage||record.media?.[0]?.path;
+    const scan=item.cover||record.paper?.issueCover?.path||record.paper?.firstPage||record.media?.[0]?.path;
     const title=record.bookTitles?.chinese||item.title;
     const authors=dc?.creator||String(source?.author||'').split('；');
     const year=String(dc?.issued||source?.year||'').slice(0,4);
@@ -220,6 +220,7 @@ export function renderShelfBook(item,{direct=false,readUrl="",pdfPage="",paperLa
     const href=read?readUrl:assetHref(item.id)+(pdfPage?'?pdfPage='+pdfPage:'');
     const tag=paperLabel?'div':'a';
     const open=paperLabel?'<div class="ap-book ap-paper">':`<a class="ap-book ap-paper" href="${escape(href)}"${read?' target="_blank" rel="noopener noreferrer"':''} aria-label="${read?'阅读原文':'查看论文'}：${escape(title)}" title="${escape(dc?.title||item.title)}">`;
+    if(scan&&(record.paper?.issueCover||read))return `${open}<span class="ap-book-cover">${image(scan,record.paper?.issueCover?.label||title,'class="ap-paper-scan"')}</span></${tag}>`;
     return `${open}
       <span class="ap-book-cover">${scan?image(scan,'','class="ap-paper-scan"'):''}<span class="ap-paper-sheet">
       <span class="ap-paper-meta">论文 <time>${escape(year)}</time></span>
@@ -539,6 +540,10 @@ export function createAssetPreview(data,options={}){
   function paperFace(item){
     const paper=item.record?.paper;
     if(!isPaper(item.record))return '';
+    if(paper?.issueCover){
+      const {originalUrl,label}=paper.issueCover;
+      return `<figure class="ap-paper-face">${renderShelfBook(item,{paperLabel:true})}<figcaption><a href="${escape(originalUrl)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a></figcaption></figure>`;
+    }
     if(!paper?.firstPage||!paper.readable){
       return `<figure class="ap-paper-face">${renderShelfBook(item,{paperLabel:true})}<figcaption>本站论文题签</figcaption></figure>`;
     }

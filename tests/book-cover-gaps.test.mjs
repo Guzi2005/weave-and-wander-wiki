@@ -19,7 +19,16 @@ test('增补书目须有可读书影或本站题签，缺首页的论文保留�
     if(!file&&isPaper(b))continue;
     assert.ok(file&&existsSync('public'+file),b.id+' 缺封面');
   }
-  const paper=db.records.find(r=>r.paper&&!r.paper.firstPage&&!r.paper.readable);
+  const issues=db.records.filter(r=>r.paper?.issueCover);
+  assert.equal(issues.length,2);
+  for(const issue of issues){
+    assert.ok(!issue.paper.readable&&!issue.paper.firstPage);
+    assert.ok(existsSync('public'+issue.paper.issueCover.path));
+    const page=createAssetPreview({...fixture,records:[...fixture.records,issue]}).render('asset:'+issue.id);
+    assert.ok(page.includes(issue.paper.issueCover.label));
+    assert.doesNotMatch(page,/本站论文题签|阅读原文/);
+  }
+  const paper=db.records.find(r=>r.paper&&!r.paper.issueCover&&!r.paper.firstPage&&!r.paper.readable);
   const html=createAssetPreview({...fixture,records:[...fixture.records,paper]}).render('asset:'+paper.id);
   assert.match(html,/本站论文题签/);
   assert.doesNotMatch(html,/ap-paper-scan|阅读原文/);
