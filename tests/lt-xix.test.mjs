@@ -4,6 +4,22 @@ import assert from 'node:assert/strict';
 import {bookId,types,pdf,tableXIX} from '../public/library/lt-xix.js';
 import {ltOpRecords} from '../public/library/lt-op-sources.js';
 import {patternBrowser} from '../public/library/pattern-tree.js';
+import {tumenasNotes} from '../public/library/tumenas-notes.js';
+
+test('挑织带专著的笔记独立审阅，印页跳转到对应的 PDF 页',()=>{
+  assert.equal(tumenasNotes('WW-BIB-LT-TUMENAS-2003'),'');
+  const html=tumenasNotes(bookId);
+  assert.ok(html.includes(`data-ai-section="${bookId}:reading-notes"`));
+  assert.ok(html.includes('href="#/asset/WW-PAT-LT-10"'));
+  for(const [,path] of html.matchAll(/<img src="([^"]+)"/g))assert.ok(existsSync('public'+path));
+  const paragraphs=[...html.matchAll(/<p>(.*?)<\/p>/g)];
+  assert.ok(paragraphs.length>=10);
+  for(const [,text] of paragraphs){
+    const refs=[...text.matchAll(/#page=(\d+)"[^>]+>〔(\d+)/g)];
+    assert.ok(refs.length);
+    for(const [,file,print] of refs)assert.equal(Number(file)+1,Number(print));
+  }
+});
 
 test('表 XIX 分页、缺值与原书定位',()=>{
   assert.equal(types.length,37);

@@ -38,6 +38,7 @@ import {bookShelfRows,isChineseEdition,groupIssues,magazineIssue} from './book-i
 import {bookLanguages} from './book-languages.js';
 import {bookMetadata} from './book-metadata.js';
 import {bookReadings} from './book-readings.js';
+import {tumenasNotes} from './tumenas-notes.js';
 import {seriesMembers} from './book-series.js';
 import {mountEditionCard} from './book-edition-card.js';
 import {dcJsonLd} from './research-papers.js';
@@ -749,6 +750,9 @@ export function createAssetPreview(data,options={}){
     return `<details class="ap-detail-section ap-book-contents" data-toc-title="目录"${text?reviewAttribute(item,entry,'contents'):''}><summary>目录</summary><div class="ap-contents-columns">${original}${text?`<div>${text}</div>`:''}</div></details>`;
   }
   function bookIntroduction(item){
+    return bookIntroText(item)+tumenasNotes(item.id);
+  }
+  function bookIntroText(item){
     if(!isBook(item.record))return '';
     const entry=bibliography[canonicalBookId(item.id)];
     const sourced=entry?.introduction;
