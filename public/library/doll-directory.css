@@ -136,6 +136,8 @@
   .doll-editions:has(>:nth-child(10)) img{height:min(12.4cqi,12rem)}
 }
 .paper-plates{padding-top:1.4rem;border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+.paper-reference{display:grid;align-content:center;gap:.5rem;aspect-ratio:1;margin-bottom:.55rem;background:var(--paper-deep);outline:1px solid var(--line);outline-offset:-6px;padding:.75rem}
+.paper-reference strong{font:500 clamp(1.3rem,2.4vw,2rem)/1.1 var(--serif,serif);color:var(--rust)}
 @container(min-width:36.01rem){
   .doll-covers{grid-template-columns:repeat(12,minmax(0,1fr))}
   .doll-cover:not([data-ip=dolly]){grid-column:span 3}

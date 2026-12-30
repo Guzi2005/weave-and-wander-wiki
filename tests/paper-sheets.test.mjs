@@ -28,7 +28,7 @@ const items=createAssetItems(db);
 const render=href=>imageLibrary(db,new URLSearchParams(href.split('?')[1]),items).html.replaceAll('&amp;','&');
 
 test('图版按纸页合并，保留每个 Pin、不同图像和已校订条目',async()=>{
-  assert.equal(sheets.length,121);
+  assert.equal(sheets.length,122);
   const images=recordImages(sheets);
   assert.equal(images.length,153);
   const pins=new Set(),preview=createAssetPreview(db);
@@ -47,7 +47,7 @@ test('图版按纸页合并，保留每个 Pin、不同图像和已校订条目'
       assert.ok(html.includes(image.path));
     }
   }
-  assert.equal(pins.size,74);
+  assert.equal(pins.size,75);
   const revised={...sheets[0],title:'管理员校订'},copy={records:[revised]};
   addDollRecords(copy);addDollRecords(copy);
   assert.equal(copy.records[0],revised);
@@ -59,7 +59,7 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   assert.ok(index.includes(paperBooksHref));
   assert.doesNotMatch(index,/零散纸偶|图书与研究|分组|&shelf=|&set=|WW-BIB-/);
   assert.equal(render(paperDollsHref+'&shelf=sheets'),index);
-  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,39);
+  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,40);
   assert.doesNotMatch(render(dollsHref),/WW-PD-|零散纸偶/);
   for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1],['world-traveler',6],['little-americans',12],['norske-bunader',3],['bunad',1],['popon',1]]){
     const page=render(paperIpHref(ip));
@@ -186,5 +186,29 @@ test('Ives 选辑 43 页服饰图按原刊合并，保留收藏编号、瑞士�
   assert.deepEqual(gallery.filter(s=>s.media.length===2).map(s=>s.date_text),
     ['1910-08','1915-05','1917-03','1917-04','1917-06','1917-07','1917-09','1917-10','1917-11','1917-12','1918-04']);
   assert.equal(new Set(sheets.map(s=>s.id)).size,sheets.length);
-  assert.ok(sheets.every(s=>s.media.length>0));
+  assert.deepEqual(sheets.filter(s=>!s.media.length).map(s=>s.id),['WW-PD-AE32DBF0A483']);
+});
+
+test('乌妮与埃琳第 12 号以外部图版直属纸偶，保留双语原题、署标、出处和双向关联',()=>{
+  const id='WW-PD-AE32DBF0A483';
+  const r=sheets.find(s=>s.id===id);
+  assert.equal(r.museumObject.paperIp,undefined);
+  assert.equal(r.museumObject.mark,'Mariette Produkter');
+  assert.equal(r.museumObject.figure,'NR 12.');
+  assert.ok(r.tagIds.includes('world-578'));
+  assert.ok(!r.media.length&&!r.date_text);
+  const preview=createAssetPreview(db),html=preview.render('asset:'+id);
+  assert.match(html,/🇳🇴.*Papirdukkene UNNI og ELIN med norske bunader/);
+  assert.ok(html.includes('Paperdolls UNNI and ELIN with Norwegian bunads'));
+  assert.ok(html.includes('data-ai-section="'+id+':plate"'));
+  assert.equal((html.match(/data-section-cite=/g)||[]).length,2);
+  assert.ok(html.includes('查看整版图'));
+  for(const link of ['pin/670825307022106903/','visiting-norway-mystery-author-style/','carmenamato.net/policies/',
+    'https://i.pinimg.com/originals/ae/32/db/ae32dbf0a483236418ff613360095cd1.jpg'])assert.ok(html.includes(link));
+  assert.doesNotMatch(html,/<img[^>]*pinimg/);
+  assert.match(render(paperDollsHref),/WW-PD-AE32DBF0A483[^<]*><span class="paper-reference">/);
+  for(const related of ['WW-PD-141EC8469545','WW-PD-96D820F8B059']){
+    assert.ok(html.includes('#/asset/'+related));
+    assert.ok(preview.render('asset:'+related).includes('#/asset/'+id));
+  }
 });

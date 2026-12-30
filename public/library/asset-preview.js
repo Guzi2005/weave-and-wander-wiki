@@ -1053,6 +1053,14 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(record?.id==='WW-PD-AE32DBF0A483'){
+      const labels='图版左侧的两套服装均标作 Vestfold，右侧两套分别标作 Romerike 和 Østfold。';
+      const postcard='卡门·阿马托在游记中展示了她在挪威民俗博物馆购买的纸偶明信片，第一张就是乌妮与埃琳。';
+      return '<section class="ap-detail-section" data-ai-section="WW-PD-AE32DBF0A483:plate" data-content-origin="original-edited"><h2>第 12 号纸偶明信片</h2>'+
+        '<div class="mp-asset-links"><a class="ap-bookmark-tag" href="'+escape(referenceUrl(record.source))+'" target="_blank" rel="noopener noreferrer">查看整版图 ↗</a></div>'+
+        '<p>'+labels+paragraphNote(record.id+'-labels',record.source,labels)+'</p>'+
+        '<p>'+postcard+paragraphNote(record.id+'-postcard',record.citations[1],postcard)+'</p></section>';
+    }
     if(record?.id==='WW-LIMIS-LEM-AD-7241')return fitting7241(record,escape);
     if(record?.museumObject?.regionalDress)return dressNotes(record);
     if(record&&profileFor(record.id))return profileSections(record,catalogText,escape);
