@@ -14,6 +14,9 @@ test('目录对照沿用文物叠合坐标，缺参考图时保留普通封面',
   assert.match(html,/data-anchor="112.5,106.5,216"/);
   assert.match(html,/bkm-4217-model.webp/);
   assert.equal(comparison({id:'WW-UKR-001-C01'}),'');
+  const cover='/assets/ukrainian_undershirt_001-cover.png?v=wiki-0001';
+  const media=[{role:'source',path:'/assets/ukrainian-source.jpg'}];
+  assert.ok(comparison({id:'WW-UKR-001-C01',cover,record:{media}}).includes(cover));
 });
 
 test('坐卧和原地起跳只写骨架，扁带、裙摆与垂穗连续解算',async()=>{

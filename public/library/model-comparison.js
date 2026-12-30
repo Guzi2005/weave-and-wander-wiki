@@ -42,7 +42,7 @@ export function comparison(item,parent){
  const source=media.find(m=>file?m.path?.endsWith('/'+file):m.role==='source')?.path;
  if(!study&&(!source||!item.cover))return '';
  const {label,photo:a,model:b}=study||{label:name,photo:[source,...photo],model:[item.cover,...render]};
- if(![a,b].every(([url])=>/^\/assets\/[a-z0-9_./-]+$/i.test(url)))return '';
+ if(![a,b].every(([url])=>/^\/assets\/[a-z0-9_./-]+(?:\?v=[a-z0-9_-]+)?$/i.test(url)))return '';
  const img=([url,...anchor])=>`<img alt="" draggable="false" data-src="${url}" data-anchor="${anchor.join(',')}">`;
  return `<span class="mc-frame" data-units="${study?'px':'%'}" aria-label="${label}，左右移动指针或用方向键调整叠合">
   ${img(a)}${img(b)}<span>${label}${study?'':' · 近似对位'}</span><small></small></span>`;
@@ -75,7 +75,7 @@ export function mountComparisons(root,signal){
          img.style.width=100*width/w+'%';
          img.style.left=50-100*x/w+'%';
          img.style.transform='translateY('+(-100*y/width*img.naturalWidth/img.naturalHeight)+'%)';
-         if(img.dataset.src.endsWith('mosuo_insole_001-cover.png'))img.style.transform+=' rotate(-49deg)';
+         if(img.dataset.src.split('?')[0].endsWith('mosuo_insole_001-cover.png'))img.style.transform+=' rotate(-49deg)';
        }));
        if(!signal.aborted)frame.classList.add('ready');
      }catch{loading=false} // Leave the working model link and its cover in place.

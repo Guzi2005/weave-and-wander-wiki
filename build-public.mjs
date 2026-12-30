@@ -180,7 +180,7 @@ for (const entry of ['research.js','atlas.js']) {
 }
 const publicMotifs=await readFile(path.join(output,'motifs.js'),'utf8');
 await writeFile(path.join(output,'motifs.js'),publicMotifs.replace("'./motif-preview.js'",`'./motif-preview.js?v=${PUBLIC_VERSION}'`));
-const safeAsset = /^(?:[a-z0-9_-]+-cover\.png|[a-z0-9_-]+-uv\.svg|institution-[a-z0-9_-]+\.png|china-folklore-logo\.gif|ww-logo\.jpg|source\.png|ukrainian-source\.jpg)$/i;
+const safeAsset = /^(?:ukrainian-(?:shirt|ribbon|pair)\.webp|[a-z0-9_-]+-cover\.png|[a-z0-9_-]+-uv\.svg|institution-[a-z0-9_-]+\.png|china-folklore-logo\.gif|ww-logo\.jpg|source\.png|ukrainian-source\.jpg)$/i;
 for (const name of await readdir(path.join(source, 'assets'))) {
   if (safeAsset.test(name)) await copyFile(path.join(source, 'assets', name), path.join(output, 'assets', name));
 }
@@ -233,7 +233,7 @@ for (const entry of libraryAssets.nodes) {
 }
 await writeFile(nodeManifestPath,JSON.stringify(nodeManifest));
 const sourceRecords=[...db.records,...libraryAssets.patternRecords.filter(pattern=>!db.records.some(record=>record.id===pattern.id))];
-const publicMediaPath=/^\/(?:library\/book-covers\/(?:shikisai-[1-6]|tudian-3|fushi-[24])\.svg|library\/book-covers\/(?:(?:textiles|slips)\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|latgale|fu|by1953|4dculture|limis|digitaltmuseum|rear-aprons|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
+const publicMediaPath=/^\/(?:library\/book-covers\/jiangnan-restored\.png|library\/book-covers\/(?:shikisai-[1-6]|tudian-3|fushi-[24])\.svg|library\/book-covers\/(?:(?:textiles|slips)\/)?[A-Za-z0-9_-]+\.(?:webp|jpg)|(?:assets\/(?:patterns\/(?:[A-Za-z0-9_-]+\/)*|books\/liangshan-yi\/|research\/(?:nmp-oceania|latgale|fu|by1953|4dculture|limis|digitaltmuseum|rear-aprons|black-silk\/plates|rahvaroivas|buryat|eyewear|sylianka|adu|hero-band|brooklyn-museum|australian-museum|fit|sarafan|searchculture|uyghur-print|mek-berlin\/(?:samplers|dolls)|samplers(?:\/(?:nmp|met))?|japan-textiles|travel-dolls|paper-dolls|tartan|kcisa)\/)?|media\/)[A-Za-z0-9._-]+)$/;
 const mediaDigests=new Map();
 const mediaPaths = sourceRecords.flatMap(record => (record.media || []).map(media => media.path).filter(p => publicMediaPath.test(p)));
 const researchResources = db.researchResources || [];
@@ -296,6 +296,9 @@ const publicRecords = sourceRecords.map(r => ({
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     documentType:r.source?.documentType,language:r.source?.language,site:r.source?.site,date:r.source?.date,modified:r.source?.modified,accessed:r.source?.accessed,passage:r.source?.passage,anchor:r.source?.anchor,
     ...(r.id.startsWith('WW-NMP-')?{branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel}:{}),
+    ...(r.id==='WW-4DC-LT-FIG-15'?{
+      institution_id:r.source?.institution_id,accession:r.source?.accession,coordinates:r.source?.coordinates
+    }:{}),
     ...(r.id==='WW-DIMU-BM78875'?{coordinates:r.source?.coordinates}:{}),
     ...(r.id.startsWith('WW-BIB-FU-')?{publisher:r.source?.publisher}:{}),
     site_id:r.source?.site_id,website_id:r.source?.website_id,country:r.source?.country,section:r.source?.section,figure:r.source?.figure,
