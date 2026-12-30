@@ -1,8 +1,8 @@
 import {separateAprons,placeWear,wearPlan,whole as wholeGarments} from './wear-order.js';
 import {createLayerFit,layerMeshes} from './wear-fit.js';
 import {extraPiece} from './profile-wardrobe-nodes.js';
-import {openWardrobe} from './wear-closet.js';
-import {createWearRail} from './wear-rail.js';
+import {wardrobe} from './wear-closet.js';
+import {fittingRail} from './fitting-rail.js';
 import {pouchId,pouchPresets,presetFields} from './tsubaki.js';
 import {shapeControls,colorsFor} from './flower-shape.js';
 import {heroChoices,heroFields,heroColors} from './hero-settings.js';
@@ -355,10 +355,15 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
   });
 
   const extra=new Map(),layerFit=createLayerFit(model);
+  const concealed=new Map();
+  function reveal(){
+    for(const [mesh,visible] of concealed)mesh.visible=visible;
+    concealed.clear();
+  }
   let plan=wearPlan({}),parts={};
   function paint() {
     if (disposed) return;
-    layerFit.reset();
+    reveal();layerFit.reset();
     appearance.update(desired);
 
     for (const { mat, original } of hairPigments) {
@@ -496,7 +501,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
       const active = file && loaded.has(file) ? file : null;
       const forcedOff = (slot==='shoes' && desired.shoes==='pastlad') || (slot === 'top' && over.hideTop) || (slot === 'bottom' && over.hideBottom);
       const ids=plan.order.filter(id=>id.startsWith(slot+':'));
-      const base=externalSkirt&&slot==='bottom'?null:ids.find(id=>id===slot+':default')||(!active&&!forcedOff?slot:null);
+      const base=ids.find(id=>id===slot+':default')||(!active&&!forcedOff&&!(externalSkirt&&slot==='bottom')?slot:null);
       if(base)parts[base]=native[slot].map(p=>p.mesh);
       for (const part of native[slot]) {
         part.mesh.visible = !!base && part.visible && !(desired.flower && /^(Petal\d+|FlowerCenter)$/.test(part.mesh.name));
@@ -525,10 +530,26 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
     socks.update(desired.shoes==='pastlad'?'none':customSock ? desired.sockLength : 'none', desired.sockColor, trousers && desired.shoes!=='pastlad', desired.skinColor);
     cloth?.fit(wardrobeGroup);
     cloth?.advance(0,0,true);
-    layerFit.fit(parts,plan.order,desired);
-    if(parts.plainApron){
-      const under=plan.order.slice(0,plan.order.indexOf('plainApron')).filter(id=>/^(top|bottom)(:|$)/.test(id));
-      parts.plainApron.userData.support(under.map(id=>parts[id]),model);
+    if(typeof externalSkirt==='function')parts.bottom=externalSkirt();
+    const hidden=new Set(plan.hidden);
+    for(const id of hidden)for(const mesh of [].concat(parts[id]||[])){
+      if(!concealed.has(mesh))concealed.set(mesh,mesh.visible);
+      mesh.visible=false;
+    }
+    const visible=plan.order.filter(id=>!hidden.has(id));
+    layerFit.fit(parts,visible,desired,!!externalSkirt);
+    layerFit.resolve();
+    if(parts.plainApron&&!hidden.has('plainApron')){
+      const under=visible.slice(0,visible.indexOf('plainApron')).filter(id=>/^(top|bottom)(:|$)/.test(id));
+      const outside=visible.slice(visible.indexOf('plainApron')+1);
+      const skirt=visible.findLast(id=>id==='bottom'||id.startsWith('bottom:'));
+      const apron=parts.plainApron;
+      const low=skirt==='bottom:pleated'||skirt==='bottom'&&(desired.bottom==='pleated'||externalSkirt);
+      // The profile and the pattern mannequin have distinct waist anchors.
+      // Scan in the apron frame so the support and pin line move together.
+      apron.position.y=low?-.21:0;
+      const cover=outside.find(id=>id.split(':')[0]==='bottom');
+      apron.userData.support(under.map(id=>parts[id]),apron,parts[cover]);
     }
     // Fit the necklace against the visible, layered shirts after asynchronous swaps.
     const woven=desired.workshop?.necklace?.payload?.schema==='ww-bead-weave';
@@ -537,7 +558,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
       new Set(tops.flatMap(k=>[...layerMeshes(parts[k])])));
 
     if(desired.heroBand==='yi-hero-band'){
-      const above=plan.order.slice(plan.order.indexOf('heroBand')+1).filter(id=>/^(top|bottom)(:|$)/.test(id));
+      const above=visible.slice(visible.indexOf('heroBand')+1).filter(id=>/^(top|bottom)(:|$)/.test(id));
       const outer=new Set(above.flatMap(id=>[...layerMeshes(parts[id])]));
       wardrobeGroup.getObjectByName('YiHeroBand')?.userData.fit(model,outer);
     }
@@ -609,11 +630,13 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
 
   function tickIdle(dt, paused = false, turn = 0, reset = false) {
     if (disposed) return false;
+    layerFit.release();
     const draped=cloth?.advance(dt,turn,reset);
     let extraMoved=false;
     for(const piece of extra.values())if(piece.advance(dt,turn,reset))extraMoved=true;
     const beltMoved=beltMotion?.advance(dt,turn,{reset});
     const clothMoved = loaded.get('ukrainian_ensemble')?.cloth?.advance(dt, turn, reset,desired.bottom==='ua-tucked-skirt'?1.09*(desired.uaLength||1):0)||beltMoved||extraMoved||draped;
+    layerFit.resolve();
     if(clothMoved)parts.plainApron?.userData.wake();
     if (paused || freezeLook) {
       nodeAccessories.syncPose?.();
@@ -654,7 +677,7 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
   function dispose() {
     if (disposed) return;
     disposed = true;
-    layerFit.reset();
+    reveal();layerFit.reset();
     for(const piece of extra.values())piece.dispose();
     extra.clear();
     appearance.dispose();
@@ -675,31 +698,26 @@ export function createProfileModelRig(model, { externalSkirt = false, clearNeckl
   return { layerParts:()=>Object.defineProperty(parts, "pendingWear", {configurable:true,value:[...loading.values()]}), apply, tickIdle, setFreezeLook, dispose };
 }
 
-export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
+export function mountProfileWardrobe({ skirtPanel, skirtControls, button, dialog, stage, homeHost, getState, getViewer, getLayerParts, isAdmin = () => false, onChange, onCaptureAvatar }) {
   let activeTab = 'top';
   let state = separateAprons(getState?.());
   const stageSlot = dialog?.querySelector('#wardrobe-stage-slot');
   const panelHost = skirtPanel || dialog.querySelector('#wardrobe-panel-host');
   let fitEvents,updateProfile,selected='',adding=false;
-  const rail=skirtPanel?null:createWearRail(stageSlot,OUTFIT_CHOICES,getLayerParts,(id,tab)=>{
-    selected=id;activeTab=tab;adding=false;render();
-    const key=id==='simunaBeads'?'simunaRed':id;
-    const field=panelHost.querySelector('[data-pw="'+key+'"]');
-    field?.closest('fieldset')?.scrollIntoView({block:'nearest'});
-  },()=>{render();onChange({...state});},wearPlan,()=>openWardrobe(panelHost,(slot,key,name,before)=>{
-    activeTab=['kraika','barkBelt','plainApron'].includes(slot)?'bottom':slot;
-    if(['top','bottom'].includes(slot)&&key!==(state[slot]||'default')){
-      const id=slot+':'+key;
-      if(!wearPlan(state).order.includes(id))return editPiece('addPiece',key,false,before);
-      selected=id;
-      if(before!==undefined){
-        state.wearLayers=JSON.stringify(placeWear(wearPlan(state),id,before));
-        onChange({...state});
-      }
-      render();return;
-    }
-    selected=slot;setField(slot,key,before);render();
-  },undefined,rail));
+  const rail=fittingRail({
+    host:stageSlot||stage,fields:panelHost,choices:OUTFIT_CHOICES,parts:getLayerParts,
+    ...(skirtPanel?{primary:'bottom',openPanel:skirtControls.person,external:skirtControls.presets,
+      entries:wardrobe.filter(([,slot,key])=>slot!=='bottom'||key!=='pleated')}:{}),
+    select(id,tab){
+      selected=id;adding=false;
+      if(skirtPanel&&id==='bottom')return;
+      if(skirtPanel)skirtControls.person();
+      activeTab=tab;render();
+      const key=id==='simunaBeads'?'simunaRed':id;
+      panelHost.querySelector('[data-pw="'+key+'"]')?.closest('fieldset')?.scrollIntoView({block:'nearest'});
+    },
+    change(id){if(id)selected=id;render();onChange({...state})}
+  });
   function layerMenu(slot){
     const plan=wearPlan(state);
     const extra=selected.startsWith(slot+':');
@@ -1307,7 +1325,7 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
     }
   });
 
-  if(skirtPanel){render();return {dispose:()=>fitEvents?.abort()};}
+  if(skirtPanel){render();return {dispose(){rail.dispose();fitEvents?.abort()}};}
   return {
     sync(next) {
       // A save echo during a pointer drag must not unmount its controls.

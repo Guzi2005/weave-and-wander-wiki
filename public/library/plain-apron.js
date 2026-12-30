@@ -47,7 +47,7 @@ function support(root,scale,waist,rear=false){
       if(cache.get(m)?.length!==a.count*3)cache.set(m,new Float32Array(a.count*3));
       const v=cache.get(m);
       for(let i=0;i<a.count;i++){
-        if(m.isSkinnedMesh)m.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);
+        if(m.isSkinnedMesh||m.morphTargetInfluences)m.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);
         p.applyMatrix4(matrix);if(rear)p.z*=-1;
         v[3*i]=n*(.5+p.x/(1.3*scale))-.5;
         v[3*i+1]=n*(waist+.12*scale-p.y)/(1.55*scale)-.5;
@@ -77,6 +77,7 @@ export function plainApron(settings={},form){
   const scale=form?form.H/2.4:1,waist=form?(form.waistY??form.H*.611):1.52;
   if(opt.apronStyle)return rearApron(root,opt,form,support(root,scale,waist,true),waist);
   const W=.75*scale*opt.apronWidth,L=.98*scale*opt.apronLength;
+  let cover;
   const supportMap=support(root,scale,waist),geo=new T.PlaneGeometry(W,L,cols,rows);
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:opt.apronColor,roughness:opt.apronFabric==='silk'?.43:.91,side:T.DoubleSide}));
   mesh.frustumCulled=false;root.add(mesh);
@@ -139,10 +140,18 @@ export function plainApron(settings={},form){
       const z=floor(px,py);
       a.setXYZ(i,px,py,Math.max(z,T.MathUtils.lerp(z,x.z,r)));
     });
+    if(cover){
+      // Keep the bib inside the next garment without shortening the whole
+      // pattern or changing free hem rows beyond the outer garment.
+      for(let i=0;i<a.count;i++){
+        const z=cover.front(a.getX(i),a.getY(i));
+        if(z>0)a.setZ(i,Math.min(a.getZ(i),z-.028*scale));
+      }
+    }
     a.needsUpdate=true;geo.computeVertexNormals();geo.boundingSphere=null;geo.boundingBox=null;
   }
   function reset(){
-    root.updateWorldMatrix(true,false);supportMap.scan();
+    root.updateWorldMatrix(true,false);supportMap.scan();cover?.scan();
     omega=acc=0;
     points.forEach(({x,old},k)=>{
       const u=k%stride/cols-.5,t=Math.floor(k/stride)/rows;
@@ -156,10 +165,15 @@ export function plainApron(settings={},form){
     if(restart)reset();
     if(Math.abs(turn)>.00001)remaining=2;
     if(remaining<=0||!(dt>0))return !!restart;
-    supportMap.scan();acc+=Math.min(dt,.055);remaining-=dt;
+    supportMap.scan();cover?.scan();acc+=Math.min(dt,.055);remaining-=dt;
     while(acc>=1/90){step(T.MathUtils.clamp(turn/dt,-6,6));acc-=1/90}
     paint();return true;
   }
-  Object.assign(root.userData,{advance,reset,bindCloth(){},stiffness(){},support(parts,space){supportMap.set(parts,space);reset()},wake(){remaining=Math.max(remaining,.25)}});
+  Object.assign(root.userData,{advance,reset,bindCloth(){},stiffness(){},support(parts,space,outer){
+    supportMap.set(parts,space);
+    cover=outer?support(root,scale,waist):null;
+    cover?.set([outer],space);
+    reset();
+  },wake(){remaining=Math.max(remaining,.25)}});
   reset();return root;
 }

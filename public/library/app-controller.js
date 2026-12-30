@@ -1,3 +1,4 @@
+import {mountNodeFitting} from './node-fitting.js';
 import {applyCardPictures} from './card-catalog.js';
 import {applyStampPictures} from './stamps/pictures.js';
 import {withResearchPresets} from './research-presets.js';
@@ -111,6 +112,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
      if(id==='assets'||id.startsWith('asset:'))instance.assets.mount(root,{onContentChanged:mountArticleDetails});
      else instance.assets.cleanup();
      mountArticleDetails();
+     if(id.startsWith('asset:node-'))mountNodeFitting(root,id.slice(11).split('?')[0]);
    },getContextRegions:id=>instance.libraryView.regions(id),onNavigate:id=>location.hash=tagHref(id)}).then(map=>{
     instance.map=map;
     instance.store.subscribe(({origin})=>{if(!attached||!host.isConnected)return;if(idFor(location.hash)==='contribute')return;const y=scrollY;instance.map.select(idFor(location.hash));scrollTo({top:y,behavior:'instant'});});

@@ -49,3 +49,40 @@
 .wear-list .wear-target{display:block;flex:none;width:100%;aspect-ratio:1;box-sizing:border-box;border:1px dashed var(--accent,#247d72);background:#92d0c733;pointer-events:none}
 .wear-list:has(.wear-target){overflow-anchor:none}
 @media(prefers-reduced-motion:reduce){.wear-flying,.wear-rail button{transition:none}}
+
+.wear-hanger,.wear-edit{position:absolute;z-index:9;background:#fffffff5;color:#232929;font:13px var(--sans),sans-serif}
+.wear-hanger{top:10px;left:10px;display:grid;place-items:center;width:36px;height:36px;padding:7px;border:0;cursor:pointer}
+.wear-hanger img{width:22px;height:22px}
+.wear-hanger[aria-expanded=true]{background:#d3e5e3}
+.wear-hanger~nav.wear-rail{top:54px;bottom:12px;--tile:clamp(38px,4vw,52px)}
+.wear-hanger~nav.wear-rail button{background:#ffffffed;border:1px solid #0001;color:#242928}
+.wear-hanger~nav.wear-rail button[aria-pressed=true]{background:#d3e5e3;border-color:#247d72}
+.wear-edit{display:grid;gap:6px;grid-template-columns:1fr 1fr;width:min(206px,calc(100% - 80px));padding:10px;box-sizing:border-box;max-height:calc(100% - 12px);overflow:auto;box-shadow:0 3px 16px #0002}
+.wear-edit :is(strong,label){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wear-edit :is(select,input,button){min-width:0;cursor:pointer;color:inherit;border:0;font:inherit;background:#f3f4f2;height:30px}
+.wear-edit button:hover{background:#d3e5e3}
+.wear-hanger[hidden],.wear-edit[hidden],nav.wear-rail[hidden],:is(.xp-model,[data-yi-stage]):not([data-view=skirt])>:is(.wear-hanger,.wear-edit,.wear-rail){display:none!important}
+.xp-model>.wear-hanger{top:var(--wear-top,64px)}
+.xp-model>.wear-rail{top:calc(var(--wear-top,64px) + 44px);bottom:72px}
+.xp-person:has(>.wear-closet){position:relative}
+
+.wear-node-panel:empty{display:none}
+.wear-node-panel{position:absolute;right:0;top:0;width:min(55%,300px);height:100%;overflow:auto;background:white;z-index:6}
+.wear-node-panel:not(:has(.wear-closet)){display:none}
+
+.outfit-editor.wear-viewport,.hero-layers.wear-viewport,#wardrobe-stage-slot.wear-viewport{position:relative}
+.outfit-editor.wear-viewport>.wear-hanger{left:8px}
+.outfit-editor.wear-viewport>nav.wear-rail{left:8px}
+
+.wear-node-start,.wear-room>button{width:36px;height:36px;background:#e3eeeb;border:0;cursor:pointer;padding:7px}
+.wear-node-start img,.wear-room>button img{width:22px;height:22px}
+.wear-room[open]{position:fixed;inset:0;width:min(96vw,1100px);height:88dvh;max-height:96dvh;margin:auto;padding:0;border:none;overflow:hidden;background:#f5f5f0}
+.wear-room::backdrop{background:#081a1e73}
+.wear-room-stage,.wear-room>button,.wear-room>.outfit-fields{position:absolute}
+.wear-room>button{right:10px;top:10px;z-index:12}
+.wear-room-stage{inset:0}
+#view .wear-room .ap-stage{height:100%;width:100%;margin:0;position:relative;top:0}
+.wear-room>.outfit-fields{display:none}
+.wear-room>.outfit-fields:has(.wear-closet){display:block;inset:52px 0 0 auto;width:min(40%,330px);padding:0}
+.wear-room:has(.wear-closet) .wear-room-stage{right:min(40%,330px)}
+#view .wear-room .wear-closet{left:0;padding:12px}

@@ -178,9 +178,12 @@ export function createForm(bytes,kind){
   const sampleLow=child?s.y-.09*H:s.y-.105;
   const sampleHigh=child?Math.min(shoulderY+.04*H,headBase-.012*H):shoulderY+.045;
   const sampleMinX=child?Math.max(.024,S*.32):.052;
-  function pose(angles=rest){
+  function pose(angles=rest,deferContact=false){
     limbs.forEach((move,i)=>move(angles[i]));
     root.updateMatrixWorld(true);
+    if(!deferContact)updateContacts();
+  }
+  function updateContacts(){
     surface.skeleton.update();
     shoulders.fill(0);
     for(let i=0;i<points.length;i+=3){
@@ -211,7 +214,7 @@ export function createForm(bytes,kind){
     const limit=child?H:H*.14,skip=child?armMask:undefined;
     return section(points,indices,y,limit,skip).hull.map(([x,z])=>vec(x,y,z));
   });
-  root.userData.form={kind,waistY,waistRings,H,S,rest,pose,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
+  root.userData.form={kind,waistY,waistRings,H,S,rest,pose,updateContacts,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
     dims:Object.freeze(dims),armRadius:child?clamp(dims.bust*.00059,.020,.042):clamp(dims.bust*.00059,.049,.070)};
   return root;
 }

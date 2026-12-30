@@ -227,7 +227,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
     import('./skirt-preview.js').then(({mountSkirtPreview})=>{
       if(disposed||app!=='skirt'||currentGeneration!==generation)return;
       preview=mountSkirtPreview(root.querySelector('.xp-model'),skirt);
-      preview.mountPerson(root.querySelector('.xp-person'),personLook,next=>{personLook=next;},user);
+      preview.mountPerson(root.querySelector('.xp-person'),personLook,next=>{personLook=next;},user,{person:()=>showPage('person'),presets:()=>showPage('project')});
       preview.setTurntable(turntable);
       preview.setBackground(skirtBackground);
       preview.setSeated(seated);

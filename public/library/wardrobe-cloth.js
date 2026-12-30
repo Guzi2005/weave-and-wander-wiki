@@ -100,6 +100,7 @@ function dress(mesh,skeleton){
   return mesh;
 }
 
+const wardrobeOwners=new WeakSet();
 export function createWardrobeCloth(model,bones,{preview=false}={}){
   const hips=bones.get('Hips');
   const legs=['L','R'].map(side=>({
@@ -109,6 +110,7 @@ export function createWardrobeCloth(model,bones,{preview=false}={}){
   let host=model.getObjectByName('Calf')?.skeleton;
   if(preview&&!host)model.traverse(m=>{if(!host&&m.isSkinnedMesh)host=m.skeleton});
   if(!host||!hips||legs.some(l=>!l.thigh||!l.shin||!l.foot))return null;
+  if(!preview)wardrobeOwners.add(model);
   const cloth=surface(model,host),{points,edges,skeleton}=cloth;
   const inverse=new T.Matrix4(),offset=new T.Vector3(),d=new T.Vector3(),axis=new T.Vector3();
   const spine=host.bones.indexOf(bones.get('Spine')),torso=new T.Matrix4();
@@ -322,12 +324,15 @@ export function createWardrobeCloth(model,bones,{preview=false}={}){
     }
     return quiet>0;
   }
-  return {bind,fit,advance,dispose:cloth.dispose};
+  return {bind,fit,advance,dispose(){if(!preview)wardrobeOwners.delete(model);cloth.dispose()}};
 }
 
 // Attach only once to a loaded preview. Garments in the profile editor have
 // their own binding lifecycle and must not be rebound by a portrait viewer.
 export function previewCloth(model){
+  // prepareModel can already have bound these meshes. Rebinding a second
+  // time treats the drape skeleton as the original skirt and loses its waist.
+  if(wardrobeOwners.has(model))return null;
   const bones=new Map();
   let found=false;
   model.traverse(n=>{

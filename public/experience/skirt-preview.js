@@ -287,7 +287,7 @@ export function mountSkirtPreview(host,initial){
   function update(next){
     const {layers,...construction}=next;
     const geometryKey=JSON.stringify([construction,layers.map(l=>[l.height,l.pleats,l.depth,l.release])]);
-    if(shapeKey!==geometryKey){invalidateLayout();build(next);shapeKey=geometryKey;}
+    if(shapeKey!==geometryKey){invalidateLayout();build(next);shapeKey=geometryKey;personRig?.apply(look,personOptions);}
     panels.forEach((p,i)=>paint(p,next.layers[i]));
     host.dataset.layers=String(next.layers.length);host.dataset.pleats=next.layers.map(l=>l.pleats).join(',');
     const sizeKey=[next.waist,next.hem,next.length,next.rise??0].join(':');
@@ -398,20 +398,24 @@ export function mountSkirtPreview(host,initial){
     });
     styleMode();figures.changed();
   }
-  function mountPerson(panel,state,change,user){
+  function mountPerson(panel,state,change,user,skirtControls){
     const admin=user?.role==='admin';
     personOptions={isAdmin:admin,user:user&&{...user,workshopLook:null}};
     look=state;
-    personPanel=mountProfileWardrobe({skirtPanel:panel,getState:()=>look,isAdmin:()=>admin,
+    personPanel=mountProfileWardrobe({skirtPanel:panel,skirtControls,stage:host,getLayerParts:()=>personRig?.layerParts(),getState:()=>look,isAdmin:()=>admin,
       getViewer:()=>({figures}),onChange(next){look=next;change(next);personRig?.apply(look,personOptions);}});
 
   }
   new GLTFLoader().load(new URL('./shelf-avatar.glb',import.meta.url).href,({scene:model})=>{
     if(disposed){model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});return;}
     avatar.add(model);
-    personRig=createProfileModelRig(model,{externalSkirt:true,invalidate:preparePerson,onError:console.error});
+    personRig=createProfileModelRig(model,{externalSkirt:()=>panels.map(p=>p.mesh),invalidate:preparePerson,onError:console.error});
     personRig.apply(look,personOptions);
   });
+  if(!host.classList.contains('xp-model')){
+    const tools=document.createElement('div');tools.className='wear-node-panel';host.append(tools);
+    mountPerson(tools,{},()=>{},null,{person:()=>{},presets:()=>host.closest('.yi-skirt')?.querySelector('[data-yi-open]')?.click()});
+  }
   update(initial);frame=requestAnimationFrame(animate);
   return {update,setView,resetView,mountPerson,
     setBackground(value){shadowStrength=value==='black' ? .86 : value==='classic' ? .51 : .34;styleMode();},

@@ -1,7 +1,6 @@
 import * as T from '../vendor/three/build/three.module.js';
-import {createWearRail} from './wear-rail.js';
-import {wearPlan,placeWear} from './wear-order.js';
-import {openWardrobe,wardrobe as clothes} from './wear-closet.js';
+import {fittingRail} from './fitting-rail.js';
+import {wardrobe as clothes} from './wear-closet.js';
 import {wovenId,chosenWeave,weaveOptions,drawings} from './woven-belt.js';
 import {bindBand} from './kraika-grab.js';
 import {breadcrumbHTML} from './breadcrumb.js';
@@ -83,15 +82,9 @@ function editor(id){
   let p=defaults(),step=4,pair=belt,viewer,rig,model,skirtColor;
   const outfit={top:'ukrainian',bottom:skirtId,shoes:'ukrainian'};
   let selected='bottom';
-  const rail=belt?createWearRail(stage.parentNode,wardrobe.OUTFIT_CHOICES,()=>rig?.layerParts(),
-    slot=>{selected=slot;choose()},applyOutfit,wearPlan,choose):null;
-  function choose(){
-    openWardrobe(panel,(slot,key,name,before)=>{
-      selected=slot;outfit[slot]=key;
-      if(before!==undefined)outfit.wearLayers=JSON.stringify(placeWear(wearPlan(outfit),slot,before));
-      applyOutfit();
-    },clothes.filter(([,slot])=>!['kraika','barkBelt'].includes(slot)),rail);
-  }
+  const rail=belt?fittingRail({host:stage.parentNode,fields:panel,choices:wardrobe.OUTFIT_CHOICES,parts:()=>rig?.layerParts(),
+    entries:clothes.filter(([,slot])=>!['kraika','barkBelt'].includes(slot)),
+    select(slot){selected=slot;rail.render(outfit,slot)},change(id){if(id)selected=id;applyOutfit()}}):null;
   function applyOutfit(){
     rig?.apply({...outfit,uaBlack:p.uaBlack});
     rail?.render(outfit,selected);
@@ -101,7 +94,7 @@ function editor(id){
   const target=()=>new T.Vector3(0,pair&&belt?1.42:1,0);
   function frame(){
    if(model)model.visible=pair;
-   if(rail)stage.parentNode.querySelector('.wear-rail').hidden=!pair;
+   rail?.enable(pair);
    viewer?.setPortraitFrame(pair?3.04:1.52,target(),undefined,{minWidth:1.4,center:true,fit:true});
   }
   function dress(){

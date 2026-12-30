@@ -20,14 +20,15 @@ export function separateAprons(input){
 export function parseWear(raw){
   if(typeof raw!=='string'||raw.length>1800)return null;
   try{
-    const {order,groups,colors}=JSON.parse(raw);
+    const {order,groups,colors,hidden}=JSON.parse(raw);
     if(!Array.isArray(order)||!Array.isArray(groups)||!colors||typeof colors!=='object'||Array.isArray(colors))return null;
     if(order.length>36||new Set(order).size!==order.length||order.some(id=>typeof id!=='string'||(!defaults.includes(id)&&!extra.test(id))))return null;
     if(groups.some(g=>!Array.isArray(g)||g.length<2||g.some(id=>!order.includes(id))))return null;
     const members=groups.flat();
     if(new Set(members).size!==members.length)return null;
     if(Object.entries(colors).some(([k,v])=>!extra.test(k)||!order.includes(k)||typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))return null;
-    return {order,groups,colors};
+    if(hidden!==undefined&&(!Array.isArray(hidden)||new Set(hidden).size!==hidden.length||hidden.some(id=>!order.includes(id))))return null;
+    return {order,groups,colors,...(hidden?.length?{hidden}:{})};
   }catch{return null;}
 }
 export function wearPlan(s){
@@ -54,6 +55,7 @@ export function wearPlan(s){
   }
   plan.groups=plan.groups.map(g=>plan.order.filter(x=>g.includes(x))).filter(g=>g.length>1);
   for(const g of plan.groups)moveTogether(plan,g,plan.order.indexOf(g[0]));
+  if(plan.hidden)plan.hidden=plan.hidden.filter(id=>plan.order.includes(id));
   for(const id in plan.colors)if(!plan.order.includes(id))delete plan.colors[id];
   return plan;
 }
@@ -82,4 +84,27 @@ export function placeWear(plan,id,before){
   const at=rest.indexOf(before);
   moveTogether(plan,ids,at<0?rest.length:at);
   return plan;
+}
+
+// Storage and cloth simulation run inside out. The rail shows the outside first.
+export function reverseWear(plan){
+  return {...plan,order:plan.order.slice().reverse(),groups:plan.groups.map(g=>g.slice().reverse())};
+}
+export function dropOuter(plan,id,before){
+  return reverseWear(placeWear(reverseWear(plan),id,before));
+}
+export function addWear(state,slot,key,before){
+  const plan=wearPlan(state);
+  let id=slot;
+  if(['top','bottom'].includes(slot)&&key!==(state[slot]||'default')&&extra.test(slot+':'+key)){
+    id=slot+':'+key;
+    if(!plan.order.includes(id)){
+      const at=plan.order.findLastIndex(x=>x.split(':')[0]===slot);
+      plan.order.splice(at<0?plan.order.length:at+1,0,id);
+    }
+  }else state[slot]=key;
+  if(plan.hidden)plan.hidden=plan.hidden.filter(x=>x!==id);
+  state.wearLayers=JSON.stringify(plan);
+  state.wearLayers=JSON.stringify(dropOuter(wearPlan(state),id,before));
+  return id;
 }

@@ -6,9 +6,7 @@ import {heroOptions,buildHeroBand} from './hero-band.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {wearableGLB} from './garment-patterns-model.js';
-import {placeWear} from './wear-order.js';
-import {openWardrobe} from './wear-closet.js';
-import {createWearRail} from './wear-rail.js';
+import {fittingRail} from './fitting-rail.js';
 
 const id='yi-hero-band';
 const presets=[
@@ -39,23 +37,18 @@ function page(){
     <section><h2>参考影像</h2><div class="ap-card-grid">${['平铺 · 小伞（彝文网课）','右肩 · 上城士OFFICIAL','左肩 · 朱昱铭'].map((name,i)=>`<a class="ap-card" href="#/asset/images-WW-HERO-00${i+1}"><span class="ap-card-image"><img src="/assets/research/hero-band/${i+1}.${i?'webp':'jpg'}" alt="${name}"></span>${name}</a>`).join('')}</div></section></article>`;
 }
 async function mount(root,signal){
-  const [{mountViewer},{createProfileModelRig}]=await Promise.all([import('../viewer.js'),import('./profile-wardrobe.js')]);
+  const [{mountViewer},{createProfileModelRig,OUTFIT_CHOICES}]=await Promise.all([import('../viewer.js'),import('./profile-wardrobe.js')]);
   if(signal.aborted)return;
   const stage=root.querySelector('[data-hero-stage]'),fields=root.querySelector('.outfit-fields');
   let params=heroOptions(),rig,viewer;
   const initial=()=>({top:'default',bottom:'default',heroBand:id,topColor:'#233354',bottomColor:'#20202e',
-    wearLayers:JSON.stringify({order:['heroBand','top','bottom'],groups:[],colors:{}})});
+    wearLayers:JSON.stringify({order:['bottom','top','heroBand','shoes'],groups:[],colors:{}})});
   let outfit=initial(),active='heroBand';
   const panel=fields.querySelector('[data-garment]'),dye=panel.querySelector('input');
-  const rail=createWearRail(stage.parentNode,{top:[['default','上衣']],bottom:[['default','下裙']]},
-    ()=>rig?.layerParts(),key=>{active=key;showPanel();},redraw,s=>JSON.parse(s.wearLayers),()=>openWardrobe(fields,(slot,key,name,before)=>{
-      const plan=JSON.parse(outfit.wearLayers);
-      if(!plan.order.includes(slot))plan.order.unshift(slot);
-      outfit.wearLayers=JSON.stringify(placeWear(plan,slot,before));
-      outfit[slot]=key;active=slot;redraw();
-    },undefined,rail));
+  const rail=fittingRail({host:stage.parentNode,fields,choices:OUTFIT_CHOICES,parts:()=>rig?.layerParts(),
+    primary:'heroBand',select(key){active=key;showPanel()},change(key){active=key||'heroBand';redraw()}});
   function showPanel(){
-    panel.hidden=active==='heroBand';
+    panel.hidden=active==='heroBand'||active.includes(':');
     fields.querySelector('fieldset').hidden=!panel.hidden;
     if(!panel.hidden){
       panel.querySelector('legend').textContent=({top:'上衣',bottom:'下裙',hat:'帽子',shoes:'鞋履',kraika:'腰带',barkBelt:'腰带',plainApron:'围裙'})[active];
@@ -73,10 +66,7 @@ async function mount(root,signal){
       if(el.type==='range')el.nextElementSibling.value=el.value;
       el.parentElement.style.display=(['heroLength','heroSpread','heroSwing','heroSoftness','heroDamping'].includes(el.name)&&params.heroFringe==='off'||el.name==='heroSilk'&&params.heroFringe==='off'&&params.heroBeads==='off'||el.name==='heroTrim'&&!params.heroEdge)?'none':'';
     }
-    const plan=JSON.parse(outfit.wearLayers);
-    plan.order.reverse();
-    for(const group of plan.groups)group.reverse();
-    rig?.apply({...params,...outfit,wearLayers:JSON.stringify(plan)});
+    rig?.apply({...params,...outfit});
     showPanel();
     viewer?.invalidate();
   }

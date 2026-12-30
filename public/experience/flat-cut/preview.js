@@ -108,12 +108,12 @@ export function preview(host,signal,select,notice,onReady){
   let legs;
   renderer.localClippingEnabled=true;
   function renderStack(){
-    if(inspect||!stack.length||stack.length===1&&!bottom(stack[0]))return renderer.render(scene,camera);
+    if(inspect||!stack.length||stack.length===1&&!bottom(stack[0])&&!stack[0].userData.graph.apron)return renderer.render(scene,camera);
     const form=avatar?.userData.form,waist=form?.waistY??(form?form.H*.611:1.52);
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(bottom);
     const center=skirt<0?0:stack[skirt].position.z;
-    if(skirt>=0&&joints.legsMoved())legs??=legEnvelope(avatar,waist,center);
+    if((skirt>=0||stack.some(m=>m.userData.graph.apron))&&(form||joints.legsMoved()))legs??=legEnvelope(avatar,waist,center);
     const facing=stack[skirt]?.userData.gathered?stack[skirt].children.at(-1):null;
     const lip=facing?facing.geometry.attributes.position.getY(0)*stack[skirt].scale.y+stack[skirt].position.y:waist;
     const clips=[],cutPlane=new T.Plane(new T.Vector3(0,1,0),-lip+.08);
@@ -170,7 +170,8 @@ export function preview(host,signal,select,notice,onReady){
         for(let j=0;j<a.count;j++){
           if(mesh.isSkinnedMesh)mesh.getVertexPosition(j,v);else v.fromBufferAttribute(a,j);
           v.applyMatrix4(mesh.matrixWorld);
-          const ox=v.x,oz=v.z;
+          const ox=v.x,oz=v.z,oy=v.y;
+          if(legs&&(lower||apron))v.y+=legs.lift(v);
           if(mesh.geometry.userData.armhole?.[j]||(obj.userData.graph.slot==='top'&&Math.abs(ox)>.38))continue;
           const below=waist-v.y;
           let scale=1;
@@ -215,8 +216,8 @@ export function preview(host,signal,select,notice,onReady){
           if(mesh.isSkinnedMesh){
             // Apply only the contact displacement in bind space. Do not
             // bake the live skeleton transform into the simulation buffer.
-            const x=v.x-ox,z=v.z-oz,m=inv.elements;
-            a.setXYZ(j,a.getX(j)+m[0]*x+m[8]*z,a.getY(j)+m[1]*x+m[9]*z,a.getZ(j)+m[2]*x+m[10]*z);
+            const x=v.x-ox,y=v.y-oy,z=v.z-oz,m=inv.elements;
+            a.setXYZ(j,a.getX(j)+m[0]*x+m[4]*y+m[8]*z,a.getY(j)+m[1]*x+m[5]*y+m[9]*z,a.getZ(j)+m[2]*x+m[6]*y+m[10]*z);
           }else{
             v.applyMatrix4(inv);a.setXYZ(j,v.x,v.y,v.z);
           }
@@ -257,7 +258,7 @@ export function preview(host,signal,select,notice,onReady){
     angles=values;
     if(!avatar)return;
     if(avatar.userData.form){
-      avatar.userData.form.pose(angles);resize();
+      avatar.userData.form.pose(angles,true);resize();
     }else for(const [i,side] of ['L','R'].entries()){
       // Leave room for the palm where the skirt reaches the resting hand.
       const clearance=inspect?0:Math.max(0,...stack.map(m=>m.userData.palmLift??0));
@@ -266,6 +267,7 @@ export function preview(host,signal,select,notice,onReady){
     }
     joints.apply();
     avatar.updateMatrixWorld(true);
+    avatar.userData.form?.updateContacts();
     if(!inspect)for(const obj of stack)obj.userData.bindCloth(avatar,paused);
     if(measureKey==='arm')measure('arm');
     dirty=true;

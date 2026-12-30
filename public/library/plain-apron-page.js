@@ -4,9 +4,8 @@ import {lineIcon} from './line-icons.js';
 import {nodeDownloads} from './asset-detail-ui.js';
 import {wearableGLB} from './garment-patterns-model.js';
 import {apronSettings,apronId,fabrics} from './plain-apron.js';
-import {openWardrobe,wardrobe} from './wear-closet.js';
-import {createWearRail} from './wear-rail.js';
-import {wearPlan,placeWear} from './wear-order.js';
+import {wardrobe} from './wear-closet.js';
+import {fittingRail} from './fitting-rail.js';
 
 function page(){
   return `<article class="shell-band-page">${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['围裙','#/asset/node-aprons'],'基础围裙')}
@@ -32,15 +31,9 @@ async function mount(root,signal){
   const stage=root.querySelector('[data-apron-stage]'),fields=root.querySelector('.outfit-fields');
   let rig,viewer,active='plainApron';
   const state={top:'ukrainian',bottom:'ukrainian',plainApron:apronId,shoes:'ukrainian',...apronSettings()};
-  const rail=createWearRail(stage.parentNode,OUTFIT_CHOICES,()=>rig?.layerParts(),slot=>{
-    active=slot;rail.render(state,active);
-    if(slot!=='plainApron')choose();
-  },apply,wearPlan,choose);
-  function choose(){
-    openWardrobe(fields,(slot,key,name,before)=>{state[slot]=key;
-      if(before!==undefined)state.wearLayers=JSON.stringify(placeWear(wearPlan(state),slot,before));
-      active=slot;apply()},wardrobe.filter(row=>row[1]!=='plainApron'),rail);
-  }
+  const rail=fittingRail({host:stage.parentNode,fields,choices:OUTFIT_CHOICES,parts:()=>rig?.layerParts(),
+    primary:'plainApron',entries:wardrobe.filter(row=>row[1]!=='plainApron'),
+    select(slot){active=slot;rail.render(state,active)},change(id){if(id)active=id;apply()}});
   function apply(){
     rig?.apply(state);rail.render(state,active);viewer?.invalidate();
     for(const el of fields.querySelectorAll('[name]')){

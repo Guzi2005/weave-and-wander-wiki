@@ -115,6 +115,7 @@ export function legEnvelope(model,waist,center){
   const bin=(x,z)=>Math.atan2(x,z-center)*step+cols;
   model.traverseVisible(m=>{
     if(!m.isSkinnedMesh)return;
+    m.skeleton.update();
     const bones=m.skeleton.bones.map(b=>/^(Thigh|Shin|Foot|LeftToe|RightToe)/.test(b.name));
     if(!bones.includes(true))return;
     const a=m.geometry.attributes.skinIndex,w=m.geometry.attributes.skinWeight;
@@ -125,18 +126,53 @@ export function legEnvelope(model,waist,center){
       const row=Math.round(p.y/unit);
       if(row<0||row>=rows)continue;
       const col=Math.round(bin(p.x,p.z)),r=Math.hypot(p.x,p.z-center)+unit*1.65;
-      for(let k=-12;k<=12;k++){
+      for(let k=-17;k<=17;k++){
         const index=row*cols+(col+k)%cols;
-        depth[index]=Math.max(depth[index],r*(1-.0036*k*k));
+        depth[index]=Math.max(depth[index],r*Math.cos(k*Math.PI/36)**2);
       }
     }
   });
   for(let i=cols;i<depth.length;i++)depth[i]=Math.max(depth[i],depth[i-cols]-unit*.82);
-  for(let i=depth.length-cols-1;i>=0;i--)depth[i]=Math.max(depth[i],depth[i+cols]-unit*.16);
-  return v=>{
+  for(let i=depth.length-cols-1;i>=0;i--)depth[i]=Math.max(depth[i],depth[i+cols]-unit*.45);
+  // Parameterise each meridian by fabric length. A bent knee consumes
+  // some of the drop, so fabric below it must rise rather than stretch.
+  // Keep the waist pinned during high flexion. Use this same contour
+  // for both arc length and contact so uplift includes the slope to the hip.
+  for(let i=0;i<depth.length;i++){
+    const drop=waist-Math.floor(i/cols)*unit;
+    depth[i]*=MathUtils.smoothstep(drop,0,waist*.26);
+  }
+  const lift=meridianLift(depth,rows,cols,unit);
+  const sample=(grid,v)=>{
     const row=MathUtils.clamp(v.y/unit,0,rows-1),col=bin(v.x,v.z);
     const c=Math.floor(col),t=col-c;
-    const at=j=>MathUtils.lerp(depth[j*cols+c%cols],depth[j*cols+(c+1)%cols],t);
-    return MathUtils.lerp(at(Math.floor(row)),at(Math.ceil(row)),row%1)*MathUtils.smoothstep(waist-v.y,0,.11*waist);
+    const at=j=>MathUtils.lerp(grid[j*cols+c%cols],grid[j*cols+(c+1)%cols],t);
+    return MathUtils.lerp(at(Math.floor(row)),at(Math.ceil(row)),row%1);
   };
+  const support=v=>sample(depth,v)*MathUtils.smoothstep(waist-v.y,0,.04*waist);
+  support.lift=v=>sample(lift,v)*MathUtils.smoothstep(waist-v.y,0,.15*waist);
+  return support;
+}
+
+export function meridianLift(depth,rows,cols,unit){
+  const lift=new Float32Array(depth.length),dist=new Float32Array(rows);
+  for(let c=0;c<cols;c++){
+    let upper=rows-1;
+    for(let j=rows-2;j>=0;j--){
+      // Ignore small variations in the scanned skin and cloth ease.
+      const rise=Math.max(0,Math.max(unit*14,depth[j*cols+c])-Math.max(unit*14,depth[(j+1)*cols+c])-.14*unit);
+      dist[j]=dist[j+1]+Math.hypot(unit,rise);
+      const length=(rows-1-j)*unit;
+      while(upper>j+1&&dist[upper-1]<length)upper--;
+      const t=(length-dist[upper])/(dist[upper-1]-dist[upper]);
+      lift[j*cols+c]=(upper-t-j)*unit;
+    }
+  }
+  // Spread load to neighbouring warp yarns around the knee.
+  const result=new Float32Array(lift.length);
+  for(let i=0;i<lift.length;i++){
+    const row=i-i%cols;
+    for(let k=-12;k<=12;k++)result[i]+=lift[row+(i+k+cols)%cols]*(13-Math.abs(k))/169;
+  }
+  return result;
 }
