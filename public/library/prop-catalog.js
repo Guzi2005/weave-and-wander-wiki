@@ -110,11 +110,13 @@ export const props=[{
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作与使用地',
   model:folder+'lem-b-2456.glb',cover:folder+'lem-b-2456.webp',
   details:[
-    {label:'托木斜切',target:[-.235,.618,.082],distance:2.102,azimuth:-34.29,elevation:12.22,fov:6.76,photoFrame:[556,1003,570]},
-    {label:'斜撑接头',target:[.263,.591,.067],distance:2.428,azimuth:-44.02,elevation:11.2,fov:5.9,photoFrame:[1360,895,498]}
+    {label:'左端斜切',target:[-.2866,.6483,.0881],distance:2.021,azimuth:-32.93,elevation:12,fov:3.419,photoFrame:[457,955,284]},
+    {label:'右端斜切',target:[.2747,.6489,.1028],distance:2.357,azimuth:-44.85,elevation:10.26,fov:3.058,photoFrame:[1430,780,254]},
+    {label:'前撑接头',target:[-.1597,.5563,.0998],distance:2.103,azimuth:-36.1,elevation:14.1,fov:2.275,photoFrame:[723,1118,189]},
+    {label:'后撑接头',target:[-.1606,.558,-.102],distance:2.263,azimuth:-32.99,elevation:13.04,fov:2.011,photoFrame:[467,1041,167]}
   ],
   initial:0,views:[
-    {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-38.04,elevation:14.94,distance:2.541,roll:-1.775,fov:28.7,focusHeight:.46,focusX:-.009}
+    {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-37.92,elevation:15.36,distance:2.497,roll:-1.85,fov:29.05,focusHeight:.46,focusX:-.009}
   ]
 }].map(row=>({...row,tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:'#/region/'+row.country}));

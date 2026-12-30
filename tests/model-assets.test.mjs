@@ -543,7 +543,7 @@ test('靠背椅实尺，后脚先直后弯，浅凹座板有 141 个真实通孔
   assert.equal(keys.size-edges.size+index.count/3,2-2*141);
 });
 
-test('LEM B 2456 木制花架收录一张馆图，两个支架近景共用原件',async()=>{
+test('LEM B 2456 木制花架收录一张馆图，四个支架近景共用原件',async()=>{
   const item=props.find(row=>row.accession==='LEM B 2456');
   const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
   assert.equal(rec.id,1282547960);
@@ -554,9 +554,9 @@ test('LEM B 2456 木制花架收录一张馆图，两个支架近景共用原件
   const {width,height}=await sharp(file(item.views[0].photo)).metadata();
   assert.equal(width+'x'+height,rec.digitalObjectDataList[0].media.highestQualityImage.resolution);
   const html=propPage(item);
-  for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.','托木斜切','斜撑接头',
+  for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.','左端斜切','右端斜切','前撑接头','后撑接头',
       rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()])assert.ok(html.includes(title),title);
-  assert.equal(item.details.length,2);
+  assert.equal(item.details.length,4);
   assert.ok(file(item.cover).length);
   assert.ok(propDirectory('花架').includes(item.href));
   for(const id of [item.site,item.museum,item.country,item.area])assert.ok(relatedProps(id).some(row=>row.href===item.href));
@@ -582,9 +582,28 @@ test('花架四块托板、双向外撇的架腿和四组斜削托木与斜撑',
     const near=(a,b,c,tol=2)=>quadrant.some(([x,y,d])=>Math.hypot(x-a,y-b,d-c)<tol);
     assert.ok(near(249,0,161)&&near(92,875,90),'外撇架腿');
     assert.ok(near(109,920,109)&&near(339,673,104)&&near(125,545,112),'三种高度');
-    assert.ok(near(329,657,102)&&near(305,639,102),'短直边和削口下缘');
+    // Mirrored square cuts or a triangular brace just touching the post
+    // would lose the two different heel profiles and the housed toe.
+    const left=s<0;
+    const top=left?(t>0?332.2:330):(t>0?329.4:329.2);
+    const base=left?(t>0?640:640.5):(t>0?641:640.3);
+    const reach=left?(t>0?237.6:242.6):(t>0?236.1:237.8);
+    assert.ok(near(top,left?658.4:656.96,102.8,1.1),'托板下短直边');
+    assert.ok(near(left?310.4:313.32,base+(left?2:1.74),102.8,1),'斜面转角');
+    assert.ok(near(left?303.5:308.41,base,102.8,1),'圆过渡接平底');
     assert.ok(!quadrant.some(([x,y])=>x>322&&y<648&&y>635),'削去外下角');
-    assert.ok(near(153,540,102)&&near(151,554,102)&&near(228,639,102)&&near(244,639,102),'按斜腿截取下端，上端平切抵托木');
+    for(const dx of [-8.95,8.95])assert.ok(near(reach+dx,base,102.8,1.2),'斜撑上端平切');
+    const low=left?(t>0?539.6:542):(t>0?535.6:537.7);
+    const cheek=y=>249.8-157*y/876,depth=y=>150-71*y/876;
+    assert.ok(near(cheek(low)+3.8,low,depth(low)+4.4,1),'斜撑短平底');
+    for(const y of [low,low+14.8]){
+      assert.ok(near(cheek(y)-3.4,y,depth(y)+3.6,.45),'槽底');
+      assert.ok(near(cheek(y),y,depth(y)+4.26,1.05),'腿面削口');
+    }
+    const side=quadrant.filter(([x,y])=>y>low-1&&y<low+22&&x-cheek(y)>0&&x-cheek(y)<6);
+    for(const [offset,width] of [[1.15,3.42],[5.35,4.8]]){
+      assert.ok(side.some(([x,y,d])=>Math.abs(x-cheek(y)-offset)<.05&&Math.abs(d-depth(y)-width)<.2),'接头两侧收窄');
+    }
   }
 });
 
