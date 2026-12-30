@@ -180,7 +180,7 @@ export function dollDirectory(params,items,records,requested){
     (!group.sheets||group.sheets.some(s=>dolls.some(r=>r.id===s.recordId))));
   const current=series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
-  if(!paper&&params.get('catalog')==='mudragel')return plateIndex(breadcrumbHTML(...path,[topic.name,topic.href],'俄罗斯服饰人偶图索引'));
+  if(!paper&&params.get('catalog')==='mudragel')return plateIndex(breadcrumbHTML(...path,[topic.name,topic.href],'俄罗斯服饰人偶'));
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
   const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
   const {filters,content}=paper?{
