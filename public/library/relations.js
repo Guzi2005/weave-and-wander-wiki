@@ -338,7 +338,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     nodes.get(row.href).cover=row.cover;
     reference(row.href,researchPage('limis'),'来源站点',row.postcard?'馆藏明信片':'馆藏照片');
   }
-  add(coverHref,cover2015.title,'postcard');
+  add(coverHref,cover2015.title,'first-day-cover');
   nodes.get(coverHref).cover=cover2015.scansByFace[0].original;
   reference(coverHref,researchPage('vdkm'),'收藏机构','馆藏首日封');
   reference(coverHref,researchPage('limis'),'来源站点','馆藏首日封');

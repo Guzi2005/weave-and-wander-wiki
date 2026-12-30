@@ -10,7 +10,7 @@ import {lineIcon} from './line-icons.js';
 import {mountAlbum} from './card-lightbox.js';
 import {titleTags,compactTags} from './title-tags.js';
 import {placeTags} from './place-tags.js';
-import {cardsHref,cardCategories,imageLibraryHref,imageNavigation} from './image-navigation.js';
+import {fdcHref,cardsHref,cardCategories,imageLibraryHref,imageNavigation} from './image-navigation.js';
 import {externalLinkMark} from './external-link.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {cardSets} from './card-catalog.js';
@@ -133,10 +133,10 @@ function metadata(set){
 
 
 const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
-const postcards=cardSets.filter(s=>isSinglePostcard(s)&&!s.postalCover);
+const postcards=cardSets.filter(isSinglePostcard);
 const covers=cardSets.filter(s=>s.postalCover);
 const editions=cardSets.filter(s=>s.postcardSeries);
-const postcardCount=museumPostcards.length+postcards.length+covers.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
+const postcardCount=museumPostcards.length+postcards.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
@@ -170,7 +170,7 @@ function albumRows(set){
 function postcardShelf(rows){
   return `<h2 class="deck-group">套系</h2><div class="deck-list deck-series">${editions.map(packet).join('')}</div>
     <h2 class="deck-group">散张</h2>
-    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${museumPostcards.map(museumTile).join('')}${covers.map(set=>`<div><a href="${set.href}"><span class="deck-print" data-print-ratio="${set.faces[0].ratio}">${cardPicture(set.faces[0],false,true)}</span><span class="deck-label">${set.title}</span></a></div>`).join('')}</div>`;
+    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${museumPostcards.map(museumTile).join('')}</div>`;
 }
 
 function countDot(value,unit){
@@ -332,6 +332,7 @@ function lightbox(rows,index){
 }
 
 export function cardView(params,{canEditPictures=false}={}){
+  if(params.get('topic')==='first-day-covers')return firstDayCovers(params);
   const museumCard=museumPostcards.find(row=>'limis-'+row.record.id===params.get('set'));
   if(museumCard)return limisEntry(museumCard);
   const set=cardSets.find(s=>s.id===params.get('set'));
@@ -361,9 +362,23 @@ export function cardView(params,{canEditPictures=false}={}){
     }};
 }
 
+function firstDayCovers(params){
+  const selected=covers.find(c=>c.coverId===params.get('cover'));
+  if(selected)return postalEntry(selected);
+  const trail=breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],'首日封');
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css">
+    <section class="ap-image-library stamp-album">${trail}
+    <div class="image-toolbar">${imageNavigation(fdcHref)}</div>
+    <h1 class="fdc-heading">首日封 ${countDot(covers.length,'封')}</h1>
+    <div class="fdc-gallery">${covers.map(set=>`<a href="${set.href}">
+      <span class="plate-mount">${cardPicture(set.faces[0])}</span>
+      <strong>${set.title}</strong><small>${set.place[0]} · ${set.year}</small>
+    </a>`).join('')}</div></section>`,mount(){}};
+}
+
 function postalEntry(set){
   const pic=set.faces[0];
-  const trail=breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],['卡片',cardsHref],[set.category.name,set.category.href],set.title);
+  const trail=breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],[set.category.name,set.category.href],set.title);
   const ref={author:'A. Navickienė',title:set.original,url:set.source,language:'lt',figure:'VDKM S 26337/2',accessed:'2026-12-30'};
   const citation=webReference(ref);
   const cells=sheetRegions.map(r=>`<div><a href="${r.stamp}" title="${r.code} · ${r.lt}"><img src="${r.image}" alt="${r.name}邮票"></a>
@@ -372,7 +387,7 @@ function postalEntry(set){
     <article class="ich-page stamp-album postal-entry">${trail}
     <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
       <h1 class="page-title"><span data-entry-title>${set.title}</span>${additionalNames(set.title,[{lang:'lt',text:set.original}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${categoryTags(set)}${titleTags(locationPath(set))}</div></div></header>
+    </div><div class="mp-asset-links">${titleTags([['首日封',fdcHref]])}${titleTags(locationPath(set))}</div></div></header>
     <div class="stamp-issue"><div class="stamp-detail">
       <button class="stamp-zoom" type="button" aria-haspopup="dialog" aria-label="放大首日封正面">${cardPicture(pic)}</button>
       <dl class="ich-facts">

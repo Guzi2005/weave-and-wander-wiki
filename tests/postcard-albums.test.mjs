@@ -58,7 +58,7 @@ test('按片上族称分支和地名标注，职业、教别和地区旧称不�
 
 test('明信片总数只含正面，散张独立浏览，套系不混入卡牌',()=>{
   const shelf=view('');
-  assert.match(shelf,/aria-label="收录 93 张"/);
+  assert.match(shelf,/aria-label="收录 92 张"/);
   assert.equal(shelf.match(/data-cover-set=/g).length,8);
   assert.equal(shelf.match(/data-thumb=/g).length,5);
   assert.match(view('set=postcard-ukraine'),/放大身穿传统服饰的乌克兰女子/);

@@ -165,7 +165,7 @@ export function readIndex() {
           r.authors?.map(a=>a.title).join(' '),r.themes?.map(t=>t.title).join(' '),r.creationLocation?.title,r.manufactureLocation?.title].join(' '))});
     }
     for(const set of cardSets){
-      const titlePath=['卡片',set.category?.name].filter(Boolean);
+      const titlePath=set.postalCover?['首日封']:['卡片',set.category?.name].filter(Boolean);
       const locationPath=set.locations?.map(id=>cardPlaces.get(id))||[];
       if(set.continent)locationPath.unshift(cardPlaces.get(set.continent));
       const sub=[!locationPath.length&&set.place,set.year].filter(Boolean).join(' · ');

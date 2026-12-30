@@ -564,7 +564,24 @@ test('民族志区域年首日封只列正面，贴票按小全张顺序分别�
   const card=cardSets.find(s=>s.href===coverHref);
   assert.deepEqual(card.images.map(p=>p.id),['front']);
   assert.deepEqual(card.faces[0].backs,[]);
+  const {fdcHref,cardsHref}=await import('../public/library/image-navigation.js');
+  const legacy=cardsHref+'&category=postcards&set=postcard-lt-2015';
+  assert.equal(card.category.id,'first-day-covers');
+  assert.ok(render(fdcHref).includes(coverHref));
+  const {imageCatalog}=await import('../public/library/image-library.js');
+  const coverRows=imageCatalog({records:[]}).rows.filter(r=>r.href===coverHref);
+  assert.deepEqual(coverRows.map(r=>[r.source,r.titlePath]),[['first-day-covers',['首日封']]]);
+  for(const route of [cardsHref,cardsHref+'&category=postcards']){
+    assert.ok(!render(route).includes(coverHref)&&!render(route).includes(legacy));
+  }
   const page=render(coverHref);
+  assert.equal(render(legacy),page);
+  assert.ok(page.includes(fdcHref.replaceAll('&','&amp;'))&&!page.includes('category=postcards'));
+  const plate=render(sheetHref);
+  assert.equal(plate.match(/data-plate-zoom/g).length,5);
+  assert.ok(plate.includes('2015-07-18')&&plate.includes('全套 5 枚'));
+  assert.equal(plate.match(/0.75 EUR/g).length,5);
+  assert.equal(render(topic+'&series=cn').match(/data-plate-zoom/g).length,56);
   assert.match(page,/VDKM S 26337\/2/);
   const strip=page.split('class="postal-strip">')[1].split('</section>')[0];
   assert.equal(strip.match(/<img /g).length,5);

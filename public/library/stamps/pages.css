@@ -192,3 +192,102 @@
   .stamp-chronology{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .stamp-chronology img{height:min(9rem,10.5cqi)}
 }
+
+/* Catalogue plates share the reading column with the article and its marginalia. */
+[data-stamp-view=plate], [data-stamp-view=issue], .fdc-gallery{
+  --plate-line:color-mix(in srgb,var(--sage) 40%,var(--paper));
+  --plate-paper:color-mix(in srgb,var(--paper) 95%,var(--sage))
+}
+#view:has(.rm-article-toc.is-floating) :is([data-stamp-view=plate] .plate-sheet,[data-stamp-view=index]>.stamp-series-grid,[data-stamp-view=index] section>.stamp-series-grid){margin-inline-end:2.6rem}
+#view [data-stamp-view=plate] .page-title{font-size:clamp(1.55rem,3vw,2.65rem)}
+#view [data-stamp-view=plate] section:has(>.plate-sheet){margin-block:1rem 1.6rem}
+#view [data-stamp-view=plate] section:has(>.plate-sheet)>h2{font:500 .92rem/1.6 var(--sans);margin-bottom:.4rem}
+#view [data-stamp-view=plate] section[data-ai-section$=":members"]>h2{
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)
+}
+.plate-sheet{container-type:inline-size;border-block:1px solid var(--plate-line);padding-bottom:.4rem}
+.plate-imprint{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem 1rem;padding:.6rem 0;
+  font:500 .83rem/1.6 var(--sans);letter-spacing:.045em;font-variant-numeric:lining-nums tabular-nums;color:var(--ink-soft)
+}
+.plate-imprint span:first-child{margin-right:auto}
+#view .plate-imprint a{color:var(--sage);text-decoration:none}
+#view .plate-imprint a:hover{text-decoration:underline}
+.plate-studies,.plate-mount,#view [data-stamp-view=issue] .stamp-detail .stamp-zoom{
+  --rule:linear-gradient(var(--plate-line) 0 0);
+  background:
+    var(--rule) top left/1rem 1px,var(--rule) top left/1px 1rem,
+    var(--rule) top right/1rem 1px,var(--rule) top right/1px 1rem,
+    var(--rule) bottom left/1rem 1px,var(--rule) bottom left/1px 1rem,
+    var(--rule) bottom right/1rem 1px,var(--rule) bottom right/1px 1rem,
+    var(--plate-paper);
+  background-repeat:no-repeat
+}
+.plate-studies{
+  display:flex;align-items:flex-start;justify-content:center;flex-wrap:wrap;
+  gap:2.25rem 2%;padding:clamp(1.1rem,3.3cqi,3rem) 2.5% clamp(1rem,2.5cqi,2.5rem)
+}
+#view .plate-studies figure{position:relative;margin:0;min-width:0;flex:0 0 18.4%;text-align:center}
+#view .plate-studies:has(figure:nth-child(6)) figure{flex-basis:15%}
+#view .plate-studies:not(:has(figure:nth-child(5))) figure{flex-basis:23.5%}
+#view .plate-studies:not(:has(figure:nth-child(4))) figure{flex-basis:31%}
+#view .plate-studies:not(:has(figure:nth-child(3))) figure{flex-basis:43%}
+#view .plate-studies figure:only-child{flex-basis:80%}
+#view .plate-studies figure a{display:block;color:var(--ink);text-decoration:none;font:500 1rem/1.5 var(--serif)}
+.plate-art{display:grid;place-items:center;height:clamp(9rem,24cqi,20rem);margin-bottom:.95rem}
+.plate-studies:has(figure:nth-child(6)) .plate-art{height:clamp(7rem,16cqi,13rem)}
+.plate-studies:not(:has(figure:nth-child(4))) .plate-art{height:clamp(11rem,34cqi,23rem)}
+#view .plate-art img{display:block;max-width:100%;width:100%;height:100%;min-height:0;object-fit:contain}
+.plate-caption{display:block;text-wrap:balance;overflow-wrap:anywhere}
+.plate-caption b{font:500 .76rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;color:var(--sage);margin-right:.35em}
+.plate-studies :is(small,i){display:block;color:var(--ink-soft);font:400 .8rem/1.55 var(--sans);overflow-wrap:anywhere}
+.plate-studies i{font:italic 1rem/1.5 var(--serif)}
+.plate-studies small{margin-top:.2rem;font-variant-numeric:lining-nums tabular-nums}
+#view .plate-studies a:is(:hover,:focus-visible) .plate-caption{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
+#view .plate-studies button{
+  position:absolute;right:0;top:0;display:grid;place-items:center;width:2rem;height:2rem;padding:0;
+  color:var(--sage);border:1px solid var(--line);border-radius:0;background:var(--paper);box-shadow:none;cursor:zoom-in
+}
+#view .plate-studies button svg{width:1rem;height:1rem}
+#view .plate-studies button:hover{background:var(--sage);color:var(--paper)}
+@media(hover:hover){.plate-studies figure:not(:hover):not(:focus-within) button{opacity:0}}
+#view [data-stamp-view=plate] .plate-catalogue{margin-block:.5rem;padding-block:.4rem;border:0;font-size:.84rem}
+@container (max-width:48rem){
+  #view .plate-studies:has(figure:nth-child(4)) figure:nth-child(n){flex-basis:31%}
+  .plate-studies:has(figure:nth-child(4)) .plate-art{height:29cqi}
+}
+@container (max-width:32rem){
+  #view .plate-studies:has(figure:nth-child(2)) figure:nth-child(n){flex-basis:47%}
+  .plate-studies:has(figure:nth-child(2)) .plate-art{height:52cqi}
+  .plate-studies small{font-size:.7rem}
+  .plate-imprint a{order:3;flex-basis:100%}
+  .plate-studies{row-gap:1.45rem;column-gap:5%}
+  .plate-imprint{font-size:.74rem;gap:.15rem .5rem}
+  .plate-caption{font-size:.88rem}
+}
+#view [data-stamp-view=issue] .stamp-detail .stamp-zoom{padding:clamp(.9rem,3cqi,2.4rem);box-sizing:border-box;cursor:zoom-in}
+#view [data-stamp-view=issue] .stamp-detail .stamp-zoom img{height:min(52vh,25rem,55cqi);margin:auto;object-position:center}
+@container stamp-issue (min-width:40rem){
+  #view [data-stamp-view=issue] .stamp-detail>:first-child{flex:0 0 47%}
+  #view [data-stamp-view=issue] .stamp-zoom{width:100%}
+}
+@container stamp-issue (max-width:39.99rem){
+  #view [data-stamp-view=issue] .stamp-detail>:first-child,#view [data-stamp-view=issue] .stamp-zoom{width:100%}
+}
+#view [data-stamp-view=index] .stamp-series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr));gap:1.5rem 1.25rem}
+#view [data-stamp-view=index] .stamp-family{grid-column:1/-1}
+#view [data-stamp-view=index] .stamp-series-card{min-width:0;align-items:stretch}
+#view [data-stamp-view=index] .stamp-samples{height:8.6rem;max-height:none;flex-wrap:nowrap;align-items:center;padding-inline:.5rem;gap:.4rem;border-block:1px solid var(--line);background:transparent}
+#view [data-stamp-view=index] .stamp-samples img{flex:0 1 auto;min-width:0;width:auto;height:82%;object-fit:contain}
+#view [data-stamp-view=index] .stamp-series-card strong{font-size:.95rem}
+@media(max-width:600px){
+  #view [data-stamp-view=index] .stamp-series-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem .65rem}
+  #view [data-stamp-view=index] .stamp-samples{height:6.4rem;padding:0;gap:.15rem}
+}
+#view .fdc-heading{display:flex;align-items:center;gap:.8rem;font-size:1.5rem}
+.fdc-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr));gap:1.5rem}
+#view .fdc-gallery a{display:grid;gap:.45rem;color:var(--ink);text-align:center;text-decoration:none}
+#view .fdc-gallery a:hover strong{color:var(--sage)}
+.fdc-gallery .plate-mount{display:block;padding:1.25rem}
+.fdc-gallery img{display:block;width:100%;height:auto;aspect-ratio:1888/1336;object-fit:contain}
+.fdc-gallery small{color:var(--ink-soft)}

@@ -1,6 +1,5 @@
 import {limisImages,looseImages} from './limis-images.js';
 import {limisEntry,looseDirectory} from './limis-image-pages.js';
-import {looseHref} from './image-navigation.js';
 import {fuDirectoryView} from './fu-directory.js';
 import {isFu,fuTitle,fuHref} from './fu-index.js';
 import {displayTitle,compactTags} from './title-tags.js';
@@ -9,7 +8,7 @@ import {objectTitle} from './catalog-type.js';
 import {cardView,cardSets,cardPicture,mountCardEditors} from './playing-cards.js';
 import {stamps} from './stamps/catalog.js';
 import {stampView} from './stamps/pages.js';
-import {imageNavigation,imageLibraryHref,stampsHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
+import {imageNavigation,imageLibraryHref,stampsHref,fdcHref,looseHref,cardsHref,paperDollsHref,dollsHref,textileSamplesHref,isSampler,dollTopics,samplerTopics} from './image-navigation.js';
 import {latgaleDirectory} from './latgale-directory.js';
 import {latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {samplerDirectory} from './sampler-directory.js';
@@ -163,10 +162,10 @@ export function imageCatalog(data,items=[]){
   const rows=[...recordImages([...records.values()].filter(record=>!isSampler(record))),...exhibitionImages(resources)];
   for(const set of cardSets)for(const pic of set.images){
     const title=pic.title;
-    const titlePath=['卡片',set.category?.name,set.title!==title&&set.title].filter(Boolean);
+    const titlePath=set.postalCover?['首日封']:['卡片',set.category?.name,set.title!==title&&set.title].filter(Boolean);
     const meta=classifyImage({source:'cards',path:pic.cover,title});
     if(set.photoTone)meta.photoTone=set.photoTone;
-    rows.push({...meta,title,titlePath,source:'cards',card:pic,cover:pic.cover,href:pic.href});
+    rows.push({...meta,title,titlePath,source:set.postalCover?'first-day-covers':'cards',card:pic,cover:pic.cover,href:pic.href});
   }
   for(const row of limisImages){
     const {width,height}=row.views[0];
@@ -189,6 +188,7 @@ function imageShelves(records){
     .filter(Boolean).map(s=>cardPicture(s.coverFaces?.at(-1)??s.faces[0])).join('');
   return imageNavigation(imageLibraryHref,new Map([
     [stampsHref,scans(stamps.slice(0,3).map(s=>s.cover))],
+    [fdcHref,scans(cardSets.filter(s=>s.postalCover).slice(0,3).map(s=>s.faces[0].cover))],
     [cardsHref,prints],
     [looseHref,scans(looseImages.slice(0,3).map(r=>r.cover))],
     [paperDollsHref,samples(r=>r.collection_id==='paper-sheets')],
@@ -203,7 +203,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     const row=looseImages.find(r=>String(r.record.id)===params.get('item'));
     return row?limisEntry(row):looseDirectory();
   }
-  if(params.get('topic')==='cards')return cardView(params,permissions);
+  if(['cards','first-day-covers'].includes(params.get('topic')))return cardView(params,permissions);
   if(params.get('topic')==='stamps')return stampView(params,permissions);
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
   if(topic)return dollDirectory(params,items,data.records,topic);
@@ -215,7 +215,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   const samples=samplerTopics.find(row=>row.id===params.get('topic'));
   if(samples)return samplerDirectory(data.records,params,samples);
   const {resources,rows}=imageCatalog(data,items);
-  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['loose','散张'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
+  const sources=new Map([['','全部'],['records','馆藏与资料'],['cards','卡片'],['first-day-covers','首日封'],['loose','散张'],['exhibitions','馆方展图'],['unesco','UNESCO']]);
   if(rows.some(image=>image.source==='textilebase'))sources.set('textilebase','Textilebase · 拉特加莱');
   if(rows.some(image=>image.source==='pinterest'))sources.set('pinterest','Pinterest');
   for(const site of resources.filter(r=>['websites','institutions'].includes(r.kind) && rows.some(image=>image.source===r.id)))sources.set(site.id,site.title);

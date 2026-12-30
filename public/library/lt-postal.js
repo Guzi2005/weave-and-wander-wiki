@@ -1,9 +1,9 @@
-import {cardCategories,stampsHref} from './image-navigation.js';
+import {fdcHref,stampsHref} from './image-navigation.js';
 
 const front='https://www.limis.lt/api/media/image/190000006889891/190000007173278/false';
 const title='2015年——民族志区域年';
 export const cover2015={
-  id:'postcard-lt-2015',category:'postcards',title:title+'首日封',postalCover:true,
+  id:'postcard-lt-2015',category:'first-day-covers',coverId:'lt-2015',title:title+'首日封',postalCover:true,
   original:'Neženklinis pirmos dienos vokas „2015-ieji Etnografinių regionų metai“, 2015 m. liepos 18 d.',
   place:['立陶宛','#/region/world-440'],year:'2015-07-18',designer:'Roma Auškalnytė',
   keywords:'民族学地区 民族志地区 VDKM S 26337/2 VDKM GEK 25307/2 FDC 2015–11 维尔纽斯',
@@ -11,7 +11,7 @@ export const cover2015={
   source:'https://www.limis.lt/valuables/e/805446/190000006889891?digitalObjectId=190000007173276',
   scansByFace:[{id:'front',title:title+'首日封正面',original:front,cover:front,ratio:'1888/1336'}],plates:[]
 };
-export const coverHref=cardCategories.find(c=>c.id==='postcards').href+'&set='+cover2015.id;
+export const coverHref=fdcHref+'&cover='+cover2015.coverId;
 export const sheetHref=stampsHref+'&series=set-lt020-2015';
 // Transcribed from the lower margin of each WNS scan, in sheet order.
 export const sheetRegions=[

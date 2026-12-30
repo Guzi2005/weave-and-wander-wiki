@@ -1,3 +1,4 @@
+import {lineIcon} from '../line-icons.js';
 import {cover2015,coverHref,postalSidebar} from '../lt-postal.js';
 import {stampTitle,titleTags,compactTags} from '../title-tags.js';
 import {workReference,citedWork} from '../cited-works.js';
@@ -45,14 +46,39 @@ function heading(path,row,tags='',group){
   const {names,issueTitle}=row;
   const {title}=stampTitle(row);
   const displayTitle=issueTitle?'《'+title+'》':title;
+  const main=`<span data-entry-title>${namedTitle(displayTitle,names)}</span>`;
+  const caption=row.district?`<span>《${main}》 · ${row.district.name}</span>`:main;
   return breadcrumbHTML(...path,row.district?row.district.name:issueTitle?variant(row):title)+
-    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title">${row.district?'《':''}<span data-entry-title>${namedTitle(displayTitle,names)}</span>${row.district?'》 · '+row.district.name:''}${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
+    `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">${group?regionPicker(group):''}<h1 class="page-title">${caption}${additionalNames(title,names,{inline:true})}</h1></div>${tags?`<div class="mp-asset-links">${tags}</div>`:''}</div></header>`;
 }
 const related=(...rows)=>`<div class="mp-asset-links">${rows.map(r=>tag(r.href,r.title)).join('')}</div>`;
 const heritageSection=row=>heritageReference(heritageFor(row));
 const pictures=rows=>`<div class="stamp-grid">${rows.map(s=>`<a href="${s.href}">
   <img src="${s.cover}" alt="" loading="lazy"><strong>${s.district?.name||stampTitle(s).title}</strong>${compactTags(stampTitle(s).path)}
   <small>${s.date.slice(0,4)}</small>${s.wnsOnly?'<small>'+s.number+'</small>':s.issueTitle||s.group.code==='112'?'<small class="stamp-variant">'+variant(s)+'</small>':''}</a>`).join('')}</div>`;
+// Plate numbers refer to positions in this view, not the issuing post's numbering.
+function plate(rows){
+  const dates=[...new Set(rows.map(s=>s.date))].sort();
+  const group=rows[0].group;
+  const period=dates.length===1?dates[0]:dates[0]+' – '+dates.at(-1);
+  const count=group.setKey?'全套 '+group.setSize+' 枚'+(rows.length<group.setSize?' · 收录 '+rows.length+' 枚':''):rows.length+' 枚';
+  const registration=group.setKey?wikiLink('#/research/standards/wns?code='+group.setKey,'WNS '+group.setKey):'';
+  return `<div class="plate-sheet">
+    <div class="plate-imprint"><span>${group.country}　${period}</span>${registration}<span>${count}</span></div>
+    <div class="plate-studies">${rows.map((s,i)=>{
+      const label=s.district?.name||stampTitle(s).title;
+      const detail=s.issueTitle||s.group.code==='112'?variant(s):'';
+      const serial=s.number||s.wns?.join(' · ');
+      const imprint=[dates.length>1?s.date:'',s.value,serial].filter(value=>value&&value!==detail).join(' · ');
+      return `<figure><a href="${s.href}">
+        <span class="plate-art"><img src="${s.cover}" alt="${label}" loading="${i<6?'eager':'lazy'}"></span>
+        <span class="plate-caption"><b>${String(i+1).padStart(2,'0')}</b> ${label}</span>
+        ${s.district?`<i lang="lt">${s.district.lt}</i>`:compactTags(stampTitle(s).path)}
+        ${detail?'<small class="stamp-variant">'+detail+'</small>':''}
+        ${imprint?'<small>'+imprint+'</small>':''}
+        </a><button type="button" data-plate-zoom aria-haspopup="dialog" aria-label="放大第 ${i+1} 枚 · ${label}" title="放大票图">${lineIcon('maximize')}</button></figure>`;
+    }).join('')}</div></div>`;
+}
 function circles(rows){
   return `<div class="ich-craft-windows">${rows.map(d=>`<a class="ich-craft-window" href="${d.href}">
     <span class="ich-craft-aperture"><img src="${d.cover}" style="object-position:${d.focus}" alt=""></span>${d.title}</a>`).join('')}</div>`;
@@ -207,10 +233,10 @@ function album(group,issuer,cross){
   if(group.setKey){
     const seriesInfo=group.seriesTitle?`<dt>发行系列</dt><dd>《${group.seriesTitle}》 <i lang="ru">${group.seriesOriginal}</i></dd><dt>发行主题</dt><dd>${group.theme}</dd>`:'';
     return heading(seriesPath(group),group,'',group)+
-      `<dl class="ich-facts">${seriesInfo}<dt>题名依据</dt><dd>${group.titleBasis||'WNS 登记题名节译'}</dd><dt>套票编号</dt><dd>${wikiLink('#/research/standards/wns?code='+group.setKey,group.setKey)}</dd></dl>`+
       heritageSection(group)+
       (group.setKey==='LT020.2015'?postalSidebar('关联首日封',coverHref,cover2015.title,cover2015.scansByFace[0].original):'')+
-      section('set-'+group.setKey,'members','同套邮票',`<p>全套 ${group.setSize} 枚，本站收录 ${rows.length} 枚</p>`+pictures(rows))+
+      section('set-'+group.setKey,'members','同套邮票',plate(rows))+
+      `<dl class="ich-facts plate-catalogue">${seriesInfo}<dt>题名依据</dt><dd>${group.titleBasis||'WNS 登记题名节译'}</dd></dl>`+
       other+references('set-'+group.setKey,rows);
   }
   const sets=[...new Set(rows.map(s=>s.edition))];
@@ -221,7 +247,7 @@ function album(group,issuer,cross){
       const plates=rows.filter(s=>s.edition===set);
       if(group.code==='112')plates.sort((a,b)=>a.number.localeCompare(b.number,'en',{numeric:true}));
       const label=group.code==='112'?(group.selection?'选录 · ':'')+set+'　'+plates.map(s=>s.number).join('、'):set||'本套邮票';
-      return section('series-'+group.id,'issue-'+plates[0].id,label,pictures(plates));
+      return section('series-'+group.id,'issue-'+plates[0].id,label,plate(plates));
     }).join('')+
     (group.introduction?section('series-'+group.id,'customs','中式婚嫁礼仪',`<p>${group.introduction}</p>`):'')+
     heritageSection(group)+other+
@@ -239,11 +265,17 @@ export function stampView(params,{canEditPictures=false}={}){
   const html=stamp?stampPage(stamp):dress?dressPage(dress):family?
     heading(albumPath,{title:family.title,names:[]},'',members[0])+catalogue(members,family):
     album(group,issuer,params.get('cross')==='1');
-  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album">${html}</article>`,mount(root,signal){
+  return {html:`<link rel="stylesheet" href="/library/stamps/pages.css"><article class="ich-page stamp-album" data-stamp-view="${stamp?'issue':dress?'dress':group?'plate':'index'}">${html}</article>`,mount(root,signal){
     joinBookmarks(root);
     mountWnsCards(root,signal);
     formatStampTerms(root);
     if((dress?.id==='sarafan'&&!stamp)||stamp?.description?.includes('data-section-cite'))refreshFootnotes(root);
+    if(group&&!stamp&&!dress)root.addEventListener('click',event=>{
+      const trigger=event.target.closest('[data-plate-zoom]');
+      if(!trigger)return;
+      const image=trigger.closest('figure').querySelector('img');
+      openImageReader({thumbs:[image],trigger,signal});
+    },{signal});
     const zoom=root.querySelector('.stamp-zoom');
     zoom?.addEventListener('click',()=>openImageReader({thumbs:[zoom.querySelector('img')],trigger:zoom,signal}),{signal});
     // Direct links can render before the account session finishes loading.

@@ -396,7 +396,7 @@ html:has(.cover-picker[open]){overflow:hidden}
 .image-toolbar:has(.image-shelves){display:grid;grid-template-columns:auto minmax(0,1fr)}
 .image-toolbar:has(.image-shelves) .image-tabs{display:contents}
 .image-toolbar:has(.image-shelves) .image-filters{justify-content:flex-end}
-.image-shelves{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.4rem 1rem;margin:1.35rem 0 1.6rem}
+.image-shelves{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.4rem 1rem;margin:1.35rem 0 1.6rem}
 #view .image-shelves a{display:grid;text-align:center;gap:.65rem;font:400 1.05rem/1.45 var(--entry-title);color:var(--ink);text-decoration:none}
 #view .image-shelves a:hover{color:var(--sage)}
 .image-shelves a>span{display:grid;grid-template:100%/100%;place-items:center;height:clamp(6rem,10vw,9rem)}
@@ -404,9 +404,12 @@ html:has(.cover-picker[open]){overflow:hidden}
 .image-shelves :is(img,svg):first-child:not(:only-child){transform:translate(-35%,1%) rotate(-10deg)}
 .image-shelves :is(img,svg):nth-child(2){transform:translate(35%,1%) rotate(10deg)}
 .image-shelves :is(img,svg):nth-child(3){height:95%}
+.image-shelves a[href$="first-day-covers"] img:only-child{width:92%}
+.image-shelves a[href$="stamps"] img{filter:none}
 #view .image-shelves a{padding:0}
 @media(max-width:680px){
   .image-toolbar:has(.image-shelves) .image-filters{grid-column:1/-1;justify-content:flex-start}
-  .image-shelves{grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem .5rem}
-  .image-shelves a>span{height:24vw}
+  .image-shelves{grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem .5rem}
+  #view .image-shelves a{font-size:clamp(.82rem,3.6vw,1rem);white-space:normal}
+  .image-shelves a>span{height:min(20vw,8rem)}
 }

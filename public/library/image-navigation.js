@@ -14,6 +14,7 @@ export const cardCategories=[
   {id:'playing',name:'卡牌',href:cardsHref+'&category=playing'},
   {id:'postcards',name:'明信片',href:cardsHref+'&category=postcards'}
 ];
+export const fdcHref=imageLibraryHref+'&topic=first-day-covers';
 export const stampsHref=imageLibraryHref+'&topic=stamps';
 export const textileSamplesHref=imageLibraryHref+'&topic=textile-samples';
 export const patternModelsHref=textileSamplesHref+'&purpose=model';
@@ -27,7 +28,7 @@ export const samplerTopic=record=>isSampler(record)?samplerTopics[0]:undefined;
 export const isDoll=record=>record?.museumObject?.topic==='dolls';
 
 export function imageNavigation(active=imageLibraryHref,previews){
-  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],[cardsHref,'卡片'],[looseHref,'散张'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
+  const tabs=[[imageLibraryHref,'全部影像'],[stampsHref,'邮票'],[fdcHref,'首日封'],[cardsHref,'卡片'],[looseHref,'散张'],...[...dollTopics,...samplerTopics].map(t=>[t.href,t.name])];
   if(previews)return '<nav class="image-tabs" aria-label="影像栏目"><span class="image-shelves">'+tabs.slice(1).map(([href,label])=>
     '<a href="'+href+'"><span aria-hidden="true">'+(previews.get(href)||'')+'</span>'+label+'</a>').join('')+
     '</span><a href="'+imageLibraryHref+'" aria-current="page">全部影像</a></nav>';

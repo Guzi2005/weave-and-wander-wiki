@@ -141,7 +141,7 @@ test('影像只列卡片，两大类并列，火柴盒贴纸从栏目直接进�
   assert.equal(labels.category,undefined);
   assert.match(view('set=ussr-1965&plate=karelia-blue'),/放大卡累利阿（蓝版）/);
   assert.doesNotMatch(view('set=ussr-1965'),/卡牌|明信片/);
-  assert.equal(cardSets.filter(s=>s.category?.id==='postcards'&&!s.postcardSeries).length,6);
+  assert.equal(cardSets.filter(s=>s.category?.id==='postcards'&&!s.postcardSeries).length,5);
   assert.equal(cardPictures.size,cardSets.flatMap(s=>s.images).length);
   for(const set of cardSets){
     assert.ok(view(set.href.split('?')[1]).includes(set.source));
@@ -307,7 +307,7 @@ test('各套卡牌和明信片的主图例图可互换，组图不跨套',()=>{
 test('影像首页以代表图进入各栏目，筛选时保留紧凑的栏目导航',()=>{
   const page=query=>imageLibrary({records:[]},new URLSearchParams(query)).html;
   const nav=page('').match(/<span class="image-shelves"[\s\S]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','cards','loose','paper-dolls','dolls','textile-samples']);
+  assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','first-day-covers','cards','loose','paper-dolls','dolls','textile-samples']);
   for(const set of cardSets.filter(s=>['golly-misfitz','ethnographic'].includes(s.id))){
     assert.ok(nav.includes('data-card-image="'+set.coverFaces.at(-1).key+'"'));
   }
@@ -323,7 +323,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);
   assert.match(prints,/type="range"/);
-  for(const set of cardSets.filter(s=>s.category?.id!=='postcards')){
+  for(const set of cardSets.filter(s=>!s.postalCover&&s.category?.id!=='postcards')){
     const html=view('set='+set.id);
     assert.doesNotMatch(html,/<article|deck-layer/);
     assert.match(html,/<aside [^>]+id="deck-info" hidden>/);

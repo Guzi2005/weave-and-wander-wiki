@@ -1,3 +1,4 @@
+import {fdcHref} from './image-navigation.js';
 import {cover2015} from './lt-postal.js';
 import {postcardAlbums} from './postcard-albums.js';
 import {estonianOutline} from './estonian-card-outlines.js';
@@ -83,11 +84,11 @@ const labels={
 };
 
 export const cardSets=[playing,...costumeCards,...wopcCards,...wopcAlbums,...wopcEditions,...postcardAlbums,...postcards,cover2015,labels].map(set=>{
-  const category=cardCategories.find(c=>c.id===set.category);
-  const href=(category?.href||cardsHref)+'&set='+set.id;
+  const category=set.postalCover?{id:'first-day-covers',name:'首日封',href:fdcHref}:cardCategories.find(c=>c.id===set.category);
+  const href=set.postalCover?fdcHref+'&cover='+set.coverId:(category?.href||cardsHref)+'&set='+set.id;
   function image(id,title,file=id,folder=set.folder||set.id){
     const original='/assets/research/cards/'+folder+'/'+file+'.jpg';
-    return {id,title,original,cover:original,key:'card-picture:'+set.id+':'+id,href:href+'&plate='+id};
+    return {id,title,original,cover:original,key:'card-picture:'+set.id+':'+id,href:set.postalCover?href:href+'&plate='+id};
   }
   const faces=set.scansByFace?set.scansByFace.map(pic=>({
     ...image(pic.id??(pic.sheet+'-'+pic.slot),pic.title,pic.sheet),...pic
