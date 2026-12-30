@@ -21,10 +21,10 @@ export function mountSkirtPreview(host,initial){
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.25;
   const canvas=renderer.domElement;host.append(canvas);
-  canvas.setAttribute('aria-label','百褶裙预览，拖动旋转、滚轮缩放');
+  canvas.setAttribute('aria-label','百褶裙预览，左键拖动旋转，右键拖动平移，滚轮缩放');
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.01,100);
   const orbit=new OrbitControls(camera,canvas);
-  orbit.enableDamping=true;orbit.enablePan=false;orbit.minDistance=.12;orbit.maxDistance=34;
+  orbit.enableDamping=true;orbit.minDistance=.12;orbit.maxDistance=34;
   orbit.minAzimuthAngle=orbit.maxAzimuthAngle=0;orbit.maxPolarAngle=Math.PI*.88;
   scene.add(new T.HemisphereLight(0xe9f1ff,0x5b625c,2.2));
   const key=new T.DirectionalLight(0xffeed9,3.1);key.position.set(-2.2,3,3);scene.add(key);
@@ -176,7 +176,7 @@ export function mountSkirtPreview(host,initial){
     if(morph)tween(now);
     if(mode==='skirt'&&(!morph||!savedSkirt))savedSkirt=pose();
     const from=pose();mode=view;invalidateLayout();cameraManual=false;
-    orbit.enableRotate=view==='skirt';orbit.enablePan=view!=='skirt';
+    orbit.enableRotate=view==='skirt';
     morph={from,to:view==='skirt'&&savedSkirt?savedSkirt:home(view),fan,flat,start:now,manual:false};
     host.dataset.view=view;host.dataset.transition='running';tween(now);
   }

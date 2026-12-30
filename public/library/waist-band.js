@@ -177,7 +177,7 @@ export async function mountWaistBand(root,signal){
     stage.append(renderer.domElement);
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,15);
     const controls=new OrbitControls(camera,renderer.domElement);
-    controls.enablePan=false;
+    renderer.domElement.setAttribute('aria-label','腰带预览，左键拖动旋转，右键拖动平移，滚轮缩放');
     const light=new T.DirectionalLight(0xfff8ee,1.8);
     light.position.set(-1,3,2);
     scene.add(light,new T.HemisphereLight(0xffffff,0xb6b3c2,1.9));
@@ -207,11 +207,12 @@ export async function mountWaistBand(root,signal){
       const half=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect));
       const distance=radius*1.08/Math.sin(half);
       if(reset){
+        controls.target.set(0,0,0);
         camera.position.set(.22,worn?.09:.34,1);
         spin=pivot.rotation.y=0;
         motion?.reset();
       }
-      camera.position.setLength(distance);
+      camera.position.sub(controls.target).setLength(distance).add(controls.target);
       controls.minDistance=radius*.45;controls.maxDistance=distance*3;
       camera.far=distance*4;camera.updateProjectionMatrix();
       renderer.setSize(w,h);controls.update();yaw=controls.getAzimuthalAngle();request();

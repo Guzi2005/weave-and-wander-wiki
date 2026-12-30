@@ -6,7 +6,7 @@ const base='https://www.knotplot.com/deco/t0/';
 function page(o){
   return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['绳结','#/asset/node-knots'],o.label)}<h1>${o.label}</h1><div class="mp-asset-links">${titleTags([['绳结','#/asset/node-knots'],'装饰结'])}</div>
     <div class="knot-desk">
-      <div data-knot-stage><canvas aria-label="等径装饰结，拖动旋转，滚轮缩放"></canvas></div>
+      <div data-knot-stage><canvas aria-label="等径装饰结，左键拖动旋转，右键拖动平移，滚轮缩放"></canvas></div>
       <section class="knot-options" aria-label="编结参数">
         <label>图样<select data-pattern>${ornaments.map(p=>`<option value="${p.id}" ${p===o?'selected':''}>${p.id}</option>`).join('')}</select></label>
         <label>绳色<input type="color" value="${o.color}"></label>
@@ -50,7 +50,7 @@ async function mount(root,signal){
   const scene=knotScene(T),cam=new T.OrthographicCamera(-1,1,1,-1,.01,20);
   cam.position.z=5;
   const orbit=new OrbitControls(cam,canvas);
-  orbit.enablePan=false;orbit.minZoom=.45;orbit.maxZoom=6;
+  orbit.minZoom=.45;orbit.maxZoom=6;
   const draw=()=>renderer.render(scene,cam);
   orbit.addEventListener('change',draw);
   let extent=1.1;

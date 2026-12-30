@@ -25,6 +25,26 @@ function setup() {
 }
 const send = (node,type,init) => node.dispatchEvent(new Pointer(type,init));
 
+test('右键拖动平移相机和目标，保持视角、缩放和复位',()=>{
+  const {doc,surface}=setup();
+  const camera=new PerspectiveCamera();
+  camera.position.set(1,2,4);
+  const controls=new OrbitControls(camera,surface);
+  controls.target.set(.12,.45,0);
+  controls.update();
+  controls.saveState();
+  const start=camera.position.clone(),target=controls.target.clone();
+  send(surface,'pointerdown',{button:2,buttons:2});
+  send(doc,'pointermove',{buttons:2,clientX:83,clientY:68});
+  send(doc,'pointerup',{button:2,buttons:0});
+  const delta=controls.target.clone().sub(target);
+  assert.ok(delta.length()>.1);
+  assert.ok(camera.position.distanceTo(start.clone().add(delta))<1e-8);
+  controls.reset();
+  assert.ok(camera.position.distanceTo(start)<1e-8&&controls.target.distanceTo(target)<1e-8);
+  controls.dispose();
+});
+
 test('preview blocks native drag, text selection and menu only inside its active area',()=>{
   const {win,surface}=setup();
   let active=false;

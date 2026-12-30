@@ -56,7 +56,7 @@ def inventory_mark(rgb):
                     rgb[:116,944:1024] *= (.18+.82*np.clip((r-.39)*1.85,0,1))[:,:,None]
 
 
-def timber(panel=False):
+def timber(panel=False, worn=False):
     # Longitudinal grain, wavy growth bands, pores and patchy finish.
     n = 1024
     rand = np.random.default_rng(2375)
@@ -74,8 +74,8 @@ def timber(panel=False):
     rings = np.sin(grain*389 + noise(3, 18)*1.2)
     fibres = noise(55, 900)
     chips = np.maximum(noise(14, 35)+noise(35, 99)*.6+fibres*.3-1.8, 0)
-    field = (noise(4, 9)*10+noise(10, 44)*5+fibres*7+noise(1024, 1024)*9+
-             noise(18, 320)*6+np.sin(880*grain)*3-42*np.maximum(rings-.56, 0)+chips*61)
+    field = (noise(4, 9)*6+noise(10, 44)*4+fibres*6+noise(1024, 1024)*10+
+             noise(18, 320)*4+np.sin(880*grain)*2-26*np.maximum(rings-.56, 0)+chips*67)
     if panel:
         # Arched growth rings on the door fields. The two doors use
         # different portions of the same board.
@@ -100,14 +100,21 @@ def timber(panel=False):
     pixels[:, :, :3] = np.clip((np.array([170, 110, 59])+field[..., None]*[1.1, 1, .76])/255, 0, 1)
     if panel:
         inventory_mark(pixels[:,:,:3])
-    img = bpy.data.images.new('Arched grain' if panel else 'Cabinet wood', n, n, alpha=False)
+    if worn:
+        # Reserve a smaller, desaturated swatch for the low turned feet.
+        n = 512
+        pixels = pixels[:n,:n].copy()
+        pixels[:,:,:3] = np.clip((np.array([143,119,97])+field[:n,:n,None]*1.05)/255,0,1)
+        pixels[:,-1] = pixels[:,0]
+    img = bpy.data.images.new('Worn base' if worn else 'Arched grain' if panel else 'Cabinet wood', n, n, alpha=False)
     img.pixels.foreach_set(pixels.ravel())
     with TemporaryDirectory() as path:
         img.filepath_raw = str(Path(path)/'veneer.jpg')
         img.file_format = 'JPEG'
         img.save()
         img.pack()
-    m = material('Door panels' if panel else 'Stained timber', (1, 1, 1, 1), .51)
+    m = material('Rubbed foot' if worn else 'Door panels' if panel else 'Stained timber',
+                 (1, 1, 1, 1), .76 if worn else .51)
     tex = m.node_tree.nodes.new('ShaderNodeTexImage')
     tex.image = img
     m.node_tree.links.new(tex.outputs[0], m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
@@ -116,6 +123,7 @@ def timber(panel=False):
 
 wood = timber()
 field_wood = timber(True)
+foot_wood = timber(worn=True)
 brass = material('Worn lock plates', (.34,.30,.245,1), .54, .59)
 paint = material('Blue specks', (.24,.48,.56,1), .66)
 ink = material('Keyhole', (.036,.023,.016,1), .76)
@@ -190,7 +198,19 @@ class Mesh:
                 local_p = np.array(p)-[0,0,470]
                 scale = 1270 if b==2 else 1050
                 u, v = local_p[a]/1390, local_p[b]/scale
-                if m == field_wood and patch==(0,0):
+                if m==foot_wood:
+                    # Unwrap each turned profile continuously around its axis.
+                    # Split at the back, never at the front diagonal.
+                    dx = p[0]-351*np.sign(p[0])
+                    dy = p[1]-204
+                    if abs(normal.z)>.9999:
+                        uv[k].uv = (.5+dx/124,.5+dy/124)
+                    else:
+                        angle = np.arctan2(dx,dy)
+                        if abs(abs(angle)-pi)<.0001:
+                            angle = pi if normal.x>0 else -pi
+                        uv[k].uv = (angle/(2*pi)+.5,.12+p[2]/140)
+                elif m == field_wood and patch==(0,0):
                     uv[k].uv = ((12+1.55*(p[2]-115))/1024,(6+2*p[0])/1024)
                 elif m == field_wood and other==1:
                     uv[k].uv = (.5+(p[2]-433)/660, .51+(abs(p[0])-155)/390+.064*np.sign(p[0]))
@@ -204,8 +224,9 @@ class Mesh:
                         c *= .51
                     if self.name==base and p[2]<920 and abs(p[0])>370 and p[1]<184:
                         c *= 1.22
-                    if p[2] < 75:
-                        c *= .61
+                if m==foot_wood:
+                    c *= np.interp(p[2],[0,9,20,32,43,47,52,60,66,74,81,83],
+                                   [.48,.51,.84,1.11,.83,.54,.98,.44,.41,1.08,.96,.53])
                 colors.data[k].color = (min(.995,c), min(.995,c*(.95+.05*c)),
                                         min(.995,c*(1.03-.03*c)), 1.)
         obj = bpy.data.objects.new(self.name, mesh)
@@ -267,7 +288,7 @@ for s in [-1,1]:
     box(s*374,-31,506,25,425,840,.76,bevel=1)
     box(s*350,158,507,64,65,833,.49,bevel=1.5)
     box(s*351,203,837,70,42,166,.59,bevel=1)
-    box(s*349,198,419,58.4,25,679,.56,bevel=1)
+    box(s*351,198,420,60.5,25,672,.55,bevel=1)
     box(s*350,-208,45,56,62,90,.43,bevel=1.2)
     # Drawer runners and side guides.
     box(s*300,-20,774,36,426,21,.45,1,1)
@@ -283,29 +304,43 @@ box(0,-22,761,721,407,14,.37,0)
 box(0,203,766,638,39,23,.66,0,1.4)
 box(0,204,909,635,33,27,.56,0,1.5)
 
-# Fluted bobbins run horizontally. Each exposed end has a turned groove.
+# Spindle cut across the grain. The two end discs have flat cheeks,
+# incised circular end grain, then a deep neck and a double ogee.
 def roll(x,z,d,width,r,pin=False):
     if pin:
-        profile = [(-1,.93),(-.94,1),(-.85,.97),(-.81,1),(-.12,1),(-.075,.92),(-.04,1.035),
-                   (.04,1.035),(.075,.92),(.12,1),(.81,1),(.85,.97),(.94,1),(1,.93)]
+        right = [(0,1.04),(.056,1.04),(.08,.91),(.105,1),(.145,1),
+                 (.735,1),(.765,1),(.92,1),(.982,.965),(1,.88)]
     else:
-        right = [(0,1),(.049,.99),(.098,.92),(.12,.83),(.157,.83),(.21,.94),
-                 (.28,.99),(.345,.986),(.438,.92),(.52,.76),(.58,.71),(.665,.71),
-                 (.68,.94),(.72,1),(.954,1),(1,.955),(1,.76),(.958,.73),(.958,.67),(1,.64)]
-        profile = [(-a,b) for a,b in right[:0:-1]]+right
-    n = 24 if pin else 28
-    rings = [[(x+a*width/2,d+r*b*cos(i*2*pi/n),z+r*b*sin(i*2*pi/n))
-              for i in range(n)] for a,b in profile]
+        right = [(0,1),(.047,.99),(.084,.951),(.103,.89),(.12,.849),(.153,.85),
+                 (.196,.91),(.247,.958),(.31,.97),(.38,.956),(.45,.919),
+                 (.52,.845),(.588,.753),(.63,.713),(.676,.71),(.69,.947),
+                 (.71,.985),(.743,1),(.963,1),(.989,.989),(1,.961),(1,.765),
+                 (.99,.745),(.932,.716),(.946,.693),(.995,.673),(1,.64)]
+    profile = [(-a,b) for a,b in right[:0:-1]]+right
+    n = 32 if pin else 48
+    rings = []
+    for a,b in profile:
+        ring = []
+        for i in range(n):
+            t = i*2*pi/n
+            cut = pin and .145<=abs(a)<=.735 and i==n-2
+            radius = r*b-(1.25 if cut else 0)
+            ring.append((x+a*width/2,d+radius*cos(t),z+radius*sin(t)))
+        rings.append(ring)
     start = len(body.points)
-    body.surface(rings,.62,0,smooth=True)
+    body.surface(rings,.58,0,smooth=True)
     for i,(a,b) in enumerate(profile):
-        tone = .48 if b<.8 else (1.41 if .71<abs(a)<.97 else 1)
+        tone = .22 if b<.75 and abs(a)<.98 else (1.43 if .71<abs(a)<.99 else 1)
+        if .98<abs(a) and b<.7:
+            tone = .91
+        if abs(a)<.16 and b<.93:
+            tone = .48
         for j in range(n):
-            # Two short pale incisions separated by the raised centre band.
-            if pin and .12<=abs(a)<=.94 and j==0:
-                body.tones[start+i*n+j] = 1.85
+            shadow = .58+.42*max(0,cos(j*2*pi/n))
+            if pin and .145<=abs(a)<=.735 and j in (n-2,n-1):
+                body.tones[start+i*n+j] = 2.5 if j==n-2 else .48
             else:
-                body.tones[start+i*n+j] = tone
+                body.tones[start+i*n+j] = tone*shadow
 
 
 def tablet(x,z,d,w,h,depth):
@@ -314,7 +349,7 @@ def tablet(x,z,d,w,h,depth):
               (.59,.57,.82),(.74,.52,.80),(.77,.43,.79),(.88,.44,.78),(.97,.36,.76),(1,.3,.74)]]
     start = len(body.points)
     body.surface(rings,.61)
-    for i,tone in enumerate([.65,.78,.92,.66,.81,.95,1.1,.47,1.3,1.09,1.16]):
+    for i,tone in enumerate([.38,.57,.98,.48,.74,.99,1.15,.24,1.55,1.19,1.32]):
         for j in range(4):
             body.tones[start+i*4+j] = tone
 
@@ -361,39 +396,47 @@ def carved_face(points,edges,project,shade):
 
 
 def lattice(x,z,s,phase):
-    # The diagonal crossings follow the hollow of the scroll, not a flat decal.
-    w,h = 22,22
-    verts,edges = [(-31,-5),(31,-5),(31,30),(-31,30)],[]
+    # One continuous ogee from the small bead into the large scroll.
+    # Dimensions below are offsets along the post and depths in mm.
+    contour = [(-29,228),(-26,227),(-23,224),(-17,221),(-11,219.4),
+               (-6,218.9),(0,219),(6,219.8),(12,221.5),(18,224),
+               (23,227.5),(27,231),(31,235),(34,236),(36,233.5),
+               (38,230),(42,229)] if s>0 else [
+               (-29,228),(-24,225),(-19,222),(-14,220),(-7,219),
+               (0,219.6),(7,221),(12,223),(17,226),(22,230),
+               (26,234),(29,236),(31,236),(33,230),(37,228),(49,228)]
+    w,h = 22,21
+    slope,step = .82,15.4
+    verts,edges = [],[]
     def segment(p,q):
         edges.append((len(verts),len(verts)+1))
         verts.extend([p,q])
-    for y in (-5,0,6,13,20,26,30):
+    for y,_ in contour:
         segment((-31,y),(31,y))
-    for offset in [-.85,0,.85]:
+    for offset in [-1.04,0,1.04]:
         a,b = w+offset,h+offset
         for sign in [-1,1]:
             segment((-a,sign*b),(a,sign*b))
             segment((sign*a,-b),(sign*a,b))
-            for k in range(-2,3):
-                c = k*17.6+phase+1.1*offset
-                lo,hi = max(-w,-h-c),min(w,h-c)
+            for k in range(-3,4):
+                c = k*step+phase+1.28*offset
+                lo,hi = max(-w,(-h-c)/slope),min(w,(h-c)/slope)
                 if hi>lo:
-                    segment((lo*sign,lo+c),(hi*sign,hi+c))
+                    segment((lo*sign,lo*slope+c),(hi*sign,hi*slope+c))
     def groove(u,v):
-        edge = max(abs(u),abs(v))-w
+        edge = max(abs(u)-w,abs(v)-h)
         if edge>0:
-            return min(1.,edge/.85)
-        dist = min(abs((v+sign*u-phase+8.8)%17.6-8.8) for sign in [-1,1])
-        return min(1.,dist/.94,-edge/.85)
+            return min(1.,edge/1.04)
+        dist = min(abs((v+sign*slope*u-phase+step/2)%step-step/2) for sign in [-1,1])
+        return min(1.,dist/1.33,-edge/1.04)
+    offsets,depths = zip(*contour)
     def xyz(u,v):
-        return (x+u,222+.0138*(v+7)**2+1.86*groove(u,v),z+s*v)
+        return (x+u,np.interp(v,offsets,depths)+1.72*groove(u,v),z+s*v)
     def tone(u,v):
         f = groove(u,v)
         if f>=.999:
-            return .47 if max(abs(u),abs(v))<22 else .67
-        return .49 if groove(u+.17,v+.45)>f else 1.95
-    # Include both ends of the curved panel outside the framed lozenges.
-    verts.extend([(-31,-30),(31,-30),(-31,-22),(31,-22),(-31,-14),(31,-14)])
+            return .30 if abs(u)<w and abs(v)<h else .49
+        return .20 if groove(u+.17,v+.45)>f else 2.18
     carved_face(verts,edges,xyz,tone)
 
 
@@ -423,7 +466,7 @@ def sun(x,z,s):
         r = hypot(u,v)
         tip = min(hypot(u-a,v-b) for a,b in cuts)<.1
         depth = 2.5 if tip else 1.96 if abs(r-7.35)<.1 else 1.5 if r>29 else 0
-        return (x+u,232-depth,z+s*v)
+        return (x+u,230-depth-.0035*v*v,z+s*v)
     def shade(u,v):
         r = hypot(u,v)
         if 6<r<8.6:
@@ -433,38 +476,53 @@ def sun(x,z,s):
             h = (a*u+b*v)/20
             if abs(u*b-v*a)<36*min((h-12)/9,(26-h)/5):
                 return .31 if (u-a)*b>(v-b)*a else 1.94
-        return .47 if r<28 else .79
+        return .36 if r<28 else .81
     carved_face(pts,edges,xyz,shade)
+
+
+def post_foot(x):
+    # Wide face under the scroll narrows to a ridge at the turned collar.
+    # Matching vertices along each arris keep both triangular side cuts flat.
+    rings = []
+    for z,half,front in [(82,1.5,237),(84,1.85,237),(268,28,223),(278,29,223)]:
+        rings.append([(x-30.8,184,z),(x+30.8,184,z),(x+30.8,208,z),(x+30,210,z),
+                      (x+half,front,z),(x-half,front,z),(x-30,210,z),(x-30.8,208,z)])
+    start=len(body.points)
+    body.surface(rings,.78)
+    for i in range(4):
+        for j,tone in enumerate([.72,.72,.82,.72,1.26,1.26,.72,.82]):
+            body.tones[start+i*8+j]=tone
+    # Small floor pad, squat bun, two lips framing a recessed neck, top torus.
+    turned(x,204,0,[(0,29),(2,32),(5,34),(7,34),(8,32),(9,35),
+                    (12,41),(16,47),(21,51),(25,52.5),(29,52.7),(33,51.8),
+                    (37,49),(41,44),(44,39),(46,35),(47.5,35),(49,36),
+                    (51,35),(52.5,31),(54,28),(57,26),(60,26),(62,27),
+                    (64,30),(65,33),(67,37),(70,39),(74,40),(77,39.5),
+                    (80,37.5),(82,34),(83,32)],.8,count=48,mat=foot_wood)
 
 
 def pilaster(s):
     x = s*351
     tablet(x,839,223,33,108,16)
-    # Faceted lower post and two turned collars above the bun foot.
-    rings = []
-    for z,edge,mid in [(77,225,240),(266,236,213),(285,235,228)]:
-        rings.append([(x-31,187,z),(x+31,187,z),(x+31,221,z),(x+29,edge,z),
-                      (x,mid,z),(x-29,edge,z),(x-31,221,z)])
-    body.surface(rings,.73)
-    turned(x,201,0,[(0,30),(3,34),(6,35),(9,41),(15,46),(22,48),(28,47),
-                    (34,43),(39,37),(42,32),(44,32),(46,29),(47,25),(54,24),
-                    (58,29),(60,35),(65,39),(71,39),(74,37),(77.5,32)],.77)
-    for z in (315,724):
-        roll(x,z,230,63,27.7)
-        box(x,205,z,59.5,29,60,.49)
-    tablet(x,521,209,38,135,24)
-    for sign,z,base_z in [(1,660,624),(-1,382,418)]:
-        box(x,213,z+sign*30,59,24,23,.51)
-        lattice(x,z,sign,7.75 if s*sign>0 else 8.9)
-        sun(x,base_z-sign*7, -sign)
-        roll(x,base_z,235,65,8.6,True)
+    post_foot(x)
+    # Heights estimated independently from the two photographs using
+    # the drawer rail and the top of the foot as local registration points.
+    for z in (307,726):
+        roll(x,z,229,63,26.6)
+        box(x,209,z,60.85,34,53,.52,bevel=1)
+    tablet(x,522,208,43,152,29)
+    for sign,z,base_z in [(1,661,626),(-1,381,419)]:
+        lattice(x,z,sign,7.64 if s*sign>0 else 8.05)
+        box(x,216,base_z,61.5,26,15,.47,bevel=1)
+        sun(x,base_z-sign*6, -sign)
+        roll(x,base_z,231.5,64,8.7,True)
     # Isolated surviving paint spatters on the feet and right stile.
     if s>0:
-        for z,r,w in [(18,47,2.5),(23,48,2.2),(29,46.5,2.7),(33,43.6,3.6)]:
-            oval(x-5,201+r-1.55,z,w,4.1,2.2,.85,mat=paint,steps=8)
+        for z,r,w in [(18,48,2.1),(23,51.5,2.6),(29,52.5,3),(34,51,3.6),(39,46,3.4)]:
+            oval(x-5,204+r-2,z,w,4.3,2.9,.85,mat=paint,steps=8)
     else:
-        oval(x-21,241,24,3,6,3,.98,mat=paint)
-        oval(x-9,238,69,4.3,3,2,.78,mat=paint)
+        oval(x-21,250,26,3,6,3,.98,mat=paint)
+        oval(x-9,241,74,4.3,3,2,.78,mat=paint)
 
 
 def keyhole(part,x,d,z,scale=1):

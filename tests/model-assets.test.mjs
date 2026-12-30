@@ -468,6 +468,8 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
   assert.deepEqual(body.extras.referenceViews,[1282597277,1282597285]);
   const id=j.meshes[body.mesh].primitives[0].attributes.POSITION;
   const a=j.accessors[id];
+  assert.deepEqual(JSON.parse(file(item.model.replace('.glb','.json'))).measurements,
+    ['aukštis – 94 cm','plotis – 52 cm','ilgis – 82 cm']);
   assert.deepEqual(a.min.map(v=>Math.round(v*1000)),[-410,0,-260]);
   assert.deepEqual(a.max.map(v=>Math.round(v*1000)),[410,940,260]);
   const floats=i=>{
@@ -476,18 +478,29 @@ test('厨房小柜按实尺补齐桌面，两侧柱面带刻槽，三件可动�
     return Array.from({length:a.count*({VEC3:3,VEC4:4}[a.type])},(_,k)=>bytes.readFloatLE(start+4*k));
   };
   const points=floats(id).map(x=>x*1000);
+  const foot=j.meshes[body.mesh].primitives.find(p=>j.materials[p.material].name==='Rubbed foot');
+  const feet=floats(foot.attributes.POSITION).map(x=>x*1000);
+  const near=(values,x,y,z)=>values.some((a,i)=>i%3===0&&Math.hypot(a-x,values[i+1]-y,values[i+2]-z)<.1);
   for(const sign of [-1,1]){
+    const x=351*sign;
+    assert.ok(near(feet,x,29,256.7)&&near(feet,x,60,230)&&near(feet,x,74,244),'扁圆脚、收腰和脚圈');
+    assert.ok(near(points,x+1.5,82,237)&&near(points,x+28,268,223),'下柱宽面向脚圈收尖');
+    for(const y of [307,726]){
+      assert.ok(near(points,x+31.5,y,229+26.6*.961),'卷饰端面');
+      assert.ok(near(points,x+31.5*.932,y,229+26.6*.716),'端面同心刻槽');
+    }
     assert.ok(points.some((x,i)=>i%3===0&&x*sign>395&&points[i+1]>939&&points[i+2]>240));
-    for(const [h,dir] of [[660,1],[382,-1]]){
-      const relief=[];
+    for(const [h,dir] of [[661,1],[381,-1]]){
+      // The hollow reaches 219 mm on the centre line. Check the actual
+      // valleys and shoulders where the diagonals cross that section.
+      const cuts=[];
       for(let i=0;i<points.length;i+=3){
         const v=dir*(points[i+1]-h);
-        if(Math.abs(points[i]-sign*351)<21&&Math.abs(v)<21){
-          const depth=points[i+2]-222-.0138*(v+7)**2;
-          if(depth>-.01&&depth<1.88)relief.push(depth);
-        }
+        if(Math.abs(points[i]-x)<21&&Math.abs(v)<.01&&points[i+2]>218)cuts.push(points[i+2]);
       }
-      assert.ok(relief.length>40&&Math.min(...relief)<.05&&Math.max(...relief)>1.8);
+      const bed=dir===1?219:219.6;
+      assert.ok(cuts.length>=6&&Math.min(...cuts)<bed+.03&&Math.max(...cuts)>bed+1.65);
+      assert.ok(near(points,x+31,h+dir*(dir===1?34:29),237.72),'菱格板向卷饰翻出');
     }
   }
   assert.deepEqual(body.children.map(i=>j.nodes[i].name).sort(),['Drawer','LeftDoor','RightDoor']);

@@ -14,7 +14,7 @@ function page(f){
   return breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['装饰花','#/asset/node-flowers'],f.label)+
     `<div class="flower-heading"><h1>${f.label}</h1>${nodeDownloads('data-flower-save')}</div>
     <div class="flower-desk">
-      <canvas aria-label="装饰花预览，拖动旋转，试戴时点选头发或衣襟"></canvas>
+      <canvas aria-label="装饰花预览，左键拖动旋转，右键拖动平移，试戴时点选头发或衣襟"></canvas>
       <section aria-label="装饰花试戴">
         <div>${[['solo','单看'],['chest','胸针'],['hair','发夹']].map(([key,label])=>`<button type="button" data-wear="${key}">${label}</button>`).join('')}</div>
         ${f.id===pouchId?`<div class="pouch-options">${pouchPresets.map(([id,label])=>`<button type="button" data-pouch="${id}">${label}</button>`).join('')}</div>`:''}
@@ -42,7 +42,6 @@ async function mount(root,signal,f){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,20),front=cam.clone();
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   const orbit=new OrbitControls(cam,canvas);
-  orbit.enablePan=false;
   front.position.set(0,2.02,5);
   front.left=front.bottom=-.72;
   front.right=front.top=.72;

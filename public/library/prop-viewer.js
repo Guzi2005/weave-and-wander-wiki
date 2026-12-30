@@ -146,14 +146,14 @@ export function mountPropViewer(host,asset,onError){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement;
   canvas.tabIndex=0;
-  canvas.setAttribute('aria-label',asset.title+'，拖动或按方向键旋转，滚轮或加减键缩放');
+  canvas.setAttribute('aria-label',asset.title+'，左键拖动或按方向键旋转，右键拖动平移，滚轮或加减键缩放，Home 复位');
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   host.append(canvas);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(22.65,1,.01,50);
   const orbit=new OrbitControls(camera,canvas);
-  orbit.enablePan=false;
+  const center=new T.Vector3();
   const key=new T.DirectionalLight(0xfff4e4,2.15);
   key.position.set(-2,4,3);
   key.castShadow=true;
@@ -202,7 +202,7 @@ export function mountPropViewer(host,asset,onError){
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
   scene.add(floor);
-  let parts,stopped=false,span=0,centerY=0,selected=asset.initial;
+  let parts,stopped=false,span=0,selected=asset.initial;
   const draw=()=>{
     if(!span||stopped)return;
     const rotation=camera.quaternion.clone();
@@ -233,8 +233,7 @@ export function mountPropViewer(host,asset,onError){
     const v=asset.views[index];
     camera.fov=v.fov??22.65;
     if(v.open)parts?.pose(v.open,v.partial);
-    if(v.focusX!=null)orbit.target.x=v.focusX;
-    orbit.target.y=v.focusHeight??centerY;
+    orbit.target.set(v.focusX??center.x,v.focusHeight??center.y,center.z);
     orbit.minDistance=span*.8;
     camera.position.setFromSphericalCoords(span*v.distance,T.MathUtils.degToRad(90-v.elevation),
       T.MathUtils.degToRad(v.azimuth)).add(orbit.target);
@@ -297,9 +296,8 @@ export function mountPropViewer(host,asset,onError){
       if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     });
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
-    box.getCenter(orbit.target);
-    if(asset.turned||asset.game||asset.parts||asset.single)orbit.target.set(0,orbit.target.y,0);
-    centerY=orbit.target.y;
+    box.getCenter(center);
+    if(asset.turned||asset.game||asset.parts||asset.single)center.set(0,center.y,0);
     floor.position.y=box.min.y-.001;
     span=Math.max(size.y,Math.hypot(size.x,size.z));
     Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
