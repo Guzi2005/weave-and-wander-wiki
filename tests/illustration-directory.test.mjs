@@ -41,7 +41,23 @@ test('插图按专题原页细分，同一图在衣物与图版中出现时直�
   assert.ok(plates.every(p=>p.href.startsWith('#/asset/WW-4DC-')&&!p.href.includes('?media')));
   assert.match(page('4dculture-portugal'),/portfolio-item\/portugal\//);
   assert.match(page('WW-BIB-JURKUVIENE-2006'),/原图版页 ↗/);
-  assert.doesNotMatch(page(),/<img[^>]*src="https:\/\/www\.lnkc\.lt/);
+});
+
+test('出处卡左列使用书封或首页，右列取同一组插图，专题首图不重复',()=>{
+  const html=page();
+  for(const group of groups){
+    const card=html.split('origin='+group.id+'"')[1].split('</a>')[0];
+    const [lead,strip]=card.split('class="il-samples"');
+    assert.match(lead,/class="il-cover"/);
+    const hero=group.cover||group.plates[0].cover;
+    assert.ok(lead.includes('src="'+hero+'"'));
+    const paths=Array.from(strip.matchAll(/<img [^>]*src="([^"]+)"/g),m=>m[1]);
+    assert.ok(paths.length>0&&paths.length<=4);
+    assert.equal(new Set([hero,...paths]).size,paths.length+1);
+    assert.ok(paths.every(path=>group.plates.some(p=>p.cover===path)));
+  }
+  assert.match(html,/class="il-cover"><img [^>]*src="\/assets\/patterns\/lt-op\/lt-first.png"/);
+  assert.match(html,/class="il-samples"[^>]*><span [^>]*><img loading="lazy"[^>]+src="https:\/\/www\.lnkc\.lt/);
 });
 
 test('章节与分页只浏览当前出处，切换页不漏图，未识别的出处回到目录',()=>{

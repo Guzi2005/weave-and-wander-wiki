@@ -6,6 +6,7 @@ import {loadMediaAnnotations} from './image-taxonomy.js';
 import {recordHref} from './geography.js';
 import {esc} from './region-entry-cards.js';
 import {catalogText} from './catalog-type.js';
+import {leborkMuseum} from './polish-institutions.js';
 
 // An illustration is a use of an image in a publication, independent of
 // whether the original is a photograph, a cutting diagram or a pattern.
@@ -28,7 +29,8 @@ function describe(id,record,book){
   if(id==='submitted')return {section:'供图',title:'用户提供的图表',note:'原始出处待考'};
   if(id.startsWith('4dculture-')||id==='lebork-kashubian'){
     const title=id==='lebork-kashubian'?record.title:s.country||s.title;
-    return {section:'网站专题',title,note:s.site,url:/^https?:\/\//i.test(s.url)?s.url:''};
+    return {section:'网站专题',title,note:s.site,url:/^https?:\/\//i.test(s.url)?s.url:'',
+      cover:id==='lebork-kashubian'?leborkMuseum.logo:''};
   }
   return {section:'图书与文献',title:book?.title||s.title||id,year:book?.source?.year||s.year,
     note:book?.source?.author||s.author,url:book?recordHref(book.id):'',cover:book?.media?.[0]?.path};
@@ -78,17 +80,33 @@ export function illustrationSamples(group){
   if(remote)return cover?[cover]:[];
   return [...new Set([plates[0],plates[Math.floor(plates.length/2)],plates.at(-1)])].map(p=>p.cover);
 }
+function sourceCard(group){
+  const {plates,cover,title,year,note,remote}=group;
+  const lead=cover||plates[0].cover;
+  // A site without its own cover uses the first plate once, on the left.
+  const rest=plates.filter(p=>!sameMedia(p.cover,lead));
+  const samples=rest.length<=4?rest:[0,1,2,3].map(i=>rest[Math.round(i*(rest.length-1)/3)]);
+  const label=[year,note,remote?'原站外链':''].filter(Boolean).join(' · ');
+  const detail=samples.length===1&&(samples[0].caption||samples[0].title);
+  const previews=samples.map(p=>{
+    const caption=p.caption||p.title;
+    return `<span title="${esc(caption)}">${thumb(p.cover)}<small hidden>${esc(p.title)}</small></span>`;
+  }).join('');
+  return `<a href="${esc(illustrationSourceHref(group.id))}">
+    <span class="il-cover">${thumb(lead)}<small hidden>${cover?'主图':'图版'}未加载</small></span>
+    <span class="il-body">
+      <span class="il-caption"><strong>${catalogText(title)}</strong><small>${plates.length} 幅</small></span>
+      <small>${esc(label)}</small>
+      ${samples.length?`<span class="il-samples" aria-hidden="true">${previews}${detail&&detail!==title?`<small>${esc(detail)}</small>`:''}</span>`:`<span class="il-only">${catalogText(plates[0].title)}</span>`}
+    </span></a>`;
+}
+
 function directory(groups){
   return ['图书与文献','网站专题','供图'].map(section=>{
     const list=groups.filter(g=>g.section===section);
     if(!list.length)return '';
     if(section==='图书与文献')list.sort((a,b)=>Number(a.year||9999)-Number(b.year||9999));
-    return `<section class="il-section"><h2>${section}</h2><div class="il-sources">${list.map(g=>{
-      const label=[g.year,g.note,g.remote?'原站外链':''].filter(Boolean).join(' · ');
-      return `<a href="${esc(illustrationSourceHref(g.id))}"><span class="il-samples">${illustrationSamples(g).map(path=>thumb(path)).join('')}</span>
-        <span class="il-caption"><strong>${catalogText(g.title)}</strong><small>${g.plates.length} 幅</small></span>
-        <small>${esc(label)}</small></a>`;
-    }).join('')}</div></section>`;
+    return `<section class="il-section"><h2>${section}</h2><div class="il-sources">${list.map(sourceCard).join('')}</div></section>`;
   }).join('');
 }
 
@@ -130,12 +148,12 @@ export function illustrationDirectory(records,rows,params){
       <header><h1>${catalogText(heading)}</h1><small>${group?'':groups.length+' 组 · '}${count} 幅</small></header>
       ${content}</article>`,
     async mount(root,signal){
-      if(!group)return;
-      for(const img of root.querySelectorAll('.il-image img')){
+      for(const img of root.querySelectorAll('.il-image img,.il-cover img,.il-samples img')){
         const failed=()=>{img.hidden=true;img.nextElementSibling.hidden=false;};
         if(img.complete&&!img.naturalWidth)failed();
         else img.addEventListener('error',failed,{once:true,signal});
       }
+      if(!group)return;
       const annotations=await loadMediaAnnotations();
       if(signal.aborted)return;
       for(const img of root.querySelectorAll('.il-image img')){

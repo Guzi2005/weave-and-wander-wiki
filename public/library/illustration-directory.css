@@ -3,31 +3,54 @@
 #view .il-directory h1{margin:0;font:400 clamp(1.4rem,2.4cqw,1.8rem)/1.45 var(--entry-title,var(--sans))}
 .il-directory small,.il-credit,.il-chapters{font:400 .85rem/1.65 var(--sans);color:var(--ink-soft)}
 #view .il-section h2{font:400 1.18rem/1.6 var(--entry-title,var(--sans));color:var(--sage);margin:1.35rem 0 .85rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
-.il-sources,.il-plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.7rem 1.3rem}
-#view :is(.il-sources,.il-plates)>a,#view .il-plates>div>a{display:block;text-decoration:none;color:var(--ink)}
-.il-samples,.il-image{display:flex;align-items:center;justify-content:center;background:#ad946312;gap:.5rem;padding:.8rem;height:clamp(9rem,16cqw,14rem);margin-bottom:.6rem}
-.il-samples img{width:30%;max-height:100%;object-fit:contain;box-shadow:0 1px 4px #35250926}
-.il-samples img:only-child{width:auto;max-width:100%}
-.il-caption{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:baseline}
+.il-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.35rem}
+#view .il-sources>a,#view .il-plates>div>a{text-decoration:none;color:var(--ink)}
+#view .il-sources>a{
+  display:grid;grid-template-columns:24% minmax(0,1fr);align-items:center;
+  padding:1rem;gap:1.1rem;background:#fffaf04d;border:1px solid var(--line)
+}
+#view .il-sources>a:is(:hover,:focus-visible){border-color:var(--sage)}
+.il-cover{display:grid;place-items:center;min-width:0}
+.il-cover img{width:100%;height:clamp(9rem,14cqw,11rem);object-fit:contain;filter:drop-shadow(1px 2px 2px #35250929)}
+.il-body{min-width:0;display:flex;flex-direction:column;gap:.25rem}
+.il-caption{display:grid;grid-template-columns:1fr auto;gap:.65rem;align-items:baseline}
+.il-caption small{white-space:nowrap;color:var(--sage)}
+.il-samples{display:flex;gap:.6rem;margin-top:.55rem;align-items:center}
+.il-samples>span{min-width:0;flex:1;display:grid;place-items:center;height:clamp(5rem,7.6cqw,6.5rem);overflow:hidden}
+.il-samples img{width:100%;height:100%;min-height:0;object-fit:contain}
+.il-samples>span:only-child{flex:0 1 33%}
+.il-samples>span>small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:.76rem;line-height:1.4}
+.il-samples>small{flex:2;min-width:0}
+.il-only{margin-top:.65rem}
 .il-directory strong{font:400 1.05rem/1.45 var(--entry-title,var(--sans))}
 .il-directory a:is(:hover,:focus-visible) strong{color:var(--sage);text-decoration:underline;text-underline-offset:.2em}
 .il-credit{margin:.5rem 0 1rem}
 .il-chapters{margin-bottom:1rem}
 #view .il-chapters a[aria-current]{font-weight:700;color:var(--ink);text-decoration:none}
-.il-plates{grid-template-columns:repeat(4,minmax(0,1fr))}
+.il-plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.7rem 1.3rem}
+#view .il-plates>div>a{display:block}
 .il-plates strong{font-size:1rem}
-.il-image{height:clamp(11rem,21cqw,20rem);padding:.45rem}
+.il-image{display:flex;align-items:center;justify-content:center;background:#ad946312;margin-bottom:.6rem;height:clamp(11rem,21cqw,20rem);padding:.45rem}
 .il-image img{width:100%;height:100%;object-fit:contain}
 .il-directory [hidden]{display:none}
 .il-plates small{display:block}
+@container (max-width:960px){
+  .il-sources{grid-template-columns:1fr}
+  #view .il-sources>a{grid-template-columns:min(24%,9rem) minmax(0,1fr)}
+  .il-cover img{height:clamp(9rem,28cqw,12rem)}
+  .il-samples>span{height:clamp(5rem,17cqw,7rem)}
+}
 @container (max-width:900px){
-  .il-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
   .il-plates{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .il-samples,.il-image{height:26cqw}
+  .il-image{height:26cqw}
 }
 @container (max-width:590px){
-  .il-sources{grid-template-columns:1fr;gap:1.2rem}
-  .il-samples{height:40cqw}
+  #view .il-sources>a{padding:.7rem;gap:.8rem;grid-template-columns:26% minmax(0,1fr)}
+  .il-cover img{height:36cqw}
+  .il-samples{gap:.35rem;margin-top:.25rem}
+  .il-samples>span{height:21cqw}
+  .il-samples>span:nth-child(4){display:none}
+  .il-caption strong{font-size:1rem}
   .il-plates{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem .8rem}
   .il-image{height:46cqw}
   .il-directory small{font-size:.8rem}
