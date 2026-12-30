@@ -14,9 +14,6 @@ export const props=[{
     {label:'正面',azimuth:0,elevation:6,distance:1.88},
     {label:'背面',azimuth:180,elevation:12,distance:1.88},
     {label:'俯视',azimuth:0,elevation:82,distance:1.96},
-    {label:'坐垫条纹',target:[1.12,.68,.37],azimuth:-28,elevation:18,distance:2.05},
-    {label:'靠枕',target:[-1.15,1.04,-.26],azimuth:8,elevation:12,distance:2.74},
-    {label:'编织篮',target:[0,.24,.44],azimuth:9,elevation:3,distance:2.4},
   ]
 },{
   id:'WW-LIMIS-LEM-B-1799',accession:'LEM B 1799',title:'收音机小桌',
@@ -25,7 +22,7 @@ export const props=[{
   keywords:['LEM LBM 41952','1282503999','Jonas Aleksejūnas','Kaunas','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作与使用地',
   model:folder+'lem-b-1799.glb',cover:folder+'lem-b-1799.webp',
-  initial:1,views:[
+  initial:1,drawer:true,views:[
     {label:'正面',photo:folder+'lem-b-1799-1.jpg',azimuth:-1.65,elevation:15.7,distance:3.16},
     {label:'左前方',photo:folder+'lem-b-1799-2.jpg',azimuth:-42.37,elevation:15.86,distance:3.24,roll:2.75}
   ]
@@ -48,10 +45,6 @@ export const props=[{
   keywords:['LEM LBM 4584','1271068323','碗柜','DUB','Panevėžys','Kupiškis','Skodiniai','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-PN',placeRole:'制作与购入地',
   model:folder+'lem-b-2164.glb',cover:folder+'lem-b-2164.webp',
-  details:[
-    {label:'上柜雕花',target:[.37,1.076,.076],distance:.79,photoFrame:[1294,846,675]},
-    {label:'下柜雕花',target:[.259,.359,.258],distance:.72,photoFrame:[1125,1796,599]}
-  ],
   parts:[
     ['上柜',['UpperLeft','左门'],['UpperGlass','玻璃门'],['UpperRight','右门']],
     ['抽屉',['DrawerLeft','左屉'],['DrawerRight','右屉']],
@@ -68,7 +61,7 @@ export const props=[{
   keywords:['LEM LBM 5127','1271044176','Klaipėdos r. sav.','siuvėjas','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KL',placeRole:'制作地',
   model:folder+'lem-b-2162.glb',cover:folder+'lem-b-2162.webp',
-  initial:0,frontFill:true,details:[{label:'抽屉近看',target:[.037,.669,.342],distance:2.14,azimuth:-6.5,elevation:13.4,fov:23.35,photoFrame:[1337,644,1215]}],views:[
+  initial:0,frontFill:true,drawer:true,views:[
     {label:'正面',photo:folder+'lem-b-2162-1.jpg',azimuth:-4.6,elevation:17.4,distance:1.39,roll:.64,fov:48,focusHeight:.376,open:[]}
   ]
 },{
@@ -78,10 +71,7 @@ export const props=[{
   keywords:['LEM LBM 27620','1281277787','1925','Kaunas','Obeliai','Alfonsas Zauka','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作地',
   model:folder+'lem-b-2457.glb',cloth:folder+'lem-b-2457-cloth.glb',cover:folder+'lem-b-2457.webp',
-  initial:0,details:[
-    {label:'门板雕花',target:[0,.445,.177],distance:1.53,fov:22.65,photoFrame:[810,1965,760]},
-    {label:'盖布刺绣',target:[.042,1.753,.214],distance:1.12,fov:22.65,photoFrame:[935,333,729]}
-  ],views:[
+  initial:0,views:[
     {label:'左前方',photo:folder+'lem-b-2457-1.jpg',azimuth:-18,elevation:5.7,distance:1.79,fov:36.8,roll:.48,focusHeight:.94,open:[]}
   ]
 },{
@@ -92,10 +82,6 @@ export const props=[{
   museum:'lem-lithuania',site:'limis',country:'world-440',placeRole:'馆藏所在国',
   model:folder+'lem-b-2375.glb',cover:folder+'lem-b-2375.webp',
   parts:[['柜门',['LeftDoor','左门'],['RightDoor','右门']],['抽屉',['Drawer','上屉']]],
-  details:[
-    {label:'左柱刻纹',target:[-.351,.521,.23],distance:1.27,fov:23,azimuth:-14,elevation:3,photoFrame:[616,1125,770]},
-    {label:'右柱刻纹',target:[.351,.521,.23],distance:1.27,fov:23,azimuth:-14,elevation:3,photoFrame:[1656,941,664]}
-  ],
   initial:0,rakingLight:true,views:[
     {label:'闭合',photo:folder+'lem-b-2375-1.jpg',azimuth:-30,elevation:16.05,distance:3.03,roll:1.07,fov:26.3,focusHeight:.45,focusX:.044,open:[]},
     {label:'右门与抽屉开启',photo:folder+'lem-b-2375-2.jpg',azimuth:-30,elevation:15.8,distance:3.21,roll:2.32,fov:26.3,focusHeight:.441,focusX:.085,open:['RightDoor'],partial:{Drawer:.32}}
@@ -108,10 +94,6 @@ export const props=[{
   keywords:['LEM LBM 29519','1282525616','Plungė','Plungės r. sav.','星形','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-TE',placeRole:'制作地',
   model:folder+'lem-b-694.glb',cover:folder+'lem-b-694.webp',
-  details:[
-    {label:'后脚侧看',view:0,target:[0,.242,-.073],distance:1.34,azimuth:90,elevation:0,fov:24.2,photoFrame:[1304,1630,1114]},
-    {label:'五角星孔纹',view:1,target:[0,.469,.017],distance:.827,azimuth:0,elevation:89.8,fov:22.8,photoFrame:[1161,819,1140]}
-  ],
   initial:0,views:[
     {label:'全貌',photo:folder+'lem-b-694-1.jpg',azimuth:25.8,elevation:13.25,distance:2.33,roll:-2.32,fov:29.8,focusHeight:.49},
     {label:'椅面俯视',photo:folder+'lem-b-694-2.jpg',azimuth:3.03,elevation:61.8,distance:.956,roll:-1.61,fov:33,focusHeight:.473}
@@ -123,9 +105,9 @@ export const props=[{
   keywords:['LEM LBM 29596','1282547960','Jurgis Mažylis','Kazimieras Mažylis','Kaunas','花几','花盆架','LIMIS','立陶宛民族志博物馆'],
   museum:'lem-lithuania',site:'limis',country:'world-440',area:'WW-LT-COUNTY-KU',placeRole:'制作与使用地',
   model:folder+'lem-b-2456.glb',cover:folder+'lem-b-2456.webp',
-  proof:{width:1701,height:2466,focal:4758.39,cx:872.74,cy:1217.36},
+  single:true,
   initial:0,views:[
-    {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-37.92,elevation:15.364,distance:2.29709,roll:-1.849,target:[0,.46,0]}
+    {label:'左前方',photo:folder+'lem-b-2456-1.jpg',azimuth:-37.92,elevation:15.364,distance:2.497,roll:-1.849,fov:29.05,focusHeight:.46,focusX:-.009}
   ]
 }].map(row=>({...row,displayTitle:[row.accession,row.title].filter(Boolean).join(' '),tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:row.country&&'#/region/'+row.country}));

@@ -1,4 +1,4 @@
-export function mountImageView(stage, image, controls, focus, onTransform) {
+export function mountImageView(stage, image, controls, focus) {
   const events = new AbortController();
   const options = {signal: events.signal};
   let zoom = 1;
@@ -24,7 +24,6 @@ export function mountImageView(stage, image, controls, focus, onTransform) {
     y = Math.min(limitY, Math.max(-limitY, y));
     image.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
     stage.classList.toggle('is-zoomed', limitX > 0 || limitY > 0);
-    onTransform?.({x, y, zoom});
   }
 
   function setZoom(value, originX = 0, originY = 0) {

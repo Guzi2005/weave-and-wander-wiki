@@ -202,7 +202,7 @@ export function mountPropViewer(host,asset,onError){
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
   scene.add(floor);
-  let parts,detailView,stopped=false,span=0,centerY=0,selected=asset.initial;
+  let parts,stopped=false,span=0,centerY=0,selected=asset.initial;
   const draw=()=>{
     if(!span||stopped)return;
     const rotation=camera.quaternion.clone();
@@ -210,21 +210,14 @@ export function mountPropViewer(host,asset,onError){
     renderer.render(scene,camera);
     camera.quaternion.copy(rotation);
   };
-  let frame={x:0,y:0,zoom:1};
   const project=()=>{
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     camera.aspect=w/h;
-    if(asset.proof){
-      // Match object-fit:contain and the photo's transform in CSS pixels.
-      const {width,height,focal,cx,cy}=asset.proof;
-      const scale=Math.min(w/width,h/height)*frame.zoom;
-      camera.fov=T.MathUtils.radToDeg(2*Math.atan(h/(2*focal*scale)));
-      camera.setViewOffset(w,h,(width/2-cx)*scale-frame.x,(height/2-cy)*scale-frame.y,w,h);
-    }else{
-      camera.zoom=asset.game?Math.min(1,w/h*.65):Math.min(1,w/h*(asset.parts?1.04:asset.views[selected].focusHeight==null?1.22:1));
-      camera.setViewOffset(w,h,0,h*.008,w,h);
-    }
+    const fit=asset.game ? .65 : asset.single ? 1.42 : asset.parts ? 1.04 :
+      asset.views[selected].focusHeight==null ? 1.22 : 1;
+    camera.zoom=Math.min(1,w/h*fit);
+    camera.setViewOffset(w,h,0,h*.008,w,h);
     camera.updateProjectionMatrix();
     draw();
   };
@@ -234,25 +227,17 @@ export function mountPropViewer(host,asset,onError){
   });
   observer.observe(host);
   orbit.addEventListener('change',draw);
-  function view(index,detail){
-    if(asset.views[index].target)detail=asset.views[index];
+  function view(index){
     selected=index;
-    detailView=detail;
     if(!span)return;
-    const {azimuth,elevation,focusHeight}=asset.views[index];
-    camera.fov=detail?.fov??asset.views[index].fov??22.65;
-    if(asset.views[index].open)parts?.pose(asset.views[index].open,asset.views[index].partial);
-    if(detail){
-      orbit.target.fromArray(detail.target);
-      orbit.minDistance=.18;
-      camera.position.setFromSphericalCoords(detail.distance,T.MathUtils.degToRad(90-(detail.elevation??0)),
-        T.MathUtils.degToRad(detail.azimuth??0)).add(orbit.target);
-    }else{
-      if(asset.details||asset.game)orbit.target.set(asset.views[index].focusX??0,centerY,0);
-      orbit.target.y=focusHeight??centerY;
-      orbit.minDistance=span*.8;
-      camera.position.setFromSphericalCoords(span*asset.views[index].distance,T.MathUtils.degToRad(90-elevation),T.MathUtils.degToRad(azimuth)).add(orbit.target);
-    }
+    const v=asset.views[index];
+    camera.fov=v.fov??22.65;
+    if(v.open)parts?.pose(v.open,v.partial);
+    if(v.focusX!=null)orbit.target.x=v.focusX;
+    orbit.target.y=v.focusHeight??centerY;
+    orbit.minDistance=span*.8;
+    camera.position.setFromSphericalCoords(span*v.distance,T.MathUtils.degToRad(90-v.elevation),
+      T.MathUtils.degToRad(v.azimuth)).add(orbit.target);
     orbit.update();
     project();
   }
@@ -265,7 +250,7 @@ export function mountPropViewer(host,asset,onError){
       case 'ArrowDown': direction.phi+=.12;break;
       case '+': case '=': direction.radius/=1.15;break;
       case '-': direction.radius*=1.15;break;
-      case 'Home':view(selected,detailView);break;
+      case 'Home':event.preventDefault();view(selected);return;
       default:return;
     }
     event.preventDefault();
@@ -313,14 +298,13 @@ export function mountPropViewer(host,asset,onError){
     });
     const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
     box.getCenter(orbit.target);
-    if(asset.turned)orbit.target.set(0,orbit.target.y,0);
+    if(asset.turned||asset.game||asset.parts||asset.single)orbit.target.set(0,orbit.target.y,0);
     centerY=orbit.target.y;
     floor.position.y=box.min.y-.001;
     span=Math.max(size.y,Math.hypot(size.x,size.z));
     Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
     key.shadow.camera.updateProjectionMatrix();
     orbit.maxDistance=span*8;
-    for(const button of host.closest('figure')?.querySelectorAll('[data-detail]')||[])button.hidden=false;
     parts=bindParts({model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
     view(selected);
     host.dataset.ready='true';
@@ -332,6 +316,5 @@ export function mountPropViewer(host,asset,onError){
     dispose();
     onError();
   });
-  return {view,dispose,reset(){parts?.pose();view(selected);},
-    setFrame(next){frame=next;project();}};
+  return {view,dispose,reset(){parts?.pose();view(selected);}};
 }

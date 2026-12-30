@@ -138,7 +138,7 @@ const records={
     reconstruction:photo=>
       '<p>总高和总宽按馆录制作。对照'+photo(0,'左前方馆图')+'，四腿从顶框下方向外张开。左右托板处在同一高度，中央托板低一阶，四角开缺口避让架腿。</p>'+
       '<p>两侧托板下各有前后两根托木。对照'+photo(0,'馆图中的托木末端')+'，左边的斜面较长，右边在板下留有一截短直边，斜面较陡。两边的斜面都在接近平底处略微转圆。</p>'+
-      '<p>细斜撑上端平切，抵住托木。左前方的斜撑下端可见短平边，靠腿处还有一道窄面。模型在这里收窄斜撑两侧，在腿上开浅槽承接。馆方仅有一张照片，槽形与深度、背面接法、进深、层间距和切角均为复原估算。木纹、漆色和水渍由程序模拟。'+photo(0,'核对接缝')+'</p>'
+      '<p>细斜撑上端平切，抵住托木。左前方的斜撑下端可见短平边，靠腿处还有一道窄面。模型在这里收窄斜撑两侧，在腿上开浅槽承接。馆方仅有一张照片，槽形与深度、背面接法、进深、层间距和切角均为复原估算。木纹、漆色和水渍由程序模拟。</p>'
   },
   'WW-LIMIS-LEM-B-694':{
     data:chair,
@@ -207,52 +207,24 @@ function gamePropPage(p){
     '<p><a href="#/guide?section=rest">游戏指南　长椅与小睡 →</a></p></section>';
 }
 
-function proofFigure(){
-  return '<div class="prop-pair prop-proof" data-toc-title="叠合检验"><figure data-view="0">'+
-    '<figcaption><div class="prop-modes" role="group" aria-label="叠合检验">'+
-    '<button type="button" data-mode="photo"><span>实物</span>原图</button>'+
-    '<button type="button" data-mode="overlay">叠合</button>'+
-    '<button type="button" data-mode="model"><span>三维复刻</span></button>'+
-    '<button type="button" data-mode="difference">差异</button></div>'+
-    '<label>模型不透明度<input type="range" min="0" max="100" value="50"><output>50%</output></label>'+
-    '<div class="prop-tools"><button type="button" data-image-zoom="out" aria-label="缩小">−</button>'+
-    '<button type="button" data-image-zoom="in" aria-label="放大">＋</button>'+
-    '<button type="button" data-reset data-image-zoom="reset">复位</button>'+
-    '<button type="button" data-proof-open>放大原图</button></div>'+
-    '<small data-hint role="status">正在载入模型…</small></figcaption>'+
-    '<div class="prop-stage prop-photo" tabindex="0" aria-label="原图与模型叠合，滚轮或加减键缩放，放大后拖动或按方向键平移"><img alt="" draggable="false"></div>'+
-    '<small data-credit></small><div class="prop-canvas" inert></div></figure></div>';
-}
-
-function mountProof(host,viewer,signal){
-  const figure=host.closest('figure'),stage=figure.querySelector('.prop-photo');
-  const controls=figure.querySelector('figcaption'),slider=controls.querySelector('input');
-  const modes=controls.querySelectorAll('[data-mode]');
-  let frame,mode,opacity=50;
-  const stop=mountImageView(stage,stage.querySelector('img'),controls,null,next=>{
-    frame=next;
-    if(mode!=='model')viewer.setFrame(frame);
-  });
-  signal.addEventListener('abort',stop,{once:true});
-  function show(next){
-    const model=next==='model';
-    if(mode==='model'&&!model)viewer.reset();
-    if(model!==(mode==='model'))viewer.setFrame(model?{zoom:1,x:0,y:0}:frame);
-    mode=next;
-    figure.dataset.layer=mode;
-    host.inert=!model;
-    stage.inert=model;
-    for(const button of modes)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
-    slider.value=mode==='photo'?0:mode==='overlay'?opacity:100;
-    controls.querySelector('output').value=slider.value+'%';
-    host.style.opacity=slider.valueAsNumber/100;
+function furnitureMedia(p){
+  const photo='<button type="button" class="prop-stage prop-photo" aria-label="放大馆图"'+(p.single?' hidden':'')+'><img alt=""></button>';
+  const model='<div class="prop-stage prop-model"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>';
+  const reset='<button type="button" data-reset>复位</button><small data-hint role="status">正在载入模型…</small>';
+  if(p.single){
+    return '<div class="prop-pair prop-single" data-toc-title="实物与三维复刻"><figure data-view="0">'+
+      '<figcaption><button type="button" data-model aria-pressed="true">三维复刻</button>'+
+      '<button type="button" data-original aria-pressed="false">实物原图</button>'+reset+
+      '<small data-credit hidden></small></figcaption>'+model+photo+'</figure></div>';
   }
-  for(const button of modes)button.onclick=()=>show(button.dataset.mode);
-  slider.oninput=()=>{
-    opacity=slider.valueAsNumber;
-    show('overlay');
-  };
-  show('overlay');
+  const angles=p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':
+    p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join('');
+  return '<div class="prop-pair" data-toc-title="实物与三维复刻">'+
+    '<figure>'+photo+'<figcaption><span>实物</span>'+angles+'<small data-credit></small></figcaption></figure>'+
+    '<figure>'+model+'<figcaption><span>三维复刻</span>'+
+    (p.drawer?'<button type="button" data-drawer hidden>拉开抽屉</button>':'')+
+    (p.cloth?'<button type="button" data-door hidden>打开柜门</button><button type="button" data-cloth hidden>隐藏盖布</button>':'')+
+    reset+'</figcaption></figure>'+partControls(p)+'</div>';
 }
 
 export function propPage(p){
@@ -263,15 +235,7 @@ export function propPage(p){
   const record={id:p.id,source,museumObject:{limis:v}};
   const cite='<sup><button type="button" data-prop-note aria-label="查看馆录出处">[1]</button></sup>';
   return references(p,v,facts,cite)+breadcrumbHTML(guide,['模型资产',propsHref],p.title)+heading(p)+
-    (p.proof?proofFigure():'<div class="prop-pair" data-toc-title="实物与三维复刻">'+
-    '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
-    '<figcaption><span>实物</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'<small data-credit></small></figcaption></figure>'+
-    '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>'+
-    '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button>'+
-    (p.cloth?'<button type="button" data-door hidden>打开柜门</button><button type="button" data-cloth hidden>隐藏盖布</button>':'')+
-    (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+
-    '<button type="button" data-reset>复位</button><small data-hint role="status">正在载入模型…</small></figcaption></figure>'+
-    partControls(p)+'</div>')+
+    furnitureMedia(p)+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description" data-content-origin="translation" data-origin-url="'+url+'">'+
     '<h2>描述</h2><blockquote class="entry-original" lang="lt">'+esc(v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim())+cite+'</blockquote>'+
     '<p>'+esc(translation)+cite+'</p></section>'+
@@ -315,7 +279,7 @@ export function renderProps(view,path,params){
     const ref=event.target.closest('[data-photo-ref]');
     if(ref){
       choose(Number(ref.dataset.photoRef));
-      get('.prop-proof [data-mode="photo"]')?.click();
+      if(p.single)showOriginal(true);
       (buttons[index]||get('.prop-photo')).focus({preventScroll:true});
       get('.prop-pair').scrollIntoView({block:'center'});
     }
@@ -325,27 +289,28 @@ export function renderProps(view,path,params){
   const files=records[p.id]?.data.digitalObjectDataList;
   let viewer,stopImage,index=p.initial,disposed=false;
   const buttons=[...page.querySelectorAll('button[data-view]')];
-  const details=[...page.querySelectorAll('[data-detail]')];
-  function choose(i,detail){
+  function showOriginal(original){
+    get('.prop-photo').hidden=!original;
+    get('.prop-model').hidden=original;
+    get('[data-credit]').hidden=!original;
+    get('[data-reset]').hidden=original;
+    get('[data-original]').setAttribute('aria-pressed',original);
+    get('[data-model]').setAttribute('aria-pressed',!original);
+  }
+  if(p.single){
+    get('[data-original]').onclick=()=>showOriginal(true);
+    get('[data-model]').onclick=()=>showOriginal(false);
+  }
+  function choose(i){
     index=i;
     const v=p.views[i];
     buttons.forEach((button,j)=>button.setAttribute('aria-pressed',i===j));
-    details.forEach(button=>button.setAttribute('aria-pressed',String(p.details[button.dataset.detail]===detail)));
     if(!photo){
       viewer?.view(i);
       return;
     }
     photo.src=v.photo;
-    photo.alt=p.title+'（'+(detail?.label||v.label)+'）';
-    photo.classList.toggle('is-detail',!!detail);
-    if(detail){
-      // Keep the original intact. Frame the same part of the closed photo
-      // as the 3D camera, with the same extra space for narrow screens.
-      const [x,y,height]=detail.photoFrame;
-      const [w,h]=files[i].media.highestQualityImage.resolution.split('x').map(Number);
-      photo.style.setProperty('--frame-height',h/height);
-      photo.style.setProperty('--frame-shift','translate('+(-100*x/w)+'%,'+(-100*y/h)+'%)');
-    }
+    photo.alt=p.title+'（'+v.label+'）';
     const info=files[i].descriptionMetadata.descriptionInfo;
     const byline=get('[data-credit]');
     byline.textContent=info.authors?.map(a=>a.title).join('、')||'';
@@ -354,19 +319,14 @@ export function renderProps(view,path,params){
       date.textContent=info.creationDateStr;
       byline.append(byline.textContent?'，':'',date);
     }
-    viewer?.view(i,detail);
+    viewer?.view(i);
   }
   buttons.forEach((button,i)=>button.onclick=()=>choose(i));
-  for(const button of details){
-    const detail=p.details[button.dataset.detail];
-    button.onclick=()=>choose(detail.view??p.initial,detail);
-  }
-  get('[data-reset]').onclick=()=>(p.game||p.details)?choose(p.initial):viewer?.reset();
+  get('[data-reset]').onclick=()=>p.game||p.parts?choose(p.initial):viewer?.reset();
   choose(index);
   if(dialog){
     bindDialogMotion(dialog);
-    const openPhoto=get('[data-proof-open]')||get('.prop-photo');
-    openPhoto.onclick=()=>{
+    get('.prop-photo').onclick=()=>{
       image.src=photo.src;
       image.alt=photo.alt;
       openDialog(dialog);
@@ -385,16 +345,14 @@ export function renderProps(view,path,params){
     dialog.onclose=()=>stopImage?.();
   }
   function fallback(){
-    if(p.proof){
-      const figure=host.closest('figure');
-      figure.dataset.layer='photo';
-      get('.prop-photo').inert=false;
-      host.remove();
-      for(const el of figure.querySelectorAll('.prop-modes,label,[data-image-zoom]'))el.hidden=true;
+    if(p.single){
+      showOriginal(true);
+      get('[data-model]').hidden=true;
+      get('[data-original]').hidden=true;
     }
     get('[data-hint]').textContent='三维视图暂时不可用';
     get('[data-reset]').hidden=true;
-    for(const button of page.querySelectorAll('[data-drawer],[data-door],[data-cloth],[data-detail]'))button.hidden=true;
+    for(const button of page.querySelectorAll('[data-drawer],[data-door],[data-cloth]'))button.hidden=true;
     if(p.parts)get('.prop-actions').hidden=true;
     if(p.game)buttons.forEach(button=>button.hidden=true);
   }
@@ -402,7 +360,6 @@ export function renderProps(view,path,params){
     if(disposed)return;
     viewer=mountPropViewer(host,p,fallback);
     viewer.view(index);
-    if(p.proof)mountProof(host,viewer,events.signal);
   }).catch(error=>{console.error(error);fallback();});
   return ()=>{disposed=true;events.abort();toc.cleanup();viewer?.dispose();stopImage?.();dialog?.close();};
 }

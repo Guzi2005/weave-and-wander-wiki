@@ -451,7 +451,7 @@ test('LEM B 2375 两幅馆图分别还原闭合和右门、抽屉开启的状态
   assert.deepEqual(item.views[0].open,[]);
   assert.deepEqual(item.views[1].open,['RightDoor']);
   assert.ok(item.views[1].partial.Drawer>0&&item.views[1].partial.Drawer<1);
-  assert.match(html,/左柱刻纹.*右柱刻纹/);
+  assert.doesNotMatch(html,/左柱刻纹|右柱刻纹/);
   assert.doesNotMatch(html,/制作地/);
   const graph=buildRelations({data:{records:[]}});
   for(const href of [item.countryHref,'#/research/item/'+item.museum,'#/research/item/'+item.site,...item.tags.map(propFilter)]){
@@ -518,7 +518,7 @@ test('LEM B 694 全貌、椅面俯视和制作地，两个近景各自取图',as
   const html=propPage(item);
   assert.ok(html.includes(rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()));
   assert.ok(file(item.cover).length);
-  assert.deepEqual(item.details.map(d=>d.view),[0,1]);
+  assert.deepEqual(item.views.map(v=>v.label),['全貌','椅面俯视']);
   assert.deepEqual(rec.digitalObjectDataList.map(o=>o.id),[1282525645,1282525653]);
   for(const [i,o] of rec.digitalObjectDataList.entries()){
     const {width,height}=await sharp(file(item.views[i].photo)).metadata();
@@ -582,7 +582,7 @@ test('靠背椅实尺，后脚先直后弯，浅凹座板有 141 个真实通孔
   assert.equal(keys.size-edges.size+index.count/3,2-2*141);
 });
 
-test('LEM B 2456 木制花架在同一画面叠合原图和三维复刻，可调不透明度',async()=>{
+test('LEM B 2456 木制花架默认显示模型，可在同一画面切换实物原图',async()=>{
   const item=props.find(row=>row.accession==='LEM B 2456');
   const rec=JSON.parse(file(item.model.replace(/\.glb$/,'.json')));
   assert.equal(rec.id,1282547960);
@@ -595,12 +595,9 @@ test('LEM B 2456 木制花架在同一画面叠合原图和三维复刻，可调
   const html=propPage(item);
   for(const title of ['Jurgis Mažylis','Kazimieras Mažylis','Kauko al.',
       rec.publicityInformation.slice(3,-4).replaceAll('&nbsp;',' ').trim()])assert.ok(html.includes(title),title);
-  assert.deepEqual([item.proof.width,item.proof.height],[width,height]);
   assert.equal((html.match(/<figure\b/g)||[]).length,1);
-  assert.match(html,/data-toc-title="叠合检验".*prop-photo.*prop-canvas.*<\/figure>/);
-  assert.match(html,/type="range" min="0" max="100" value="50"/);
-  assert.deepEqual([...html.matchAll(/data-mode="(\w+)"/g)].map(m=>m[1]),['photo','overlay','model','difference']);
-  assert.doesNotMatch(html,/data-detail|左端斜切|右端斜切|前撑接头|后撑接头/);
+  assert.match(html,/prop-single.*prop-model.*prop-photo"[^>]* hidden/);
+  assert.match(html,/data-model aria-pressed="true">三维复刻.*data-original aria-pressed="false">实物原图/);
   assert.ok(file(item.cover).length);
   assert.ok(propDirectory('花架').includes(item.href));
   for(const id of [item.site,item.museum,item.country,item.area])assert.ok(relatedProps(id).some(row=>row.href===item.href));
@@ -651,11 +648,25 @@ test('花架四块托板、双向外撇的架腿和四组斜削托木与斜撑',
   }
 });
 
+test('家具只提供日常浏览和部件操作，移除审核工具与局部镜头',()=>{
+  for(const asset of props){
+    const html=propPage(asset);
+    assert.doesNotMatch(html,/叠合|不透明度|差异|核对接缝|type="range"|data-detail|data-proof|data-mode=/);
+    assert.equal(asset.details,undefined);
+    assert.equal(asset.proof,undefined);
+    assert.equal(html.includes('data-drawer'),!!asset.drawer);
+    assert.equal((html.match(/class="prop-canvas"/g)||[]).length,1);
+    assert.match(html,/data-reset/);
+  }
+  assert.deepEqual(props.find(p=>p.game).views.map(v=>v.label),['全貌','正面','背面','俯视']);
+});
+
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props.filter(row=>row.site==='limis')){
     const html=propPage(asset);
-    assert.match(html,/class="prop-stage prop-photo".*?data-credit.*?class="prop-canvas"/);
-    assert.ok(html.indexOf('<span>实物</span>')>=0 && html.indexOf('<span>实物</span>')<html.indexOf('<span>三维复刻</span>'));
+    assert.match(html,/class="prop-stage prop-photo"/);
+    assert.match(html,/data-credit/);
+    if(!asset.single)assert.match(html,/<span>实物<\/span>.*prop-canvas.*<span>三维复刻<\/span>/);
     const heading=html.match(/<header class="ap-detail-heading">([\s\S]+?)<\/header>/)[1];
     assert.match(heading,/ap-title-row.*<h1>.*ap-accession.*entry-inline-names.*ap-download-menu.*ap-download-icon/);
     assert.match(heading,/mp-asset-links.*ap-bookmark-chain.*家具.*ap-bookmark-tag/);
