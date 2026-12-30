@@ -1,12 +1,7 @@
 const lines={
-  save:'M5 3h11l4 4v14H4V3h1 M8 3v6h8V3 M8 21v-8h8v8',
-  back:'M20 12H4m7-7-7 7 7 7',
   stars:'M10 3c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4',
-  printer:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',
-  tag:'M3 3h10l9 9-10 10-9-9ZM8 7a1 1 0 1 0 .01 0',
   search:'M10 3a7 7 0 1 0 .01 0M15 15l6 6',
   copy:'M8 8h12v13H8zM4 16V3h11',
-  move:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
   close:'M5 5l14 14M5 19 19 5'
 };
 export function icon(name){

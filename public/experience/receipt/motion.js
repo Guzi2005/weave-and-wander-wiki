@@ -5,7 +5,7 @@ export async function feed(tickets) {
   if(reduced.matches || !tickets.length) return;
   const run=++cycle;
   $('.machine').classList.add('busy');
-  $('#lamp').textContent='PRINT';
+  $('#lamp').textContent='正在打印';
   const outlet=$('.outlet');
   // Feed at the real slot. Use the first few sheets to keep large batches quick.
   const visible=tickets.slice(0,3);
@@ -37,7 +37,7 @@ export async function feed(tickets) {
   visible.forEach(ticket=>ticket.style.visibility='');
   if(run===cycle){
     $('.machine').classList.remove('busy');
-    $('#lamp').textContent='READY';
+    $('#lamp').textContent='打印完成';
   }
 }
 

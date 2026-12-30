@@ -1,8 +1,8 @@
 import {parseReceipts} from './parse.js';
 
 export const colors = [
-  ['米白','#fffcf1'], ['奶黄','#fff0b9'], ['蜜桃','#ffdcce'], ['樱粉','#ffdae6'],
-  ['薰衣草','#e7defb'], ['晴蓝','#d5ebfc'], ['薄荷','#d4efdf']
+  ['米白','#fffefa'], ['奶黄','#f8edcc'], ['蜜桃','#f7e3d6'], ['樱粉','#f4e0e3'],
+  ['薰衣草','#eae6f3'], ['晴蓝','#e0ebf1'], ['薄荷','#dfece3']
 ];
 export const initialTags = ['备忘','待办','资源','灵感'].map((name,i)=>({name,color:colors[[0,1,5,3][i]][1]}));
 export const blank = () => ({version:1, serial:0, tags:structuredClone(initialTags), notes:[], examples:true});

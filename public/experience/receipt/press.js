@@ -14,9 +14,9 @@ const wall=$('#wall'), memo=$('#memo'), category=$('#category'), search=$('#sear
 const key='ww.memo-press.v1';
 let book=blank(), filter='', paper, timer, writable=true;
 const samples=[
-  {text:'你好，小票机！\n写下一件小事，选个纸色，按下打印键。试试点我复制。',tag:'备忘',color:colors[3][1]},
-  {text:'试着勾掉这条待办\n拖动票头，碎纸机就会出现。也可以点右上角的叉。',tag:'待办',todo:true,color:colors[1][1]},
-  {text:'把资料变成小票\n打开「AI 整理」，粘贴笔记和链接，按事项拆分打印。',tag:'资源',color:colors[5][1]}
+  {text:'写一张小票\n选好纸色，按下打印。单击小票就能复制。',tag:'备忘',color:colors[0][1]},
+  {text:'勾掉这条待办\n拖动票头唤出碎纸机，或点右上角的叉删除。',tag:'待办',todo:true,color:colors[1][1]},
+  {text:'整理资料\n在「AI 整理」里粘贴笔记和链接，分张打印。',tag:'资源',color:colors[5][1]}
 ].map((row,i)=>({...row,id:'sample'+i,sample:i,number:i+1}));
 
 for(const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
@@ -66,7 +66,6 @@ function load(){
     writable=true;
   }catch{
     writable=false;
-    $('#storage').textContent='存储不可用';
     notice('无法读取本地小票，已停止写入以保护原数据。');
   }
   render();
@@ -123,14 +122,9 @@ function render(){
   if(!book.tags.some(t=>t.name===filter)) filter='';
   const group=$('#filters');
   group.replaceChildren();
-  for(const {name,color} of [{name:''},...book.tags]){
+  for(const {name} of [{name:''},...book.tags]){
     const b=el('button','',name||'全部');
     b.setAttribute('aria-pressed',filter===name);
-    if(color){
-      const dot=el('i');
-      dot.style.setProperty('--paper',color);
-      b.prepend(dot);
-    }
     b.onclick=()=>{filter=name;render();};
     group.append(b);
   }
@@ -154,6 +148,19 @@ function reset(){
   render();
 }
 search.oninput=renderWall;
+const more=$('#more');
+document.addEventListener('click',event=>{
+  if(more.open && !event.target.closest('#more summary')) more.open=false;
+});
+more.addEventListener('focusout',event=>{
+  if(event.relatedTarget && !more.contains(event.relatedTarget)) more.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && more.open){
+    more.open=false;
+    more.querySelector('summary').focus();
+  }
+});
 $('#dismiss').onclick=()=>{if(update(next=>next.examples=false)) reset();};
 
 function appendContent(node,text){
@@ -206,7 +213,7 @@ function ticket(note){
   const date=new Date(note.created??Date.now());
   const fmt=value=>String(value).padStart(2,'0');
   const stampText=note.created?
-    date.getFullYear()+'-'+fmt(date.getMonth()+1)+'-'+fmt(date.getDate())+' '+fmt(date.getHours())+':'+fmt(date.getMinutes()):'SAMPLE';
+    date.getFullYear()+'-'+fmt(date.getMonth()+1)+'-'+fmt(date.getDate())+' '+fmt(date.getHours())+':'+fmt(date.getMinutes()):'示例';
   meta.append(el('span','',stampText),el('span','','No. '+String(note.number).padStart(4,'0')));
   const barcode=el('div','barcode');
   barcode.style.backgroundPosition=note.number%30+'px';
