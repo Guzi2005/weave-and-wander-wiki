@@ -12,6 +12,8 @@ import random
 import numpy as np
 import bpy
 import bmesh
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 target = Path(__file__).resolve().parents[1]/'public/assets/guide/props/lem-b-2164.glb'
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -340,8 +342,39 @@ for s in [-1,1]:
 
 # The two patterns were measured separately on the mitred rectangles in
 # LIMIS 1295626449. Coordinates are in the panel plane relative to its centre.
-# A shallow sawn cartouche lies behind the much darker, applied floral work.
-def relief(part, x, d, z, tall):
+def relief(part, x, d, z, width, height, border, tall):
+    # A single shell from door back through mitred rails, bead and recessed
+    # veneer. The cut is in this same surface, not a second plaque on top.
+    patch = (rng.random(), rng.random())
+
+    def face(indices, tone, grain=2):
+        part.faces.append(indices)
+        part.shading.append((wood, tone, grain, patch, False))
+
+    def ring(points, previous=None, tone=None, grain=2):
+        start = len(part.points)
+        part.points.extend(points)
+        indices = list(range(start, len(part.points)))
+        if previous is not None:
+            assert len(indices) == len(previous)
+            for i in range(len(indices)):
+                face((previous[i-1], previous[i], indices[i], indices[i-1]), tone, grain)
+        return indices
+
+    frame = None
+    for inset, level, tone in [
+        (border,-20.5,.96),(border-3,-24,.58),(0,-24,.63),(0,-2,.56),(2,0,.72),
+        (border-7,0,.69),(border-5,-1.4,.46),(border-4,1,.32),(border-2,2,.45),
+        (border,1.6,.38),(border+2,-1,.29),(border+4,.7,.36),(border+6,.9,.41),
+        (border+8,0,.38),(border+11,-5,.31),(border+13,-5,.38),(border+14,-9,.22)
+    ]:
+        back = frame is None
+        frame = ring([(x+i*(width/2-inset),d+level,z+j*(height/2-inset))
+                      for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]], frame, tone, 3)
+        if back:
+            face(frame,.96)
+    d -= 9
+
     def spline(knots, steps=3, loop=False):
         p = np.asarray(knots,float)
         p = np.vstack((p[-1] if loop else p[0],p,p[:2] if loop else p[-1:]))
@@ -355,10 +388,9 @@ def relief(part, x, d, z, tall):
         return pts
 
     if tall:
-        edges = [(0,173),(38,173),(48,171),(52,164),(51,157),(48,152),
-                 (51,148),(59,146),(59,96),(58,72),(51,59),(44,53),
-                 (37,54),(26,65),(16,53),(8,39),(16,26),(33,19),(58,46),
-                 (58,-82),(54,-124),(44,-145),(24,-160),(0,-166)]
+        edges = [(0,173),(36,173),(48,170),(52,162),(49,152),(52,148),
+                 (59,146),(59,101),(58,79),(58,46),(58,-36),(56,-103),
+                 (51,-128),(42,-148),(23,-162),(0,-166)]
     else:
         edges = [(0,142),(29,138),(74,126),(94,130),(118,132),(132,126),
                  (139,115),(136,109),(128,107),(130,100),(144,98),(144,77),
@@ -370,21 +402,27 @@ def relief(part, x, d, z, tall):
     if x < 0:
         x += 4 if tall else 4.8
         z -= 1.25
-    backing = []
-    for offset,depth in [(-.65,-.42),(-.35,1.45),(1.18,3.05)]:
-        ring = []
+    # Clockwise aperture. Only the annulus is triangulated at field level.
+    # The narrow bevel and reveal lead down to a continuous veneer floor.
+    cut = 4.5
+    wall = None
+    for offset,depth,tone in [(0,0,.59),(.55,-.5,.32),(1,-3.8,.19),(1.8,-cut,.25)]:
+        profile = []
         for i,(u,v) in enumerate(outline):
             dx,dz = outline[(i+1)%len(outline)]-outline[i-1]
             n = offset/hypot(dx,dz)
-            ring.append((x+u+dz*n,d+depth,z+v-dx*n))
-        backing.append(ring)
-    start = len(part.points)
-    part.surface(backing,.465)
-    for i in range(2*len(outline)):
-        part.tones[start+i] = .2 if i<len(outline) else .35
-    for i in range(2*len(outline),3*len(outline)):
-        part.tones[start+i] = 1
-    d += 3.05
+            profile.append((x+u+dz*n,d+depth,z+v-dx*n))
+        wall = ring(profile, wall, tone)
+        if depth == 0:
+            loops = [[Vector((part.points[i][0],part.points[i][2],0)) for i in loop]
+                     for loop in (frame,wall)]
+            vertices = frame + wall
+            triangles = tessellate_polygon(loops)
+            assert len(triangles) == len(vertices)
+            for triangle in triangles:
+                face(tuple(vertices[i] for i in triangle),tone)
+    face(wall,.465)
+    d -= cut
     part.carving = np.array((x,d,z))
     seat = 0
 
@@ -424,7 +462,11 @@ def relief(part, x, d, z, tall):
                 ring = []
                 for f,h,t in profiles[style]:
                     depth = -1.24-seat*.019 if h==0 else (height+seat*.009)*h*min(1,.49+.13*w)
-                    ring.append((x+s*(u+f*r*dz),d+depth,z+v-f*r*dx))
+                    # Flatten the ends of bridges into the uncut veneer.
+                    side = u+f*r*dz
+                    if tall and style == 'flat' and abs(side)>48:
+                        depth = min(depth, cut+.18+max(0,57-abs(side))*.27)
+                    ring.append((x+s*side,d+depth,z+v-f*r*dx))
                     weights.append(t)
                 rings.append(ring)
             lay(rings,tint,weights)
@@ -493,24 +535,24 @@ def relief(part, x, d, z, tall):
         line([(2,53,2),(10,66,4),(21,70,4),(29,67,1)],4,.36,'fine')
         line([(21,72,2),(34,86,5),(29,98,4),(28,110,1)],4,.34,'fine')
         line([(23,93,2),(38,88,6),(47,79,3)],4,.32)
-        line([(28,71,1),(35,60,4),(43,57,5),(51,62,2)],4,.4)
-        line([(28,70,2),(40,77,6),(55,80,6),(58,90,1)],5,.29,'cut')
+        line([(28,71,2),(35,60,7),(43,57,8),(52,62,7),(59,72,3)],5,.4)
+        line([(28,70,2),(40,77,6),(55,80,6),(60,90,3)],5,.29,'cut')
         line([(30,76,2),(41,83,4),(49,94,4),(51,104,1)],4,.35)
-        line([(5,39,7),(15,59,8),(29,75,7),(45,89,6),(52,109,5)],7,.25)
+        line([(5,36,9),(15,59,10),(29,75,9),(45,89,7),(50,109,6)],7,.25)
         for side in (-1,1):
-            petal(side*51,101,side*.087,29,10.5,11,0,True)
+            petal(side*49,101,side*.058,29,10,11,0,True)
         # The broad band passes over the central stem and the two short tails.
-        line([(15,8,10),(23,-6,12),(35,-20,15),(49,-28,15),(57,-30,14)],3.8,.47,'flat')
-        line([(0,12,10),(0,43,11)],5,.32,mirror=False)
-        line([(0,38,12),(11,35,12),(21,23,13)],5.4,.46,'flat')
-        line([(-58,46,2),(-45,30,9),(-18,11,13),(0,5,14),(18,11,13),
-              (45,30,9),(58,46,2)],7.1,.48,'flat',False,5)
-        line([(0,-125,9),(12,-123,9),(26,-118,10),(36,-125,9),(51,-127,7)],6,.34,'cut')
-        line([(0,-131,3),(14,-135,7),(24,-141,10),(21,-154,9),(22,-161,5)],6,.3,'cut')
+        line([(11,11,13),(23,-6,14),(35,-20,15),(49,-28,15),(60,-30,14)],4.8,.47,'flat')
+        line([(0,10,10),(0,38,10)],4.85,.32,mirror=False)
+        line([(-23,17,12),(-17,28,14),(0,36,16),(17,28,14),(23,17,12)],5.55,.5,'flat',False,5)
+        line([(-60,49,5),(-45,30,9),(-18,11,13),(0,5,14),(18,11,13),
+              (45,30,9),(60,49,5)],6.3,.48,'flat',False,5)
+        line([(0,-127,12),(12,-126,12),(26,-122,13),(36,-129,13),(53,-130,9)],6,.34,'cut')
+        line([(0,-130,6),(14,-135,10),(24,-141,14),(21,-154,12),(22,-163,9)],6,.3,'cut')
         line([(0,-132,2),(7,-139,5),(18,-142,2)],5,.39,'fine')
-        line([(0,-132,3),(0,-147,13),(0,-164,5)],7,.33,'cut',False,5)
-        pendant(-119,15.6,1.56)
-        blossom(0,157,26.8,4)
+        line([(0,-130,6),(0,-147,17),(0,-166,8)],7,.33,'cut',False,5)
+        pendant(-119,15.6,1.61)
+        blossom(0,155,26.8,4)
     else:
         # Three flowers. The central head has a fourth, downward-facing petal.
         line([(0,110,9),(0,75,9),(0,38,8),(0,2,8)],7,.22,mirror=False)
@@ -520,20 +562,20 @@ def relief(part, x, d, z, tall):
         line([(1,18,2),(12,37,7),(28,41,8),(49,33,3)],6,.32,'cut')
         line([(2,13,2),(13,29,6),(24,34,5),(43,32,2)],5,.21)
         line([(39,27,2),(63,9,10),(86,6,11),(108,13,4)],5,.34)
-        line([(44,34,9),(75,15,15),(100,18,14),(128,43,2)],7,.31,'cut',steps=5)
+        line([(44,34,9),(75,15,15),(100,18,14),(129,42,3)],6,.31,'cut',steps=5)
         line([(72,80,3),(79,59,7),(90,37,11),(91,18,4)],5,.33,'cut')
         line([(76,76,2),(82,52,2),(80,45,4),(86,27,3)],3,.24)
-        line([(99,78,7),(112,89,11),(126,88,10),(135,96,1)],6,.4,'cut')
+        line([(99,78,7),(112,89,11),(126,88,10),(144,91,4)],5,.4,'cut')
         line([(103,79,7),(115,65,5),(124,49,6),(123,34,2)],5,.27)
         line([(119,29,3),(113,51,8),(121,61,9),(111,75,2)],6,.34,'cut',steps=4)
         line([(0,-13,9),(10,10,9),(27,18,8),(48,14,8),(68,5,7),(91,6,2)],4,.32)
         line([(0,-25,10),(3,1,10),(19,20,10),(46,30,11),(67,48,10),
               (72,68,8),(71,95,7)],10,.225,steps=4)
         # Two tight reverse scrolls around the foot of the pendant.
-        line([(16,-97,11),(43,-114,15),(66,-96,13),(76,-99,12),
+        line([(16,-97,14),(43,-114,17),(66,-96,16),(76,-99,14),
               (71,-121,10),(78,-129,6),(95,-127,1)],7,.37,'cut',steps=5)
         line([(69,-103,2),(63,-117,6),(69,-128,4),(81,-131,1)],4,.31)
-        line([(77,-130,3),(92,-125,8),(101,-116,10),(112,-119,6),(123,-115,1)],5,.39,'cut')
+        line([(77,-130,3),(92,-125,8),(101,-116,10),(112,-119,6),(129,-113,5)],5,.39,'cut')
         line([(83,-129,2),(99,-127,5),(111,-122,1)],4,.29)
         line([(3,-111,1),(9,-117,6),(11,-124,7),(23,-129,1)],4.5,.31,'round')
         line([(-24,-130,1),(0,-127,7),(24,-130,1)],5,.26,'round',False,6)
@@ -557,18 +599,16 @@ def door(name, s, x, z, d, w, h, border, angle, glazed=False):
     hinge = x+s*(w/2+.5)
     part = Mesh(name,(hinge,d+3,z-h/2))
     motion[name] = angle*s
-    # Mitred outer frame, sunk field (lighter inside), stepped glazing bead.
-    mould(x,z,d,w,h,[(0,-24),(0,-2),(2,0),(border-7,0),(border,-5),
-                       (border,-21),(border-3,-24)],.65,part)
-    mould(x,z,d,w-2*border+10,h-2*border+10,[(0,-10),(0,-.5),(2,2),(5,2),
-              (7,-1),(10,1),(13,0),(16,-5),(18,-5),(19,-9),(19,-11)],.36 if not glazed else .72,part)
     if glazed:
+        # Mitred outer frame, sunk field (lighter inside), stepped glazing bead.
+        mould(x,z,d,w,h,[(0,-24),(0,-2),(2,0),(border-7,0),(border,-5),
+                           (border,-21),(border-3,-24)],.65,part)
+        mould(x,z,d,w-2*border+10,h-2*border+10,[(0,-10),(0,-.5),(2,2),(5,2),
+                  (7,-1),(10,1),(13,0),(16,-5),(18,-5),(19,-9),(19,-11)],.72,part)
         box(x,d-13,z,w-2*border+2,4,h-2*border+2,.99,part=part,mat=glass)
         mould(x,z,d,w-2*border+3,h-2*border+3,[(0,-15),(12,-15),(12,-18),(7,-21),(0,-21)],.55,part)
     else:
-        box(x,d-14,z,w-2*border+2,10,h-2*border+2,.46,part=part)
-        box(x,d-19.5,z,w-2*border+1,2,h-2*border+1,.96,part=part)
-        relief(part,x,d-9,z,name.startswith('Upper'))
+        relief(part,x,d,z,w,h,border,name.startswith('Upper'))
     lock(part, x-s*(w/2-border*.48),d,z)
     offset = h*(.22 if glazed else .31)
     for level in [z-offset,z+offset]:

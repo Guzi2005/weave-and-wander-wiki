@@ -82,6 +82,17 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
     marker=`<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="查看产地地名资料"><title>${esc(origin.place)}</title><circle cx="${x}" cy="${y}" r="11" fill="#ad394c" stroke="#fff" stroke-width="4"/></a>`;
     credit=`<br>聚落位置取自 <a href="${href}" target="_blank" rel="noopener noreferrer">GeoNames</a>（${updated}，<a href="https://www.geonames.org/export/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>），仅标示村镇位置。`;
   }
+  let legend='';
+  if(origin?.locations){
+    for(const {role,place,lat,lng,geoId} of origin.locations){
+      const [x,y]=project([lng,lat]);
+      const label=esc(role+'　'+place),href='https://www.geonames.org/'+geoId+'/';
+      const color=legend?'#175a78':'#ad394c';
+      marker+=`<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${label}"><title>${label}</title><circle cx="${x}" cy="${y}" r="11" fill="${color}" stroke="white" stroke-width="4"/></a>`;
+      legend+=`<p class="lt-map-caption"><a href="${href}" target="_blank" rel="noopener noreferrer"><svg width="14" height="12" aria-hidden="true"><circle cx="5" cy="6" r="4.5" fill="${color}"/></svg>${label}</a></p>`;
+    }
+    credit='<br>地名据 LIMIS 馆录。图中标记为市、村参考点，坐标见图例链接 GeoNames（<a href="https://www.geonames.org/export/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）。';
+  }
   const shapes=features.map(({geometry,properties:{id,name,nativeName,protected:isPark}},index)=>{
     const path=`<path fill-rule="evenodd" d="${pathForGeometry(geometry)}"></path>`;
     if(isPark)return `<g class="lt-map-park"><title>${esc(name)}</title>${path}</g>`;
@@ -98,7 +109,8 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
       const source=origin.county
         ?`行政县界取自 <a href="${countySource}" target="_blank" rel="noopener noreferrer">Registrų centras</a>（2026-03，CC BY 4.0）`
         :`民族志区域取自 <a href="${ekgt}" target="_blank" rel="noopener noreferrer">EKGT</a>（2025-05-13 核准）`;
-      return `${svg}<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${context}　${esc(name)}</p>
+      const caption=legend||`<p class="lt-map-caption ${lithuaniaSwatch(layer,features.indexOf(current))}"><i></i>${context}　${esc(name)}</p>`;
+      return `${svg}${caption}
         <a class="lt-map-parent" href="#/region/world-440${layer==='county'?'?layer=counties':''}">立陶宛${label}地图</a>
         <figcaption>${source}${credit}</figcaption>`;
     }

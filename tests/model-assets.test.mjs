@@ -8,6 +8,7 @@ import {reserveSeats} from '../public/library/game-guide.js';
 import {propPage,propDirectory} from '../public/library/prop-pages.js';
 import {overviewGraph} from '../public/library/relation-overview.js';
 import {buildRelations} from '../public/library/relations.js';
+import {lithuaniaEntryLayer,renderLithuaniaFeatures} from '../public/library/lithuania-map.js';
 import {addLithuaniaCounties} from '../lib/lithuania-counties.mjs';
 
 const file=path=>readFileSync(new URL('../public'+path,import.meta.url));
@@ -211,6 +212,13 @@ test('LEM B 2164 的两种开合状态、馆录描述和地域关联',async()=>{
   }
   assert.deepEqual(cabinet.views.map(v=>v.open),[[],['LowerLeft','LowerRight']]);
   assert.ok(propDirectory('餐具柜').includes(cabinet.href));
+  const layer=lithuaniaEntryLayer(cabinet.id);
+  assert.equal(layer,'county');
+  const map=renderLithuaniaFeatures(JSON.parse(file('/library/lithuania-counties.geo.json')).features,layer,cabinet.id);
+  assert.match(map,/596128[^>]+aria-label="制作与购入　潘涅维日"/);
+  assert.match(map,/11299025[^>]+aria-label="使用地　斯科迪尼艾村"/);
+  assert.equal(map.match(/<circle cx="[^"]+" cy="[^"]+" r="11"/g)?.length,2);
+  assert.ok(map.includes('市、村参考点'));
   const data={records:[]};
   addLithuaniaCounties(data);
   const graph=buildRelations({data});
@@ -260,6 +268,36 @@ test('餐具柜实尺落地，五门独立绕外侧铰链开启，两屉平移�
       const angle=360*Math.atan2(values[5],values[7])/Math.PI;
       assert.ok(Math.abs(angle-sign*(name.startsWith('Lower')?92:90))<.001);
       if(name==='UpperGlass')assert.ok(mesh.primitives.some(p=>j.materials[p.material].alphaMode==='BLEND'));
+      else{
+        // Cast a normal through a bare patch inside the outline. A raised
+        // plaque would give an extra hit in front of the uncut veneer.
+        const upper=name.startsWith('Upper');
+        const veneer=mesh.primitives.find(p=>j.materials[p.material].name==='Veneer');
+        const points=floats(veneer.attributes.POSITION);
+        const idx=j.accessors[veneer.indices],view=j.bufferViews[idx.bufferView];
+        const start=28+size+(view.byteOffset||0)+(idx.byteOffset||0);
+        const stride=idx.componentType===5125?4:2;
+        function front(x,y){
+          const at=k=>3*bytes.readUIntLE(start+k*stride,stride);
+          let depth=-Infinity;
+          for(let k=0;k<idx.count;k+=3){
+            const a=at(k),b=at(k+1),c=at(k+2);
+            const side=(i,j)=>(points[i]-x)*(points[j+1]-y)-(points[j]-x)*(points[i+1]-y);
+            const u=side(b,c),v=side(c,a),w=side(a,b);
+            if((u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0)){
+              if(u+v+w)depth=Math.max(depth,(u*points[a+2]+v*points[b+2]+w*points[c+2])/(u+v+w));
+            }
+          }
+          return Math.round(depth*10000)/10;
+        }
+        // Door-local millimetres, hinge 3 mm ahead of the rails.
+        const mid=upper ? .1345:.2565;
+        const y=upper ? .174:.195;
+        assert.equal(front(-sign*(mid+(upper ? .069:.159)),y),-12,name+' field');
+        assert.equal(front(-sign*(mid+(upper ? .033:.075)),y),-16.5,name+' pocket');
+        const relief=j.accessors[mesh.primitives.find(p=>j.materials[p.material].name==='Polished relief').attributes.POSITION];
+        assert.ok(relief.min[2]<-.0165&&relief.max[2]>-.012);
+      }
       // Even the tips of the applied ornament stay in front of the back face.
       assert.ok(pos(mesh).min[2]>=-.02701);
     }

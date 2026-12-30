@@ -50,6 +50,15 @@ for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(orig
     href:region.href,county:region.county?.name,
     point:geoId?{lat,lng,updated,href:'https://www.geonames.org/'+geoId+'/'}:null});
 }
+// A town and a village are documented separately. Neither point is a street address.
+const panevezys=geography('WW-LT-COUNTY-PN');
+byRecord.set('WW-LIMIS-LEM-B-2164',{
+  area:'WW-LT-COUNTY-PN',layer:'county',county:panevezys.county.name,href:panevezys.href,
+  tagIds:['world-440','lt-county-pn'],place:'潘涅维日',locations:[
+    {role:'制作与购入',place:'潘涅维日',lat:55.73186,lng:24.35983,geoId:596128},
+    {role:'使用地',place:'斯科迪尼艾村',lat:55.82194,lng:25.07082,geoId:11299025}
+  ]
+});
 const suvalkija='WW-4DC-LT-SUVALKIJA',href=geography(suvalkija).href;
 nodes.set('lt-suvalkija',{id:'lt-suvalkija',label:'苏瓦尔基亚',aliases:['Suvalkija','Sūduva'],
   href,parentId:'world-440',dimension:'region',recordIds:[]});

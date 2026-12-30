@@ -24,6 +24,8 @@
 .prop-page [data-photo-ref],#region-module [data-prop-note]{
   border:0;padding:0;background:none;color:var(--sage);font:inherit;cursor:pointer}
 .prop-page [data-photo-ref]:hover,#region-module [data-prop-note]:hover{text-decoration:underline}
+#view .rm-shell:has(.prop-page) .lt-map-location a:not(.lt-map-area){color:var(--sage);text-decoration:none}
+#view .rm-shell:has(.prop-page) .lt-map-location a:not(.lt-map-area):hover{text-decoration:underline}
 .prop-facts{margin-top:1rem;border-top:1px solid var(--line);padding-top:.75rem}
 .prop-facts h2{font-size:1rem;margin:0}
 .prop-facts .kamon-metadata{margin:.5rem 0 0}
@@ -53,12 +55,16 @@
   position:absolute;left:50%;top:50%;transform:var(--frame-shift);
   width:auto;max-width:none;max-height:none;height:calc(min(100cqh,104cqw)*var(--frame-height))
 }
-.prop-lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#171a19;color:white;overflow:hidden;border:0;padding:0}
+.prop-lightbox{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:white;overflow:hidden;border:0;padding:0}
+.prop-lightbox::backdrop{background:rgb(12 24 28 / 58%);backdrop-filter:blur(3px)}
 .prop-lightbox[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
-.prop-lightbox div{overflow:hidden;touch-action:none}
+.prop-lightbox div{overflow:hidden;touch-action:none;margin:min(2vh,1rem) min(2vw,1rem) 0;user-select:none;outline:none}
 .prop-lightbox img{display:block;width:100%;height:100%;object-fit:contain}
 .prop-lightbox .is-zoomed{cursor:grab}
-.prop-lightbox nav{padding:1rem;justify-content:center}
+.prop-lightbox nav{padding:.3rem;margin:.6rem auto max(.6rem,env(safe-area-inset-bottom));justify-content:center;background:rgb(10 20 24 / 68%);border:1px solid #ffffff38;border-radius:4px}
+.prop-page .prop-lightbox nav button{min-width:2.6rem;min-height:2.5rem;border-color:transparent}
+.prop-page .prop-lightbox nav button:hover{background:#ffffff26}
+.prop-page .prop-lightbox nav button:focus-visible{outline:2px solid white;outline-offset:-2px}
 .prop-page .prop-lightbox nav button[data-image-zoom],.prop-page .prop-lightbox nav button[data-close]{color:white}
 html:has(.prop-lightbox[open]){overflow:hidden}
 @media(max-width:1200px){

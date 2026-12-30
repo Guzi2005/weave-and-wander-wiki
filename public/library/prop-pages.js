@@ -80,7 +80,7 @@ const records={
     ],
     translation:'餐具柜由上下两部分组成，上部宽 42 厘米，下部宽 62 厘米。下部有两扇门和两只抽屉。柜门内侧有印章，印文为「Baldų prekyba „DUB“ Panevėžys, turgaus g-vė」（DUB 家具商行，潘涅维日，市场街），门牌号辨认不清。抽屉内也有印章。上部有三扇门，两侧为木门，中间一扇镶有玻璃。门上方有一座拱形开放搁架。柜身贴有木皮，粘贴着镂切成形的植物纹和几何纹装饰。购于潘涅维日（Panevėžys），曾在库皮什基斯区的斯科迪尼艾村（Skodiniai）使用。',
     reconstruction:photo=>
-      '<p>按馆录的长、宽、高建模，上下两部分的宽度分别按前后进深 42 和 62 厘米处理。对照'+photo(0,'闭合照')+'，上柜两侧木门各饰一枝长茎花，下柜两扇门各饰三朵花。以四块门板的内框校正透视，按花心、分枝和水滴形垂饰的位置复原轮廓。上柜中央为四瓣花，两侧各有一枚花苞。下柜中央为四瓣花，两侧为三瓣花。花瓣凹槽、交叠的枝叶和下缘卷叶均以立体结构表现。浮雕厚度、漆色和磨损按照片估算。拱架和两侧弧形托板的空隙均已镂空。</p>'+
+      '<p>按馆录的长、宽、高建模，上下两部分的宽度分别按前后进深 42 和 62 厘米处理。对照'+photo(0,'闭合照')+'，上柜两侧木门各饰一枝长茎花，下柜两扇门各饰三朵花。以四块门板的内框校正透视，按花心、分枝和水滴形垂饰的位置复原轮廓。上柜中央为四瓣花，两侧各有一枚花苞。下柜中央为四瓣花，两侧为三瓣花。花瓣凹槽、交叠的枝叶和下缘卷叶均以立体结构表现。门框和内侧装饰压条逐级过渡至门芯。花瓶形轮廓以内的底面从门芯平面下凹约 4.5 毫米，花枝从凹底起浮，上柜的交叉飘带和下柜的卷叶在边缘接入门芯。凹深、浮雕厚度、漆色和磨损按照片估算。拱架和两侧弧形托板的空隙均已镂空。</p>'+
       '<p>'+photo(1,'下柜开启照')+'可见一层从左到右贯通的横搁板。上柜内部、抽屉盒与滑道、柜背、五金及板厚按可见轮廓估算。模型设定上柜三扇门各开 90°，下柜两扇门各开 92°，两只抽屉各可拉出 39.5 厘米。印章的位置和印面在照片中难以辨清，仅在描述中保留印文。木纹由程序生成。</p>'
   },
   'WW-LIMIS-LEM-B-2162':{
@@ -372,6 +372,14 @@ export function renderProps(view,path,params){
       openDialog(dialog);
       stopImage=mountImageView(stage,image,get('dialog nav'));
       stage.focus();
+    };
+    // object-fit leaves transparent gutters inside the full-size image box.
+    stage.onclick=event=>{
+      if(stage.classList.contains('is-zoomed')||!image.naturalWidth)return;
+      const rect=image.getBoundingClientRect();
+      const fit=Math.min(rect.width/image.naturalWidth,rect.height/image.naturalHeight);
+      if(Math.abs(event.clientX-rect.left-rect.width/2)>image.naturalWidth*fit/2||
+         Math.abs(event.clientY-rect.top-rect.height/2)>image.naturalHeight*fit/2)closeDialog(dialog);
     };
     get('[data-close]').onclick=()=>closeDialog(dialog);
     dialog.onclose=()=>stopImage?.();
