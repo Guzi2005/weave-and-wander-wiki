@@ -12,7 +12,7 @@ import {validPicturePath} from './picture-storage.js';
 const playing={
   seriesName:'Misfitz',
   category:'playing',credit:'The World of Playing Cards',keywords:'拼人纸牌',
-  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',locations:['world-826'],publisherPlaces:['world-826','city-gb-london'],
+  id:'golly-misfitz',title:'Golly Misfitz',year:'约 1905–1908 年',locations:[],subject:'各地服饰',publisherPlaces:['world-826','city-gb-london'],
   publisher:'C. W. Faulkner & Co., Ltd.',
   source:'https://www.wopc.co.uk/uk/faulkner/golly-misfitz',
   excerptBy:'Rex Pitts',excerpt:'[…] featuring comic characters as a series of dolls, aimed to please young and older players and arouse hearty laughter […]',
@@ -69,6 +69,7 @@ const postcards=[
 
 const labels={
   id:'ussr-1965',title:'火柴盒贴纸',place:'苏联',year:'1965 年',series:'苏联各民族服饰',
+  makers:[['橙版',[],'巴尔瑙尔火柴厂'],['蓝版',[],'鲍里索夫联合厂']],
   original:'Костюмы народов СССР',keywords:'火花 火柴商标 火柴盒标签',
   source:'https://kulturologia.ru/blogs/230414/20392/',credit:'Kulturologia.ru',
   scans:'https://www.matchlabel.com/publ/gost_1820_56/gost_1820_56_1965_g/kostjumy_narodov_sssr/112-1-0-1456',

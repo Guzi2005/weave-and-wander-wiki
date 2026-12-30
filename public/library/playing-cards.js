@@ -83,9 +83,13 @@ function locationPath(set){
   return placePath(set.continent?[set.continent,...set.locations]:set.locations);
 }
 
-function subjectTags(set){
-  const ids=set.subjectPlaces?.filter(id=>!set.locations.includes(id));
-  return ids?.map(id=>titleTags(placePath([id]))).join('')||'';
+function subjectTags(set,compact=false){
+  const tags=compact?compactTags:titleTags;
+  const main=locationPath(set);
+  const extra=(set.subjectPlaces||[]).filter(id=>!set.locations?.includes(id));
+  const subject=set.subject?tags([set.subject]):'';
+  if(compact&&main.length)return subject+tags(main);
+  return subject+tags(main)+extra.map(id=>tags(placePath([id]))).join('');
 }
 
 function creditName(name){
@@ -93,9 +97,28 @@ function creditName(name){
   return href?sourceLink(name,href):name;
 }
 
-function maker(role,ids,name){
+function maker(role,ids=[],name){
   const places=ids.length?`<span class="mp-asset-links">${titleTags(placePath(ids))}</span>`:'';
-  return [role,`<span class="deck-maker">${places}<span>${creditName(name)}</span></span>`];
+  return [role,`<span class="deck-maker">${places}${name?'<span>'+creditName(name)+'</span>':''}</span>`];
+}
+
+function credits(set){
+  const publisher=set.publisher?[[set.publisherRole||'发行',set.publisherPlaces,set.publisher]]:[];
+  return [...publisher,...(set.makers||[])];
+}
+
+function imprintFields(set){
+  return [...credits(set).map(args=>maker(...args)),
+    ...(set.topics||[]).filter(t=>t.role).map(t=>[t.role,topicLink(t)]),
+    ['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year]
+  ].filter(([,value])=>value);
+}
+
+function imprint(set){
+  const fields=imprintFields(set);
+  if(!fields.length)return '';
+  return `<dl class="deck-imprint" aria-label="制作与发行">${fields.map(([role,value])=>
+    `<div><dt>${role}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
 const siteFor=entry=>entry.site||(entry.source?.startsWith(wopcSite.url)?wopcSite:null);
@@ -114,12 +137,10 @@ function sourceSidebar(entry){
 function metadata(set){
   const source=sourceLink(set.credit,set.source);
   const fields=set.author?[['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
-    set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],['年代',set.year],['橙版','巴尔瑙尔火柴厂 · 18 枚'],['蓝版','鲍里索夫联合厂 · 卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
-    [...(set.publisher?[maker(set.publisherRole||'发行',set.publisherPlaces,set.publisher)]:[]),
-      ...(set.makers||[]).map(args=>maker(...args)),
-      ['相关地域',set.subjectPlaces&&`<span class="mp-asset-links">${placeTagsHTML(set.subjectPlaces)}</span>`],
-      ['全套',set.pack],
-      ['系列',set.seriesName],['编号',set.number],['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year],...(set.facts||[]),['图文来源',source]].filter(([,value])=>value);
+    set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],...imprintFields(set),['收录','橙版 18 枚，另附蓝版卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
+    [['主题',`<span class="mp-asset-links">${subjectTags(set)}${topicTags(set)}</span>`],
+      ...imprintFields(set),['全套',set.pack],
+      ['系列',set.seriesName],['编号',set.number],...(set.facts||[]),['图文来源',source]].filter(([,value])=>value);
   const sourceStart=fields.length-(set.scans||set.author?2:1);
   for(const [label,name,url] of set.references||[])fields.push([label,sourceLink(name,url)]);
   if(set.reading){
@@ -185,9 +206,11 @@ function coverHTML(set,parts){
 }
 
 function packet(set){
+  const origin=credits(set).find(([,ids])=>ids?.length);
+  const line=origin?`<small class="deck-origin"><span>${origin[0]}</span>${compactTags(placePath(origin[1]))}</small>`:'';
   return `<div data-card-edit="${set.coverParts[0].key}"><a href="${set.href}">
     ${coverHTML(set,set.coverParts)}
-    <strong>${set.title}</strong><small>${compactTags(locationPath(set))}</small>
+    <strong>${set.title}</strong><small>${subjectTags(set,true)}</small>${line}
   </a></div>`;
 }
 
@@ -255,10 +278,13 @@ function intro(){
   </aside>`;
 }
 
+function topicLink({name,label,href}){
+  return `<a class="ap-bookmark-tag" href="${href}" target="_blank" rel="noopener noreferrer" title="${name}（The World of Playing Cards）">${label}</a>`;
+}
+
 function topicTags(album){
   const locations=locationPath(album).map(([label])=>label);
-  return (album.topics||[]).filter(t=>!locations.includes(t.label)).map(({name,label,href})=>
-    `<a class="ap-bookmark-tag" href="${href}" target="_blank" rel="noopener noreferrer" title="${name}（The World of Playing Cards）">${label}</a>`).join('');
+  return (album.topics||[]).filter(t=>!t.role&&!locations.includes(t.label)).map(topicLink).join('');
 }
 
 function faceGrid(rows){
@@ -286,12 +312,12 @@ function shelf(category,set,rows){
   const controls=album?`<button type="button" class="deck-info-toggle" aria-expanded="false" aria-controls="deck-info" title="著录与来源">${lineIcon('info-circle')}<span>资料</span></button>`:'';
   const header=`<header class="deck-heading">
     <h1>${name}</h1>${count}
-    ${album?`<div class="mp-asset-links">${categoryTags(album)}${titleTags(locationPath(album))}${subjectTags(album)}${topicTags(album)}</div>`:''}
+    ${album?`<div class="mp-asset-links">${categoryTags(album)}<span class="deck-role">主题</span>${subjectTags(album)}${topicTags(album)}</div>`:''}
     <div class="deck-options">${sizeAxis(size)}${reading}${controls}</div></header>`;
   if(packets)return header+sourceSidebar(playingIntro)+intro()+byPlay(sets);
   if(!album)return header+postcardShelf(rows);
   const n=album.faces.length;
-  return header+sourceSidebar(album)+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
+  return header+imprint(album)+sourceSidebar(album)+`<aside class="deck-info" id="deck-info" hidden>${information(album)}</aside>
     <div data-deck="${album.id}" class="deck-view${album.scans?' deck-labels':''}">
       ${faceGrid(rows.slice(0,n))}
       ${rows.length>n?`<nav class="deck-strip deck-extras" aria-label="${album.scans?'异版':'随附资料'}">

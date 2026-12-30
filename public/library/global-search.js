@@ -172,7 +172,7 @@ export function readIndex() {
       const tags=(set.topics||[]).flatMap(t=>[t.label,t.name]);
       const makers=(set.makers||[]).flatMap(([role,ids,name])=>[role,name,...ids.map(id=>cardPlaces.get(id))]);
       const places=[...(set.publisherPlaces||[]),...(set.subjectPlaces||[])].map(id=>cardPlaces.get(id));
-      const search=fold([...titlePath,...locationPath,set.title,sub,...tags,...makers,...places,set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.designer,set.original,set.keywords].join(' '));
+      const search=fold([...titlePath,...locationPath,set.title,sub,...tags,...makers,...places,set.subject,set.publisherRole,set.publisher,set.excerptBy,set.excerpt,set.author,set.series,set.seriesName,set.illustrator,set.designer,set.original,set.keywords].join(' '));
       items.push({group:'研究资料',title:set.title,titlePath,locationPath,sub,href:set.href,cover:(set.extras.find(p=>p.id==='box')||set.faces[0])?.cover,
         search:set.context?fold([search,...set.context].join(' ')):search});
       if(set.scans||set.postcardSeries||set.category?.id==='playing')for(const pic of set.images){

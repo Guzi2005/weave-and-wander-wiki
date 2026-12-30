@@ -19,7 +19,7 @@ function triptychs(scans,titles,codes,printed=[]){
   })));
 }
 
-const faulkner={locations:['world-826'],publisherPlaces:['world-826','city-gb-london'],publisher:'C. W. Faulkner & Co.',keywords:'Misfitz 拼人纸牌 各地服饰',seriesName:'Misfitz'};
+const faulkner={locations:[],subject:'各地服饰',publisherPlaces:['world-826','city-gb-london'],publisher:'C. W. Faulkner & Co.',keywords:'Misfitz 拼人纸牌 各地服饰',seriesName:'Misfitz'};
 const common={category:'playing',credit:'The World of Playing Cards'};
 const wopc='https://www.wopc.co.uk/';
 const trachtenImage=name=>wopc+'images/countries/austria/piatnik/trachten-quartett-'+name+'.jpg';

@@ -382,9 +382,39 @@ test('卡牌封面与标题共用方形计数和套牌地域，每套简介有�
     const html=view('set='+set.id);
     assert.ok(html.includes('cite="'+set.source+'">'+set.excerpt+'</blockquote>'));
     assert.ok(html.includes(set.excerptBy));
-    assert.ok(html.split('</header>')[0].includes('data-tag-id="'+set.locations[0]+'"'));
+    const heading=html.split('</header>')[0];
+    for(const id of [...set.locations,...(set.subjectPlaces||[])])assert.ok(heading.includes('data-tag-id="'+id+'"'),set.id);
+    if(set.subject)assert.ok(heading.includes(set.subject),set.id);
+    for(const id of set.publisherPlaces||[]){
+      assert.ok(html.match(/<dl class="deck-imprint".*?<\/dl>/s)[0].includes('data-tag-id="'+id+'"'),set.id);
+      if(!set.locations.includes(id)&&!set.subjectPlaces?.includes(id))assert.ok(!heading.includes('data-tag-id="'+id+'"'),set.id);
+    }
     if(set.publisherPlaces?.length>1)assert.deepEqual(bookmarkChains(set.publisherPlaces.map(id=>'tag:'+id),placeTags),[Array.from(set.publisherPlaces.keys())]);
   }
+});
+
+test('卡片封面和套牌将主题、牌面地域与制作、众筹和品牌分行',()=>{
+  const view=query=>cardView(new URLSearchParams(query)).html;
+  const warriors=cardSets.find(s=>s.id==='warriors');
+  for(const pic of warriors.faces)assert.deepEqual(pic.depicted,['world-840']);
+  const [header,rest]=view('set=warriors').split('</header>');
+  assert.match(header,/主题.*北美原住民.*>美国<.*美国文化.*民族与原住民/);
+  assert.doesNotMatch(header,/乌克兰|SPCC|Kickstarter/);
+  assert.match(rest,/^<dl class="deck-imprint".*设计、制造与发行.*乌克兰.*SPCC.*众筹.*Kickstarter.*2018 年.*<\/dl>/);
+  for(const query of ['','category=playing']){
+    const cover=view(query).split('data-cover-set="warriors"')[1].split('</a>')[0];
+    assert.match(cover,/北美原住民.*美国.*<\/small><small class="deck-origin">.*乌克兰/);
+    assert.doesNotMatch(cover,/<a /);
+  }
+  const [okinawa,details]=view('set=okinawa').split('</header>');
+  assert.match(okinawa,/日本.*冲绳/);
+  assert.doesNotMatch(okinawa,/美国|Bicycle/);
+  assert.match(details,/美国.*品牌.*Bicycle/);
+  const [postcard,imprint]=view('set=postcard-tuck-9051').split('</header>');
+  assert.match(postcard,/印度/);
+  assert.doesNotMatch(postcard,/英国/);
+  assert.match(imprint,/发行.*英国.*伦敦.*印制/);
+  assert.match(view('set=ussr-1965'),/<dl class="deck-imprint"[^>]*>.*橙版.*巴尔瑙尔火柴厂.*蓝版.*鲍里索夫联合厂.*1965 年/);
 });
 
 test('二十二套图录按可见牌面计数，附图独立定位，可逐张编辑并在原图范围内裁切',async()=>{

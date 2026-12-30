@@ -98,7 +98,8 @@ export function wopcAuthority(name){
 
 export function facet(key){
   const [name,label,path]=facets[key];
-  return {name,label,href:site+'explore/'+path+'/'};
+  const role=path.startsWith('brand/')?'品牌':key==='kickstarter'?'众筹':undefined;
+  return {name,label,role,href:site+'explore/'+path+'/'};
 }
 
 export const wopcCards=[
@@ -159,7 +160,7 @@ export const wopcCards=[
       plate('zulu-ndebele','祖鲁人与恩德贝莱人',scan(1,2000,940,[6,6,652,925])),
       plate('swazi-xhosa','斯威士人与科萨人',scan(1,2000,940,[672,13,654,916])),
       plate('nkosi','Nkosi’s Haven 致谢卡',scan(1,2000,940,[1340,18,652,913]))]},
-  {id:'arab-2141',featured:['1-2','2-7','1-5'],title:'Arab No. 2141',locations:['world-040'],topics:['arabic','ethnic','orientalism'],
+  {id:'arab-2141',featured:['1-2','2-7','1-5'],title:'Arab No. 2141',locations:[],topics:['arabic','ethnic','orientalism'],
     subjectPlaces:['world-012','area-142','world-818','world-504','world-788','world-792'],
     source:'austria/piatnik/arab-no-2141',year:'1976 年',publisher:'Piatnik',publisherRole:'制作',publisherPlaces:vienna,number:'2141',
     excerptBy:'Lev Golinkin',excerpt:'The rank names are written in Arabic as well as English.',
@@ -192,7 +193,7 @@ export const wopcCards=[
     }),
     plates:[back(scan(2,1200,2145,[4,1719,296,422])),plate('detail','扇贝 10  局部',scan(0,300,268,[0,0,300,268])),
       plate('signature','X. Cobas 签名',scan(1,160,68,[0,0,160,68]))]},
-  {id:'black-white-whisky',featured:['0-2','0-7','0-12','0-15'],title:'Black & White Whisky by Nintendo',locations:['world-392'],continent:'area-142',topics:['advertising','distillery','ethnic','whisky'],
+  {id:'black-white-whisky',featured:['0-2','0-7','0-12','0-15'],title:'Black & White Whisky by Nintendo',locations:[],subject:'威士忌广告',topics:['advertising','distillery','ethnic','whisky'],
     source:'japan/nintendo-black-and-white-whisky',year:'1960 年代',publisher:'Nintendo Playing Cards Co Ltd',publisherRole:'制作',
     publisherPlaces:['world-392','city-jp-kyoto'],makers:[['委托方',[],'Dodwell & Co.']],keywords:'任天堂 黑白 苏格兰威士忌',
     excerptBy:'Rex Pitts',excerpt:'The Dodwell & Co flag appears on the Joker.',

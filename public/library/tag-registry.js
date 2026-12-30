@@ -98,8 +98,9 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
     const common=[imageTag,name('卡片','影像分类')];
     if(set.category?.name)common.push(name(set.category.name,'卡片类别'));
     if(set.continent)common.push(set.continent);
-    if(!places.length&&set.place)places.push(name(set.place,'发行地'));
-    add(set.href,set.title,[...places,...set.subjectPlaces||[],...common,...(set.topics||[]).map(t=>name(t.label,'卡片主题'))]);
+    if(!places.length&&set.place)places.push(name(Array.isArray(set.place)?set.place[0]:set.place,'主题地域'));
+    if(set.subject)common.push(name(set.subject,'卡片主题'));
+    add(set.href,set.title,[...places,...set.subjectPlaces||[],...common,...(set.topics||[]).map(t=>name(t.label,t.role||'卡片主题'))]);
     for(const p of set.images){
       const people=(p.people||[]).map(label=>name(label,'民族'));
       const group=p.group&&!set.postcardSeries?[name(p.group,'牌面分组')]:[];

@@ -185,7 +185,7 @@ function swissLabel(rank,reversed=false){
   return rank+'  '+(reversed?names.reverse():names).join(' ↕ ');
 }
 const swiss=album({
-  id:'schweizer-trachten',title:'Schweizer Trachten',source:'germany/dondorf/schweizer-trachten',locations:['world-276'],subjectPlaces:['world-756'],
+  id:'schweizer-trachten',title:'Schweizer Trachten',source:'germany/dondorf/schweizer-trachten',locations:['world-756'],
   topics:['design','costume'],keywords:'瑞士服饰 Costumes Suisses Whist Patience',year:'1906–1933 年间多版',
   number:'No.174、No.189、No.190',publisher:'Dondorf',publisherRole:'印制',publisherPlaces:['world-276','city-de-frankfurt'],
   excerptBy:'Barney Townshend',excerpt:'The jacks and queens show young men and women wearing costumes of individual cantons.',
@@ -217,7 +217,7 @@ const swiss=album({
 });
 
 const families=album({
-  id:'happy-families',title:'Happy Families of the Nations',source:'uk/pepys/happy-families-of-the-nations',locations:['world-826'],
+  id:'happy-families',title:'Happy Families of the Nations',source:'uk/pepys/happy-families-of-the-nations',locations:[],subject:'各国服饰',
   topics:['ethnic','costume','games'],keywords:'家庭配对 各国服饰',year:'1958 年',publisher:'Pepys Games',publisherPlaces:['world-826'],
   makers:[['厂商',['world-826'],'Castell Bros']],pack:'11 组，每组 4 张，共 44 张，另有规则册',columns:4,
   excerptBy:'Rex Pitts',excerpt:'This pack was issued in blue or pink boxes with corresponding back colours.',

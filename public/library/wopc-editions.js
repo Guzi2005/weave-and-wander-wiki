@@ -45,10 +45,10 @@ const dukes=album({
 });
 
 const bercs=album({
-  id:'bercs',title:'Stefans Bercs',source:'latvia/bercs',locations:['world-428'],subjectPlaces:['world-752'],
+  id:'bercs',title:'Stefans Bercs',source:'latvia/bercs',locations:['world-428'],
   topics:['folklore'],designer:'Stefans Bercs',year:'1923 年首发，1959 年瑞典重印',
   publisher:'Ernst Platesa Lithography',publisherPlaces:riga,publisherRole:'图示版印制',
-  makers:[['后版印制',riga,'Latvijas Vertspapiru Spiestuve']],number:'No.5（全副）、No.6（32 或 36 张）',
+  makers:[['后版印制',riga,'Latvijas Vertspapiru Spiestuve'],['1959 年重印',['world-752'],'']],number:'No.5（全副）、No.6（32 或 36 张）',
   excerptBy:baltic,excerpt:'The designs have echoes of Livonian history and folklore.',
   context:['红心 1 上的印记','银匠 Stefans Bercs 的设计在 1923 年的征集中胜出。人物衣装上有卍形纹。1922 至 1943 年间，拉脱维亚红十字会从纸牌销售中分成。红心 1 上既画有红十字，也加盖了税印。对照三张红心 1 底部的厂名和印记，可以分辨里加两家印厂和瑞典重印本。'],
   columns:4,radius:.065,featured:['1-2','1-11','1-8','1-7']
@@ -63,7 +63,7 @@ const bercs=album({
 
 const bohemia=album({
   id:'czech-suits',title:'Czech Bohemian style playing cards',source:'czech/czech-playing-cards-with-german-suits',
-  locations:['cs-historic'],subjectPlaces:['world-203'],topics:['folklore'],publisher:'Obchodní Tiskárny',publisherPlaces:['cs-historic'],publisherRole:'印制',
+  locations:['world-203'],topics:['folklore'],publisher:'Obchodní Tiskárny',publisherPlaces:['cs-historic'],publisherRole:'印制',
   year:'约 1950 年（法国国家图书馆著录）',pack:'32 张，无角标，彩色石印',keywords:'捷克 波希米亚 德式花色',
   excerptBy:'Simon Wintle',excerpt:'The back design resembles embroidery.',
   context:['乡间乐手与德式花色','看花色符号在人物上方还是下方，可以区分上侍和下侍。画中人手持弦乐器和管乐器，叶 8 上的大象垂着鼻子，铃 9 画成木马。原文指出橡实 7 背面有 A 1984 73432 字样，是否代表 1984 年印制尚不能确定。'],
@@ -97,7 +97,7 @@ const ibusz=album({
 
 const warriors=album({
   id:'warriors',title:'Native American Warriors',source:'ukraine/native-american-warriors',
-  locations:['world-804'],subjectPlaces:usa,topics:['americana','ethnic','kickstarter'],publisher:'SPCC',publisherPlaces:['world-804'],
+  locations:usa,subject:'北美原住民',topics:['americana','ethnic','kickstarter'],publisher:'SPCC',publisherRole:'设计、制造与发行',publisherPlaces:['world-804'],
   seriesName:'Wild West Series',year:'2018 年',pack:'盒装 55 张',keywords:'美国原住民 阿帕奇 特拉华 苏族 纳瓦霍',
   excerptBy:'Simon Wintle',excerpt:'Pips are inspired by Navajo designs.',
   context:['四种几何花色','图录列举阿帕奇、特拉华、苏族和纳瓦霍四个名称，未逐张指定族属。两张 Joker 分别画着与鸟和狼相伴的人。十二张人物牌在原图中上下叠放，前面三排只能看到上半部。'],
@@ -177,7 +177,7 @@ const seasons=album({
 
 const romania=album({
   id:'romania',title:'Romania playing cards',source:'austria/piatnik/romania-playing-cards',
-  locations:['world-642'],subjectPlaces:['world-040'],topics:['historical'],...piatnik,year:'2000 年',number:'217548',
+  locations:['world-642'],topics:['historical'],...piatnik,year:'2000 年',number:'217548',
   pack:'双副装，2 × 52 张正牌，另有 3 张 Joker，58 × 89 mm',
   excerptBy:'Roddy Somerville',excerpt:'Voivode is a title of Slavic origin indicating a military leader or warlord.',
   context:['统治者与印玺','盒盖将人物标为十四至十五世纪，Roddy Somerville 根据人名订正为十五至十六世纪。红心 K 是弗拉德三世，黑桃 K 是勇敢的米哈伊。两款牌背都画了米哈伊统治瓦拉几亚、摩尔达维亚和特兰西瓦尼亚时期的印玺。'],
@@ -202,7 +202,7 @@ const romania=album({
 
 const japan=album({
   id:'piatnik-japan',title:'Japan',source:'austria/piatnik/japan',locations:['world-392'],continent:'area-142',
-  subjectPlaces:['world-040'],topics:['design','historical','orientalism'],...piatnik,number:'2143',
+  topics:['design','historical','orientalism'],...piatnik,number:'2143',
   designer:'Hermann Bauch Jr',year:'1975 年，另见于 1990 年代和 2000 年代',reading:['brochure','附册'],
   excerptBy:lev,excerpt:'The brochure lays out a timeline of Japanese history, with signs for the court cards inserted throughout.',
   context:['附册中的花色标记','图录展示附册第 6 至 9 页。第 6 页在平安时代旁标方块 Q，第 7 页的桃山时代旁标黑桃 K。第 8 页在歌舞伎旁标 Joker，牌上画的是手持扇子的白发演员。年表没有逐一写出人物姓名。'],
@@ -218,7 +218,7 @@ const japan=album({
 
 const armenian=album({
   id:'armenian',title:'Armenian Dynasties',source:'usa/armenian',locations:['world-051'],continent:'area-142',
-  subjectPlaces:usa,topics:['nationalism','royalty','bicycle'],publisher:uspcc,publisherPlaces:usa,
+  topics:['nationalism','royalty','bicycle'],publisher:uspcc,publisherPlaces:usa,
   excerptBy:lev,excerpt:'Four Armenian dynasties – the Artaxiad (spades), Bagratid (hearts), Arsacid (clubs), and Rubenid (diamonds) – are portrayed on the cards.',
   context:['王朝与两种角标','附牌以亚美尼亚语、英语和俄语介绍四个王朝，只点出国王的姓名。亚美尼亚字母版的牌边有装饰纹带。换成国际角标后，边饰消失，牌背也由红地几何纹换成蓝白纹。'],
   reading:['info-en','说明牌'],columns:4,radius:.05,featured:['0-2','1-3','1-6','0-6']
@@ -288,7 +288,7 @@ const plains=album({
 ],['Joker　郊狼 Trickster'],'♠A　鹰'));
 
 const nationalities=album({
-  id:'nationalities',title:'Game of Nationalities',source:'games/nationalities',locations:state('oh'),
+  id:'nationalities',title:'Game of Nationalities',source:'games/nationalities',locations:[],subject:'各洲人物',
   topics:['education','ethnic','games'],publisher:'Fireside Game Co.',publisherPlaces:state('oh'),
   makers:[['所属公司',usa,uspcc]],pack:'4 组，每组 12 张人物牌、1 张地图牌',year:'约 1897 年',number:'1116',
   excerptBy:rex,excerpt:'The educational “Game of Nationalities”, with beautiful illustrations of the people of many nations, published by the Fireside Game Co., Cincinnati, Ohio, c.1897.',
@@ -360,7 +360,7 @@ const robes=album({
 
 const costumes=album({
   id:'chinese-costumes',title:'Chinese Costumes',source:'spain/fournier/chinese-costumes',continent:'area-142',
-  locations:['world-156'],subjectPlaces:['world-724'],topics:['costume'],publisher:'Fournier',publisherPlaces:['world-724'],
+  locations:['world-156'],topics:['costume'],publisher:'Fournier',publisherPlaces:['world-724'],
   year:'1984 年',pack:'双副盒装',reading:['info','说明卡'],keywords:'中国宫廷服饰 温特图尔博物馆 漆屏 Winterthur',
   excerptBy:rex,excerpt:'The designs for the backs of the cards were taken from a Chinese lacquered screen made between 1800 and 1850.',
   context:['两副牌之间的接续文字','第一段末尾提示翻看另一副牌的说明卡。三段文字依次谈纹样和十二章、补子与冠饰、女装与图像来源。末段列出温特图尔博物馆所藏的两部同名图书《The Costume of China》，分别为 George Henry Mason 的 1800 年版和 William Alexander 的 1805 年版，还提到约 1800 年的纸本水彩。两种牌背分别截取同一件中国漆屏上的人物和庭院。'],
@@ -377,7 +377,7 @@ const costumes=album({
 
 const okinawa=album({
   id:'okinawa',title:'Okinawa Playing Cards',source:'usa/the-united-states-playing-card-company/okinawa',
-  locations:['world-392','world-392-47'],continent:'area-142',subjectPlaces:usa,topics:['ethnic','bicycle'],
+  locations:['world-392','world-392-47'],continent:'area-142',topics:['ethnic','bicycle'],
   publisher:uspcc,publisherPlaces:usa,year:'2019 年（图录标年）',keywords:'冲绳 琉球 琉装 シーサー Ryūsō shīsā',
   excerptBy:lev,excerpt:'The international pattern courts are dressed in Ryūsō – colourful traditional clothing from the Ryūkyū Kingdom.',
   context:['琉装与守护狮','黑桃 J 执扇，方块 J 捧书。红心和方块改用黄色，黑桃和梅花改用紫红色。黑桃 A 和牌背都换上冲绳人物。两张 Joker 上成对出现的是冲绳守护狮 shīsā，另一张仍是 Bicycle 的骑车人。'],
