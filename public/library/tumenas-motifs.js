@@ -55,7 +55,7 @@ const details={
 };
 
 export const motifPic=t=>`<img loading="lazy" src="/assets/patterns/lt-op/xix-${t.no}.webp" alt="${t.zh}">`;
-export const names=t=>t.folk.split(', ').map((s,i)=>`<i lang="lt">${s}</i> ${t.folkZh?.[i]||''}`).join('、');
+export const names=t=>!t.folk?'':t.folk.split(', ').map((s,i)=>`<i lang="lt">${s}</i> ${t.folkZh?.[i]||''}`).join('、');
 export function commentary(no){
   const chapter=chapters.find(c=>c[0]===no);
   if(chapter){

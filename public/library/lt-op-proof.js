@@ -55,7 +55,7 @@ function distributionPanel(entry,refs){
   const t=entry.regionalType;
   return `<section class="lop-distribution" data-ai-section="${entry.id}:distribution"><h2>区域分布${refs.cite('distribution')}</h2>
     <p>表 XIX · ${t.no}　${t.zh}　${languageText(t.lt,'lt')}</p>
-    <p>民间称谓　${names(t)}${printPage(t.page+1)}</p>
+    ${t.folk?'<p>民间称谓　'+names(t)+printPage(t.page+1)+'</p>':''}
     ${commentary(t.no)}
     <dl>${entry.distribution.map(({name,native,href,share})=>{
       const present=typeof share==='number';
