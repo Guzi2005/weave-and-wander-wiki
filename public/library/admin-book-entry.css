@@ -52,7 +52,7 @@
   border-radius: 0;
 }
 .bk-workbench :is(input, textarea, select):focus-visible { outline: 2px solid var(--indigo); outline-offset: -1px; }
-.bk-workbench textarea { resize: vertical; line-height: 1.6; }
+.bk-workbench textarea { resize: none; line-height: 1.6; }
 
 .bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 1rem; }
 

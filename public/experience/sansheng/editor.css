@@ -181,7 +181,7 @@
 .xp[data-app=sansheng] .ss-block button.ss-port:is(:hover,[aria-pressed=true]){background:radial-gradient(var(--indigo) 6px,transparent 7px)}
 .ss-block .ss-port.out{position:absolute;bottom:-10px;left:46px}
 .ss-hint{font-size:12px;text-align:center;color:var(--ink-soft);margin:8px auto}
-.ss-body textarea{width:100%;height:58vh;padding:10px;font:13px/1.65 var(--mono);border:0;background:var(--ss-hover);resize:vertical;user-select:text;color:var(--ink)}
+.ss-body textarea{width:100%;height:58vh;padding:10px;font:13px/1.65 var(--mono);border:0;background:var(--ss-hover);resize:none;user-select:text;color:var(--ink)}
 .ss-body output{color:var(--rust)}
 .xp[data-app=sansheng] .xp-drawing-name{background:var(--paper);color:var(--ink);border:0;border-radius:2px}
 .xp[data-app=sansheng] .xp-drawing-name :is(label,input,button){color:var(--ink);border-radius:2px}

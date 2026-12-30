@@ -572,7 +572,7 @@ dialog.sb-editor{
 .sb-ed-notes label,.sb-ed-notes [data-belongs]{display:grid;gap:6px;color:var(--ink-soft);font-size:13px}
 .sb-editor .sb-ed-notes :is(input[data-name],textarea){
   font:16px/1.6 var(--serif,serif);color:var(--ink);border:1px solid var(--line-dark);background:#ffffff85;border-radius:1px;
-  padding:6px 9px;width:100%;resize:vertical
+  padding:6px 9px;width:100%;resize:none
 }
 .sb-ed-notes label:has([data-unsure]),.sb-ed-notes [data-belongs]>div:first-child{display:flex;align-items:center;justify-content:space-between}
 .sb-owners button{min-height:58px}

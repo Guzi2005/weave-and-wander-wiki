@@ -1,3 +1,4 @@
+@import url("/library/text-inputs.css");
 @import url('./library/game-guide.css');
 @import url('./library/practice.css');
 @import url('./library/word-gloss.css');
@@ -164,7 +165,7 @@ input[type="text"], input[type="url"], select, textarea, input[type="file"] {
   border-radius: 2px;
   padding: 6px 8px;
 }
-textarea { min-height: 96px; resize: vertical; }
+textarea { min-height: 96px; resize: none; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--rust);
   outline-offset: 1px;

@@ -1,3 +1,4 @@
+@import url("/library/text-inputs.css");
 :root { color-scheme: dark; font-family: "Microsoft YaHei", system-ui, sans-serif; color: white; background: #171c1c; }
 * { box-sizing: border-box; }
 body { margin: 0; }

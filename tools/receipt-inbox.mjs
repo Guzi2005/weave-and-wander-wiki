@@ -58,7 +58,7 @@ export async function collect(root,action,raw=''){
     }
     if(action==='add'){
       for(const row of parseReceipts(raw.replace(/^\uFEFF/,''))){
-        if(!data.entries.some(e=>e.todo===row.todo&&e.tag===row.tag&&e.text===row.text)) append(row);
+        if(!data.entries.some(e=>e.todo===row.todo&&e.tag===row.tag&&e.text===row.text&&e.url===row.url)) append(row);
       }
     }
     if(action==='sync'){

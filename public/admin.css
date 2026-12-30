@@ -84,7 +84,6 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); 
 .ai-workbench legend { font-family: var(--serif); font-size: 1.25rem; }
 .ai-workbench h2 { font-size: 1.3rem; }
 .ai-workbench :is(input:not([type=checkbox]),textarea) { box-sizing: border-box; width: 100%; padding: .55rem; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line-dark); }
-.ai-workbench textarea { resize: vertical; }
 .ai-workbench label { display: block; margin: .5rem 0; }
 .ai-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .ai-row input { flex: 1; min-width: 10rem; }

@@ -1,3 +1,5 @@
+import {mediaFields} from './references.js';
+
 const MAX_INPUT_LENGTH = 240000;
 const MAX_ITEMS = 50;
 const MAX_TEXT_LENGTH = 4000;
@@ -115,6 +117,7 @@ export function parseReceipts(input) {
       todo = tag === DEFAULT_TODO_TAG;
     }
 
-    return { text, tag, todo };
+    const {url,label,art}=item;
+    return {text,tag,todo,...mediaFields({url,label,art})};
   });
 }

@@ -1,3 +1,7 @@
+import {setupAppearance} from './appearance.js';
+import {setupAttachments,appendContent} from './attachments.js';
+import {deletePhoto,exportBook,restorePhotos} from './photos.js';
+import {linkName} from './references.js';
 import {checklist,copyText,setTask,taskOrder} from './tasks.js';
 import {setupInbox} from './inbox.js';
 import {addNotes,blank,colors,mergeBackup,readBackup,tagColor} from './book.js';
@@ -18,7 +22,7 @@ let book=blank(), filter='', paper, timer, writable=true;
 const samples=[
   {text:'写一张小票\n选好纸色，按下打印。单击小票就能复制。',tag:'备忘',color:colors[0][1]},
   {text:'勾掉这条待办\n拖动票头试试碎纸机\n选好纸色',tag:'待办',todo:true,checked:[2],color:colors[1][1]},
-  {text:'整理资料\n在「AI 整理」里粘贴笔记和链接，分张打印。',tag:'资源',color:colors[5][1]}
+  {text:'从照片里取色\n存下喜欢的配色，做成色卡。',art:'swatches',url:'/#/experience/swatches',label:'打开色彩分析',tag:'资源',color:colors[5][1]}
 ].map((row,i)=>({...row,id:'sample'+i,sample:i,number:i+1}));
 
 for(const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
@@ -141,7 +145,7 @@ function render(){
 function renderWall(){
   const query=search.value.trim().toLowerCase();
   const rows=(book.examples?samples:book.notes).filter(n=>(!filter || n.tag===filter) &&
-    (n.text+' '+n.tag).toLowerCase().includes(query));
+    [n.text,n.tag,n.url,n.label].join(' ').toLowerCase().includes(query));
   $('#total').textContent=rows.length+(book.examples?' 张示例':' 张');
   $('#dismiss').hidden=!book.examples;
   wall.replaceChildren(...rows.map(ticket));
@@ -171,19 +175,6 @@ document.addEventListener('keydown',event=>{
 });
 $('#dismiss').onclick=()=>{if(update(next=>{next.examples=false;})) reset();};
 
-function appendContent(node,text){
-  for(const part of text.split(/(https?:\/\/[^\s<>"，。！？、（）]+)/ig)){
-    if(!/^https?:\/\//i.test(part)){node.append(part);continue;}
-    node.append(part);
-    const link=el('a','','↗');
-    link.title='打开链接';
-    link.setAttribute('aria-label','打开 '+part);
-    link.href=part;
-    link.target='_blank';
-    link.rel='noreferrer noopener';
-    node.append(link);
-  }
-}
 function renderChecklist(note,head,content){
   const {title,items}=checklist(note.text);
   const tally=el('span','tally');
@@ -247,7 +238,7 @@ function ticket(note){
   del.onclick=()=>remove(node);
   head.append(el('span','category','# '+note.tag),del);
   const content=el('div','content');
-  if(note.sample!==undefined) content.append(stamp(note.sample));
+  if(note.sample===0||note.sample===1) content.append(stamp(note.sample));
   if(note.todo) renderChecklist(note,head,content);
   else {
     const [first,...rest]=note.text.split('\n');
@@ -256,6 +247,7 @@ function ticket(note){
     content.append(heading);
     appendContent(content,rest.join('\n'));
   }
+  attachments.decorate(note,head,content);
   const footer=el('footer'), meta=el('div','row metadata');
   const date=new Date(note.created??Date.now());
   const fmt=value=>String(value).padStart(2,'0');
@@ -267,7 +259,7 @@ function ticket(note){
   footer.append(meta,barcode);
   receipt.append(head,content,footer);
   node.append(receipt);
-  const copyNote=async()=>notice(await copy(copyText(note))?'已复制小票内容':'复制失败，请允许剪贴板访问');
+  const copyNote=async()=>notice(await copy([copyText(note),note.url].filter(Boolean).join('\n'))?'已复制小票内容':'复制失败，请允许剪贴板访问');
   node.onclick=e=>{if(!e.target.closest('button,input,a')) copyNote();};
   node.onkeydown=e=>{
     if(e.target===node && ['Enter',' '].includes(e.key)){e.preventDefault();copyNote();}
@@ -275,6 +267,16 @@ function ticket(note){
   return node;
 }
 
+// Allow deletion to be undone before releasing the stored image.
+function discard(id){
+  if(!id) return;
+  setTimeout(async()=>{
+    try{
+      const latest=readBackup(localStorage.getItem(key));
+      if(!latest.notes.some(note=>note.photo===id)) await deletePhoto(id);
+    }catch{/* Keep the picture if the book is temporarily unreadable. */}
+  },10000);
+}
 function remove(node,ghost){
   const rows=book.examples?samples:book.notes;
   const index=rows.findIndex(n=>n.id===node.dataset.id);
@@ -282,6 +284,7 @@ function remove(node,ghost){
   const note=rows[index],example=book.examples;
   if(example) samples.splice(index,1);
   else if(!update(next=>{next.notes=next.notes.filter(n=>n.id!==note.id);})) return;
+  discard(note.photo);
   if(ghost) shred(ghost);
   renderWall();
   notice(ghost?'已碎纸':'已删除小票',()=>{
@@ -303,14 +306,22 @@ function print(rows){
   return true;
 }
 memo.oninput=()=>$('#count').textContent=memo.value.length+' / 4000';
-$('#print').onclick=()=>{
-  const text=memo.value.trim();
+$('#print').onclick=async()=>{
+  const draft=attachments.draft;
+  const original=memo.value;
+  const text=original.trim()||draft.label||(draft.url?linkName(draft.url):draft.data||draft.art&&draft.art!=='none'?'图片备忘':'');
   if(!text){notice('先写点内容吧');memo.focus();return;}
-  if(print([{text,tag:category.value,todo:$('#task').checked,color:paper}])){
-    memo.value='';
+  const row={text,tag:category.value,todo:$('#task').checked,color:paper};
+  $('#print').disabled=true;
+  try{
+    const media=await attachments.materialize(draft);
+    if(!print([{...row,...media}])){discard(media.photo);return;}
+    if(draft===attachments.draft) attachments.resetDraft();
+    if(memo.value===original) memo.value='';
     memo.oninput();
     selectTag();
-  }
+  }catch{notice('无法保存配图，请检查浏览器存储空间。');}
+  finally{$('#print').disabled=false;}
 };
 memo.onkeydown=e=>{if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing) $('#print').click();};
 
@@ -349,9 +360,10 @@ $('#newTag').onsubmit=e=>{
 };
 
 $('#backup').onclick=()=>{$('#fileMessage').textContent='';$('#files').showModal();};
-$('#download').onclick=()=>{
+$('#download').onclick=async()=>{
   const a=el('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));
+  try{a.href=URL.createObjectURL(new Blob([await exportBook(book)],{type:'application/json'}));}
+  catch(e){$('#fileMessage').textContent=e.message;return;}
   a.download='memo-press-'+new Date().toISOString().slice(0,10)+'.json';
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -361,16 +373,21 @@ $('#restore').onchange=async e=>{
   if(!file) return;
   e.target.value='';
   try{
-    if(file.size>20*1024*1024) throw Error();
-    const incoming=readBackup(await file.text());
+    if(file.size>64*1024*1024) throw Error();
+    const raw=await file.text();
+    const incoming=readBackup(raw);
     if(!confirm('合并此备份中的 '+incoming.notes.length+' 张小票和 '+incoming.tags.length+' 个标签？')) return;
+    const ids=await restorePhotos(incoming,JSON.parse(raw).images,book);
     let count=0;
-    if(!update(next=>{count=mergeBackup(next,incoming);})) return;
+    if(!update(next=>{count=mergeBackup(next,incoming);})){ids.forEach(discard);return;}
     reset();
     $('#files').close();
     notice('已导入 '+count+' 张小票');
   }catch{$('#fileMessage').textContent='无法读取，请选择小票机下载的备份文件。';}
 };
+const attachments=setupAttachments({$,el,update,renderWall,notice,discard});
+const previewNote={...samples[2],art:undefined,created:Date.now()};
+setupAppearance({$,notice,example:()=>ticket(previewNote)});
 setupAssistant({$,el,copy,paint,getBook:()=>book,print});
 load();
 setupInbox({$,update,render,notice});

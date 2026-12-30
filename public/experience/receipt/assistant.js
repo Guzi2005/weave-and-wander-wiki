@@ -114,6 +114,15 @@ export function setupAssistant({$,el,copy,paint,getBook,print}){
       label.prepend(todo);
       head.append(include,tag,label);
       preview.append(head,text);
+      if(row.url){
+        const link=el('input','source-url');
+        link.type='text';
+        link.setAttribute('aria-label','来源链接');
+        link.value=row.url;
+        preview.append(link);
+      }
+      preview.dataset.art=row.art||'';
+      preview.dataset.label=row.label||'';
       previews.append(preview);
     }
     previews.scrollTop=0;
@@ -130,7 +139,8 @@ export function setupAssistant({$,el,copy,paint,getBook,print}){
   previews.onchange=updateCount;
   $('#batch').onclick=()=>{
     const rows=selected().map(p=>({
-      text:p.querySelector('textarea').value,tag:p.querySelector('.name').value,todo:p.querySelector('.todo').checked
+      text:p.querySelector('textarea').value,tag:p.querySelector('.name').value,todo:p.querySelector('.todo').checked,
+      url:p.querySelector('.source-url')?.value,label:p.dataset.label,art:p.dataset.art
     }));
     try{
       const notes=parseReceipts(JSON.stringify(rows));

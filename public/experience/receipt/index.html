@@ -8,7 +8,10 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="./roundpix-16.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../library/article-fonts/runyuan.css">
+  <link rel="stylesheet" href="../../library/node-range.css">
+  <link rel="stylesheet" href="../../library/text-inputs.css">
   <link rel="stylesheet" href="./press.css">
+  <link rel="stylesheet" href="./extras.css">
   <script type="module" src="./press.js"></script>
 </head>
 <body>
@@ -33,7 +36,10 @@
               <label class="tick"><input type="checkbox" id="task">待办</label>
             </div>
             <textarea id="memo" maxlength="4000" aria-label="备忘内容" placeholder="写点什么…" rows="5"></textarea>
-            <div class="row meter"><span>Ctrl / ⌘ + Enter 打印</span><output id="count">0 / 4000</output></div>
+            <div class="row draft-tools">
+              <button id="attach" data-icon="clip" title="添加配图与链接"><span>图片与链接</span></button>
+              <output class="meter" id="count">0 / 4000</output>
+            </div>
           </div>
         </div>
         <div class="controls">
@@ -52,6 +58,7 @@
         <details id="more">
           <summary aria-label="更多操作" title="更多操作">•••</summary>
           <div class="options">
+            <button id="look">外观设置</button>
             <button id="tags">标签管理</button>
             <button id="openInbox">对话收件箱</button>
             <button id="backup">备份与导入</button>
@@ -71,6 +78,46 @@
       </div>
     </div>
   </main>
+  <dialog id="appearance" aria-labelledby="lookTitle">
+    <div class="row"><h2 id="lookTitle">外观设置</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <div class="look-grid">
+      <div id="proof" aria-label="票面预览"></div>
+      <div class="look-controls">
+        <fieldset><legend>票面字体</legend><div class="segments" id="typeface">
+          <button data-value="dot">点阵</button><button data-value="round">圆体</button><button data-value="sans">黑体</button>
+        </div></fieldset>
+        <div class="axis"><label for="fontSize">字号</label><input type="range" min="12" max="19" id="fontSize"><input id="sizeValue" type="number" min="12" max="19" aria-label="字号像素"></div>
+        <div class="axis"><label for="leading">行距</label><input type="range" min="1.35" max="2.1" step=".05" id="leading"><input id="leadingValue" type="number" min="1.35" max="2.1" step=".05" aria-label="行距倍数"></div>
+        <fieldset><legend>配图</legend><div class="segments" id="photoStyle">
+          <button data-value="color">原色</button><button data-value="ink">黑白</button><button data-value="hide">隐藏</button>
+        </div></fieldset>
+        <label class="choice"><input id="autoArt" type="checkbox">按内容匹配插画</label>
+        <label class="choice"><input id="showCode" type="checkbox">显示条形码</label>
+        <label class="choice"><input id="showDate" type="checkbox">显示时间和编号</label>
+      </div>
+    </div>
+    <p role="alert"></p>
+    <div class="row"><button id="defaults">恢复默认</button><button id="saveLook" class="action">保存外观</button></div>
+  </dialog>
+  <dialog id="attachment" aria-labelledby="attachTitle">
+    <div class="row"><h2 id="attachTitle">图片与链接</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
+    <div id="dropPhoto">
+      <img id="thumb" alt="配图预览" hidden>
+      <div><button id="pickPhoto" data-icon="image">选择图片</button>
+      <input type="file" hidden id="photoFile" accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
+      <small>也可粘贴或拖入，图片只存在本机</small></div>
+      <button id="clearPhoto" hidden>移除</button>
+    </div>
+    <div id="stickers" aria-label="插画"></div>
+    <label>链接<input id="webLink" type="url" placeholder="粘贴网址或站内链接" maxlength="4000"></label>
+    <label>链接文字<input id="webLabel" type="text" placeholder="可选，默认显示网站名" maxlength="100"></label>
+    <p role="alert"></p>
+    <div class="row"><button id="clearAttachment">清空</button><button class="action" id="saveAttachment">确定</button></div>
+  </dialog>
+  <dialog id="photoView" aria-label="查看配图">
+    <button data-close aria-label="关闭" data-icon="close"></button>
+    <img alt="小票配图">
+  </dialog>
   <dialog id="settings" aria-labelledby="tagTitle">
     <div class="row"><h2 id="tagTitle">标签与默认纸色</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
     <p>修改默认色只影响新打印的小票。</p>
@@ -121,7 +168,7 @@
   </dialog>
   <dialog id="files" aria-labelledby="fileTitle">
     <div class="row"><h2 id="fileTitle">小票备份</h2><button data-close aria-label="关闭" data-icon="close"></button></div>
-    <p>小票保存在此浏览器，同一浏览器资料下的使用者都能看到。清除网站数据会丢失小票。备份包含小票和标签配色，不含 AI 连接信息。</p>
+    <p>小票保存在此浏览器，同一浏览器资料下的使用者都能看到。清除网站数据会丢失小票。备份包含小票、配图、链接和标签配色，不含 AI 连接信息。</p>
     <div class="row"><button id="download" class="action">下载备份</button><label class="file">导入备份<input type="file" id="restore" accept=".json,application/json"></label></div>
     <p>导入时会跳过重复的小票，保留本机已有小票和同名标签的默认色。</p>
     <p id="fileMessage" role="alert"></p>
