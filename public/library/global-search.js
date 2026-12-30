@@ -1,3 +1,4 @@
+import {limisImages} from './limis-images.js';
 import {isFu,fuTags,fuTitle,fuHref} from './fu-index.js';
 import {kashubianNodes,kashubianRoot} from './kashubian.js';
 import {displayTitle,stampTitle,compactTags} from './title-tags.js';
@@ -154,6 +155,13 @@ export function readIndex() {
     for(const tag of placeTags)if(tag.href?.startsWith('#/region/world-233-parish-')){
       const sub='爱沙尼亚 · '+cardPlaces.get(tag.parentId)+' · 历史教区';
       items.push({group:'地域与民族',title:tag.label,sub,href:tag.href,search:fold(tag.label+' '+sub+' kihelkond')});
+    }
+    for(const row of limisImages){
+      const {title,titlePath,href,cover,record:r}=row;
+      const sub=[r.inventoryNo,row.type,row.year].filter(Boolean).join(' · ');
+      items.push({group:'研究资料',title,titlePath,sub,href,cover,
+        search:fold([title,...titlePath,sub,r.id,r.title,r.primaryAccountingNo,r.museum.title,r.publicityInformation,
+          r.authors?.map(a=>a.title).join(' '),r.themes?.map(t=>t.title).join(' '),r.creationLocation?.title,r.manufactureLocation?.title].join(' '))});
     }
     for(const set of cardSets){
       const titlePath=['卡片',set.category?.name].filter(Boolean);

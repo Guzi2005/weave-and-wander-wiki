@@ -11,7 +11,7 @@ test('static CSP permits local GLB object URLs without widening script sources',
     assert.equal(response.status, 200);
     const directives = Object.fromEntries(response.headers.get('content-security-policy')
       .split(';').map(part => part.trim().split(/\s+/)).map(([key, ...values]) => [key, values]));
-    assert.deepEqual(directives['img-src'], ["'self'", 'data:', 'blob:', 'https://www.knotplot.com/deco/t0/', 'https://ich.unesco.org/img/photo/thumb/', 'https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg', 'https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg', 'https://chat-api.nmkk.lv/file/thumbnail/1312361/592827', 'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false']);
+    assert.deepEqual(directives['img-src'], ["'self'", 'data:', 'blob:', 'https://www.knotplot.com/deco/t0/', 'https://ich.unesco.org/img/photo/thumb/', 'https://img.dpm.org.cn/Uploads/Picture/dc/23125%5B1024%5D.jpg', 'https://img.dpm.org.cn/Uploads/Picture/dc/15892%5B1024%5D.jpg', 'https://chat-api.nmkk.lv/file/thumbnail/1312361/592827', 'https://www.limis.lt/api/media/image/190000006889891/190000007173278/false', 'https://www.limis.lt/api/media/image/336816294/1222051712/false', 'https://www.limis.lt/api/media/image/336816294/1222051725/false', 'https://www.limis.lt/api/media/image/1315702683/1317833469/false', 'https://www.limis.lt/api/media/image/1315702683/1317833491/false']);
     assert.deepEqual(directives['connect-src'], ["'self'", 'blob:']);
     assert.deepEqual(directives['script-src'], ["'self'"]);
   } finally {

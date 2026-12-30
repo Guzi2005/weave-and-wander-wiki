@@ -1,3 +1,5 @@
+import {museumPostcards} from './limis-images.js';
+import {limisEntry,museumTile} from './limis-image-pages.js';
 import {sheetRegions,sheetHref} from './lt-postal.js';
 import {refreshFootnotes} from './section-sources.js';
 import {additionalNames,webReference,paragraphNote} from './web-reference.js';
@@ -134,7 +136,7 @@ const isSinglePostcard=set=>set.category?.id==='postcards'&&!set.postcardSeries;
 const postcards=cardSets.filter(s=>isSinglePostcard(s)&&!s.postalCover);
 const covers=cardSets.filter(s=>s.postalCover);
 const editions=cardSets.filter(s=>s.postcardSeries);
-const postcardCount=postcards.length+covers.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
+const postcardCount=museumPostcards.length+postcards.length+covers.length+editions.reduce((sum,set)=>sum+set.faces.length,0);
 const cardGroups=cardCategories.map(category=>({category,sets:cardSets.filter(set=>set.category===category)}));
 const categoryTags=set=>titleTags([['卡片',cardsHref],...(set.category?[[set.category.name,set.category.href]]:[])]);
 
@@ -168,7 +170,7 @@ function albumRows(set){
 function postcardShelf(rows){
   return `<h2 class="deck-group">套系</h2><div class="deck-list deck-series">${editions.map(packet).join('')}</div>
     <h2 class="deck-group">散张</h2>
-    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${covers.map(set=>`<div><a href="${set.href}"><span class="deck-print" data-print-ratio="${set.faces[0].ratio}">${cardPicture(set.faces[0],false,true)}</span><span class="deck-label">${set.title}</span></a></div>`).join('')}</div>`;
+    <div class="deck-grid deck-postcards">${rows.map(print).join('')}${museumPostcards.map(museumTile).join('')}${covers.map(set=>`<div><a href="${set.href}"><span class="deck-print" data-print-ratio="${set.faces[0].ratio}">${cardPicture(set.faces[0],false,true)}</span><span class="deck-label">${set.title}</span></a></div>`).join('')}</div>`;
 }
 
 function countDot(value,unit){
@@ -299,6 +301,8 @@ function lightbox(rows,index){
 }
 
 export function cardView(params,{canEditPictures=false}={}){
+  const museumCard=museumPostcards.find(row=>'limis-'+row.record.id===params.get('set'));
+  if(museumCard)return limisEntry(museumCard);
   const set=cardSets.find(s=>s.id===params.get('set'));
   const category=set?set.category:cardCategories.find(c=>c.id===params.get('category'));
   if(set?.postalCover)return postalEntry(set);

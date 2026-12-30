@@ -242,7 +242,7 @@ test('卡片和卡牌两级封面用选定的服饰牌，牌盒垫底，展示�
 test('影像首页以代表图进入各栏目，筛选时保留紧凑的栏目导航',()=>{
   const page=query=>imageLibrary({records:[]},new URLSearchParams(query)).html;
   const nav=page('').match(/<span class="image-shelves"[\s\S]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','cards','paper-dolls','dolls','textile-samples']);
+  assert.deepEqual([...nav.matchAll(/topic=([a-z-]+)"/g)].map(m=>m[1]),['stamps','cards','loose','paper-dolls','dolls','textile-samples']);
   for(const set of cardSets.filter(s=>['golly-misfitz','ethnographic'].includes(s.id))){
     assert.ok(nav.includes('data-card-image="'+set.coverFaces.at(-1).key+'"'));
   }

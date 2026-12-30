@@ -1,0 +1,16 @@
+#view .limis-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(19rem,1fr);gap:clamp(1rem,3vw,3rem);align-items:start;margin-block:1.5rem}
+#view .limis-layout .ich-facts{margin:0;overflow-wrap:anywhere}
+#view .limis-layout figure{margin:0 0 1.1rem}
+#view .limis-layout figcaption{margin-top:.55rem;font:400 .83rem/1.5 var(--sans);color:var(--ink-soft)}
+#view .limis-layout button{border:0;background:none;box-shadow:none;cursor:zoom-in;padding:0;width:100%;height:auto}
+#view .limis-zoom img{display:block;object-fit:contain;width:100%;height:auto;max-height:75vh}
+#view .limis-image pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .8rem/1.5 monospace}
+#view .limis-image blockquote{white-space:pre-line}
+#view .limis-image summary{cursor:pointer;color:var(--sage)}
+#view .limis-image section{overflow-wrap:anywhere}
+#view .loose-prints{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+@media(max-width:850px){#view .limis-layout{grid-template-columns:minmax(0,1fr)}}
+
+#view .limis-image .page-title .ap-accession{font-size:.52em;vertical-align:middle}
+#view .limis-image .limis-zoom[hidden]{display:none}
+@media(max-width:580px){#view .loose-prints{grid-template-columns:repeat(2,minmax(0,1fr))}}
