@@ -645,6 +645,7 @@ export function createAssetPreview(data,options={}){
       rows.push('<dt>引用展览</dt><dd><a href="'+researchEntryHref(show)+'">'+escape(show.title)+'</a></dd>');
     }
     readingRow('原书定位',item.record.readingLinks||[]);
+    if(item.id==='WW-BIB-LT-TUMENAS-2002')rows.push('<dt>纹样索引</dt><dd><a href="#/asset/WW-PAT-LT-10">立陶宛挑织带 · 表 XIX</a></dd>');
     if(/^WW-BIB-(?:LTT-|TXB-|FU-)/.test(item.record.id)){
       const citedBy=resources.filter(site=>site.sources?.some(source=>source.bookId===item.record.id));
       for(const site of citedBy)rows.push('<dt>引用条目</dt><dd><a href="'+researchEntryHref(site)+'">'+escape(site.title)+'</a></dd>');

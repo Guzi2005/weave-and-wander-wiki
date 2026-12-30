@@ -1,3 +1,4 @@
+import {tableXIX,mountXIX} from './lt-xix.js';
 import {styleIndex} from './lt-line-styles.js';
 import {proofPage,mountProof,albums,accepted,plateReferences,proofId} from './lt-op-proof.js';
 import {kashubianNodes} from './kashubian.js';
@@ -175,7 +176,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     if(slug===jiangnanId||slug===jiangnanId+'-NANTONG')heading=clothHeading(heading);
     if(slug===symbolAlbum.id)heading+=symbolProvenance();
     if(current?.sheet)heading+=plateReferences(current.sheet,settReference);
-    if(slug==='WW-PAT-LT-10')heading+=styleIndex();
+    if(slug==='WW-PAT-LT-10')heading+=tableXIX(settReference)+styleIndex();
     const head=current?crumbs(current)+heading:'';
     const note=current?.region==='GB-SCT'?scottishTags():by?`<p class="ap-directory-source"><span lang="be">${current.native}</span> · 16 图 · <a href="#/region/world-112">白俄罗斯</a></p>`:
       current?.bookId?`<p class="ap-directory-source">${current.count} 条纹样 · 来源 <a href="${href(current.bookId)}">${esc(bookLinkTitle(current.bookTitle))}</a></p>`:'';
@@ -197,6 +198,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     if(ui.classList.contains('kas-catalog'))return mountKashubian(ui);
     if(here===jiangnanId||here===jiangnanId+'-NANTONG')mountGradeKey(root,signal);
     if(ui.querySelector('[data-cloth-trait]'))mountClothFilters(ui,children(here));
+    if(here==='WW-PAT-LT-10')mountXIX(root,signal);
     mountSubjects(ui,signal);
     mountTartan(ui);
     if(here==='jp-kamon')mountBlackSilkDirectory(ui,children(here).filter(n=>!n.folder).map(n=>n.record));

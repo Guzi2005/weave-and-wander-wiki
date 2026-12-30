@@ -1,3 +1,4 @@
+import {bookId as tumenasId,pdf as tumenasPdf} from './lt-xix.js';
 export const plateDir='/assets/patterns/lt-op/';
 const accessed='2026-12-30';
 const ltURL='https://etalpykla.lituanistika.lt/object/LT-LDB-0001%3AJ.04~2003~1367161664617/J.04~2003~1367161664617.pdf';
@@ -51,7 +52,16 @@ export const op08Sheet=plate(book,'op-08','WW-IMG-PL-OPOLE-08','奥波莱刺绣 
 export const op08Layout=plate(book,'op-08-layout','WW-IMG-PL-OPOLE-08-LAYOUT','奥波莱刺绣 · wzór_08 组合图',opURL,24,'wzór_08 · PDF 第 24 页',[1786,2526]);
 export const op10Sheet=plate(book,'op-10','WW-IMG-PL-OPOLE-10','奥波莱刺绣 · wzór_10 构件与色板',opURL,27,'wzór_10 · PDF 第 27 页',[2382,3368]);
 export const op10Layout=plate(book,'op-10-layout','WW-IMG-PL-OPOLE-10-LAYOUT','奥波莱刺绣 · wzór_10 组合图',opURL,28,'wzór_10 · PDF 第 28 页',[1786,2526]);
-export const ltOpRecords=[paper,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout];
+const monograph={
+  ...publication(tumenasId,'立陶宛传统挑织带纹样：类型学与语义学','Lietuvių tradicinių rinktinių juostų ornamentas: tipologija ir semantika',
+    {...lt,year:'2002',url:tumenasPdf,author,documentType:'M/OL'},['book-format-illustrated'],
+    image('lt-2002','扉页',911,1200,tumenasPdf+'#page=2')),
+  coverNote:'原书扉页',coverSource:tumenasPdf+'#page=2',catalogUrl:'https://www.lituanistika.lt/content/78613',
+  notes:['出版地：Vilnius','出版社：Diemedis','出版年：2002','丛书：Lietuvos etnologija','册次：9','ISBN：9986-23-102-7','ISSN：1392-4028','语言：立陶宛语'].join('\n'),
+  related_ids:['WW-PAT-LT-10',paper.id],
+  readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3']]
+};
+export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout];
 
 export const labels={
   'lt-10-01':'rombas','lt-10-02':'kryžiukas','lt-10-22':'skersinis zigzagas',
