@@ -115,7 +115,11 @@ export function relatedStickers(item,items){
 
 export function modelControls(item,fullscreen=false){
   const views=skirtViews(item.asset?.model);
-  if(views)return Object.entries(views)
+  const layers=item.asset?.model==='lem_ad_7241_set'?
+    '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
+    [['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']].map(([key,label])=>
+      '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'';
+  if(views)return layers+Object.entries(views)
     .map(([view,[title]])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');
   if(item.asset?.staticPreview)return '';
   const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/library/icons/motion/actions.svg#${id}"/></svg>`;

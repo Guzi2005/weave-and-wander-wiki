@@ -15,6 +15,8 @@ try{
  });
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
+ jobs.lem_ad_1045=[.88,.876,.4];
+ jobs.lem_ad_7241_set=[.93,1.31,.616];
  jobs.lem_ad_631=[.705,.41,0];
  jobs.lem_ad_7241_1=[.65,.83,.385];
  jobs.lem_ad_7241_1_flat=[.83,.88,.385];
@@ -55,6 +57,14 @@ try{
      }else for(const sign of [0,1]){
        model.rotation.y=sign*Math.PI;
        renderer.render(scene,camera);
+       frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+     }
+     if(name==='lem_ad_1045'){
+       renderer.setSize(1450,1040);
+       const macro=new T.OrthographicCamera(-.090625,.090625,.065,-.065,.01,10);
+       model.rotation.y=0;
+       macro.position.set(0,.4,3);
+       renderer.render(scene,macro);
        frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
      }
      if(name==='lem_ad_7241_3'){

@@ -128,3 +128,23 @@
 .ap-viewer-controls button[data-skirt-view]:hover {border-color:currentColor}
 .ap-exhibition-nav {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem 1.25rem;margin:.9rem 0;font:14px/1.6 var(--sans)}
 .ap-exhibition-nav a:first-child {margin-inline-end:auto}
+
+.ap-stage>.ap-model-loading,.ap-stage>button[data-start-viewer] {
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;
+  width:max-content;max-width:calc(100% - 96px);padding:8px 13px;
+  font:13px/1.5 var(--sans);color:var(--ink);background:rgba(252,251,245,.96);
+  border:1px solid var(--line);box-shadow:0 2px 8px #132b2712;text-align:center;
+}
+.ap-stage>.ap-model-loading {pointer-events:none}
+.ap-stage>.ap-model-loading::before {
+  content:"";display:inline-block;vertical-align:-2px;margin-right:8px;
+  width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--indigo);border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference){
+  .ap-stage>.ap-model-loading::before {animation:ap-model-spin .9s linear infinite}
+}
+@keyframes ap-model-spin {to{transform:rotate(360deg)}}
+.ap-stage>button[data-start-viewer] {cursor:pointer;color:var(--indigo)}
+.ap-lem-layers {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:14px var(--sans)}
+.ap-lem-layers label {display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.ap-lem-layers input {width:15px;height:15px;margin:0;accent-color:var(--indigo)}

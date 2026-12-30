@@ -85,7 +85,9 @@ export function mountViewer(container, options={}) {
   const camera=new T.PerspectiveCamera(28,1,.01,100);
   let aspect=1;
   const originalMaterials=new Map(), flatMaterials=new Map();
-  const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+  let renderer;
+  try{renderer=new T.WebGLRenderer({antialias:true,alpha:true});}
+  catch{renderer=new T.WebGLRenderer({antialias:false,alpha:true});}
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.NoToneMapping;renderer.toneMappingExposure=1;
@@ -118,6 +120,10 @@ export function mountViewer(container, options={}) {
   }
   const pointers = new Map();
   const canvas = renderer.domElement;
+  if(options.onError)on(canvas,'webglcontextlost',event=>{
+    event.preventDefault();
+    if(!disposed)options.onError(Object.assign(Error('WebGL context lost'),{name:'WebGLContextLost'}));
+  });
   options.onViewport?.({camera,canvas});
   const takeCamera=()=>{portraitTransition=null;};
   on(canvas,'wheel',takeCamera);
@@ -285,7 +291,10 @@ export function mountViewer(container, options={}) {
       const modelUrl=new URL(url,location.href);
       const version=new URL(import.meta.url).searchParams.get('v');
       if(version&&modelUrl.origin===location.origin)modelUrl.searchParams.set('v',version);
-      const gltf=options.createModel?{scene:options.createModel(),animations:[]}:await new GLTFLoader().register(nodeVisibility).loadAsync(modelUrl.href);
+      const loader=new GLTFLoader().register(nodeVisibility);
+      const gltf=options.createModel?{scene:options.createModel(),animations:[]}:
+        options.readBinary?await loader.parseAsync(await options.readBinary(modelUrl),new URL('.',modelUrl).href):
+        await loader.loadAsync(modelUrl.href);
       if(!options.staticPose&&gltf.scene.children.some(m=>/^LhasaSkirtWrap/.test(m.name))&&
           gltf.scene.children.some(m=>/^Mitten/.test(m.name))){
         const [{rigLhasa},donor]=await Promise.all([
@@ -375,7 +384,7 @@ export function mountViewer(container, options={}) {
         }
       }
       fitHome();
-      state.modelReady=true;figures.changed();container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
+      state.modelReady=true;options.onReady?.();figures.changed();container.dataset.modelReady='true';container.dataset.modelUrl=url;container.dataset.clips=gltf.animations.map(c=>c.name).join(',');
       resetView();sync();
       if(options.staticPose){mixer.update(0);state.paused=true;setAngle(options.initialYaw || 0);needsRender=true;sync();}
     }catch(e){if(disposed||serial!==request)return;container.dataset.modelReady='false';if(c('motion-status'))c('motion-status').textContent='模型加载失败：'+e.message;options.onError?.(e);}
@@ -575,6 +584,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,inspect,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){clothDirty=true;needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;drape?.dispose();figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,inspect,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){clothDirty=true;needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;drape?.dispose();figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();if(!renderer.getContext().isContextLost())renderer.forceContextLoss();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

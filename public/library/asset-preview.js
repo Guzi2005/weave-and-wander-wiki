@@ -15,8 +15,9 @@ import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
 import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
-import {limisDetails,mountLemDetails} from './limis.js';
+import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
+import {downloadModel} from './model-download.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
 import {bookLinks,volumeContents} from './stickers/catalog.js';
@@ -289,7 +290,7 @@ export function createAssetItems(data){
     if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
     if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:record.collection_id==='taquile-monthly-motifs'?'motifs':'files',title:record.title,cover:null,record});
     if(asset)items.push({id:record.id,kind:'models',title:record.id===princeId?'白色毛皮帽':record.title,cover:record._previewCover||asset.cover,record,asset});
-    if(!isBook(record)&&(record.record_type==='ensemble'||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||record.museumObject?.dimu||((!asset||record.category==='图像')&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
+    if(!isBook(record)&&(record.record_type==='ensemble'&&record.media?.length||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||record.museumObject?.dimu||((!asset||record.category==='图像')&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
   // A recipe is a preset of its source ensemble, not a catalogue record.
@@ -357,8 +358,8 @@ export function createAssetPreview(data,options={}){
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
   let stopProof=null,stopImageView = null, lightboxTrigger=null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
-  let vestCloth=null;
-  const stopViewers=()=>{vestCloth?.dispose();vestCloth=null;stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
+  let vestCloth=null,transfer;
+  const stopViewers=()=>{transfer?.abort();vestCloth?.dispose();vestCloth=null;stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
   function card(item){
     const shown=itemHeading(item);
@@ -1052,6 +1053,7 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    if(record?.id==='WW-LIMIS-LEM-AD-7241')return fitting7241(record,escape);
     if(record?.museumObject?.regionalDress)return dressNotes(record);
     if(record&&profileFor(record.id))return profileSections(record,catalogText,escape);
     if(isFu(record))return fuEvidence(record);
@@ -1460,7 +1462,7 @@ export function createAssetPreview(data,options={}){
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const feltHat=item.asset?.model==='bkm_gek_4217';
     const prince=item.record?.id===princeId;
-    const switchesByStage=limis||dimu||feltHat||prince;
+    const switchesByStage=limis||dimu||feltHat||prince||item.asset?.model==='lem_ad_7241_set';
     const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
@@ -1859,10 +1861,72 @@ export function createAssetPreview(data,options={}){
       ukrainian_undershirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow)$/,
       ukrainian_overskirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow|OverskirtWoven)$/
     };
-    const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb',
+    const startViewer=async (focusExpand,restoring=false)=>{
+      if(mode!=='model'||!current?.asset?.modelAvailable)return;
+      const token=++serial,stage=root.querySelector('.ap-stage');
+      if(!stage)return;
+      transfer?.abort();
+      transfer=new AbortController();
+      const {signal}=transfer;
+      const active=()=>token===serial&&stage.isConnected&&!signal.aborted;
+      const controls=root.querySelector('.ap-viewer-controls');
+      const cover=()=>image(current.cover,current.title,'draggable="false"');
+      const modelUrl='/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb';
+      const status=document.createElement('span');
+      status.className='ap-model-loading';
+      status.setAttribute('role','status');
+      const progress=text=>{
+        if(!active())return;
+        status.textContent=text;
+        if(!status.isConnected)stage.append(status);
+      };
+      stage.querySelector('.ap-model-loading,[data-start-viewer]')?.remove();
+      stage.dataset.modelReady='false';
+      progress(restoring?'正在恢复三维画面…':'正在准备三维预览…');
+      const fail=error=>{
+        if(!active())return;
+        transfer.abort();
+        viewer?.cleanup();viewer=null;
+        vestCloth?.dispose();vestCloth=null;
+        for(const input of root.querySelectorAll('[data-lem-layer]'))input.onchange=null;
+        stage.dataset.modelReady='false';
+        const lost=error?.name==='WebGLContextLost';
+        const hint=lost?'显卡连接中断':/webgl/i.test(error?.message)?'浏览器无法启用 WebGL 2，请检查硬件加速':'三维资源加载失败';
+        stage.innerHTML=cover()+'<button type="button" data-start-viewer>'+hint+'，点击重试</button>'+expandIcon('model');
+        if(controls)controls.hidden=true;
+        if(lost&&!restoring)startViewer(false,true);
+      };
+      let timer;
+      try{
+        const createModel=umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined);
+        const module=Promise.race([import('/viewer.js'),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Viewer timeout')),35000);
+        })]).catch(()=>{
+          if(!active())throw signal.reason;
+          return import('/viewer.js?retry='+Date.now());
+        });
+        const url=new URL(modelUrl,location.href);
+        const version=document.querySelector('script[src*="/app."]')?.src;
+        if(version)url.search=new URL(version).search;
+        let [{mountViewer},binary]=await Promise.all([module,createModel?null:downloadModel(url,signal,progress)]);
+        if(!active())return;
+        viewer=mountViewer(stage,{root,allowStatic:true,createModel,modelUrl,
+          readBinary:url=>{
+            if(!binary)return downloadModel(url,signal,progress);
+            const first=binary;binary=null;return first;
+          },
+          onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
       ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
-      prepareModel:current.asset.model==='lem_ad_7241_2'?model=>{
+      prepareModel:current.asset.model==='lem_ad_7241_set'?model=>{
+        for(const input of root.querySelectorAll('[data-lem-layer]')){
+          const meshes=[];
+          model.traverse(o=>{if(o.isMesh&&o.name.startsWith(input.dataset.lemLayer+'_'))meshes.push(o);});
+          const update=()=>{for(const o of meshes)o.visible=input.checked;viewer?.invalidate();};
+          input.onchange=update;
+          update();
+        }
+      }:current.asset.model==='lem_ad_7241_2'?model=>{
         vestCloth??=mountVestCloth(root,()=>viewer?.invalidate());
         vestCloth.prepare(model);
       }:hasLinen(current)?model=>{
@@ -1872,7 +1936,18 @@ export function createAssetPreview(data,options={}){
         model.traverse(o=>{
           if(o.isMesh&&(/^PreviewThigh/.test(o.name)||/^Ukr/.test(o.name)&&!keep.test(o.name)))o.visible=false;
         });
-      }:undefined,onError:()=>{if(token!==serial||!stage.isConnected)return;viewer?.cleanup();viewer=null;stage.innerHTML=`${image(current.cover,current.title,'draggable="false"')}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;root.querySelector('.ap-viewer-controls').hidden=true;}});stage.insertAdjacentHTML('beforeend',resetIcon());addExpand(stage,'model');root.querySelector('.ap-viewer-controls').hidden=false;root.querySelector('[data-view-mode="model"] span').textContent='三维模型';if(focusExpand)stage.querySelector('.ap-expand')?.focus();}catch{if(token===serial&&stage.isConnected)stage.innerHTML=`${image(current.cover,current.title,'draggable="false"')}<button type="button" data-start-viewer>重试三维预览</button>${expandIcon('model')}`;}};
+      }:undefined,onError:fail});
+        if(!active()){viewer.cleanup();viewer=null;return;}
+        if(!viewer.state.modelReady)progress('正在解析模型和材质…');
+        stage.insertAdjacentHTML('beforeend',resetIcon());
+        addExpand(stage,'model');
+        if(controls)controls.hidden=false;
+        const label=root.querySelector('[data-view-mode="model"] span');
+        if(label)label.textContent='三维模型';
+        if(focusExpand)stage.querySelector('.ap-expand')?.focus();
+      }catch(error){fail(error);}
+      finally{clearTimeout(timer);}
+    };
     function imageDetails(file,illustration){
       const figure=illustration?.closest('[data-illustration]');
       const picture=current.pictures?.find(p=>p.plate.id===figure?.dataset.illustration);

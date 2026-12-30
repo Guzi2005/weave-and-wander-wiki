@@ -4,6 +4,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import sharp from 'sharp';
 import {Vector3 as V} from '../public/vendor/three/build/three.module.js';
+import {flower1045,repeat1045} from './lem-1045-weave.mjs';
 import {drape} from './lem-drape.mjs';
 import {garment} from './lem-glb.mjs';
 const {sin,cos,PI,exp,floor,abs}=Math,T=2*PI;
@@ -16,7 +17,7 @@ const designs=[
  {n:1246,L:.8,H:2.40,W:.72,B:.024,pieces:6,folds:11,lining:.066,
   ribbons:[[.195,.0039],[.172,.004],[.149,.0042]],pitch:.066,bandPitch:.066,brush:true,waistSource:'estimated'},
  {n:1045,L:.8,H:2.50,W:.86,B:.049,pieces:5,folds:9,lining:.072,
-  ribbons:[[.255,.019],[.184,.02]],pitch:.034,bandPitch:.034,waistSource:'inferred'},
+  ribbons:[[.255,.019],[.184,.02]],pitch:repeat1045[0],bandPitch:repeat1045[0],waistSource:'inferred'},
  {n:1062,L:.95,H:3.04,W:.80,B:.013,pieces:4,folds:16,lining:0,
   ribbons:[[.025,.048]],pitch:.0225,bandPitch:.043,waistSource:'inferred'}
 ];
@@ -36,6 +37,7 @@ async function build(spec){
  // crossings also drive the height gradient, independently of the colours.
  async function textile(name,kind,roughness){
    const size=512,bytes=Buffer.alloc(size*size*3),normal=Buffer.alloc(bytes.length);
+   const heights=kind==='leaf'?new Float32Array(size*size):null;
    const period=kind==='tufts'?32:kind==='silk'?128:kind==='ochre'?96:56;
    const base={check:[234,224,207],ochre:[232,178,116],leaf:[62,67,43],tufts:[71,95,80],velvet:[18,17,19],silk:[20,18,20],
      binding:[54,59,79],lining:[186,157,128],plain:[174,155,125]}[kind];
@@ -52,11 +54,8 @@ async function build(spec){
          if(a&&b)color=[26,24,27];
          else if(a||b)color=a===warp?[31,28,31]:[141,133,125];
        }else if(kind==='leaf'){
-         // Two offset rosettes, five little blocks across each repeat.
-         const a=floor(u*10),b=floor(v*10);
-         const inside=(a<5)===(b<5);
-         if(inside)color=(a+b)%2?[43,46,37]:[106,134,50];
-         else color=warp?[48,53,41]:[79,83,55];
+         const [tone,height]=flower1045(u,v,rand()-.5);
+         color=tone;heights[k/3]=height;
        }else if(kind==='tufts'){
          // BV1, x=1100..1410. A light broken warp runs down each side of the dark stripe.
          const edge=abs(u-.5);
@@ -93,9 +92,17 @@ async function build(spec){
        normal[k+2]=246;
      }
    }
+   if(heights)for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+     const index=j*size+i;
+     const dx=heights[j*size+(i+size-1)%size]-heights[j*size+(i+1)%size];
+     const dy=heights[(j+1)%size*size+i]-heights[(j+size-1)%size*size+i];
+     const scale=127/Math.hypot(dx,dy,.38);
+     normal.set([128+scale*dx,128+scale*dy,128+.38*scale],index*3);
+   }
    const tex=async pixels=>{
-     const png=await sharp(pixels,{raw:{width:size,height:size,channels:3}}).png().toBuffer();
-     return json.textures.push({source:json.images.push({bufferView:view(png),mimeType:'image/png'})-1})-1;
+     const raw=sharp(pixels,{raw:{width:size,height:size,channels:3}});
+     const png=await (flower?raw.jpeg({quality:95,chromaSubsampling:'4:4:4'}):raw.png()).toBuffer();
+     return json.textures.push({source:json.images.push({bufferView:view(png),mimeType:flower?'image/jpeg':'image/png'})-1})-1;
    };
    return json.materials.push({name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:await tex(bytes)},
      roughnessFactor:roughness,metallicFactor:0},normalTexture:{index:await tex(normal),scale:.55}})-1;
@@ -224,6 +231,14 @@ async function build(spec){
  const body=ys.filter(y=>y>=B);
  // One joined edge per panel. The three- and five-piece skirts have
  // uninterrupted front panels. The pocket is let into a front seam.
+ // Keep the front repeat at its measured scale, even as the hem fans
+ // out. The old hem-only UV mapping compressed all upper rows at the waist.
+ const distances=new Map();
+ if(flower)for(const [j,y] of ys.entries()){
+   const line=rings[j],length=[0];
+   for(let i=1;i<=N;i++)length.push(length[i-1]+line[i-1].distanceTo(line[i%N]));
+   distances.set(y,length);
+ }
  const seams=[],shift=pieces%2?0:Math.round(N/(2*pieces));
  for(let q=0;q<pieces;q++){
    const start=shift+q*N/pieces,end=start+N/pieces;
@@ -234,6 +249,10 @@ async function build(spec){
      (i,y)=>{
        // Preserve check proportions across the flat front. The adjacent
        // panels take most of the compression at the gathered back waist.
+       if(flower){
+         const lengths=distances.get(y),centre=(start+end)/2;
+         return [(lengths[i]-lengths[centre])/pitch,(y-.4)/repeat1045[1]];
+       }
        const front=plaid&&q===1,dy=(y-B)/(L-B);
        const frontWidth=front?mix(.285,.69,dy**.88):0;
        const x=front?frontWidth*((i-start)/(end-start)-.5):seam(i)-seam(start);
@@ -243,7 +262,7 @@ async function build(spec){
  }
  tubes('Vertical panel joins',thread,seams,.00048);
  surface('Waistband',waist,0,N,ys.filter(y=>y<=B),(_,y)=>.0021*abs(sin(2*PI*y/B)),
-   (i,y)=>[i/N*Math.round(W/bandPitch),y/bandPitch]);
+   (i,y)=>[i/N*Math.round(W/bandPitch),y/(flower?repeat1045[1]:bandPitch)]);
  tubes('Folded upper lip',waist===cloth?thread:trim,[path(0,0)],.00102);
  tubes('Waist binding and topstitch',thread,[path(.001,.00072),path(B-.001,.00083),path(B+.001,.00078)],.00058);
  if(lining){

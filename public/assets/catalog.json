@@ -27,6 +27,14 @@
       "staticPreview": true,
       "initialYaw": 0
     },
+    "WW-LIMIS-LEM-AD-7241": {
+      "model": "lem_ad_7241_set",
+      "label": "苏瓦尔基亚女装",
+      "cover": "/assets/research/limis/lem-ad-7241-set-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-AD-7241-3": {
       "model": "lem_ad_7241_3",
       "label": "苏瓦尔基亚双色花带竖纹裙",

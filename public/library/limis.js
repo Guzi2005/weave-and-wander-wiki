@@ -71,8 +71,14 @@ export function limisDetails(record,escape,{localViews}={}){
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
 }
 
+export function fitting7241(record,escape){
+  return `<section class="ap-detail-section" data-ai-section="${record.id}:fitting"><h2>三件合穿试作</h2>
+    <p>竖纹裙收褶入腰，围裙的灰带覆在裙头上，马甲最外。前片分开露出上排花，后腰六褶向外放开。围裙下沿比裙摆高约 10 厘米。腰头的相对高度、褶量分配和背后系法均为试穿推定。</p>
+    <p>同套的 <a href="#/asset/${record.id}-4">衬衫</a> 已收录，待复刻。</p></section>`+ensemble7241(record,escape);
+}
 function ensemble7241(record,escape){
-  if(!/^WW-LIMIS-LEM-AD-7241-[1234]$/.test(record.id))return '';
+  if(!/^WW-LIMIS-LEM-AD-7241(?:-[1234])?$/.test(record.id))return '';
+  const outfit=record.record_type==='ensemble'?'':'<a href="#/asset/WW-LIMIS-LEM-AD-7241">查看三件合穿试作</a>';
   const members=['围裙','马甲','竖纹裙','衬衫'].map((name,i)=>{
     const id='WW-LIMIS-LEM-AD-7241-'+(i+1);
     const label=name+' <bdi class="ap-accession">LEM AD 7241/'+(i+1)+'</bdi>';
@@ -80,7 +86,7 @@ function ensemble7241(record,escape){
   });
   const link=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
   const ref=link(record.source.url,'LIMIS 馆录');
-  const photo=link(record.media[0].originalUrl,'正面馆图');
+  const photo=record.media[0]&&link(record.media[0].originalUrl,'正面馆图');
   const shirt=record.id.endsWith('-4')?`<section class="ap-detail-section" data-ai-section="${record.id}:catalog-notes"><h2>织造与年代</h2>
     <p>技术栏列出家庭织造和镂空绣，说明中的“Namų audimas (?)”对家庭织造存疑。制作年代栏记约 1930 年，创作年代栏和说明给出的范围为约 1930–1932 年。${ref}</p>
   </section>`:'';
@@ -94,7 +100,7 @@ function ensemble7241(record,escape){
     <p>立陶宛民族志博物馆提供原图，未署摄影者。${link(record.citations[0].url,'CC BY-NC-ND 4.0')}。模型纹样独立绘制。<a href="/assets/models/lem_ad_7241_1_flat.glb" download>下载平展版 GLB</a></p>
   </section>`:'';
   return `<section class="ap-detail-section" data-ai-section="${record.id}:ensemble-7241"><h2>同套服饰</h2>
-    <p>${members.join('　')}</p><p>四件均属小学教师 Antanina Jonkaitytė-Banionienė 的同一套服装。初始登记号依次为 LEM LEM 54572/1、54572/2、54572/3 和 54572/4。${[1266182567,1266187360,1266188172,1266188678].map((n,i)=>link('https://www.limis.lt/valuables/e/805307/'+n,'馆录 '+(i+1))).join('、')}</p></section>`+shirt+trial;
+    <p>${members.join('　')}　${outfit}</p><p>四件均属小学教师 Antanina Jonkaitytė-Banionienė 的同一套服装。初始登记号依次为 LEM LEM 54572/1、54572/2、54572/3 和 54572/4。${[1266182567,1266187360,1266188172,1266188678].map((n,i)=>link('https://www.limis.lt/valuables/e/805307/'+n,'馆录 '+(i+1))).join('、')}</p></section>`+shirt+trial;
 }
 
 function costumeNotes(record,escape){
