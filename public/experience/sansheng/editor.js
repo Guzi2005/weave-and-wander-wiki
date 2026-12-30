@@ -21,7 +21,7 @@ import {fourColors,copyLimit,packedPreset,scopeAt,ruleSettings,ruleDefaults,chai
 import {shapes,instances,layout,tileCanvas,motifIcon,patternSvg,previewNodes} from './render.js';
 import {projection,graph,swatches,arrange,composePlane,replacePlane,insert,removeNode,setWire,ruleName} from './graph.js';
 import {mountSpacing} from './spacing.js';
-import {newBackground,backgroundPanel,backgroundImage,backgroundDefaults,randomPalette} from './background.js';
+import {newBackground,backgroundPanel,downloadPanel,mountDownloads,randomPalette} from './background.js';
 import {mountStage} from './stage.js';
 import {nameDrawing} from '../drawing-name.js';
 import {packRecipe,unpackRecipe} from '../recipe-node.js';
@@ -370,8 +370,8 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     <aside class="ss-side"><header><h2></h2><span class="ss-current"></span></header><div class="ss-steps" hidden></div><div class="ss-body"></div></aside>
     <footer class="ss-foot"><div class="ss-credit"></div><div class="ss-zoom"><button data-cmd="play" title="播放构成过程" aria-label="播放构成过程" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg><span>构成过程</span></button>${act('minus','缩小')}<button data-cmd="reset" title="还原比例">100%</button>${act('plus','放大')}${act('fit','编辑单元轮廓')}</div></footer>
     <nav class="ss-nav" aria-label="配方编辑">${Object.entries(tabs).map(([k,t])=>btn('tab',k,icon(k),false,t)).join('')}</nav>
-    <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','导入与导出')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
-    <div class="ss-exports" hidden><button data-image="png">当前背景 PNG</button><button data-image="jpg">当前背景 JPG</button><button data-cmd="png">高清单元 PNG · 3×</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
+    <div class="ss-actions">${act('undo','撤销 Ctrl Z')}${act('redo','重做 Ctrl Shift Z')}${act('share','复制分享链接')}${act('download','下载与导入')}<button data-cmd="save" title="存入抽屉" aria-label="存入抽屉"><span>存入抽屉</span>${icon('save')}</button></div>
+    <div class="ss-exports" hidden role="region" aria-label="下载与导入">${downloadPanel()}<button data-cmd="png">高清单元 PNG · 3×</button><button data-cmd="svg">矢量图 SVG</button><button data-cmd="json">配方节点 JSON</button><button data-cmd="load">载入配方</button><input type="file" hidden accept=".json" data-file></div>
   </div>`);
   const q=s=>root.querySelector(s),body=q('.ss-body'),host=q('.ss-editor'),actions=q('.ss-actions'),hud=q('.xp-hud');
   const nav=q('.ss-nav'),shelfLink=q('.xp-hud-shelf');
@@ -384,13 +384,12 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     fileMenu.hidden=!open;
     const trigger=q('[data-cmd=download]');
     trigger.setAttribute('aria-expanded',String(open));
-    for(const button of fileMenu.querySelectorAll('[data-image]')){
-      button.hidden=tab!=='quick';
-      button.disabled=button.dataset.image==='jpg'&&output.transparent;
+    showDownloads(open&&!!recipe.study);
+    if(open){
+      fileMenu.scrollTop=0;
+      fileMenu.querySelector('.ss-image-export:not([hidden]) input,button[data-cmd]')?.focus({preventScroll:true});
     }
-    if(open)fileMenu.style.right=Math.max(6,innerWidth-trigger.getBoundingClientRect().right)+'px';
   }
-  let output=backgroundDefaults();
   const drafts=new Map();
   let advanced=false,bgPage='',selectedCard=null;
   let recipe=patternPreset(),name=titles[0],id=null,tab='rules',selected=chain(recipe).tile.id,wire=null,curve=true,source=false,last='',pending=null,timer;
@@ -492,11 +491,11 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   const flash=(text,error=false)=>{notice(text,error);clearTimeout(timer);timer=setTimeout(()=>notice(''),2900)};
   signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
   const current=()=>({name,payload:recipe});
+  const showDownloads=mountDownloads(q('.ss-image-export'),current,flash,signal);
   function load(row,local){
     const next=parsePattern(row.payload);
     if(local&&!shelf.begin(row.id))throw Error('引用素材只能用作纹样来源');
     if(!local&&row.payload.basedOn)shelf.use(saved().find(r=>r.id===row.payload.basedOn));
-    output=backgroundDefaults();
     slots.clear();recipe=next;name=row.name;id=local?row.id:null;selected=chain(recipe).plane.id;
     wire=null;source=false;pending=null;past.length=future.length=0;
   }
@@ -568,7 +567,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     q('[data-cmd=undo]').disabled=!past.length;q('[data-cmd=redo]').disabled=!future.length;
   }
   const playback=mountPlayback(host,()=>recipe,signal);
-  const stage=mountStage(q('.ss-work'),{read:()=>recipe,background:()=>tab==='quick'?output:null,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
+  const stage=mountStage(q('.ss-work'),{read:()=>recipe,focus,signal,commit(before){history(before);render(false)},notify:flash,scaleLabel:q('[data-cmd=reset]')});
   const refreshSpacing=mountSpacing(host,()=>recipe,signal,tune);
   function saved(){
     try{return shelf.list()}catch{return []}
@@ -679,7 +678,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     stopRule();
     if(tab==='quick'&&!recipe.study)tab='rules';
     nav.querySelector('[data-tab=quick]').hidden=!recipe.study;
-    host.classList.toggle('ss-alpha',tab==='quick'&&output.transparent);
+    if(!fileMenu.hidden)showFiles(false);
     const previous=document.activeElement;
     const keyboard=body.contains(previous)&&previous.matches('button:focus-visible');
     if(tab==='nodes')selected=projection(recipe).owner.get(selected)??selected;
@@ -704,7 +703,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const detailScroll=q('.ss-board-detail')?.scrollTop;
     const sameNode=q('.ss-node[aria-pressed=true]')?.dataset.focus===selected;
     const scroll=body.scrollTop,g=q('.ss-graph'),graphScroll=g?[g.scrollLeft,g.scrollTop]:null;
-    if(tab==='quick')body.innerHTML=backgroundPanel(recipe,output,range,esc);
+    if(tab==='quick')body.innerHTML=backgroundPanel(recipe,range,esc);
     if(tab==='rules'){
       body.innerHTML=arrangement(recipe,n,advanced,saved);
       if(n.op==='stitch')q('.ss-current').textContent=n.axis==='z'?'叠加':n.axis==='x'?'左右拼接':'上下拼接';
@@ -1035,26 +1034,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(action.cmd!=='download')showFiles(false);
     if(action.cmd==='play'){showOriginal(null);return playback.open()}
     playback.close();
-    if(action.image){
-      const type=action.image;
-      if(!output.repeat){
-        for(const k of ['width','height']){
-          const input=q('[data-output='+k+']');
-          if(!input.value||!input.reportValidity())return flash('请填写 1 到 4096 像素的宽和高',true);
-        }
-      }
-      const image=backgroundImage(recipe,output),filename=name+'-'+image.width+'x'+image.height+'.'+type;
-      image.toBlob(blob=>{
-        if(!blob)return flash('无法生成图像',true);
-        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-      },type==='jpg'?'image/jpeg':'image/png',.95);
-      return;
-    }
-    if(action.rotate!==undefined){
-      [output.width,output.height]=[output.height,output.width];return render();
-    }
     if(action.fresh!==undefined){
-      output=backgroundDefaults();
       return edit(newBackground(recipe.study),'n0');
     }
     if(action.flowerInk!==undefined){
@@ -1350,6 +1330,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   const fail=e=>flash(e.message,true);
   root.addEventListener('click',e=>{
+    if(e.target.closest('.ss-image-export'))return;
     const b=e.target.closest('button');
     if(!b||(!host.contains(b)&&!hud.contains(b))){showFiles(false);return}
     try{change(b)?.catch?.(fail)}catch(error){fail(error)}
@@ -1452,30 +1433,14 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(input.matches('[data-design]')){
       if(type!=='change'||input.value===recipe.study)return;
       const key=input.value;
-      drafts.set(recipe.study,{payload:recipe,name,id,output});
+      drafts.set(recipe.study,{payload:recipe,name,id});
       const prior=drafts.get(key);
       if(prior){
-        load(prior,false);id=prior.id;output=prior.output;selected=recipe.nodes[0].id;
+        load(prior,false);id=prior.id;selected=recipe.nodes[0].id;
       }else startStudy(key);
       if(id)historyRoute();
       else window.history.replaceState(window.history.state,'','#/experience/sansheng?study='+key);
       return render(true);
-    }
-    if(input.matches('[data-output]')){
-      const k=input.dataset.output;
-      if(input.type==='checkbox'){
-        output[k]=input.checked;return render();
-      }
-      if(!input.value||!input.validity.valid){
-        if(type==='change')input.value=output[k];
-        return;
-      }
-      output[k]=input.valueAsNumber;
-      if(k==='opacity'){
-        for(const el of body.querySelectorAll('[data-output=opacity]'))if(el!==input)el.value=input.value;
-        stage.refresh();
-      }
-      return;
     }
     if(input.matches('[data-hex]')){
       const ink=q('[data-inkslot="'+input.dataset.hex+'"]'),value=input.value.trim().replace(/^#/,'');
@@ -1512,6 +1477,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     if(document.querySelector('.mu-return[open]'))return;
     if(e.key==='Escape'&&!q('.ss-film').hidden)return playback.close();
     if(root.querySelector('dialog[open]'))return;
+    if(e.key==='Escape'&&!fileMenu.hidden){showFiles(false);q('[data-cmd=download]').focus();return}
     if(e.key==='Escape'&&host.classList.contains('ss-board-full')&&!wire&&fileMenu.hidden)return command('shrinkBoard');
     if(e.target.matches('textarea,input'))return;
     if(e.key==='Escape'&&!q('.ss-original').hidden)return showOriginal(null);

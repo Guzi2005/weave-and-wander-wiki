@@ -133,8 +133,16 @@
 .ss-palette input::-webkit-color-swatch{border:0}
 .ss-palette input::-moz-color-swatch{border:0}
 .ss-grid.ss-palettes{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:14px}
-.ss-exports{position:absolute;top:0;display:grid;z-index:5;padding:5px;background:var(--paper);box-shadow:0 6px 30px #0002}
+.ss-exports{position:absolute;top:0;right:6px;display:grid;z-index:5;padding:5px;background:var(--paper);box-shadow:0 6px 30px #0002;max-height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .xp[data-app=sansheng] .ss-exports button{justify-content:flex-start;padding:10px 16px}
+.ss-exports:has(.ss-image-export:not([hidden])){width:min(340px,calc(100% - 12px));grid-template-columns:repeat(2,minmax(0,1fr))}
+.ss-image-export{grid-column:1/-1;padding:10px 12px 0;border-bottom:1px solid var(--ss-muted)}
+.ss-image-export strong{font:18px var(--serif)}
+.ss-image-export output{font:13px var(--mono)}
+.ss-output-preview{display:flex;justify-content:center;height:clamp(76px,18dvh,160px);margin:12px 0;align-items:center}
+.ss-output-preview canvas{max-width:100%;max-height:100%;background:repeating-conic-gradient(var(--ss-tint) 0 25%,var(--paper) 0 50%) 0 0/16px 16px}
+.xp[data-app=sansheng] .ss-image-export button{justify-content:center}
+.xp[data-app=sansheng] .ss-image-export~button{font-size:13px;white-space:nowrap;padding:9px 11px}
 .ss-grid.ss-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
 .ss-presets>div,.ss-presets figure{margin:0;min-width:0;overflow-wrap:anywhere}
 .xp[data-app=sansheng] .ss-presets button[data-preset],.xp[data-app=sansheng] .ss-presets button[data-local],.xp[data-app=sansheng] .ss-presets button[data-derive]{width:100%;display:block;padding:0 0 4px;border-radius:0}
@@ -332,10 +340,9 @@
 .fabric-plan .ss-body hr{border:0;border-top:1px solid #8884;margin:18px 0}
 
 /* Background designer */
-.ss-alpha .ss-stage{background:repeating-conic-gradient(var(--ss-tint) 0 25%,var(--paper) 0 50%) 0 0/22px 22px}
 .ss-q-line,.ss-schemes,.ss-q-colors label{display:flex;align-items:center;gap:8px}
 .ss-q-line{justify-content:space-between}
-.xp[data-app=sansheng] .ss-quick :is(select,input[type=text],.ss-q-size input){
+.xp[data-app=sansheng] :is(.ss-quick select,.ss-quick input[type=text],.ss-q-size input){
   color:inherit;min-width:0;max-width:100%;padding:0;border:0;background:none;box-shadow:none;border-radius:0;
   font:14px var(--mono);height:30px;user-select:text;
 }
@@ -349,10 +356,10 @@
 .ss-schemes button[aria-pressed=true]{outline:2px solid var(--indigo);outline-offset:1px}
 .ss-schemes button[aria-pressed=true] svg{opacity:1}
 .ss-schemes svg{width:100%;height:100%;pointer-events:none}
-.xp[data-app=sansheng] .ss-quick input:is([type=text],[type=number]){
+.xp[data-app=sansheng] :is(.ss-quick,.ss-image-export) input:is([type=text],[type=number]){
   background:transparent!important;box-shadow:none!important;border-radius:0!important;
 }
-.xp[data-app=sansheng] .ss-quick input:is([type=text],[type=number]):focus-visible{outline:1px solid var(--indigo);outline-offset:1px}
+.xp[data-app=sansheng] :is(.ss-quick,.ss-image-export) input:is([type=text],[type=number]):focus-visible{outline:1px solid var(--indigo);outline-offset:1px}
 .xp[data-app=sansheng] .ss-nav button[aria-pressed=true]:after{display:none}
 .xp[data-app=sansheng] .ss-nav button[aria-pressed=true]{background:var(--ss-tint)}
 .ss-q-colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:4px 8px}
@@ -363,8 +370,8 @@
 .ss-q-colors input::-webkit-color-swatch{border:1px solid var(--ss-muted);border-radius:2px}
 .ss-quick .ss-range{min-height:34px;grid-template-columns:76px minmax(0,1fr) 50px}
 .xp[data-app=sansheng] .ss-q-size input[type=number]{flex:1;border-bottom:1px solid var(--ss-muted);text-align:center}
-.xp[data-app=sansheng] .ss-quick .ss-q-save button{flex:1;min-height:39px;background:var(--ss-tint);color:var(--indigo)}
-.xp[data-app=sansheng] .ss-quick .ss-q-save button:first-child{background:var(--indigo);color:var(--paper)}
+.xp[data-app=sansheng] .ss-image-export .ss-q-save button{flex:1;min-height:39px;background:var(--ss-tint);color:var(--indigo)}
+.xp[data-app=sansheng] .ss-image-export .ss-q-save button:first-child{background:var(--indigo);color:var(--paper)}
 .ss-q-save{margin:14px 0 8px}
 @media(min-width:761px) and (max-width:1020px){
  .xp[data-app=sansheng] .xp-hud .ss-nav:has([data-tab=quick]:not([hidden])) button{width:31px}
