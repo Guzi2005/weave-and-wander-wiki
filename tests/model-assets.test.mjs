@@ -611,6 +611,8 @@ test('花架四块托板、双向外撇的架腿和四组斜削托木与斜撑',
 test('模型资产沿用标题、标签链和侧栏，切图留在站内，所有下载收在标题菜单',()=>{
   for(const asset of props.filter(row=>row.site==='limis')){
     const html=propPage(asset);
+    assert.match(html,/class="prop-stage prop-photo".*?data-credit.*?class="prop-canvas"/);
+    assert.ok(html.indexOf('<span>实物</span>')>=0 && html.indexOf('<span>实物</span>')<html.indexOf('<span>三维复刻</span>'));
     const heading=html.match(/<header class="ap-detail-heading">([\s\S]+?)<\/header>/)[1];
     assert.match(heading,/ap-title-row.*<h1>.*ap-accession.*entry-inline-names.*ap-download-menu.*ap-download-icon/);
     assert.match(heading,/mp-asset-links.*ap-bookmark-chain.*家具.*ap-bookmark-tag/);

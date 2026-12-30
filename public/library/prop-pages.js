@@ -215,15 +215,15 @@ export function propPage(p){
   const record={id:p.id,source,museumObject:{limis:v}};
   const cite='<sup><button type="button" data-prop-note aria-label="查看馆录出处">[1]</button></sup>';
   return references(p,v,facts,cite)+breadcrumbHTML(guide,['模型资产',propsHref],p.title)+heading(p)+
-    '<div class="prop-pair" data-toc-title="模型与馆图">'+
+    '<div class="prop-pair" data-toc-title="实物与三维复刻">'+
+    '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
+    '<figcaption><span>实物</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'<small data-credit></small></figcaption></figure>'+
     '<figure><div class="prop-stage"><div class="prop-canvas"></div><img src="'+p.cover+'" alt="模型预览"></div>'+
     '<figcaption><span>三维复刻</span> <button type="button" data-drawer hidden>拉开抽屉</button>'+
     (p.cloth?'<button type="button" data-door hidden>打开柜门</button><button type="button" data-cloth hidden>隐藏盖布</button>':'')+
-    '<button type="button" data-reset>复位</button>'+
-    (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+'</figcaption></figure>'+
-    '<figure><button type="button" class="prop-stage prop-photo" aria-label="放大馆图"><img alt=""></button>'+
-    '<figcaption><span>参考馆图</span> '+(p.views.length===1?'<small data-view="0">'+esc(p.views[0].label)+'</small>':p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+esc(v.label)+'</button>').join(''))+'</figcaption></figure>'+
-    '<div class="prop-credit"><span data-hint role="status">正在载入模型…</span><span data-credit></span></div>'+partControls(p)+'</div>'+
+    (p.details||[]).map((v,i)=>'<button type="button" data-detail="'+i+'" hidden>'+esc(v.label)+'</button>').join('')+
+    '<button type="button" data-reset>复位</button><small data-hint role="status">正在载入模型…</small></figcaption></figure>'+
+    partControls(p)+'</div>'+
     '<section class="ap-detail-section" data-ai-section="'+p.id+':description" data-content-origin="translation" data-origin-url="'+url+'">'+
     '<h2>描述</h2><blockquote class="entry-original" lang="lt">'+esc(v.publicityInformation.replace(/<\/?p>/g,'').replaceAll('&nbsp;',' ').trim())+cite+'</blockquote>'+
     '<p>'+esc(translation)+cite+'</p></section>'+
@@ -276,10 +276,12 @@ export function renderProps(view,path,params){
   const files=records[p.id]?.data.digitalObjectDataList;
   let viewer,stopImage,index=p.initial,disposed=false;
   const buttons=[...page.querySelectorAll('button[data-view]')];
+  const details=[...page.querySelectorAll('[data-detail]')];
   function choose(i,detail){
     index=i;
     const v=p.views[i];
     buttons.forEach((button,j)=>button.setAttribute('aria-pressed',i===j));
+    details.forEach(button=>button.setAttribute('aria-pressed',String(p.details[button.dataset.detail]===detail)));
     if(!photo){
       viewer?.view(i);
       return;
@@ -296,12 +298,17 @@ export function renderProps(view,path,params){
       photo.style.setProperty('--frame-shift','translate('+(-100*x/w)+'%,'+(-100*y/h)+'%)');
     }
     const info=files[i].descriptionMetadata.descriptionInfo;
-    const credit=[info.authors?.map(a=>a.title).join('、'),info.creationDateStr].filter(Boolean);
-    get('[data-credit]').textContent=credit.join('，');
+    const byline=get('[data-credit]');
+    byline.textContent=info.authors?.map(a=>a.title).join('、')||'';
+    if(info.creationDateStr){
+      const date=document.createElement('time');
+      date.textContent=info.creationDateStr;
+      byline.append(byline.textContent?'，':'',date);
+    }
     viewer?.view(i,detail);
   }
   buttons.forEach((button,i)=>button.onclick=()=>choose(i));
-  for(const button of page.querySelectorAll('[data-detail]')){
+  for(const button of details){
     const detail=p.details[button.dataset.detail];
     button.onclick=()=>choose(detail.view??p.initial,detail);
   }
