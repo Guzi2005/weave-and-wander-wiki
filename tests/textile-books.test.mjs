@@ -101,3 +101,18 @@ test('人偶主题收录原刊、纸娃娃选本和珍妮两卷，排除普通�
   assert.deepEqual(dolls.filter(b=>b.source.language==='ja').map(b=>b.id).sort(),['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002','WW-BIB-OTA-BONNET-2023']);
   assert.ok(!dolls.some(b=>b.title==='Costumes and Styles'));
 });
+
+test('外国花边纹样集按版权页记编绘、统一书号和初印日期',()=>{
+  const db={records:[]};
+  includePrintBook(db);
+  includePrintBook(db);
+  const books=db.records.filter(b=>b.title==='外国花边纹样集');
+  assert.equal(books.length,1);
+  const [b]=books;
+  assert.match(b.notes,/编绘：倪连元；薛萍/);
+  assert.match(b.notes,/统一书号：8028·1932/);
+  assert.match(b.notes,/1984-03 第1次印刷/);
+  assert.doesNotMatch(b.notes,/ISBN/);
+  assert.match(b.catalogUrl,/23447$/);
+  assert.ok(bookIndexMatches(bookIndexEntry(b),{term:'薛萍'}));
+});
