@@ -355,9 +355,25 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         if(journal)anchor.append(el('span',{text:journal.dollName}));
         grid.append(anchor);
       }
-      page.append(el('div',{class:'magazine-overview'},[
-        el('aside',{'aria-label':'期刊基本信息'},[facts]),grid
-      ]));
+      const overview=el('div',{class:'magazine-overview'});
+      const sidebar=el('aside',{'aria-label':'期刊基本信息'},[facts]);
+      if(magazine.key==='KNK'){
+        const dolls=params.get('view')==='dolls';
+        const gallery=el('div',{class:'journal-dolls','aria-label':'随刊人偶画廊'});
+        for(const {item,date} of issues){
+          const {dollId,dollName,thumbnail,label}=item.record.journal;
+          gallery.append(el('a',{href:assetHref(dollId)},[
+            el('img',{src:thumbnail,alt:'',loading:'lazy',decoding:'async'}),
+            el('span',{text:dollName}),el('small',{text:label+' · '+date})
+          ]));
+        }
+        const covers=link(magazine.href,'原刊封面');
+        const photos=link(magazine.href+'&view=dolls','随刊人偶');
+        (dolls?photos:covers).setAttribute('aria-current','page');
+        const nav=el('nav',{class:'journal-views','aria-label':'浏览刊物'},[covers,photos]);
+        overview.append(sidebar,el('div',{class:'journal-body'},[nav,dolls?gallery:grid]));
+      }else overview.append(sidebar,grid);
+      page.append(overview);
     }
   }else if(!section||Object.hasOwn(directories,section)){
     if(section)crumb(directories[section]);

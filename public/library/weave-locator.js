@@ -13,8 +13,8 @@ const maps={
 const datasets=new Map();
 // Resolve only a known administrative layer. A place name can be more specific
 // than the highlighted boundary, so retain the supplied label and target link.
-async function calendarLayer(holder,id){
-  const country=holder.dataset.calendarCountry;
+async function administrativeLayer(holder,id){
+  const country=holder.dataset.adminCountry||holder.dataset.calendarCountry;
   if(!country)return;
   if(country==='440'&&id.startsWith('LT-'))return 'lithuania-counties';
   if(country==='156'&&/^\d{6}$/.test(id)){
@@ -28,14 +28,14 @@ async function calendarLayer(holder,id){
 }
 export async function drawWeaveLocator(holder){
   const id=holder.dataset.weaveLocator;
-  if(/^(world-\d{3}|JP-\d{2})$/.test(id)){
+  if(/^(world-\d{3}|area-15[01]|JP-\d{2})$/.test(id)){
     try{
       const {drawDollLocator}=await import('./doll-locator.js');
       await drawDollLocator(holder,id);
     }catch{/* Keep the region link when the map is unavailable. */}
     return;
   }
-  const region=await calendarLayer(holder,id).catch(()=>null)||
+  const region=await administrativeLayer(holder,id).catch(()=>null)||
     (/^RU-[A-Z]{2,3}$/.test(id)?'russia':id==='520000'?'china':null);
   const state=/^US-(CO|OK|UT|WA|WI)$/.test(id);
   if(!region&&!state&&!Object.hasOwn(maps,id))return;
@@ -78,6 +78,21 @@ export async function drawWeaveLocator(holder){
         ctx.save();
         ctx.strokeStyle='#125f59';ctx.lineWidth=3;ctx.stroke();
         ctx.restore();
+      }
+    }
+    // Small oblasts disappear at sidebar scale. Ring the feature, not a town.
+    if(region==='russia'&&!holder.dataset.calendarAreas){
+      let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+      for(const poly of polygons(target))for(const [x,y] of poly[0]){
+        const px=5+(lon(x)-west)*sx,py=5+(north-y)*sy;
+        l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);b=Math.max(b,py);
+      }
+      if(Math.max(r-l,b-t)<36){
+        ctx.globalAlpha=1;
+        ctx.beginPath();
+        ctx.arc((l+r)/2,(t+b)/2,Math.max(16,Math.hypot(r-l,b-t)/2+5),0,Math.PI*2);
+        ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();
+        ctx.strokeStyle='#125f59';ctx.lineWidth=5;ctx.stroke();
       }
     }
     if(region){

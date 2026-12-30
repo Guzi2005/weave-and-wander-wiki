@@ -5,7 +5,6 @@ import {catalogRecords,referencePhotos} from './reference-photos.js';
 import {photoLink,referencePanel,selectReference} from './reference-panel.js';
 import {hasLinen,layerControls,mountLinen} from './ukrainian-layers.js';
 import {regionalHeading} from './regional-emblems.js';
-import {issueReferences} from './mudragel-index.js';
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
 import {symbolPair} from './by-symbols.js';
@@ -628,6 +627,8 @@ export function createAssetPreview(data,options={}){
     }
     const journal=item.record.journal;
     if(journal){
+      const doll=data.records.find(r=>r.id===journal.dollId);
+      rows.push(placeCards(doll?.source?.places));
       rows.push(row(['ISSN',journal.issn]));
       if(journal.libraryNumber)rows.push(row(['馆藏目录期号','№ '+journal.libraryNumber+'（按题名对应）']));
       rows.push('<dt>随刊人偶</dt><dd><a href="'+assetHref(journal.dollId)+'">'+escape(journal.dollName)+'</a></dd>');
@@ -1185,6 +1186,16 @@ export function createAssetPreview(data,options={}){
     const requested=item.kind==='books'?new URLSearchParams(globalThis.location?.hash?.split('?')[1]).get('pdfPage'):'';
     return locatedPDF(source,requested)||referenceUrl({...source,passage});
   }
+  function placeCards(places){
+    let siteCard='';
+    for(const place of places||[]){
+      if(!place.locator||!(place.href?.startsWith('#/region/')||place.href==='#/atlas'))continue;
+      const country=place.adminCountry?' data-admin-country="'+escape(place.adminCountry)+'"':'';
+      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'"'+country+'>'+
+        '<small>'+escape(place.caption||'现代区位参照')+'</small><a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
+    }
+    return siteCard;
+  }
   function sourceFooter(item,referencesOnly=false){
     const source=item.record?.source;
     const node=item.kind==='nodes'&&item.entry;
@@ -1270,11 +1281,7 @@ export function createAssetPreview(data,options={}){
       siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="FI-10">'+
         '<a href="'+source.regionHref+'">芬兰 · 拉普兰区</a></div></template>';
     }
-    for(const place of source?.places||[]){
-      if(!place.locator||!place.href?.startsWith('#/region/'))continue;
-      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'">'+
-        '<small>现代区位参照</small><a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
-    }
+    siteCard+=placeCards(source?.places);
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
     if(source?.site_id==='black-silk'||isBasicModel(item))return sidebar;
@@ -1347,6 +1354,7 @@ export function createAssetPreview(data,options={}){
       const topic=dollTopic(kind);
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
       if(dollHref(kind)!==topic.href)path.push([kind.name,dollHref(kind)]);
+      if(item.record.museumObject.catalog?.id==='knk')path.push(['随刊人偶','#/research/books?magazine=KNK&view=dolls']);
     }else if(isSampler(item.record)){
       const topic=samplerTopic(item.record);
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[topic.name,topic.href]);
@@ -1500,7 +1508,6 @@ export function createAssetPreview(data,options={}){
       </section>`:''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
-      ${issueReferences(item.record)}
       ${dimu?dimuDetails(item.record,escape):limis?limisDetails(item.record,escape):''}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}

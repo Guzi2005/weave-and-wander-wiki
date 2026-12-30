@@ -66,7 +66,10 @@ test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
     }
     const html=preview.render('asset:'+record.id);
     assert.ok(html.includes('所属文化区</dt><dd>'+record.culture.text+'</dd>'));
-    for(const place of record.source.places||[]){
+    assert.ok(record.source.places?.length,record.id);
+    const subjects=tags.filter(t=>t.filter==='tag').map(t=>t.label);
+    assert.ok(subjects.includes('随刊人偶')&&subjects.length>=3,record.id);
+    for(const place of record.source.places){
       assert.ok(html.includes('data-weave-locator="'+place.locator+'"'));
       assert.ok(html.includes(place.href));
     }
@@ -75,7 +78,13 @@ test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
   assert.equal(issue('S2').culture.text,'基辅省');
   assert.deepEqual(issue('088').source.places.map(p=>p.locator),['RU-SAK','RU-KHA']);
   assert.equal(issue('084').source.places[0].locator,'RU-MUR');
-  assert.equal(issue('067').source.places,undefined);
-  assert.equal(issue('073').source.places,undefined);
+  assert.equal(issue('067').source.places[0].locator,'area-150');
+  assert.deepEqual(issue('067').museumObject.catalog.regions,[]);
+  assert.equal(issue('073').source.places[0].locator,'area-151');
+  assert.equal(issue('063').source.places[0].locator,'UA-43');
+  assert.equal(issue('071').source.places[0].locator,'RU-BEL');
+  assert.equal(lookup('catalog=knk&tag=男装').visible.length,6);
+  assert.equal(lookup('catalog=knk&tag=婚服').visible.length,5);
+  assert.equal(lookup('tag=随刊人偶').visible.length,106);
   assert.equal(lookup('catalog=knk&culture=莫斯科省').visible.length,2);
 });

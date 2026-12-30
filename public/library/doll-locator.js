@@ -18,7 +18,7 @@ async function shapes(id,detail=false){
   const project=detail?([x,y])=>[x,-y]:([x,y])=>[x*1000,-y*1000];
   return data.countries.map(row=>{
     const d=topologyGeometryPath(topology,features[row.featureIndex],project);
-    return {code:'world-'+row.m49Code,d,path:detail?new Path2D(d):null};
+    return {code:'world-'+row.m49Code,region:row.regionCode,subRegion:row.subRegionCode,d,path:detail?new Path2D(d):null};
   });
 }
 
@@ -27,7 +27,11 @@ export async function drawDollLocator(holder,id,location){
   const link=holder.querySelector('a');
   const dataset=location?(detailAreas??=shapes(id,true).catch(error=>{detailAreas=null;throw error})):shapes(id);
   const [areas]=await Promise.all([dataset,loadDefault().catch(()=>{})]);
-  const target=areas.find(a=>a.code===id);
+  // 以欧洲大陆为取景范围。颜色按 M49 区域分组，不表示民族分布或服饰边界。
+  const region=id.startsWith('area-')?id.slice(5):null;
+  const focus=region==='151'?['616','804','642','203']:['372','276','380','246','804'];
+  const target=region?{d:areas.filter(a=>focus.includes(a.code.slice(6))).map(a=>a.d).join(' ')}:
+    areas.find(a=>a.code===id);
   if(!target||!link)return;
   setPalette(readPalette());
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -56,8 +60,9 @@ export async function drawDollLocator(holder,id,location){
   ctx.strokeStyle=currentStyle.lines.division;
   for(const [index,area] of areas.entries()){
     const [color]=divisionTint(area.code,index);
-    ctx.fillStyle=target===area?'#187970':color;
-    ctx.globalAlpha=target===area?1:.25;
+    const active=region?area.region===region||area.subRegion===region:target===area;
+    ctx.fillStyle=active?'#187970':color;
+    ctx.globalAlpha=active?1:.25;
     const path=area.path||new Path2D(area.d);
     ctx.fill(path,'evenodd');
     if(currentStyle.lines.visible)ctx.stroke(path);

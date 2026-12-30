@@ -7,7 +7,6 @@ import {createAssetPreview} from '../public/library/asset-preview.js';
 import {buildRelations} from '../public/library/relations.js';
 import {russianCostumeBooks} from '../public/library/russian-costume-books.js';
 import {catalogDolls} from '../lib/doll-catalogs.mjs';
-import {plateIndex} from '../public/library/mudragel-index.js';
 import {plates} from '../public/library/mudragel-plates.js';
 import {groupIssues,magazineMetadata} from "../public/library/book-index.js";
 import {issues,dollBookId,knkBooks} from '../public/library/knk.js';
@@ -47,7 +46,8 @@ test('逐图引用与图谱双向关联，仅对已核款式生效',()=>{
     assert.equal(graph.get(book).edges.some(e=>e.href===asset),!!refs.length,key);
     if(!refs.length)continue;
     const detail=preview.render('asset:'+item.id);
-    for(const plate of refs)assert.ok(detail.includes(plate.url),key);
+    assert.doesNotMatch(detail,/catalog=mudragel|原刊与图版|knk-pair/);
+    assert.match(detail,/magazine=KNK(?:&amp;|&)view=dolls/);
   }
 });
 
@@ -63,7 +63,11 @@ test('俄文期刊按实售期号逐期互引，馆藏异号另列',()=>{
     const detail=preview.render('asset:'+id);
     assert.ok(detail.includes(record.media[0].path),id);
     assert.ok(detail.includes('class="rm-toc-book" href="#/asset/'+bookId+'"'),id);
-    assert.ok(preview.render('asset:'+bookId).includes('href="#/asset/'+id+'"'));
+    const issuePage=preview.render('asset:'+bookId);
+    assert.ok(issuePage.includes('href="#/asset/'+id+'"'));
+    for(const place of records.find(r=>r.id===id).source.places){
+      assert.ok(issuePage.includes('data-weave-locator="'+place.locator+'"'),bookId);
+    }
     assert.ok(graph.get('#/asset/'+id).edges.some(e=>e.href==='#/asset/'+bookId));
     assert.ok(graph.get('#/asset/'+bookId).edges.some(e=>e.href==='#/asset/'+id));
   }
@@ -89,23 +93,4 @@ test('逐期封面、图书馆全文与实拍尺寸一致',async()=>{
     assert.ok(Math.max(photo.width,photo.height)>=390);
   }
   assert.deepEqual(readable,['5','7','14','15','51','63','68','72','88','90']);
-});
-
-test('俄罗斯服饰人偶专题按已核款式归并图注，只导航至站内条目',()=>{
-  const {html}=plateIndex('');
-  assert.doesNotMatch(html,/https?:|target="_blank"|↗/);
-  const ids=new Set(plates.flatMap(p=>p.matches.map(m=>m.issue)));
-  const cards=[...html.matchAll(/data-figure="([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(cards,[...ids]);
-  assert.ok(html.includes('#/asset/'+dollBookId));
-  for(const issue of ids){
-    const item=issues.get(issue);
-    assert.ok(html.includes('#/asset/'+item.id));
-    assert.ok(html.includes('#/asset/'+item.bookId));
-  }
-  for(const p of plates){
-    assert.ok(html.includes('第 '+p.page+' 页 · '+p.position));
-    if(p.pending)assert.ok(html.includes(p.pending));
-    for(const m of p.matches)assert.ok(html.includes(m.reason));
-  }
 });

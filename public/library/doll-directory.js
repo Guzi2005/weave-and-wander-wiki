@@ -1,5 +1,4 @@
 import {series as journalTitle} from './knk.js';
-import {plateIndex,dollBookId,plateLink} from './mudragel-index.js';
 import {paperBooksHref,paperPlates} from './paper-directory.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {paperGroupId,imageLibraryHref,dollTopics,imageNavigation,isDoll,paperDollsHref,paperIpHref} from './image-navigation.js';
@@ -141,7 +140,6 @@ function editionCard(book,full=false){
 }
 
 export function ipPublications(current,items){
-  if(current.id===dollBookId)return '<section class="ap-detail-section" data-ai-section="'+dollBookId+':plate-link"><h2>人偶图版</h2>'+plateLink+'</section>';
   const ids=new Set(recordIps(current.record).map(tag=>tag.id));
   if(!ids.size)return '';
   const books=items.filter(book=>book.kind==='books'&&book.id!==current.id&&
@@ -180,7 +178,10 @@ export function dollDirectory(params,items,records,requested){
     (!group.sheets||group.sheets.some(s=>dolls.some(r=>r.id===s.recordId))));
   const current=series.find(group=>group===ip)||kinds.find(group=>group.id===kind);
   const path=[['服饰图鉴','#/assets'],['影像',imageLibraryHref]];
-  if(!paper&&params.get('catalog')==='mudragel')return plateIndex(breadcrumbHTML(...path,[topic.name,topic.href],'俄罗斯服饰人偶'));
+  if(!paper&&params.get('catalog')==='mudragel'){
+    const href='#/research/books?magazine=KNK&view=dolls';
+    return {html:'<a href="'+href+'">随刊人偶画廊</a>',mount(){location.replace(href)}};
+  }
   const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
   const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
   const {filters,content}=paper?{
@@ -193,7 +194,7 @@ export function dollDirectory(params,items,records,requested){
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
       '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name:topic.name)+'</h1>'+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
-      (!paper&&!current?'<p>'+plateLink+'</p>':'')+content+'</section>',
+      content+'</section>',
     async mount(root,signal){
       if(paper&&!current&&params.get('shelf')==='reading'){
         location.replace(paperBooksHref);
