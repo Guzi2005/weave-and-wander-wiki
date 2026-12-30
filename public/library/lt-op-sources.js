@@ -57,9 +57,9 @@ const monograph={
     {...lt,year:'2002',url:tumenasPdf,author,documentType:'M/OL'},['book-format-illustrated'],
     image('lt-2002','扉页',911,1200,tumenasPdf+'#page=2')),
   coverNote:'原书扉页',coverSource:tumenasPdf+'#page=2',catalogUrl:'https://www.lituanistika.lt/content/78613',
-  notes:['出版地：Vilnius','出版社：Diemedis','出版年：2002','丛书：Lietuvos etnologija','册次：9','ISBN：9986-23-102-7','ISSN：1392-4028','语言：立陶宛语'].join('\n'),
+  notes:['出版地：Vilnius','出版社：Diemedis','出版年：2002','丛书：Lietuvos etnologija','册次：9','ISBN：9986-23-102-7','ISSN：1392-4028','版印说明：扉页和版权页纪年 2002，书末编目记为 2003，签印日期 2003-03-18。','语言：立陶宛语'].join('\n'),
   related_ids:['WW-PAT-LT-10',paper.id],
-  readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3']]
+  readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3'],['书末出版记录',tumenasPdf+'#page=279']]
 };
 export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Sheet,op08Layout,op10Sheet,op10Layout];
 
