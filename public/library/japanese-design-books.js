@@ -129,3 +129,30 @@ const colors=[
     ]};
 });
 export const japaneseDesignBooks=[...edo,...designs,cuts,...history,shinie,...colors];
+
+// Use the catalogued pagination. Publishers sometimes count the unnumbered leaves.
+const monyoPublisher='https://shikaku-d.stores.jp/items/680a0dab80278e1febee46a5';
+export const costumeMotifBooks=[
+  {key:'KIMONO-2005',title:'明治、大正、昭和的和服纹样图鉴',original:'明治・大正・昭和に見るきもの文様図鑑',
+    author:'弓岡勝美',credits:[['编者','弓岡勝美'],['监修','長崎巌']],date:'2005-06',publisher:'平凡社',pages:270,isbn:'9784582620399',
+    extra:['きもの文様図鑑'],catalogUrl:ndl('000007808357'),coverSource:'https://www.kinokuniya.co.jp/f/dsg-01-9784582620399',coverNote:'纪伊国屋书店 · 纸本书影',
+    links:[['昭和馆 · 分类目录','https://search.showakan.go.jp/search/book/detail.php?material_cord=000047494']]},
+  ...['上','下'].map((vol,i)=>({
+    key:'MONYO-2024-'+(i+1),title:'日本纹样事典（'+vol+'卷）',original:'知って納得！はじめての文様の世界 日本の文様事典 '+vol+'巻',
+    author:'早坂優子',credits:[['作者','早坂優子'],['编者','視覚デザイン研究所']],date:'2024-12',publisher:'視覚デザイン研究所',pages:[158,184][i],isbn:['9784881082997','9784881083000'][i],
+    series:'日本の文様事典',part:vol+'巻',catalogUrl:ndl(['033800181','033800183'][i]),extra:['日本の文様事典 '+vol+'巻'],
+    coverSource:'https://www.hanmoto.com/bd/isbn/'+['9784881082997','9784881083000'][i],coverNote:'版元ドットコム · '+vol+'卷书影',
+    links:[['出版社 · 上下卷与样页（计页 '+[159,185][i]+' 页）',monyoPublisher]]
+  })),
+  {key:'MONYO-PIE-2013',title:'日本的纹样',original:'日本の文様',author:'濱田信義',credits:[['编者','濱田信義'],['译者','ルーシー・マクレリー']],
+    date:'2013-08-20',publisher:'パイインターナショナル',pages:195,isbn:'9784756244246',catalogUrl:ndl('024732353'),
+    coverSource:'https://pie.co.jp/book/i/4424/',coverNote:'PIE · 书影与样页（计页 192 页）',
+    links:[['责任者 · 历博论文第 161 页文献 36','https://rekihaku.repo.nii.ac.jp/record/2562/files/kenkyuhokoku_220_07.pdf#page=25']]},
+  {key:'IROHA-2010',title:'和服纹样事典伊吕波',original:'着物文様事典いろは：明治・大正・昭和の着物、帯の図柄',author:'弓岡勝美',
+    credits:[['编者','弓岡勝美'],['监修','藤井健三']],date:'2010-03',publisher:'ピエ・ブックス',pages:263,isbn:'9784894448322',
+    catalogUrl:'https://ci.nii.ac.jp/ncid/BB01959474',coverSource:'https://pie.co.jp/book/i/832/',coverNote:'PIE · 书影与样页（计页 256 页）',links:[]}
+].map(item=>{
+  const {coverNote,coverSource}=item;
+  const links=[['馆藏书目 · 著录页数依据',item.catalogUrl],...item.links,[coverNote,coverSource]];
+  return {...record({...item,place:'东京',cover:item.key.toLowerCase(),links}),coverNote,coverSource};
+});

@@ -1,4 +1,5 @@
 import {parseUnit} from '../pattern/unit.js';
+import {patterns,byStudy,defaults,parameters,warpFields} from './japanese.js';
 import {arrowDefaults,sleeveDefaults,sleeve,school} from './arrow.js';
 import {bandDefaults,petalDefaults} from './interlace.js';
 import {colorLimit,readPalette,readPresets,studyColors} from './palettes.js';
@@ -18,6 +19,7 @@ export const colors=[
 ];
 export const motifs={...Object.fromEntries(presets.map(s=>[s.kind,s.title])),[singleCat.kind]:singleCat.title,bud:'石榴',leaf:'卷叶',diamond:'菱花',star:'八芒',petal:'水滴',cross:'十字',custom:'自绘',arrow:'矢絣',interlace:'三向穿插',curl:'旋瓣',disc:'圆片',core:'圆心',...Object.fromEntries(Object.entries(stamps).map(([k,v])=>[k,v.name]))};
 export const fabrics={paper:'平涂',linen:'亚麻',silk:'绸缎',twill:'斜纹'};
+for(const [kind,[,label]] of Object.entries(patterns))motifs[kind]=label;
 export const operators={motif:'原型',pose:'变换',radial:'环列',scatter:'布点',path:'沿路径',merge:'叠合',tile:'连续',stitch:'拼接',out:'成品'};
 export const ports={motif:[],pose:['shape'],radial:['shape'],scatter:['shape'],path:['shape'],merge:['shape','shape'],tile:['shape'],stitch:['plane','plane'],out:['plane']};
 const output={motif:'shape',pose:'shape',radial:'shape',scatter:'shape',path:'shape',merge:'shape',tile:'plane',stitch:'plane',out:'result'};
@@ -131,6 +133,7 @@ export function splitMotif(recipe,id){
 }
 export const silkTitle='西班牙丝织品 · 团花与双边饰';
 export const motifStudies={'1000':'籠目 · 五线带','1680':'籠目 · 三色带','I-2027':'籠目 · 唐织单宽带','260':'捻梅 · 错列散花','2087':'矢絣 · 错列箭羽',[sleeve.source]:'矢絣 · 大正单衣袖纹'};
+for(const [key,label] of Object.values(patterns))motifStudies[key]=label;
 export function deriveKaraori(parent){
   const r=parsePattern(parent);
   const {tile,out}=chain(r);
@@ -156,7 +159,10 @@ export function studyRecipe(id){
   const plum=study==='260',tricolor=study==='1680';
   const cloth=study===sleeve.source,arrow=study==='2087'||cloth;
   let source;
-  if(arrow){
+  const kind=byStudy[study];
+  if(kind){
+    source=appendNode(r,'motif',[],{kind,...defaults(kind)});
+  }else if(arrow){
     source=appendNode(r,'motif',[],{kind:'arrow',sleeve:cloth,...(cloth?sleeveDefaults:arrowDefaults)});
   }else if(plum){
     const disc=appendNode(r,'motif',[],{kind:'disc',rim:12});
@@ -173,6 +179,8 @@ export function studyRecipe(id){
     ...(plum?{stagger:50,settings:{p1:{...ruleDefaults,gapY:-50}}}:{})});
   const out=appendNode(r,'out',[tile.id]);
   out.scope.fabric={kind:'paper',amount:0,grain:3};
+  if(kind)tile.aspect=patterns[kind][2]*100/128;
+  if(arrow)Object.assign(out.scope.fabric,{ends:128,kasuri:cloth?9:5,ribs:cloth?32:16});
   const cards=studyColors(study);
   if(study==='2087')cards.unshift({source:school.source,name:school.name,palette:[...school.palette]});
   Object.assign(out.scope.color,{palette:[...cards[0].palette],presets:cards});
@@ -276,6 +284,7 @@ function readScope(raw){
     const {kind,amount,grain}=raw.fabric||{};
     requireValue(typeof kind==='string'&&Object.hasOwn(fabrics,kind));
     scope.fabric={kind,amount:num(amount,0,100),grain:num(grain,1,8,true)};
+    for(const [key,,low,high] of warpFields)if(raw.fabric[key]!==undefined)scope.fabric[key]=num(raw.fabric[key],low,high,true);
   }
   return scope;
 }
@@ -357,6 +366,7 @@ function readNode(raw){
         }
       }
       n.kind=canonicalSymbolStamp(raw.kind);take('ink',1,colorLimit-1,true);
+      for(const [key,,low,high,v] of parameters(n.kind))n[key]=num(raw[key]??v,low,high,true);
       if(n.kind==='arrow'){
         n.sleeve=bit(raw.sleeve??false);
         const p={...(n.sleeve?sleeveDefaults:arrowDefaults),...raw};

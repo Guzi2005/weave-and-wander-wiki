@@ -8,6 +8,7 @@ import {canonicalSymbolStamp} from './by-symbols.js';
 const stampInk=kind=>stamps[kind]?.ink??stamps[kind]?.chart?.palette[1]??'#d90b20';
 import {motifStudies,studyRecipe,deriveKaraori,removePoint} from './recipe.js';
 import {arrowDefaults,sleeve,school} from './arrow.js';
+import {parameters,byStudy,defaults,warpFields} from './japanese.js';
 import {bandDefaults,petalDefaults,crossingNames} from './interlace.js';
 import {adjustable} from './corners.js';
 import {types} from './isohedral-data.js';
@@ -195,6 +196,7 @@ function localColors(n,recipe){
     '<div class="ss-row">'+btn('remap','reset','恢复色位')+toggle+'</div>';
 }
 function motifControls(n,recipe){
+  if(parameters(n.kind).length)return heading(motifs[n.kind],'共用单元')+parameters(n.kind).map(([k,t,min,max])=>range(n,k,t,min,max)).join('');
   if(n.kind==='arrow'){
     const indexes=Array.from({length:n.sleeve?2:4},(_,i)=>i);
     const local=indexes.map(i=>{
@@ -330,7 +332,8 @@ function inspector(n,recipe,rows,bgPage=''){
       range(n,'cycle','循环色数',1,4)+range(n,'step','逐列移色',0,3)+btn('alternate','1','交替底色',n.alternate)+
       (rows.length?'<h3>抽屉色卡</h3>'+grid(rows.map(([name,p,id])=>btn('shelf-palette',id,swatches(p),false,name)),'ss-palettes'):'');
     case 'fabric':return grid(Object.entries(fabrics).map(([k,v])=>btn('fabric',k,v,k===n.kind)))+
-      (n.kind==='paper'?'':range(n,'amount','纹理强度',0,100)+range(n,'grain','纱径',1,8));
+      (n.kind==='paper'?'':range(n,'amount','纹理强度',0,100)+range(n,'grain','纱径',1,8))+
+      heading('经向絣与细条','沿经纱错位')+warpFields.map(([k,t,min,max,v])=>range({...n,[k]:n[k]??v},k,t,min,max)).join('');
     case 'out':return '<button data-cmd="save">存入抽屉</button>';
   }
 }
@@ -425,7 +428,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       panel.style.width='min(100%, '+(54*trial.naturalWidth/trial.naturalHeight)+'dvh)';
     };
     trial.src=model;
-    hint.textContent=(cloth?'选择馆方 2054 × 2560 全图自动定位袖部，或选择裁好的袖部局部。':'选择宽高比 128 ∶ 88 的原站单元图。比色前请选同款原站色卡。')+'仅在本机读取。';
+    hint.textContent=(cloth?'选择馆方 2054 × 2560 全图自动定位袖部，或选择裁好的袖部局部。':'选择对应的一循环原图和同款色卡。')+'仅在本机读取。';
     function refresh(){
       const pct=slider.valueAsNumber,wipe=mode.selectedIndex===1;
       layer.style.opacity=wipe?'1':String(pct/100);
@@ -638,7 +641,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
     const published=community.map((r,i)=>`<div>${sample(i,r.name,'derive')}${esc(r.name)}<small>${esc(r.author||'贡献者')}${r.original?' · 源自 '+esc(r.original):''}</small>${r.canRemove?`<button data-recall="${i}">撤回</button>`:''}</div>`);
     return `<div class="ss-row"><button data-cmd="load">载入配方</button><button data-cmd="publish">公开发布</button></div>`+
       heading('布幅与拼接','')+grid(cloths.map(c=>'<figure><a href="#/experience/sansheng?preset='+c.id+'"><img style="width:100%" alt="" src="/assets/research/nmp-oceania/'+c.id+'-1.jpg">'+c.name+'</a></figure>'),'ss-presets')+
-      heading('纹样试做','')+grid(['1000','1680','I-2027','260','2087',sleeve.source].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
+      heading('纹样试做','')+grid(['1000','1680','I-2027','260','2087',sleeve.source,...Object.keys(byStudy)].map(i=>'<figure>'+sample(i,motifStudies[i],'study')+'<figcaption>'+motifStudies[i]+'</figcaption></figure>'),'ss-presets')+
       heading('排布示例')+grid([`<figure>${sample(titles.indexOf(silkTitle),silkTitle,'preset')}<figcaption>西班牙丝织品<small>团花与双边饰 · 拼接</small></figcaption></figure>`, `<figure>${sample(collection.length,cats.title,'preset')}<figcaption>${cats.title}<small><a href="${sourceUrl(cats)}" target="_blank" rel="noreferrer">${cats.credit} ${icon('external')}</a></small></figcaption></figure>`],'ss-presets')+
       elementLibrary(null)+heading('馆藏复刻','大都会艺术博物馆')+grid(collection.map((s,i)=>
         `<figure>${sample(i,s.title,'preset')}<figcaption><a href="${sourceUrl(s)}" target="_blank" rel="noreferrer" title="${s.cloth} · ${s.part} · ${s.number}">${s.title} ${icon('external')}</a><small>${s.place} · ${s.date}</small></figcaption></figure>`),'ss-presets')+
@@ -734,9 +737,11 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       const cloth=recipe.study===sleeve.source;
       const url=cloth?sleeve.url:'https://bg-patterns.com/?p=2087';
       const label=cloth?'LACMA · '+sleeve.source:'BG-patterns · 2087';
-      const note=cloth?'大正时期单衣。馆照左侧袖部取色，穿用者未详。只拟箭羽轮廓与明暗，未复原絣边。':'构图第一轮通过。另取<a href="'+school.url+'" target="_blank" rel="noreferrer">实践女学校校衣图 5</a>袖部明暗两色。照片分辨率不足以复原校衣细纹。原站五套颜色在配色栏。';
+      const note=cloth?'大正时期单衣。馆照左侧袖部取色，穿用者未详。材质栏可调整经向错位与细条。未实测纱数。':'构图第一轮通过。另取<a href="'+school.url+'" target="_blank" rel="noreferrer">实践女学校校衣图 5</a>袖部明暗两色。照片分辨率不足以复原校衣细纹。原站五套颜色在配色栏。';
       body.insertAdjacentHTML('afterbegin','<p class="ss-hint"><a href="'+url+'" target="_blank" rel="noreferrer">'+label+' ↗</a>　'+note+'</p>'+
         '<div class="ss-row">'+btn('compare-arrow',1,'叠合检验')+btn('study',cloth?'2087':sleeve.source,cloth?'打开错列箭羽试样':'打开大正单衣试样')+'</div>');
+    }else if(tab==='motif'&&byStudy[recipe.study]){
+      body.insertAdjacentHTML('afterbegin','<p class="ss-hint"><a href="#/asset/WW-PAT-JP">日本服装纹样索引</a>　'+motifStudies[recipe.study]+' · 一审试样</p><div class="ss-row">'+btn('compare-arrow',1,'叠合检验')+'</div>');
     }else if(tab==='motif'&&recipe.study){
       const tnm=recipe.study==='I-2027';
       const target=tnm?karaori.source+'?section=palette':recipe.study==='260'?'WW-PAT-PLUM-JP':'WW-PAT-KAGOME';
@@ -1217,6 +1222,7 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       delete n.combine;delete n.inner;delete n.roundInner;delete n.smooth;
       for(const key of [...Object.keys(bandDefaults),...Object.keys(arrowDefaults),'sleeve','feathers',...Object.keys(petalDefaults),'stripes','flips','hiddenAxes','core','rim'])delete n[key];
       n.kind=action.motif;delete n.part;
+      Object.assign(n,defaults(n.kind));
       if(n.kind==='arrow')Object.assign(n,arrowDefaults,{sleeve:false});
       if(n.kind==='interlace')Object.assign(n,bandDefaults);
       if(n.kind==='curl')Object.assign(n,petalDefaults);

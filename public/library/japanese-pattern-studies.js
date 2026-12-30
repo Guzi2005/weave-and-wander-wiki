@@ -1,6 +1,14 @@
 // 用原刊页码定位论证，PDF 页序只用于打开影像。
 export const japanesePatternStudies=[
   {
+    key:'KAMO-2015',zh:'型纸收藏中的纹样倾向与比较——以吉冈收藏为例',title:'型紙コレクションにみる文様の傾向と比較―吉岡コレクションを例として',
+    creator:['加茂瑞穂'],issued:'2015-03',publisher:'立命館大学アート・リサーチセンター',venue:'アート・リサーチ',pages:'15, 51–59',
+    doi:'10.34382/00007751',subject:['日本','型纸','吉冈收藏','纹样分类','麻之叶'],fullText:'https://ritsumei.repo.nii.ac.jp/record/7758/files/AR_vol15_kamo.pdf',
+    description:'加茂瑞穂以吉冈收藏为例，说明如何分级记录同一件型纸上的多种纹样。第 55 页表 1 将资料件数与分类次数分列，图 6 以麻之叶说明交叉归类。',
+    excerpt:{location:'第 3.1 节 · 第 55 页',heading:'抜粋',quote:'文様の分類は、大分類から小分類まで、それぞれ複数の分類を設定することができるようにした。',translation:'纹样分类从大类到小类，每一级都允许设置多个分类。',pdfPage:5},
+    locators:[['分类原则 · 第 54 页',4],['麻之叶与表 1 · 第 55 页',5],['藏品组间比较 · 第 56 页',6],['结论 · 第 58 页',8]],links:[['立命馆大学 · 书目','https://ritsumei.repo.nii.ac.jp/records/7758']]
+  },
+  {
     key:'DOODLE-2026',zh:'伊势型纸连续纹样设计辅助工具 Doodle Tile Tools',title:'Doodle Tile Tools：伊勢型紙の連続模様デザイン支援ツール',
     creator:['赤石美奈','菅原真悟','石川徹也'],issued:'2026-02-20',publisher:'情報処理学会',venue:'インタラクション2026論文集',pages:'1067–1070',conference:true,
     subject:['伊势型纸','小纹','连续纹样','对称','图案生成'],fullText:'https://www.interaction-ipsj.org/proceedings/2026/data/pdf/3B38.pdf',

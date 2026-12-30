@@ -54,6 +54,13 @@
 .mi-example img[src^="/assets/patterns/"],.mi-crest{mix-blend-mode:multiply}
 .mi-example small{display:block;font-variant-numeric:tabular-nums}
 .mi-example img{width:100%;height:clamp(7rem,12vw,10rem);object-fit:contain}
+.mi-example svg{display:block;width:100%;height:clamp(7rem,12vw,10rem);max-width:100%;object-fit:contain}
+[data-jp-index] [hidden]{display:none!important}
+[data-jp-filter] input{flex:1 1 12em;min-width:0;padding-inline:.35em}
+[data-jp-filter] select{max-width:100%}
+[data-jp-rows] details{border-bottom:1px solid var(--line-dark);padding-block:.6em}
+[data-jp-rows] summary{cursor:pointer}
+[data-jp-rows] summary code{font-variant-numeric:slashed-zero tabular-nums}
 .mi-crest{width:min(6rem,85%);display:block;aspect-ratio:1;background:url("/assets/research/black-silk/plates/crest-plum-blossom.webp?v=ink1") no-repeat;background-size:1000% 900%}
 .mi-no-0375{background-position:0.00000% 0%}
 .mi-no-0376{background-position:11.11111% 0%}

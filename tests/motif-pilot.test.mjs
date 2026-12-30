@@ -36,7 +36,7 @@ test('SKOS 词表有唯一标识和分语言首选名，地域独立，花卉只
   for(const node of graph.slice(1)){
     const labels=node['skos:prefLabel'];
     assert.equal(labels.length,new Set(labels.map(a=>a['@language'])).size);
-    if(node['skos:broader'])assert(ids.has(node['skos:broader']['@id']));
+    for(const parent of [node['skos:broader']].flat().filter(Boolean))assert(ids.has(parent['@id']));
     assert(!node['skos:exactMatch']);
   }
   assert.deepEqual(ancestors('twisted'),['twisted','plum','flower','plants']);
@@ -61,7 +61,7 @@ test('题材页只保留一条站内面包屑，分类与关联使用图鉴书�
     assert(index.includes('>'+name+'<'));
   }
   assert.match(index,/role="search".*?data-filter="text".*?data-filter="region".*?data-filter="view"/);
-  assert.equal(subjectLinks().match(/class="ap-bookmark-tag"/g).length,5);
+  assert.equal(subjectLinks().match(/class="ap-bookmark-tag"/g).length,6);
   assert.equal(subjectLinks('WW-PAT-038').match(/class="ap-bookmark-tag"/g).length,3);
   assert.equal(subjectLinks('unrelated'),'');
 });

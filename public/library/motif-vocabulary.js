@@ -13,17 +13,41 @@ export const terms=[
   {key:'edaume',zh:'枝梅',ja:'枝梅',parent:'branch'},
   {key:'tree',zh:'梅树纹',ja:'梅樹文',parent:'plum'},
   {key:'geometric',zh:'几何纹'},
-  {key:'kagome',zh:'籠目',aliases:['笼目','籠目纹'],ja:'籠目',jaAliases:['カゴメ柄','かごめ'],parent:'geometric'}
+  {key:'waritsuke',zh:'割付纹样',ja:'割付文様',parent:'geometric'},
+  {key:'nature',zh:'自然纹',ja:'自然現象の文様'},
+  {key:'waves',zh:'水波纹',ja:'波文',parent:'nature'},
+  {key:'diamond',zh:'菱纹',ja:'菱文',parent:'geometric'},
+  {key:'kasuriPattern',zh:'絣纹样',ja:'絣文',parent:'geometric'},
+  {key:'kagome',zh:'籠目',aliases:['笼目','籠目纹'],ja:'籠目',jaAliases:['カゴメ柄','かごめ'],parent:'waritsuke'},
+  {key:'asanoha',zh:'麻之叶',ja:'麻の葉',aliases:['麻叶纹'],jaAliases:['麻葉','麻の葉文'],parent:'waritsuke',also:['plants']},
+  {key:'ichimatsu',zh:'市松',ja:'市松',jaAliases:['石畳'],parent:'waritsuke'},
+  {key:'sayagata',zh:'纱绫形',ja:'紗綾形',jaAliases:['卍崩し','サヤ形'],parent:'waritsuke'},
+  {key:'seigaiha',zh:'青海波',ja:'青海波',parent:'waritsuke',also:['waves']},
+  {key:'shippo',zh:'七宝',ja:'七宝',jaAliases:['七宝繋','七宝繋ぎ'],parent:'waritsuke'},
+  {key:'fundo',zh:'分铜繋',ja:'分銅繋ぎ',jaAliases:['分銅つなぎ','分銅繋'],parent:'waritsuke'},
+  {key:'hanabishi',zh:'花菱',ja:'花菱文',parent:'diamond'},
+  {key:'tsubaki',zh:'椿花',ja:'椿文',aliases:['山茶花纹'],parent:'flower'},
+  {key:'karakusa',zh:'唐草',ja:'唐草文',parent:'plants'},
+  {key:'nanten',zh:'南天',ja:'南天',aliases:['南天竹纹'],parent:'plants'},
+  {key:'yagasuri',zh:'矢絣',ja:'矢絣文',jaAliases:['矢絣'],parent:'kasuriPattern'}
 ];
 export const areas={CN:{label:'中国',m49:'156',term:'concept5114'},JP:{label:'日本',m49:'392',term:'concept835'}};
 export const thesaurus='http://vocabularies.unesco.org/thesaurus/';
 export const termById=new Map(terms.map(t=>[t.key,t]));
 export function ancestors(id){
   const list=[];
-  for(let k=id;k;k=termById.get(k).parent){
-    if(list.includes(k)||!termById.has(k))throw Error('纹样主题关系无效');
+  const pending=new Set();
+  function visit(k){
+    if(pending.has(k)||!termById.has(k))throw Error('纹样主题关系无效');
+    if(list.includes(k))return;
+    pending.add(k);
     list.push(k);
+    const term=termById.get(k);
+    if(term.parent)visit(term.parent);
+    term.also?.forEach(visit);
+    pending.delete(k);
   }
+  visit(id);
   return list;
 }
 export function names(id){
@@ -56,6 +80,7 @@ export function matchEvidence({topic='plum',region='',view='',text=''}={}){
   });
 }
 export const pages={
+  'WW-PAT-JP':{title:'日本服装纹样索引',keywords:['和服 着物 割付 野村收藏 型纸 服饰',...terms.flatMap(t=>names(t.key))]},
   'WW-PAT-MASI':{title:'斐济树皮布 Masi',keywords:['tapa masi 斐济 梳纹 ceru iseru vua ni vono 念珠藤果实']},
   'WW-PAT-PLUM':{title:'梅纹',keywords:[...terms.filter(t=>ancestors(t.key).includes('plum')).flatMap(t=>names(t.key)),'中日 跨文化纹样索引']},
   'WW-PAT-PLUM-JP':{title:'梅纹 × 日本',keywords:['梅花文 枝梅 梅樹文 光琳梅 槍梅 梅寄せ 日本人の装いと梅 梅鉢 ねじ梅 寺田朋代']},
@@ -81,6 +106,7 @@ export function skosDocument({extendLabels=false}={}){
         const aliases=[...(t.aliases||[]).map(v=>tag('zh',v)),...(t.jaAliases||[]).map(v=>tag('ja',v))];
         if(aliases.length)node['skos:altLabel']=aliases;
         if(t.parent)node['skos:broader']={'@id':prefix+t.parent};
+        if(t.also)node['skos:broader']=[t.parent,...t.also].map(k=>({'@id':prefix+k}));
         if(t.related)node['skos:relatedMatch']=t.related.map(id=>({'@id':thesaurus+id}));
         return node;
       })]};

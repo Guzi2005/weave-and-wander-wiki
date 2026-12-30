@@ -3,6 +3,8 @@ import {unitLayers} from '../pattern/unit.js';
 import {paletteInk} from './palettes.js';
 import {discLayers,overlapDiscs} from './circle-overlap.js';
 import {arrowLayers} from './arrow.js';
+import {patterns,japaneseLayers} from './japanese.js';
+import {active,warpCanvas,warpSvg} from './warp.js';
 import {interlace,curlLayers,centerLayers} from './interlace.js';
 import {divisions} from './corners.js';
 import {curveSites,customLayer} from './curve.js';
@@ -41,6 +43,7 @@ function star(count,r,inner){
 function round(n){return Math.round(n*100000)/100000}
 paths.star=[star(8,98,61),star(8,78,37),star(4,43,17),star(4,13,9)];
 export function artwork(n){
+  if(Object.hasOwn(patterns,n.kind))return shapes(n).map(layer=>layer.path);
   if(['unit','custom','arrow','interlace','curl','disc','core'].includes(n.kind)||stamps[n.kind])return shapes(n).map(layer=>layer.path);
   return paths[n.kind];
 }
@@ -52,7 +55,8 @@ export function shapes(n,paletteSize=0){
   }
   let layers;
   // Keep the stamp's parts separate. Even-odd winding only applies inside each part.
-  if(n.kind==='arrow')layers=arrowLayers(n);
+  if(Object.hasOwn(patterns,n.kind))layers=japaneseLayers(n);
+  else if(n.kind==='arrow')layers=arrowLayers(n);
   else if(n.kind==='interlace')layers=interlace(n);
   else if(n.kind==='curl')layers=curlLayers(n);
   else if(n.kind==='disc')layers=discLayers(n);
@@ -294,6 +298,10 @@ function weave(f){
   return [];
 }
 export function patternDefs(spec,id='tile',transparent=false,standalone=false){
+  if(!spec.children&&active(spec.fabric)){
+    const flat={...spec,fabric:{...spec.fabric,kasuri:0,ribs:0}};
+    return warpSvg(spec,id,patternDefs(flat,id+'base',transparent),standalone,transparent);
+  }
   const {width,height,d,contour,tile,tileArt,color,fabric}=spec,p=color.palette;
   if(spec.sections){
     const defs=spec.children.map((child,i)=>patternDefs(child,id+'s'+i,transparent||tile.axis==='z'&&i===1)).join('');
@@ -383,6 +391,11 @@ export function printHalves(ctx,d,paint){
 }
 // Playback composites the stationary cloth and transparent motif separately.
 export function drawRepeat(ctx,spec,w,h,layer='all'){
+  if(!spec.children&&active(spec.fabric)&&layer!=='ground'){
+    const source=document.createElement('canvas');source.width=w;source.height=h;
+    drawRepeat(source.getContext('2d'),{...spec,fabric:{...spec.fabric,kasuri:0,ribs:0}},w,h,layer);
+    ctx.save();warpCanvas(ctx.canvas,source,spec.fabric);ctx.restore();return;
+  }
   const paintGround=layer!=='art',paintArt=layer!=='ground';
   if(spec.sections){
     const {tile}=spec;
