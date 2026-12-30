@@ -206,7 +206,19 @@ class Mesh:
                 local_p = np.array(p)-[0,0,470]
                 scale = 1270 if b==2 else 1050
                 u, v = local_p[a]/1390, local_p[b]/scale
-                if m==foot_wood:
+                if grain==4:
+                    # Follow the turning continuously over both flares and
+                    # necks. Keep the cylindrical seam inside the post.
+                    dz = (p[2]-(726 if p[2]>500 else 307))*LEVEL
+                    depth = p[1]-229
+                    if abs(p[0]-POST*np.sign(p[0]))>29 and abs(normal.x)>.7:
+                        uv[k].uv = off[0]+dz/215,off[1]+depth/205
+                    else:
+                        angle = np.arctan2(dz,depth)
+                        if abs(abs(angle)-pi)<.0001:
+                            angle = pi if normal.z>0 else -pi
+                        uv[k].uv = off[0]+angle*23/390,off[1]+p[0]/710
+                elif m==foot_wood:
                     # Unwrap each turned profile continuously around its axis.
                     # Split at the back, never at the front diagonal.
                     dx = p[0]-POST*np.sign(p[0])
@@ -314,22 +326,34 @@ box(0,-22,761,841,407,14,.37,0)
 box(0,203,766,758,39,23,.66,0,1.4)
 box(0,204,909,755,33,27,.56,0,1.5)
 
-# Spindle cut across the grain. The two end discs have flat cheeks,
-# incised circular end grain, then a deep neck and a double ogee.
-def roll(x,z,d,width,r,pin=False):
+# Half section of the horizontal turning, measured from its centre seam.
+# Axial distance / half length, radius / outside radius, finish multiplier.
+# Two narrow flares share a cove. Their backs sweep into the necks, then
+# a small fillet and a scribed line separate each neck from the end disc.
+TURNING = [
+    (0,.842,.36),(.034,.848,.52),(.066,.870,.76),(.092,.912,1.02),
+    (.120,.967,1.45),(.138,.989,1.72),(.158,1,2.05),(.178,.998,1.8),
+    (.201,.978,1.36),(.231,.936,1.05),(.273,.878,.93),(.320,.826,.84),
+    (.367,.792,.8),(.417,.77,.78),(.470,.762,.76),(.513,.766,.8),
+    (.553,.787,.83),(.586,.824,.95),(.610,.890,1.3),(.628,.925,1.34),
+    (.645,.920,.95),(.660,.881,.46),(.675,.879,.38),(.688,.958,1.23),
+    (.706,.99,1.4),(.728,1,1.2),(.963,1,1.18),(.989,.989,1.47),
+    (1,.961,1.21),
+]
+
+
+def roll(x,z,d,width,r,pin=False,lower=False):
     if pin:
-        right = [(0,1.04),(.056,1.04),(.08,.91),(.105,1),(.145,1),
-                 (.735,1),(.765,1),(.92,1),(.982,.965),(1,.88)]
+        right = [(0,1.04,1),(.056,1.04,1),(.08,.91,1),(.105,1,1),(.145,1,1),
+                 (.735,1,1.43),(.765,1,1.43),(.92,1,1.43),(.982,.965,1.43),(1,.88,1)]
     else:
-        right = [(0,1),(.047,.99),(.084,.951),(.103,.89),(.12,.849),(.153,.85),
-                 (.196,.91),(.247,.958),(.31,.97),(.38,.956),(.45,.919),
-                 (.52,.845),(.588,.753),(.63,.713),(.676,.71),(.69,.947),
-                 (.71,.985),(.743,1),(.963,1),(.989,.989),(1,.961),(1,.765),
-                 (.99,.745),(.932,.716),(.946,.693),(.995,.673),(1,.64)]
-    profile = [(-a,b) for a,b in right[:0:-1]]+right
+        score = .56 if lower else .716
+        right = TURNING+[(1,score+.049,1),(.99,score+.029,1.3),(.932,score,.24),
+                         (.946,score-.023,.32),(.995,score-.043,.85),(1,score-.076,.88)]
+    profile = [(-a,b,tone) for a,b,tone in right[:0:-1]]+right
     n = 32 if pin else 48
     rings = []
-    for a,b in profile:
+    for a,b,_ in profile:
         ring = []
         for i in range(n):
             t = i*2*pi/n
@@ -338,15 +362,12 @@ def roll(x,z,d,width,r,pin=False):
             ring.append((x+a*width/2,d+radius*LEVEL*cos(t),z+radius*sin(t)))
         rings.append(ring)
     start = len(body.points)
-    body.surface(rings,.58,0,smooth=True)
-    for i,(a,b) in enumerate(profile):
-        tone = .22 if b<.75 and abs(a)<.98 else (1.43 if .71<abs(a)<.99 else 1)
-        if .98<abs(a) and b<.7:
-            tone = .91
-        if abs(a)<.16 and b<.93:
-            tone = .48
+    body.surface(rings,.58,0 if pin else 4,smooth=True)
+    for i,(a,_,tone) in enumerate(profile):
         for j in range(n):
             shadow = .58+.42*max(0,cos(j*2*pi/n))
+            if not pin:
+                shadow *= 1+.32*sin(j*2*pi/n)
             if pin and .145<=abs(a)<=.735 and j in (n-2,n-1):
                 body.tones[start+i*n+j] = 2.5 if j==n-2 else .48
             else:
@@ -541,8 +562,9 @@ def pilaster(s):
     post_foot(x)
     # Heights estimated independently from the two photographs using
     # the drawer rail and the top of the foot as local registration points.
-    roll(x,307,229,63,26.6)
-    box(x,209,307,60.85,34,53,.52,bevel=1)
+    roll(x,307,229,63,26.6,lower=True)
+    box(x,205,307,62.7,46,54,.35,bevel=.8)
+    ledge(x,63.5,181,230,275,[(0,1.4),(1,.35),(2.3,0),(4,.22),(5,.95)],.76)
     scroll_cheek(x)
     roll(x,726,229,63,26.6)
     tablet(x,522,208,43,152,29)

@@ -492,7 +492,25 @@ test('厨房小柜保留馆录，按两幅馆图推定长高，柱头内收，�
     assert.ok(near(points,x+1.5,82,237)&&near(points,x+28,268,223),'下柱宽面向脚圈收尖');
     for(const y of [307,726]){
       assert.ok(near(points,x+31.5,y,229+26.6*.961*level)&&near(points,x+31.5,y+26.6*.961,229),'卷饰保持圆形');
-      assert.ok(near(points,x+31.5*.932,y,229+26.6*.716*level),'端面同心刻槽');
+      const score=y===307 ? .56 : .716;
+      assert.ok(near(points,x+31.5*.932,y,229+26.6*score*level),'端面同心刻槽');
+      // Read the front meridian of the exported turning, omitting the
+      // inset cheek behind it. Count the actual ridges between the collars.
+      const meridian=new Map();
+      for(let i=0;i<points.length;i+=3){
+        const dx=points[i]-x,depth=points[i+2]-229;
+        if(Math.abs(points[i+1]-y*level)<.01&&Math.abs(dx)<18&&depth>0)
+          meridian.set(Math.round(dx*10)/10,depth);
+      }
+      const section=[...meridian].sort(([a],[b])=>a-b);
+      const peaks=section.filter(([,r],i)=>i>0&&i<section.length-1&&r>section[i-1][1]&&r>section[i+1][1]);
+      assert.equal(peaks.length,2,'卷饰中央只有两道窄脊');
+      assert.ok(meridian.get(0)<20&&meridian.get(0)>19,'两脊之间为凹槽');
+      for(const [u,r] of peaks){
+        assert.ok(Math.abs(u)===5&&r>23,'两脊相距约 10 毫米');
+        const waist=meridian.get(Math.sign(u)*14.8);
+        assert.ok(waist>17&&waist<18&&r-waist>5,'两端沿曲面收腰');
+      }
     }
     assert.ok(points.some((x,i)=>i%3===0&&x*sign>455&&points[i+1]>819&&points[i+2]>240));
     assert.ok(near(points,x+sign*31.65,726,212)&&near(points,x+sign*31.65,692,226),'侧面环抱卷饰并接入凹面');
