@@ -144,9 +144,7 @@ for(const part of [1,2,0]){
    const top=part===0?.929:.67;
    // 5 staggered rows. Edge flowers follow the two narrow returns visible
    // behind the mannequin. Colours in concealed folds are estimates.
-   const schemes={b:'15569b',y:'edc53d',g:'527336',p:'90275f',r:'cc361c',
-     G:'deba70 a9bc45 78952f 52652c 374e21',B:'c4d5ed 81a4cf 436caf 173d80 13234e',
-     P:'e9b6c8 f19bbb b4447c 781147 3d1335',o:'ead695 e7a43d c3451a 992719 45252b'};
+   const schemes={b:'1f5ea5',y:'f4cb46',g:'627f3f',p:'ac3b79',r:'d1371a'};
    const pattern=[
     ['p','G','b','y','G','g','B','b','g','P'],
     ['b','r','p','o','b','P','r','p','r','b'],
@@ -177,48 +175,128 @@ for(const part of [1,2,0]){
    }
    const n=334,m=112;
    surface('Wool panel · five floral registers',ground,n,m,point,(u,t)=>[u*7,t]);
-   surface('White waistband',tie,240,10,(u,t)=>{
+   function waistband(u,t){
      const p=point(u,0),a=(u-.5)*4.8,h=.0015+.0009*cos(7*t+5*a);
      return p.add(new V(h*sin(a),.022*(1-t),h*cos(a)));
-   },(u,t)=>[u*7,t*.4]);
+   }
+   surface('White waistband',tie,240,10,waistband,(u,t)=>[u*7,t*.4]);
    for(const end of [0,1])surface('Turned selvage '+end,ground,4,m,(u,t)=>{
      const p=point(end+(1-2*end)*.009*u,t);return p.addScaledVector(new V(p.x,0,p.z).normalize(),-.0011);
    },(u,t)=>[.07*u,t]);
-   const knot=(name,path,width,twist)=>{
-     const curve=new CatmullRomCurve3(path.map(([x,y,z])=>new V(x*.001,top-y*.001,-z*.001)));
-     surface(name,tie,10,112,(u,t)=>{
-       const p=curve.getPoint(t),tangent=curve.getTangent(t);
-       const side=tangent.clone().cross(new V(0,0,-1)).normalize().applyAxisAngle(tangent,twist(t));
-       const normal=side.clone().cross(tangent).normalize();
-       return p.addScaledVector(side,(u-.5)*width*(.85+.15*cos(t*9))).addScaledVector(normal,.0016*cos(u*6.28+3*t)+.0007*sin(6*PI*u+t*17));
-     },(u,t)=>[u*.21,t*curve.getLength()*16]);
-   };
-   for(const sign of [-1,1]){
-     const path=[];
-     for(let j=0;j<=10;j++){
-       const a=2.4+(PI-2.4)*j/10;
-       path.push([sign*120*sin(a),11+4*sin(3*j/10),-100*cos(a)]);
+   // A single indexed strip runs from each waistband seam through the
+   // half-knot to the free end. Coordinates in mm, seen from behind.
+   // Each key also gives the compressed tape width and the material roll.
+   function tape(end,keys){
+     const seam=t=>waistband(end,t),path=[seam(.5),...keys.map(([x,y,z])=>new V(-x,top*1000-y,-z).multiplyScalar(.001))];
+     const guide=[[0,0,0,22,0],...keys];
+     const curve=new CatmullRomCurve3(path),last=path.length-1;
+     const steps=16,rows=last*steps,across=10,back=new V(0,0,-1);
+     const frames=[];
+     // Parallel transport keeps the two edges ordered when the tape
+     // briefly points into the knot. Ease the roll over each span.
+     let side=seam(1).sub(seam(0)).normalize(),length=0;
+     for(let i=0;i<=rows;i++){
+       const p=curve.getPoint(i/rows),tangent=curve.getTangent(i/rows);
+       if(i)length+=p.distanceTo(frames[i-1].p);
+       side=side.clone().addScaledVector(tangent,-side.dot(tangent)).normalize();
+       frames.push({p,tangent,side,length});
      }
-     knot('Waist tie '+sign,path,.014,t=>sign*(sin(t*6)*.72));
+     let angle=0;
+     for(let j=0;j<last;j++){
+       const e=frames[(j+1)*steps],target=e.tangent.clone().cross(back).normalize();
+       let delta=Math.atan2(e.tangent.dot(e.side.clone().cross(target)),e.side.dot(target))-angle;
+       delta-=PI*Math.round(delta/PI);
+       for(let k=j?1:0;k<=steps;k++){
+         const frame=frames[j*steps+k],q=k/steps,f=q*q*(3-2*q);
+         const value=i=>lerp(guide[j][i],guide[j+1][i],f);
+         frame.axis=frame.side.clone().applyAxisAngle(frame.tangent,angle+delta*f+value(4));
+         frame.normal=frame.tangent.clone().cross(frame.axis);
+         frame.width=value(3)*.001;
+       }
+       angle+=delta;
+     }
+     const frame=t=>frames[Math.round(rows*t)];
+     surface('Twisted tape · '+(end?'short underpass':'long crossing'),tie,across,rows,(u,t)=>{
+       if(!t)return seam(u);
+       const {p,axis,normal,length,width,tangent}=frame(t);
+       const edge=abs(2*u-1),hem=bell((frames.at(-1).length-length)/.0025);
+       const fold=.082*width*cos(u*tau+sin(length*57))+.00042*sin(4*PI*u+length*91);
+       return p.clone().addScaledVector(axis,(u-.5)*width*(1-.065*hem*edge**4))
+         .addScaledVector(normal,fold+.00056*(edge**8+hem))
+         .addScaledVector(tangent,-hem*.0019*edge**4);
+     },(u,t)=>[u*.23,frame(t).length*16]);
    }
-   knot('Knot · underpass',[[-26,14,100],[0,12,106],[15,19,108],[5,27,117],[-8,21,121],[-9,6,118],[4,-1,111],[18,6,107]],.018,t=>sin(7*t));
-   knot('Knot · crossing',[[25,13,100],[8,13,110],[-10,16,129],[-4,26,131],[6,27,122],[15,17,117],[7,7,119],[-6,7,126],[-15,18,130]],.016,t=>2.4*sin(4*t));
-   knot('Twisted tape · long end',[[6,19,125],[16,52,136],[36,94,155],[49,153,165],[56,205,177],[51,247,187],[56,299,190],[49,342,197]],.017,t=>.38+8.3*t+sin(13*t));
-   knot('Twisted tape · short end',[[-5,6,121],[-25,-3,126],[-49,17,138],[-79,72,148],[-95,134,152],[-106,204,158],[-95,272,184],[-94,325,187]],.016,t=>-.4-6*t+.68*sin(9*t));
+   // The left-hand end in the reverse photograph hangs slightly lower.
+   tape(0,[
+     [70,10,84,17,-.23],[50,9,94,12,-.7],[30,11,101,11,-.14],[12,12,105,10,.2],
+     [5,10,107,10,.24],[0,4,114,9,.16],[-6,8,122,12,-.12],[-14,16,122,13,-.2],
+     [-17,23,117,10,.33],[-19,34,119,12,.92],[-28,63,130,13,1.13],
+     [-39,110,143,14,2.3],[-47,160,148,15,3.12],[-47,210,152,17,3.38],
+     [-45,258,157,16,4.1],[-48,299,159,13,5.04],[-51,337,161,17,6.08],[-52,350,162,18,6.23]
+   ]);
+   tape(1,[
+     [-70,12,84,16,.22],[-51,10,95,14,.19],[-32,10,103,11,.6],[-15,10,107,9,.1],
+     [-7,15,108,9,.22],[0,20,114,9,.22],[6,15,121,11,.14],[10,6,122,12,.36],
+     [15,1,121,10,.63],[22,-2,122,10,.75],[31,4,125,11,.46],
+     [44,23,127,11,.3],[62,62,131,12,.54],[76,112,136,14,.31],
+     [84,168,139,13,.53],[86,208,141,14,1.14],[78,248,146,15,1.95],
+     [72,297,151,17,2.88],[73,332,154,17,3.21]
+   ]);
    const wool=json.materials.push({name:'Inlaid wool floats',doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.95}})-1;
-   // The mirrored petals are broken into short horizontal floats, with
-   // small openings between them and a detached centre at either side.
+   // Half-repeat from the equator outwards. Four isolated centre
+   // islands, a bridge, two split lobes and three detached crown cells.
    const blocks=[
-     [[-3.2,-1.9],[-.6,.6],[1.9,3.2]],
-     [[-3.15,-1.45],[1.45,3.15]],
-     [[-4.9,-2.8],[-2.7,-.46],[.46,2.7],[2.8,4.9]],
-     [[-5,-2.97],[-2.58,-.43],[.43,2.58],[2.97,5]],
-     [[-3.79,-1.22],[-.65,.65],[1.22,3.79]],
-     [[-5.15,-4.09],[-3.65,-1.44],[-1.35,-.33],[.33,1.35],[1.44,3.65],[4.09,5.15]]
+     [[-4.55,-3.51],[-1.41,-.39],[.39,1.41],[3.51,4.55]],
+     [[-3.1,-.56],[-.66,.66],[.56,3.1]],
+     [[-4.47,-2.31],[-2.35,-.29],[.29,2.35],[2.31,4.47]],
+     [[-4.38,-2.36],[-2.32,-.36],[.36,2.32],[2.36,4.38]],
+     [[-2.39,-1.26],[-.58,.58],[1.26,2.39]]
    ];
+   // One character per horizontal pick. A white float is yarn, not a
+   // highlight. Use distinct patterns for inner and outer parts of a lobe.
+   const yarns={
+     B:['173465','285891','5990c6','95b7dd','bdcfe6','fff9ec'],
+     P:['822050','ad3771','d376a2','e6a0ba','f3c5d3','fff6df'],
+     G:['415e25','659132','a6c545','f4d14c','ecd193','ffedbd'],
+     o:['9d231e','cf3d17','ee8325','e8aa43','e8c58b','ffe4ab']
+   };
+   const picks={
+     B:['50005','00000','11122','25334','44444'],
+     P:['50005','11111','13333','33533','33332'],
+     G:['51115','11101','11223','34422','44444'],
+     o:['50005','00001','12223','34444','44444']
+   };
+   function shade(key,row,j,r,outer){
+     if(!picks[key])return solids[key];
+     const k=abs(j),p=j<0?4-r:r;
+     let track=picks[key][k];
+     if(key==='B'){
+       if(k===2&&j>0&&row===2)track='11233';
+       if(k===2&&j<0&&row===2&&!outer)track='11225';
+       if(k===3&&outer)track=row===4?'25333':j<0?'23533':'23335';
+       if(k===3&&!outer&&j>0&&row===2)track='23333';
+       if(k===3&&!outer&&j<0&&row===2)track='33354';
+     }
+     if(key==='P'){
+       if(k===0&&row===3)track='11115';
+       if(k===2&&j>0)track='11333';
+       if(k===3&&outer)track=j<0?'33333':'33335';
+       if(k===2&&row===1&&!outer)track='15333';
+       if(k===3&&row===3&&!outer)track='34333';
+     }
+     if(key==='G'&&k===3&&outer)track='23334';
+     if(key==='G'&&k===0&&row===2)track='41114';
+     if(key==='o'){
+       if(k===0&&outer&&row===3)track='00005';
+       if(k===3&&outer)track='23345';
+       if(k===3&&!outer&&j>0&&row===3)track='34441';
+     }
+     return gradient[key][Number(track[p])];
+   }
    seed=1079;
    const P=[],I=[],C=[];
-   const palettes=Object.fromEntries(Object.entries(schemes).map(([k,v])=>[k,v.split(' ').map(linear)]));
+   const solids=Object.fromEntries(Object.entries(schemes).map(([k,v])=>[k,linear(v)]));
+   const gradient=Object.fromEntries(Object.entries(yarns).map(([k,v])=>[k,v.map(linear)]));
    // Attach to the actual render triangles rather than bridging the pleats.
    function skin(u,t){
      const ix=Math.floor(n*u),iy=Math.floor(m*t),x=u*n-ix,y=t*m-iy;
@@ -226,34 +304,49 @@ for(const part of [1,2,0]){
      return x+y<=1?sample(0,0).multiplyScalar(1-x-y).addScaledVector(sample(1,0),x).addScaledVector(sample(0,1),y):
        sample(1,1).multiplyScalar(x+y-1).addScaledVector(sample(1,0),1-y).addScaledVector(sample(0,1),1-x);
    }
-   for(const [row,cy] of apronRows.entries())for(const [col,key] of pattern[row].entries()){
-     const pal=palettes[key];
-     const center=.5+(col-4.5)*.098+.005*sin(row*2+col*.55)+.011;
-     // Narrow the fourth-row red repeat on the forward ridge (photo 1).
-     const scale=(row===3&&col===5?.00515:.00736)*(1+.05*cos(3*col+row));
-     for(let j=-5;j<=5;j++)for(const [lo,hi] of blocks[5-abs(j)]){
-       for(let r=0;r<4;r++){
-         const z=j+(r-1.5)*.244,rad=.00103;
-         const stop=min(4,Math.floor((5.45-abs(z))*.89));
-         const color=pal[pal.length===1?0:stop],fade=random()*.38+.87;
-         const cut=.042*(r-1.5)**2+.13*random(),wave=random();
-         const start=P.length/3,steps=5;
-         for(let i=0;i<=steps;i++){
-           const f=i/steps,h=sin(PI*f),u=center+scale*lerp(lo+cut,hi-cut,f);
-           const v=cy+.00775*z+.00062*sin(7*f+col+j+wave)+.00046*random()+.005*cos(8*center+row);
-           const norm=point(u+.0001,v).sub(point(u-.0001,v)).cross(point(u,v-.0001).sub(point(u,v+.0001))).normalize();
-           for(const s of [-1,0,1]){
-             const p=skin(u,v+rad*s*(.32+.68*h)/.648);
-             const height=.00008+h*(.0014+.00041*cos(z*2))+.00042*(1-s*s);
-             P.push(...p.addScaledVector(norm,height).toArray());
-             C.push(...color.map(c=>c*fade*(s===0?1.36:.79)*(.67+.36*h)*(.85+.32*random())));
+   for(const [row,cy] of apronRows.entries()){
+     for(const [col,key] of pattern[row].entries()){
+       // Horizontal take-up on the ridges as seen in the frontal view.
+       // Place the amber repeat clear of the fold, compress the pink
+       // repeat, and allow more width at the blue repeat by the hem.
+       const center=.5+(col-4.5)*.098+.005*sin(row*2+col*.55)+.011+(row===3&&col===3?.007:0);
+       const spacing=row===1&&col===5?.00553:row===3&&col===3?.00735:
+         row===3&&col===5?.0059:row===4&&col===4?.00945:.00804;
+       const scale=spacing*(1+.045*cos(3*col+row));
+       for(let j=-4;j<=4;j++)for(const [lo,hi] of blocks[abs(j)]){
+         const outer=abs(lo+hi)>5;
+         const wide=hi-lo>1.5,steps=wide?6:4;
+         const wave=random()*tau;
+         for(let r=0;r<5;r++){
+           const k=abs(j),outward=Math.sign(j)*(r-2)/2;
+           // The wide outer petals stop below the taller inner pair.
+           const z=(j+(r-2)*.198)*(outer&&k>=2?.92:k===1?.93:.98);
+           const color=shade(key,row,j,r,outer),fade=random()*.23+.94;
+           const cut=.02+.04*random()+(wide?
+             .25*max(0,(k===2?-1:1)*outward)**2:.12*((r-2)/2)**2);
+           const slope=.10*(random()-.5)+.095*sin(wave);
+           const start=P.length/3;
+           for(let i=0;i<=steps;i++){
+             const f=i/steps,h=sin(PI*f),u=center+scale*lerp(lo+cut,hi-cut,f);
+             const arc=.095*sin(4*f+wave)+.045*sin(9*f+wave+z*.35);
+             const v=cy+.00917*(z+slope*(f-.5)+arc)+.00037*random()+.005*cos(8*center+row);
+             const norm=point(u+.0001,v).sub(point(u-.0001,v)).cross(point(u,v-.0001).sub(point(u,v+.0001))).normalize();
+             for(const s of [-1,0,1]){
+               const p=skin(u,v+(k===1?.00142:.00121)*s*(.53+.47*h));
+               const height=.00019+h*(.00084+.00016*cos(z*1.6))+.00019*(1-s*s);
+               P.push(...p.addScaledVector(norm,height).toArray());
+               const light=fade*(s===0?1.17:.86)*(.81+.25*h)*(.78+.44*random());
+               C.push(...color.map(c=>min(1,c*light)));
+             }
+             if(i===steps)continue;
+             const b=start+i*3;for(let q=b;q<b+2;q++)I.push(q,q+1,q+3,q+3,q+1,q+4);
            }
-           if(i===steps)continue;
-           const b=start+i*3;for(let q=b;q<b+2;q++)I.push(q,q+1,q+3,q+3,q+1,q+4);
          }
        }
      }
+     // Keep each register in the 16-bit index range.
+     mesh('Fifty flowers · wool yarn · row '+(row+1),wool,P,I,[],C);
+     P.length=I.length=C.length=0;
    }
-   mesh('Fifty flowers · wool yarn',wool,P,I,[],C);
  }
 }

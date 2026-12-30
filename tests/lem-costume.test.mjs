@@ -70,9 +70,49 @@ test('裙摆与围裙下缘沿网格量取，合穿保留独立毛线束、拼�
     }
     if(part!=='1'){
       assert.ok(Math.abs(rowWidth('Wool panel',334)-1.08)<.0001);
-      assert.ok(mesh('Knot · crossing')&&mesh('Knot · underpass'));
-      assert.equal(g.meshes.filter(m=>m.name.startsWith('Twisted tape')).length,2);
-      assert.ok(mesh('Fifty flowers').primitives[0].attributes.COLOR_0);
+      const vectors=(name,type)=>{
+        const a=g.accessors[mesh(name).primitives[0].attributes[type]];
+        return new Float32Array(data.buffer,data.byteOffset+buffer+g.bufferViews[a.bufferView].byteOffset,a.count*3);
+      };
+      // Every tape runs from the eleven points of the sewn edge to the
+      // hemmed tail. Consecutive rows must actually share triangle indices.
+      const band=vectors('White waistband','POSITION');
+      const tails=g.meshes.filter(m=>m.name.startsWith('Twisted tape'));
+      assert.equal(tails.length,2);
+      for(const [end,{name}] of tails.entries()){
+        const pos=vectors(name,'POSITION'),rows=pos.length/33;
+        assert.ok(Number.isInteger(rows));
+        const ix=g.accessors[mesh(name).primitives[0].indices];
+        const ids=new Uint16Array(data.buffer,data.byteOffset+buffer+g.bufferViews[ix.bufferView].byteOffset,ix.count);
+        assert.equal(ix.componentType,5123);
+        for(let i=0;i<=10;i++){
+          const seam=(241*i+240*end)*3;
+          assert.deepEqual(pos.subarray(i*3,i*3+3),band.subarray(seam,seam+3));
+        }
+        assert.equal(ids.length,60*(rows-1));
+        for(let j=1;j<rows;j++){
+          const index=11*(j-1),k=60*(j-1);
+          assert.deepEqual([...ids.subarray(k,k+3)],[index,index+11,index+1]);
+          for(let i=0;i<=10;i++){
+            const x=(index+i)*3;
+            assert.ok(Math.hypot(...[0,1,2].map(n=>pos[x+n]-pos[x+n+33]))<.009,name);
+          }
+        }
+        assert.ok(pos[1]-pos.at(-2)>.30);
+      }
+      const flowers=g.meshes.filter(m=>m.name.startsWith('Fifty flowers'));
+      assert.equal(flowers.length,5);
+      // At the centre of the blue-white and pink-white flowers the
+      // four dark islands each carry two separate light picks.
+      for(const [row,col] of [[2,5],[3,4],[5,4]]){
+        const colors=vectors('Fifty flowers · wool yarn · row '+row,'COLOR_0');
+        const repeat=colors.length/10,step=5*3*3;
+        const start=repeat*col+(repeat-4*5*step)/2;
+        for(let cell=0;cell<4;cell++){
+          const red=pick=>colors[start+(cell*5+pick)*step+21];
+          assert.ok(red(0)>red(2)*1.6&&red(4)>red(2)*1.6,'paired white picks in row '+row);
+        }
+      }
     }
   }
 });
@@ -82,7 +122,7 @@ test('检验页有原图、叠合、复刻及差异，三件各有双面渲染�
   for(const r of rows){
     const html=lemProof(r);
     const wool=r.id.endsWith('1079-1');
-    assert.equal(html.match(/data-proof-view=/g).length,wool?6:5);
+    assert.equal(html.match(/data-proof-view=/g).length,wool?6:r.id.endsWith('1079-2')?8:5);
     if(wool){
       assert.ok(html.includes('黄灰交织'));
       const macro=await sharp(file(r.museumObject.metadataPath.replace('.json','-proof-3.webp'))).metadata();
