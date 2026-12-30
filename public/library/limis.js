@@ -1,3 +1,4 @@
+import {bandChart} from './lem-631-pattern.js';
 import {skirtStudy} from './lem-study.js';
 import {vestPatterns} from './lem-vest-sources.js';
 import {study7241,mountBandStudy} from './lem-7241-study.js';
@@ -64,13 +65,26 @@ export function limisDetails(record,escape,{localViews}={}){
   }).join('');
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
     <div class="lem-closeups">${gallery}</div>
-    <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 1、2</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
+    <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 ${v.digitalObjectDataList.map((_,i)=>i+1).join("、")}</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
   return costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
-    '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>'+
+    '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+(v.publicityInformation?'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>':'')+
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
 }
 
 function costumeNotes(record,escape){
+  if(record.id==='WW-LIMIS-LEM-AD-631'){
+    const link=(url,title)=>'<a href="'+escape(url)+'" target="_blank" rel="noreferrer">'+title+' ↗</a>';
+    const photo=link(record.media[0].originalUrl,'馆图 1');
+    return `<section class="ap-detail-section" data-ai-section="${record.id}:draft"><h2>织带两面与纹样对照</h2>
+      <p>左图为浅地红花（A 面），右图为红地浅花（B 面）。沿同一道菱边翻看，红线与浅色线交换位置，中心的空眼也换了颜色。馆方未指定正反，A、B 仅用于对照。${photo}</p>
+      ${bandChart()}
+      <p>每格中央的四臂各自分叉，近似表 10 的<a href="#/asset/WW-PAT-PROOF-LT-10-03">第 3 型小玫瑰（roželė，试作）</a>。向外还有四个小点。围住花心的斜线连成一片菱网，外框可与<a href="#/asset/WW-PAT-LT-10-01">第 1 型菱形（rombas）</a>比较。两项均为形态对照，馆录未给纹样定名。${photo}、<a href="#/asset/WW-IMG-LT-TUMENAS-10">图梅纳斯表 10</a>（<a href="#/asset/WW-BIB-LT-TUMENAS-2003">2003 年论文</a>，${link(record.citations[1].url,'第 29 页')}）</p>
+      <p>两面共用一个 28 格循环，相邻两排错开 14 格。图中格数用来描述排列，实物的经纬密度尚未核定。<a href="#/asset/WW-PAT-LT-10">查看立陶宛挑织带纹样索引</a></p>
+      </section>
+      <section class="ap-detail-section" data-ai-section="${record.id}:reconstruction"><h2>尺寸与复原依据</h2>
+      <p>1967 年量得全长 282 厘米、宽 7 厘米。模型暂将两端各约 11 厘米的散经计入全长，主体花回约 4.23 厘米。六道红档之外保留红白散经，另从两侧引出彩色线束。折放方式、藏在带内的线头、穗长与线径均按图估计。${link(record.source.url,'馆录尺寸与制作说明')}、${photo}</p>
+      <p>馆图由立陶宛民族志博物馆提供，未列摄影者。原图及据图制作的复原按 ${link(record.citations[0].url,record.source.license)} 标注。<a href="/assets/models/lem_ad_631.glb" download>下载双面织带 GLB</a></p></section>`;
+  }
   if(record.id==='WW-LIMIS-LEM-AD-7241-2')return study7241(record)+vestNotes(record,escape);
   if(record.id==='WW-LIMIS-LEM-AD-7241-3'){
     const cite=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noreferrer">'+label+' ↗</a>';

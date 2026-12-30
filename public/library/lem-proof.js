@@ -3,6 +3,13 @@
 // source and on the render. Never rescale the two axes independently.
 const feltHat='WW-4DC-LT-FIG-15';
 const studies={
+  'WW-LIMIS-LEM-AD-631':[
+    ['A 面浅地红花',1,1350,733.5,700,500,.296,201,'以中排花心为准，检查四向分叉、四个小点和相邻菱边。右侧馆图略向上斜，花心开口被红线遮住了一部分。',1,-3],
+    ['B 面红地浅花',1,1067,998,700,500,.286,201,'模型取同一段的背面。红白换位后，可用中央红点和左右两处菱格交点定位。馆图中浅色细线的粗细不完全相同。',2,2],
+    ['错行与接缝',1,1067,998,700,500,.286,363,'上下两排错开半个花回，跨过菱格交点继续排列。模型等距重复，馆图边缘略有弯曲。',2,2],
+    ['彩色织边',1,1067,911,700,200,.286,175,'从外向内核对红、绿、紫、浅色和黄线。模型铺平了织边，未逐个复原边缘的毛圈。',2,2],
+    ['带端与穗根',1,1465,1004,905,500,.2927,219,'六条红色横档与白线间隔排列。按较窄的首档与末档定位，散经交界略不齐。彩穗的根数与埋入深度只能估算。',3,2]
+  ],
   [feltHat]:[
     ['整帽轮廓',1,112.5,106.5,600,571,167/1200,216,'按图版正面的冠顶、两侧和檐口定位。单幅照片只能检验这个方向的投影，不能确定实物尺寸。'],
     ['冠顶',1,114,44,611,122,167/1200,117,'冠顶略偏向一侧，中部有浅凹。图版分辨率有限，凹陷的深度按大图估计。'],
@@ -94,7 +101,7 @@ export function mountLemProof(root,record){
     return crop>1500||(record.id===feltHat&&index===0)?Math.max(crop,photo.naturalHeight*frame.clientWidth/Math.max(1,frame.clientHeight)):crop;
   };
   const position=()=>{
-    const [,,px,py,mx,my,k]=presets[index],width=cropWidth();
+    const [,,px,py,mx,my,k,,,,angle=0]=presets[index],width=cropWidth();
     const ratio=k*axes[1].valueAsNumber/100;
     const opacity=axes[0].valueAsNumber;
     // Coordinates are relative to the width of the reference crop.
@@ -110,6 +117,10 @@ export function mountLemProof(root,record){
     }
     layer(photo,px,py,1,0,0);
     layer(model,mx,my,ratio,x,y);
+    if(angle&&model.naturalWidth){
+      model.style.transformOrigin=(100*mx/model.naturalWidth)+'% '+(100*my/model.naturalHeight)+'%';
+      model.style.transform+=' rotate('+angle+'deg)';
+    }
     model.style.opacity=mode===1?opacity/100:mode===0?0:1;
     photo.style.opacity=mode===2?0:1;
     model.style.mixBlendMode=mode===3?'difference':'normal';

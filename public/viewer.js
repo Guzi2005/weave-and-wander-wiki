@@ -266,12 +266,13 @@ export function mountViewer(container, options={}) {
   let secondaryReset=true,clothDirty=false;
   function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;resetCloth();needsRender=true;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
   function resetView(){crownLight?.(false);needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
-  function inspect(yaw,height,zoom=1,lift=0){
+  function inspect(yaw,height,zoom=1,lift=0,x){
     if(!state.modelReady)return;
     resetView();
     setAngle(yaw);
     if(height===undefined)return;
     crownLight?.(model.getObjectByName('FeltShell')&&lift>1);
+    if(x!==undefined)camera.position.x=orbit.target.x=x;
     orbit.target.y=height;
     camera.position.y=height+lift;
     camera.zoom=zoom;

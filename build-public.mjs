@@ -34,6 +34,7 @@ import {addFuClothing} from './lib/fu-clothing.mjs';
 import {addLatgale} from './lib/latgale.mjs';
 import {addDimuRecords} from './lib/dimu.mjs';
 import {addLemVest} from './lib/lem-vest.mjs';
+import {addLemBand} from './lib/lem-band.mjs';
 import {addLemCostume} from './lib/lem-costume.mjs';
 import {addLimisSkirts} from './lib/limis-skirt.mjs';
 import {addOceania} from './lib/nmp-oceania.mjs';
@@ -60,7 +61,7 @@ let db;
 try { db = JSON.parse(await readFile(path.join(root, 'data', 'records.json'), 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT') throw error; db = JSON.parse(await readFile(path.join(root, 'seed', 'records.json'), 'utf8')); }
 normalizeImportedBookIds(db);
-addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addRegionalDress(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLemCostume(db); addLemVest(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
+addLiangshanRecords(db); includePrintBook(db); includeMapBooks(db); addFourDCultureRecords(db); addRegionalDress(db); addLithuaniaCounties(db); addBrooklynMuseumRecords(db); addEyewearRecords(db); addSyliankaRecords(db); addAduRecords(db); addHeroBandRecords(db); addBuryatRecords(db); addEstoniaRecords(db); addAustralianMuseumRecords(db); addFitRecords(db); addSarafanRecords(db); addSearchCultureRecords(db); addSamplerRecords(db); addOceania(db); addLimisSkirts(db); addLemCostume(db); addLemBand(db); addLemVest(db); addDimuRecords(db); addLatgale(db); addFuClothing(db); addDollRecords(db); addTextileObjects(db); addKoreanPatternRecords(db); addTaquileRecords(db); normalizeModelCatalogRecords(db);
 normalizeLibraryBookTitles(db);
 const catalog = JSON.parse(await readFile(path.join(source, 'assets', 'catalog.json'), 'utf8'));
 const PART_SIZE = 20 * 1024 * 1024;
@@ -297,6 +298,7 @@ const publicRecords = sourceRecords.map(r => ({
   illustration_ids:r.illustration_ids, related_ids:r.related_ids, citations:r.citations?.map(({text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType,website_id})=>({...(r.id.startsWith('WW-NMP-')?{website_id}:{}),text,source,quote,title,author,site,language,url,date,modified,accessed,passage,anchor,section,figure,documentType})),
   notes:r.collection_id==='costume_books'||r.collection_id==='bibliography'
     ? (r.notes||'').split(/\r?\n/).filter(isPublicBookNote).join('\n') : undefined,
+  patternReferences:r.patternReferences?.map(({id,title,part})=>({id,title,part})),
   pattern_text:r.pattern_text, blackSilk:r.blackSilk,blackSilkNumber:r.blackSilkNumber,
   source:{author:r.source?.author || null,title:r.source?.title || null,year:r.source?.year || null,record_id:r.source?.record_id || null,captured_at:r.source?.captured_at || null,
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,

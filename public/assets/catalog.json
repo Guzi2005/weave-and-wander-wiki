@@ -1,6 +1,14 @@
 {
   "version": 1,
   "assets": {
+    "WW-LIMIS-LEM-AD-631": {
+      "model": "lem_ad_631",
+      "label": "红白菱格小玫瑰纹挑织带",
+      "cover": "/assets/research/limis/lem-ad-631-model.webp",
+      "staticPreview": true,
+      "physicalMaterials": true,
+      "initialYaw": 0
+    },
     "WW-4DC-LT-FIG-15": {
       "model": "bkm_gek_4217",
       "label": "高冠毡帽 BKM GEK 4217",

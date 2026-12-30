@@ -15,6 +15,7 @@ try{
  });
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
+ jobs.lem_ad_631=[.705,.41,0];
  jobs.lem_ad_7241_2=[.54,.56,.26];
  jobs.lem_ad_7241_2_flat=[.54,.56,.26];
  jobs.lem_ad_7241_3=[.78,.94,.4375];
@@ -27,7 +28,7 @@ try{
      const gltf=await new GLTFLoader().loadAsync('/assets/models/'+name+'.glb');
      const model=gltf.scene;
      const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
-     const height=name==='lem_ad_1062'?3620:2800;
+     const height=name==='lem_ad_631'?1050:name==='lem_ad_1062'?3620:2800;
      renderer.setSize(Math.round(height*w/h),height);
      const scene=new T.Scene(),camera=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,10);
      const key=new T.DirectionalLight(0xfff5e7,2.25),rim=new T.DirectionalLight(0xe2eeff,1.6);
@@ -35,7 +36,21 @@ try{
      scene.add(key,rim,new T.HemisphereLight(0xffffff,0xeaded1,1.35),model);
      camera.position.set(0,y,3);
      const frames=[];
-     for(const sign of [0,1]){
+     if(name==='lem_ad_631'){
+       const [x,y,end]=gltf.asset.extras.proof;
+       const fill=new T.AmbientLight(0xffffff,.66);
+       scene.add(fill);
+       renderer.render(scene,camera);
+       frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+       renderer.setSize(1400,1000);
+       const macro=new T.OrthographicCamera(-.07,.07,.05,-.05,.01,10);
+       for(const [angle,cx,cy] of [[0,x,y],[Math.PI,-x,y],[0,end,-.1275]]){
+         model.rotation.y=angle;
+         macro.position.set(cx,cy,3);
+         renderer.render(scene,macro);
+         frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
+       }
+     }else for(const sign of [0,1]){
        model.rotation.y=sign*Math.PI;
        renderer.render(scene,camera);
        frames.push(renderer.domElement.toDataURL('image/png').split(',')[1]);
@@ -64,7 +79,7 @@ try{
    for(const [i,data] of raw.entries()){
      const image=sharp(Buffer.from(data,'base64'));
      if(!i&&!name.endsWith('_flat'))await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
-     if(!name.endsWith('set')&&name!=='lem_ad_7241_2')await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(i+1)+'.webp');
+     if((name!=='lem_ad_631'||i)&&!name.endsWith('set')&&name!=='lem_ad_7241_2')await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(name==='lem_ad_631'?i:i+1)+'.webp');
      if(process.env.PROOF_DIR)await image.clone().resize({width:520,height:655,fit:'inside'}).flatten({background:'#faf9f5'}).png().toFile(process.env.PROOF_DIR+'/'+name+i+'.png');
    }
    console.log(name);

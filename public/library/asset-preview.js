@@ -508,6 +508,7 @@ export function createAssetPreview(data,options={}){
       const country='<a href="'+escape(record.source.regionHref)+'">'+escape(record.source.country)+'</a>';
       const place=object.dimu?country+' 西约特兰历史省 Marks härad 的 Kungsäter':origin?country+' <a href="'+escape(origin.href)+'" title="'+escape(record.place)+'">'+escape(origin.place)+'</a>':escape(record.place);
       const facts=[['年代',escape(record.date_text)],[object.dimu?'使用地':'产地',place],['材质',escape(object.material)],['工艺',escape(object.technique)]];
+      if(origin?.ethnic)facts.splice(2,0,['民族志区','<a href="'+escape(origin.ethnic.href)+'">'+escape(origin.ethnic.place)+'</a>']);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="藏品元数据" data-toc-title="著录项">'+
         facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('')+row+'</dl>';
     }
@@ -1059,6 +1060,7 @@ export function createAssetPreview(data,options={}){
     }
     if(record.id==='WW-TAQUILE-P01')return `<section class="ap-detail-section" data-ai-section="WW-TAQUILE-P01:description"><h2>图像色卡</h2><p><a href="#/assets?type=colors&paint=taquile-rosas-image">打开可复制的六色色卡</a></p>${description}</section>`;
     if(!description)return '';
+    if(record.id==='WW-LIMIS-LEM-AD-631')return '<section class="ap-detail-section" data-content-origin="translation" data-origin-url="'+escape(source.url)+'" data-ai-section="'+record.id+':description"><h2>'+escape(heading)+'</h2>'+description+'<small><a href="'+escape(source.url)+'" target="_blank" rel="noreferrer">LIMIS 制作说明 ↗</a></small></section>';
     return heading ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:description"><h2>${escape(heading)}</h2>${description}</section>`
       : description.replaceAll('<p>','<p data-entry-text>');
   }
@@ -1101,6 +1103,16 @@ export function createAssetPreview(data,options={}){
       ${isPaper(record)?renderShelfBook(record,{direct:true}):`<a href="${assetHref(record.id)}">${cover?image(cover.path,''):''}<span>${catalogText(record.title,record.names)}</span></a>`}
     </div></template>`;
     return object+sourceFooter({record},true);
+  }
+  function bandReferences(slug){
+    const links=items.flatMap(({record:r})=>{
+      if(!r?.patternReferences)return [];
+      const match=r.patternReferences.find(ref=>ref.id===slug);
+      if(!match&&!r.related_ids?.includes(slug))return [];
+      return ['<a href="'+assetHref(r.id)+'">'+escape(r.title)+'（'+escape(r.museumObject.accession)+'）</a>'];
+    });
+    if(!links.length)return '';
+    return '<section class="ap-detail-section" data-ai-section="'+escape(slug)+':band-references"><h2>参考实物</h2>'+[...new Set(links)].join('、')+'</section>';
   }
   function related(item){
     if(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)return '';
@@ -1438,7 +1450,7 @@ export function createAssetPreview(data,options={}){
       ${locationMap}
       ${switchesByStage?'':switches}
       ${presetCards(item)}
-      ${nodeNotes(item)}${parameters(item)}${item.photo?'':referenceObject(item)}${showPhoto?'':related(item)}${item.kind==='books'&&item.record?.source?.site_id!=='arizona-weaving'?'':sourceFooter(item,item.kind==='books')}
+      ${nodeNotes(item)}${parameters(item)}${item.photo?'':referenceObject(item)}${showPhoto?'':related(item)}${bandReferences(item.record?.id)}${item.kind==='books'&&item.record?.source?.site_id!=='arizona-weaving'?'':sourceFooter(item,item.kind==='books')}
       ${mediaDialog()}`;
   }
   let activeEditor=null;
@@ -1483,7 +1495,7 @@ export function createAssetPreview(data,options={}){
     }
     if(slug==='jp-kamon'||/^(by-ornament|motif-dir-|WW-PAT-)/.test(slug)){
       const page=patterns.render(slug,items.filter(item=>item.kind==='motifs'&&!item.group));
-      if(page!==null){current=null;return page}
+      if(page!==null){current=null;return page+bandReferences(slug)}
     }
     current=byId.get(slug)||byId.get('images-'+slug);
     // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。

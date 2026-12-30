@@ -10,6 +10,7 @@ const districts={
   silute:['KL','Šilutė 区'],kretinga:['KL','Kretinga 区']
 };
 const origins={
+  631:['kaisiadorys'],
   rumsiskes:['kaisiadorys','Rumšiškės 镇',595110,54.86688,24.21927,'2026-10-18'],
   1395:['kaunas','Garliava',599504,54.82139,23.87130,'2021-11-18'],
   1506:['varena','Barčiai 村',600653,54.18802,24.66909,'2021-04-26'],
@@ -42,7 +43,7 @@ for(const [key,[district,locality,geoId,lat,lng,updated]] of Object.entries(orig
   if(county){
     add('lt-county-'+county.toLowerCase(),region.county.name,region.href);
     if(municipality)add('lt-municipality-'+district,municipality);
-    add(geoId?'lt-geonames-'+geoId:'lt-lem-'+key,locality);
+    if(locality)add(geoId?'lt-geonames-'+geoId:'lt-lem-'+key,locality);
   }
   const ids=key==='rumsiskes'?['WW-LIMIS-LEM-PAD-1079-1','WW-LIMIS-LEM-PAD-1079-2']:['WW-LIMIS-LEM-AD-'+key];
   for(const id of ids)byRecord.set(id,{area,layer:county?'county':'ethnic',tagIds,
@@ -66,10 +67,12 @@ for(const part of [2,3])byRecord.set('WW-LIMIS-LEM-AD-7241-'+part,{area:suvalkij
   place:'苏瓦尔基亚',href,point:null});
 const dressAreas=new Map();
 for(const [code,{name,native}] of Object.entries(lithuaniaProfiles)){
-  if(code==='AUKSTAITIJA')continue;
   const area='WW-4DC-LT-'+code,id='lt-'+code.toLowerCase(),href=geography(area).href;
   if(!nodes.has(id))nodes.set(id,{id,label:name,aliases:[native],href,parentId:'world-440',dimension:'region',recordIds:[]});
   dressAreas.set(code,{area,layer:'ethnic',tagIds:['world-440',id],place:name,href,point:null});
 }
+const juosta=byRecord.get('WW-LIMIS-LEM-AD-631');
+juosta.ethnic=dressAreas.get('AUKSTAITIJA');
+juosta.tagIds.push('lt-aukstaitija');
 export const lemPlaceTags=[...nodes.values()];
 export const lemOrigin=recordId=>byRecord.get(recordId)??(recordId?.startsWith('WW-LTD-')?dressAreas.get(recordId.split('-')[2]):undefined);

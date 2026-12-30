@@ -173,6 +173,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       if(id===record.parent_id)continue;
       connect(href,assetPage(id),'关联条目','关联条目');
     }
+    for(const {id,title,part} of record.patternReferences||[]){
+      add(assetPage(id),title,'pattern');
+      connect(href,assetPage(id),part,'参考实物');
+    }
     for(const style of sourceStyles(bootstrap.data.nodes,record.id)){
       add(style.href,style.title,'component');
       connect(href,style.href,style.objectType,record.collection_id==='costume_books'?'参考图书':'参考影像');
