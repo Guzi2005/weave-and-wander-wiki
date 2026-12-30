@@ -107,3 +107,11 @@
 .lop .lop-samples .lop-thumb{isolation:isolate}
 .lop .lop-samples a:is(:hover,:focus-visible) img{visibility:hidden}
 .lop .lop-samples a:is(:hover,:focus-visible) svg{background:transparent}
+
+.lop-pair:has(.lop-repeat){grid-template-columns:2fr 2fr 1.25fr}
+.lop-pair .lop-repeat figcaption{white-space:nowrap}
+@media(max-width:620px){
+ .lop-pair:has(.lop-repeat){grid-template-columns:repeat(3,minmax(0,1fr));padding-right:2.65rem}
+ .lop-pair:has(.lop-repeat) .lop-frame{--size:12rem}
+ .lop-pair:has(.lop-repeat) figcaption{flex-direction:column}
+}

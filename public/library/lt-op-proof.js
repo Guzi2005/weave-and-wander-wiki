@@ -13,9 +13,8 @@ const href=key=>'#/asset/'+proofId(key);
 const svg=key=>plateDir+key+'.svg';
 const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
-const approved=new Set(rows.map(([key])=>key).filter(k=>lt(k)?cataloguedLT.includes(code(k)):/^op-(06|08|10|12|14|16)-/.test(k)));
-const additions=new Set(['04','05','06','08','09','10','11','15','18','20','21','30','33','36','37']);
-const groupFor=k=>lt(k)?(additions.has(code(k))?'新增':'重做'):k.slice(3,5);
+const approved=new Set(rows.map(([key])=>key).filter(k=>lt(k)?cataloguedLT.includes(code(k)):/^op-(06|08|10|12|14|16|17|18|19|20)-/.test(k)));
+const groupFor=k=>lt(k)?(approved.has(k)?'已收录':'待审'):k.slice(3,5);
 const opPlates=new Map([['06',[opSheet,opLayout]],['08',[op08Sheet,op08Layout]],['10',[op10Sheet,op10Layout]],
   ['12',[op12Sheet,op12Layout]],['14',[op14Sheet,op14Layout]],['16',[op16Sheet,op16Layout]],
   ['17',[op17Sheet,op17Layout]],['18',[op18Sheet,op18Layout]],['19',[op19Sheet,op19Layout]],['20',[op20Sheet,op20Layout]]]);
@@ -27,18 +26,17 @@ function sourceImage(key,file,slot){
   return (crop?`<defs><clipPath id="${id}" clipPathUnits="userSpaceOnUse"><path d="M532 1880H840V2020H1636V2748H532Z"/></clipPath></defs>`:'')+
     `<image width="${file.width}" height="${file.height}" href="${file.path}"${crop?' clip-path="url(#'+id+')"':''}/>`;
 }
-const reviewFile=(key,kind)=>approved.has(key)&&lt(key)?key+'-review-'+kind:key;
 function thumb(row,selected){
   const [key,box]=row;
   const file=sheetFor(key).media[0];
   return `<a href="${href(key)}" ${key===selected?'aria-current="page"':''} title="${labels[key]}"><span class="lop-thumb">
-    <img src="${svg(reviewFile(key,'grid'))}" alt="${labels[key]}">
+    <img src="${svg(key)}" alt="${labels[key]}">
     <svg viewBox="${box.join(' ')}" aria-hidden="true">${sourceImage(key,file,'thumb')}</svg>
     </span><span>${code(key)}</span></a>`;
 }
 function reviewNav(key){
   const active=groupFor(key);
-  const groups=['新增','重做',...opPlates.keys()].map(group=>{
+  const groups=['待审','已收录',...opPlates.keys()].map(group=>{
     const list=rows.filter(([k])=>groupFor(k)===group).sort(([a],[b])=>a.localeCompare(b));
     return {group,list};
   }).filter(({group,list})=>list.length&&(group===active||lt(list[0][0])||!approved.has(list[0][0])));
@@ -52,7 +50,7 @@ export const albums=[
   {id:'WW-PAT-LT-10',title:'立陶宛挑织带',foreign:'Lietuvių rinktinės juostos',lang:'lt',sheet:ltSheet},
   {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',foreign:'Hafty opolskie',lang:'pl',sheet:opSheet}
 ];
-function motifData(key,unit,review=false){
+function motifData(key,unit){
   const number=code(key),type=types[regionalTypes[number]-1];
   const cells=unit.lines?alternates[key][0]:unit;
   const distribution=(type?.values||[]).map((share,i)=>({
@@ -64,7 +62,7 @@ function motifData(key,unit,review=false){
     regionalType:type,distribution,regionHrefs,
     variants:['grid','line'].map(kind=>{
       const primary=Boolean(unit.lines)===(kind==='line');
-      return {kind,primary,file:review&&approved.has(key)?reviewFile(key,kind):primary?key:key+'-'+kind,
+      return {kind,primary,file:primary?key:key+'-'+kind,
         label:kind==='grid'?'方格 · '+cells[0].length+' × '+cells.length:'折线'};
     })};
 }
@@ -85,14 +83,30 @@ function distributionPanel(entry,refs){
   </section>`;
 }
 
+function repeatFigure(entry,review){
+  if(entry.number!=='36')return '';
+  const file=ltSheet.media[0],unit='lt-10-36-repeat';
+  const stack=draw=>[0,200,400].map(draw).join('');
+  return `<figure class="lop-repeat"><div class="lop-frame" data-mode="${review?'mix':'vec'}" tabindex="0" aria-label="纵向三连拼，按空格对照原图局部的重复">
+    <div class="lop-art">
+      <svg class="lop-original" viewBox="0 0 122 600" aria-label="原图单循环重复三次">
+        ${stack(y=>`<svg y="${y}" width="122" height="200" viewBox="2346 1376 122 200" overflow="hidden"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>`)}
+      </svg>
+      <svg class="lop-vector" viewBox="0 0 122 600" aria-label="折线单循环重复三次">
+        ${stack(y=>`<image y="${y}" width="122" height="200" href="${svg(unit)}"/>`)}
+      </svg>
+    </div></div>
+    <figcaption>纵向 × 3 <a class="ap-download-icon" href="${svg(unit)}" download="${unit}.svg" aria-label="下载单循环 SVG" title="下载单循环 SVG">${lineIcon('download')}</a></figcaption>
+  </figure>`;
+}
 function pair(entry,original,w,h,marks,review){
-  return printInkFilter+'<div class="lop-pair">'+entry.variants.map(({kind,primary,file,label})=>
+  return printInkFilter+'<div class="lop-pair">'+entry.variants.map(({kind,file,label})=>
     `<figure data-variant="${kind}" data-file="${file}"><div class="lop-frame" data-mode="${review?'mix':'vec'}" tabindex="0" aria-label="${label}，按空格查看原图">
       <div class="lop-art">${original}<div class="lop-vector"><img src="${svg(file)}" alt="${entry.nameZh} · ${label}"></div>
         ${kind==='grid'?`<svg class="lop-marks" viewBox="0 0 ${w} ${h}" hidden>${marks}</svg>`:''}
-      </div></div><figcaption>${label}${primary||review?'':' · 试作'}
+      </div></div><figcaption>${label}
         <a class="ap-download-icon" href="${svg(file)}" download="${file}.svg" aria-label="下载${label} SVG" title="下载${label} SVG">${lineIcon('download')}</a>
-      </figcaption></figure>`).join('')+'</div>'+proofTools();
+      </figcaption></figure>`).join('')+repeatFigure(entry,review)+'</div>'+proofTools();
 }
 
 export const accepted=rows.filter(([key])=>approved.has(key)).map(([key,,unit])=>{
@@ -119,32 +133,19 @@ export function proofPage(slug,sourceFooter,entry){
   const number=grid?'表 10　'+code(key):'wzór_'+group+'　'+code(key);
   const name=number+' · '+labels[key];
   const [zh,native]=plateNames[key];
-  const motif=grid?(entry||{...motifData(key,unit,true),id:slug}):null;
+  const motif=grid?(entry||{...motifData(key,unit),id:slug}):null;
   const original=`<svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部">${sourceImage(key,file,'proof')}</svg>`;
   const t=motif?.regionalType;
   const check=grid&&!entry ? ({
-    '04':'下图四孔，上下孔大、左右孔小。外菱和内折线均按直角连接。',
-    '05':'上图保留中心小菱和向外四臂，双轴对称。',
-    '06':'下图保留左边两次回折、右边两端，折线版将右边裁口规整为方端。',
-    '08':'横向样的印格较宽，改作 17 × 9 正方格。折线按 45° 伸展，外角略超出印迹。',
-    '09':'左图四层折线，最上一层短，两侧印刷截口在折线版按方端处理。',
-    '11':'上图保留四个连续孔眼和两端错位，折线两端替换印刷平切口为方端。',
-    '15':'中心小孔保留，上下双轮廓与四条斜枝分开核对。',
-    '18':'右图四重折线及中心菱形。左邻图贴近，原图局部紧贴左右边缘。',
-    '20':'上图四齿，底部截口用方端收束，根部略短于印迹。',
-    '21':'两条斜带之间保留透空细缝，两端与中段的钩均按直角折回。',
-    '36':'中心透空折线的间隔保留，齿形按 26 行周期规整，边端按原版截取。',
-    '37':'上图两端钩形、内侧分枝和中心小孔按左右对称处理，保留上下差异。',
-
-    '10':'仅复刻斜线，未套用带方格斜线的地区数据。',
-    '13':'等边方格与印图在两端略有偏差。',
-    '14':'保留中心方点，两侧轮廓与印图略有偏差。',
-    '23':'方格版保留逐格相接的方孔，折线版黑白宽度比为 2∶1。',
-    '25':'按中心三菱形统一边长，原图纵向略长，上下尖角有偏差。',
-    '26':'五个方块均为正方形，两版重合。',
-    '30':'原文两处编号有异。按第 28 页的名称与专著第 29 类图形比对。',
-    '33':'名称取自专著表 XIX 第 32 类。',
-    '38':'等边网格不作纵向拉伸，外缘与印图略有偏差。'
+    '06':'左侧两处回折和右侧两处斜枝分别按同一竖线削平，上下保留方端。',
+    '08':'菱形和斜枝之间留短平肩，高度较前稿缩小约 10%，保留 45° 斜线。',
+    '09':'四层折线中最上层保留方端，以下三层左右对齐竖切。',
+    '10':'中央斜带上下水平削平，与两侧各九枚方点齐边。',
+    '11':'四个菱孔等距排列，外框及两端斜枝在上下两条水平线上截平。',
+    '15':'左右四枝在纵向边界截平，保留上下两处折线孔和中心小孔。',
+    '20':'四齿中左下齿竖切，右上转角削平，斜柄底端对齐水平截口。',
+    '21':'左右外缘沿两条竖线截平，保留中间斜向细缝及内侧的直角钩。',
+    '36':'折线按 200 像素纵向循环。右栏重复同一段原图与折线各三次，可下载单循环。'
   })[code(key)] : '';
 
   const citations=grid&&{

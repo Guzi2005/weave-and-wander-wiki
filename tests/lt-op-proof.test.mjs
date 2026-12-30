@@ -33,7 +33,7 @@ test('三份文献和二十一份原页可反查，审核图不混入正式目�
     assert.doesNotMatch(svg,/<image|href=|<script/);
     assert.ok(!html.includes('PDF 第'));
     const node=[...tree.nodes.values()].find(n=>n.plateKey===key);
-    const approved=/^op-(14|16)-/.test(key)||key.startsWith('op-12-')||key.startsWith('op-10-')||['lt-10-01','lt-10-02','lt-10-22'].includes(key)||key.startsWith('op-08-')||['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d'].includes(key);
+    const approved=key.startsWith('op-')||!['06','08','09','10','11','15','20','21','36'].includes(key.slice(-2));
     assert.equal(Boolean(node),approved,key);
     assert.ok(html.includes(proofId(key)));
     if(sheet===op12Sheet)assert.ok(html.includes(op12Layout.id)&&node);
@@ -41,7 +41,7 @@ test('三份文献和二十一份原页可反查，审核图不混入正式目�
     if(sheet===op14Sheet)assert.ok(html.includes(op14Layout.id)&&node);
     if(sheet===op16Sheet)assert.ok(html.includes(op16Layout.id)&&node);
     if(sheet===op10Sheet)assert.ok(html.includes(op10Layout.id)&&!html.includes(opSheet.id));
-    assert.equal(html.match(/class="lop-thumb"/g).length,key.startsWith('lt')?(/-(04|05|06|08|09|10|11|15|18|20|21|30|33|36|37)$/.test(key)?15:20):samples.filter(r=>r[0].startsWith(key.slice(0,6))).length);
+    assert.equal(html.match(/class="lop-thumb"/g).length,key.startsWith('lt')?(approved?26:9):samples.filter(r=>r[0].startsWith(key.slice(0,6))).length);
     if(sheet===op08Sheet)assert.ok(html.includes(op08Layout.id)&&!html.includes(opSheet.id));
     if(node){
       assert.ok(layers.find(([id])=>id===key)?.[1].layers.length,key);
@@ -85,9 +85,9 @@ test('同一表号共用原图局部，方格和折线都能独立下载，引�
     assert.equal(html.match(/data-variant=/g).length,2);
     const [other]=variants[key];
     const suffix=unit.lines?'-grid':'-line';
-    const revision=layers.some(([k])=>k===key);
+
     for(const kind of ['grid','line']){
-      const file=revision?key+'-review-'+kind:kind===suffix.slice(1)?key+suffix:key;
+      const file=kind===suffix.slice(1)?key+suffix:key;
       assert.ok(html.includes('data-file="'+file+'"'));
       const source=readFileSync('public'+plateDir+file+'.svg','utf8');
       assert.doesNotMatch(source,/<image|href=|<script|round/);
@@ -109,7 +109,7 @@ test('同一表号共用原图局部，方格和折线都能独立下载，引�
         }
       }
     }
-    assert.equal(html.match(/class="lop-original"/g).length,2);
+    assert.equal(html.match(/class="lop-original"/g).length,key.endsWith('-36')?3:2);
     assert.equal(html.match(/class="lop-distribution"/g).length,1);
     assert.ok(html.includes('WW-BIB-LT-TUMENAS-2002'));
 
@@ -142,7 +142,7 @@ test('23 号四个 V 形的黑白宽度比为 2∶1',()=>{
 
 test('表 10 已收录条目逐项匹配表 XIX，双版透底并共用原图',()=>{
   const browser=patternBrowser({settReference:s=>s.record_id},()=>''),tree=patternTree([]);
-  for(const [number,no,count] of [['01',1,5],['02',2,5],['17',16,2],['19',18,2],['22',21,3],['25',24,2]]){
+  for(const [number,no,count] of [['01',1,5],['02',2,5],['17',16,2],['19',18,2],['22',21,3],['25',24,2],['04',4,4],['05',5,5],['18',17,2],['30',29,2],['33',32,2],['37',36,1]]){
     const id='WW-PAT-LT-10-'+number,node=tree.nodes.get(id),html=browser.render(id,[]);
     assert.equal(node.regionalType.no,no);
     assert.equal(node.regionHrefs.length,count);
@@ -158,4 +158,13 @@ test('表 10 已收录条目逐项匹配表 XIX，双版透底并共用原图',(
     for(const href of node.regionHrefs)assert.ok(html.includes(href));
     for(const ref of node.related_ids)assert.ok(ltOpRecords.find(r=>r.id===ref).related_ids.includes(id));
   }
+});
+
+test('36 号整段与三连拼共用叠合工具，循环下载不带原图',()=>{
+  const html=patternBrowser({},()=>'').render(proofId('lt-10-36'),[]);
+  assert.equal(html.match(/viewBox="2346 1376 122 200"/g).length,3);
+  assert.ok(html.includes('download="lt-10-36-repeat.svg"'));
+  const tile=readFileSync('public'+plateDir+'lt-10-36-repeat.svg','utf8');
+  assert.match(tile,/viewBox="0 0 122 200"/);
+  assert.doesNotMatch(tile,/<image|href=|<script/);
 });

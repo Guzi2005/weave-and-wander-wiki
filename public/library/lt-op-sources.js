@@ -84,12 +84,16 @@ export const regionalTypes={
   '20':19,'21':20,'22':21,'23':22,'24':23,'25':24,'26':25,'27':27,
   '29':28,'30':29,'32':31,'33':32,'34':33,'35':34,'36':35,'37':36,'38':37
 };
-export const cataloguedLT=['01','02','17','19','22','25'];
+export const cataloguedLT=["01","02","03","04","05","07","13","14","16","17","18","19","22","23","24","25","26","27","29","30","32","33","34","35","37","38"];
 for(const record of [paper,monograph,ltSheet]){
   record.related_ids=[...record.related_ids||[],...cataloguedLT.map(n=>'WW-PAT-LT-10-'+n)];
 }
-for(const [group,sheet,layout] of [['14',op14Sheet,op14Layout],['16',op16Sheet,op16Layout]]){
-  const ids=[...'ABCDE'].map(n=>'WW-PAT-PL-OPOLE-'+group+'-'+n);
+for(const [group,sheet,layout,letters] of [
+  ['14',op14Sheet,op14Layout,'ABCDE'],['16',op16Sheet,op16Layout,'ABCDE'],
+  ['17',op17Sheet,op17Layout,'ABCD'],['18',op18Sheet,op18Layout,'ABCDEF'],
+  ['19',op19Sheet,op19Layout,'ABC'],['20',op20Sheet,op20Layout,'ABC']
+]){
+  const ids=[...letters].map(n=>'WW-PAT-PL-OPOLE-'+group+'-'+n);
   sheet.related_ids=layout.related_ids=ids;
   book.related_ids=[...book.related_ids||[],...ids];
 }
