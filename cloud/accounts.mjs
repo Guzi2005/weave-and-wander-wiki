@@ -124,6 +124,7 @@ const hatRanges = new Map([
   ...heroFields.map(([k,,min,max])=>[k,[min,max]]),
   ['aduHeight',[.28,.61]],['aduBase',[.275,.34]],['aduFlare',[.435,.78]],['aduTilt',[0,28]],
   ['aduCurve',[-.09,.12]],['aduEase',[0,1]],['aduFolds',[3,14]],['aduScallop',[0,.46]],['aduVelvet',[0,1]],['aduCordLength',[.06,.25]],
+  ['birzaiHeight',[12,21]],['birzaiTaper',[.48,.82]],['birzaiBrim',[1,5]],['birzaiSlope',[0,50]],
   ...['tassel','yuden','simuna'].flatMap(id => [
     [id+'WearPitch',[-12,12]], [id+'WearRoll',[-12,12]], [id+'WearYaw',[-30,30]],
   ]),
@@ -151,7 +152,7 @@ function validHatField(key, value) {
   if (key==='fezStyle') return value==='fes' || value==='naoussa';
   if (key==='fezTassel') return value==='on' || value==='off';
   if (key==='knotDiameter') return Number.isFinite(value)&&value>=.024&&value<=.12;
-  if (key==='hatKnotColor'||key==='knotColor'||key==='tasselTieColor'||key==='fezSilk') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+  if (key==='hatKnotColor'||key==='knotColor'||key==='tasselTieColor'||key==='fezSilk'||key==='birzaiColor') return typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
   const range = hatRanges.get(key);
   return !range || (Number.isFinite(value) && value>=range[0] && value<=range[1]);
 }
@@ -161,7 +162,7 @@ const wardrobeKeys = new Set([
   'monocleSide','retainer','cordLength','cordColor','galleryDepth','slitHeight','snowCurve','snowDepth','engraving','snowStrap',
   'glasses', 'frameColor', 'frameShape', 'frameSize', 'frameThickness', 'lensColor', 'lensOpacity', 'glassesHeight',
   'agColor','agTuftStyle','heroBand',...heroChoices.map(([key])=>key),...Object.keys(heroColors),
-  'bagStyle','bagColor','bagLining','bagGreen','flower','flowerUse','petalColor','coreColor', ...hatRanges.keys(), 'aduSurface','aduCord','tasselTieColor',
+  'bagStyle','bagColor','bagLining','bagGreen','flower','flowerUse','petalColor','coreColor', ...hatRanges.keys(), 'aduSurface','aduCord','birzaiColor','tasselTieColor',
   'simunaApron','simunaHat','simunaShirt','simunaBraid','simunaRed','simunaMulti',
   'apronWidth','apronLength','folds','tapeWidth','apronColor','ribbonLength','ribbonColor',
   'braidLength','beadSize','drop','shirtWidth','hemEase','sleeveEase',

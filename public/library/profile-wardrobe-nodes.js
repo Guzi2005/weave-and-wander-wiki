@@ -6,6 +6,7 @@ import {makePreset} from '../experience/beads/model.js';
 import {SHIBAZI} from '../experience/beads/shibazi.js';
 import {flowers,loadFlower,placeFlower} from './flower-model.js';
 import {buildAduHat,aduOptions} from './adu-hat.js';
+import {wornBirzaiHat} from './birzai-felt-model.js';
 import {wearable} from '../experience/beads/weave-wear.js';
 import {lobe} from './avatar-jewelry.js';
 import {ornamentPendant} from './knot-model.js';
@@ -86,6 +87,21 @@ import { createSkirtRig } from '../experience/skirt-rig.js';
 const UP = new T.Vector3(0, 1, 0);
 const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const WARM_HAT_IDS = new Set(['manchu-warm','mongol-warm','jobawi']);
+const BIRZAI_NUMERIC = [
+  ['birzaiHeight','height','冠高',12,21,.1,16,' cm'],
+  ['birzaiTaper','taper','顶部宽度比例',.48,.82,.01,.64,''],
+  ['birzaiBrim','brim','檐宽',1,5,.1,2.2,' cm'],
+  ['birzaiSlope','slope','檐下倾角',0,50,1,28,'°'],
+];
+export const birzaiFields = BIRZAI_NUMERIC.map(([key,,label,min,max,step,fallback,unit])=>[key,label,min,max,step,fallback,unit]);
+export function birzaiOptions(state={}){
+  const result={color:isHex(state.birzaiColor)?state.birzaiColor:'#191715'};
+  for(const [key,prop,,min,max,,fallback] of BIRZAI_NUMERIC){
+    const raw=state[key],n=raw==null||raw===''?fallback:Number(raw);
+    result[prop]=Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
+  }
+  return result;
+}
 // Fitting is independent of the mesh recipe. Keep the three angles with
 // their own hat so switching ensembles does not move a different hat.
 export function wardrobeHatFit(state, prefix) {
@@ -112,6 +128,7 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'single-copper', tab: 'hair', field: 'braidStyle', label: '单圈 · 棕色变体' },
   { id: 'double-soft', tab: 'hair', field: 'braidStyle', label: '双圈 · 宽厚变体' },
   { id: 'yi-adu-hat', tab: 'hat', field: 'hat', label: '圆盘八方帽' },
+  { id: 'birzai-felt', tab: 'hat', field: 'hat', label: '高冠毡帽' },
   { id: 'yi-liberation-cap-plain', tab: 'hat', field: 'hat', label: '彝族解放帽' },
   { id: 'yuden', tab: 'hat', field: 'hat', label: '尤登帽' },
   { id: 'buryat-tassel', tab: 'hat', field: 'hat', label: '红缨角帽 · 布里亚特冬帽' },
@@ -201,6 +218,7 @@ export const HAT_CHOICES = [
   ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
   ['simuna-hat','西穆纳蓝帽'],
   ['yi-adu-hat', '圆盘八方帽'],
+  ['birzai-felt', '高冠毡帽'],
   ['yi-liberation-cap-plain', '彝族解放帽'],
   ['lhasa-black-hat', '黑色宽檐帽'],
   ['fez', '菲兹帽'],
@@ -649,7 +667,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     } : null;
     const warm = WARM_HAT_IDS.has(hatId);
     const knotColor = warm ? (isHex(d.hatKnotColor) ? d.hatKnotColor : '') : '';
-    const accent = warm ? knotColor : hatId==='yi-adu-hat' ? aduOptions(d) : hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
+    const accent = warm ? knotColor : hatId==='yi-adu-hat' ? aduOptions(d) : hatId==='birzai-felt' ? birzaiOptions(d) : hatId === 'fez' ? [d.fezStyle,d.fezTassel,d.fezSilk] : hatId === 'yuden' ? d.buryatPreset : winter;
     const fit = winter ? wardrobeHatFit(d,'tassel') : hatId==='yuden' ? wardrobeHatFit(d,'yuden') : null;
     const nextKey = hatId ? JSON.stringify([hatId,color,accent]) : '';
     const previousFit = hatFit, previousSilk = silkKey;
@@ -695,6 +713,12 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     if(hatId==='yi-adu-hat'){
       hatGroup=buildAduHat(accent);
       headBone.add(hatGroup);
+      invalidate();
+      return;
+    }
+    if(hatId==='birzai-felt'){
+      hatGroup=wornBirzaiHat(accent);
+      if(hatGroup) headBone.add(hatGroup);
       invalidate();
       return;
     }

@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');
 const fs=require('node:fs');
 (async()=>{
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||"msedge",args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try{
 const page=await browser.newPage();
 await page.route('**/ukr-preview',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
@@ -31,12 +31,17 @@ const h=Math.max(size.y,size.x/ratio)*pad/2,w=h*ratio;
 const camera=new T.OrthographicCamera(-w,w,h,-h,.01,30);
 camera.position.copy(center).add(new T.Vector3(5*Math.sin(angle),.36,5*Math.cos(angle)));
 camera.lookAt(center);
-const motif=name.startsWith('motifs/');
-renderer.setSize(motif?704:800,motif?600:1000);
+const motif=name.startsWith('motifs/'),thumb=name.startsWith('ukrainian-');
+renderer.setSize(thumb?256:motif?704:800,thumb?256:motif?600:1000);
 renderer.render(scene,camera);
-images[name]=renderer.domElement.toDataURL(motif?'image/webp':'image/png',.96).split(',')[1];
+images[name]=renderer.domElement.toDataURL(motif||thumb?'image/webp':'image/png',.96).split(',')[1];
 }
 capture('ukrainian_'+id+'-cover.png',id==='ensemble'?.09:.15);
+if(id==='undershirt_001'){
+  capture('ukrainian-pair.webp',0,null,/^Ukr(Shirt|Cuffs|NeckBow)$/,1.06,1);
+  capture('ukrainian-shirt.webp',0,null,/^Ukr(Shirt|Cuffs)$/,1.06,1);
+  capture('ukrainian-ribbon.webp',0,null,/^UkrNeckBow$/,1.06,1);
+}
 if(id==='ensemble'){
 capture('motifs/tassel-sash-worn.webp',.1,/^Ukr(Sash|Tassel)/,null,1.32,704/600);
 capture('motifs/stripe-overskirt-worn.webp',2.56,/UkrOverskirt/,null,1.13,704/600);
@@ -52,6 +57,6 @@ images['motifs/stripe-overskirt-drawing.webp']=canvas.toDataURL('image/webp',.96
 images['motifs/stripe-overskirt.png']=canvas.toDataURL().split(',')[1];
 renderer.dispose();return images;
 });
-for(const [id,b64] of Object.entries(images))fs.writeFileSync('public/assets/'+id,Buffer.from(b64,'base64'));
+for(const [id,b64] of Object.entries(images))if(!process.argv.includes('--shirt')||/^ukrainian[-_](pair|shirt|ribbon|ensemble|undershirt|overskirt)/.test(id))fs.writeFileSync('public/assets/'+id,Buffer.from(b64,'base64'));
 }finally{await browser.close();}
 })();

@@ -130,6 +130,26 @@ const presets=[
       {author:'Borås Museum och Textilmuseet',title:'S-BMT',url:'https://digitaltmuseum.se/s-bmt',accessed:'2026-12-30'}]
   },
   {
+    id:'birzai-sela',kind:'institutions',institutionType:'博物馆',title:'比尔扎伊地方博物馆「Sėla」',
+    names:[{lang:'lt',text:'Biržų krašto muziejus „Sėla“'}],
+    country:'立陶宛',regionId:'world-440',place:'比尔扎伊',address:'Radvilos g. 3, LT-41175, Biržai',
+    coordinates:{lat:56.205033,lng:24.753207,label:'比尔扎伊城堡主楼'},
+    url:'https://www.birzumuziejus.lt/',nodeRefs:['#/region/world-440'],relatedResources:['fourdculture','limis'],
+    logo:'/assets/research/birzai/logo.png',backdropLogo:'/assets/research/birzai/mark.svg',
+    cover:'/assets/research/birzai/skyline.webp',wallCover:'/assets/research/birzai/castle.webp',
+    buildingSticker:true,facadeWidth:2793,logoBox:[18,10,312,312],coverBox:[134,79,2793,1021],
+    buildingName:'比尔扎伊城堡主楼，依据 Qwarc 的实景照片补绘（CC BY-SA 2.5）',
+    curated:true,summaryOrigin:'original-edited',
+    summary:'博物馆创立于 1928 年，1989 年迁入比尔扎伊城堡主楼。[1] 常设展览包括当地考古、城堡历史和民族文化。[2]',
+    sections:[{key:'facade',origin:'original-edited',title:'馆舍图像',text:'馆徽取自博物馆官网页眉，白色图形加深色衬底展示。[3] 主楼立面由 AI 依据 Qwarc 于 2007-03-06 拍摄的照片补绘，移除了树木和车辆。右侧窗列与门廊受遮挡，细部为推定。原图及补绘均采用 CC BY-SA 2.5 许可。[4][5]'}],
+    sources:[
+      {author:'Biržų turizmo informacijos centras',title:'Biržų pilis / Biržų krašto muziejus „Sėla“',url:'https://www.visitbirzai.lt/lankytinos-vietos-birzu-pilis/',accessed:'2026-12-30'},
+      {author:'Biržų krašto muziejus „Sėla“',title:'Apsilankyk',url:'https://www.birzumuziejus.lt/apsilankyk/',accessed:'2026-12-30'},
+      {author:'Biržų krašto muziejus „Sėla“',title:'馆徽与地址',url:'https://www.birzumuziejus.lt/',accessed:'2026-12-30'},
+      {author:'Qwarc',title:'Birzai castle.JPG',url:'https://commons.wikimedia.org/wiki/File:Birzai_castle.JPG',date:'2007-03-06',accessed:'2026-12-30'},
+      {author:'Creative Commons',title:'CC BY-SA 2.5',url:'https://creativecommons.org/licenses/by-sa/2.5/',accessed:'2026-12-30'}]
+  },
+  {
     id:'lem-lithuania',kind:'institutions',institutionType:'博物馆',
     title:'立陶宛民族志博物馆',
     names:[{lang:'lt',text:'Lietuvos etnografijos muziejus'},{lang:'lt',text:'Lietuvos liaudies buities muziejus'}],
@@ -547,7 +567,7 @@ const presets=[
     siteImages:[{src:'/assets/research/4dculture-brand.png',alt:'4DCulture 标志'},{src:'/assets/research/4dculture-erasmus.png',alt:'欧盟 Erasmus+ 计划共同资助'},{src:'/assets/research/4dculture-platform.webp',alt:'4DCulture 平台首页',homepage:true}],
     cover:'/assets/research/4dculture-brand.png',
     url:'https://platform.4dculture.eu/',
-    relatedResources:['kaunas-university-of-technology'],
+    relatedResources:['kaunas-university-of-technology','birzai-sela'],
     curated: true,
     summary: "4D CULTURE 将民间舞蹈与相应的传统服饰放在一起研究。项目成果包括开放获取的电子书、民俗资料库和在线课程，课程采用视听材料和互动练习。",
     summaryOrigin: "original-edited",

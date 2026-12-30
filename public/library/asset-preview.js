@@ -1,3 +1,4 @@
+import {hasLinen,layerControls,mountLinen} from './ukrainian-layers.js';
 import {regionalHeading} from './regional-emblems.js';
 import {issueReferences} from './mudragel-index.js';
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
@@ -74,7 +75,7 @@ import {entryLocationMapHTML} from './entry-location-map.js';
 import {canonicalBookId} from './book-identifiers.js';
 import {contentsList} from './book-contents.js';
 import {contentsScansHTML,mountContentsScans} from './contents-scans.js';
-import {modelGallery} from './model-gallery.js';
+import {modelGallery,isBasicModel,mountComparisons} from './model-gallery.js';
 import {presetCards} from './model-presets.js';
 import {enableWheelPan} from './wheel-pan.js';
 import {umbrellaControls,mountUmbrellaControls} from './umbrella-controls.js';
@@ -144,6 +145,7 @@ function archiveEditor([id,editor]){
     mount:({root,signal,onContentChanged})=>editor.mount(root,signal,onContentChanged)
   });
 }
+import {birzaiEditor} from './birzai-felt-page.js';
 import {warmEditors} from './warm-hat-page.js';
 import {rearEditors} from './rear-apron-page.js';
 import {apronEditor} from './plain-apron-page.js';
@@ -154,6 +156,7 @@ const archiveEditors=[
   ...rearEditors,
   ...uaEditors,
   ...nmpEditors,
+  ['birzai-felt',birzaiEditor],
   ...warmEditors,
   ['shibazi',shibaziEditor],
   ['yi-hero-band',heroEditor],
@@ -348,7 +351,7 @@ export function createAssetPreview(data,options={}){
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}${item.comparison||''}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function nodeResults(query='',family=''){
@@ -393,7 +396,7 @@ export function createAssetPreview(data,options={}){
         filtered.unshift({...look,title:'西穆纳女装（Simuna）',record:{record_type:'ensemble',media:source?.media}});
         for(const key of simunaParts){
           const part=byId.get('node-'+key);
-          if(part)filtered.push({...part,record:{parent_id:look.id}});
+          if(part)filtered.push({...part,record:{parent_id:look.id,media:data.records.find(r=>r.id===part.entry.record_id)?.media}});
         }
       }
       return modelGallery(filtered,card);
@@ -1078,7 +1081,7 @@ export function createAssetPreview(data,options={}){
     if (isBook(item.record)) return bookPlates(item.record);
     const parentId=item.record?.record_type==='ensemble'?item.record.id:item.record?.parent_id;
     const rows=items.filter(row=>row.kind==='models'&&(parentId?row.record.parent_id===parentId:item.record?.collection_id&&row.record.collection_id===item.record.collection_id));
-    return rows.length?`<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><div class="ap-card-grid">${rows.filter(row=>row.id!==item.id).map(card).join('')}</div></section>`:'';
+    return rows.length?`<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><div class="ap-card-grid${isBasicModel(item)?' ap-basic-siblings':''}">${rows.filter(row=>row.id!==item.id).map(card).join('')}</div></section>`:'';
   }
   function originalHref(source,item,passage){
     const requested=item.kind==='books'?new URLSearchParams(globalThis.location?.hash?.split('?')[1]).get('pdfPage'):'';
@@ -1102,7 +1105,7 @@ export function createAssetPreview(data,options={}){
       const href=assetHref(source.record_id)+(pdfPage?'?pdfPage='+pdfPage:'');
       bookCard=book?.record?.paper?`<template data-source-site><div class="rm-toc-site node-object"><small>参考论文</small>${renderShelfBook(book,{pdfPage})}${pages?`<span class="ref-location">${escape(pages)}</span>`:''}</div></template>`:`<template data-source-book><a class="rm-toc-book" href="${href}">${cover}${pages?`<small>${escape(pages)}</small>`:''}<span>${escape(book?.kind==='books'?bookLinkTitle(title):title)}</span></a></template>`;
     }
-    const institution=websites.get(source?.site_id);
+    const institution=websites.get(source?.institution_id||source?.site_id);
     const site=websites.get(source?.website_id)||institution;
     let siteCard='';
     const catalog=item.record?.museumObject?.catalog;
@@ -1177,7 +1180,7 @@ export function createAssetPreview(data,options={}){
     }
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
-    if(source?.site_id==='black-silk')return sidebar;
+    if(source?.site_id==='black-silk'||isBasicModel(item))return sidebar;
     // 穿搭与建模配方已并入本页预设区，这里只留整套的 Blender 源文件。
     if(item.id==='lhasa-bola')links.push('<a href="/assets/models/lhasa_outfits.blend" download>Blender 源文件</a>');
     if(!node&&item.entry?.recipe)links.push(`<a href="${escape(item.entry.recipe)}" download>${item.id==='lhasa-bola'||item.id.startsWith('recipe-lhasa-')?'博拉配方 JSON':item.entry.recipe.endsWith('.json')?'节点配方 JSON':'Godot 配方 .tres'}</a>`);
@@ -1317,7 +1320,7 @@ export function createAssetPreview(data,options={}){
     const sampler=isSampler(item.record);
     const attribute=isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)
       .map(t=>`<a class="ap-bookmark-tag" data-primary-tag href="${escape(t.key==='photo'&&t.label==='彩色照片'?latgalePhotos:t.href)}">${escape(t.label)}</a>`).join(''):sampler?'':
-      primaryTag+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
+      primaryTag+(item.record?.collection_id==='ukrainian_photo_001'?'<a class="ap-bookmark-tag" data-primary-tag href="#/region/world-804">乌克兰</a>':'')+titleTags(shown.path)+(simuna?estonianTags(true):'')+(imageTagged?imageLink:'')+(website?.id==='black-silk'?kamonTags(kamon?.tags||['植物纹']):'');
     const locationMap=simuna?estonianLocator(true):entryLocationMapHTML({
       regionId:item.record?.source?.regionHref?.split('/').pop(),
       coordinates:item.record?.source?.coordinates??(['sarafan-fit','grm-costume'].includes(item.record?.collection_id)
@@ -1355,7 +1358,7 @@ export function createAssetPreview(data,options={}){
     const isModel=mode==='model'&&item.asset?.modelAvailable;
     const stageMedia=isModel?`${image(item.cover,item.title,'loading="eager" draggable="false"')}<span class="ap-model-loading" role="status">正在加载三维预览…</span>`:`<div class="ap-main-image">${image(selectedFile(item),caption || item.title,'loading="eager"')}</div>`;
     const mediaFigure=`<figure class="ap-detail-media${item.kind==='nodes'?' node-media':''}${hasThumbnails?' has-thumbnails':''}"${item.kind==='books'?'':item.record?.pattern_text?.length?' data-toc-title="图例"':' data-toc-title="资料预览"'}>
-        <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}</div>
+        <div class="ap-image-gallery"><div class="ap-stage${mode==='drawing'?' is-drawing':''}" aria-label="资料主展示">${stageMedia}${isModel?resetIcon():''}${isModel||selectedFile(item)?expandIcon(isModel?'model':'image'):''}</div>${thumbnails}${isModel&&hasLinen(item)?layerControls():''}</div>
         ${images.length ? `<figcaption class="ap-caption" data-image-caption${caption ? '' : ' hidden'}>${catalogText(caption,item.record?.names)}</figcaption>` : ''}
         ${plateLink}
       </figure>`;
@@ -1383,8 +1386,9 @@ export function createAssetPreview(data,options={}){
       ${limis||feltHat?lemProof(item.record):''}
       ${feltHat?`<section class="ap-detail-section" data-ai-section="${item.id}:felt-form">
         <h2>毡帽形制与复原依据</h2>
+        <p><a href="#/asset/node-birzai-felt">试戴并调整高冠毡帽</a>　<a href="#/research/institutions/entries/birzai-sela">查看收藏机构</a></p>
         <p>图 15 标注的馆藏号是 BKM GEK 4217。帽冠向上收窄，圆顶略有凹陷，下缘向外撇出窄檐。图中未见饰带。<a href="https://platform.4dculture.eu/portfolio-item/lithuania/" target="_blank" rel="noreferrer">4DCulture 立陶宛篇图 15 ↗</a></p>
-        <p>模型依据同一件帽子的较大图版校准正面轮廓，用短纤维表现黑褐色毡面。檐缘可见两行浅点，具体工艺未详。图版未列实测尺寸，模型按 57 厘米头围估算比例，背面、内腔和毡厚均为推定。<a href="https://epubl.ktu.edu/object/elaba%3A224458419/224458419.pdf#page=76" target="_blank" rel="noreferrer">Kumpikaitė 等，2024 年，第 72–73 页，图 8.60 ↗</a></p>
+        <p>模型依据同一件帽子的较大图版校准正面轮廓，用短纤维表现黑褐色毡面。檐口按两排缝合线复原，线径、针距及背面走线为估计。图版未列实测尺寸，模型按 57 厘米头围估算比例，背面、内腔和毡厚均为推定。<a href="https://epubl.ktu.edu/object/elaba%3A224458419/224458419.pdf#page=76" target="_blank" rel="noreferrer">Kumpikaitė 等，2024 年，第 72–73 页，图 8.60 ↗</a></p>
       </section>`:''}
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
@@ -1610,6 +1614,11 @@ export function createAssetPreview(data,options={}){
       return;
     }
     if(imageView){events=new AbortController();imageView.mount(root,events.signal);return;}
+    if(root.querySelector('.ap-models-directory')){
+      events=new AbortController();
+      mountComparisons(root,events.signal);
+      return;
+    }
     const skirtRow=root.querySelector('[href="#/asset/node-skirts"] .ap-card-image');
     if(skirtRow){
       events=new AbortController();
@@ -1745,8 +1754,10 @@ export function createAssetPreview(data,options={}){
       prepareModel:current.asset.model==='lem_ad_7241_2'?model=>{
         vestCloth??=mountVestCloth(root,()=>viewer?.invalidate());
         vestCloth.prepare(model);
-      }:ukrPreview[current.asset.model]?model=>{
+      }:hasLinen(current)?model=>{
+        mountLinen(root,model,()=>viewer?.invalidate());
         const keep=ukrPreview[current.asset.model];
+        if(!keep)return;
         model.traverse(o=>{
           if(o.isMesh&&(/^PreviewThigh/.test(o.name)||/^Ukr/.test(o.name)&&!keep.test(o.name)))o.visible=false;
         });

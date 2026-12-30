@@ -142,7 +142,7 @@
     },
     "WW-UKR-001-C01": {
       "model": "ukrainian_undershirt_001",
-      "label": "前中开襟长衬衫与红丝带",
+      "label": "长衬衫",
       "cover": "/assets/ukrainian_undershirt_001-cover.png",
       "drawing": "/assets/ukrainian_undershirt_001-uv.svg",
       "drawing_label": "长衬衫 UV 展开"

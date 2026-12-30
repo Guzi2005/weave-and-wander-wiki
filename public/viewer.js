@@ -1,3 +1,5 @@
+import {previewCloth} from './library/wardrobe-cloth.js';
+import {modeNames,clipKey,bodyActions} from './library/preview-actions.js';
 import {createFigureViews} from './library/figure-views.js';
 import {ukrainianCloth} from './library/ukrainian-cloth.js';
 import {applyAvatarFlat} from './library/avatar-flat.js';
@@ -67,11 +69,11 @@ function closeHairCrown(model){
 
 export function mountViewer(container, options={}) {
   const root=options.root||container.parentElement, c=id=>root.querySelector('#'+id);
-  const state={mode:'idle',pace:1,spinSpeed:45,spinVariation:0,paused:false,modelReady:false};
+  const state={mode:'idle',pace:1,paused:false,modelReady:false};
   const listeners=[];
   // 重挂载时沿用现有控件值，保持动作/节奏/暂停状态连续。
   {const modeInit=c('motion-mode');if(modeInit?.value)state.mode=modeInit.value;else if(!options.portraitArea&&!options.staticPose&&preferredMotionMode)state.mode=preferredMotionMode;
-  for(const[id,key]of[['pace','pace'],['spin-speed','spinSpeed'],['spin-variation','spinVariation']]){const input=c(id);if(input)state[key]=Number(input.value);}
+  const pace=c('pace');if(pace)state.pace=Number(pace.value);
   const pauseInit=c('pause-motion');if(pauseInit)state.paused=pauseInit.textContent==='继续动作';}
   let needsRender=true,portraitTransition=null;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,9 +92,15 @@ export function mountViewer(container, options={}) {
   renderer.domElement.setAttribute('aria-label','可拖动旋转、滚轮缩放的游戏资产三维预览');
   container.replaceChildren(renderer.domElement);
   container.dataset.renderStyle=options.physicalMaterials?'physical':'flat';
+  let crownLight;
   if(options.physicalMaterials){
     const key=new T.DirectionalLight(0xfff5e7,2.25),rim=new T.DirectionalLight(0xe2eeff,1.6);
     key.position.set(-4,5,4);rim.position.set(3,2,-3);
+    // A grazing light across the shallow crease keeps the dark felt legible.
+    crownLight=active=>{
+      key.position.set(...(active?[-2,1.4,-5]:[-4,5,4]));
+      key.intensity=active?9:2.25;
+    };
     scene.add(key,rim,new T.HemisphereLight(0xffffff,0xeaded1,1.35));
     renderer.domElement.setAttribute('aria-label','馆藏三维复原，可拖动旋转、滚轮缩放');
   }
@@ -149,7 +157,7 @@ export function mountViewer(container, options={}) {
       if(hit)options.pickSurface.accept(model,hit.point);
     });
   }
-  let wearableLag=null,ukr=null,lastYaw=0;
+  let wearableLag=null,ukr=null,drape=null,lastYaw=0;
   let callbackYaw=0, hems=[], previousLag=0;
   const turnSpring=createTurnSpring();
   let hips=null;
@@ -159,11 +167,12 @@ export function mountViewer(container, options={}) {
     forward.set(0,0,1).applyQuaternion(hips.getWorldQuaternion(hipsRotation));
     return forward.x*forward.x+forward.z*forward.z>1e-6?Math.atan2(forward.x,forward.z):pivot.rotation.y;
   }
-  function resetCloth(){lastYaw=garmentYaw();turnSpring.reset(lastYaw);ukr?.reset()}
+  function resetCloth(){lastYaw=garmentYaw();turnSpring.reset(lastYaw);ukr?.reset();drape?.advance(0,0,true,benchRoot.visible)}
   function simulateCloth(dt) {
     const yaw=garmentYaw(),delta=yaw-lastYaw;
     lastYaw=yaw;
     if(ukr?.advance(dt,Math.atan2(Math.sin(delta),Math.cos(delta))))needsRender=true;
+    if(drape?.advance(dt,Math.atan2(Math.sin(delta),Math.cos(delta)),false,benchRoot.visible))needsRender=true;
     const clothLag=turnSpring.advance(yaw,dt);
     if(hems.length && Math.abs(previousLag-clothLag)>.00001)needsRender=true;
     previousLag=clothLag;
@@ -222,19 +231,17 @@ export function mountViewer(container, options={}) {
     benchRoot.visible=!!actions[state.mode] && ['sit','lie'].includes(state.mode);
     if(benchRoot.visible)ensureBench();
     if(outputs.pace)outputs.pace.textContent=state.pace.toFixed(2)+'×';
-    if(outputs.spinSpeed)outputs.spinSpeed.textContent=state.spinSpeed+'°/s';
-    if(outputs.spinVariation)outputs.spinVariation.textContent=Math.round(state.spinVariation*100)+'%';
     const key=actions[state.mode]?state.mode:'idle',next=actions[key]||actions.idle;
     if(next!==currentAction){currentAction?.stop();currentAction=next;currentAction?.reset().play();needsRender=true;}
     if(currentAction)currentAction.timeScale=key==='walk'?state.pace:1;
     for(const button of root.querySelectorAll('[data-motion-choice]')){
       const id=button.dataset.motionChoice;
-      button.hidden=!actions[id]&&!['idle','spin','turn','dance'].includes(id);
+      button.hidden=!actions[id]&&!['idle','turn'].includes(id);
       button.setAttribute('aria-pressed',String(state.mode===id));
     }
     const pause=root.querySelector('[data-motion-pause]');
     if(pause){pause.dataset.paused=String(state.paused);pause.title=state.paused?'继续动作':'暂停动作';pause.setAttribute('aria-label',pause.title);}
-    if(c('motion-status'))c('motion-status').textContent=state.modelReady?`${state.paused?'已暂停':({idle:'待机 · 呼吸',walk:'原地行走',spin:'转圈',sewing:'缝制',handwork:'手持鞋垫',sit:'坐下',lie:'坐下 → 躺卧'})[state.mode]} · 拖动旋转 / 滚轮缩放`:'正在读取游戏模型…';
+    if(c('motion-status'))c('motion-status').textContent=state.modelReady?`${state.paused?'已暂停':modeNames[state.mode]} · 拖动旋转 / 滚轮缩放`:'正在读取游戏模型…';
     container.dataset.motion=state.mode;container.dataset.paused=String(state.paused);
   }
   let modelSize=new T.Vector3(1,2.8,1);
@@ -250,14 +257,15 @@ export function mountViewer(container, options={}) {
     orbit.maxDistance=Math.max(12,distance*4);
   }
   let homeTarget=new T.Vector3(0,1.4,0),homeCamera=new T.Vector3(0,1.7,6);
-  let secondaryReset=true;
+  let secondaryReset=true,clothDirty=false;
   function setAngle(degrees){pivot.rotation.y=degrees*Math.PI/180;callbackYaw=pivot.rotation.y;resetCloth();needsRender=true;container.dataset.angle=pivot.rotation.y.toFixed(4);beadPhysics?.reset();secondaryReset=true;}
-  function resetView(){needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
+  function resetView(){crownLight?.(false);needsRender=true;setAngle(options.initialYaw||0);resetCloth();elapsed=0;camera.zoom=1;camera.updateProjectionMatrix();camera.position.copy(homeCamera);orbit.target.copy(homeTarget);orbit.update();}
   function inspect(yaw,height,zoom=1,lift=0){
     if(!state.modelReady)return;
     resetView();
     setAngle(yaw);
     if(height===undefined)return;
+    crownLight?.(model.getObjectByName('FeltShell')&&lift>1);
     orbit.target.y=height;
     camera.position.y=height+lift;
     camera.zoom=zoom;
@@ -271,19 +279,28 @@ export function mountViewer(container, options={}) {
       const version=new URL(import.meta.url).searchParams.get('v');
       if(version&&modelUrl.origin===location.origin)modelUrl.searchParams.set('v',version);
       const gltf=options.createModel?{scene:options.createModel(),animations:[]}:await new GLTFLoader().register(nodeVisibility).loadAsync(modelUrl.href);
+      if(!options.staticPose&&gltf.scene.children.some(m=>/^LhasaSkirtWrap/.test(m.name))&&
+          gltf.scene.children.some(m=>/^Mitten/.test(m.name))){
+        const [{rigLhasa},donor]=await Promise.all([
+          import('./library/lhasa-preview-rig.js'),
+          new GLTFLoader().register(nodeVisibility).loadAsync('/experience/profile-granddaughter.glb')
+        ]);
+        rigLhasa(gltf.scene,donor.scene);
+        release(donor.scene);
+      }
       if(!options.createModel&&!options.staticPose&&gltf.scene.getObjectByName('Hips')&&gltf.scene.getObjectByName('Spine')){
         const donorClips=await loadSharedClips().catch(()=>[]);
-        const have=new Set(gltf.animations.map(c=>['walk','idle','sewing','handwork','sit','lie'].find(n=>c.name.endsWith(n))).filter(Boolean));
+        const have=new Set(gltf.animations.map(c=>clipKey(c.name)).filter(Boolean));
         for(const clip of donorClips){
-          const key=['walk','idle','sewing','handwork','sit','lie'].find(n=>clip.name.endsWith(n));
-          if(key&&!have.has(key)){
+          const key=clipKey(clip.name);
+          if(key&&!['sit','lie'].includes(key)&&!have.has(key)){
             const adapted=filterClipForModel(clip,gltf.scene);
             if(adapted){gltf.animations.push(adapted);have.add(key);}
           }
         }
       }
       if(disposed||serial!==request){release(gltf.scene);return;}
-      if(model){clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
+      if(model){drape?.dispose();drape=null;clearStyle();beadPhysics?.dispose();beadPhysics=null;mixer?.stopAllAction();mixer?.uncacheRoot(model);pivot.remove(model);release(model);}
       model=gltf.scene;
       hips=model.getObjectByName('Hips');
       closeHairCrown(model);
@@ -294,15 +311,18 @@ export function mountViewer(container, options={}) {
       options.prepareModel?.(model,renderer);
       const bounds=new T.Box3().setFromObject(model);
       if(!options.staticPose){
+        const clips=bodyActions(model);
+        if(clips.length)gltf.animations=gltf.animations.filter(c=>!['sit','lie','jump'].includes(clipKey(c.name))).concat(clips);
         const sit=seatedClip(model,gltf.animations);
         if(sit&&!gltf.animations.includes(sit))gltf.animations.push(sit);
       }
       characterIdle=options.staticPose || gltf.animations.some(clip=>clip.name.endsWith('idle'))?null:createCharacterIdle(model);
       pivot.add(model);mixer=new T.AnimationMixer(model);currentAction=null;
-      ukr=ukrainianCloth(model);
+      ukr=ukrainianCloth(model,{preview:true});
+      if(!options.staticPose&&!options.portraitArea&&!options.createModel)drape=previewCloth(model);
       lastYaw=garmentYaw();
       // Preserve animated hem bones, but skip the extra rigid turn spring.
-      hems=ukr?[]:['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
+      hems=ukr||drape?[]:['HemL','HemR','HemFront','HemBack'].map(name=>model.getObjectByName(name))
         .filter(Boolean).map(bone=>({bone,rest:bone.position.clone(),delta:new T.Vector3()}));
       wearableLag=options.createModel || options.portraitArea ? null : createWearableLag(model);
       beadPhysics=createBeadPhysics(model,scene);
@@ -310,15 +330,15 @@ export function mountViewer(container, options={}) {
       updatePhysicsParameters();
       container.dataset.beadPhysics=String(!!beadPhysics?.active);
       for(const key of Object.keys(actions))delete actions[key];
-      for(const clip of gltf.animations){const key=['walk','idle','sewing','handwork','sit','lie'].find(name=>clip.name.endsWith(name));if(key){actions[key]=mixer.clipAction(clip);if(['sit','lie'].includes(key)){actions[key].setLoop(T.LoopOnce,1);actions[key].clampWhenFinished=true;}}}
-      if(!actions[state.mode]&&!['idle','spin','turn','dance'].includes(state.mode))state.mode='idle';
+      for(const clip of gltf.animations){const key=clipKey(clip.name);if(key){actions[key]=mixer.clipAction(clip);if(['sit','lie'].includes(key)){actions[key].setLoop(T.LoopOnce,1);actions[key].clampWhenFinished=true;}}}
+      if(!actions[state.mode]&&!['idle','turn'].includes(state.mode))state.mode='idle';
       const select=c('motion-mode');
       if(select?.tagName==='SELECT'){
         select.replaceChildren();
-        for(const [id,label] of Object.entries({idle:'待机',walk:'行走',spin:'转圈',sewing:'缝制',handwork:'手持鞋垫',sit:'坐下',lie:'躺卧'})){
-          if(id==='spin'||actions[id]||(id==='idle'&&options.allowStatic))select.add(new Option(id==='idle'&&!actions.idle&&!characterIdle?'静止':label,id));
+        for(const [id,label] of Object.entries(modeNames)){
+          if(id==='turn'||actions[id]||(id==='idle'&&options.allowStatic))select.add(new Option(id==='idle'&&!actions.idle&&!characterIdle?'静止':label,id));
         }
-        if(state.mode!=='spin'&&!actions[state.mode])state.mode='idle';
+        if(state.mode!=='turn'&&!actions[state.mode])state.mode='idle';
         select.value=state.mode;
       }
       if(!options.allowStatic&&(!actions.idle||!actions.walk))throw Error('模型缺少 idle / walk 动画');
@@ -355,19 +375,19 @@ export function mountViewer(container, options={}) {
   }
   on(c('motion-mode'),'click',event=>{
     const choice=event.target.closest('[data-motion-choice]');
-    if(choice){state.mode=choice.dataset.motionChoice;savePreferredMotion(state.mode);state.paused=false;elapsed=0;pivot.position.y=0;pivot.rotation.z=0;sync();}
+    if(choice){if(state.mode===choice.dataset.motionChoice)currentAction?.reset().play();state.mode=choice.dataset.motionChoice;savePreferredMotion(state.mode);state.paused=false;elapsed=0;pivot.position.y=0;pivot.rotation.z=0;sync();}
     if(event.target.closest('[data-motion-pause]')){state.paused=!state.paused;sync();}
   });
   on(c('motion-mode'),'change',e=>{state.mode=e.target.value;savePreferredMotion(state.mode);beadPhysics?.reset();sync();});
   function updatePhysicsParameters(){beadPhysics?.setParameters?.({damping:Number(c('physics-damping')?.value??.08),gravityScale:Number(c('physics-gravity')?.value??1),beadDiameter:Number(c('bead-size')?.value??.008)});}
   for(const id of ['physics-damping','physics-gravity','bead-size'])on(c(id),'input',updatePhysicsParameters);
   on(c('reset-physics'),'click',()=>{updatePhysicsParameters();beadPhysics?.reset();});
-  for(const[id,key]of[['pace','pace'],['spin-speed','spinSpeed'],['spin-variation','spinVariation']])on(c(id),'input',e=>{state[key]=Number(e.target.value);sync();});
+  for(const[id,key]of[['pace','pace']])on(c(id),'input',e=>{state[key]=Number(e.target.value);sync();});
   on(c('pause-motion'),'click',e=>{state.paused=!state.paused;e.target.textContent=state.paused?'继续动作':'暂停动作';sync();});
   on(c('reset-view'),'click',resetView);
   on(c('replay-motion'),'click',()=>{elapsed=0;currentAction?.reset().play();mixer?.update(0);beadPhysics?.reset();state.paused=false;if(c('pause-motion'))c('pause-motion').textContent='暂停动作';sync();});
-  on(c('step-motion'),'click',()=>{state.paused=true;if(c('pause-motion'))c('pause-motion').textContent='继续动作';advanceMotion(1/60);sync();});
-  on(c('motion-progress'),'input',e=>{if(!currentAction)return;state.paused=true;currentAction.paused=false;currentAction.time=Number(e.target.value)*currentAction.getClip().duration;mixer.update(0);beadPhysics?.reset();if(c('pause-motion'))c('pause-motion').textContent='继续动作';sync();});
+  on(c('step-motion'),'click',()=>{state.paused=true;if(c('pause-motion'))c('pause-motion').textContent='继续动作';advanceMotion(1/60);simulateCloth(1/60);sync();});
+  on(c('motion-progress'),'input',e=>{if(!currentAction)return;state.paused=true;currentAction.paused=false;currentAction.time=Number(e.target.value)*currentAction.getClip().duration;mixer.update(0);clothDirty=true;beadPhysics?.reset();if(c('pause-motion'))c('pause-motion').textContent='继续动作';sync();});
   root.querySelectorAll('[data-pace]').forEach(b=>on(b,'click',()=>{state.mode='walk';state.pace=Number(b.dataset.pace);c('motion-mode').value='walk';c('pace').value=state.pace;sync();}));
   // The viewer itself also has data-angle. Only buttons are angle presets;
   // otherwise clicks that bubble from the canvas unexpectedly rotate the model.
@@ -420,15 +440,7 @@ export function mountViewer(container, options={}) {
   function advanceMotion(delta){
     if(!state.modelReady)return;
     elapsed+=delta;mixer.update(delta);
-    const speed=state.spinSpeed*(1+state.spinVariation*Math.sin(elapsed*Math.PI/2));
-    if(state.mode==='spin')pivot.rotation.y+=T.MathUtils.degToRad(speed)*delta;
     if(state.mode==='turn')pivot.rotation.y+=1.2*(Math.sin(elapsed*1.7)-Math.sin((elapsed-delta)*1.7));
-    if(state.mode==='dance'){
-      const beat=elapsed*Math.PI*1.3;
-      pivot.position.y=modelSize.y*.024*Math.abs(Math.sin(beat));
-      pivot.rotation.z=.045*Math.sin(beat);
-      pivot.rotation.y+=(1.3+.8*Math.cos(beat))*delta;
-    }
     container.dataset.angle=pivot.rotation.y.toFixed(4);container.dataset.animationTime=mixer.time.toFixed(3);
 
   }
@@ -437,10 +449,11 @@ export function mountViewer(container, options={}) {
     if(disposed)return;frame=requestAnimationFrame(animate);const delta=Math.min((now-previous)/1000,.08);previous=now;
     for(const hem of hems) { hem.bone.position.sub(hem.delta); hem.delta.set(0,0,0); }
     if(!state.paused)advanceMotion(delta);
-    characterIdle?.(elapsed,!reducedMotion.matches && ['idle','sit'].includes(state.mode)?1:0);
+    characterIdle?.(elapsed,!reducedMotion.matches && state.mode==='idle'?1:0);
     updateViewport(now);
     if(portraitTransition)advancePortrait(now);
-    simulateCloth(delta);
+    if(!state.paused||clothDirty||Math.abs(garmentYaw()-lastYaw)>1e-6)simulateCloth(delta);
+    clothDirty=false;
     if(options.onFrame && state.modelReady){
       const turn=pivot.rotation.y-callbackYaw;
       callbackYaw=pivot.rotation.y;
@@ -555,6 +568,6 @@ export function mountViewer(container, options={}) {
     const p=bone.getWorldPosition(new T.Vector3()).project(camera),rect=canvas.getBoundingClientRect();
     return {x:rect.left+(1+p.x)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2};
   }
-  return{state,load,resetView,inspect,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
+  return{state,load,resetView,inspect,setPanMode,refit,projectBone,captureFrame,figures,setPortraitFrame,portraitPose,restorePortraitPose,isPortraitTransitioning:()=>Boolean(portraitTransition),invalidate(){clothDirty=true;needsRender=true;figures.changed();},cleanup(){if(disposed)return;disposed=true;drape?.dispose();figures.dispose();model?.userData.tasselPhysics?.dispose();request++;cancelAnimationFrame(frame);resize.disconnect();listeners.forEach(([t,e,f])=>t.removeEventListener(e,f));beadPhysics?.dispose();mixer?.stopAllAction();if(mixer&&model)mixer.uncacheRoot(model);orbit.dispose();clearStyle();release(scene);renderer.dispose();container.replaceChildren();}};
 }
 export function cleanup(handle){handle?.cleanup();}

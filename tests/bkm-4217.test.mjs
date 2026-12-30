@@ -35,7 +35,7 @@ test('BKM GEK 4217 保留原图、出处和五个视角，正交投影与图版�
   assert.ok(intersection/union>.97);
 });
 
-test('毡壳由外冠绕过檐缘接回内冠，表面、细点与纤维均可独立读取',()=>{
+test('毡壳由外冠绕过檐缘接回内冠，表面、双排缝线与纤维均可独立读取',()=>{
   const glb=readFileSync(file('/assets/models/'+entry.model+'.glb'));
   assert.equal(glb.readUInt32LE(8),glb.length);
   const end=20+glb.readUInt32LE(12);
@@ -44,7 +44,7 @@ test('毡壳由外冠绕过檐缘接回内冠，表面、细点与纤维均可�
   assert.equal(doc.asset.extras.estimatedHeadCm,57);
   const [shell,marks,fibres]=doc.meshes;
   assert.deepEqual(entry.focusNodes,[shell.name]);
-  assert.match(marks.name,/edge marks/);
+  assert.match(marks.name,/Double row of brim stitches/);
   assert.match(fibres.name,/felt fibres/);
   const {attributes,material}=shell.primitives[0];
   assert.ok(doc.materials[material].normalTexture);

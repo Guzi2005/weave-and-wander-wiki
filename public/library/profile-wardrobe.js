@@ -54,6 +54,7 @@ import {
   HEADBAND_CHOICES,
   PLEATED_SKIRT_PRESETS,
   createProfileNodeAccessories,
+  birzaiFields,
   wardrobeHatFit,
 } from './profile-wardrobe-nodes.js';
 
@@ -817,6 +818,11 @@ export function mountProfileWardrobe({ skirtPanel, button, dialog, stage, homeHo
           +swatchesHTML('hatColor','帽面配色',PALETTES.textile,p.hatColor)
           +choicesHTML('aduCord','红色系绳',[['off','无'],['on','系于颏下']],'off')
           +(p.aduCord==='on'?rangeHTML(...aduFields.at(-1)):'');
+      }
+      if(state.hat==='birzai-felt'){
+        return hats
+          +birzaiFields.map(([k,label,min,max,step,fallback,unit])=>rangeHTML(k,label,min,max,step,fallback,unit)).join('')
+          +swatchesHTML('birzaiColor','帽身配色',['#191715',...PALETTES.textile],'#191715');
       }
       if (state.hat === 'buryat-tassel') return hats + winterHatFields();
       if (WARM_HAT_IDS.has(state.hat)) {

@@ -43,7 +43,7 @@ export function linenPanels({sleeveWidth,gussetLeg,pattern:p}){
       const y=lerp(y0,1.69,r)-(p?height-.27:1.344)*below;
       const ease=p?lerp(panelWidth,hem,below)/.695:1;
       // The side seam passes under the arm, inside the sleeve, even at rest.
-      const inset=.059*smoothstep(r,.35,1)*(1-smoothstep(j,A,A+G+3));
+      const inset=(p ? .059 : .012)*smoothstep(r,.35,1)*(1-smoothstep(j,A,A+G+3));
       const x=lerp(x0,(chestX*ease+(p?0:.047)*below-inset*b**9)*sin(a),spread)+(side||(right?1:-1))*gap;
       const z=lerp(.10*cos(neck*PI/2),(chestZ*ease+(p?0:.048)*below)*cos(a),spread)+sideZ*b**3;
       const id=particle(x,y,f*z,'Spine',(!j&&b<=.51)||(!b&&j<slit.rows&&f>0&&(!p||j<4)));

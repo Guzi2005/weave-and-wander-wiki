@@ -895,6 +895,7 @@
       "parameters": {},
       "record_id": "WW-EST-002"
     },
+    {"id": "birzai-felt", "label": "高冠毡帽", "group": "hats", "record_id": "WW-4DC-LT-FIG-15", "image": "/assets/node-styles/birzai-felt.webp", "parameters": {"height":16,"taper":0.64,"brim":2.2,"slope":28,"color":"#191715"}},
     {"id": "manchu-warm", "label": "红绒结顶暖帽", "group": "hats", "image": "/assets/node-styles/manchu-warm.webp", "parameters": {}},
     {"id": "mongol-warm", "label": "蒙古四瓣暖帽", "group": "hats", "image": "/assets/node-styles/mongol-warm.webp", "parameters": {}},
     {"id": "jobawi", "label": "조바위 暖帽", "group": "hats", "image": "/assets/node-styles/jobawi.webp", "parameters": {}},

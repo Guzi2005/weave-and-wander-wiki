@@ -1078,6 +1078,20 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 /* 模型目录：复刻套装对照展示与游戏基础模型 */
 .ap-models-directory {display:grid;gap:2.2rem}
+.mc-hint{margin:0 0 -1.2rem;color:var(--ink-soft);font:12px/1.6 var(--sans)}
+.ap-models-directory .ap-model-hero-stage,.ap-models-directory .ap-card-image{isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#fffdf7,#ecefe7)}
+.ap-models-directory .ap-model-hero-frame{align-items:stretch;overflow:hidden}
+.ap-models-directory .ap-model-hero-ref{aspect-ratio:auto}
+.ap-models-directory .ap-model-hero-ref img{position:absolute;inset:0;object-fit:contain}
+.ap-models-directory .ap-model-hero-stage>img{padding:0}
+.ap-models-directory .ap-model-parts-grid .ap-card-image{aspect-ratio:1.03}
+.ap-models-directory .ap-model-parts-grid .ap-card-image>img{padding:4%}
+.mc-frame{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none;visibility:hidden;background:var(--paper)}
+.ap-models-directory a:is(:hover,:focus-visible) .mc-frame.ready,.mc-frame.swiping.ready{visibility:visible}
+.ap-models-directory a .mc-frame img{position:absolute;top:50%;display:block;padding:0;max-width:none;max-height:none;height:auto;object-fit:fill;transition:none;mix-blend-mode:normal;background:var(--paper)}
+.mc-frame span,.mc-frame small{position:absolute;left:6px;top:6px;padding:3px 6px;color:white;background:#162628d9;border-radius:2px;font:11px/1.4 var(--sans)}
+.mc-frame small{top:auto;bottom:6px;font-variant-numeric:tabular-nums}
+@media(max-width:540px){.mc-frame span,.mc-frame small{font-size:10px}}
 .ap-model-showcase {padding:1.15rem 1.25rem;background:color-mix(in srgb,var(--paper) 88%,var(--paper-deep));border:1px solid var(--line);border-radius:3px}
 .ap-model-showcase-head {display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:.65rem;margin-bottom:.95rem;border-bottom:1px solid var(--line)}
 .ap-model-showcase-head h2 {margin:0;font:500 1.22rem/1.35 var(--serif);color:var(--ink)}
@@ -1093,6 +1107,30 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-model-hero-ref img {display:block;width:100%;height:100%;object-fit:cover}
 .ap-model-parts-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
 .ap-model-parts-grid .ap-card-image {aspect-ratio:4/5}
+.ap-image-gallery:has(.ua-parts){position:relative}
+.ua-parts{position:absolute;inset:.65rem auto auto .65rem;display:flex;align-items:start;gap:.4rem;z-index:3;max-width:calc(100% - 1.3rem)}
+.ua-parts .ua-subparts:not([hidden]){display:flex;gap:.35rem}
+.ua-parts button[data-linen]{display:grid;place-items:center;width:3.5rem;height:3.5rem;padding:.25rem;background:var(--paper);border:1px solid var(--line);border-radius:.35rem;cursor:pointer}
+.ua-parts button[data-linen][aria-expanded=true]{border-color:var(--sage);background:#e5f3ee}
+.ua-parts button[data-linen] img{max-width:100%;max-height:2.9rem;object-fit:contain}
+.ua-parts fieldset{position:absolute;top:3.7rem;left:0;width:min(17.8rem,75vw);padding:.7rem;background:var(--paper);border:1px solid var(--line);border-radius:.4rem;box-shadow:0 4px 18px #163e3614;margin:0}
+.ua-parts legend{background:var(--paper);padding:.1rem .35rem;color:var(--sage)}
+.ua-parts label{display:flex;align-items:center;justify-content:space-between;gap:.35rem;font-size:.85rem;min-height:2.15rem}
+.ua-parts label span{width:4.4em}
+.ua-parts input[type=range]{flex:1;min-width:2rem;width:0}
+.ua-parts input[type=number]{width:3.4rem;padding:.15rem;font:inherit;text-align:right;background:transparent;color:inherit;border:1px solid var(--line)}
+.ua-parts input[type=color]{height:1.7rem;width:3.4rem;cursor:pointer}
+@media(max-width:740px){
+  .ap-image-gallery .ua-parts{position:relative;inset:auto;grid-column:1/-1;flex-wrap:wrap;margin:.55rem 0;z-index:auto}
+  .ua-parts fieldset{position:static;flex:0 0 100%;box-sizing:border-box;min-width:0;box-shadow:none}
+}
+.ap-card-grid.ap-basic-siblings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7.75rem),1fr));gap:.8rem}
+.ap-basic-siblings .ap-card-image{aspect-ratio:1}
+.ap-basic-siblings .ap-card-image img{height:100%;width:100%;object-fit:contain}
+.ap-basic-siblings .ap-card-caption{font-size:.85rem}
+#view .outfit-fields label.bf-axis:has(input[type=range]){display:grid;grid-template-columns:5.5em minmax(2rem,1fr) 3.4em 1.5em;align-items:center;gap:.3em}
+.bf-axis input{width:100%;min-width:0}
+.bf-axis input[type=number]{text-align:right;color:inherit;border:1px solid var(--line);background:transparent;padding:.25em}
 .ap-model-basics {padding-top:.4rem}
 .ap-model-basics-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5rem),1fr))}
 @media (max-width:860px) {.ap-model-showcase-body{grid-template-columns:1fr}}

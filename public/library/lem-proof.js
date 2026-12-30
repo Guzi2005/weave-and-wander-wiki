@@ -6,7 +6,7 @@ const studies={
   [feltHat]:[
     ['整帽轮廓',1,112.5,106.5,600,571,167/1200,216,'按图版正面的冠顶、两侧和檐口定位。单幅照片只能检验这个方向的投影，不能确定实物尺寸。'],
     ['冠顶',1,114,44,611,122,167/1200,117,'冠顶略偏向一侧，中部有浅凹。图版分辨率有限，凹陷的深度按大图估计。'],
-    ['窄檐',1,112,159,596,949,167/1200,196,'对比帽身向外转折的高度和前檐弧线。模型的檐边较平顺。']
+    ['窄檐',1,112,159,596,949,167/1200,196,'对比帽身向外转折的高度和前檐弧线。沿檐有两排缝合线。针距与线径按图估计，模型的檐边较平顺。']
   ],
   'WW-LIMIS-LEM-AD-7241-3':[
     ['褐底黄花',2,1699,775,500,493,.4185,248,'以并排两束长线为起点，核对外列的长短变化和中轴的细接点。模型为裙身正面正交近照。',3],
@@ -43,6 +43,22 @@ const studies={
     ['围系背面',2,850,1250,1050,1400,.88,1740,'馆图露出配套竖条裙，复刻层单独显示围裙。重点比较系带与两侧包覆量。']
   ]
 };
+function proofSources(record,i,render){
+  const file=record.museumObject?.limis?.digitalObjectDataList?.[i-1]?.media.highestQualityImage;
+  const hat=record.id===feltHat;
+  const ref=hat?record.media?.[0]:file&&record.media?.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
+  const model=hat?'/assets/research/4dculture/bkm-4217-model.webp':record.museumObject?.metadataPath?.replace('.json','-proof-'+render+'.webp');
+  return {ref,model};
+}
+
+// The gallery uses the same two projections and the same scale as the proof.
+export function proofPair(record){
+  const entry=studies[record?.id]?.[0];
+  if(!entry)return;
+  const [label,i,x,y,mx,my,k,width,,render=i]=entry;
+  const {ref,model}=proofSources(record,i,render);
+  if(ref?.path&&model)return {label,photo:[ref.path,x,y,width],model:[model,mx,my,width/k]};
+}
 const modes=['原图','叠合','复刻','差异'];
 export function lemProof(record){
   const presets=studies[record.id];
@@ -106,15 +122,14 @@ export function mountLemProof(root,record){
   function preset(){
     const [,i,,,,,,width,,render=i]=presets[index];
     const hat=record.id===feltHat;
-    const file=record.museumObject?.limis?.digitalObjectDataList[i-1].media.highestQualityImage;
-    const ref=hat?record.media[0]:record.media.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
+    const {ref,model:renderPath}=proofSources(record,i,render);
     const link=el.querySelector('.lp-help a');
     link.href=ref.originalUrl;
     link.textContent=hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
     link.title=ref.label;
     photo.style.cssText=model.style.cssText='width:100%;left:0;top:0';
     photo.src=ref.path;
-    model.src=hat?'/assets/research/4dculture/bkm-4217-model.webp':record.museumObject.metadataPath.replace('.json','-proof-'+render+'.webp');
+    model.src=renderPath;
     frame.classList.toggle('lp-full',width>1500||(hat&&index===0));
     el.querySelector('.lp-reading').textContent=presets[index][8];
     x=y=0;mode=1;

@@ -100,37 +100,72 @@ function dress(mesh,skeleton){
   return mesh;
 }
 
-export function createWardrobeCloth(model,bones){
+export function createWardrobeCloth(model,bones,{preview=false}={}){
   const hips=bones.get('Hips');
   const legs=['L','R'].map(side=>({
     thigh:bones.get('Thigh'+side),shin:bones.get('Shin'+side),foot:bones.get('Foot'+side),
     hip:new T.Vector3(),knee:new T.Vector3(),ankle:new T.Vector3()
   }));
-  const host=model.getObjectByName('Calf')?.skeleton;
+  let host=model.getObjectByName('Calf')?.skeleton;
+  if(preview&&!host)model.traverse(m=>{if(!host&&m.isSkinnedMesh)host=m.skeleton});
   if(!host||!hips||legs.some(l=>!l.thigh||!l.shin||!l.foot))return null;
   const cloth=surface(model,host),{points,edges,skeleton}=cloth;
   const inverse=new T.Matrix4(),offset=new T.Vector3(),d=new T.Vector3(),axis=new T.Vector3();
   const spine=host.bones.indexOf(bones.get('Spine')),torso=new T.Matrix4();
-  const authored=[],tops=[];
+  const authored=[],tops=[],fringe=[];
   let accumulator=0,quiet=0,first=true;
+  const frame=new T.Quaternion(),unrotate=new T.Quaternion(),previousFrame=new T.Quaternion();
+  const pelvis=new T.Vector3(),base=new T.Vector3(0,1.14,0),last=new T.Vector3(),velocity=new T.Vector3();
+  const accel=new T.Vector3(),gravity=new T.Vector3(0,-9.81,0),world=new T.Vector3(),normal=new T.Vector3();
+  let seated=false;
+  function local(point){return point.sub(pelvis).applyQuaternion(unrotate).add(base)}
+  function plane(p,clearance){
+    world.copy(p).sub(base).applyQuaternion(frame).add(pelvis);
+    const overBench=seated&&Math.abs(world.x)<1.88&&world.z>-.8&&world.z<.19;
+    const floor=(overBench?.742:.022)+clearance;
+    if(world.y<floor)p.addScaledVector(normal,floor-world.y);
+  }
 
+  const draped=name=>isPanel(name)||(preview&&/^Ukr(SashWrap|Tassel[LR])$/.test(name));
   function bind(mesh){
-    if(!isPanel(mesh.name)||mesh.skeleton===skeleton)return mesh;
+    if(!draped(mesh.name)||mesh.skeleton===skeleton)return mesh;
+    if(preview)mesh.userData.ownsClothMotion=true;
     return dress(mesh,skeleton);
   }
   function fit(wardrobe){
     const pending=[];
+    fringe.length=0;
     tops.length=0;
     authored.length=0;
     model.traverse(node=>{
-      if(node.isMesh&&isPanel(node.name))pending.push(node);
+      if(node.isMesh&&draped(node.name))pending.push(node);
       if(/^(Aoqun|Qipao|Chaobu|SmoothUnderbody)$/.test(node.name))tops.push(node);
     });
+    // Maximum protrusion from the cage, sampled once per attached panel.
+    // Include the thick pleats on the underside when lying on the seat.
+    for(const point of points)point.back=0;
     for(const mesh of pending){
       const bound=bind(mesh);
+      if(preview&&bound.visible){
+        const {position,skinIndex,skinWeight}=bound.geometry.attributes;
+        if(/^Ukr(?:Tassel[LR]|SashWrap)$/.test(bound.name)){
+          const indices=[];
+          for(let i=0;i<position.count;i++){
+            const y=position.getY(i),z=position.getZ(i);
+            if(y>=waist||z<=.18)continue;
+            const separation=clamp(z-.25,.018,.065)*smoothstep(waist-y,0,.21);
+            indices.push({i,y,separation,leg:legs[position.getX(i)<0?0:1]});
+          }
+          fringe.push({position,indices});
+        }
+        for(let i=0;i<position.count;i++)for(let k=0;k<4;k++){
+          const pt=points[skinIndex.getComponent(i,k)];
+          if(pt&&skinWeight.getComponent(i,k)>.06)pt.back=Math.max(pt.back,pt.rest.z-position.getZ(i));
+        }
+      }
       if(bound.morphTargetDictionary?.RestSit!==undefined)authored.push(bound);
     }
-    for(const group of wardrobe.children){
+    if(!preview)for(const group of wardrobe.children){
       if(group.getObjectByName('LhasaSkirtWrap')||group.getObjectByName('LhasaShirtBodyLeft')||
         group.getObjectByName('ShirtCollar'))tops.push(group);
     }
@@ -143,12 +178,17 @@ export function createWardrobeCloth(model,bones){
   function pose(){
     model.updateWorldMatrix(true,false);
     inverse.copy(model.matrixWorld).invert();
-    hips.getWorldPosition(offset).applyMatrix4(inverse);
-    offset.y-=1.14;
+    hips.getWorldPosition(pelvis).applyMatrix4(inverse);
+    offset.subVectors(pelvis,base);
+    if(preview){
+      model.getWorldQuaternion(frame).invert().multiply(hips.getWorldQuaternion(unrotate));
+      unrotate.copy(frame).invert();
+      normal.set(0,1,0).applyQuaternion(unrotate);
+    }
     for(const l of legs){
-      l.thigh.getWorldPosition(l.hip).applyMatrix4(inverse).sub(offset);
-      l.shin.getWorldPosition(l.knee).applyMatrix4(inverse).sub(offset);
-      l.ankle.set(0,l.foot.position.y,0).applyMatrix4(l.shin.matrixWorld).applyMatrix4(inverse).sub(offset);
+      local(l.thigh.getWorldPosition(l.hip).applyMatrix4(inverse));
+      local(l.shin.getWorldPosition(l.knee).applyMatrix4(inverse));
+      local(l.ankle.set(0,l.foot.position.y,0).applyMatrix4(l.shin.matrixWorld).applyMatrix4(inverse));
     }
     if(spine>=0){
       const bone=host.bones[spine];
@@ -202,7 +242,7 @@ export function createWardrobeCloth(model,bones){
       d.subVectors(p,prev).multiplyScalar(.86).clampLength(0,.033);
       prev.copy(p);
       p.add(d).lerp(goal,.095);
-      p.y-=9.81*h*h*w;
+      p.addScaledVector(gravity,h*h*w);
       p.x-=spin*prev.z*w;
       p.z+=spin*prev.x*w;
     }
@@ -215,7 +255,7 @@ export function createWardrobeCloth(model,bones){
         a.p.addScaledVector(d,a.w);
         b.p.addScaledVector(d,-b.w);
       }
-      for(const {p,goal,w,side} of points){
+      for(const {p,goal,w,side,back} of points){
         if(!w)continue;
         d.subVectors(p,goal).clampLength(0,.046*w);
         p.copy(goal).add(d);
@@ -233,12 +273,23 @@ export function createWardrobeCloth(model,bones){
           const scale=1+rim*(1/r-1);
           p.x*=scale;p.z*=scale;
         }
+        if(preview)plane(p,back*Math.max(0,normal.z));
       }
     }
   }
 
-  function advance(dt,turn=0,reset=false){
-    const change=pose();
+  function advance(dt,turn=0,reset=false,onSeat=false){
+    let change=pose();
+    if(preview){
+      const span=clamp(dt,1/240,.08);
+      d.subVectors(pelvis,last).multiplyScalar(1/span);
+      accel.subVectors(d,velocity).multiplyScalar(1/span).clampLength(0,42);
+      if(first||reset){accel.setScalar(0);d.setScalar(0)}
+      velocity.copy(d);last.copy(pelvis);
+      gravity.set(0,-9.81,0).sub(accel).applyQuaternion(unrotate);
+      if(seated!==onSeat||velocity.lengthSq()>1e-6||accel.lengthSq()>.01||frame.angleTo(previousFrame)>1e-4)quiet=1.25;
+      previousFrame.copy(frame);seated=onSeat;
+    }
     const snap=first||reset||change>.12**2;
     first=false;
     if(snap){
@@ -254,8 +305,37 @@ export function createWardrobeCloth(model,bones){
         accumulator=0;
       }else while(accumulator>=h){step(spin);accumulator-=h;quiet-=h}
     }
-    for(const {bone,p,rest} of points)bone.position.subVectors(p,rest).add(offset);
+    // The offset between tassels and apron follows the thigh normal
+    // as it rolls from vertical to horizontal. Preserve their shared seam.
+    for(const {position,indices} of fringe){
+      for(const {i,y,separation,leg} of indices){
+        const rise=clamp((leg.knee.z-leg.hip.z)/.5,0,1);
+        position.setY(i,y+separation*rise);
+      }
+      position.needsUpdate=true;
+    }
+    for(const {bone,p,rest} of points){
+      if(preview){
+        bone.quaternion.copy(frame);
+        bone.position.subVectors(p,rest).sub(base).applyQuaternion(frame).add(pelvis);
+      }else bone.position.subVectors(p,rest).add(offset);
+    }
     return quiet>0;
   }
   return {bind,fit,advance,dispose:cloth.dispose};
+}
+
+// Attach only once to a loaded preview. Garments in the profile editor have
+// their own binding lifecycle and must not be rebound by a portrait viewer.
+export function previewCloth(model){
+  const bones=new Map();
+  let found=false;
+  model.traverse(n=>{
+    if(n.isBone)bones.set(n.name,n);
+    if(n.isMesh&&n.visible&&isPanel(n.name))found=true;
+  });
+  if(!found)return null;
+  const cloth=createWardrobeCloth(model,bones,{preview:true});
+  cloth?.fit(model);
+  return cloth;
 }

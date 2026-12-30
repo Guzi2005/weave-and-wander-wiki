@@ -721,7 +721,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       mountBlackSilkDirectory(directory,bootstrap.data.records);
     }else{
       const groups=new Map();
-      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id ||
+      const siteRecords=records.filter(record=>record.category!=='地区' && (record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id ||
         (entry.id==='nmkk' && record.museumObject?.nmkk)));
       for(const record of siteRecords){
         const country=record.source.country||'其他资料';
@@ -773,7 +773,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       page.append(el('footer',{class:'research-sources',...(curated?{'data-ai-section':entry.id+':references'}:{})},[el('h2',{text:'资料来源'}),citations]));
     }
-    const siteRecordIds=new Set(records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id).map(record=>record.id));
+    const siteRecordIds=new Set(records.filter(record=>record.source?.site_id===entry.id || record.source?.website_id===entry.id || record.source?.institution_id===entry.id).map(record=>record.id));
     const relatedCards=[
       ...relatedProps(entry.id),
       ...(entry.ensembleIds||[]).map(i=>{const rec=ensembles.find(r=>r.id===i);return rec?recordCard(rec):{title:i,href:assetHref(i),category:'套装'};}),

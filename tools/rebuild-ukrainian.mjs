@@ -189,13 +189,39 @@ make('UkrCuffs',grid=>{
   });
 });
 
-const bowPositions=make('UkrNeckBow',(grid,tube,oval)=>{
-  for(const s of [-1,1]){
-    tube([[0,1.88,.156],[s*.058,1.897,.161],[s*.071,1.866,.182],[s*.043,1.857,.202],[0,1.88,.174]],.008,wine);
-    tube([[s*.006,1.88,.168],[s*.017,1.81,.207],[s*.024,1.76,.216],[s*.029,1.73,.216],[s*.032,1.69,.22],[s*.034,1.637+s*.024,.218]],.009,wine);
+// Flat satin tape: fabric width across each row, curled selvages, two
+// opposing return loops tucked beneath a separate wrapping at the throat.
+const ribbonParts=[];
+const bowPositions=make('UkrNeckBow',grid=>{
+  let start=0;
+  const across=8;
+  function tape(kind,side,rows,path,width,twist){
+    const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(side*x,y,z)));
+    ribbonParts.push({kind,side,rows,across,start});
+    start+=(rows+1)*(across+1);
+    grid(across,rows,(u,v)=>{
+      const p=curve.getPointAt(v),t=curve.getTangentAt(v);
+      const w=kind==='wrap'?new T.Vector3(1,0,0):new T.Vector3(-t.y,t.x,0).normalize();
+      w.applyAxisAngle(t,twist(v));
+      const n=t.clone().cross(w).normalize(),a=u-.5;
+      p.addScaledVector(w,width(v)*a).addScaledVector(n,.0016*cos(PI*a)+.00065*sin(4*PI*u)*sin(PI*v));
+      if(kind==='tail')p.y+=.006*side*a*smooth(v,.93,1);
+      return [...p.toArray(),wine,(.79+.33*sin(PI*u)+.26*pow(cos(2*PI*u+.32),8))*(u===0||u===1?.78:1)];
+    });
   }
-  oval(0,1.88,.177,.017,.015,.012,wine);
+  for(const s of [-1,1]){
+    tape('tail',s,30,[[.004,1.877,.176],[.022,1.845,.196],[.027,1.798,.217],
+      [.024,1.746,.222],[.033,1.685,.224],[.033,1.635+s*.023,.226]],
+      v=>.019*(.6+.4*smooth(v,0,.18)),v=>s*(.74*cos(7*v)-.25));
+    tape('loop',s,42,[[.002,1.874,.173],[.038,1.872,.180],[.069,1.881,.188],
+      [.071,1.898,.199],[.052,1.907,.211],[.022,1.894,.207],[.003,1.876,.200]],
+      v=>.018*(.49+.51*sin(PI*v)),v=>s*(.52+.83*sin(PI*v)-.67*v));
+  }
+  tape('wrap',1,25,[[0,1.867,.184],[0,1.879,.165],[0,1.895,.182],
+    [0,1.894,.205],[0,1.876,.213],[0,1.865,.2],[0,1.867,.182]],
+    v=>.024+.004*sin(PI*v),v=>.11*sin(2*PI*v));
 });
+doc.nodes.find(n=>n.name==='UkrNeckBow').extras={ribbonParts};
 // Leave space between the ribbon tails and the unbelted shirt.
 const bow=doc.meshes[doc.nodes.find(n=>n.name==='UkrNeckBow').mesh];
 unbeltedTarget(bow,bowPositions.map((_,i)=>i%3===2?.004*(1-smooth(bowPositions[i-1],1.66,1.76)):0));

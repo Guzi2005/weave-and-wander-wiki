@@ -83,6 +83,35 @@ export function drapeLinen({sleeveWidth=60,gussetLeg=15}={}){
       }
     }
   }
+  // Bridge the two armhole seams across the gusset. A radial projection
+  // alone can send neighbours to opposite sides of the arm cylinder.
+  // Keep the front and back faces on their own side of the contact patch.
+  for(const state of [samples,belted])for(const {sleeve,gusset,sign} of arms){
+    const zone=new Map();
+    for(let j=0;j<=A+G+4;j++)for(let i=0;i<=W/3;i++){
+      const col=sign<0?i:W-i;
+      zone.set(front.at(col,j),1);zone.set(back.at(col,j),-1);
+    }
+    for(let j=0;j<=G+7;j++)for(let i=0;i<=2*A;i++){
+      const id=sleeve.at(i,j);
+      if(!zone.has(id))zone.set(id,i<A?1:-1);
+    }
+    for(const id of gusset.ids)if(!zone.has(id))zone.set(id,Math.sign(state[id].z-.008));
+    for(const [id,face] of zone){
+      const p=state[id],x=Math.abs(p.x);
+      const pressure=smoothstep(p.y,1.51,1.62)*(1-smoothstep(p.y,1.74,1.84))
+          *smoothstep(x,.10,.15)*(1-smoothstep(x,.245,.298));
+      if(!pressure||points[id].fixed)continue;
+      const [,cx,cz]=armSectionAt(p.y);
+      const z=p.z-cz;
+      // Keep the underarm fold free below the junction and around the
+      // actual side seam, where both faces share exactly one particle.
+      const room=.123+.018*(1-smoothstep(p.y,1.61,1.75));
+      const f=smoothstep(Math.abs(z),.001,.04);
+      p.z+=Math.sign(z||face)*Math.max(0,room-Math.abs(z))*pressure*f;
+      if(x<cx&&Math.abs(z)<.05)p.x-=sign*.012*pressure*(1-f);
+    }
+  }
   const vertices=[],indices=[];
   function emit(piece,flip,describe){
     const idx=piece.mesh.geometry.index.array;

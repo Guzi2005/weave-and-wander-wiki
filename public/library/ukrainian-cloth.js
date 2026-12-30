@@ -1,3 +1,4 @@
+import {ribbonPhysics} from './ukrainian-ribbon.js';
 import {Vector3,Matrix4,MathUtils} from '../vendor/three/build/three.module.js';
 
 const {sin,cos,PI}=Math;
@@ -127,7 +128,7 @@ export function moveGathered(root,surface,rows){
   Object.assign(root.userData,{palmLift,ownsClothMotion:true,advance,reset,stiffness:n=>{rigidity=clamp(n,0,1)}});
 }
 
-export function ukrainianCloth(root){
+export function ukrainianCloth(root,{preview=false}={}){
   // Part exports keep empty transform nodes for the rest of the rig.
   function mesh(name){
     const node=root.getObjectByName(name);
@@ -136,6 +137,19 @@ export function ukrainianCloth(root){
   const shirt=mesh('UkrShirt'),bow=mesh('UkrNeckBow');
   const skirt=mesh('UkrOverskirtWoven'),apron=mesh('UkrApron');
   if(!shirt?.userData.bodyCount&&!skirt&&!apron)return null;
+  // Only the wrist is exposed. Cull the covered upper-arm proxy when
+  // dressed, retaining the full collision skeleton and downloadable body.
+  if(preview&&shirt?.visible)for(const side of ['L','R']){
+    const arm=mesh('PreviewArm'+side);
+    if(!arm)continue;
+    const g=arm.geometry,{position}=g.attributes,ids=g.index.array,kept=[];
+    for(let i=0;i<ids.length;i+=3){
+      if(Math.min(position.getY(ids[i]),position.getY(ids[i+1]),position.getY(ids[i+2]))<1.29)
+        kept.push(ids[i],ids[i+1],ids[i+2]);
+    }
+    g.setIndex(kept);
+  }
+  const ribbon=ribbonPhysics(root);
   const systems=[],pieces=[];
   function add(...args){
     const panel=sheet(...args);
@@ -247,7 +261,19 @@ export function ukrainianCloth(root){
     });
   }
   const left=new Vector3(),right=new Vector3();
-  let outerLength=0;
+  // Sleeve ease acts around the centre of each weft, not the model origin.
+  const centres=new Map(),axisByIndex=[];
+  if(body){
+    const {uv,position}=shirt.geometry.attributes;
+    for(let i=body;i<position.count;i++){
+      const side=Math.sign(position.getX(i)),row=Math.round(100*(1-uv.getY(i))),key=side*(1+row);
+      if(!centres.has(key))centres.set(key,{x:0,z:0,count:0,weight:smoothstep(row,12,48)*(1-smoothstep(row,74,98))});
+      const c=centres.get(key);
+      c.x+=position.getX(i);c.z+=position.getZ(i);c.count++;axisByIndex.push(c);
+    }
+    for(const c of centres.values()){c.x/=c.count;c.z/=c.count}
+  }
+  let outerLength=0,lastEase=1;
   function draw(){
     for(const {mesh,position,base,links} of pieces){
       if(!mesh.visible)continue;
@@ -257,6 +283,13 @@ export function ukrainianCloth(root){
         if(unbelted!==undefined&&unbelted!==loose)continue;
         left.lerpVectors(lt,rt,s).lerp(right.lerpVectors(lb,rb,s),t).multiplyScalar(gain);
         out[3*i]+=left.x;out[3*i+1]+=left.y;out[3*i+2]+=left.z;
+      }
+      if(mesh===shirt&&lastEase!==1){
+        for(let i=0;i<axisByIndex.length;i++){
+          const c=axisByIndex[i],k=(i+body)*3,amount=(lastEase-1)*c.weight;
+          out[k]+=(base[k]-c.x)*amount;
+          out[k+2]+=(base[k+2]-c.z)*amount;
+        }
       }
       if(outerLength&&mesh===shirt){
         // Gather the long shirt inside the overskirt, keeping the sleeve indices untouched.
@@ -287,7 +320,8 @@ export function ukrainianCloth(root){
     remaining-=count;
     ready=!remaining;
   }
-  function reset(){
+  function reset(resetRibbon=true){
+    if(resetRibbon)ribbon?.reset();
     for(const t of tracks){
       t.last=null;t.velocity.set(0,0,0);t.panel.inertia.set(0,0,0);
     }
@@ -309,7 +343,9 @@ export function ukrainianCloth(root){
     if(!Number.isFinite(dt)||dt<=0||!pieces.some(p=>p.mesh.visible))return false;
     root.updateWorldMatrix(true,false);
     inverse.copy(root.matrixWorld).invert();
-    let changed=false;
+    let changed=ribbon?.advance(dt,restart)??false;
+    const ease=shirt?.userData.linen?.sleeve??1;
+    if(ease!==lastEase){lastEase=ease;draw();changed=true}
     for(const {index,bone,elbow} of lifts){
       bone.getWorldPosition(origin);
       elbow.getWorldPosition(axis).sub(origin).transformDirection(inverse);
@@ -337,10 +373,10 @@ export function ukrainianCloth(root){
     while(acc+1e-10>=h){
       const prior=omega;
       omega=lerp(prior,speed,.19);
-      for(const panel of systems)panel.step(omega,clamp((omega-prior)/h,-95,95));
+      for(const panel of systems)panel.step(omega,clamp((omega-prior)/h,-95,95),shirt?.userData.linen?.stiffness??.45);
       angle*=1-h/acc;acc-=h;idle-=h;
     }
-    if(idle<=0)reset();
+    if(idle<=0){reset(false);draw()}
     else{
       const fade=smoothstep(idle,0,.6);
       for(const panel of systems)for(const p of panel.points)p.offset.subVectors(p.x,p.quiet).multiplyScalar(fade);

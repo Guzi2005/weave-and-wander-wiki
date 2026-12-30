@@ -1,3 +1,4 @@
+import {previewModes} from './library/preview-actions.js';
 import {startShelfSync} from './experience/shelf-sync.js';
 import {decorateArchive} from './library/archive-badge.js';
 import {authority,routeMapping,archiveRoute,gbPath,wnsPath} from './library/authority.js';
@@ -407,20 +408,10 @@ async function renderWorkshop(params, token) {
 
   const viewerBox = el('div', { id: 'model-viewer', class: 'model-viewer' });
 
-  const modeSel = el('select', { id: 'motion-mode', 'aria-label': '动作模式' }, [
-    el('option', { value: 'idle', text: '待机 idle' }),
-    el('option', { value: 'walk', text: '行走 walk' }),
-    el('option', { value: 'spin', text: '旋转 spin' }),
-    el('option', { value: 'handwork', text: '手持鞋垫 handwork' }),
-    el('option', { value: 'sit', text: '坐下 · 衣料检查' }),
-    el('option', { value: 'lie', text: '坐下 → 躺卧 · 衣料检查' }),
-  ]);
+  const modeSel = el('select', { id: 'motion-mode', 'aria-label': '动作模式' },
+    previewModes.map(([value,text])=>el('option',{value,text})));
   const paceInput = el('input', { type: 'range', id: 'pace', min: '0.25', max: '2', step: '0.05', value: '1' });
   const paceOut = el('output', { text: '1.00×' });
-  const spinSpeed = el('input', { type: 'range', id: 'spin-speed', min: '0', max: '120', step: '1', value: '45' });
-  const spinSpeedOut = el('output', { text: '45°/s' });
-  const spinVar = el('input', { type: 'range', id: 'spin-variation', min: '0', max: '0.9', step: '0.05', value: '0' });
-  const spinVarOut = el('output', { text: '0.00' });
   const pauseBtn = el('button', { id: 'pause-motion', class: 'btn btn-quiet', type: 'button', text: '暂停动作' });
   const replayBtn = el('button', { id: 'replay-motion', class: 'btn btn-quiet', type: 'button', text: '重播动作' });
   const stepBtn = el('button', { id: 'step-motion', class: 'btn btn-quiet', type: 'button', text: '单步 1/60 秒' });
@@ -428,11 +419,11 @@ async function renderWorkshop(params, token) {
   const progressInput = el('input', { id: 'motion-progress', type: 'range', min: '0', max: '1', step: '0.001', value: '0' });
   const statusLine = el('p', { id: 'motion-status', class: 'motion-status', role: 'status', text: '' });
 
-  // 情境分组：行走节奏仅在行走模式显示，旋转参数仅在旋转模式显示。
+  // 情境分组：行走节奏仅在行走模式显示。
   // 查看器对 #motion-mode 的 change 有自己的状态监听；这里只切换分组可见性，
   // 节奏预设按钮会让查看器把模式切到 walk，因此点击后同步显示节奏组。
   function syncModeGroups(mode) {
-    for (const group of [paceGroup, spinGroup]) group.hidden = group.dataset.modeGroup !== mode;
+    paceGroup.hidden = mode !== 'walk';
   }
 
   // 节奏预设：写入 #pace 并派发 input，由查看器统一响应。
@@ -451,12 +442,6 @@ async function renderWorkshop(params, token) {
     el('label', { for: 'pace', text: '行走节奏（0.25–2 倍）' }),
     el('div', { class: 'control-row' }, [paceInput, paceOut]),
     pacePresets,
-  ]);
-  const spinGroup = el('div', { class: 'mode-group', 'data-mode-group': 'spin' }, [
-    el('label', { for: 'spin-speed', text: '旋转速度（0–120 度/秒）' }),
-    el('div', { class: 'control-row' }, [spinSpeed, spinSpeedOut]),
-    el('label', { for: 'spin-variation', text: '旋转变化（0–0.9）' }),
-    el('div', { class: 'control-row' }, [spinVar, spinVarOut]),
   ]);
   syncModeGroups(modeSel.value);
   modeSel.addEventListener('change', () => syncModeGroups(modeSel.value));
@@ -530,7 +515,7 @@ async function renderWorkshop(params, token) {
           stepBtn,
         ]),
         statusLine,
-        el('p', { class: 'hint', text: '坐下和躺卧沿用百褶裙编辑器姿态。单步检查惯性与接触；拖动进度会重新初始化饰物，连续播放才保留物理历史。' }),
+        el('p', { class: 'hint', text: '坐下、躺下和原地起跳时可观察衣摆与身体的接触。单步检查惯性与接触；拖动进度会重新初始化饰物，连续播放才保留物理历史。' }),
       ]),
       el('aside', { class: 'workshop-side' }, [
         section('参考资料与出处', [
@@ -539,7 +524,6 @@ async function renderWorkshop(params, token) {
         section('动作', [
           field('动作模式', modeSel),
           paceGroup,
-          spinGroup,
         ]),
         section('视角', [
           el('label', { text: '视角预设' }),
@@ -592,7 +576,7 @@ async function renderWorkshop(params, token) {
     activeViewer = mountViewer(viewerBox, {
       modelUrl: `/assets/models/${model}.glb`,
       root: view,
-      outputs: { pace: paceOut, spinSpeed: spinSpeedOut, spinVariation: spinVarOut },
+      outputs: { pace: paceOut },
     });
   }
 

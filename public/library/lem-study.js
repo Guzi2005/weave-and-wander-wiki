@@ -37,7 +37,7 @@ const views={
 export function skirtViews(model){
   if(model==='bkm_gek_4217')return {
     front:['正面',0,.057,.96,.24],side:['侧面',90,.079,1,.046],
-    top:['帽顶浅凹',0,.15,3.6,.58],edge:['檐边细点',0,.006,4.1,.056],
+    top:['帽顶浅凹',-12,.151,6.65,2.35],edge:['双排缝线',0,-.0125,4.85,.065],
     inside:['帽内',158,.051,1.24,-.54]
   };
   if(model==='lem_ad_7241_3')return {
