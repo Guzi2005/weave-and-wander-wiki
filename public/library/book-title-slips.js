@@ -1,6 +1,6 @@
 // 题签是本站书架的替代图。不要写回原书图版或覆盖管理员书影。
 const slips=new Set([
-  'XU-JIANGNAN-2018','ADV-DE','PDTA-1975'
+  'ADV-DE','PDTA-1975'
 ].map(key=>'WW-BIB-'+key));
 
 export function supplyTitleSlip(record){
@@ -20,7 +20,4 @@ export function supplyTitleSlip(record){
   const path='/library/book-covers/slips/'+record.id.slice(7).toLowerCase()+'.webp';
   record.coverNote='本站题签';
   record.media=[{path,role:'source',label:record.coverNote}];
-  if(record.id==='WW-BIB-XU-JIANGNAN-2018'){
-    record.media.push({path:'/library/book-covers/jiangnan-series.jpg',role:'source',label:'丛刊全套书影（左起第 4 册，书脊编号 46）'});
-  }
 }

@@ -1,4 +1,5 @@
 const catalogue='https://www.ecsponline.com/goods.php?id=193738';
+const designSource='https://www.ecsponline.com/book/2018/f300/9787030568892-001001-fcv_pm300.jpg';
 const seriesPhoto='https://www.ecsponline.com/book/2018/lt/9787030568892-001001-fcv_lt.jpg';
 const seriesCopyright='https://www.ecsponline.com/book/2018/bq/9787030568892-001001-cp.jpg';
 const refs='https://jf2.hep.com.cn/4795f53209fe47aa81c0a8b7e4d2d7ff.pdf#page=7';
@@ -19,13 +20,17 @@ export const homespunBooks=books.map(([key,title,author,publisher,date,isbn,url,
   ...(cover==='nantong'?{coverNote:'当当书影',coverSource:'https://img3m1.ddimg.cn/18/36/23041971-1_o_1.jpg'}:{}),
   ...(cover==='huichang'?{coverNote:'台灣大書城书影'}:{}),
   readingLinks:[[ref?'科学出版社 · 全套目录':'书目',url],...(ref?[
-    ['丛刊版权页',seriesCopyright],['全套书影（左起第 4 册）',seriesPhoto],
+    ['封面复原参照（第十六种）',designSource],['丛刊版权页',seriesCopyright],['全套书影（左起第 4 册）',seriesPhoto],
     ['邓璐瑶等，第 44 页参考文献 ['+ref+']',refs]
   ]:[]),...(cover==='nantong'?[['邓璐瑶等，第 44 页参考文献 [3]',refs]]:[]),...(cover==='huichang'?[['台灣大書城 · 书影',huichang]]:[])],
   notes:['出版社：'+publisher,'出版日期：'+date,'语言：中文',isbn&&'ISBN：'+isbn,
     ...(ref?['丛书：中国资本主义工商业史料丛刊','目录序号：第 18 种','书脊编号：46','全套书号：ISBN 978-7-03-056889-2']:[]),
     cover==='nantong'&&'丛书：江海文化丛书',edition&&'版次：第'+edition+'版',edition&&'主编：'+author,cover==='shen'&&'副主编：白燕；陈益人',cover==='fen'&&'页数：102'].filter(Boolean).join('\n'),
-  media:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(['shen','nantong'].includes(cover)?'.jpg':'.webp')}]:[]
+  ...(ref?{coverNote:'复原封面',coverSource:designSource}:{}),
+  media:ref?[
+    {path:'/library/book-covers/jiangnan-restored.png',role:'source',label:'复原封面'},
+    {path:'/library/book-covers/jiangnan-series.jpg',role:'source',label:'丛刊全套书影（左起第 4 册，书脊编号 46）'}
+  ]:cover?[{role:'source',label:'封面',path:'/library/book-covers/homespun-'+cover+(['shen','nantong'].includes(cover)?'.jpg':'.webp')}]:[]
 }));
 const plates='https://img.resource.qikan.cn/qkimages/sich/sich201904/sich20190411-';
 export const nantongPaper={

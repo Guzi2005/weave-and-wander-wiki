@@ -17,7 +17,10 @@ test('江南土布史分开著录丛刊目录序号、书脊编号与套书号�
   assert.match(b.source.url,/ecsponline/);
   assert.ok(b.readingLinks.some(([,url])=>url.endsWith('#page=7')));
   assert.equal(b.media.length,2);
-  assert.equal(b.coverNote,'本站题签');
+  assert.equal(b.coverNote,'复原封面');
+  assert.equal(b.media[0].label,b.coverNote);
+  assert.ok(b.readingLinks.some(([,url])=>url===b.coverSource));
+  assert.equal((await sharp('public'+b.media[0].path).metadata()).format,'png');
   const volume=citedWorks.find(r=>r.id==='WW-BIB-MAE-58');
   assert.match(volume.coverSource,/228-9_oblozhka/);
   for(const [file,w,h] of [[b.media[1],1000,1000],[volume.media[0],1516,2404]]){
