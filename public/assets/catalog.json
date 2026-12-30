@@ -1,6 +1,16 @@
 {
   "version": 1,
   "assets": {
+    "WW-4DC-LT-FIG-15": {
+      "model": "bkm_gek_4217",
+      "label": "高冠毡帽 BKM GEK 4217",
+      "cover": "/assets/research/4dculture/bkm-4217-model.webp",
+      "focusNodes": ["FeltShell"],
+      "focusOffsetY": -0.018,
+      "physicalMaterials": true,
+      "staticPreview": true,
+      "initialYaw": 0
+    },
     "WW-LIMIS-LEM-AD-7241-3": {
       "model": "lem_ad_7241_3",
       "label": "苏瓦尔基亚双色花带竖纹裙",

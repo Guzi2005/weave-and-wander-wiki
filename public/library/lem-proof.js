@@ -1,7 +1,13 @@
 // Each camera is an orthographic render of the downloadable GLB, produced
-// by tools/render-lem-proof.mjs. Anchors use natural pixels on the unedited
+// by tools/render-lem-proof.mjs or tools/render-bkm-4217.mjs. Anchors use natural pixels on the unedited
 // source and on the render. Never rescale the two axes independently.
+const feltHat='WW-4DC-LT-FIG-15';
 const studies={
+  [feltHat]:[
+    ['整帽轮廓',1,112.5,106.5,600,571,167/1200,216,'按图版正面的冠顶、两侧和檐口定位。单幅照片只能检验这个方向的投影，不能确定实物尺寸。'],
+    ['冠顶',1,114,44,611,122,167/1200,117,'冠顶略偏向一侧，中部有浅凹。图版分辨率有限，凹陷的深度按大图估计。'],
+    ['窄檐',1,112,159,596,949,167/1200,196,'对比帽身向外转折的高度和前檐弧线。模型的檐边较平顺。']
+  ],
   'WW-LIMIS-LEM-AD-7241-3':[
     ['褐底黄花',2,1699,775,500,493,.4185,248,'以并排两束长线为起点，核对外列的长短变化和中轴的细接点。模型为裙身正面正交近照。',3],
     ['蓝底黄花',2,991,630,500,493,.4185,248,'按花带中轴对齐。对照左右浅线、深褐边界和窄红条。弧面上的横向距离有透视缩短。',4],
@@ -45,7 +51,7 @@ export function lemProof(record){
   return `<section class="ap-detail-section lem-proof" data-ai-section="${record.id}:proof"><h2>叠合检验</h2>
     <div class="lp-row" role="group" aria-label="对照部位">${presets.map(([name],i)=>button(name,'view',i)).join('')}</div>
     <div class="lp-frame" tabindex="0" aria-label="拖动或用方向键微调复刻层，按住 Shift 加快">
-      <img class="lp-photo" draggable="false" loading="lazy" alt="LIMIS 馆藏原图">
+      <img class="lp-photo" draggable="false" loading="lazy" alt="${record.id===feltHat?'4DCulture 图 15':'LIMIS 馆藏原图'}">
       <img class="lp-model" draggable="false" loading="lazy" alt="三维模型正交渲染">
       <span role="status"></span>
     </div>
@@ -69,7 +75,7 @@ export function mountLemProof(root,record){
   let index=0,mode=1,x=0,y=0,drag;
   const cropWidth=()=>{
     const crop=presets[index][7];
-    return crop>1500?Math.max(crop,photo.naturalHeight*frame.clientWidth/Math.max(1,frame.clientHeight)):crop;
+    return crop>1500||(record.id===feltHat&&index===0)?Math.max(crop,photo.naturalHeight*frame.clientWidth/Math.max(1,frame.clientHeight)):crop;
   };
   const position=()=>{
     const [,,px,py,mx,my,k]=presets[index],width=cropWidth();
@@ -99,16 +105,17 @@ export function mountLemProof(root,record){
   const observer=new ResizeObserver(position);
   function preset(){
     const [,i,,,,,,width,,render=i]=presets[index];
-    const file=record.museumObject.limis.digitalObjectDataList[i-1].media.highestQualityImage;
-    const ref=record.media.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
+    const hat=record.id===feltHat;
+    const file=record.museumObject?.limis?.digitalObjectDataList[i-1].media.highestQualityImage;
+    const ref=hat?record.media[0]:record.media.find(m=>m.originalUrl?.includes('/'+file.id+'/'));
     const link=el.querySelector('.lp-help a');
     link.href=ref.originalUrl;
-    link.textContent='馆图 '+i+' ↗';
+    link.textContent=hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
     link.title=ref.label;
     photo.style.cssText=model.style.cssText='width:100%;left:0;top:0';
     photo.src=ref.path;
-    model.src=record.museumObject.metadataPath.replace('.json','-proof-'+render+'.webp');
-    frame.classList.toggle('lp-full',width>1500);
+    model.src=hat?'/assets/research/4dculture/bkm-4217-model.webp':record.museumObject.metadataPath.replace('.json','-proof-'+render+'.webp');
+    frame.classList.toggle('lp-full',width>1500||(hat&&index===0));
     el.querySelector('.lp-reading').textContent=presets[index][8];
     x=y=0;mode=1;
     axes[1].value=axes[1].nextElementSibling.value=100;

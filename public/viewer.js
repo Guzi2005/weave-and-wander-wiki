@@ -342,6 +342,7 @@ export function mountViewer(container, options={}) {
         }
         if(!region.isEmpty()){
           region.getCenter(homeTarget);
+          homeTarget.y+=options.focusOffsetY??0;
           const span=region.getSize(new T.Vector3());
           cropHeight=span.y*1.2;cropWidth=span.x*1.2;
         }
