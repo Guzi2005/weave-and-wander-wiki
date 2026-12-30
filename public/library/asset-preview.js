@@ -7,6 +7,7 @@ import {relatedProps} from './prop-catalog.js';
 import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
+import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
 import {limisDetails,mountLemDetails} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
@@ -335,7 +336,8 @@ export function createAssetPreview(data,options={}){
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
   let stopProof=null,stopImageView = null, lightboxTrigger=null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
-  const stopViewers=()=>{stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
+  let vestCloth=null;
+  const stopViewers=()=>{vestCloth?.dispose();vestCloth=null;stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
   function card(item){
     const shown=itemHeading(item);
@@ -1366,6 +1368,7 @@ export function createAssetPreview(data,options={}){
       ${styleCards}${exhibitionNavigation(item.record)}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${limis||dimu?switches:''}
+      ${mode==='model'&&item.asset?.model==='lem_ad_7241_2'?vestClothPanel():''}
       ${sampler?entryArchiveMetadata(item):''}
       ${limis?lemProof(item.record):''}
       ${textilePalette(item.record)}
@@ -1701,7 +1704,10 @@ export function createAssetPreview(data,options={}){
       ukrainian_overskirt_001:/^Ukr(?:Shirt|Cuffs|NeckBow|OverskirtWoven)$/
     };
     const startViewer=async focusExpand=>{if(mode!=='model'||!current?.asset?.modelAvailable)return;const token=++serial,stage=root.querySelector('.ap-stage');if(!stage)return;try{const {mountViewer}=await import('/viewer.js');if(token!==serial||!stage.isConnected)return;viewer=mountViewer(stage,{root,allowStatic:true,focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),createModel:umbrella?.createModel || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?()=>{beretModel=buildBeret(beretParameters);return beretModel;}:undefined),modelUrl:'/assets/models/'+(ukrPreview[current.asset.model]?'ukrainian_ensemble':current.asset.model)+'.glb',
-      prepareModel:ukrPreview[current.asset.model]?model=>{
+      prepareModel:current.asset.model==='lem_ad_7241_2'?model=>{
+        vestCloth??=mountVestCloth(root,()=>viewer?.invalidate());
+        vestCloth.prepare(model);
+      }:ukrPreview[current.asset.model]?model=>{
         const keep=ukrPreview[current.asset.model];
         model.traverse(o=>{
           if(o.isMesh&&(/^PreviewThigh/.test(o.name)||/^Ukr/.test(o.name)&&!keep.test(o.name)))o.visible=false;

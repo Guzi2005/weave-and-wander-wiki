@@ -103,7 +103,8 @@ function vestNotes(r,escape){
     <details><summary>四种马甲裁剪图样</summary><p>纸样和裁剪说明由 Danutė Keturakienė 编制，图纸不含缝份。${link('https://www.lnkc.lt/eknygos/lt_kostiumas/sudarytojai.htm','电子版署名')}</p><ul>${cuts}</ul></details>
   </section><section class="ap-detail-section" data-ai-section="${r.id}:weave">
     <h2>织纹单元与压褶</h2>
-    <p>深蓝底上，四行交错的小蓝方格组成一朵几何花，花间穿插细短的蓝线。黄色窄带由错开的短线组成，横穿两行花之间。模型估计每个循环约宽 3.48、高 2.58 厘米，按裁片分别排纹。后摆沿展开布长连续排花，折入处的纹样随布面一起藏入褶底。${photo(2)}</p>
+    <p>背中每朵蓝花有四行短线，从上到下各有两、三、三、两块，中间两行的中央一块较窄。隔行错开半个花距，花间的小蓝点排成竖列，一道细褐线穿过花心。黄线在下一行花的上方升高，在上一行花的下方落低，空隙间还露出细黄点。${photo(2)}</p>
+    <p>按背中较平整处估计，横向花距约 3.48 厘米，行距约 2.58 厘米，纵向每两行约 5.16 厘米才回到同一列。各裁片分别排纹，后摆沿展开布长连续排花，折入处随布面藏进褶底。</p>
     <p>划分纹样单元的方法参考 Kumpikaitė 与 Kot 的${paper}，研究对象为裙料。本件的经纬密度、穿综和提花方式均未见馆录，模型只模拟可见的交织效果。${link(r.citations.at(-1).url,'第 206–207 页')}</p>
     <p>馆图由立陶宛民族志博物馆提供，公开著录未列摄影者。${link(r.citations[0].url,'CC BY-NC-ND 4.0')}。三维织纹独立绘制。<a href="/assets/models/lem_ad_7241_2_flat.glb" download>下载平展版 GLB</a></p>
   </section>`;

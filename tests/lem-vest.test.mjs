@@ -8,11 +8,43 @@ import {buildRelations} from '../public/library/relations.js';
 import {lemOrigin} from '../public/library/lem-origins.js';
 import {limisDetails} from '../public/library/limis.js';
 import {skirtViews} from '../public/library/lem-study.js';
+import {vestPlates,clothBase,vestClothPanel} from '../public/library/lem-vest-cloth.js';
+import {museumPick,repeat} from '../tools/lem-vest-weave.mjs';
 import catalog from '../public/assets/catalog.json' with {type:'json'};
 const file=path=>readFileSync(new URL('../public'+path,import.meta.url));
 const db={records:[]};
 addLemVest(db);addLemVest(db);
 const [r]=db.records;
+test('背中蓝花隔行错半格，黄带波峰位于下一行花上方',()=>{
+  const raised=(x,y)=>museumPick(x,y,1)[2]>.8;
+  for(const a of [0,1,-1]){
+    const cells=[-.197,-.087,0,.087,.197];
+    for(const y of [.296,.416,.584,.704]){
+      const counts=[0,1,2].map(b=>cells.filter(x=>raised(a+x+b*.5,y+b)).length);
+      const count=y===.296||y===.704?2:3;
+      assert.deepEqual(counts,[count,count,count]);
+      assert.equal(raised(a+.087,y+1),false);
+    }
+    assert.ok(raised(a+.08,-.091)&&raised(a+.42,.091));
+    assert.ok(!raised(a+.08,.091)&&!raised(a+.42,-.091));
+  }
+});
+test('每组试样绑定同一图版的纹样、配色和原照，有独立纹理与法线',async()=>{
+  assert.deepEqual(vestPlates[0].cm,repeat.map(n=>n*2));
+  assert.deepEqual(vestPlates.map(p=>p.id),['lem','iv','vi','i','x']);
+  assert.equal(vestClothPanel().match(/aria-pressed="true"/g).length,1);
+  for(const p of vestPlates){
+    const path=clothBase+p.id;
+    assert.equal((await sharp(file(path+'-sample.webp')).metadata()).width,320);
+    if(p.id==='lem')continue;
+    assert.ok(p.url.endsWith('Sm_'+p.id.toUpperCase()+'_kostiumas.htm'));
+    assert.match(p.image,/lnkc\.lt\/eknygos\/lt_kostiumas\/Foto\/Suvalkija\/Moterys\/.+\.jpg$/);
+    for(const ext of ['.jpg','-normal.jpg']){
+      const {width,height}=await sharp(file(path+ext)).metadata();
+      assert.deepEqual([width,height],p.size);
+    }
+  }
+});
 test('马甲独立著录，保留两张原图、两项日期、登记号、许可和各处局部定位',async()=>{
   assert.equal(db.records.length,1);
   const {metadataPath,limis:v,detailViews}=r.museumObject;

@@ -4,7 +4,7 @@
 import {writeFile} from 'node:fs/promises';
 import {CatmullRomCurve3,TubeGeometry,Vector3 as V} from '../public/vendor/three/build/three.module.js';
 import {garment} from './lem-glb.mjs';
-import {vestWeave,repeat} from './lem-vest-weave.mjs';
+import {vestWeave,repeat,buildClothStudies} from './lem-vest-weave.mjs';
 
 const {sin,cos,PI,sqrt,max,min,abs,exp}=Math;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=x=>min(1,max(0,x));
@@ -12,10 +12,11 @@ function smooth(x){x=clamp(x);return x*x*(3-2*x)}
 const bell=x=>exp(-x*x);
 const base='public/assets/models/lem_ad_7241_2';
 const swatch=await vestWeave(),innerWeave=await vestWeave(true);
+await buildClothStudies();
 for(const flat of [false,true]){
  const {json,mesh,view,encode}=garment('7241/2');
  json.asset.extras={museumId:1266187360,flat,dimensionsCm:{length:52,shoulder:37.5,waist:40,hem:44},
-  estimatedRepeatCm:repeat,pleats:6,source:'https://www.limis.lt/valuables/e/805307/1266187360',
+  estimatedStepCm:repeat,estimatedRepeatCm:[repeat[0],repeat[1]*2],pleats:6,source:'https://www.limis.lt/valuables/e/805307/1266187360',
   estimates:'Flat widths interpreted as half-girths. Back length, tailoring, lining fibre, returns and draft not measured.'};
  const wovenMaps=new Map();
  function textile(name,texture,roughness){
