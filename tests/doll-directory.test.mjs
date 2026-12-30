@@ -39,7 +39,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length+products.length+121);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length+121+1);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
@@ -108,7 +108,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+1,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -124,7 +124,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
       seen.add(id);
     }
   }
-  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id)]));
+  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id),'WW-GSM-39450']));
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
@@ -696,4 +696,20 @@ test('国家检索、旧标签树和四国图版共用世界地图编号',()=>{
   const extra={id:'extra',_tagIds:[]};
   applyEntryTags([extra],nodes,new Map([['extra',{ids:['world-348']}]]));
   assert.deepEqual(extra._tagIds.map(id=>nodesById.get(id).label),['匈牙利','东欧','欧洲','地域']);
+});
+
+test('Rättvik 服饰人偶按服饰地点嵌套，收藏馆和手工艺店分开',async()=>{
+  const {seedDollTags}=await import('../public/library/doll-tags.js');
+  const db={records:[]};
+  addDollRecords(db);
+  const doll=db.records.find(r=>r.id==='WW-GSM-39450');
+  assert.equal(doll.source.site_id,'goteborgs-stadsmuseum');
+  assert.equal(doll.museumObject.accession,'GM:39450');
+  assert.equal(doll.museumObject.maker,undefined);
+  assert.equal(new Set(doll.media.map(m=>m.originalUrl)).size,4);
+  const tags=seedDollTags(db.records);
+  const area=tags.find(t=>t.label==='Rättvik'&&t.filter==='culture');
+  const parent=t=>tags.find(n=>n.id===t.parentId);
+  assert.equal(parent(area).label,'达拉纳');
+  assert.equal(parent(parent(area)).label,'瑞典');
 });

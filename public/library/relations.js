@@ -276,6 +276,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     // 资料引用的地域若还没进图，按 placeParts 里的名称补节点，
     // 否则 connect 会静默丢边，资料只剩「所属栏目」一条边。
     const partNames = new Map((resource.placeParts || []).map(part => [part.id, part.name]));
+    for(const link of resource.relatedLinks||[]){
+      if(link.href?.startsWith('#/asset/')&&nodes.has(link.href))reference(href,link.href,'关联图鉴条目','研究资料');
+    }
     for (const target of resource.nodeRefs || []) {
       if (!nodes.has(target) && target.startsWith('#/region/')) {
         const name = partNames.get(target.slice('#/region/'.length));

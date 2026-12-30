@@ -29,7 +29,7 @@ export function dollValues(record){
     variant:c&&record.museumObject.variant?[record.museumObject.variant]:[],
     year:c?.year?[c.year]:[],
     region:c?.regions||record.museumObject?.regions||[],
-    culture:c?.culturePath||record.museumObject?.cultures|| (record.culture?.text?[record.culture.text]:[]),
+    culture:c?.culturePath||record.museumObject?.culturePath||record.museumObject?.cultures|| (record.culture?.text?[record.culture.text]:[]),
     tag:dollSubjects([...(c?.tags||[]),...(record.museumObject?.dressTags||[])])
   };
 }
@@ -92,7 +92,7 @@ export function seedDollTags(records){
     if(!record.museumObject?.catalog&&!record.museumObject?.dressTags)continue;
     const tags=dollTags(record);
     const regions=tags.filter(t=>t.filter==='region');
-    const chain=record.museumObject.catalog?.culturePath;
+    const chain=record.museumObject.catalog?.culturePath||record.museumObject.culturePath;
     const nested=dollRegionPath(regions.map(t=>t.label));
     const soviet=regions[0]?.label==='苏联';
     for(const tag of tags){

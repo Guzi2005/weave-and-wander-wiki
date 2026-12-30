@@ -2,6 +2,7 @@ import {vdkm,vdkmStamp} from './vdkm.js';
 import {fuResources} from './fu-resources.js';
 import {lemExhibition} from './lem-exhibition.js';
 import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
+import {rattvikResources} from './rattvik.js';
 import {beskidResources} from './beskid.js';
 import {tuckSite} from './tuck-site.js';
 import {ihchinaSite} from './ihchina-site.js';
@@ -279,6 +280,7 @@ const presets=[
   },
   ...mapInstitutions,
   ...polishInstitutions,
+  ...rattvikResources,
   ...beskidResources,
   {
     id:'vilnius-ethnic-culture-centre',kind:'institutions',institutionType:'文化中心',
