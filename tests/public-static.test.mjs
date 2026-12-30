@@ -35,6 +35,10 @@ test('材质实验室的版本随珠库脚本和样式变化，不受其他页�
 test('公开站只把动态请求和分片原址路由到 Worker',()=>{
   const {include}=workerRoutes({'/assets/models/test.glb':{}},'library-wiki-test');
   const routed=url=>include.some(r=>r.endsWith('*')?url.startsWith(r.slice(0,-1)):url===r);
+  // Only the standalone document needs a specific connect-src for the user's AI provider.
+  assert.ok(routed('/experience/receipt/'));
+  assert.ok(routed('/experience/receipt/index.html'));
+  assert.ok(!routed('/experience/receipt/press.js'));
   for(const url of ['/api/relations','/api/admin/media-annotations','/media/ww-research-abc.jpg','/entry/WW-X',
     '/research-entry/a','/assets/models/test.glb','/experience/papercut/','/library/subject-worker.js'])assert.ok(routed(url),url);
   for(const url of ['/','/assets/models/test.glb.part0','/assets/ich-photos/a.webp','/library/boot.js',
