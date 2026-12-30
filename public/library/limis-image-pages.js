@@ -122,7 +122,7 @@ export function limisEntry(row){
     ${breadcrumbHTML(...path,title)}
     <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
       <h1 class="page-title"><span data-entry-title>${objectTitle(row.accession+' · '+title,row.accession)}</span>${additionalNames(title,[{lang:'lt',text:r.title}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
+    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
     <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>viewPanel(v,i,views.length,title,grouped)).join('')}</div>
     <dl class="ich-facts">${facts}</dl></div>
     ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>馆方说明与摘译</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">

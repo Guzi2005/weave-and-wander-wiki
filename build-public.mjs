@@ -290,6 +290,9 @@ const publicRecords = sourceRecords.map(r => ({
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,
   dc:r.dc, paper:r.paper,
+  ...(r.periodical&&isBookRecord(r)?{
+    periodical:r.periodical,catalogUrl:r.catalogUrl,coverNote:r.coverNote,coverSource:r.coverSource
+  }:{}),
   ...(r.id.startsWith('WW-BIB-KNK-')?{
     journal:r.journal,catalogUrl:r.catalogUrl,readingLinks:r.readingLinks
   }:{}),
@@ -323,6 +326,11 @@ const publicRecords = sourceRecords.map(r => ({
       ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
 }));
+for(const issue of sourceRecords.filter(r=>r.periodical)){
+  const published=publicRecords.find(r=>r.id===issue.id);
+  if(published?.periodical?.key!==issue.periodical.key||!published.coverSource||!published.media.length)
+    throw new Error('期刊分组、书影或出处缺失：'+issue.id);
+}
 const journalIssues=publicRecords.filter(r=>r.id.startsWith('WW-BIB-KNK-'));
 for(const issue of journalIssues){
   const doll=publicRecords.find(r=>r.id===issue.journal?.dollId);
