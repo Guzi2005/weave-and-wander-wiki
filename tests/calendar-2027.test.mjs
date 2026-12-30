@@ -5,6 +5,9 @@ import {CALENDAR_ENTRIES,findCalendarEntry} from '../public/library/calendar-dat
 import {resolveFestivalDates,resolveLunarDate} from '../public/library/calendar-rules.js';
 import {buildYearSchedule} from '../public/library/calendar-pages.js';
 import {heritageReference} from '../public/library/article-toc.js';
+import {worldReferences} from '../public/library/calendar-rail.js';
+import {calendarMotif} from '../public/library/calendar-motifs.js';
+import {adminCountries,divisionHref} from '../public/library/adm1.js';
 import {inventoryDays,registerEvidence} from '../public/library/calendar-inventories.js';
 import {festivalCatalogs,festivalCatalog} from '../public/library/ich/festival-catalogs.js';
 import {holidaySchedule} from '../public/library/calendar-almanac.js';
@@ -73,7 +76,8 @@ test('国家名录按登记来源分组，节期按地方日历或活动日期�
     assert.equal(entry.sentenceNotes.length,entry.summary.split('。').length-1);
     assert.ok(entry.sentenceNotes.every(indices=>indices.length&&indices.every(i=>entry.sources[i-1])));
   }
-  assert.equal(festivalCatalogs.length,31);
+  assert.equal(festivalCatalogs.length,33);
+  assert.equal(festivalCatalogs.flatMap(c=>c.rows).length,102);
   assert.equal(new Set(festivalCatalogs.map(c=>c.href)).size,festivalCatalogs.length);
   for(const c of festivalCatalogs){
     assert.ok(c.rows.length);
@@ -153,14 +157,42 @@ test('工艺节日的名录身份、年度日程与月画来源独立核对',()=
   }
 });
 
-test('2027 年十二幅月画与四十八枚小图可读取，其他年份沿用原图',async()=>{
+test('日历的国家名录、世界名录和地域各自独立，区分名录登记与举办地',()=>{
+  for(const e of CALENDAR_ENTRIES){
+    const world=worldReferences(e);
+    assert.equal(!!festivalCatalog(e),e.tags.includes('国家非遗'),e.id);
+    assert.equal(!!(world.local.length+world.other.length),e.tags.includes('世界非遗'),e.id);
+    for(const p of e.places){
+      assert.ok(e.nodeRefs.includes(p.href),p.href);
+      if(!p.href.includes('/adm1/')||p.locator.startsWith('LT-'))continue;
+      const code=e.regionId.slice(6);
+      assert.ok(adminCountries[code].rows.some(r=>divisionHref(code,r)===p.href),p.href);
+    }
+  }
+  const festival=key=>findCalendarEntry('festival-'+key);
+  assert.equal(festivalCatalog(festival('nebuta')).slug,'japan-festivals');
+  assert.equal(festival('nebuta').places[0].href,'#/region/world-392-02');
+  assert.equal(festival('miao-fourth').places[0].role,'申报地');
+  assert.equal(festival('watt-town').places[0].locator,'JM-06');
+  assert.equal(festival('chichibu').ichId,'02292');
+  assert.deepEqual(worldReferences(festival('corpus-christi')).local.map(p=>p.id),['00639','01612']);
+  assert.equal(worldReferences(festival('barriletes')).other[0].id,'01991');
+  assert.equal(festival('march-thread').places.length,4);
+  for(const [key,motif] of Object.entries({nebuta:'goldfish',hakata:'happi','brigid-cross':'rushes',eimaischen:'bird',oaxaca:'radish'})){
+    assert.equal(calendarMotif(festival(key))[0],motif);
+    assert.ok(calendarSpot(festival(key)).endsWith('/'+motif+'.webp'));
+  }
+});
+
+test('2027 年十二幅月画与节令小图可读取，其他年份保留原月画',async()=>{
   const art=new Set(CALENDAR_ENTRIES.map(calendarSpot));
-  assert.equal(art.size,48);
+  assert.ok(art.size>=96);
+  const count=art.size;
   for(const info of MONTHS_INFO){
     assert.equal(monthBannerMeta(info.month,2026).img,info.img);
     art.add(monthBannerMeta(info.month,2027).img);
   }
-  assert.equal(art.size,60);
+  assert.equal(art.size,count+12);
   for(const file of art){
     const bytes=await readFile('public'+file);
     assert.equal(bytes.toString('ascii',8,12),'WEBP',file);

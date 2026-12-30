@@ -261,7 +261,7 @@ export async function renderHeritage({view,el,api,setNavCurrent,params,pathPart,
     heading(titleOf(entry),entry.title,entry.titleZhOfficial);
     const facts=el('dl',{class:'ich-facts'});
     field(facts,'项目编号',entry.id);
-    const festivals=CALENDAR_ENTRIES.filter(row=>row.ichId===entry.id);
+    const festivals=CALENDAR_ENTRIES.filter(row=>row.nodeRefs.includes(root+'/element/'+entry.id));
     field(facts,'世界日历',festivals.flatMap((row,i)=>[
       ...(i?['、']:[]),link(calendarEntryHref(row.id)+'?year=2027',row.title)
     ]));

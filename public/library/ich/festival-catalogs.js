@@ -3,8 +3,9 @@ import {resolveFestivalDates,formatRuleSummary} from '../calendar-rules.js';
 import {languageText} from '../web-reference.js';
 import {breadcrumb} from '../breadcrumb.js';
 
-// These are dated selections. Japan, Belarus and China retain their separate full indexes.
+// Keep dated selections separate from craft and textile indexes.
 const registers=[
+  ['亚洲','156','china-festivals','国家非遗节期'],['亚洲','392','japan-festivals','重要无形民俗文化财节期'],
   ['亚洲','410','korea','国家无形遗产'],['亚洲','050','bangladesh','文化遗产调查清单'],
   ['亚洲','764','thailand','国家非遗清单'],['亚洲','702','singapore','非遗清单'],['亚洲','704','vietnam','国家非遗名录'],
   ['欧洲','372','ireland','国家非遗清单'],['欧洲','233','estonia','非遗目录'],['欧洲','040','austria','国家非遗名录'],
@@ -21,6 +22,7 @@ const registers=[
 ];
 const secondSource=new Set(['seollal','virpominen','yeondeunghoe','paucartambo','ganggangsullae','cirio','mardijooksmine','szopka']);
 const registeredAs={
+  laba:'腊八节习俗',zhongyuan:'中元节（资源河灯节）',
   'seollal':'韩服生活','paucartambo':'保卡坦博节庆面具制作知识与技艺','barriletes':'巨型风筝制作技艺',
   'pahela-baishakh':'孟加拉新年曼加尔游行','vlcnov':'斯洛瓦茨科地区国王骑行','paixtles':'帕伊斯特莱舞',
   'ponagar':'婆那加塔节','laufarija':'采尔克诺木面具习俗','busojaras':'莫哈奇布绍面具节',
@@ -33,7 +35,9 @@ export const festivalCatalogs=registers.map(([continent,code,slug,name])=>{
   const rows=CALENDAR_ENTRIES.filter(e=>e.regionId===region&&e.tags.includes('国家非遗')).map(entry=>{
     const key=entry.id.slice('festival-'.length);
     const source=entry.registerSource||entry.sources[secondSource.has(key)?1:0];
-    return {entry,source,project:registeredAs[key]||entry.title,span:resolveFestivalDates(entry,2027)};
+    const project=entry.tags.includes('二十四节气')&&entry.id!=='festival-qingming'?
+      '农历二十四节气 · '+entry.title:registeredAs[key]||entry.title;
+    return {entry,source,project,span:resolveFestivalDates(entry,2027)};
   }).sort((a,b)=>a.span.start.localeCompare(b.span.start));
   const country=rows[0].entry.country;
   return {slug,continent,region,country,name,title:country+name+'选录',rows,href:'#/research/techniques/catalog/'+slug};
@@ -68,6 +72,9 @@ export function renderFestivalCatalog({view,el},catalog){
       el('a',{href:'#/region/'+region,text:country}),'　选录 '+rows.length+' 项，按 2027 年节期排列。点击日期查看月历，点击节令名称查看习俗和取日依据。'
     ]));
   const list=el('ol',{class:'ich-dated-list'});
+  if(catalog.slug.endsWith('-festivals')){
+    page.append(el('a',{href:'#/research/techniques/catalog/'+catalog.slug.split('-')[0],text:'另查'+country+'服饰与工艺专题目录 →'}));
+  }
   for(const {entry,span,source,project} of rows){
     const month=Number(span.start.slice(5,7));
     const date=span.start+(span.end===span.start?'':' 至 '+span.end);
@@ -79,7 +86,7 @@ export function renderFestivalCatalog({view,el},catalog){
       original.innerHTML=languageText(native.text,native.lang);
       info.append(original);
     }
-    if(entry.title!==project)info.append(el('p',{text:'日历所列 · '+entry.title}));
+    if(!project.includes(entry.title))info.append(el('p',{text:'日历所列 · '+entry.title}));
     info.append(el('a',{class:'ich-dated-source',href:source[1],target:'_blank',rel:'noopener noreferrer',text:source[0]+' ↗'}));
     list.append(el('li',{},[
       el('div',{class:'ich-dated-when'},[

@@ -523,8 +523,9 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const href = calendarEntryHref(cal.id);
     add(href, cal.title, 'calendar');
     for (const target of cal.nodeRefs || []) {
-      if (!nodes.has(target) && target.startsWith('#/region/')) add(target, cal.country || target.slice(9), 'region');
-      reference(href, target, '关联地域', '相关节日');
+      const place=cal.places?.find(p=>p.href===target);
+      if(!nodes.has(target)&&target.startsWith('#/region/'))add(target,place?.label||cal.country||target.slice(9),'region');
+      reference(href,target,target.startsWith('#/region/')?place?.role||'关联地域':'世界非遗','相关节日');
     }
   }
   for(const catalog of festivalCatalogs){

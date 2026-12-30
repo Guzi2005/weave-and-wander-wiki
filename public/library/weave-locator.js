@@ -11,6 +11,21 @@ const maps={
   'GB-SCT':['uk','英国 · 苏格兰','world-826/adm1/gb-sct']
 };
 const datasets=new Map();
+// Resolve only a known administrative layer. A place name can be more specific
+// than the highlighted boundary, so retain the supplied label and target link.
+async function calendarLayer(holder,id){
+  const country=holder.dataset.calendarCountry;
+  if(!country)return;
+  if(country==='440'&&id.startsWith('LT-'))return 'lithuania-counties';
+  if(country==='156'&&/^\d{6}$/.test(id)){
+    const {chinaDivision}=await import('./china-prefectures.js');
+    const parent=chinaDivision(id)?.parent;
+    if(parent)return 'china-divisions/'+parent;
+  }
+  const {adminCountries}=await import('./adm1.js');
+  const data=adminCountries[country];
+  if(data?.rows.some(r=>r.id===id))return data.key;
+}
 export async function drawWeaveLocator(holder){
   const id=holder.dataset.weaveLocator;
   if(/^(world-\d{3}|JP-\d{2})$/.test(id)){
@@ -20,14 +35,15 @@ export async function drawWeaveLocator(holder){
     }catch{/* Keep the region link when the map is unavailable. */}
     return;
   }
-  const region=/^RU-[A-Z]{2,3}$/.test(id)?'russia':id==='520000'?'china':null;
+  const region=await calendarLayer(holder,id).catch(()=>null)||
+    (/^RU-[A-Z]{2,3}$/.test(id)?'russia':id==='520000'?'china':null);
   const state=/^US-(CO|OK|UT|WA|WI)$/.test(id);
   if(!region&&!state&&!Object.hasOwn(maps,id))return;
   const [file,label,path]=region?[region,'','']:state?['usa','','world-840/adm1/'+id.toLowerCase()]:maps[id];
   try{
     if(!datasets.has(file))datasets.set(file,fetch('/library/'+file+'.geo.json').then(r=>r.json()));
     const {features}=await datasets.get(file);
-    const key=f=>String(f.properties.id||f.properties.adcode);
+    const key=f=>file==='lithuania-counties'?'LT-'+f.properties.registerCode:String(f.properties.id||f.properties.adcode);
     const lon=x=>region==='russia'&&x<0?x+360:x;
     const target=features.find(f=>key(f)===id);
     if(!target)return;
@@ -71,5 +87,5 @@ export async function drawWeaveLocator(holder){
     link.href='#/region/'+path;
     link.append(canvas,label||'美国 · '+target.properties.name);
     holder.replaceChildren(link);
-  }catch{datasets.delete(file);holder.hidden=true}
+  }catch{datasets.delete(file);if(!holder.querySelector('a'))holder.hidden=true}
 }

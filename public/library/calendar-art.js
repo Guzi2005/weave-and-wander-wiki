@@ -1,3 +1,4 @@
+import {calendarMotif,motifPath} from './calendar-motifs.js';
 // Bespoke thin-black-line flat-filled SVG flavor illustrations (editorial pop calendar aesthetic).
 // Zero gradients, crisp #1d2226 strokes, pure flat spot fills.
 
@@ -520,7 +521,7 @@ const spots={
 };
 
 export function calendarSpot(entry){
-  return '/assets/calendar/2027/spot-'+(entry.spot??spots[entry.artKey])+'.webp';
+  return motifPath(calendarMotif(entry)?.[0]??entry.spot??spots[entry.artKey]);
 }
 
 export function festivalArtSvg(artKey) {

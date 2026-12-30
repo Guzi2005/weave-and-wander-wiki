@@ -166,6 +166,19 @@
 .wc-entry-hero{display:grid;grid-template-columns:minmax(11rem,16rem) minmax(0,1fr);gap:1.2rem 1.8rem;align-items:center;margin:.7rem 0 1.35rem;padding:1rem 1.2rem;border:1.8px solid var(--wc-ink);background:var(--wc-bg,#f8efe0)}
 .wc-entry-art-box{display:grid;place-items:center;padding:.5rem;background:#fffaf0;border:1.5px solid var(--wc-ink);box-shadow:3px 3px 0 var(--wc-ink)}
 .wc-entry-art-box .wc-art-svg{max-height:9rem}
+.wc-entry-art-box .wc-motif{font:400 .78rem/1.5 var(--sans);color:var(--ink-soft);text-align:center;margin-top:.3rem}
+.wc-event-art img{display:block;width:100%;max-height:5.8rem;object-fit:contain}
+#view .wc-rail{min-width:0;overflow-wrap:anywhere}
+#view .wc-rail .wc-register,#view .wc-rail .wc-original,#view .wc-rail .wc-locator{display:block;line-height:1.5;padding:.18rem 0}
+#view .wc-rail .wc-samples{display:flex;align-items:center;justify-content:center;gap:.45rem;padding:.45rem;background:#faf3dd;margin:.16rem 0 .35rem}
+#view .wc-rail .wc-samples img{display:block;width:29%;max-height:3.6rem;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
+#view .wc-rail .wc-register strong{font:500 1rem/1.45 var(--serif);color:var(--sage)}
+#view .wc-rail .wc-original{font-size:.86rem}
+#view .wc-rail .wc-original small{display:block}
+#view .wc-rail .wc-world-source{display:flex;align-items:center;gap:.65rem}
+#view .wc-rail .wc-world-source img{width:3.15rem;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply}
+#view .wc-rail .wc-world-source span{min-width:0}
+.wc-ich-link+.wc-ich-link{margin-inline-start:1rem}
 .wc-entry-head h1{margin:0 0 .3rem;font:600 clamp(1.65rem,3vw,2.25rem)/1.25 var(--wc-display);color:var(--wc-ink)}
 .wc-entry-en{margin:0 0 .55rem;font:500 1rem/1.4 "Ysabeau",var(--sans);color:#2d353b}
 .wc-entry-tags{display:flex;flex-wrap:wrap;gap:.35rem}

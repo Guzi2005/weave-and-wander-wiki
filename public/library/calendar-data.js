@@ -3,6 +3,7 @@
 
 import {heritageFestivals} from './calendar-heritage.js';
 import {inventoryDays,registerEvidence} from './calendar-inventories.js';
+import {calendarPlaces} from './calendar-places.js';
 
 export const calendarEntryHref = id => '#/research/calendar/entries/' + encodeURIComponent(id);
 
@@ -21,8 +22,8 @@ export const CALENDAR_ENTRIES = [
     dateRule: {type: 'lunar', month: 12, day: 8, durationDays: 1, label: '农历腊月初八'},
     bg: '#f8d288',
     artKey: 'laba',
-    summary: '农历十二月初八为腊八节，民间有喝腊八粥、泡腊八蒜与祭祀祈丰的传统，也标志着岁末迎年序幕的开启。',
-    costumeNote: '岁寒腊月多见厚棉袄、皮毛滚边坎肩与绣花暖帽，民间自腊八起亦着手缝制新春衣履。',
+    summary: '农历十二月初八是腊八节。杭州的寺院僧众与社区居民一同传承煮粥、施粥的习俗。灵隐寺除在寺内设粥棚，还在各处设施粥点，送粥上门。',
+    sources:[['中国非物质文化遗产网 · 腊八节习俗，杭州地区与灵隐寺施粥段','https://www.ihchina.cn/art/detail/id/23622.html']],
   },
   {
     id: 'festival-xiaonian',
@@ -203,8 +204,12 @@ export const CALENDAR_ENTRIES = [
     dateRule: {type: 'lunar', month: 7, day: 15, durationDays: 1, label: '农历七月十五'},
     bg: '#a5c2e6',
     artKey: 'zhongyuan',
-    summary: '农历七月十五为中元节，民间以祭祖怀先、放莲花河灯寄托追思与祈安。',
-    costumeNote: '初秋夜凉，水畔放灯习俗多见素色麻布衫裙。',
+    summary: '农历七月十五为中元节。广西资源县有在资江漂放河灯的习俗。当地的莲花灯用彩纸剪成莲花状，糊在碗的四周。',
+    sources:[
+      ['中国非物质文化遗产网 · 中元节（资源河灯节），流传地与河灯制作段','https://www.ihchina.cn/project_details/15278/'],
+      ['中国非物质文化遗产网 · 中元节的由来和习俗，首段','https://www.ihchina.cn/project_details/10219']
+    ],
+    sentenceNotes:[[2],[1],[1]],
   },
   {
     id: 'festival-midautumn',
@@ -976,6 +981,10 @@ const craftEntries=new Set([
   'oga','mendrisio','lastovo','junkanoo','naadam','binche-carnival','pasto-carnival'
 ].map(key=>'festival-'+key));
 for(const entry of CALENDAR_ENTRIES){
+  entry.places=calendarPlaces(entry);
+  for(const place of entry.places){
+    if(!entry.nodeRefs.includes(place.href))entry.nodeRefs.push(place.href);
+  }
   if(craftEntries.has(entry.id))entry.tags.push('服饰与手工艺');
   if(entry.id==='festival-muertos')entry.spot=46;
   const national=nationalFestivals[entry.id];

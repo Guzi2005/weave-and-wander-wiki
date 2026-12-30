@@ -1,4 +1,6 @@
-import {createArticleToc,heritageReference} from './article-toc.js';
+import {createArticleToc} from './article-toc.js';
+import {appendCalendarRail,worldReferences} from './calendar-rail.js';
+import {calendarMotif} from './calendar-motifs.js';
 import {breadcrumb} from './breadcrumb.js';
 import {CALENDAR_ENTRIES, calendarEntryHref, findCalendarEntry} from './calendar-data.js';
 import {resolveFestivalDates, formatRuleSummary, toIsoDate, almanac2027} from './calendar-rules.js';
@@ -36,6 +38,8 @@ const YEAR_RANGE = [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031];
 
 // Per-sentence source numbers when a description combines different records.
 const sentenceNotes={
+  'festival-watt-town':[[1,3],[3]],
+  'festival-chichibu':[[1,2],[1]],
   'festival-gloeckler':[[1],[2]],
   'festival-granville':[[2],[2],[3]],
   'festival-fasnet':[[1],[2]],
@@ -151,7 +155,8 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
   hero.style.setProperty('--wc-bg', year===2027?'#f7edcf':entry.bg || '#f8efe0');
 
   const artBox = el('div', {class: 'wc-entry-art-box'});
-  if(year===2027)artBox.append(el('img',{alt:'',src:calendarSpot(entry)}));
+  const motif=calendarMotif(entry);
+  if(year===2027||motif)artBox.append(el('img',{alt:motif?.[1]||'',src:calendarSpot(entry)}));
   else artBox.innerHTML = festivalArtSvg(entry.artKey);
 
   const head = el('div', {class: 'wc-entry-head'}, [
@@ -185,7 +190,11 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     addFact('历表',el('a',{href:almanac2027,target:'_blank',rel:'noopener',text:'香港天文台 · 2027 年公历与农历日期对照表，第 1 页'}));
   }
   if(year===2027&&entry.source2027)addFact('当年公告',el('a',{text:entry.source2027[0],href:entry.source2027[1],target:'_blank',rel:'noopener'}));
-  if (entry.country && entry.regionId) {
+  if(entry.places.length>1){
+    addFact('关联国家 / 地区',el('span',{},entry.places.flatMap(({label,href},i)=>[
+      ...(i?['、']:[]),el('a',{href,text:label})
+    ])));
+  }else if (entry.country && entry.regionId) {
     addFact('关联国家 / 地区', el('a', {href: '#/region/' + encodeURIComponent(entry.regionId), text: entry.country}));
   } else if (entry.country) {
     addFact('关联国家 / 地区', entry.country);
@@ -193,13 +202,20 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
 
   const inventory=festivalCatalog(entry);
   if(inventory)addFact('国家非遗',el('a',{href:inventory.href,text:inventory.title}));
+  const world=worldReferences(entry);
   const summarySec = el('section', {class: 'wc-entry-section', 'data-ai-section': `${entry.id}:summary`}, [
     el('h2', {text: '节俗概要'}),
     el('p', {text: entry.summary}),
   ]);
   const citations=[...(entry.sources||[])];
-  const ichHref=entry.ichId && '#/research/techniques/element/'+encodeURIComponent(entry.ichId);
-  if(ichHref)citations.push(['UNESCO '+entry.ichId+' · 项目介绍',ichHref]);
+  for(const {id,href} of world.local)citations.push(['UNESCO '+id+' · 项目介绍',href]);
+  if(motif){
+    const [,label,source,credit]=motif;
+    const note=world.local.length?citations.at(-world.local.length):citations[0];
+    const href=source||note?.[1];
+    artBox.append(el('small',{class:'wc-motif'},['AI 插画 · ',href?
+      el('a',{href,title:credit||note[0],text:label,...(href.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}):label]));
+  }
   if(citations.length){
     const p=summarySec.querySelector('p');
     const refs=el('ol',{class:'wc-sources'});
@@ -207,7 +223,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
       const attrs=url.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{};
       refs.append(el('li',{},[el('a',{href:url,text:label,...attrs})]));
     });
-    if(entry.edition||entry.id==='festival-spring'){
+    if(entry.edition||entry.sentenceNotes||['festival-spring','festival-laba'].includes(entry.id)){
       const notes=entry.sentenceNotes||sentenceNotes[entry.id];
       const sentences=notes?entry.summary.split(/(?<=。)/u):[entry.summary];
       p.replaceChildren();
@@ -231,18 +247,25 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     el('h2', {text: '关联图像与引用词条'}),
   ]);
   // A project can cover multiple ceremonies. Link its gallery as a whole, independently of local media.
-  if(ichHref)refsSec.append(el('a',{class:'wc-ich-link',href:ichHref,
-    text:'世界非遗名录 · '+entry.ichId+' 项目图像与介绍 →'}));
+  if(world.local.length)for(const {id,href} of world.local)refsSec.append(el('a',{class:'wc-ich-link',href,
+    text:'世界非遗名录 · '+id+' 项目图像与介绍 →'}));
   else refsSec.hidden=true;
 
   page.append(hero, facts, summarySec);
   if(entry.costumeNote)page.append(costumeSec);
   page.append(refsSec);
-  if(entry.ichId){
-    page.insertAdjacentHTML('beforeend',heritageReference([{id:entry.ichId,title:entry.title}]));
+  if(entry.places.length||inventory||world.local.length||world.other.length){
+    appendCalendarRail(el,page,entry,inventory,world);
     view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
     const toc=createArticleToc([]);
     toc.mount('calendar:'+entry.id,page);
+    view.querySelectorAll('.wc-rail img').forEach(img=>{
+      img.addEventListener('error',()=>{
+        const strip=img.closest('.wc-samples');
+        img.remove();
+        if(strip&&!strip.childElementCount)strip.remove();
+      },{once:true});
+    });
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
   }else view.replaceChildren(page);
 
@@ -497,7 +520,8 @@ export async function renderCalendar({view, el, api, setNavCurrent, params, path
           cell.classList.add('is-span-mid');
         }
         const artWrap = el('div', {class: 'wc-event-art'});
-        artWrap.innerHTML = festivalArtSvg(primary.entry.artKey);
+        if(calendarMotif(primary.entry))artWrap.append(el('img',{src:calendarSpot(primary.entry),alt:''}));
+        else artWrap.innerHTML = festivalArtSvg(primary.entry.artKey);
 
         const labelNodes = [primary.entry.title];
         if (primary.totalDays > 1) {
