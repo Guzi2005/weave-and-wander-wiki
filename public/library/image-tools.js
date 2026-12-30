@@ -30,8 +30,10 @@ const methods={sample:'取色',white:'去白底',black:'去黑底',lightEdge:'�
 const range=(key,label,min,max,value,step=1)=>`<div class="it-range">${label}
   <input type="number" aria-label="${label}数值" min="${min}" max="${max}" step="${step}" value="${value}">
   <input type="range" aria-label="${label}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
+// Let the browser paint the pressed/busy state before CPU-heavy canvas work.
+const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 const markup=`<header><button data-cancel>取消</button><div>${action('undo','撤销')}${action('redo','重做')}${action('bg','切换预览底色')}<button data-reset>还原</button></div><button data-done>完成</button></header>
-  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span><span role="status"></span></div>
+  <div class="it-stage"><canvas></canvas><i class="it-brush" aria-hidden="true"></i><span data-size></span></div><output class="it-notice" role="status" aria-live="polite"></output>
   <aside><div class="it-panel">
     <section data-panel="layers">
       <div class="it-line"><strong>图层</strong><button data-add>＋ 添加图片</button><input type="file" accept="image/*" hidden></div>
@@ -93,19 +95,47 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false,card=false}={}){
-  if(!src)return;
-  if(!document.querySelector('link[data-image-tools]')){
-    const css=document.createElement('link');
-    css.rel='stylesheet';css.href='/library/image-tools.css';css.dataset.imageTools='';
-    document.head.append(css);
-  }
-  let img;
-  try{img=await load(src);}catch(e){status.textContent=e.message;return;}
+export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false,card=false,applyToLayer=false}={}){
+  if(!src||document.querySelector('dialog.image-tools[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='image-tools';dialog.setAttribute('aria-label','编辑图片');
+  const leave=()=>dialog.close();
+  window.addEventListener('hashchange',leave,{once:true});
+  dialog.onclose=()=>{
+    window.removeEventListener('hashchange',leave);
+    dialog.remove();
+  };
+  status.textContent='';
+  dialog.innerHTML='<header><button data-cancel>取消</button></header><div class="it-loading" role="status">正在加载图片…</div>';
+  dialog.querySelector('[data-cancel]').onclick=leave;
+  dialog.setAttribute('aria-busy','true');
+  document.body.append(dialog);dialog.showModal();
+  let style=document.querySelector('link[data-image-tools]');
+  if(!style){
+    style=document.createElement('link');
+    style.rel='stylesheet';
+    style.href='/library/image-tools.css?v='+encodeURIComponent(new URL('.',import.meta.url).pathname);
+    style.dataset.imageTools='';
+    style.onerror=()=>style.remove();
+    document.head.append(style);
+  }
+  let img;
+  try{
+    const ready=style.sheet?null:new Promise((resolve,reject)=>{
+      style.addEventListener('load',resolve,{once:true});
+      style.addEventListener('error',()=>reject(Error('编辑器样式加载失败，请再试一次')),{once:true});
+    });
+    [img]=await Promise.all([load(src),ready]);
+    await afterPaint();
+  }catch(e){
+    if(dialog.open){status.textContent=e.message;leave();}
+    return;
+  }
+  if(!dialog.open)return;
+  dialog.removeAttribute('aria-busy');
   dialog.innerHTML=markup;
   if(cutout)dialog.querySelector('[data-tool=crop]').remove();
+  if(applyToLayer)dialog.querySelector('[data-done]').textContent='应用到图层';
   if(card){
     dialog.setAttribute('aria-label','矫正卡片');
     dialog.querySelector('[data-done]').textContent='保存';
@@ -113,6 +143,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   if(!photo&&!card)dialog.querySelector('[data-tool=correct]').remove();
   const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
   const canvas=$('canvas'),note=$('[role=status]'),file=$('[type=file]');
+  let noticeTimer;
+  function notify(message,temporary=false){
+    clearTimeout(noticeTimer);
+    note.textContent=message;
+    if(temporary)noticeTimer=setTimeout(()=>note.textContent='',2000);
+  }
   if(stamp){
     dialog.classList.add('it-stamp');
     dialog.setAttribute('aria-label','编辑邮票');
@@ -207,7 +243,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   function updateActions(size){
     $('[data-size]').textContent=(size?.outW||state.frame.w)+' × '+(size?.outH||state.frame.h);
     $('[data-step]').disabled=$('[data-correct]').disabled=!draft;
-    $('[data-done]').disabled=!draft&&!undo.length;
+    $('[data-done]').disabled=saving||!draft&&!undo.length;
     $('[data-undo]').disabled=!draft&&!undo.length;
     $('[data-redo]').disabled=!!draft||!redo.length;
   }
@@ -217,7 +253,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     input.previousElementSibling.value=input.value;
   }
   function refresh(){
-    note.textContent='';
+    if(!saving)notify('');
     for(const key of cache.keys())if(!state.layers.some(l=>l.img===key))cache.delete(key);
     dialog.dataset.tool=tool;
     canvas.tabIndex=tool==='crop'?0:-1;
@@ -273,10 +309,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     draft=mode==='sample'||brushing()?null:{mode,color:Array(3).fill(['white','lightEdge'].includes(mode)?255:0)};
     refresh();
   };
-  $('[data-step]').onclick=$('[data-correct]').onclick=()=>commit(result());
+  $('[data-step]').onclick=$('[data-correct]').onclick=()=>{
+    commit(result());notify(tool==='correct'?'已应用矫正':'已应用抠图',true);
+  };
   $('[data-crop]').onclick=()=>{
     crop.save(state.lastCrop);
-    tool=beforeCrop;refresh();
+    tool=beforeCrop;refresh();notify("已裁剪为 "+state.frame.w+" × "+state.frame.h,true);
   };
   function adjust(changes){
     const next={...straight,...draft,...changes};
@@ -302,19 +340,23 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   }
   $('[data-subject-reset]').onclick=()=>commit(withSubject(subjectDefaults));
   $('[data-neutral]').onclick=()=>commit(patch({tone:{}}));
-  $('[data-bg]').onclick=()=>$('.it-stage').style.background=['','#232429','#fff'][++bg%3];
+  $('[data-bg]').onclick=()=>{
+    bg=(bg+1)%3;
+    $('.it-stage').style.background=['','#232429','#fff'][bg];
+    notify(['透明网格','深色底','白色底'][bg],true);
+  };
   $('[data-reset]').onclick=()=>{
     tool=startTool;mode='sample';$('[data-all-colors]').checked=false;
     for(const k of stamp?['soft','tolerance','depth']:['soft','tolerance'])field(k).previousElementSibling.value=field(k).value=field(k).defaultValue;
-    commit(initial);
+    commit(initial);notify('已还原原图',true);
   };
   $('[data-undo]').onclick=()=>{
     lastGesture=null;
     if(draft)draft=null;
     else if(undo.length){redo.push(state);state=undo.pop();}
-    mode='sample';refresh();
+    mode='sample';refresh();notify('已撤销',true);
   };
-  $('[data-redo]').onclick=()=>{lastGesture=null;if(redo.length){undo.push(state);state=redo.pop();refresh();}};
+  $('[data-redo]').onclick=()=>{lastGesture=null;if(redo.length){undo.push(state);state=redo.pop();refresh();notify('已重做',true);}};
   function move(offset){
     const layers=state.layers.slice(),index=state.index+offset;
     layers.splice(index,0,...layers.splice(state.index,1));
@@ -336,11 +378,12 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   file.onchange=async()=>{
     const blob=file.files[0];if(!blob)return;
     const url=URL.createObjectURL(blob);
+    busy(true);notify('正在加载图层…');
     try{
       const picture=await load(url);
-      if(dialog.open)insert(layer(picture,blob.name,state.frame));
+      if(dialog.open){insert(layer(picture,blob.name,state.frame));notify('已添加图层',true);}
     }catch(e){note.textContent=e.message;}
-    finally{URL.revokeObjectURL(url);file.value='';}
+    finally{URL.revokeObjectURL(url);file.value='';busy(false);}
   };
   for(const input of all('input[type=range]')){
     const k=input.dataset.key;
@@ -414,7 +457,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     const p=preview({...active(),tone:{}});
     const rgba=p.getContext('2d').getImageData(Math.floor(p.width*point[0]),Math.floor(p.height*point[1]),1,1).data;
     if(!rgba[3]){note.textContent='此处已透明，请另选取样点';return;}
-    draft={mode,point,color:Array.from(rgba.slice(0,3))};paint();
+    draft={mode,point,color:Array.from(rgba.slice(0,3))};paint();notify('已取色 · 可调整色差容限',true);
   };
   canvas.onpointermove=e=>{
     if(tool==='cut'&&brushing()){
@@ -438,7 +481,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   function busy(value){
     saving=value;
     $('aside').inert=$('header div').inert=$('.it-stage').inert=value;
-    $('[data-done]').disabled=value;
+    $('[data-done]').disabled=value||!draft&&!undo.length;
     dialog.setAttribute('aria-busy',String(value));
   }
   function applyMask(mask,w,h,subject){
@@ -449,7 +492,17 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
     const matte=surface(l.img.naturalWidth*k,l.img.naturalHeight*k);
     matte.getContext('2d').drawImage(c,0,0,matte.width,matte.height);
     mode='restore';commit(patch({ops:[...unmasked().ops,{mask:matte,subject}]}));
-    note.textContent='可用恢复和擦除画笔修补';
+    notify('可用恢复和擦除画笔修补',true);
+  }
+  async function processImage(message,action){
+    if(saving)return;
+    busy(true);notify(message);
+    try{
+      await afterPaint();
+      if(!dialog.open)return;
+      notify('');action();
+    }catch(e){notify(e.message||'处理失败，请重试');}
+    finally{busy(false);}
   }
   if(stamp){
     function trim(auto){
@@ -467,30 +520,30 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       }else ctx.fillRect(0,0,mask.width,mask.height);
       mode='erase';
       commit(patch({ops:[...l.ops,{mask,exact:true}]}));
+      notify(auto?'已识别齿孔':'可用画笔修边',true);
     }
-    $('[data-perforate]').onclick=()=>trim(true);
+    $('[data-perforate]').onclick=()=>processImage('正在识别齿孔…',()=>trim(true));
     $('[data-manual]').onclick=()=>trim(false);
   }
-  $('[data-sky]').onclick=()=>{
+  $('[data-sky]').onclick=()=>processImage('正在识别天空…',()=>{
     if(!active().visible){note.textContent='请先显示当前图层';return;}
     draft=null;mode='sample';refresh();
     const p=preview(unmasked());
     const mask=skyMask(p.getContext('2d').getImageData(0,0,p.width,p.height));
     if(!mask){note.textContent='未识别到与顶部相连的天空，可改用取色';return;}
     applyMask(mask,p.width,p.height);
-  };
-  $('[data-ai]').onclick=()=>{
+  });
+  $('[data-ai]').onclick=async()=>{
     if(!active().visible){note.textContent='请先显示当前图层';return;}
     draft=null;mode='sample';refresh();
-    const input=surface(320,320),ctx=input.getContext('2d');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);
-    ctx.drawImage(preview(unmasked()),0,0,320,320);
-    const pixels=ctx.getImageData(0,0,320,320).data;
-    busy(true);note.textContent='正在本机识别主体…';
-    function fail(message){
-      worker?.terminate();worker=null;busy(false);paint();note.textContent=message;
-    }
+    busy(true);notify('正在本机识别主体…');
+    await afterPaint();
+    if(!dialog.open)return;
     try{
+      const input=surface(320,320),ctx=input.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);
+      ctx.drawImage(preview(unmasked()),0,0,320,320);
+      const pixels=ctx.getImageData(0,0,320,320).data;
       worker??=new Worker('/library/subject-worker.js',{type:'module'});
       worker.onerror=()=>fail('无法启动本地抠图模型，请重试');
       worker.onmessage=({data:{mask,error}})=>{
@@ -499,18 +552,22 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       };
       worker.postMessage(pixels,[pixels.buffer]);
     }catch{fail('当前环境无法启动本地抠图模型');}
+    function fail(message){
+      worker?.terminate();worker=null;busy(false);paint();notify(message);
+    }
   };
-  const leave=()=>dialog.close();
-  $('[data-cancel]').onclick=leave;
-  window.addEventListener('hashchange',leave,{once:true});
-  dialog.onclose=()=>{
-    window.removeEventListener('hashchange',leave);
-    worker?.terminate();cancelAnimationFrame(pending);dialog.remove();
-  };
+  const cancel=$('[data-cancel]'),done=$('[data-done]'),label=done.textContent;
+  cancel.onclick=leave;
+  dialog.oncancel=e=>{if(cancel.disabled)e.preventDefault();};
+  dialog.addEventListener('close',()=>{
+    clearTimeout(noticeTimer);worker?.terminate();cancelAnimationFrame(pending);
+  },{once:true});
   $('[data-done]').onclick=async()=>{
     if(saving)return;
-    busy(true);note.textContent='正在合成原图…';
+    busy(true);notify('正在合成原图…');done.textContent='处理中…';
     try{
+      await afterPaint();
+      if(!dialog.open)return;
       const output=surface(1,1);
       const ctx=composite(output,result(),Infinity,l=>renderLayer(l,Infinity));
       let visible=false;
@@ -524,12 +581,16 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
       if(blob?.size>8388608)blob=await encode('image/webp');
       if(!blob||blob.size>8388608)throw Error('结果超过 8 MB，请缩小裁切范围');
       if(!dialog.open)return;
+      cancel.disabled=true;
+      const persist=stamp||card;
+      done.textContent=persist?'保存中…':'应用中…';
+      notify(persist?'正在保存图片…':'正在更新预览…');
       await accept(new File([blob],'cutout.'+blob.type.split('/')[1],{type:blob.type}),output.width/output.height);
       rememberCrop(state.lastCrop);
       dialog.close();
-    }catch(e){note.textContent=e.message;}
-    finally{busy(false);}
+    }catch(e){notify(e.message||'处理失败，请重试');}
+    finally{busy(false);cancel.disabled=false;done.textContent=label;}
   };
-  document.body.append(dialog);dialog.showModal();refresh();
+  refresh();cancel.focus({preventScroll:true});
   if(cutout)$('[data-ai]').click();
 }

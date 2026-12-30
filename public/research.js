@@ -183,10 +183,11 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const detail=entry&&(section==='item'||entryRoute&&entry.kind===section)&&!rest.length;
   const compositions=new Map(edits.map(row=>[row.id,row]));
   const websiteDetail=detail && entry.kind==='websites';
-  if(websiteDetail){
-    const rows=await api('/api/section-edits?id='+encodeURIComponent(websiteCollageKey(entry.id)),{cache:'no-store'}).catch(()=>[]);
+  const detailKey=websiteDetail?websiteCollageKey(entry.id):detail&&entry.kind==='institutions'?compositionKey(entry.id):null;
+  if(detailKey){
+    const rows=await api('/api/section-edits?id='+encodeURIComponent(detailKey),{cache:'no-store'}).catch(()=>[]);
     if(isStale(token))return;
-    for(const row of rows)compositions.set(row.id,row);
+    for(const row of rows)if((compositions.get(row.id)?.revision??-1)<=row.revision)compositions.set(row.id,row);
   }
   if(browse){
     applyBookCovers(records,[...compositions.values()]);
@@ -483,8 +484,8 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
     if(entry.kind==='institutions'){
       setTitle(entry.title);
       if(image){
-        const facade=el('img',{src:entry.cover,alt:entry.title+' · '+(entry.buildingName||'建筑'),class:'research-detail-cover'});
-        const viewer=compositionViewer(el,facade,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api,image);
+        const facade=el('img',{alt:entry.title+' · '+(entry.buildingName||'建筑'),class:'research-detail-cover'});
+        const viewer=compositionViewer(el,facade,entry,compositions.get(compositionKey(entry.id)),canEditComposition,api,image,updated=>compositions.set(updated.id,updated));
         page.append(el('header',{class:'research-museum-hero institution-facade'},[viewer]));
       }
       const title=el('h1',{text:entry.title});

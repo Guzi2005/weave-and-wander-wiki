@@ -142,13 +142,27 @@ export function institutionScene(entry,row,attrs={},state=compositionValues(row,
   return scene;
 }
 
-export function compositionViewer(el,image,entry,row,canEdit,api,composite=image){
+export function compositionViewer(el,image,entry,row,canEdit,api,composite=image,onSaved){
   const holder=el('div',{class:'institution-picture'+(entry.id==='cnarts-library'?' compact':'')});
   const zoom=el('button',{type:'button',class:'institution-zoom','aria-label':'放大查看'+entry.title},[image]);
   holder.append(zoom);
-  zoom.onclick=()=>openImageReader({thumbs:[image],trigger:zoom});
+  // Only saved layouts replace the standalone photo. Use a fresh scene for
+  // zoom so SVG filters belong to the reader, not to a duplicate DOM id.
+  const scene=()=>institutionScene(entry,row,{class:'research-detail-cover',alt:entry.title});
+  zoom.onclick=()=>{
+    const shown=zoom.firstElementChild;
+    const thumb=shown===image?image:scene();
+    if(thumb!==image)thumb.setAttribute('viewBox',shown.getAttribute('viewBox'));
+    openImageReader({thumbs:[thumb],trigger:zoom});
+  };
   const render=()=>{
     const state=compositionValues(row,entry);
+    const arranged=state.front||state.layers.some(([x,y,k])=>x||y||k!==100);
+    if(arranged&&composite.localName==='svg'&&!entry.coverIncludesLogo){
+      zoom.replaceChildren(scene());
+      return;
+    }
+    if(zoom.firstElementChild!==image)zoom.replaceChildren(image);
     const linked=entry.linkedInterior&&!state.processed[1]&&!state.masks[1];
     image.onerror=linked?()=>{
       image.onerror=null;
@@ -158,6 +172,9 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
     if(entry.linkedInterior)image.alt=entry.title+' · '+(linked?entry.linkedInterior:entry.buildingName);
     image.src=state.processed[1]||(linked?entry.wallCover:entry.cover);
     image.style.clipPath=maskStyle(state.masks[1]);
+  };
+  const updateMark=()=>{
+    const state=compositionValues(row,entry);
     const mark=holder.closest('.research-detail')?.querySelector('.research-institution-logo');
     if(mark){
       mark.src=state.processed[0]||entry.backdropLogo||entry.logo;
@@ -175,26 +192,47 @@ export function compositionViewer(el,image,entry,row,canEdit,api,composite=image
     edit.addEventListener('pointerenter',warm,{once:true});
     edit.addEventListener('focus',warm,{once:true});
     const feedback=el('span',{class:'institution-edit-status',role:'status'});
-    const save=async (state,files)=>{
+    let hideFeedback;
+    const uploaded=new WeakMap();
+    const save=async (state,files,progress)=>{
+      clearTimeout(hideFeedback);
       for(const [i,url] of state.processed.entries()){
         const file=files.get(url);
         if(!file)continue;
+        if(uploaded.has(file)){
+          state.processed[i]=uploaded.get(file);
+          continue;
+        }
+        progress(i?'正在上传主图…':'正在上传标志…');
         const data=await new Promise((resolve,reject)=>{
           const reader=new FileReader();
           reader.onload=()=>resolve(reader.result.split(',')[1]);
           reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file);
         });
         const result=await api('/api/media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data_base64:data,mime:file.type})});
+        if(!/^\/media\/[\w-]+\.(?:png|webp)$/.test(result?.path))throw Error('图片上传失败，请重试');
+        // Wait for the published file before swapping a live <img>. Until it
+        // decodes browsers may keep painting the last successfully loaded src.
+        progress('正在载入新图…');
+        const next=new Image();
+        next.src=result.path;
+        try{await next.decode();}catch{throw Error('新图加载失败，请重新保存');}
+        uploaded.set(file,result.path);
         state.processed[i]=result.path;
       }
       const changes=compositionChanges(state,entry);
       const payload={id:compositionKey(entry.id),revision:row?.revision||0,changes};
+      progress('正在保存排版…');
       const result=await api('/api/admin/section-edits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      row={revision:result.revision,changes:JSON.stringify(changes)};
-      render();
+      row={id:payload.id,revision:result.revision,changes:JSON.stringify(changes)};
+      onSaved?.(row);
+      render();updateMark();
+      feedback.textContent='封面已保存';
+      hideFeedback=setTimeout(()=>{feedback.textContent='';},2400);
     };
     edit.onclick=async()=>{
       if(edit.disabled)return;
+      clearTimeout(hideFeedback);
       edit.disabled=true;
       edit.setAttribute('aria-busy','true');
       feedback.textContent='正在打开编辑器…';

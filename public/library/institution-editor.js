@@ -51,6 +51,7 @@ export function editComposition(el,entry,row,save){
   }
   function chooseLayer(i,reorder){
     if(busy||pointers.size||i===layer&&!reorder)return;
+    hint.textContent='';
     if(i!==layer){layer=i;resetView()}
     if(reorder){remember();state.front=!state.front}
     draw();
@@ -88,12 +89,16 @@ export function editComposition(el,entry,row,save){
       const {editImage}=await import('./image-tools.js');
       if(!dialog.open)return;
       await editImage(state.processed[i]||sources[i],(file,ratio)=>{
-        remember();
+        if(!dialog.open)return;
         const url=URL.createObjectURL(file);
+        remember();
         files.set(url,file);
         state.processed[i]=url;state.ratios[i]=ratio;
-        state.masks[i]=null;cut=false;resetView();draw();
-      },hint);
+        // A previous silhouette would conceal changes to the logo's colours.
+        if(!i)state.logoColor=null;
+        state.masks[i]=null;cut=false;viewBox=null;resetView();draw();
+        hint.textContent=names[i]+'已更新，保存后同步到条目';
+      },hint,{applyToLayer:true});
       if(hint.textContent==='正在打开图片编辑器…')hint.textContent='';
     }catch{hint.textContent='图片编辑器打开失败，请重试'}
     finally{busy=false;edit.removeAttribute('aria-busy');draw()}
@@ -123,7 +128,10 @@ export function editComposition(el,entry,row,save){
   }
   const swatches=[[null,'原色'],['#000000','黑色'],['#ffffff','白色']].map(([value,label])=>{
     const b=button(ink,label,()=>setInk(value));
-    if(value)b.prepend(el('i',{'aria-hidden':'true',style:'background:'+value}));
+    if(value){
+      const chip=el('i',{'aria-hidden':'true'});
+      chip.style.backgroundColor=value;b.prepend(chip);
+    }
     return {value,b};
   });
   const picker=el('input',{type:'color',value:'#217b72','aria-label':'自定义标志剪影颜色'});
@@ -158,7 +166,11 @@ export function editComposition(el,entry,row,save){
   }
   commit.onclick=async()=>{
     if(busy)return;
-    busy=true;dialog.inert=true;
+    busy=true;
+    dialog.setAttribute('aria-busy','true');
+    commit.setAttribute('aria-busy','true');
+    commit.disabled=true;
+    for(const part of [header,footer,canvas,layers.panel])part.inert=true;
     hint.textContent='正在保存封面…';
     commit.textContent='保存中…';
     try{
@@ -167,9 +179,16 @@ export function editComposition(el,entry,row,save){
         if(!m?.length)return null;
         result.ratios[i]=ratio(i);return m;
       });
-      await save(result,files);dialog.close();
+      await save(result,files,text=>hint.textContent=text);
+      dialog.close();
     }catch(e){hint.textContent=e.message}
-    finally{busy=false;dialog.inert=false;commit.textContent='保存'}
+    finally{
+      busy=false;
+      for(const part of [header,footer,canvas,layers.panel])part.inert=false;
+      dialog.removeAttribute('aria-busy');commit.removeAttribute('aria-busy');
+      commit.textContent='保存';
+      if(dialog.open)draw();
+    }
   };
   function draw(){
     const info=[artwork(0),artwork(1)];
@@ -182,6 +201,7 @@ export function editComposition(el,entry,row,save){
       needsMask?'标志没有透明背景，请先描轮廓或用「编辑图片」抠图':'';
     loading.toggleAttribute('data-pending',!!pending.length);
     if(loading.textContent!==message)loading.textContent=message;
+    if(failed.length&&!busy)hint.textContent='';
     canvas.setAttribute('aria-busy',String(!!pending.length));
     for(const {value,b} of swatches)b.setAttribute('aria-pressed',String(value===state.logoColor));
     const customInk=!swatches.some(s=>s.value===state.logoColor);
@@ -189,7 +209,7 @@ export function editComposition(el,entry,row,save){
     if(customInk)picker.value=state.logoColor;
     modes.forEach((b,i)=>b.setAttribute('aria-pressed',!!i===cut));
     layers.update(state,layer);
-    edit.disabled=busy||!sources[layer];
+    edit.disabled=busy||!sources[layer]||!info[layer];
     up.hidden=down.hidden=edit.hidden=cut;
     up.disabled=layerOrder(state)[0]===layer;
     down.disabled=!up.disabled;
@@ -267,7 +287,7 @@ export function editComposition(el,entry,row,save){
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0||pointers.size>=2)return;
+    if(busy||e.button!==0||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
     wheelEnd=0;
     if(pointers.size===2){drag=null;pinching=false;return}

@@ -2,12 +2,18 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,
   if(signal?.aborted || !thumbs[index] || document.querySelector('dialog.contents-reader[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='contents-reader'+(continuous?' is-book':'');
-  dialog.setAttribute('aria-label',continuous?'原书目录页':thumbs[index].alt || '图片');
+  dialog.setAttribute('aria-label',continuous?'原书目录页':thumbs[index].alt || thumbs[index].getAttribute?.('aria-label') || '图片');
   dialog.innerHTML='<button class="contents-reader-close" type="button" aria-label="关闭看图" autofocus>×</button><div class="contents-reader-pages" tabindex="0"><div class="reader-stage"><div class="reader-strip"></div></div></div>';
   const pages=dialog.querySelector('.contents-reader-pages');
   if(caption)dialog.append(caption);
   const strip=pages.querySelector('.reader-strip');
   const images=(continuous?thumbs:[thumbs[index]]).map((thumb,i)=>{
+    if(thumb.localName==='svg'){
+      thumb.classList.remove('research-detail-cover');
+      Object.assign(thumb.style,{display:'block',width:'100%',height:'auto',maxHeight:'none'});
+      strip.append(thumb);
+      return thumb;
+    }
     const img=new Image();
     img.alt=thumb.alt || (continuous?'原书目录扫描页 '+(i+1):'');
     img.draggable=false;
@@ -23,6 +29,10 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,
     const first=images[0];
     let base=pages.clientWidth;
     if(continuous)base=Math.min(base,864);
+    else if(first.localName==='svg'){
+      const box=first.viewBox.baseVal;
+      base=Math.min(base*.94,(pages.clientHeight-96)*box.width/box.height);
+    }
     else if(first.naturalHeight)base=Math.min(base*.94,(pages.clientHeight-96)*first.naturalWidth/first.naturalHeight);
     dialog.classList.toggle('is-large',scale>1);
     strip.style.width=base*scale+'px';
@@ -108,7 +118,7 @@ export function openImageReader({thumbs,index=0,continuous=false,trigger,signal,
     pages.scrollTop=images[index].getBoundingClientRect().top-images[0].getBoundingClientRect().top;
   }
   align();
-  Promise.allSettled(images.slice(0,continuous?index+1:1).map(img=>img.decode())).then(()=>{
+  Promise.allSettled(images.slice(0,continuous?index+1:1).map(img=>img.decode?.())).then(()=>{
     if(!dialog.open)return;
     size();align();
   });
