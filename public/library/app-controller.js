@@ -70,8 +70,8 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
   return {persistence,store,assets,libraryView,toc,knowledge};
  }
  function idFor(hash){const path=hash.split('?')[0];if(/^#\/region\/world-[0-9]{3}\/adm1\/[a-z]{2}-[a-z0-9]+$/.test(path))return path.split('/')[2]+'-'+path.split('/').pop();const geo=geographicId(path);if(geo)return 'asset:'+geo;if(path==='#/contribute/library')return'contribute';if(['#/archive','#/assets'].includes(path))return'assets';if(path.startsWith('#/culture/'))return'culture:'+decodeURIComponent(path.slice(10));const match=/^#\/(?:asset|record)\/([^/]+)$/.exec(path);return match?'asset:'+decodeURIComponent(match[1]):readTagRoute(path);}
- async function render(hash){
-  const token=++latest;attached=true;if(!instance)view.innerHTML='<p class="rm-note" role="status">正在加载资料库…</p>';
+ async function render(hash,{switchView=false}={}){
+  const token=++latest;attached=true;if(!instance&&!switchView)view.innerHTML='<p class="rm-note" role="status">正在加载资料库…</p>';
   try{
    instance=await(initPromise??=initialize());if(token!==latest||!attached)return;
    if(!host){host=document.createElement('div');host.id='region-module';}

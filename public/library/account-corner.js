@@ -1,17 +1,19 @@
 import {lineIcon} from './line-icons.js';
 import {readerUser,setGuestView} from './account-permissions.js';
-import {saveReadingPosition} from './wiki-return.js';
 
-export function mountViewSwitch(account,user){
+export function mountViewSwitch(account,user,onChange){
   if(user?.role!=='admin'||user.id==null)return;
   const corner=account.parentElement;
-  const guest=!readerUser(user);
+  let guest=!readerUser(user);
   const button=document.createElement('button');
   button.type='button';
   button.className='wiki-view-switch';
-  button.title=guest?'切换到管理员视图':'切换到访客视图';
-  button.setAttribute('aria-label',button.title);
-  button.innerHTML=lineIcon(guest?'pencil':'eye');
+  function paint(){
+    button.title=guest?'切换到管理员视图':'切换到访客视图';
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML=lineIcon(guest?'pencil':'eye');
+  }
+  paint();
   account.after(button);
 
   // Only entering from the upper triangle replaces search. Keep the choice
@@ -33,16 +35,20 @@ export function mountViewSwitch(account,user){
   account.addEventListener('click',e=>{if(held){e.preventDefault();held=false;}});
   document.addEventListener('pointerdown',e=>{if(!corner.contains(e.target))reset();});
 
-  button.addEventListener('click',()=>{
-    if(document.querySelector('#view .section-edit-field, #view .section-blocks[contenteditable=true], #view .book-edit-save')&&
-       !confirm('切换视图会重新加载当前页，未保存的编辑将丢失。继续切换吗？'))return;
+  button.addEventListener('click',async()=>{
+    if(button.hasAttribute('aria-busy'))return;
+    if(document.querySelector('#view .section-edit-field, #view .section-blocks[contenteditable=true], #view .book-edit-save')){
+      alert('请先保存或取消正在编辑的内容，再切换视图。');
+      return;
+    }
     if(!setGuestView(user,!guest)){
       alert('浏览器未允许储存当前标签页的视图设置。');
       return;
     }
-    // Edits, reviews and media controls attach long-lived event handlers.
-    // Rebuild them together with the reader's new permissions.
-    saveReadingPosition(true);
-    location.reload();
+    guest=!guest;
+    paint();
+    button.setAttribute('aria-busy','true');
+    try{await onChange(guest);}
+    finally{button.removeAttribute('aria-busy');}
   });
 }

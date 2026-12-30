@@ -97,9 +97,9 @@ function creditName(name){
   return href?sourceLink(name,href):name;
 }
 
-function maker(role,ids=[],name){
+function maker([role,ids=[],name],links){
   const places=ids.length?`<span class="mp-asset-links">${titleTags(placePath(ids))}</span>`:'';
-  return [role,`<span class="deck-maker">${places}${name?'<span>'+creditName(name)+'</span>':''}</span>`];
+  return [role,`<span class="deck-maker">${places}${name?'<span>'+(links?creditName(name):name)+'</span>':''}</span>`];
 }
 
 function credits(set){
@@ -107,10 +107,10 @@ function credits(set){
   return [...publisher,...(set.makers||[])];
 }
 
-function imprintFields(set){
-  return [...credits(set).map(args=>maker(...args)),
-    ...(set.topics||[]).filter(t=>t.role).map(t=>[t.role,topicLink(t)]),
-    ['设计',creditName(set.designer)],['绘者',set.illustrator],['年代',set.year]
+function imprintFields(set,links=false){
+  return [...credits(set).map(entry=>maker(entry,links)),
+    ...(set.topics||[]).filter(t=>t.role).map(t=>[t.role,links&&t.role==='品牌'?topicLink(t):t.label]),
+    ['设计',links?creditName(set.designer):set.designer],['绘者',set.illustrator],['年代',set.year]
   ].filter(([,value])=>value);
 }
 
@@ -139,7 +139,7 @@ function metadata(set){
   const fields=set.author?[['署名',set.author],['年代',set.year],['图像来源',source],['来源标注','公有领域']]:
     set.scans?[['系列',set.series+' <span lang="ru">'+set.original+'</span>'],...imprintFields(set),['收录','橙版 18 枚，另附蓝版卡累利阿'],['蓝版原文',source+' · 2014-04-23'],['图像来源',sourceLink('Филумения',set.scans)]]:
     [['主题',`<span class="mp-asset-links">${subjectTags(set)}${topicTags(set)}</span>`],
-      ...imprintFields(set),['全套',set.pack],
+      ...imprintFields(set,true),['全套',set.pack],
       ['系列',set.seriesName],['编号',set.number],...(set.facts||[]),['图文来源',source]].filter(([,value])=>value);
   const sourceStart=fields.length-(set.scans||set.author?2:1);
   for(const [label,name,url] of set.references||[])fields.push([label,sourceLink(name,url)]);
@@ -147,8 +147,6 @@ function metadata(set){
     const [id,label]=set.reading,doc=set.extras.find(p=>p.id===id);
     fields.push([label,sourceLink(doc.title,doc.originalUrl)]);
   }
-  const site=siteFor(set);
-  if(site)fields.push(['站点档案',`<a class="deck-source" href="${researchEntryHref(site)}">${site.title}</a>`]);
   return `<dl class="ich-facts deck-facts" aria-label="元数据">${fields.map(([k,v],i)=>`<dt${i===sourceStart?' class="deck-source-start"':''}>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
@@ -382,7 +380,16 @@ export function cardView(params,{canEditPictures=false}={}){
     ${rows.length?lightbox(rows,Math.max(0,index)):''}</section>`,mount(root,signal){
       const page=root.querySelector('.deck-page');
       if(!page)return;
-      const editors=()=>mountCardEditors(page,signal,canEditPictures);
+      let editing=new AbortController();
+      signal.addEventListener('abort',()=>editing.abort(),{once:true});
+      const editors=()=>mountCardEditors(page,editing.signal,canEditPictures);
+      page.addEventListener('wiki-view-change',({detail})=>{
+        editing.abort();
+        editing=new AbortController();
+        canEditPictures=detail.canEdit;
+        page.querySelectorAll('.card-tools,[data-pick-cover]').forEach(node=>node.remove());
+        editors();
+      },{signal});
       mountAlbum(page,signal,{rows,index,gridHref,caption,metadata,cardPicture,placeTags,editors,initialBack});
       editors();
     }};

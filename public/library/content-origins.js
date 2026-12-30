@@ -14,10 +14,10 @@ export const ORIGIN_OPTIONS = [
  * 未标注时管理员看到淡色「标」占位；右键打开标注菜单，点选即切换。
  * 只读访客只看得到已标注的标。服务端不可用时静默降级，不打断阅读。
  */
-export function mountContentOrigins(view, editable = false) {
+export function mountContentOrigins(view, editable = false,signal) {
   let dismiss;
-  view.addEventListener('pointerdown',e=>{if(!e.target.closest('.origin-marks.is-expanded'))dismiss?.()});
-  view.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss?.()});
+  view.addEventListener('pointerdown',e=>{if(!e.target.closest('.origin-marks.is-expanded'))dismiss?.()},{signal});
+  view.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss?.()},{signal});
   const pending = new WeakSet();
   let cache = null;
 
@@ -152,8 +152,9 @@ export function mountContentOrigins(view, editable = false) {
     pending.add(section);
     try {
       const digest = await reviewHash(section);
-      if (!section.isConnected) return;
+      if (signal?.aborted||!section.isConnected) return;
       const origins = await loadAll();
+      if (signal?.aborted||!section.isConnected) return;
       const current = origins[digest] ?? section.dataset.contentOrigin ?? '';
       if (!editable && !current) return;
       const host = document.createElement('span');
@@ -188,14 +189,19 @@ export function mountContentOrigins(view, editable = false) {
     node.querySelectorAll('[data-ai-section]').forEach(attach);
   };
 
-  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(scan)))
-    .observe(view, {childList: true, subtree: true});
+  const observer=new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(scan)));
+  observer.observe(view, {childList: true, subtree: true});
+  signal?.addEventListener('abort',()=>{
+    observer.disconnect();
+    dismiss?.();
+    view.querySelectorAll('.origin-marks-host').forEach(host=>host.remove());
+  },{once:true});
   view.addEventListener('section-saved', event => {
     const section = event.target.closest('[data-ai-section]');
     if (!section) return;
     if(event.detail?.textChanged!==false)delete section.dataset.contentOrigin;
     section.querySelector('.origin-marks-host')?.remove();
     attach(section);
-  });
+  },{signal});
   scan(view);
 }

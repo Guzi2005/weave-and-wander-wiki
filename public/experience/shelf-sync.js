@@ -8,7 +8,7 @@ function device(){
   if(!localStorage.getItem(key))localStorage.setItem(key,id);
   return (navigator.userAgentData?.platform||navigator.platform||'此设备')+' '+id;
 }
-let active;
+let active,sessionUid='';
 
 export async function signature(row){
   const bytes=new TextEncoder().encode(JSON.stringify([row.kind,row.name,row.payload,row.createdAt,row.updatedAt,...(row.sources||row.material?[row.sources,row.material]:[])]));
@@ -181,16 +181,19 @@ function connect(uid){
   return {uid,stop(){controller.abort();clearTimeout(timer);clearInterval(interval)}};
 }
 
-export function startShelfSync(user){
+export function startShelfSync(user,guestView=false){
   const uid=user?.id;
-  if(active?.uid===uid&&active)return;
+  sessionUid=String(uid||'');
+  if(!guestView&&active?.uid===uid&&active)return;
   active?.stop();active=null;
   window.wwShelfKey=null;
+  // Preview is tab-local. Never broadcast a sign-out to the other tabs.
+  if(guestView)return;
   try{
     if(localStorage.getItem(sessionKey)!==(uid||''))localStorage.setItem(sessionKey,uid||'');
     if(uid)active=connect(uid);
   }catch{status('本机存储不可用')}
 }
 if(typeof window!=='undefined')window.addEventListener('storage',e=>{
-  if(e.key===sessionKey&&e.newValue!==(active?.uid||''))location.reload();
+  if(e.key===sessionKey&&e.newValue!==sessionUid)location.reload();
 });

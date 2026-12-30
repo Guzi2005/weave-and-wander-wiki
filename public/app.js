@@ -41,7 +41,7 @@ function showEntryBanner() {
 
 showEntryBanner();
 
-import {linkToAccount, restoreReadingPosition} from './library/wiki-return.js';
+import {linkToAccount,saveReadingPosition,restoreReadingPosition} from './library/wiki-return.js';
 
 const staticExport = document.querySelector('meta[name="ww-public"]')?.content === 'true';
 let currentUser = null;
@@ -81,37 +81,69 @@ showAccountLink();
 document.documentElement.classList.add('public-site');
 void import('/library/global-search.js').then(({mountGlobalSearch}) => mountGlobalSearch()).catch(console.error);
 
+let reviewTools;
+function applyReader(user){
+  currentUser=user??null;
+  PUBLIC_SITE=staticExport||!hasPermission(user,'content');
+  canReview=hasPermission(user,'reviews');
+  document.documentElement.classList.toggle('public-site',PUBLIC_SITE);
+  reviewTools?.abort();
+  reviewTools=new AbortController();
+  const {signal}=reviewTools;
+  if(canReview)void import('./library/ai-reviews.js').then(({mountAiReviews})=>{
+    if(!signal.aborted)mountAiReviews(view,signal);
+  }).catch(console.error);
+  void import('./library/content-origins.js').then(({mountContentOrigins})=>{
+    if(!signal.aborted)mountContentOrigins(view,canReview,signal);
+  }).catch(console.error);
+}
+
 const authReady = readPageJSON('/api/auth/session', {cache:'no-store'}, 3500)
   .then(result => result.user)
   .catch(() => undefined)
   .then(sessionUser => {
     const user=readerUser(sessionUser);
-    currentUser = user ?? null;
-    if (user !== undefined && user===sessionUser) startShelfSync(user);
-    PUBLIC_SITE = staticExport || !hasPermission(user, 'content');
-    canReview = hasPermission(user, 'reviews');
-    document.documentElement.classList.toggle('public-site', PUBLIC_SITE);
+    applyReader(user);
+    if(sessionUser!==undefined)startShelfSync(sessionUser,user!==sessionUser);
     updateAccountLink(sessionUser);
-    mountViewSwitch(accountLink,sessionUser);
-    mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
+    mountViewSwitch(accountLink,sessionUser,async guest=>{
+      if(currentUser)sessionUser=currentUser;
+      applyReader(guest?null:sessionUser);
+      startShelfSync(sessionUser,guest);
+      const deck=view.querySelector('.deck-page.deck-directory');
+      const detail={canEdit:hasPermission(currentUser,'content')};
+      (deck||view).dispatchEvent(new CustomEvent('wiki-view-change',{bubbles:true,detail}));
+      if(deck&&!view.inert){
+        mountFavorites();
+        return;
+      }
+      // Some routes generate different markup for editors. Rebuild only the
+      // article and keep the surrounding page, history and reading position.
+      saveReadingPosition(true);
+      await route({switchView:true});
+    });
+    mountFavorites();
     // 发布时和资料库共用版本目录，避免著录候选表被加载成两个独立实例。
     // A direct practice visit needs no article edits. Mount them when leaving practice.
     function startEdits(){
       if(location.hash.split('?')[0]==='#/practice')return;
       window.removeEventListener('hashchange',startEdits);
-      void import('/library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(user, 'content'))).catch(console.error);
+      void import('/library/section-edits.js').then(({mountSectionEdits}) => mountSectionEdits(view, hasPermission(currentUser, 'content'))).catch(console.error);
     }
     window.addEventListener('hashchange',startEdits);
     startEdits();
-    if (canReview) {
-      void import('./library/ai-reviews.js').then(({mountAiReviews}) => mountAiReviews(view)).catch(console.error);
-    }
-    void import('./library/content-origins.js').then(({mountContentOrigins}) => mountContentOrigins(view, canReview)).catch(console.error);
     if (hasPermission(user, 'content') && /^#\/research\/(?:item\/|[^/]+\/entries\/)/.test(location.hash)) {
       void route();
     }
-    return user;
   });
+
+function updateReaderProfile(user){
+  if(currentUser?.id===user?.id)currentUser=user;
+}
+function mountFavorites(){
+  mountEntryFavorite({view,getUser:()=>currentUser,setUser:updateReaderProfile});
+}
+const contentReady=()=>authReady.then(()=>hasPermission(currentUser,'content'));
 
 let readingStylesLoaded = false;
 function ensureReadingStyles() {
@@ -124,18 +156,20 @@ function ensureReadingStyles() {
 }
 
 let projectLibrary;
-let projectLibraryReadOnly = true;
+let libraryMode;
+const libraries=new Map();
 async function getProjectLibrary(){
-  const {createProjectLibrary}=await import('/library/app-controller.js');
-  if (projectLibrary && projectLibraryReadOnly !== PUBLIC_SITE) {
-    projectLibrary.leave();
-    projectLibrary = null;
+  const [{createProjectLibrary},editable]=await Promise.all([import('/library/app-controller.js'),contentReady()]);
+  const mode=editable?'editor':'reader';
+  if(mode!==libraryMode){
+    projectLibrary?.leave();
+    libraryMode=mode;
+    if(!libraries.has(mode))libraries.set(mode,createProjectLibrary(view,{
+      readOnly:PUBLIC_SITE,canEditTags:editable
+    }));
+    projectLibrary=libraries.get(mode);
   }
-  projectLibraryReadOnly = PUBLIC_SITE;
-  return projectLibrary ??= createProjectLibrary(view,{
-    readOnly:PUBLIC_SITE,canEditTags:authReady.then(user=>hasPermission(user,'content')),
-    canEditPictures:authReady.then(user=>hasPermission(user,'content'))
-  });
+  return projectLibrary;
 }
 mountPageHistory(view);
 let activeViewer = null;
@@ -594,12 +628,12 @@ async function renderWorkshop(params, token) {
 }
 
 // ---------- 路由 ----------
-async function route() {
+async function route({switchView=false}={}) {
   // A turn inside a mounted sticker book keeps its fullscreen element, scroll and controls.
-  const turn=!view.inert&&view.querySelector('.sb-reader')?.turnTo?.(location.hash);
+  const turn=!switchView&&!view.inert&&view.querySelector('.sb-reader')?.turnTo?.(location.hash);
   if(turn)return turn;
   const token=++routeToken;
-  window.dispatchEvent(new Event('wiki-route-loading'));
+  if(!switchView)window.dispatchEvent(new Event('wiki-route-loading'));
   const routePath=location.hash.slice(1).split('?')[0];
   const registered=routeMapping(location.hash)||routeSystem(routePath)||/^\/id\/WW-/.test(routePath);
   const loaded=registered?await loadMappings():false;
@@ -623,9 +657,9 @@ async function route() {
   if(canonical!==location.hash)history.replaceState(history.state,'',canonical);
   pendingNav=null;
   const withinWorldMap=projectLibrary?.updatesWorldMap(location.hash);
-  const fade=!withinWorldMap && view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fade=!switchView&&!withinWorldMap && view.hasChildNodes() && view.getAttribute('aria-busy')!=='true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!withinWorldMap){
-    view.setAttribute('aria-busy','true');
+    if(!switchView)view.setAttribute('aria-busy','true');
     view.inert=true;
   }
   if(fade)await new Promise(resolve=>setTimeout(resolve,150));
@@ -694,7 +728,7 @@ async function route() {
       if(!isStale(token))view.replaceChildren(page);
       return;
     }
-    if(libraryPath){const library=await getProjectLibrary();if(!isStale(token))await library.render(hash);return;}
+    if(libraryPath){const library=await getProjectLibrary();if(!isStale(token))await library.render(hash,{switchView});return;}
     if (pathPart === '/' || pathPart === '') {
       renderHome({view,el,setNavCurrent});
     } else if(pathPart === '/relations'){
@@ -724,7 +758,7 @@ async function route() {
       const {renderResearch}=await import('/research.js');
       if(!isStale(token))await renderResearch({view,el,api,setNavCurrent,params,pathPart,isStale,token,canEditComposition:hasPermission(currentUser,'content'),readOnly:!hasPermission(currentUser,'content')});
     } else if(pathPart === '/practice'){
-      renderPractice({view,el,api,setNavCurrent,isStale,token,published:staticExport,canEdit:authReady.then(user=>hasPermission(user,'content'))});
+      renderPractice({view,el,api,setNavCurrent,isStale,token,published:staticExport,canEdit:contentReady()});
     } else if(pathPart==='/model-assets'||pathPart.startsWith('/model-assets/')){
       setNavCurrent('guide');
       const {renderProps}=await import('/library/prop-pages.js');
@@ -738,7 +772,7 @@ async function route() {
       const {mountExperience}=await import('/experience/desktop.js');
       if(isStale(token))return;
       activeExperience=mountExperience(view,{
-        user:currentUser, onUserChange:user=>{currentUser=user;},
+        user:currentUser, onUserChange:updateReaderProfile,
         app:pathPart.split('/')[2]||'home', drawing:params.get('drawing'), skirtBands:params.get('bands'), preset:(params.get('preset')||'').trim().slice(0,40),
         sourceImage:assetImagePath(params.get('source')), sourceName:(params.get('name')||'').trim().slice(0,100),
         onNavigate:app=>{location.hash='#/experience/'+app;}
@@ -805,14 +839,14 @@ async function route() {
     mountSubjects(view,routeMapping(location.hash));
   }
   if(loaded&&routeMapping(location.hash)){
-    void authReady.then(async user=>{
-      if(!hasPermission(user,'content'))return;
+    void contentReady().then(async allowed=>{
+      if(!allowed)return;
       const {mappingEditor}=await import('./library/authority-editor.js');
       if(!isStale(token))view.querySelector('[data-authority],dl.research-info')?.after(mappingEditor(el,routeMapping(location.hash)));
     }).catch(console.error);
   }
-  mountEntryFavorite({view,getUser:()=>currentUser,setUser:u=>{currentUser=u;}});
-  window.dispatchEvent(new Event('wiki-route-ready'));
+  mountFavorites();
+  if(!switchView)window.dispatchEvent(new Event('wiki-route-ready'));
   restoreReadingPosition();
 }
 

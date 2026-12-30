@@ -401,6 +401,11 @@ test('卡片封面和套牌将主题、牌面地域与制作、众筹和品牌�
   assert.match(header,/主题.*北美原住民.*>美国<.*美国文化.*民族与原住民/);
   assert.doesNotMatch(header,/乌克兰|SPCC|Kickstarter/);
   assert.match(rest,/^<dl class="deck-imprint".*设计、制造与发行.*乌克兰.*SPCC.*众筹.*Kickstarter.*2018 年.*<\/dl>/);
+  assert.doesNotMatch(rest,/manufacturer\/spcc|theme\/kickstarter|<dt>站点档案/);
+  const facts=rest.match(/<dl class="ich-facts deck-facts".*?<\/dl>/s)[0];
+  assert.equal(facts.match(/The World of Playing Cards ↗/g).length,1);
+  assert.ok(facts.includes('href="'+warriors.source+'"'));
+  assert.match(rest,/<a class="rm-site-brand" href="#\/research\//);
   for(const query of ['','category=playing']){
     const cover=view(query).split('data-cover-set="warriors"')[1].split('</a>')[0];
     assert.match(cover,/北美原住民.*美国.*<\/small><small class="deck-origin">.*乌克兰/);

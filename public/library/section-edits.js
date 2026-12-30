@@ -302,6 +302,14 @@ function editor(view,section,heading,id,state,editable){
 
 
 export async function mountSectionEdits(view,canEdit){
+  const mounted=new WeakSet(),editable=new WeakMap();
+  let stopSelection=canEdit?selectionMenu(view,editable):null;
+  view.addEventListener('wiki-view-change',({detail})=>{
+    if(canEdit===detail.canEdit)return;
+    canEdit=detail.canEdit;
+    stopSelection?.();
+    stopSelection=canEdit?selectionMenu(view,editable):null;
+  });
   const references=new Map();
   view.addEventListener('catalog-saved',({detail:{id,extra}})=>references.set(id,catalogEdges(id,extra)));
   try{
@@ -319,8 +327,6 @@ export async function mountSectionEdits(view,canEdit){
       }
     }
   }catch{}
-  const mounted=new WeakSet(),editable=new WeakMap();
-  if(canEdit)selectionMenu(view,editable);
   function scan(){
     const route=location.hash.split('?')[0];
     if(!/^#\/(asset|record|research|culture|atlas|guide|tag|region|ethnic|topic|entry)(\/|$)/.test(route))return;

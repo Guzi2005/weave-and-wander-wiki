@@ -67,7 +67,7 @@ const authorityTags=new Map([
   ['Stefans Bercs','designer/stefans-bercs'],['Ernst Platesa Lithography','manufacturer/ernst-platesa-lithography'],
   ['Latvijas Vertspapiru Spiestuve','manufacturer/latvijas-vertspapiru-spiestuve'],
   ['Obchodní Tiskárny','manufacturer/obchodni-tiskarny'],['IBUSZ','manufacturer/ibusz'],
-  ['SPCC','manufacturer/spcc'],['laTabula OÜ','manufacturer/latabula'],['U. P. Ivanov','designer/u.-p.-ivanov'],
+  ['laTabula OÜ','manufacturer/latabula'],['U. P. Ivanov','designer/u.-p.-ivanov'],
   ['Hermann Bauch Jr','designer/hermann-bauch-jr'],['Gemaco','brand/gemaco'],
   ['United States Playing Card Co.','manufacturer/united-states-playing-card-co'],
   ['Douglas Yellow Bird','designer/douglas-yellow-bird'],['John Beheler','designer/john-beheler'],

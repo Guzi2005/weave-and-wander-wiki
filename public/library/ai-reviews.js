@@ -23,7 +23,7 @@ export async function reviewHash(section){
 export const reviewUpdateKey='ww-book-review-accepted';
 
 // Each annotated section owns its first section heading and its review version.
-export function mountAiReviews(view){
+export function mountAiReviews(view,signal){
   const pending=new WeakSet();
   async function attach(section){
     const heading=section.querySelector(':scope > h2,:scope > summary');
@@ -31,7 +31,7 @@ export function mountAiReviews(view){
     pending.add(section);
     try{
       const hash=await reviewHash(section);
-      if(!section.isConnected)return;
+      if(signal?.aborted||!section.isConnected)return;
       const endpoint='/api/admin/reviews/'+hash;
       const button=document.createElement('button');
       button.type='button';button.className='ai-review-pill';
@@ -45,6 +45,7 @@ export function mountAiReviews(view){
         button.disabled=true;
         try{
           const response=await fetch(endpoint,{method,cache:'no-store'});
+          if(signal?.aborted)return;
           if(!response.ok)throw Error();
           const {accepted}=await response.json();
           isAccepted=Boolean(accepted);
@@ -71,10 +72,15 @@ export function mountAiReviews(view){
     if(node.matches('[data-ai-section]'))attach(node);
     node.querySelectorAll('[data-ai-section]').forEach(attach);
   };
-  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(view,{childList:true,subtree:true});
+  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan)));
+  observer.observe(view,{childList:true,subtree:true});
+  signal?.addEventListener('abort',()=>{
+    observer.disconnect();
+    view.querySelectorAll('button.ai-review-pill').forEach(button=>button.remove());
+  },{once:true});
   view.addEventListener('section-saved',event=>{
     const section=event.target.closest('[data-ai-section]');
     if(section){section.querySelector('.ai-review-pill')?.remove();attach(section);}
-  });
+  },{signal});
   scan(view);
 }
