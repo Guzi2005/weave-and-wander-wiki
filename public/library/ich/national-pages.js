@@ -200,7 +200,13 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
     if(rail)rail.append(card.content);else page.append(card);
   }
   if(row){
-    view.replaceChildren(el('div',{class:'research-article-layout'},[page]));
+    // Keep the gallery and title together when the TOC moves to the desktop rail.
+    const masthead=el('div',{class:'national-masthead'});
+    while(page.firstElementChild&&!page.firstElementChild.matches('.national-body')){
+      masthead.append(page.firstElementChild);
+    }
+    page.prepend(masthead);
+    view.replaceChildren(el('div',{class:'research-article-layout national-layout'},[page]));
     const toc=createArticleToc([]);
     toc.mount('national-'+key+'-'+(id||'catalog'),page);
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
@@ -234,7 +240,7 @@ async function mountNationalGallery(gallery,photos,world,row,el,ext,photoId){
   function onUnavailable(){
     // Keep the catalogue source in the facts panel when the external image host is down.
     if(row.gallery){
-      const facts=gallery.parentElement?.querySelector('.ich-facts');
+      const facts=gallery.closest('.national-ich')?.querySelector('.ich-facts');
       facts?.append(el('dt',{text:'相关图版'}),el('dd',{},[ext(row.gallery.url,row.gallery.site+' ↗')]));
     }
     gallery.remove();

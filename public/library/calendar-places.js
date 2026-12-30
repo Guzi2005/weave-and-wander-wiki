@@ -50,11 +50,65 @@ const shared={
   'pyrenees-fire':[['724','西班牙'],['250','法国'],['020','安道尔']],
   hidrellez:[['792','土耳其'],['807','北马其顿']],colindat:[['642','罗马尼亚'],['498','摩尔多瓦']]
 };
+// These sources document different kinds of places. Keep the event year separate
+// from the calendar year, and retain the place name below the map's resolution.
+const documented={
+  seollal:[
+    ['韩服拜年教学地点（2020）','韩国国立民俗博物馆，景福宫段','https://www.nfm.go.kr/user/bbs/home/7/96/bbsDataView/21157.do?bbsDataCategory=&column=&page=9&search=&searchEDate=&searchSDate=',
+      [['KR-11','首尔 · 景福宫제수합']]]
+  ],
+  yeondeunghoe:[
+    ['燃灯游行路线','首尔市，2021-05-20 导言','https://mediahub.seoul.go.kr/archives/2001669',
+      [['KR-11','首尔 · 东国大学至曹溪寺']]]
+  ],
+  ganggangsullae:[
+    ['传承地','首尔市 · 首尔民谣博物馆，「추석 〈강강술래〉」曲目解说','https://museum.seoul.go.kr/sekm/front/curation/clt/listView.do?cc_id=112&cm_id=4&locale=KO&menu=4',
+      [['KR-46','全罗南道 · 珍岛郡、海南郡']]]
+  ],
+  virpominen:[
+    ['名录所载地域','芬兰活态遗产名录，Location、传承团体与 1970 年代图注','https://wiki.aineetonkulttuuriperinto.fi/wiki/The_Orthodox_and_Karelian_tradition_of_virpominen',
+      [['FI-13','北卡累利阿区（约恩苏的校园活动、伊洛曼齐 Hattuvaara 村 1970 年代的记录）'],['FI-02','南卡累利阿区']]]
+  ],
+  eimaischen:[
+    ['陶市地点','魏斯万帕赫市镇，新居民手册第 51 页','https://www.weiswampach.lu/media/nf4i3lpn/brochure-pour-nouvels-arrivants-fr-2025.pdf#page=51',
+      [['LU-L','卢森堡市老城鱼市、诺斯佩尔特（Nospelt）']]]
+  ],
+  echternach:[
+    ['游行地点','卢森堡政府，跳步游行路线','https://luxembourg.public.lu/en/society-and-culture/festivals-and-traditions/echternach-hopping-procession.html',
+      [['LU-G','埃希特纳赫市 · 原修道院庭院、市区街道与宗座圣殿']]]
+  ],
+  chingay:[
+    ['主巡游场地（2010 年起）','妆艺大游行官网，2010 年条','https://www.chingay.gov.sg/about-us/the-chingay-timeline/',
+      [['SG-01','滨海湾 F1 维修站大楼']]],
+    ['社区巡游（2026）','妆艺大游行官方节目册，第 14 页','https://isomer-user-content.by.gov.sg/100/9411ba6d-e7b6-4947-9ad3-5fbf28f33722/Chingay%20Parade%202026%20-%20Wish%20Programme%20Booklet%20%281%29.pdf#page=14',
+      [['SG-04','樟宜四美民众俱乐部'],['SG-05','武吉巴督东 5 道'],['SG-03','兀兰民众俱乐部'],['SG-02','榜鹅数码园区']]]
+  ],
+  songkran:[
+    ['活动地点举例（2026）','泰国政府门户，国家旅游局宋干节分区活动表','https://www.thailand.go.th/public/issue-focus-detail/67-major-events-to-celebrate-songkran-in-thailand-2026',
+      [
+        ['TH-10','曼谷 · 是隆路'],['TH-73','佛统府 · Salaya'],['TH-75','沙没颂堪府 · Urbana House 酒店前广场'],
+        ['TH-71','北碧府 · Rattanakanchan 岛'],['TH-14','大城府 · 柴瓦塔那兰寺'],
+        ['TH-63','达府 · 湄索'],['TH-64','素可泰府 · 西萨查那莱'],['TH-55','难府 · Wat Suan Tan'],
+        ['TH-56','帕尧府 · Pho Khun Ngam Mueang 纪念碑'],['TH-50','清迈府 · 契迪龙寺'],
+        ['TH-51','南奔府 · Rod Kaew 路'],['TH-53','程逸府 · Longlin 路'],['TH-66','披集府 · Pho Prathap Chang 县'],
+        ['TH-20','春武里府 · 芭提雅海滩'],['TH-21','罗勇府 · Durian 路'],['TH-23','达叻府 · 象岛'],
+        ['TH-27','沙缴府 · Khao Lam 路'],['TH-11','沙没巴干府 · 帕巴登县'],
+        ['TH-41','乌隆府 · 班清'],['TH-37','安纳乍伦府 · Phana'],['TH-40','孔敬府 · Wat Chai Si'],
+        ['TH-48','那空拍侬府 · Phanom Naka 公园'],['TH-34','乌汶府 · Kaeng Saphue'],
+        ['TH-30','那空叻差是玛府 · Sikhio 县'],['TH-32','素林府 · Chaloem Phra Kiat 公园'],
+        ['TH-47','沙功那空府 · Phanna Nikhom 县'],['TH-86','春蓬府 · Saphli 海滩'],
+        ['TH-85','拉廊府 · Kra Buri 县'],['TH-80','那空是贪玛叻府 · 府行政组织体育场'],
+        ['TH-84','素叻府 · 苏梅岛'],['TH-83','普吉府 · 芭东海滩']
+      ]]
+  ]
+};
 export function calendarPlaces(entry){
   const key=entry.id.replace(/^festival-/,'');
   if(shared[key])return shared[key].map(([code,label])=>({href:'#/region/world-'+code,label,role:'关联国家'}));
   const [area,label,city,role='节庆地域']=places[key]||[];
   const country='#/region/'+entry.regionId;
+  if(documented[key])return documented[key].flatMap(([role,author,url,sites])=>
+    sites.map(([locator,label])=>({locator,label,role,author,url,href:country+'/adm1/'+locator.toLowerCase()})));
   if(!area)return entry.regionId?[{href:country,label:key==='nowruz'?'伊朗（多国之一）':entry.country,locator:entry.regionId,role:'关联国家'}]:[];
   const href=area.startsWith('JP-')?country+'-'+(city||area.slice(3)):
     /^\d+$/.test(area)?'#/region/'+area:

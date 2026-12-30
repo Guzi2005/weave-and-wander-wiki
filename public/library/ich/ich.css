@@ -304,6 +304,12 @@
 
 .national-ich .national-flag{font-family:"Atlas Country Flags","Apple Color Emoji","Segoe UI Emoji",sans-serif!important;letter-spacing:normal;display:inline-block;font-size:.63em;margin-right:.55em;vertical-align:.13em}
 .national-body{margin:1.25rem 0}
+.national-layout.has-article-toc{row-gap:0}
+.national-layout.has-article-toc>.national-ich{display:contents}
+.national-layout.has-article-toc .national-masthead{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.national-layout.has-article-toc .national-body{grid-column:1;grid-row:2;margin:0;min-width:0;overflow-wrap:anywhere}
+.national-layout.has-article-toc>.rm-article-toc{grid-column:2;grid-row:2;margin-top:0}
+.national-layout.has-article-toc .national-ich>:not(.national-masthead,.national-body){grid-column:1}
 .national-record{min-width:0}
 .national-body .ich-facts{margin:0}
 .national-location{width:100%;min-width:0}
@@ -446,3 +452,9 @@
  .inventory-frame details:not([open]){right:2.65rem}
  .inventory-dialog .inventory-frame details{right:.35rem}
 }
+
+.festival-evidence{margin:.65rem 0;font:400 .9rem/1.65 var(--sans);overflow-wrap:anywhere}
+.festival-evidence :is(strong,summary){color:var(--sage);font-weight:500}
+.festival-evidence summary{cursor:pointer}
+.festival-evidence small{display:block}
+.festival-evidence p{margin:.18rem 0}

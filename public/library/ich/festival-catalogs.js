@@ -103,6 +103,26 @@ export function directoryByCountry(el){
   return section;
 }
 
+// One citation per group, even where one schedule covers many provinces.
+export function placeEvidence(el,entry,active=''){
+  const groups=new Map();
+  for(const place of entry.places){
+    if(!place.url||active&&place.locator!==active)continue;
+    if(!groups.has(place.url))groups.set(place.url,[]);
+    groups.get(place.url).push(place);
+  }
+  return [...groups.values()].map(sites=>{
+    const {role,url,author}=sites[0];
+    const source=el('a',{href:url,target:'_blank',rel:'noopener noreferrer',text:author+' ↗'});
+    const locations=el('p',{text:sites.map(p=>p.label).join('、')});
+    const heading=sites.length>5?'summary':'strong';
+    const block=el(sites.length>5?'details':'div',{class:'festival-evidence'},[
+      el(heading,{text:role+(sites.length>5?'　'+sites.length+' 个地区':'')}),locations,el('small',{},[source])
+    ]);
+    return block;
+  });
+}
+
 export function renderFestivalCatalog({view,el,params},catalog){
   const {country,title,region,rows}=catalog;
   const page=el('article',{class:'research-page ich-page ich-dated'});
@@ -121,8 +141,14 @@ export function renderFestivalCatalog({view,el,params},catalog){
   const key=regional?({'world-156':'china','world-392':'japan'}[region]||region.slice(6)):region;
   const area=params?.get('area');
   const active=stats.counts.has(area)?area:'';
-  const atlas=catalogMap(el,{key,title:regional?'节庆地域（'+country+'名录）':'所在国家（'+country+'名录）',
-    description:regional?'按条目明确记载的地域归并至一级区划，未定位的记录只计入全国。':'名录仅提供国家层级的关联。',
+  const layers={
+    luxembourg:'按本站旧三区底图定位，区名为历史区划。市镇及场所见各项来源。',
+    singapore:'主巡游与 2026 年社区巡游按场地分别定位，社区发展理事会分区仅作定位参考。',
+    thailand:'按泰国国家旅游局 2026 年活动表定位，不能据此判断活动起源或 2027 年安排。',
+    korea:'韩服拜年教学、燃灯游行和圆舞传承分别按所引资料定位。'
+  };
+  const atlas=catalogMap(el,{key,title:regional?(catalog.slug==='luxembourg'?'活动地点（卢森堡旧三区）':'节庆地域（'+country+'名录）'):'所在国家（'+country+'名录）',
+    description:layers[catalog.slug]|| (regional?'按条目明确记载的地域归并至一级区划，未定位的记录只计入全国。':'名录仅提供国家层级的关联。'),
     select:code=>{location.hash=catalog.href+(code?'?area='+encodeURIComponent(code):'');}});
   atlas.update(regional?stats:{counts:new Map([[region,rows.length]]),unplaced:0},active);
   for(const {entry,span,source,project} of rows){
@@ -139,6 +165,7 @@ export function renderFestivalCatalog({view,el,params},catalog){
     }
     if(!project.includes(entry.title))info.append(el('p',{text:'日历所列 · '+entry.title}));
     info.append(el('a',{class:'ich-dated-source',href:source[1],target:'_blank',rel:'noopener noreferrer',text:source[0]+' ↗'}));
+    info.append(...placeEvidence(el,entry,active));
     list.append(el('li',{},[
       el('div',{class:'ich-dated-when'},[
         ...(entry.dateRule.type==='gregorian'&&!entry.dateRule.label?[]:[el('small',{text:formatRuleSummary(entry.dateRule)})]),

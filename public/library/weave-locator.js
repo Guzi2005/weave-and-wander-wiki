@@ -45,6 +45,7 @@ export async function drawWeaveLocator(holder){
     const {features}=await datasets.get(file);
     const key=f=>file==='lithuania-counties'?'LT-'+f.properties.registerCode:String(f.properties.id||f.properties.adcode);
     const lon=x=>region==='russia'&&x<0?x+360:x;
+    const selected=new Set(holder.dataset.calendarAreas?.split(' ')||[id]);
     const target=features.find(f=>key(f)===id);
     if(!target)return;
     const areas=features.filter(f=>!['US-AK','US-HI'].includes(key(f)));
@@ -63,7 +64,7 @@ export async function drawWeaveLocator(holder){
     ctx.strokeStyle=currentStyle.lines.division;ctx.lineWidth=1.7;
     for(const f of areas)for(const poly of polygons(f)){
       const [ink,percent]=divisionTint(key(f),areas.indexOf(f));
-      const highlighted=f===target&&(region||id==='FI-10');
+      const highlighted=selected.has(key(f))&&(region||id==='FI-10');
       ctx.globalAlpha=highlighted?1:percent/100*(f===target?1:.38);
       ctx.fillStyle=highlighted?'#187970':ink;
       ctx.beginPath();
@@ -80,7 +81,9 @@ export async function drawWeaveLocator(holder){
       }
     }
     if(region){
-      holder.querySelector('a')?.prepend(canvas);
+      const link=holder.querySelector('a');
+      if(holder.dataset.calendarAreas)link?.replaceChildren(canvas);
+      else link?.prepend(canvas);
       return;
     }
     const link=document.createElement('a');

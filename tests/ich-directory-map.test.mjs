@@ -44,6 +44,21 @@ test('各国节庆目录仅按已有地区代码设色，所有定位都落在�
       .features.map(({properties:p})=>code==='440'?'LT-'+p.registerCode:p.id));
     for(const area of counts.keys())assert.ok(native.has(area),c.country+' '+area);
   }
-  assert.equal(regional,28);
+  assert.equal(regional,33);
   assert.deepEqual(calendarAreas({places:[{locator:'world-156'},{locator:'330100'},{locator:'330110'}]}),['330000']);
+});
+
+test('地方证据绑定具体地点，活动例证与传承地分列',()=>{
+  const entries=slug=>festivalCatalogs.find(c=>c.slug===slug).rows.map(r=>r.entry);
+  for(const [slug,n] of Object.entries({korea:2,thailand:31,singapore:5,finland:2,luxembourg:2})){
+    const items=entries(slug);
+    assert.equal(regionTotals(items,calendarAreas).counts.size,n);
+    for(const e of items)for(const p of e.places){
+      assert.ok(p.author&&p.role&&p.label&&new URL(p.url).protocol==='https:');
+      assert.ok(e.nodeRefs.includes(p.href));
+    }
+  }
+  assert.equal(entries('korea').find(e=>e.id==='festival-ganggangsullae').places[0].role,'传承地');
+  assert.match(entries('thailand')[0].places[0].role,/2026/);
+  assert.equal(new Set(entries('singapore')[0].places.map(p=>p.role)).size,2);
 });

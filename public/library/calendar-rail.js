@@ -24,13 +24,19 @@ export function appendCalendarRail(el,page,entry,inventory,world){
     fragment.content.append(el('div',{class:'rm-toc-site wc-rail',...attributes},children));
     page.append(fragment);
   }
-  for(const place of entry.places){
+  const documented=entry.places.filter(p=>p.url);
+  if(documented.length){
+    const title=inventory?.slug==='luxembourg'?'活动地点（旧区划）':documented.length===1?documented[0].role:'活动地点';
+    const href=inventory?.href||documented[0].href;
+    group([el('small',{text:title}),el('a',{href,class:'wc-locator','aria-label':title+'，查看名录地图',text:entry.country})],
+      {'data-weave-locator':documented[0].locator,'data-calendar-areas':documented.map(p=>p.locator).join(' '),'data-calendar-country':entry.regionId.slice(6)});
+  }else for(const place of entry.places){
     if(!place.locator)continue;
     const label=place.role==='关联国家'?place.role:place.role+' · '+entry.country;
     const map=el('a',{href:place.href,class:'wc-locator',text:place.label});
     group([el('small',{text:label}),map],{'data-weave-locator':place.locator,'data-calendar-country':entry.regionId.slice(6)});
   }
-  if(entry.places.length>1)group([el('small',{text:'关联国家'}),...entry.places.map(p=>el('a',{href:p.href,text:p.label}))]);
+  if(entry.places.length>1&&!documented.length)group([el('small',{text:'关联国家'}),...entry.places.map(p=>el('a',{href:p.href,text:p.label}))]);
   if(inventory){
     const {source,project}=inventory.rows.find(row=>row.entry===entry);
     const samples=new Map();

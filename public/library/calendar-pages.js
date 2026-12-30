@@ -7,7 +7,7 @@ import {resolveFestivalDates, formatRuleSummary, toIsoDate, almanac2027} from '.
 import {festivalArtSvg, monthBannerHtml, monthBannerMeta, MONTHS_INFO, calendarSpot,coverNotes} from './calendar-art.js';
 import {holidayList,holidaySchedule,paintedDay,scopePicker} from './calendar-almanac.js';
 import {holidayScopes} from './calendar-holidays.js';
-import {festivalCatalog} from './ich/festival-catalogs.js';
+import {festivalCatalog,placeEvidence} from './ich/festival-catalogs.js';
 import {languageText} from './web-reference.js';
 import {loadMediaAnnotations} from './image-taxonomy.js';
 import {recordImages, exhibitionImages} from './image-library.js';
@@ -190,7 +190,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     addFact('历表',el('a',{href:almanac2027,target:'_blank',rel:'noopener',text:'香港天文台 · 2027 年公历与农历日期对照表，第 1 页'}));
   }
   if(year===2027&&entry.source2027)addFact('当年公告',el('a',{text:entry.source2027[0],href:entry.source2027[1],target:'_blank',rel:'noopener'}));
-  if(entry.places.length>1){
+  if(entry.places.length>1&&!entry.places[0].locator){
     addFact('关联国家 / 地区',el('span',{},entry.places.flatMap(({label,href},i)=>[
       ...(i?['、']:[]),el('a',{href,text:label})
     ])));
@@ -251,6 +251,7 @@ function renderEntryDetail({view, el, api, isStale, token, entry, year,params}) 
     text:'世界非遗名录 · '+id+' 项目图像与介绍 →'}));
   else refsSec.hidden=true;
 
+  summarySec.append(...placeEvidence(el,entry));
   page.append(hero, facts, summarySec);
   if(entry.costumeNote)page.append(costumeSec);
   page.append(refsSec);
