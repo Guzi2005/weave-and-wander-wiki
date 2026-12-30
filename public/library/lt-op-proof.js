@@ -1,3 +1,4 @@
+import alternates from './lt-alternates.json' with {type:'json'};
 import {patternTool} from './pattern-heading.js';
 import rows from './lt-op-grid.json' with {type:'json'};
 import {ltSheet,opSheet,opLayout,op08Sheet,op08Layout,plateDir,labels} from './lt-op-sources.js';
@@ -10,7 +11,7 @@ const svg=key=>plateDir+key+'.svg';
 const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
 const firstBatch=new Set(['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d']);
-const approved=new Set(firstBatch);
+const approved=new Set([...firstBatch,'op-08-a','op-08-b','op-08-c','op-08-d']);
 const sheetFor=key=>lt(key)?ltSheet:key.startsWith('op-08-')?op08Sheet:opSheet;
 function thumb(row,selected){
   const [key,box]=row;
@@ -26,7 +27,7 @@ export const albums=[
 ];
 export const accepted=rows.filter(([key])=>approved.has(key)).map(([key])=>{
   const album=albums[lt(key)?0:1];
-  return {id:album.id+'-'+(key.startsWith('op-08-')?'08-':'')+code(key),parent:album.id,title:(lt(key)?code(key)+'　':'')+labels[key],
+  return {id:album.id+'-'+(key.startsWith('op-08-')?'08-':'')+code(key),parent:album.id,title:(lt(key)?code(key)+'　':key.slice(3,5)+'　')+labels[key],
     cover:svg(key),stamp:key,plateKey:key,tagIds:album.sheet.tagIds};
 });
 function reference(sheet){
@@ -45,9 +46,17 @@ export function proofPage(slug,sourceFooter,entry){
   const title=grid?'立陶宛挑织带':'奥波莱刺绣';
   const name=(grid?'表 10　'+code(key):'wzór_'+group+'　'+code(key))+' · '+labels[key];
   const info=unit.lines?'折线':grid?unit[0].length+' 列 × '+unit.length+' 行':'原生矢量 · '+unit+' 个绘制对象';
-  const marks=uncertain.map(([col,r])=>{
-    const [left,top,width,height]=bounds;
-    const cw=width/unit[0].length,ch=height/unit.length;
+  const [other,corrections=[],area]=alternates[key]||[];
+  const cells=unit.lines?other:unit;
+  const gridName=grid?'方格 '+cells[0].length+'×'+cells.length:'';
+  const variations=grid?[false,true].map(line=>{
+    const initial=line===Boolean(unit.lines);
+    const variant=line?'line':'grid';
+    return `<button type="button" data-variant="${variant}" data-file="${initial?key:key+'-'+variant}" data-original="${initial}" aria-pressed="${initial}">${line?'折线':gridName}</button>`;
+  }).join(''):'';
+  const marks=[...uncertain,...corrections].map(([col,r])=>{
+    const [left,top,width,height]=bounds||area;
+    const cw=width/cells[0].length,ch=height/cells.length;
     return `<rect x="${left+col*cw}" y="${top+r*ch}" width="${cw}" height="${ch}"><title>第 ${r+1} 行，第 ${col+1} 列</title></rect>`;
   }).join('');
   return (entry?'':breadcrumbHTML(['服饰图鉴','#/assets'],['纹样','#/assets?type=motifs'],'叠合审核'))+
@@ -55,7 +64,8 @@ export function proofPage(slug,sourceFooter,entry){
     <article class="lop" data-pattern-browser>
       <header><h1>${entry?entry.title:title+'<small>叠合审核</small>'}</h1><div class="by-actions">${entry?patternTool('pattern',key):''}<a class="ap-download-icon" href="${svg(key)}" download="${key}.svg" aria-label="下载 SVG" title="下载 SVG">${lineIcon('download')}</a></div></header>
       ${entry?'':`<nav aria-label="审核样本">${[true,false].map(g=>`<div><b>${g?'立陶宛 · 表 10':'奥波莱 · '+group}</b>${batch.filter(([k])=>lt(k)===g).map(r=>thumb(r,key)).join('')}</div>`).join('')}</nav>
-      <div class="lop-caption"><strong>${name}</strong><span>${info}</span></div>`}
+      <div class="lop-caption"><strong>${name}</strong>${grid?'':'<span>'+info+'</span>'}</div>`}
+      ${grid?`<div class="lop-versions" role="group" aria-label="本站复原方式"><span>本站复原</span>${variations}<small data-trial hidden>试作</small></div>`:''}
       <div class="lop-frame" data-mode="${entry?'vec':'mix'}" tabindex="0" aria-label="悬停查看原图，按住空格或触摸查看原图">
         <div class="lop-art">
           <svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部"><image width="${file.width}" height="${file.height}" href="${file.path}"/></svg>
@@ -67,7 +77,7 @@ export function proofPage(slug,sourceFooter,entry){
       <label>矢量<input type="range" min="0" max="100" value="50"><output>50%</output></label>
       <select aria-label="放大倍数">${[1,1.5,2,3,4,6].map(z=>`<option value="${z}">${z}×</option>`).join('')}</select></div>
       <div class="lop-hint"><span>悬停看原图 · 放大后可拖动 · 差异模式下相同处为白色</span>
-      ${marks?`<label><input type="checkbox">标出 ${uncertain.length} 处对称校正</label>`:''}</div>
+      ${marks?`<label><input type="checkbox">标出 ${uncertain.length+corrections.length} 处对称校正</label>`:''}</div>
       ${plateReferences(sheet,sourceFooter)}
     </article>`;
 }
@@ -91,6 +101,25 @@ export function mountProof(root){
   input.oninput=()=>{frame.dataset.mode='mix';mode('mix')};
   const marks=root.querySelector('input[type=checkbox]');
   if(marks)marks.onchange=()=>root.querySelector('.lop-marks').toggleAttribute('hidden',!marks.checked);
+  const variants=root.querySelectorAll('[data-variant]');
+  function choose(button){
+    const {file,variant,original}=button.dataset;
+    for(const b of variants)b.setAttribute('aria-pressed',String(b===button));
+    const link=root.querySelector('.ap-download-icon');
+    link.href=svg(file);link.download=file+'.svg';
+    root.querySelector('.lop-vector img').src=svg(file);
+    const tool=root.querySelector('.by-tool');
+    if(tool)tool.hidden=original!=='true';
+    root.querySelector('[data-trial]').hidden=original==='true';
+    if(marks){
+      marks.closest('label').hidden=variant!=='grid';
+      root.querySelector('.lop-marks').toggleAttribute('hidden',variant!=='grid'||!marks.checked);
+    }
+  }
+  for(const button of variants){
+    button.onclick=()=>choose(button);
+    if(button.dataset.original==='true')choose(button);
+  }
   let scale=1,x=0,y=0,drag;
   function move(){
     const clamp=(v,a)=>Math.sign(v)*Math.min(Math.abs(v),Math.max(0,a/2));

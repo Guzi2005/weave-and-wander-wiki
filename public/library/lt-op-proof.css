@@ -45,3 +45,9 @@
 .lop-thumb svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;overflow:hidden;background:#fff}
 .lop nav a:is(:hover,:focus-visible) svg{opacity:1}
 @media(max-width:600px){.lop-tools,.lop-hint{padding-right:2.7rem}#view .lop-tools select{min-width:3.7rem;padding-inline:.28rem}}
+
+.lop [hidden]{display:none!important}
+.lop-versions{display:flex;align-items:center;gap:.8rem;padding:.28rem 0 .6rem;flex-wrap:wrap;color:var(--ink-soft);font-size:.84rem}
+.lop-versions button{background:none;border:0;border-radius:0;cursor:pointer;padding:.32rem .15rem;font:inherit;color:var(--ink)}
+.lop-versions button[aria-pressed=true]{color:var(--sage,#187b74);box-shadow:inset 0 -2px currentColor;font-weight:700}
+.lop-versions small{font:inherit}

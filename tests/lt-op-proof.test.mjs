@@ -1,3 +1,5 @@
+import variants from '../public/library/lt-alternates.json' with {type:'json'};
+import {imageInfo} from '../public/library/image-attribution.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -28,9 +30,9 @@ test('两份原文和五份原页可反查，审核图不混入正式目录',()=
     assert.doesNotMatch(svg,/<image|href=|<script/);
     assert.ok(!html.includes('PDF 第'));
     const node=[...tree.nodes.values()].find(n=>n.plateKey===key);
-    const approved=['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d'].includes(key);
+    const approved=key.startsWith('op-08-')||['lt-10-17','lt-10-19','lt-10-25','op-06-a','op-06-b','op-06-c','op-06-d'].includes(key);
     assert.equal(Boolean(node),approved,key);
-    assert.equal(html.includes(proofId('op-08-a')),!approved);
+    assert.equal(html.includes(proofId('op-08-a')),key.startsWith('op-08-')||!approved);
     assert.equal(html.match(/class="lop-thumb"/g).length,7);
     if(sheet===op08Sheet)assert.ok(html.includes(op08Layout.id)&&!html.includes(opSheet.id));
     if(node){
@@ -52,5 +54,27 @@ test('两份原文和五份原页可反查，审核图不混入正式目录',()=
       assert.equal(svg.match(/<path /g).length,({'op-08-a':7,'op-08-b':14,'op-08-c':10,'op-08-d':4}[key]??units*2+(key.endsWith('c')?-1:0)));
       assert.ok(svg.includes('viewBox="'+[x,y,w,h].map(v=>v/4).join(' ')+'"'));
     }
+  }
+});
+
+test('同一表号共用原图局部，方格和折线都能独立下载，引用不生成标签',()=>{
+  const browser=patternBrowser({},()=>'');
+  for(const [key,[,,w,h],unit] of samples.filter(([k])=>k.startsWith('lt-'))){
+    const html=browser.render(proofId(key),[]);
+    assert.equal(html.match(/data-variant=/g).length,2);
+    const [other]=variants[key];
+    const suffix=unit.lines?'-grid':'-line';
+    assert.ok(html.includes('data-file="'+key+suffix+'"'));
+    const svg=readFileSync('public'+plateDir+key+suffix+'.svg','utf8');
+    assert.ok(svg.includes('viewBox="0 0 '+w+' '+h+'"'));
+    if(unit.lines)assert.equal(svg.match(/h1v1/g).length,other.join('').match(/1/g).length);
+    else assert.ok(svg.includes(other.lines.join(' ')));
+  }
+  for(const record of ltOpRecords.filter(r=>r.category==='图像')){
+    const info=imageInfo({record,entry:record.media[0]});
+    assert.ok(info.includes(record.source.record_id+'?pdfPage='));
+    assert.ok(info.includes(record.source.shortCitation));
+    assert.equal(info.replace(/<[^>]+>/g,'').split(record.date_text).length,2);
+    assert.ok(!info.includes('ap-image-description')&&!info.includes('tag'));
   }
 });

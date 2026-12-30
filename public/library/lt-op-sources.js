@@ -37,6 +37,10 @@ const book={
 };
 function plate(parent,key,id,title,pdf,page,caption,size){
   const source={...parent.source,record_id:parent.id,pages:caption,url:pdf+'#page='+page};
+  source.shortCitation=parent===paper?'Tumėnas（2003），第 29 页，表 10':'Hafty opolskie（2022），'+caption.replace(' · PDF','，');
+  source.plateCitation=parent===paper
+    ?author+'（2003）《'+parent.title+'》，第 29 页，表 10'
+    :'《'+manual+'》（2022），'+caption;
   return {...common,id,category:'图像',title,collection_id:'lt-op-plates',date_text:source.year,
     tagIds:[source.regionHref.slice(9)],source,media:[image(key,caption,...size,source.url)]};
 }

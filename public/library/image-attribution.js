@@ -1,3 +1,4 @@
+import {ltOpRecords} from './lt-op-sources.js';
 import {isFu} from './fu-index.js';
 import {displayTitle,compactTags} from './title-tags.js';
 import {esc} from './region-entry-cards.js';
@@ -38,6 +39,15 @@ function rightsLine(record,entry){
 export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLabel}){
   const object=record.museumObject||{}, source=record.source||{};
   const name=record.title||title||entry.title;
+  const plate=record.collection_id==='lt-op-plates'&&ltOpRecords.find(item=>item.id===record.id)?.source;
+  if(plate){
+    const page=new URLSearchParams(source.url?.split('#')[1]).get('page');
+    const href='#/asset/'+encodeURIComponent(source.record_id)+(page?'?pdfPage='+encodeURIComponent(page):'');
+    const original=link(entry.originalUrl||source.url,'原图 ↗');
+    const credit=rightsLine(record,entry);
+    return '<div class="ap-image-title"><strong>'+esc(name)+'</strong></div>'+
+      '<div class="ap-image-rights"><a href="'+esc(href)+'" title="'+esc(plate.plateCitation)+'">'+esc(plate.shortCitation)+'</a>　'+original+(credit?'　'+credit:'')+'</div>';
+  }
   const view=entry.label||entry.title||'';
   const short=view.length<=24&&!/[。！？]/u.test(view);
   const {title:heading,path}=displayTitle(name,record);
