@@ -1493,7 +1493,7 @@ export function createAssetPreview(data,options={}){
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const feltHat=item.asset?.model==='bkm_gek_4217';
     const prince=item.record?.id===princeId;
-    const switchesByStage=limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set'].includes(item.asset?.model);
+    const switchesByStage=limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(item.asset?.model);
     const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
@@ -1948,14 +1948,23 @@ export function createAssetPreview(data,options={}){
           onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
       ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
-      prepareModel:['lem_ad_7241_set','sam_eo_23_set'].includes(current.asset.model)?model=>{
-        for(const input of root.querySelectorAll('[data-lem-layer]')){
-          const meshes=[];
-          model.traverse(o=>{if(o.isMesh&&o.name.startsWith(input.dataset.lemLayer+'_'))meshes.push(o);});
-          const update=()=>{for(const o of meshes)o.visible=input.checked;viewer?.invalidate();};
-          input.onchange=update;
-          update();
-        }
+      prepareModel:['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(current.asset.model)?model=>{
+        const inputs=[...root.querySelectorAll('[data-lem-layer]')];
+        const layers=[];
+        model.traverse(o=>{
+          if(!o.isMesh)return;
+          const [part]=o.name.split('_');
+          const keys=[part];
+          if(part==='Belt')keys.push(o.name.endsWith('_cross')?'cross':o.name.endsWith('_fringe')?'fringe':'tape');
+          const controls=inputs.filter(input=>keys.includes(input.dataset.lemLayer));
+          if(controls.length)layers.push([o,controls]);
+        });
+        const update=()=>{
+          for(const [mesh,controls] of layers)mesh.visible=controls.every(input=>input.checked);
+          viewer?.invalidate();
+        };
+        for(const input of inputs)input.onchange=update;
+        update();
       }:current.asset.model==='lem_ad_7241_2'?model=>{
         vestCloth??=mountVestCloth(root,()=>viewer?.invalidate());
         vestCloth.prepare(model);

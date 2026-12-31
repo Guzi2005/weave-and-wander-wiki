@@ -1,3 +1,4 @@
+import {fringe} from './sam-fringe.mjs';
 import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // node tools/sam-costume.mjs — ŠAM E–O 23/1-5, front elevation registered to 781 × 2048.
 // Depth, knot, rear, fold intake and physical scale are display hypotheses.
@@ -201,36 +202,25 @@ for(const only of ['Set',...groups]){
  });
  function end(side,v,u){
    const left=side<0;
-   const y=mix(820,left?1815:1746,v);
+   const y=mix(820,left?1824:1749,v);
    const t=(y-768)/1245;
    const [x,width]=span(y,left);
    const theta=Math.acos(min(1,width/50));
    const [,depth]=lower(Math.asin((x-396)/max(200,245+95*t)),t);
    const z=mix(179,depth+31+25*t+6*sin(v*11),min(1,v*9))+22*exp(-((v-.115)**2)/.0023);
-   return [x+u*width/2,y+u*.45*sin(v*13),z+u*24*sin(theta)+20*t**4+2.6*cos(PI*u)];
+   const binding=y-(left?1789:1703);
+   const relief=binding>=0 ? .72*sin(binding*(binding<22 ? .94 : 1.87)+u*1.4):0;
+   return [x+u*width/2,y+u*.45*sin(v*13),z+u*24*sin(theta)+20*t**4+2.6*cos(PI*u)+relief];
  }
  for(const side of [-1,1]){
    const tag=side<0?'long':'short';
-   batch('Belt_'+tag,side<0?'long':'tape',grid=>grid(24,200,(u,v)=>{
+   batch('Belt_'+tag,side<0?'long':'tape',grid=>grid(24,248,(u,_q,_i,j)=>{
+     // Preserve the original mesh density, then resolve each terminal pick.
+     const v=j<=188?j/200:.94+(j-188)/1000;
      const [x,y,z]=end(side,v,2*u-1);
      return [x,y,z,u,v];
    }));
-   batch('Belt_'+tag+'_fringe','silk',grid=>{
-     const shades=[[.59,.025,.022],[.015,.15,.066],[.83,.64,.3],[.36,.004,.024],[.94,.79,.52],[.65,.16,.029]];
-     for(let j=0;j<90;j++){
-       const offset=j/44.5-1,[x,y,z]=end(side,1,offset);
-       const edge=min(1,max(0,(abs(offset)-.37)*3.6));
-       const len=88+12*sin(j*13)+8*sin(j*.7)+edge*(side<0?38:53);
-       const sweep=side<0?-1:offset<0?-1:1;
-       const c=shades[(abs(offset)<.34&&side>0?[4,4,3,4,2,0]:offset<-.4?[4,2,0,1,3,3]:[1,0,1,3,5,0])[Math.floor(j/4)%6]];
-       grid(6,30,(u,v)=>{
-         const spread=side<0?18:32;
-         const dx=(side<0?-24*v:-6*v)+offset*spread*sin(v*2.35)
-           +v*(5*sin(7*v+Math.floor(j/7))+2*cos(13*v+j)+sweep*3)+10*edge*offset*sin(v*PI);
-         return [x+dx+1.72*cos(tau*u),y+v*len-(side<0?26:37)*edge,z+7*sin(5*v+j)+v*13+1.72*sin(tau*u),0,0,c];
-       },true);
-     }
-   });
+   fringe(batch,end,side,tag);
  }
  for(let k=0;k<2;k++){
    const path=a=>{

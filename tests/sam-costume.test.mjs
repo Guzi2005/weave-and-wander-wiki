@@ -30,7 +30,7 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
   assert.equal(parts.length,5);
   assert.ok(parts.every(p=>p.parent_id===set.id&&!p.museumObject&&p.status==='试作'));
   assert.equal(set.museumObject.accession,'ŠAM E–O 23/1-5');
-  assert.match(limisDetails(set,String),/data-sam-study/);
+  assert.match(limisDetails(set,String),/data-sam-study[\s\S]*短带流苏[\s\S]*长带流苏/);
   const {assets}=JSON.parse(readFileSync('public/assets/catalog.json'));
   for(const entry of db.records){
     const {model,cover}=assets[entry.id];
@@ -54,10 +54,44 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
         if(fold<30)assert.ok(Math.abs(x(14)-x(375))<1e-6);
       }
     }
-    if(groups.has('belt'))for(const part of ['wrap_and_knot','short','long','short_fringe','long_fringe'])assert.ok(names.includes('Belt_'+part));
+    if(groups.has('belt')){
+      for(const part of ['wrap_and_knot','short','long'])assert.ok(names.includes('Belt_'+part));
+      for(const tag of ['short','long'])verifyFringe(bytes,doc,tag);
+    }
     for(const a of doc.accessors)if(a.min)assert.ok([...a.min,...a.max].every(Number.isFinite));
   }
 });
+// Inspect both exported GLBs. Each path is an ordered series of eight-vertex rings.
+function verifyFringe(bytes,doc,tag){
+  const bin=28+bytes.readUInt32LE(12);
+  function attribute(kind,key){
+    const node=doc.nodes.find(n=>n.name==='Belt_'+tag+'_'+kind);
+    const prim=doc.meshes[node.mesh].primitives[0];
+    const a=doc.accessors[prim.attributes[key]];
+    const offset=bin+doc.bufferViews[a.bufferView].byteOffset+(a.byteOffset||0);
+    return Array.from({length:a.count},(_,i)=>[0,4,8].map(k=>bytes.readFloatLE(offset+12*i+k)));
+  }
+  const colours=new Set();
+  for(const [r,g,b] of attribute('fringe','COLOR_0')){
+    assert.ok(r>g&&g>b);
+    assert.ok(g/r<.05||g/r>.7);
+    colours.add(g/r<.05?'红':'白');
+  }
+  assert.equal(colours.size,2);
+  const points=attribute('cross','POSITION');
+  const stride=8*93;
+  assert.ok(points.length>=2*stride&&points.length%stride===0);
+  for(let i=0;i<points.length;i+=stride){
+    const line=points.slice(i,i+stride).filter((_,j)=>j%8===0);
+    const left=line[0],right=line.at(-1);
+    assert.ok(left[0]<right[0]);
+    assert.ok(Math.max(...line.map(p=>p[1]))>Math.max(left[1],right[1])+.035);
+    for(let j=1;j<line.length;j++){
+      assert.ok(Math.hypot(...line[j].map((x,k)=>x-line[j-1][k]))<.006);
+    }
+  }
+}
+
 test('原图同坐标叠合，左右织带和前腰的 RGB 逐通道平均绝对差',async()=>{
   const [a,b]=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(async f=>{
     const im=sharp('public/assets/research/limis/'+f);
@@ -68,7 +102,8 @@ test('原图同坐标叠合，左右织带和前腰的 RGB 逐通道平均绝对
   for(const [x1,x2,y1,y2,limit] of [
     [297,320,965,1490,24],[415,447,958,1688,27],[205,580,778,879,40],
     [478,607,936,1032,26],[478,607,1148,1250,25],[478,607,1350,1454,24],
-    [478,607,1550,1655,27],[178,274,1729,1828,28]
+    [478,607,1550,1655,27],[178,274,1729,1828,28],
+    [350,485,1700,1865,52],[253,340,1784,1940,46]
   ]){
     let d=0;
     for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){

@@ -59,12 +59,14 @@ const crops=[
   ['合穿',0,0,781,2048],['双圈项链',236,92,330,315],['门襟与格纹',102,165,590,620],
   ['腰线与褶摆',110,703,570,252],['围裙花带',443,1124,254,338],['两条织带',257,941,225,355],['长带扭转',260,1332,222,452],
   ['流苏与裙摆',26,1630,737,415],
+  ['短带流苏',348,1660,144,215],['长带流苏',248,1749,104,198],
   ...strips.map((_,i)=>['第 '+(i+1)+' 道花带 · 展平检验'])
 ];
 export function samStudy(record){
   if(record.id!==id)return '';
   const ref=(text,key)=>paragraphNote(id+'-study-'+key,{...record.source,section:'ŠAM E–O 23/1-5 · 馆图 211140388 正面'},text);
-  const fit='正面按馆图 781 × 2048 像素配准。两圈珠串的最低点约在第 328、364 行，前襟下缘在第 768 行。五道围裙花带逐道对位。两根垂带的织面分别止于约第 1815、1746 行，以下为散穗。';
+  const fit='正面按馆图 781 × 2048 像素配准。两圈珠串的最低点约在第 328、364 行，前襟下缘在第 768 行。五道围裙花带逐道对位。按馆图左长右短，两根垂带的织面分别止于约第 1824、1749 行。';
+  const fringe='按复刻要求，织带下缘只散出红白两色。每股彩线横贯带尾，两端从带边垂下。长带随扭转错开两侧出线点。遮挡处的穿线路径、股数与前后层次均为试作推定。';
   const gaps='试作以同一格纹制作马甲与半裙。共用面料和打结方式按复刻要求设定。馆录没有尺寸和背面照，后领、围度、褶内收量、腰结、珠数和织纹循环均为推定。模型按正面褶线分段定位，将折回的布面藏入褶底。两根垂带各按自身宽度取样，用 31 列色格记录红白分布。列数是模型分辨率。实物经纱根数未详，侧褶、裙边、织带细纹与散穗仍有偏差。';
   const pleats='按正面视角，马甲下摆的褶面都向右盖住下一道。每道布从左向右铺开，到右缘折回，藏在下层再向右引出。截面取自模型折线，统一了褶距便于看清走向。右压方向按复刻要求设置，折深为试作值。';
   const apron='从上到下，第 1、3、5 道由中间的红纹向上下各排白纹、黄纹，第 2、4 道交换白黄次序。主纹的整块与碎点交替出现，只取半个花距会把两者混在一起。细色线作为分隔，随各道弧线延伸。';
@@ -73,19 +75,14 @@ export function samStudy(record){
   return `<section class="ap-detail-section" data-ai-section="${id}:study">
     <h2>合穿叠合检验</h2>
     <p>${fit}${ref(fit,'fit')}</p>
-    <style>
-      [data-sam-study] [hidden]{display:none!important}
-      [data-sam-study] button{font:inherit;background:transparent;border:1px solid #82968b;padding:.28em .85em;cursor:pointer;color:inherit}
-      [data-sam-study] button[aria-pressed=true]{background:#236c60;color:white}
-      [data-sam-study] select{max-width:100%;width:auto;min-height:2.35em;font:inherit}
-      [data-sam-study] small{display:block;margin-top:.5em}
-    </style>
     <h3>马甲 · 右压褶截面</h3><p>${pleats}${ref(pleats,'knife')}</p>${diagram()}
     <h3>围裙 · 五道花带</h3><p>${apron}${ref(apron,'order')}</p><div style="display:flex;flex-wrap:wrap;gap:1em">${swatch(false)}${swatch(true)}</div>
     <p>${logic}${ref(logic,'picks')}</p>${repeats()}
     <p>${sample}${ref(sample,'sampling')}</p>
+    <h3>腰带 · 带尾与侧穗</h3><p>${fringe}${ref(fringe,'fringe')}</p>
+    <p>在<a href="#/asset/WW-LIMIS-SAM-EO-23-BELT">腰带三维预览</a>中分别切换「红白散穗」和「横穿彩穗」。隐藏织带可查看彩线从一侧到另一侧的路径。</p>
     <div data-sam-study>
-      <div style="display:flex;gap:.45em;flex-wrap:wrap;align-items:center">
+      <div class="sam-compare-controls">
         <select aria-label="对照部位">${crops.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>
         <label hidden data-sam-layer>分层 <select aria-label="花带分层"><option value="-1">整带</option>${layers.map((l,i)=>'<option value="'+i+'">'+l+'</option>').join('')}</select></label>
         ${['原图','叠合','模型','差异'].map((name,i)=>'<button type="button" data-sam-mode="'+i+'" aria-pressed="'+(i===1)+'">'+name+'</button>').join('')}

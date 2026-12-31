@@ -148,3 +148,14 @@
 .ap-lem-layers {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:14px var(--sans)}
 .ap-lem-layers label {display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .ap-lem-layers input {width:15px;height:15px;margin:0;accent-color:var(--indigo)}
+[data-sam-study] [hidden]{display:none!important}
+[data-sam-study] button{font:inherit;background:transparent;border:1px solid #82968b;padding:.28em .85em;cursor:pointer;color:inherit}
+[data-sam-study] button[aria-pressed=true]{background:#236c60;color:white}
+[data-sam-study] select{max-width:100%;width:auto;min-height:2.35em;font:inherit}
+[data-sam-study] small{display:block;margin-top:.5em}
+.sam-compare-controls {display:flex;gap:.45em;flex-wrap:wrap;align-items:center}
+@media(max-width:560px) {
+  .sam-compare-controls {padding-right:34px}
+  .sam-compare-controls>select {flex-basis:100%}
+  [data-sam-study] button {padding:.3em .5em}
+}

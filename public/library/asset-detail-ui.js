@@ -116,9 +116,12 @@ export function relatedStickers(item,items){
 export function modelControls(item,fullscreen=false){
   const views=skirtViews(item.asset?.model);
   const sam=item.asset?.model==='sam_eo_23_set';
-  const layers=sam||item.asset?.model==='lem_ad_7241_set'?
+  const belt=item.asset?.model==='sam_eo_23_belt';
+  const ends=[['fringe','红白散穗'],['cross','横穿彩穗']];
+  const layers=sam||belt||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
-    (sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙']]:[['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
+    (sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
+      belt?[['tape','织带'],...ends]:[['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
       '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'';
   if(views)return layers+Object.entries(views)
     .map(([view,[title]])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');

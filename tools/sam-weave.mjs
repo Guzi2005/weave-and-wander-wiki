@@ -116,8 +116,8 @@ function border(pixels){
 // Positions are measured in the LIMIS front view. Each drop narrows and
 // twists independently. Classify thread colour on the rectified 31-column
 // face, retaining changes of phase rather than tiling a generic diamond.
-const left=[[820,377,44],[926,314,49],[972,312,50],[1070,310,49],[1190,309,47],[1360,308,44],[1480,308,41],[1570,309,34],[1670,312,25],[1750,312,18],[1815,313,15]];
-const right=[[820,377,44],[922,429,51],[980,430,52],[1090,431,52],[1200,431,51],[1350,431,50],[1440,433,49],[1540,432,48],[1640,433,48],[1704,433,45],[1746,434,32]];
+const left=[[820,377,44],[926,314,49],[972,312,50],[1070,310,49],[1190,309,47],[1360,308,44],[1480,308,41],[1570,309,34],[1670,312,25],[1750,312,18],[1786,312,17],[1810,311,14],[1824,310,10]];
+const right=[[820,377,44],[922,429,51],[980,430,52],[1090,431,52],[1200,431,51],[1350,431,50],[1440,433,49],[1540,432,48],[1640,433,48],[1704,436,46],[1728,435,39],[1749,435,31]];
 export function span(y,l){
   const stops=l?left:right;
   let i=1;
@@ -127,7 +127,7 @@ export function span(y,l){
 }
 const pixels=await sharp(fileURLToPath(new URL('../public/assets/research/limis/limis-211140388.jpg',import.meta.url))).removeAlpha().raw().toBuffer();
 async function threads(l){
-  const length=l?995:926;
+  const length=l?1004:929;
   const rows=Array.from({length:Math.ceil(length/1.125)},(_,n)=>{
     let y=820+n*1.125+.5625;
     if(y<950)y+=150;
@@ -141,9 +141,14 @@ async function threads(l){
   });
   return cloth(96,length*2,(x,y)=>{
     const edge=min(x,48-x);
-    if(y>length-39){
-      const p=floor(x/2)+floor(y/3);
-      return p%2?'f9dcaf':p%4?'af3521':'db3523';
+    const tail=y-length+(l?35:46);
+    if(tail>=0&&(!l||edge>=10)){
+      const upper=tail<(l?14:22);
+      const pick=floor(tail/(upper?7:3));
+      const thread=floor(x/(l?4:2));
+      if(edge<6&&upper)return pick%2?'254638':'a82836';
+      if(l)return (thread+pick)%3?'df4727':'ffdaa1';
+      return (thread+pick)%2?'fbe4b7':pick%3?'af321e':'d84a29';
     }
     if(edge<1)return '15362d';
     if(edge<3.2)return floor(y/2)%3?'255349':'d79b63';
