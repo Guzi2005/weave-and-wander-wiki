@@ -223,14 +223,19 @@ test('正面重投影保留短带第 3、4 组红点，点间露出底色',async
 });
 
 test('两圈按穿线方向交替闭合，垂点和颈侧间距以正面照为准',async()=>{
-  const {strands}=await import('../tools/sam-necklace.mjs');
+  const {strands,axialProfile}=await import('../tools/sam-necklace.mjs');
   for(const [k,{beads}] of strands.entries()){
     assert.equal(beads.length%2,0);
     assert.ok(Math.abs(beads[0].centre.y-(k?364:328))<1);
     for(const [j,b] of beads.entries()){
       const next=beads[(j+1)%beads.length];
       assert.notEqual(b.flat,next.flat);
-      assert.ok(b.flat?b.half<b.radius*.8:b.half>b.radius*.89);
+      const ratio=b.half/b.radius;
+      if(b.flat){
+        assert.ok(ratio>.81&&ratio<.89);
+        assert.ok(axialProfile(.5,b)>.49*b.radius);
+        assert.ok(axialProfile(.95,b)<axialProfile(1,b));
+      }else assert.ok(ratio>.93&&ratio<1.05);
       const chord=next.centre.clone().sub(b.centre);
       assert.ok(Math.abs(chord.length()-b.half-next.half)<.7);
       assert.ok(chord.normalize().dot(b.tangent)>.93);

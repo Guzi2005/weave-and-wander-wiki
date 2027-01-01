@@ -18,6 +18,7 @@ import {lemProof,mountLemProof} from './lem-proof.js';
 import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
 import {tapeStudy} from './sam-tape-study.js';
 import {necklaceStudy} from './sam-study.js';
+import {lightSamAmber} from './sam-amber.js';
 import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {downloadModel,downloadPreview} from './model-download.js';
@@ -2002,6 +2003,7 @@ export function createAssetPreview(data,options={}){
       focusOffsetY:current.asset.focusOffsetY,
       prepareModel:model=>{
         tryOn?.cancel();
+        if(current.asset.model?.startsWith('sam_eo_23_'))lightSamAmber(model);
         tryOn=fitting(root,current.asset.model,model,()=>viewer,signal);
         const prepare=['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt','eiv_15332_set'].includes(current.asset.model)?model=>{
         const inputs=[...root.querySelectorAll('[data-lem-layer]')];

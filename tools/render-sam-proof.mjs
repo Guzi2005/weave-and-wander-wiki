@@ -10,7 +10,7 @@ try{
  await page.route('http://localhost/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Inspection renders</title>'});
-   if(!/^\/(vendor\/three\/.*\.js|assets\/models\/sam_eo_23_\w+\.glb)$/.test(path))return route.abort();
+   if(!/^\/(library\/sam-amber\.js|vendor\/three\/.*\.js|assets\/models\/sam_eo_23_\w+\.glb)$/.test(path))return route.abort();
    await route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'model/gltf-binary',body:await readFile('public'+path)});
  });
  await page.goto('http://localhost/');
@@ -20,6 +20,7 @@ try{
  const THREE=await import('/vendor/three/build/three.module.js');
  const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
  const model=(await new GLTFLoader().loadAsync('/assets/models/sam_eo_23_'+key+'.glb')).scene;
+ if(key==='necklace'||key==='set')(await import('/library/sam-amber.js')).lightSamAmber(model);
  const scene=new THREE.Scene();scene.add(model);
 
  const u=.00072;
