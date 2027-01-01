@@ -13,7 +13,7 @@ export function dollStyle(record){
   return record.title;
 }
 
-export const dollFields={line:'系列',style:'款式',variant:'选项',year:'发行年',region:'服饰国家或地区',culture:'所属文化区',tag:'服饰与主题'};
+export const dollFields={line:'系列',style:'款式',variant:'选项',year:'发行年',region:'服饰国家或地区',ethnicity:'民族与社群',culture:'所属文化区',tag:'服饰与主题'};
 
 export const dollLine=value=>value==='Dolls'?'Doll':value;
 export const dollLabel=(key,value)=>displayDollLabel(key,key==='line'?dollLine(value):value);
@@ -29,6 +29,7 @@ export function dollValues(record){
     variant:c&&record.museumObject.variant?[record.museumObject.variant]:[],
     year:c?.year?[c.year]:[],
     region:c?.regions||record.museumObject?.regions||[],
+    ethnicity:c?.ethnicities||[],
     culture:c?.culturePath||record.museumObject?.culturePath||record.museumObject?.cultures|| (record.culture?.text?[record.culture.text]:[]),
     tag:dollSubjects([...(c?.tags||[]),...(record.museumObject?.dressTags||[])])
   };
@@ -65,7 +66,7 @@ export function dollTags(record){
         tag.aliases=['Doll','Dolls'];
       }
       // 同一文化区跨国时，保留各自的上级和筛选范围。
-      if(key==='culture'&&(['拉普兰','斯洛伐克','朝鲜半岛'].includes(label)||c?.regions?.[0]==='苏联')&&c?.regions?.length){
+      if(key==='culture'&&(['拉普兰','斯洛伐克','朝鲜半岛','哥萨克'].includes(label)||c?.regions?.[0]==='苏联')&&c?.regions?.length){
         tag.scope={region:c.regions[0]};
         tag.id=tagId(key,tag.scope.region+'/'+label);
       }
@@ -85,14 +86,21 @@ export function dollTags(record){
   return tags;
 }
 
+// 分期只共享所附人偶的地域、民族与文化区，不接收人偶的款式、发行年等标签。
+export function issueTags(geo){
+  const {regions,culturePath,ethnicities}=geo;
+  return dollTags({museumObject:{catalog:{regions,culturePath,ethnicities}}});
+}
+
 export function seedDollTags(records){
   const nodes=new Map(),parents=new Map();
   const group=(id,label,parentId)=>nodes.set(id,{id,label,dimension:'group',parentId,recordIds:[]});
   for(const record of records){
-    if(!record.museumObject?.catalog&&!record.museumObject?.dressTags)continue;
-    const tags=dollTags(record);
+    const geo=record.journal?.key==='KNK'&&record.journal.geography;
+    if(!geo&&!record.museumObject?.catalog&&!record.museumObject?.dressTags)continue;
+    const tags=geo?issueTags(geo):dollTags(record);
     const regions=tags.filter(t=>t.filter==='region');
-    const chain=record.museumObject.catalog?.culturePath||record.museumObject.culturePath;
+    const chain=geo?.culturePath||record.museumObject.catalog?.culturePath||record.museumObject.culturePath;
     const nested=dollRegionPath(regions.map(t=>t.label));
     const soviet=regions[0]?.label==='苏联';
     for(const tag of tags){

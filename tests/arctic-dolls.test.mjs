@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import data from './fixtures/library-data.mjs';
+import {knkBooks} from '../public/library/knk.js';
 import {catalogDolls} from '../lib/doll-catalogs.mjs';
 import {createAssetPreview} from '../public/library/asset-preview.js';
 import {dollKind} from '../public/library/doll-directory.js';
@@ -87,4 +88,26 @@ test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
   assert.equal(lookup('catalog=knk&tag=婚服').visible.length,5);
   assert.equal(lookup('tag=随刊人偶').visible.length,106);
   assert.equal(lookup('catalog=knk&culture=莫斯科省').visible.length,2);
+});
+
+test('随刊人偶和分期共用民族、地域和文化区，民族筛选按实售期号返回人偶',()=>{
+  const dolls=records.filter(r=>r.museumObject.catalog.id==='knk');
+  const index=seedDollTags([...knkBooks,...dolls]);
+  for(const book of knkBooks){
+    const doll=dolls.find(r=>r.id===book.journal.dollId);
+    const tags=dollTags(doll).filter(t=>['region','ethnicity','culture'].includes(t.filter));
+    assert.deepEqual(index.filter(n=>n.recordIds.includes(book.id)).map(t=>t.id).sort(),tags.map(t=>t.id).sort());
+    for(const tag of tags){
+      assert.ok(book.tagIds.includes(tag.id)&&doll.tagIds.includes(tag.id));
+      assert.ok(index.find(n=>n.id===tag.id).recordIds.includes(doll.id));
+      assert.ok(dollTagHref(tag).includes(tag.filter+'='));
+    }
+  }
+  const kyiv=lookup('catalog=knk&ethnicity=乌克兰人&region=乌克兰&culture=基辅省').visible;
+  assert.deepEqual(kyiv.map(r=>r.id).sort(),['WW-CAT-KNK-004','WW-CAT-KNK-S2']);
+  for(const record of [...kyiv,...knkBooks.filter(b=>kyiv.some(r=>r.id===b.journal.dollId))]){
+    assert.ok(record.tagIds.includes('world-804'));
+    assert.ok(!record.tagIds.includes('world-643'));
+  }
+  assert.equal(lookup('ethnicity=罗姆人').visible[0].id,'WW-CAT-KNK-067');
 });

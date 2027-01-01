@@ -1,3 +1,5 @@
+import {knkGeography} from './knk-geography.js';
+import {issueTags} from './doll-tags.js';
 import holdings from './knk-rsl.json' with {type:'json'};
 import entries from './knk-issues.json' with {type:'json'};
 
@@ -26,14 +28,15 @@ export const knkBooks=[...issues.values()].map(({bookId,id,issue,name,label,year
   const special=issue.startsWith('特');
   const number=Number(issue.replace('特',''));
   const title=series+' · '+(special?'Спецвыпуск ':'')+'№ '+number+' ('+year+')';
+  const geography=knkGeography.get(id.split('-').at(-1));
   const matched=issue===libraryNumber;
   const coverLabel=pdf?'原刊扫描封面':coverKind||'原刊封面';
   return {
     id:bookId,title,category:'其他',collection_id:'costume_books',record_type:'object',revision:1,status:'已整理',
-    tagIds:['book-format-illustrated','book-subject-dolls'],
+    tagIds:['book-format-illustrated','book-subject-dolls',...geography.placeIds,...issueTags(geography).map(tag=>tag.id)],
     bookTitles:{foreign:series,language:'ru',...(subtitle?{subtitle}:{})},
     source:{title,language:'ru',year,place:'Москва',url,accessed:'2026-12-30'},
-    journal:{key:'KNK',issn:'2225-1871',label,number,special,dollId:id,dollName:name,thumbnail:path,
+    journal:{key:'KNK',geography,issn:'2225-1871',label,number,special,dollId:id,dollName:name,thumbnail:path,
       ...(!matched&&libraryNumber?{libraryNumber}:{})},
     notes:['出版社：Де Агостини','出版年：'+year,'册次：'+label,'开本：28 cm',
       matched&&pages&&'页数：'+pages,'语言：俄语'].filter(Boolean).join('\n'),
