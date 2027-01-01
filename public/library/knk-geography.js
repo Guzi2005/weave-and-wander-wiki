@@ -4,28 +4,29 @@ import world from './world-m49.json' with {type:'json'};
 // 逐期出处见 knk-issues.json 的 ToyByToy 分期正文与 knk-rsl.json。
 // 004/008 参见第 8 期基辅、明斯克服饰图注，066/093 参见第 93 期白俄罗斯三省对照。
 // 037 原刊旧礼仪派“поляки”参见俄罗斯民族志博物馆 Поляки 节，https://collection.ethnomuseum.ru/entity/ARTICLE/2476
-// 080 和特 6 的顿河联系见两期对顿河哥萨克的说明。067 只给欧洲背景图。
+// 080 和特 6 的顿河联系见两期对顿河哥萨克的说明。067 原刊第 3、12 页明确为俄罗斯。
+// 服饰主题以原刊所述人群为准，页码见 knk-text.js。071 为两者交流，不指认个人身份。
 // 只记载省名或人口构成时不推定民族。哥萨克是社群，旧礼仪派是信仰群体。
 const countries=new Map(world.countries.map(row=>[row.name,'world-'+row.m49Code]));
 export const knkGeography=new Map(`
-001 俄罗斯 莫斯科省 - MOS
+001 俄罗斯 莫斯科省 俄罗斯族 MOS
 002 俄罗斯 科斯特罗马省 - KOS
 003 北高加索 卡拉恰伊人 卡拉恰伊人 KC
 004 乌克兰 基辅省 乌克兰人 UA-32
-005 俄罗斯 阿尔汉格尔斯克省 - ARK
+005 俄罗斯 阿尔汉格尔斯克省 俄罗斯族/波莫尔人 ARK
 006 俄罗斯 普斯科夫省 - PSK
 007 俄罗斯 卡尔梅克人 卡尔梅克人 KL
 008 白俄罗斯 明斯克省 白俄罗斯人 BY-MI
 009 俄罗斯 斯摩棱斯克省 - SMO
-010 俄罗斯 沃罗涅日省 - VOR
+010 俄罗斯 沃罗涅日省 俄罗斯族 VOR
 011 西伯利亚 布里亚特人 布里亚特人 BU
 012 乌兹别克斯坦 乌兹别克 乌兹别克族
-013 俄罗斯 圣彼得堡省 - SPE
-014 俄罗斯 沃洛格达省 - VLG
+013 俄罗斯 圣彼得堡省 俄罗斯族 SPE
+014 俄罗斯 沃洛格达省 俄罗斯族 VLG
 015 高加索 奥塞梯人 奥塞梯人 SE
 016 蒙古 蒙古 蒙古族
-017 俄罗斯 梁赞省 - RYA
-018 俄罗斯 彼尔姆省 - PER
+017 俄罗斯 梁赞省 俄罗斯族 RYA
+018 俄罗斯 彼尔姆省 俄罗斯族 PER
 019 俄罗斯 巴什基尔人 巴什基尔人 BA
 020 亚美尼亚 亚美尼亚 亚美尼亚人
 021 俄罗斯 卡卢加省 - KLU
@@ -36,23 +37,23 @@ export const knkGeography=new Map(`
 026 俄罗斯 图拉省 - TUL
 027 俄罗斯 楚瓦什人 楚瓦什人 CU
 028 哈萨克斯坦 哈萨克 哈萨克族
-029 俄罗斯 坦波夫省 - TAM
+029 俄罗斯 坦波夫省 俄罗斯族 TAM
 030 俄罗斯 雅罗斯拉夫尔省 - YAR
 031 俄罗斯 鞑靼族 鞑靼族 TA
 032 阿塞拜疆 阿塞拜疆 阿塞拜疆人
 033 俄罗斯 奔萨省 俄罗斯族 PNZ
-034 俄罗斯 奥廖尔省 - ORL
+034 俄罗斯 奥廖尔省 俄罗斯族 ORL
 035 西西伯利亚 汉特人 汉特人 KHM
 036 拉脱维亚 拉脱维亚 拉脱维亚人
 037 俄罗斯 托木斯克省/旧礼仪派 俄罗斯族 TOM
-038 俄罗斯 库尔斯克省 - KRS
+038 俄罗斯 库尔斯克省 俄罗斯族 KRS
 039 东北欧 卡累利阿 卡累利阿人 KR
 040 格鲁吉亚 格鲁吉亚 格鲁吉亚人
-041 俄罗斯 辛比尔斯克省 - ULY
-042 俄罗斯 弗拉基米尔省 - VLA
+041 俄罗斯 辛比尔斯克省 俄罗斯族 ULY
+042 俄罗斯 弗拉基米尔省 俄罗斯族 VLA
 043 俄罗斯 哈卡斯 哈卡斯人 KK
 044 立陶宛 立陶宛 立陶宛人
-045 俄罗斯 萨马拉省 - SAM
+045 俄罗斯 萨马拉省 俄罗斯族 SAM
 046 俄罗斯 奥伦堡哥萨克 哥萨克人 ORE
 047 西伯利亚 鄂温克人 鄂温克人 KYA
 048 吉尔吉斯斯坦 吉尔吉斯 吉尔吉斯人
@@ -62,7 +63,7 @@ export const knkGeography=new Map(`
 052 俄罗斯 马里族 马里族 ME
 053 俄罗斯 伊尔库茨克 谢梅伊斯基人 IRK
 054 俄罗斯 萨拉托夫省 俄罗斯族 SAR
-055 俄罗斯 阿斯特拉罕省 - AST
+055 俄罗斯 阿斯特拉罕省 俄罗斯族 AST
 056 塔吉克斯坦 塔吉克 塔吉克族
 057 俄罗斯 托博尔斯克省 俄罗斯族 TYU
 058 俄罗斯 下诺夫哥罗德省 俄罗斯族 NIZ
@@ -74,11 +75,11 @@ export const knkGeography=new Map(`
 064 伏尔加河流域 伏尔加德意志人 伏尔加德意志人 SAR
 065 俄罗斯/乌德穆尔特 乌德穆尔特 乌德穆尔特人 UD
 066 白俄罗斯 维捷布斯克省 白俄罗斯人 BY-VI
-067 - 罗姆人 罗姆人 area-150
+067 俄罗斯 罗姆人 罗姆人
 068 俄罗斯 涅涅茨人 涅涅茨人 NEN
 069 俄罗斯 维亚特卡省 俄罗斯族 KIR
 070 塞尔维亚 塞尔维亚 塞尔维亚人
-071 俄罗斯 别尔哥罗德省 - BEL
+071 俄罗斯 别尔哥罗德省 俄罗斯族/乌克兰人 BEL
 072 俄罗斯 科米人 科米人 KO
 073 东欧 犹太人 犹太人 area-151
 074 乌克兰 利沃夫省 乌克兰人 UA-46
@@ -108,7 +109,7 @@ export const knkGeography=new Map(`
 098 北高加索 诺盖人 诺盖人 DA
 099 俄罗斯远东 乌德盖人 乌德盖人 PRI
 100 俄罗斯 恩加纳桑人 恩加纳桑人 KYA
-S1 俄罗斯 莫斯科省 - MOS
+S1 俄罗斯 莫斯科省 俄罗斯族 MOS
 S2 乌克兰 基辅省 乌克兰人 UA-32
 S3 北高加索 切尔克斯人 切尔克斯人 KC
 S4 摩尔多瓦 摩尔多瓦 摩尔多瓦人
@@ -118,6 +119,6 @@ S6 顿河流域 哥萨克 哥萨克人 ROS
   const [key,area,path,people,reference]=line.split(' ');
   const regions=area==='-'?[]:area.split('/');
   const culturePath=path.split('/');
-  const ethnicities=people==='-'?[]:[people];
+  const ethnicities=people==='-'?[]:people.split('/');
   return [key,{regions,culturePath,ethnicities,reference,placeIds:regions.map(r=>countries.get(r)).filter(Boolean)}];
 }));

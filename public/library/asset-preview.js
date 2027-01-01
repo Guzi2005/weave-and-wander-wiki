@@ -7,6 +7,7 @@ import {hasLinen,layerControls,mountLinen} from './ukrainian-layers.js';
 import {regionalHeading} from './regional-emblems.js';
 import {fuDirectory,fuTags,fuHref,fuTitle,fuOrigin,isFu} from './fu-index.js';
 import {fuEvidence} from './fu-directory.js';
+import {knkText} from './knk-text.js';
 import {symbolPair} from './by-symbols.js';
 import {relatedProps} from './prop-catalog.js';
 import {dressNotes,dressImageFallback} from './lt-dress.js';
@@ -1069,6 +1070,8 @@ export function createAssetPreview(data,options={}){
     }).join('');
   }
   function plateDescription(record) {
+    const reading=knkText(record,escape);
+    if(reading)return reading;
     if(record?.id==='WW-PD-AE32DBF0A483'){
       const labels='图版左侧的两套服装均标作 Vestfold，右侧两套分别标作 Romerike 和 Østfold。';
       const postcard='卡门·阿马托在游记中展示了她在挪威民俗博物馆购买的纸偶明信片，第一张就是乌妮与埃琳。';

@@ -79,8 +79,8 @@ test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
   assert.equal(issue('S2').culture.text,'基辅省');
   assert.deepEqual(issue('088').source.places.map(p=>p.locator),['RU-SAK','RU-KHA']);
   assert.equal(issue('084').source.places[0].locator,'RU-MUR');
-  assert.equal(issue('067').source.places[0].locator,'area-150');
-  assert.deepEqual(issue('067').museumObject.catalog.regions,[]);
+  assert.equal(issue('067').source.places[0].locator,'world-643');
+  assert.deepEqual(issue('067').museumObject.catalog.regions,['俄罗斯']);
   assert.equal(issue('073').source.places[0].locator,'area-151');
   assert.equal(issue('063').source.places[0].locator,'UA-43');
   assert.equal(issue('071').source.places[0].locator,'RU-BEL');
@@ -110,4 +110,27 @@ test('随刊人偶和分期共用民族、地域和文化区，民族筛选按�
     assert.ok(!record.tagIds.includes('world-643'));
   }
   assert.equal(lookup('ethnicity=罗姆人').visible[0].id,'WW-CAT-KNK-067');
+});
+
+test('服饰正文按原刊和人偶双向显示，保留引文落点和独立复核标识',()=>{
+  const preview=createAssetPreview({...data,records:[...records,...knkBooks]});
+  const covered=[];
+  for(const book of knkBooks){
+    const pair=[book.id,book.journal.dollId].map(id=>{
+      const html=preview.render('asset:'+id);
+      if(!html.includes('data-ai-section="'+id+':costume-reading"'))return false;
+      assert.match(html,/data-section-cite=/);
+      if(id.endsWith('067')){
+        assert.match(html,/0016\/6968.jpg/);
+        assert.match(html,/0016\/6989.jpg/);
+        assert.match(html,/world-643/);
+        assert.doesNotMatch(html,/未定具体地域/);
+      }
+      return true;
+    });
+    assert.equal(pair[0],pair[1],book.id);
+    if(pair[0])covered.push(book.id);
+  }
+  assert.equal(covered.length,25);
+  assert.ok(!covered.includes('WW-BIB-KNK-092'));
 });
