@@ -1549,7 +1549,7 @@ export function createAssetPreview(data,options={}){
       ${locationMap}
       ${switchesByStage?'':switches}
       ${presetCards(item)}
-      ${nodeNotes(item)}${parameters(item)}${item.photo?'':referenceObject(item)}${showPhoto?'':related(item)}${bandReferences(item.record?.id)}${item.kind==='books'&&item.record?.source?.site_id!=='arizona-weaving'?'':sourceFooter(item,item.kind==='books')}
+      ${nodeNotes(item)}${parameters(item)}${item.photo?'':referenceObject(item)}${showPhoto?'':related(item)}${bandReferences(item.record?.id)}${item.kind==='books'&&item.record?.source?.site_id!=='arizona-weaving'&&!item.record?.source?.website_id?'':sourceFooter(item,item.kind==='books')}
       ${mediaDialog()}`;
   }
   let activeEditor=null;

@@ -1,3 +1,4 @@
+import {ellisSite} from './ellis-books.js';
 import {stomffResources} from './stomff.js';
 import {heritageBySite} from './heritage-by-site.js';
 import {vdkm,vdkmStamp} from './vdkm.js';
@@ -1062,6 +1063,18 @@ const presets=[
   }
 
 ].map(withCatalogHost).map(withMuseumProfile).map(withResearchImages);
+
+// The costume archive and book catalogue share one website.
+const ellis=presets.find(row=>row.id===ellisSite.id);
+if(ellis){
+  const sources=[...ellisSite.sources,...ellis.sources.filter(s=>!ellisSite.sources.some(t=>new URL(t.url).pathname===new URL(s.url).pathname))];
+  const assets=(ellis.nodeRefs||[]).filter(href=>href.startsWith('#/asset/'));
+  if(assets.length){
+    ellis.relatedLinks=[...(ellis.relatedLinks||[]),...assets.map(href=>({href,label:href.slice(8),category:'服饰图鉴'}))];
+    ellis.nodeRefs=ellis.nodeRefs.filter(href=>!assets.includes(href));
+  }
+  Object.assign(ellis,ellisSite,{sources});
+}else presets.push(ellisSite);
 
 export function withResearchPresets(resources = []) {
   if (!Array.isArray(resources)) throw new TypeError('resources 必须是数组');

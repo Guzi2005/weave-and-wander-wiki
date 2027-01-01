@@ -5,6 +5,9 @@ import {canonicalBookId} from './book-identifiers.js';
 // 2026-12-27 核对。按书号和卷期关联，不用书名猜版本。跳页号均从 PDF 第 1 页起算。
 // 这里只收可直接读的扫描本。出版社试读、书目、单幅图版仍用原有的 readingLinks。
 const readings=new Map();
+readings.set('WW-BIB-EIV-035',[['克拉科夫教育大学数字图书馆 · 1930 年本（PDF）','https://pbc.uken.krakow.pl/Content/7183/ludowe_stroje_krakowskie_i_ich_k_muzeum_etnograficzne_w_k_001908.pdf']]);
+readings.set('WW-BIB-EIV-7952',[['库亚维与波美拉尼亚数字图书馆 · 1932 年本（PDF）','https://kpbc.umk.pl/Content/286252/Magazyn_547_06.pdf']]);
+readings.set('WW-BIB-EIV-5086',[['库亚维与波美拉尼亚数字图书馆 · 1936 年本（PDF）','https://kpbc.umk.pl/Content/286251/Magazyn_547_05.pdf']]);
 readings.set('WW-BIB-RNK-PARMON-1994',[['DjVu 在线阅读 · 缺尾，止于第 255 页','https://djvu.online/file/AQUwMoqR0CQKd']]);
 readings.set('WW-BIB-RNK-GIM',[['DjVu 在线阅读 · 博物馆图册','https://djvu.online/file/SItTE6tm0MLrr']]);
 readings.set('WW-BIB-RK-MUD-2020',[['DjVu 在线阅读 · 2020 年版','https://djvu.online/file/oEWQo3yioJsZ4']]);

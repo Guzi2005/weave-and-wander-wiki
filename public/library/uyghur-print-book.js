@@ -1,3 +1,4 @@
+import {ellisBooks} from './ellis-books.js';
 import {supplyTitleSlip} from './book-title-slips.js';
 import {latgaleBooks} from './latgale-books.js';
 import {skirtBook} from './lem-book.js';
@@ -58,7 +59,7 @@ export function includePrintBook(db){
   for(const book of knotBooks){
     if(!db.records.some(row=>row.id===book.id))db.records.push(structuredClone(book));
   }
-  for(const book of [skirtBook,kizhiBook,...russianCostumeBooks,...knkBooks,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...homespunBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...costumeMotifBooks,...stickerBooks,...paperDollBooks,...heritageBooks]){
+  for(const book of [skirtBook,kizhiBook,...russianCostumeBooks,...knkBooks,symbolSheet,kashubianSheet,...weavingRecords,diaguitaBook,uyghurPrintBook,ashleyBook,buryatBook,...beadAndLacquerBooks,...homespunBooks,...researchPapers,...citedWorks,...japanesePatternBooks,...japaneseDesignBooks,...costumeMotifBooks,...stickerBooks,...paperDollBooks,...heritageBooks,...ellisBooks]){
     const existing=db.records.find(row=>row.id===book.id);
     if(!existing)db.records.push(structuredClone(book));
     else if(existing.paper&&book.paper?.firstPage)existing.paper.firstPage??=book.paper.firstPage;
