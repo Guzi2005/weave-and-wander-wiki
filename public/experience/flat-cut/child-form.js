@@ -253,36 +253,3 @@ export function schoolForm(links,joints,weights,block){
   }
   return {...block,colors,armMask,eyeRadius:.0115,eyeColor:new T.Color('#af9278')};
 }
-
-// One parted cap, extending down over the ears in broad, slightly uneven locks.
-// Its rim curves forward at the temples and clears the neck and shoulder seams.
-export function schoolHair(pivot){
-  const vertices=[],index=[],n=144,rows=40;
-  const {sin,cos,PI}=Math,{smoothstep,lerp}=T.MathUtils;
-  for(let j=0;j<=rows;j++)for(let i=0;i<n;i++){
-    const a=2*PI*i/n,c=cos(a),s=sin(a),t=j/rows;
-    const fringe=smoothstep(c,.29,.69);
-    const edge=lerp(1.52,1.03,fringe)+.23*Math.abs(s)*fringe+.032*sin(5*a);
-    const u=Math.min(1,t/.54),v=Math.max(0,(t-.54)/.46);
-    const angle=edge*u;
-    const curl=sin(15*a+2*t+sin(4*a))+.42*cos(28*a-3*t);
-    const wave=(.003*curl+.004*sin(7*a+5*t))*t;
-    const r=sin(angle)*(1+(1-fringe)*(.075*v+.045*sin(v*PI*2))+wave*(12-8*fringe));
-    const x=.092*r*s+.008*(1-u)**2;
-    const z=.043+.119*r*c-.008*v*(1-fringe)-.009*v*v-.006*v*fringe;
-    const hem=1.15+.022*s*s+.004*sin(7*a)+.004*curl;
-    const y=1.285+.129*cos(angle)-v*lerp(1.285+.129*cos(edge)-hem,.014,fringe)
-      -.002*Math.exp(-((x-.008)**2)/.00006)*smoothstep(c,-.82,.1);
-    vertices.push(x-pivot.x,y-pivot.y,z-pivot.z);
-    if(j){
-      const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n;
-      index.push(a,a+n,b,b,a+n,b+n);
-    }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  g.setIndex(index);g.computeVertexNormals();
-  const hair=new T.Mesh(g,new T.MeshStandardMaterial({color:0x644737,roughness:.93,side:T.DoubleSide}));
-  hair.name='ShoulderHair';
-  return hair;
-}

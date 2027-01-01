@@ -138,6 +138,12 @@ export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?at
 // The long shirt defaults to light linen. Persist material overrides even
 // after the garment is renamed or fitted to another mannequin.
 export const linenRigidity=.18;
+// Adult editing master in centimetres. Old recipes with no form still
+// use the doll grid. Only the preview copy is graded for a different host.
+export function adultShirt(){
+  return {...fromBlock({...draft('long'),height:111,chest:50,hem:62,
+    width:68,length:44,join:38,insert:9,cuff:24}),form:'female'};
+}
 export const clothRigidity=g=>g.rigidity??(g.name===presets.long[0]?linenRigidity:.5);
 export function frontSlit(g){
   const halves=g.pieces.flatMap((p,i)=>p.place==='front'&&p.points.length>=8?[i]:[]);

@@ -6,6 +6,7 @@ import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
 import {poseBlouseArm} from '../../library/shoulder-motion.js';
 import {applyAvatarFlat} from '../../library/avatar-flat.js';
 import {createForm,bindDollPelvis,relaxWrist} from './mannequin.js';
+import {dollPiece,syncDollHead,formHats} from './doll-outfit.js';
 import {extraPiece} from '../../library/profile-wardrobe-nodes.js';
 import {plainApron} from '../../library/plain-apron.js';
 import {fitGraph} from './graph.js';
@@ -54,10 +55,14 @@ export function preview(host,signal,select,notice,onReady){
   let stack=[],hidden=new Set();
   const layerParts=()=>({current:garment,...Object.fromEntries(extras)});
   const bottom=m=>m.userData.gathered||m.userData.graph.slot==='bottom';
-  const available=g=>!g.slot||bodyType==='doll';
+  const available=g=>!g.slot||bodyType==='doll'||g.slot==='hat'&&formHats.has(g.style);
+  const footwear=[];
   function visibility(){
     const parts=layerParts();
     for(const [id,group] of Object.entries(parts))if(group)group.visible=!inspect&&!hidden.has(id)&&available(group.userData.graph);
+    const visible=slot=>Object.values(parts).find(m=>m?.visible&&m.userData.graph.slot===slot);
+    if(doll)syncDollHead(doll,visible('hat'),visible('braidStyle')?.children[0]);
+    for(const [shoe,on] of footwear)shoe.visible=on&&!visible('shoes');
     if(lining)lining.visible=!inspect&&!Object.values(parts).some(m=>m?.visible&&(m.userData.fit||m.userData.gathered||m.userData.graph?.slot==='bottom'));
     dirty=true;
   }
@@ -71,8 +76,9 @@ export function preview(host,signal,select,notice,onReady){
       if(g.apron)obj=plainApron(g.apron,avatar?.userData.form);
       else if(g.slot){
         obj=new T.Group();
-        if(avatar&&kind==='doll'){
-          const piece=extraPiece(avatar,g.slot,g.style,g.style==='pleated'?g.tint:undefined,false,{pleatedPreset:g.pleatedPreset});
+        if(avatar&&available(g)){
+          const piece=['top','bottom'].includes(g.slot)?extraPiece(avatar,g.slot,g.style,g.style==='pleated'?g.tint:undefined,false,{pleatedPreset:g.pleatedPreset}):dollPiece(avatar,g.slot,g.style);
+          if(!piece)throw Error('未知衣橱款式 '+g.style);
           if(g.style==='pleated')piece.group.position.y=1.52-1.31;
           if(g.tint&&g.style!=='pleated')piece.group.traverse(m=>{
             if(!m.isMesh)return;
@@ -117,7 +123,8 @@ export function preview(host,signal,select,notice,onReady){
   let legs;
   renderer.localClippingEnabled=true;
   function renderStack(){
-    if(inspect||!stack.length||stack.length===1&&!bottom(stack[0])&&!stack[0].userData.graph.apron)return renderer.render(scene,camera);
+    const cloth=stack.filter(m=>!m.userData.graph.slot||['top','bottom'].includes(m.userData.graph.slot));
+    if(inspect||!cloth.length||cloth.length===1&&!bottom(cloth[0])&&!cloth[0].userData.graph.apron)return renderer.render(scene,camera);
     const form=avatar?.userData.form,waist=form?.waistY??(form?form.H*.611:1.52);
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(bottom);
@@ -136,6 +143,7 @@ export function preview(host,signal,select,notice,onReady){
     const envelope=(row,col)=>contactGrid[row*cols+col%cols]||0;
     for(let i=stack.length-1;i>=0;i--){
       const obj=stack[i];
+      if(!cloth.includes(obj))continue;
       obj.updateMatrixWorld(true);
       const apron=obj.userData.graph.apron;
       const lower=bottom(obj);
@@ -259,7 +267,7 @@ export function preview(host,signal,select,notice,onReady){
     homeDistance=y/Math.tan(T.MathUtils.degToRad(camera.fov*.5));
     camera.aspect=w/h;
     camera.far=Math.max(50,homeDistance*4);
-    controls.minDistance=Math.max(.9,homeDistance/4);
+    controls.minDistance=form?.38:Math.max(.9,homeDistance/4);
     controls.maxDistance=homeDistance/.7;
     camera.position.sub(controls.target).setLength(homeDistance*ratio).add(controls.target);
     camera.updateProjectionMatrix();
@@ -299,7 +307,7 @@ export function preview(host,signal,select,notice,onReady){
   let relief=false;
   function shade(enabled){
     relief=enabled;
-    if(adult)adult.getObjectByName('DressForm').material.color.set(inspect&&enabled?0xeeeae2:0xc9beb0);
+
     for(const [mesh,material] of originals)mesh.material=inspect&&enabled?surface:material;
     dirty=true;
   }
@@ -365,6 +373,7 @@ export function preview(host,signal,select,notice,onReady){
     if(signal.aborted){dispose(model);return}
     doll=model;
     bindDollPelvis(model);
+    model.traverse(n=>{if(/^shoe[LR]$/.test(n.name))footwear.push([n,n.visible])});
     const skin=attachSmoothUnderbody(model);
     skinStaticArmMeshesToHost(skin,model);
     applyAvatarFlat(model);
@@ -455,5 +464,15 @@ export function preview(host,signal,select,notice,onReady){
     shade(false);surface.dispose();originals.clear();
     dispose(helper);dispose(measureLine);dispose(adult);dispose(doll);dispose(garment);extras.forEach(dispose);renderer.dispose();
   },{once:true});
-  return {setLayers,layerParts,pose,resetJoints:joints.reset,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
+  function appearance(look){
+    avatar?.userData.form?.appearance?.(look);dirty=true;
+  }
+  function portraitView(){
+    const f=avatar?.userData.form;
+    if(!f)return;
+    controls.target.set(0,f.H-.074,.035);
+    camera.position.copy(controls.target).add(new T.Vector3(.11,.008,Math.max(1.08,.71/camera.aspect)));
+    controls.update();dirty=true;
+  }
+  return {appearance,portraitView,setLayers,layerParts,pose,resetJoints:joints.reset,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
 }

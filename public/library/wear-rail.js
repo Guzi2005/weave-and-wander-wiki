@@ -1,8 +1,9 @@
+import {BRAID_STYLE_CHOICES} from './wardrobe-hair.js';
 import {wearPlan,combine,moveTogether} from './wear-order.js';
 import {preview} from './wear-preview.js';
 import {lineIcon} from './line-icons.js';
 
-const menus={plainApron:'bottom',simunaBeads:'ensemble',glasses:'eyewear',sockLength:'socks',legWarmers:'socks',umbrella:'hand',staffBadge:'modern',armband:'modern',
+const menus={braidStyle:'hair',plainApron:'bottom',simunaBeads:'ensemble',glasses:'eyewear',sockLength:'socks',legWarmers:'socks',umbrella:'hand',staffBadge:'modern',armband:'modern',
   simunaApron:'ensemble',kraika:'bottom',barkBelt:'bottom',estonianBelt:'bottom',waistKnot:'bottom'};
 const labels={plainApron:'基础围裙',simunaBeads:'西穆纳珠串',hat:'帽子',headband:'绑带',glasses:'眼镜',earrings:'耳饰',flower:'装饰花',jewelry:'项链',pendant:'挂件',
   heroBand:'英雄带',bracelet:'手串',sockLength:'袜子',legWarmers:'腿套',umbrella:'手持',staffBadge:'工牌',armband:'袖章',
@@ -22,6 +23,7 @@ export function createWearRail(host,choices,getParts,select,save,planFor=wearPla
   }
   const title=id=>{
     const [slot,value]=id.split(':');
+    if(slot==='braidStyle')return BRAID_STYLE_CHOICES.find(([id])=>id===state[slot])?.[1]||'发型';
     if(slot==='plainApron'&&state[slot]==='rear-apron-blue')return '蓝地屁股帘';
     if(slot==='plainApron'&&state[slot]==='rear-apron-anhui')return '安徽屁股帘';
     return choices[slot]?.find(([v])=>v===(value||state[slot]||'default'))?.[1]||labels[id]||slot;

@@ -60,6 +60,7 @@ export function tessellate(points,n,sub=1){
       const outer=edges.slice(2,last-2).flatMap(e=>e.slice(0,-1)).concat(edges[last-2][0]);
       const add=(i,j,k)=>side>0?tri.push(i,j,k):tri.push(i,k,j);
       let row=[...edges[0].slice(0,-1),...edges[1]],mid=0;
+      const courses=[row];
       for(let j=1;j<outer.length;j++){
         const [edgeX,v]=samples[outer[j]],end=j===outer.length-1;
         const next=end?edges[last-2].slice().reverse():row.map((_,k)=>{
@@ -84,9 +85,10 @@ export function tessellate(points,n,sub=1){
             if(i%2&&i>1)add(next[k],row[i],next[k+1]);
           }
         }
+        courses.push(next);
         row=next;
       }
-      return {samples,edges,tri,body:true};
+      return {samples,edges,tri,body:true,courses};
     }
   }
   // A rectangular sleeve has two edges at the gathered head, one at
@@ -394,6 +396,7 @@ export function assemble(g,initialAvatar){
  }
   if(g.toga)return assembleToga(g.toga,initialAvatar);
   const root=new T.Group(),nodes=[],links=[],panels=[],N=g.pieces.reduce((s,p)=>s+p.points.length,0)>220?4:9;
+  const grain=[],fill=[],neckTape=[];
   const diagonals=new Map(),bodyWarp=[],warp=[],weft=[],circuits=[];
   for(const [i,p] of g.pieces.entries()){
     const selfSeam=g.seams.some(({a,b})=>a[0]===i&&b[0]===i&&Math.min(a[1],b[1])===3&&Math.max(a[1],b[1])===5);
@@ -415,6 +418,28 @@ export function assemble(g,initialAvatar){
         if(row[0].v>box.h*.4&&row[0].v<box.h-1e-6)circuits.push({row,width:box.w/100});
         for(let i=1;i<row.length-1;i++)weft.push([row[i-1],row[i],row[i+1]]);
       }
+    }
+    if(data.body){
+      // Work in the grain of each cut piece. The hem has half the column
+      // count, and the side notches have irregular spacing along the warp.
+      const rows=data.courses.map(row=>row.map(i=>ids[i]));
+      const bend=(a,b,c,t)=>grain.push([a,b,c,t]);
+      for(let j=1;j<rows.length;j++){
+        const row=rows[j],last=j===rows.length-1;
+        for(let k=last?0:1;k<row.length-1;k++){
+          const a=row[k],b=row[k+1];
+          if(a.v>box.h*.14)fill.push([a,b,Math.abs(a.u-b.u)/100]);
+          if(k>1||last&&k)bend(row[k-1],a,b,(a.u-row[k-1].u)/(b.u-row[k-1].u));
+        }
+        if(j<2)continue;
+        for(let k=1;k<row.length;k++){
+          const l=last?2*k:k;
+          const a=rows[j-2][l],b=rows[j-1][l],c=row[k];
+          bend(a,b,c,(b.v-a.v)/(c.v-a.v));
+        }
+      }
+      for(const e of [data.edges.at(-2),data.edges.at(-3)])
+        for(let j=1;j<e.length-1;j++)bend(ids[e[j-1]],ids[e[j]],ids[e[j+1]],.5);
     }
     const geometry=new T.BufferGeometry();
     geometry.setIndex(data.tri);
@@ -552,6 +577,15 @@ export function assemble(g,initialAvatar){
     button.visible=!!g.fastened;
     button.userData.index=panels.findIndex(p=>p.body&&p.p.place==='front');
     root.children[button.userData.index].add(button);
+  }
+  // Draw in the binding along the neck edge, leaving both slit edges
+  // independent. The gathered edge limits arc length, never world height.
+  if(opening)for(const panel of panels.filter(p=>p.body)){
+    const edge=panel.edges[0];
+    for(let i=1;i<edge.length;i++){
+      const a=edge[i-1],b=edge[i];
+      neckTape.push([a.point,b.point,Math.abs(a.u-b.u)*.01]);
+    }
   }
   const order=panels.find(p=>p.body&&p.p.place==='front')?.p.x<0?1:-1;
   for(const {body,edges,p} of panels)if(body){
@@ -716,7 +750,7 @@ export function assemble(g,initialAvatar){
             const depth=form?(face>0?.087:.044):.107;
             d.z=T.MathUtils.lerp(d.z,face*depth*Math.cos(phi),shoulder);
             d.x=T.MathUtils.lerp(d.x,side*(scale*.58*Math.sin(phi)+Math.max(0,Math.abs(x)-opening)*.8),shoulder);
-            d.y=T.MathUtils.lerp(d.y,y+(form?.027:-.02)-.038*neck*(face>0?1:.18)-.07*Math.max(0,Math.abs(x)/scale-.65),shoulder);
+            d.y=T.MathUtils.lerp(d.y,y+(form?.027:-.02)-.038*neck*(face>0?(opening?.39:1):.18)-.07*Math.max(0,Math.abs(x)/scale-.65),shoulder);
           }
         }
         if(museumBlock&&!arm&&!form&&/通幅$|[前后]幅(里布)?$|领黑包边$/.test(p.name)&&['front','back'].includes(p.place)){
@@ -813,8 +847,17 @@ export function assemble(g,initialAvatar){
       delta.subVectors(p,q.prev).multiplyScalar(q.nape?.45:.87).clampLength(0,.036);
       q.prev.copy(p);
       p.add(delta).addScaledVector(motion,.76);
-      const lag=turn*(.12+.46*T.MathUtils.smoothstep(1.8-p.y,0,1.4));
-      p.x-=lag*p.z;p.z+=lag*p.x;
+      // Transport the Verlet history with the turning frame. Applying the
+      // yaw to just one sample injects the same impulse on every substep.
+      if(turn){
+        const drop=((form?.shoulderY??1.955)-p.y)/(form?.H??2.54);
+        const lag=turn*(q.sleeve?.08:.052+.35*T.MathUtils.smoothstep(drop,.055,.62));
+        const c=Math.cos(lag),s=Math.sin(lag);
+        for(const v of [p,q.prev]){
+          const x=v.x;
+          v.x=x*c-v.z*s;v.z=v.z*c+x*s;
+        }
+      }
       p.y-=9.81/14400;
     }
     for(let pass=0;pass<3;pass++){
@@ -958,6 +1001,29 @@ export function assemble(g,initialAvatar){
         const min=(w.v-u.v)*.003*(1-1.18*T.MathUtils.smoothstep(b.run,.68,.96));
         if(gap<min)a.pos.addScaledVector(b.axis,gap-min);
       }
+      // A woven panel can fold much more readily than it can lose width.
+      // Resist compression along the weft without prescribing any creases.
+      for(const [u,v,width] of fill){
+        const a=u.point.pos,b=v.point.pos;
+        delta.subVectors(b,a);
+        const dist=delta.length();
+        if(dist>=width||dist<1e-7)continue;
+        delta.multiplyScalar(.095*(width/dist-1));
+        a.sub(delta);b.add(delta);
+      }
+      for(const [u,v,w,t] of grain){
+        const a=u.point.pos,b=v.point.pos,c=w.point.pos;
+        delta.copy(a).lerp(c,t).sub(b).multiplyScalar((u.v===v.v?.065:.27)+.09*rigidity);
+        b.add(delta);a.addScaledVector(delta,t-1);c.addScaledVector(delta,-t);
+      }
+      for(const [a,b,span] of neckTape){
+        delta.subVectors(b.pos,a.pos);
+        const len=delta.length();
+        if(len>span*.86){
+          delta.multiplyScalar(.36*(1-span*.86/len));
+          a.pos.add(delta);b.pos.sub(delta);
+        }
+      }
       // Prevent narrow triangles near the centre opening from turning
       // inside out along a vertical fold when one row meets the hip.
       for(const [u,v] of bodyWarp){
@@ -1017,8 +1083,8 @@ export function assemble(g,initialAvatar){
         // The doubled fabric at the slit resists being peeled apart.
         if(i&&!wear.spread){
           const gap=(right.pos.x-left.pos.x)*order;
-          const slack=(button?.visible ? .003 : .021)*i/N;
-          const force=Math.max(0,gap-slack)*.36;
+          const slack=(button?.visible ? .001 : .005)*Math.min(1,i/2);
+          const force=Math.max(0,gap-slack)*.48;
           left.pos.x+=order*force;right.pos.x-=order*force;
         }
         const gap=(right.pos.x-left.pos.x)*order;
@@ -1065,17 +1131,11 @@ export function assemble(g,initialAvatar){
       const cap=T.MathUtils.smoothstep(h,.787,.839);
       const skirt=1-T.MathUtils.smoothstep(h,.55,.665);
       const width=(rx+.016-.013*skirt)*(1-cap)+.066*cap;
-      if(!sleeve&&h<.665){
-        const ratio=(Math.abs(q.x/width)**3+Math.abs((q.z-z)/(rz+.012-.009*skirt))**3)**(1/3);
-        if(ratio>.0001&&ratio<1){q.x/=ratio;q.z=z+(q.z-z)/ratio}
-      }
+      // A side seam may slide across the lateral meridian. A fixed
+      // front/back sign here would flip an entire row through the torso.
       const depth=(rz+.012-.009*skirt)*(1-cap)+.064*cap;
-      const x=q.x/width;
-      if(Math.abs(x)<1){
-        const rim=depth*Math.pow(1-Math.abs(x)**2.6,1/2.6);
-        const side=face||Math.sign(Math.abs(goal.z-z)>.008?goal.z-z:q.z-z)||1;
-        if((q.z-z)*side<rim&&Math.abs(q.z-z)<depth)q.z=z+rim*side;
-      }
+      const ratio=Math.cbrt(Math.abs(q.x/width)**3+Math.abs((q.z-z)/depth)**3);
+      if(ratio>.0001&&ratio<1){q.x/=ratio;q.z=z+(q.z-z)/ratio}
       if((!sleeve||face)&&h>.70&&Math.abs(q.x)<form.S+.087){
         // The shoulder cap bridges the neck ring and the mobile upper arm.
         const lateral=Math.abs(q.x)/form.S;
@@ -1125,7 +1185,10 @@ export function assemble(g,initialAvatar){
       const a=profile[j],b=profile[j+1],f=u-j;
       const h=delta.dot(up)-T.MathUtils.lerp(a.h,b.h,f);
       const z=delta.dot(across)-T.MathUtils.lerp(a.z,b.z,f);
-      const r=T.MathUtils.lerp(a.r,b.r,f),w=T.MathUtils.lerp(a.w,b.w,f);
+      // Cover the elbow between the two measured cross sections. A long
+      // triangle spanning the hinge otherwise cuts the outer elbow on flexion.
+      const pad=form&&own ? .006*(1-T.MathUtils.smoothstep(Math.abs(t-(seg.lower?0:1)),0,.28)):0;
+      const r=T.MathUtils.lerp(a.r,b.r,f)+pad,w=T.MathUtils.lerp(a.w,b.w,f)+pad;
       if(own&&!other){
         const nx=particle.nx,nz=particle.nz;
         let gap=nx*h+nz*z-Math.hypot(r*nx,w*nz);
@@ -1155,7 +1218,11 @@ export function assemble(g,initialAvatar){
       const x=Math.abs(q.x)/(rx+.02*blend);
       if(x<1){
         const depth=(rz+.022*blend)*(1-x**(3+blend))**(1/(3+blend));
-        if((q.z-z)*face<depth)q.z=z+face*depth;
+        if((q.z-z)*face<depth){
+          if(x<.7)q.z=z+face*depth;
+          else q.x=Math.sign(q.x)*Math.max(Math.abs(q.x),(rx+.02*blend)*
+            Math.max(0,1-Math.abs((q.z-z)/(rz+.022*blend))**(3+blend))**(1/(3+blend)));
+        }
       }
     }
   }

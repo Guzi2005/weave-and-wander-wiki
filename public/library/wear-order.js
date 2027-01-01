@@ -1,7 +1,8 @@
+import {isCrown} from './wardrobe-hair.js';
 // Stable slot IDs keep a replacement in its previous position. Added garments
 // use slot:style so a donor mesh is never shared by two copies of one piece.
 export const whole=['toga','sarafan','rubakha','aoqun','chaobu','qipao'];
-const defaults=['headband','hat','glasses','earrings','top','simunaBeads','jewelry','pendant','flower','staffBadge','armband','bracelet','bottom','plainApron','simunaApron','estonianBelt','barkBelt','kraika','waistKnot','heroBand','umbrella','sockLength','legWarmers','shoes'];
+const defaults=['braidStyle','headband','hat','glasses','earrings','top','simunaBeads','jewelry','pendant','flower','staffBadge','armband','bracelet','bottom','plainApron','simunaApron','estonianBelt','barkBelt','kraika','waistKnot','heroBand','umbrella','sockLength','legWarmers','shoes'];
 const extra=/^(top:(alussark|estonian|seediq-shirt|atayal-coat)|bottom:(estonian|kiutkuub|pleated|ua-tucked-skirt|bark-skirt)|(top|bottom):(default|mosuo|ukrainian|basic|lhasa))$/;
 // Older profiles shared the Simuna apron fields. Migrate only a worn
 // plain apron, keeping the old values when both were worn.
@@ -34,6 +35,7 @@ export function parseWear(raw){
 export function wearPlan(s){
   const plan=parseWear(s.wearLayers)||{order:[],groups:[],colors:{}};
   const active=defaults.filter(id=>{
+    if(id==='braidStyle'&&s.braidStyle==='default')return false;
     if(id==='top'||id==='shoes')return true;
     if(id==='bottom')return !whole.includes(s.top);
     if(id==='sockLength')return s.sockLength!=='none'&&(s.shoes==='pastlad'||s.shoes==='ukrainian'||(s.sockLength&&s.sockLength!=='default'));
@@ -93,8 +95,19 @@ export function reverseWear(plan){
 export function dropOuter(plan,id,before){
   return reverseWear(placeWear(reverseWear(plan),id,before));
 }
+export function revealWear(plan,state,id){
+  const hidden=new Set(plan.hidden);
+  hidden.delete(id);
+  if(isCrown(state.braidStyle)){
+    const other=id==='hat'?'braidStyle':id==='braidStyle'?'hat':null;
+    if(other&&plan.order.includes(other))hidden.add(other);
+  }
+  if(hidden.size)plan.hidden=[...hidden];
+  else delete plan.hidden;
+}
 export function addWear(state,slot,key,before){
   const plan=wearPlan(state);
+  if(slot==='braidStyle'){delete state.simunaBraid;delete state.crownProfile}
   let id=slot;
   if(['top','bottom'].includes(slot)&&key!==(state[slot]||'default')&&extra.test(slot+':'+key)){
     id=slot+':'+key;
@@ -103,7 +116,7 @@ export function addWear(state,slot,key,before){
       plan.order.splice(at<0?plan.order.length:at+1,0,id);
     }
   }else state[slot]=key;
-  if(plan.hidden)plan.hidden=plan.hidden.filter(x=>x!==id);
+  revealWear(plan,state,id);
   state.wearLayers=JSON.stringify(plan);
   state.wearLayers=JSON.stringify(dropOuter(wearPlan(state),id,before));
   return id;

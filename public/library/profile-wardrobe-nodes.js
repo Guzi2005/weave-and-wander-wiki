@@ -195,30 +195,8 @@ export const PROFILE_NODE_CATALOG = [
   { id: 'pleated-skirt', tab: 'bottom', field: 'bottom', label: '彝族百褶裙' },
 ];
 
-export const BRAID_STYLE_CHOICES = [
-  ['default', '双低髻'],
-  ['none','无'],
-  ['double-yak', '双圈粗辫'],
-  ['double-mosuo','摩梭套装 · 双盘辫原式'],
-  ['legacy-single', '单圈盘旋'],
-  ['double-loose', '双圈疏编'],
-  ['double-dense', '双圈密编'],
-  ['single-copper', '棕色单圈'],
-  ['double-soft', '宽厚双圈'],
-  ['single-classic', '身前单麻花'],
-  ['single-back','背垂松编长辫'],
-  ['single-simuna','Simuna · 西穆纳单辫'],
-  ['single-ponytail', '单马尾'],
-  ['single-fish', '鱼骨辫'],
-  ['double-classic', '背垂双麻花'],
-  ['double-front','身前双麻花'],
-  ['double-ponytail', '双马尾'],
-  ['double-ribbon', '丝带双辫'],
-  ['scalp-feed', '贴头编辫'],
-  ['wreath-classic', '环头冠辫'],
-  ['array-loose', '阵列细辫'],
-  ['bun-coil', '圆盘发髻'],
-];
+import {CROWN_IDS} from './wardrobe-hair.js';
+export {BRAID_STYLE_CHOICES} from './wardrobe-hair.js';
 
 export const HAT_CHOICES = [
   ['none', '不戴帽'], ['yuden','尤登帽'], ['buryat-tassel','红缨角帽 · 布里亚特冬帽'],
@@ -261,7 +239,7 @@ export const GARMENT_PRESETS = {
 
 export const AIGALA_PENDANT_PRESETS = AIGALA_PRESETS.map(p => [p.id, p.name.split(' · ')[0]]);
 
-const CROWN_IDS = new Set(['legacy-single', 'double-mosuo', 'double-yak', 'double-loose', 'double-dense', 'single-copper', 'double-soft']);
+
 const CROWN_FALLBACK_PARAMS = {
   'double-mosuo':mosuoCrown,
   'legacy-single': { '圈数': 1, '编织股数': 3, '辫半宽 / m': 0.075, '交叉节距 / m': 0.16, '径向厚度 / m': 0.055, '发色': '#171319' },
@@ -277,6 +255,10 @@ for (const fam of braidFamilies([])) {
   for (const v of fam.variants) FAMILY_VARIANTS.set(v.id, v);
 }
 for (const v of bunAccessory.variants) FAMILY_VARIANTS.set(v.id, v);
+
+export function wardrobeBraid(styleId){
+  return CROWN_IDS.has(styleId)?{parameters:{style:'crown',taper:.36,...CROWN_FALLBACK_PARAMS[styleId]}}:FAMILY_VARIANTS.get(styleId);
+}
 
 function disposeSubtree(node) {
   if (!node) return;
@@ -625,7 +607,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     }
 
     const crown = CROWN_IDS.has(styleId);
-    const variant = crown ? {parameters:{style:'crown',taper:.36,...CROWN_FALLBACK_PARAMS[styleId]}} : FAMILY_VARIANTS.get(styleId);
+    const variant = wardrobeBraid(styleId);
     if (variant) {
       const p = { ...variant.parameters, 发色: hairHex };
       if(crown&&p['圈数']===2&&d.crownProfile!=null)p.crown_profile=Number(d.crownProfile);
@@ -1492,7 +1474,7 @@ export function createProfileNodeAccessories(model, { hostBones, wardrobeGroup, 
     return Boolean(apronMoved||hatMoved||scarfMoved||outfitMoved||fringeMoved||skirtMoved||beltMoved);
   }
   function layerParts(){
-    const parts={hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,
+    const parts={braidStyle:braidGroup,hat:simunaHead||hatGroup,headband:headbandGroup,pendant:pendantGroup,bracelet:braceletGroup,
       heroBand:hero,flower,legWarmers:legWarmerGroup,umbrella:umbrellaState.anchor,jewelry:necklace||model.getObjectByName('AvatarNecklace'),simunaBeads:simunaNeck,earrings:model.getObjectByName('AvatarAccessories'),
       top:garmentGroup,bottom:pleatedState?.group,...Object.fromEntries(museumWear)};
     for(const child of estonian?.children||[]){

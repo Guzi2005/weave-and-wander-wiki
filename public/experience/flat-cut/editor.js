@@ -1,10 +1,11 @@
 import {russianBlock} from './russian-block.js';
 import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
-import {clothRigidity,linenRigidity,frontSlit,referenceSleeves,wearDefaults,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
+import {adultShirt,clothRigidity,linenRigidity,frontSlit,referenceSleeves,wearDefaults,fitGraph,start,readGraph,bounds,piece,placements,findSeam,sew,split,removePiece,same} from './graph.js';
 import {sheet,esc,extent} from './sheet.js';
 import {createCutLayers} from './layers.js';
 import {preview} from './preview.js';
+import {installLooks} from './looks.js';
 import {bodyFields} from './mannequin.js';
 import {atayalInfo} from './atayal.js';
 import {uaCutColors,uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants,uaTuckedSkirtRecipe,cutParams,tuckPlan} from './ua-cut.js';
@@ -16,7 +17,7 @@ const round=n=>Math.round(n*10)/10;
 const pair=(v,k)=>[v[k],v[(k+1)%v.length]];
 export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice}){
   const incoming=!drawing&&(['sarafan','rubakha','seediq','atayal'].includes(preset)||!!uaPresetVariant(preset));
-  let g=start('long'),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
+  let g=adultShirt(),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
   const past=[],future=[],angles=layout==='body'?[58,58]:[0,0];
   const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
   try{
@@ -108,6 +109,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   const tools=q('.fc-tools');
   const poses={doll:[...angles]};
+  const looks=installLooks(q,listen,()=>view,()=>{if(layout==='both')show('model')});
   let kind='doll';
   let dimensions,adapt=true;
   const adaptButton=q('[data-adapt]');
@@ -133,7 +135,8 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(!result||signal.aborted)return;
     poses[kind]=[...angles];
     kind=next;dimensions=result.dims;
-    const values=poses[kind]||result.rest;
+    looks(kind);
+    const values=poses[kind]||(layout==='body'?result.rest:[0,0]);
     q('[data-fc=rest]').hidden=!result.rest;
     if(result.rest)poses.rest=result.rest;
     for(const input of app.querySelectorAll('[data-arm]'))input.max=result.rest?90:58;
@@ -372,7 +375,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='long'?adultShirt():key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-ua-variant'),'change',e=>{
     const key=e.target.value;
     const next=structuredClone(g);
@@ -516,6 +519,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   render();
   try{view=preview(q('.fc-stage'),signal,i=>{s.mode='move';select(i)},notice,paint);refreshGarment();pose();view.check(layout==='body',false)}
   catch(e){console.error(e);notice('3D 预览不可用',true)}
+  if(view&&(g.form||layout==='body'))switchForm(g.form||'female');
   const css=q('link[href$="flat-cut/editor.css"]');
   listen(css,'load',fit);requestAnimationFrame(fit);
   listen(window,'resize',fit);

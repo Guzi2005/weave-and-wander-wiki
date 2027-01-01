@@ -1,5 +1,6 @@
+import {portrait} from './portrait.js';
 import * as T from '../../vendor/three/build/three.module.js';
-import {schoolForm,schoolHair,childZones,createChildForm,toddlerZones} from './child-form.js';
+import {schoolForm,childZones,createChildForm,toddlerZones} from './child-form.js';
 
 const bindHands=new WeakMap();
 // Turn the doll's thumb edge forward at rest. Twist about the forearm
@@ -161,12 +162,15 @@ export function createForm(bytes,kind){
   root.updateMatrixWorld(true);
   surface.bind(new T.Skeleton(bones));
   const skull=root.getObjectByName('Head');
-  const eyeMaterial=child?new T.MeshStandardMaterial({color:eyeColor?eyeColor.getHex():0x3b3533,roughness:.6}):material;
-  for(const sign of [-1,1]){
-    const ball=new T.Mesh(new T.SphereGeometry(eyeRadius??.0078*H,16,10),eyeMaterial);
-    ball.position.set(sign*eye.x,eye.y,eye.z).sub(get('Head'));skull.add(ball);
+  const shoulderY=s.y+.035*H;
+  const appearance=kind==='toddler'?null:portrait(skull,get('Head'),eye,points,shoulderY,kind,surface);
+  if(!appearance){
+    const eyeMaterial=new T.MeshStandardMaterial({color:eyeColor.getHex(),roughness:.6});
+    for(const sign of [-1,1]){
+      const ball=new T.Mesh(new T.SphereGeometry(eyeRadius,16,10),eyeMaterial);
+      ball.position.set(sign*eye.x,eye.y,eye.z).sub(get('Head'));skull.add(ball);
+    }
   }
-  if(kind==='child')skull.add(schoolHair(get('Head')));
   const rest=[],limbs=['L','R'].map((side,i)=>{
     const [clav,arm,elbow,hand]=['Clavicle','UpperArm','Forearm','Hand'].map(n=>root.getObjectByName(n+side));
     const sign=i?1:-1;
@@ -184,7 +188,7 @@ export function createForm(bytes,kind){
     };
   });
   // Heights sampled on the posed shoulder, excluding the neck and head.
-  const shoulderY=s.y+.035*H,shoulders=new Float32Array(81),sample=vec();
+  const shoulders=new Float32Array(81),sample=vec();
   const shoulderAt=x=>shoulders[clamp(40+Math.round(x*100),1,79)];
   const headBase=child?get('Head').y:Infinity;
   const sampleLow=child?s.y-.09*H:s.y-.105;
@@ -226,7 +230,7 @@ export function createForm(bytes,kind){
     const limit=child?H:H*.14,skip=child?armMask:undefined;
     return section(points,indices,y,limit,skip).hull.map(([x,z])=>vec(x,y,z));
   });
-  root.userData.form={kind,waistY,waistRings,H,S,rest,pose,updateContacts,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
+  root.userData.form={kind,appearance,waistY,waistRings,H,S,rest,pose,updateContacts,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
     dims:Object.freeze(dims),armRadius:child?clamp(dims.bust*.00059,.020,.042):clamp(dims.bust*.00059,.049,.070)};
   return root;
 }

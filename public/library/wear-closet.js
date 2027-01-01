@@ -1,3 +1,4 @@
+import {BRAID_STYLE_CHOICES} from './wardrobe-hair.js';
 // One inventory for all fitting rooms. Paper-only items are added by the editor.
 export const wardrobe=[
  ['上衣','top','ukrainian','乌克兰长衬衫','/experience/flat-cut/long.webp'],
@@ -23,6 +24,8 @@ export const wardrobe=[
  ['头饰','hat','manchu-warm','红绒结顶暖帽'],
  ['头饰','hat','mongol-warm','蒙古四瓣暖帽'],
  ['头饰','hat','jobawi','조바위 暖帽'],
+ ...BRAID_STYLE_CHOICES.filter(([id])=>id!=='none').map(([id,name])=>['发型','braidStyle',id,name,
+    id==='default'?'/assets/node-styles/hair/legacy-00-low-buns.webp':'/assets/node-styles/previews/'+id+'.webp']),
  ['鞋履','shoes','pastlad','系带皮鞋']
 ];
 export function fillCloset(host,entries,pick,rail){

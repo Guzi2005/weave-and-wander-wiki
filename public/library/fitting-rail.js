@@ -1,5 +1,5 @@
 import {createWearRail} from './wear-rail.js';
-import {wearPlan,reverseWear,addWear} from './wear-order.js';
+import {wearPlan,reverseWear,addWear,revealWear} from './wear-order.js';
 import {openWardrobe,wardrobe} from './wear-closet.js';
 import {PLEATED_SKIRT_PRESETS} from './profile-wardrobe-nodes.js';
 
@@ -85,8 +85,9 @@ export function fittingRail({host,fields,choices,parts,change,select,entries=war
     }
     const hidden=new Set(plan.hidden);
     button(hidden.has(id)?'显示':'隐藏',()=>{
-      if(!hidden.delete(id))hidden.add(id);
-      plan.hidden=[...hidden];update();
+      if(hidden.has(id))revealWear(plan,state,id);
+      else plan.hidden=[...hidden,id];
+      update();
     });
     if(id!==primary&&(extra||state[slot]&&state[slot]!=='default'))button('移除',()=>{
       close();

@@ -1,8 +1,10 @@
+import {isCrown} from '../../library/wardrobe-hair.js';
+import {formHats} from './doll-outfit.js';
 import {placeWear} from '../../library/wear-order.js';
 import {fillCloset,wardrobe} from '../../library/wear-closet.js';
 import {apronSettings} from '../../library/plain-apron.js';
 import {createWearRail} from '../../library/wear-rail.js';
-import {start,readGraph,schema} from './graph.js';
+import {adultShirt,start,readGraph,schema} from './graph.js';
 import {PLEATED_SKIRT_PRESETS} from '../../library/profile-wardrobe-nodes.js';
 import {esc} from './sheet.js';
 
@@ -52,7 +54,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
       select.onchange=()=>{g.pleatedPreset=select.value;delete g.tint;rebuild()};
       field('预设',select);
     }
-    const colors=g.slot?[g.tint]:[...new Set(g.pieces.map(p=>p.color))];
+    const colors=g.slot?(['top','bottom'].includes(g.slot)?[g.tint]:[]):[...new Set(g.pieces.map(p=>p.color))];
     colors.forEach((color,i)=>{
       const input=document.createElement('input');input.type='color';input.value=color||'#ffffff';
       input.onchange=()=>{
@@ -78,7 +80,7 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     if(q('.fc').dataset.layout!=='both')show('both');
     closet.hidden=false;
     q('[data-close-closet]').focus();
-    const entries=wardrobe.filter(([,slot,key])=>slot==='plainApron'||key==='ukrainian'||kind==='doll'&&key!=='ua-tucked-skirt'&&['top','bottom'].includes(slot));
+    const entries=wardrobe.filter(([,slot,key])=>slot==='plainApron'||key==='ukrainian'||slot==='hat'&&formHats.has(key)||kind==='doll'&&key!=='ua-tucked-skirt');
     entries.push(['上衣','paper','short','短罩衫','/experience/flat-cut/short.webp'],['上衣','paper','coat','对襟外衣','/experience/flat-cut/coat.webp']);
     for(const [key,name] of Object.entries({stripe:'条纹罩裙',green:'绿裙单带',black:'黑裙双带'}))
       entries.push(['下装','paper','ua-tucked-skirt-'+key,name,'/experience/flat-cut/ua-tucked-skirt-'+key+'.webp']);
@@ -98,13 +100,18 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     const g=graphFor(active);
     panel.hidden=!expanded;
     if(expanded)settings(g);
-    if(g?.slot&&kind!=='doll')panel.querySelector('span').textContent+=' · 仅小人';
+    if(g?.slot&&kind!=='doll'&&!formHats.has(g.style))panel.querySelector('span').textContent+=' · 仅小人';
     const controls=q('.fc-apron');
     controls.hidden=!g?.apron;
     if(g?.apron)for(const el of controls.querySelectorAll('[name]')){
       el.value=g.apron[el.name];if(el.type==='range')el.nextElementSibling.value=el.value;
     }
     rail.render(state,active);
+    for(const [id,g] of items)if(g.slot==='hat'||g.slot==='braidStyle'){
+      const thumb=host.querySelector('[data-thumb="'+id+'"]');
+      const row=wardrobe.find(([,slot,key])=>slot===g.slot&&key===g.style);
+      if(thumb&&row)thumb.src=row[4]||'/assets/node-styles/'+g.style+'.webp';
+    }
     host.querySelector('.wear-list').onscroll=position;
     position();
     for(const tile of host.querySelectorAll('[data-wear]'))
@@ -127,23 +134,46 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
   for(const el of [q('[data-measure]'),q('[data-fc=wear]')])listen(el,'click',()=>{
     queueMicrotask(()=>{if(!host.hidden&&el.getAttribute('aria-expanded')==='true')toggle.click()});
   });
+  // A crown braid and a fitted hat occupy the same volume.
+  function makeRoom(graph){
+    const crown=g=>g?.slot==='braidStyle'&&isCrown(g.style);
+    for(const [id,g] of items){
+      if((graph.slot==='hat'&&crown(g))||(crown(graph)&&g.slot==='hat'))hidden.add(id);
+    }
+  }
   function add([,slot,key,name],before){
+    const saved={active,plan:structuredClone(plan),hidden:new Set(hidden),items:new Map(items)};
     try{
       const graph=slot==='plainApron'?{name,apron:apronSettings({apronStyle:key})}:
-        key==='ukrainian'?start('long'):
+        key==='ukrainian'?adultShirt():
         slot!=='paper'?{name,slot,style:key}:
         key.startsWith('saved:')?readGraph(shelf.list().find(r=>String(r.id)===key.slice(6))?.payload):start(key);
+      // A hat or hairstyle replaces its previous selection in place.
+      makeRoom(graph);
+      const replace=!['paper','top','bottom','plainApron'].includes(slot)&&
+        plan.order.find(id=>graphFor(id)?.slot===slot);
+      if(replace){
+        graph.version=(items.get(replace).version||0)+1;
+        active=replace;items.set(active,graph);hidden.delete(active);
+        placeWear(plan,active,before);expanded=false;apply();return;
+      }
       active='cut'+(++seq);
       items.set(active,graph);
       // The first tile is outermost. A manual drop overrides default dressing order.
-      const rank=g=>g.apron?0:g.slot==='bottom'||g.source?.preset==='ua-tucked-skirt'?1:2;
+      const rank=g=>['hat','braidStyle','kraika','barkBelt'].includes(g.slot)?-1:g.slot==='shoes'?3:g.apron?0:g.slot==='bottom'||g.source?.preset==='ua-tucked-skirt'?1:2;
       const anchor=plan.order.find(id=>rank(graphFor(id))>=rank(graph));
       const first=plan.groups.find(group=>group.includes(anchor))?.[0]??anchor;
       plan.order.splice(first===undefined?plan.order.length:plan.order.indexOf(first),0,active);
       expanded=false;
       placeWear(plan,active,before);
       apply();
-    }catch{items.delete(active);plan.order=plan.order.filter(id=>id!==active);active='current';notice('这份纸样无法试穿',true)}
+    }catch(error){
+      console.error(error);
+      plan=saved.plan;active=saved.active;
+      hidden.clear();items.clear();
+      saved.hidden.forEach(id=>hidden.add(id));saved.items.forEach((g,id)=>items.set(id,g));
+      apply();notice('这件作品无法试穿',true);
+    }
   }
   listen(q('.fc-apron'),'input',e=>{
     const el=e.target,g=items.get(active);
@@ -152,7 +182,8 @@ export function createCutLayers({q,listen,signal,shelf,notice,getView,current,sh
     apply();
   });
   listen(visible,'click',()=>{
-    if(!hidden.delete(active))hidden.add(active);
+    if(hidden.delete(active))makeRoom(graphFor(active));
+    else hidden.add(active);
     apply();
   });
   listen(remove,'click',()=>{

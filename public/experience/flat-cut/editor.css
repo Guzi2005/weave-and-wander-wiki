@@ -170,3 +170,11 @@
 .fc .fc-pose label[hidden]{display:none}
 .fc .fc-bend output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 .fc .fc-bend input[type=range]{width:clamp(64px,5vw,98px)}
+#fc-looks{position:absolute;z-index:8;right:9px;top:var(--fc-stack-top,56px);max-width:calc(100% - 18px);max-height:calc(100% - var(--fc-stack-top,56px) - 65px);overflow:auto;padding:6px;box-sizing:border-box;background:#ffffffdf;backdrop-filter:blur(16px);border-radius:6px;font:13px var(--sans),sans-serif}
+#fc-looks div{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#fc-looks div+div{margin-top:4px}
+#fc-looks button{flex:auto;padding:0 7px;border-radius:4px;font-size:inherit}
+#fc-looks button[aria-pressed=true]{background:#d3e5e3;color:#135559}
+#fc-looks label{display:flex;align-items:center;gap:5px;flex:auto;padding:4px;cursor:pointer}
+#fc-looks input{width:30px;height:28px;border:0;background:transparent;padding:0;cursor:pointer}
+#fc-looks [hidden],.fc .fc-relief[hidden]{display:none}
