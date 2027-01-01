@@ -1,3 +1,8 @@
+.tm-book-notes{max-width:48rem;line-height:1.75}
+.tm-book-notes [tabindex]{padding:.4em .68em}
+.tm-book-notes [tabindex]:focus{outline:0;background:color-mix(in srgb,var(--sage) 8%,transparent)}
+.tm-book-notes [data-lt-scan]{white-space:nowrap}
+.tm-book-notes [data-lt-return]{margin-inline-start:.5em}
 .lt-reading .tm-original{color:var(--ink-soft);font-size:.92em;margin:-.35em 0 1em}
 .lt-reading h4{margin:1.45em 0 .4em;font-size:1.04em}
 .lt-reading .tm-scroll{overflow:auto;max-width:100%;margin:1em 0}

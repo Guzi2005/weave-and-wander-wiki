@@ -67,7 +67,8 @@
 }
 #view .entry-original+p{max-width:70ch;line-height:1.9}
 
-#view h1 .entry-inline-names .entry-name:has([lang|="en"]) {
+#view h1 .entry-inline-names .entry-name:has([lang|="en"]),
+#view.wiki-entry-reading:has(.ap-book-overview) h1 .entry-inline-names .entry-name:has([lang]:not([lang|="zh"])) {
   font-size: .66em;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -83,3 +84,11 @@
   line-height: 1.8;
 }
 .entry-example > strong { margin-inline-end: 1em; color: #50575b; }
+
+/* Shared entry section headings, excluding navigation, controls and overlays. */
+#view.wiki-entry-reading :is(.ap-detail-section,.rm-knowledge-section,[data-ai-section]) > h3:not(:where(aside *,nav *,dialog *,[role="dialog"] *,.xp *)) {
+  background:color-mix(in srgb,currentColor 7%,transparent);
+  padding:.25em .68em;
+  box-sizing:border-box;
+  line-height:1.5;
+}

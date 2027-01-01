@@ -46,7 +46,8 @@ import {bookLanguages} from './book-languages.js';
 import {museumCredit,repositoryId} from './museum-credits.js';
 import {bookMetadata} from './book-metadata.js';
 import {bookReadings} from './book-readings.js';
-import {tumenasNotes} from './tumenas-notes.js';
+import {mountNotes} from './lt-xix.js';
+import {tumenasNotes,tumenasReference} from './tumenas-notes.js';
 import {seriesMembers} from './book-series.js';
 import {mountEditionCard} from './book-edition-card.js';
 import {dcJsonLd} from './research-papers.js';
@@ -1699,7 +1700,9 @@ export function createAssetPreview(data,options={}){
     const record=item.record;
     const references=[];
     const siteInSidebar=websites.has(record?.source?.site_id)||websites.has(record?.source?.website_id);
-    if(!record?.museumObject?.regionalDress&&!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
+    const bookReference=tumenasReference(record);
+    if(bookReference)references.push(bookReference);
+    else if(!record?.museumObject?.regionalDress&&!siteInSidebar && record?.source?.accessed && record.source.url)references.push(webReference(record.source));
     const evidence=[];
     for(const citation of record?.citations||[]){
       if(citation.title){
@@ -1773,7 +1776,7 @@ export function createAssetPreview(data,options={}){
       : '<p><a href="'+escape(record.source.url)+'" rel="noreferrer" target="_blank">'+
         (record.museumObject.figure?'查看原文图例':record.museumObject.sourceLabel?'查看馆方著录':'在馆方图录查看样布')+' ↗</a>'+samplerImageLinks(record)+'</p>'):'';
     return detail(item,params)+readingSources+(record?.id?subjectLinks(record.id):'')+provenance+(regional||pictures)+(item.pictures?.length && item.kind==='files'?mediaDialog():'')
-      + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>资料来源</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
+      + (references.length ? `<section class="ap-detail-section entry-references" data-ai-section="${escape(record.id)}:references"><h2>${bookReference?'参考文献':'资料来源'}</h2><ol>${references.map(ref=>'<li>'+ref+'</li>').join('')}</ol></section>` : '')
       + (evidence.length ? `<section class="ap-detail-section" data-ai-section="${escape(record.id)}:citations"><h2>资料引文</h2><ul>${evidence.join('')}</ul></section>` : '')
       + (relatedLinks ? `<section class="ap-detail-section ap-related-section"><h2>关联条目</h2><ul class="ap-related-links">${relatedLinks}</ul></section>` : '');
   }
@@ -1821,6 +1824,7 @@ export function createAssetPreview(data,options={}){
     if(current?.record?.museumObject?.regionalDress||profileFor(current?.record?.id)||root.querySelector('.region-album'))dressImageFallback(root,events.signal);
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
+    if(root.querySelector('.tm-book-notes'))mountNotes(root,events.signal);
     mountTextilePalette(root,events.signal);
     root.querySelector('[data-citation-url]')?.addEventListener('click',async event=>{
       const button=event.currentTarget;

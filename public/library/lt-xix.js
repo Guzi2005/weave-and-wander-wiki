@@ -221,7 +221,10 @@ export function mountXIX(root,signal){
 export function mountNotes(box,signal){
   const tip=box.querySelector('.lt-tip');
   function show(a){
-    tip.textContent=box.querySelector(a.hash+' span').textContent;
+    const note=box.querySelector(a.hash);
+    tip.textContent=note.dataset.ltSource
+      ?note.dataset.ltSource+'，第 '+a.dataset.ltPages+' 页。'
+      :note.querySelector('span').textContent;
     tip.hidden=false;
     const rect=a.getBoundingClientRect();
     const gap=10,space=innerWidth-rect.right-gap-8;
@@ -247,7 +250,16 @@ export function mountNotes(box,signal){
     if(jump){
       e.preventDefault();e.stopPropagation();
       const dest=box.querySelector(jump.hash);
-      if(jump.dataset.ltNote)dest.querySelector('[data-lt-return]').hash=jump.id;
+      if(jump.dataset.ltNote){
+        const back=dest.querySelector('[data-lt-return]');
+        back.href='#'+jump.id;
+        back.hidden=false;
+        if(jump.dataset.ltPdf){
+          const scan=dest.querySelector('[data-lt-scan]');
+          scan.hash='page='+jump.dataset.ltPdf;
+          scan.textContent='第 '+jump.dataset.ltPages+' 页';
+        }
+      }
       dest.focus({preventScroll:true});dest.scrollIntoView({block:'center'});tip.hidden=true;return;
     }
   },{signal});

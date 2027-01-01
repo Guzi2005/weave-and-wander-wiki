@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {ltThumb,bookId,types,pdf,tableXIX} from '../public/library/lt-xix.js';
 import {ltOpRecords,regionalTypes} from '../public/library/lt-op-sources.js';
 import {patternBrowser} from '../public/library/pattern-tree.js';
-import {tumenasNotes} from '../public/library/tumenas-notes.js';
+import {tumenasNotes,tumenasReference} from '../public/library/tumenas-notes.js';
 
-test('挑织带专著的笔记独立审阅，印页跳转到对应的 PDF 页',()=>{
+test('挑织带专著的脚注定位唯一的文末书目，保留印页与扫描页对应关系',()=>{
   assert.equal(tumenasNotes('WW-BIB-LT-TUMENAS-2003'),'');
   const html=tumenasNotes(bookId);
   assert.ok(html.includes(`data-ai-section="${bookId}:reading-notes"`));
@@ -14,11 +14,22 @@ test('挑织带专著的笔记独立审阅，印页跳转到对应的 PDF 页',(
   for(const [,path] of html.matchAll(/<img src="([^"]+)"/g))assert.ok(existsSync('public'+path));
   const paragraphs=[...html.matchAll(/<p>(.*?)<\/p>/g)];
   assert.ok(paragraphs.length>=10);
-  for(const [,text] of paragraphs){
-    const refs=[...text.matchAll(/#page=(\d+)"[^>]+>〔(\d+)/g)];
-    assert.ok(refs.length);
-    for(const [,file,print] of refs)assert.equal(Number(file)+1,Number(print));
+  const body=html;
+  const footer=tumenasReference(ltOpRecords.find(r=>r.id===bookId));
+  assert.ok(footer.includes('id="lt-note-book"'));
+  assert.ok(footer.includes('data-lt-scan href="'+pdf+'"'));
+  assert.ok(footer.includes('data-lt-return'));
+  assert.doesNotMatch(body,/target="_blank"/);
+  for(const [,text] of paragraphs)assert.match(text,/href="#lt-note-book"/);
+  const refs=[...body.matchAll(/<sup><a href="#lt-note-book" id="([^"]+)" data-lt-note="book" data-lt-pages="([^"]+)" data-lt-pdf="(\d+)"[^>]*>〔([^〕]+)〕/g)];
+  assert.equal(refs.length,body.match(/<sup>/g).length);
+  assert.equal(new Set(refs.map(m=>m[1])).size,refs.length);
+  for(const [,id,label,file,print] of refs){
+    assert.equal(label,print,id);
+    assert.equal(Number(file)+1,Number(print.split('–')[0]),id);
   }
+  assert.ok(refs.some(m=>m[2]==='203'&&m[3]==='202'));
+  assert.equal(tumenasNotes(bookId),html);
 });
 
 test('表 XIX 分页、缺值与原书定位',()=>{

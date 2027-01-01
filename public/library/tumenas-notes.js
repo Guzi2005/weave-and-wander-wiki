@@ -1,7 +1,27 @@
-import {bookId,types} from './lt-xix.js';
-import {chapters,commentary,motifPic,names,page} from './tumenas-motifs.js';
+import {webReference} from './web-reference.js';
+import {bookId,pdf,types} from './lt-xix.js';
+import {chapters,commentary,motifPic,names} from './tumenas-motifs.js';
 
-function section(key,title,native,start,body) {
+// One bibliography entry per book, with a separate return target for each citation.
+function bookCitations(){
+  let use=0;
+  return function page(first,last=first){
+    const label=first===last?String(first):first+'–'+last;
+    return `<sup><a href="#lt-note-book" id="lt-ref-book-${++use}" data-lt-note="book" data-lt-pages="${label}" data-lt-pdf="${first-1}" aria-describedby="lt-note-book" aria-label="第 ${label} 页，查看文末引文">〔${label}〕</a></sup>`;
+  };
+}
+
+export function tumenasReference(record){
+  if(record?.id!==bookId)return '';
+  return `<div class="lt-notes tm-book-notes">
+    <div id="lt-note-book" tabindex="-1" data-lt-source="Vytautas Tumėnas，《立陶宛传统挑织带纹样：类型学与语义学》，Vilnius，Diemedis，2002">
+      ${webReference({...record.source,site:'Vilnius: Diemedis, 2002. Lietuvos etnologija, 9. Lituanistika'},{compact:true})}
+      <a data-lt-scan href="${pdf}" target="_blank" rel="noopener">原书扫描件</a>
+      <a data-lt-return hidden aria-label="返回正文引用处">↩</a>
+    </div><div role="tooltip" class="lt-tip" hidden></div></div>`;
+}
+
+function section(page,key,title,native,start,body) {
   return `<section class="ap-detail-section lt-reading" data-ai-section="${bookId}:${key}">
     <h2>${title}</h2><div class="tm-original" lang="lt">${native} ${page(start)}</div>${body}</section>`;
 }
@@ -10,11 +30,11 @@ function table(caption,labels,rows){
   return `<div class="tm-scroll" tabindex="0" aria-label="${caption}"><table><caption>${caption}</caption><thead><tr>${labels.map(l=>'<th scope="col">'+l+'</th>').join('')}</tr></thead><tbody>${rows.map(([head,...cells])=>'<tr><th scope="row">'+head+'</th>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 }
 
-function intro(){
-  return section('reading-notes','前言','Pratarmė',11,`
+function intro(page){
+  return section(page,'reading-notes','前言','Pratarmė',11,`
     <p>在口传和亲手传授的技艺里，反复临摹前人的图样也是传递知识的方式。图梅纳斯把织工保留下来的旧形式与讲述图样时使用的词放在一起研究。书中的“原型”是他比较不同年代与地区的材料后提出的构形假说。${page(11,12)}${page(109)}${page(220,221)}</p>
-    <p>这部专著由作者 1998 年在维陶塔斯大帝大学提交的民族学博士论文扩写而成。田野工作跨 1987–1998 年。书中地名、方言称呼与图版分散在正文、章末注和书后图录中。以下按原书章次译述，〔〕内为印页，可直达扫描页。${page(253)}${page(117,123)}${page(242,251)}</p>`)+
-  section('methods','导论','Įvadas',12,`
+    <p>这部专著由作者 1998 年在维陶塔斯大帝大学提交的民族学博士论文扩写而成。田野工作跨 1987–1998 年。书中地名、方言称呼与图版分散在正文、章末注和书后图录中。以下按原书章次译述，〔〕内为原书印页。${page(253)}${page(117,123)}${page(242,251)}</p>`)+
+  section(page,'methods','导论','Įvadas',12,`
     <h3>研究对象与前人图录</h3>
     <p>作者研究的是从经线中挑出花纹的织带。主纹与地组织共用同一带面。广布于不同大陆的斜线几何纹，在织带上还受到带宽、挑线方式和重复次序的限制。${page(12,14)}${page(252)}</p>
     <p>表 II 把塔莫沙伊蒂斯夫妇《Lithuanian Sashes》中的风格化线图同原件图样配对。到称名研究时，作者又剔除了两份只有名字而没有相应图形的资料，分别列有 23 个和 46 个名称。${page(19,20)}${page(112)}</p>
@@ -28,8 +48,8 @@ function intro(){
     <p>早期藏品有的只有馆员按形制判定的地区。田野调查时，还能说出旧纹名的受访者主要是祖基亚和苏瓦尔基亚的年长妇女。五地都有图样可比，口述名称的覆盖面却窄得多。${page(28,29)}</p>`);
 }
 
-function forms(){
-  return section('forms','Ⅰ　装饰形态的多样性','Ornamento formų įvairovė',47,`
+function forms(page){
+  return section(page,'forms','Ⅰ　装饰形态的多样性','Ornamento formų įvairovė',47,`
     <h3>1　挑织带装饰的独立体系</h3>
     <p>民间对彩纹常用 <i lang="lt">margieji raštai</i>，作者从这一称法读出闪动、变化的感觉。图 1 将西伯利亚的两条挑织带与一条毛巾的带状装饰并置，图 3 又展示里加 12–14 世纪渔网浮子上的所有权标记。相同轮廓可以出现在不同材质和用途的物件上。${page(47)}${page(50,54)}</p>
     <p>地图 1 比较 18 世纪末至 20 世纪上半叶的四级分布密度。南部和西部祖基亚、苏瓦尔基亚、小立陶宛及萨莫吉希亚海岸较密。中部萨莫吉希亚等地虽少见织带，也留有构图复杂的实例。表 V 展示奥克施泰蒂亚早期的多纹带，表 VI 则列拉脱维亚例。${page(48,50)}${page(62,65)}${page(221)}${page(251)}</p>
@@ -57,12 +77,12 @@ function forms(){
     <dl class="lt-repeat"><dt>+A　+A　+A　+A</dt><dd>同向相接，或以素地、线隔开。${page(98)}</dd><dt>+A　+V　+A　+V</dt><dd>同一母题正立、倒置相间。${page(99)}</dd><dt>+A　−A　+A　−A</dt><dd>花与地轮流显出同形。翻到双面带背面，花地互换。${page(98,99)}</dd></dl>`);
 }
 
-function meanings(){
+function meanings(page){
   const row=no=>{
     const t=types[no-1];
-    return [motifPic(t)+'<br>'+no+'　'+t.zh,'<i lang="lt">'+t.lt+'</i><br>'+names(t)+page(t.page+1),commentary(no)];
+    return [motifPic(t)+'<br>'+no+'　'+t.zh,'<i lang="lt">'+t.lt+'</i><br>'+names(t)+page(t.page+1),commentary(no,page)];
   };
-  return section('semantics','Ⅱ　意义与神话世界','Reikšmės ir mitinis pasaulis',109,`
+  return section(page,'semantics','Ⅱ　意义与神话世界','Reikšmės ir mitinis pasaulis',109,`
     <h3>1　织带符号的语义环境</h3>
     <h4>谁给花纹起名</h4>
     <p>博物馆登记卡上写着花名，未必出自织工之口。有些记录没有引号，编目人也会用熟悉的术语概括一幅图。作者重视方言形式，尤其留意不同地点对同一图形反复使用的俗称。他把可与实物或图形配对的名字编成词表，异名和同名异形用字母续排。${page(112,115)}</p>
@@ -94,20 +114,21 @@ function meanings(){
     ${chapters.map(([no,start,title])=>{
       const t=types[no-1];
       return `<h4 class="tm-motif">${motifPic(t)}${title} ${page(start)}</h4>
-        <div>表 XIX 第 ${no} 类　<i lang="lt">${t.lt}</i>　${names(t)}${page(t.page+1)}</div>${commentary(no)}`;
+        <div>表 XIX 第 ${no} 类　<i lang="lt">${t.lt}</i>　${names(t)}${page(t.page+1)}</div>${commentary(no,page)}`;
     }).join('')}
     ${table('在称名录和地方纹样表中交叉查找',['表 XIX','类名与俗称','形态和异名'],[4,7,8,10,11,13,15,16,18,19,21,22,23,24,25,27,28,31,35,36,37].map(row))}`);
 }
 
-function endMatter(){
-  return section('conclusions','结论','Išvados',220,`
+function endMatter(page){
+  return section(page,'conclusions','结论','Išvados',220,`
     <p>在作者的构形分析中，一枚符号可以通过抽去局部、增加枝杈、并置或倒转成为另一枚符号。田野称呼有时保留这种联系，有时改从负形或局部取名。因此，同一幅织带既可按组织和构图比较，又可按织工所说的名字追踪它在地区间的变体。${page(220,224)}</p>
     <p>把婚姻双方联在一起、把礼物系给送葬者、把供物留在树上，都是作者讨论“系结”的起点。他进一步把带子联系到生命树和双生神话，并将彩虹的俗称 <i>Laumės juosta</i> 与槲寄生的俗称 <i>Laumės šluota</i> 并读。这里的“带”和“扫帚”是神话比较中的词义线索。${page(223,225)}</p>`)+
-    [['collections','博物馆藏品','Muziejų eksponatai',226],['archives','档案材料','Archyvinė medžiaga',227],['references','参考文献','Literatūra',229],['illustrations','插图目录','Iliustracijos',242],['summary','英文摘要','Summary',252],['plates','英文图目','List of Illustrations',261],['places','地名索引','Vietovardžių rodyklė',271]]
-    .map(([key,title,lt,p])=>section(key,title,lt,p,key==='illustrations'?`<div>表格 ${page(242)}　绘图与照片 ${page(244)}　彩色照片 ${page(249)}　地图 ${page(251)}</div>`:'')).join('');
+    [['collections','博物馆藏品','Muziejų eksponatai',226],['archives','档案材料','Archyvinė medžiaga',227],['literature-index','原书参考文献','Literatūra',229],['illustrations','插图目录','Iliustracijos',242],['summary','英文摘要','Summary',252],['plates','英文图目','List of Illustrations',261],['places','地名索引','Vietovardžių rodyklė',271]]
+    .map(([key,title,lt,p])=>section(page,key,title,lt,p,key==='illustrations'?`<div>表格 ${page(242)}　绘图与照片 ${page(244)}　彩色照片 ${page(249)}　地图 ${page(251)}</div>`:'')).join('');
 }
 
 export function tumenasNotes(id){
   if(id!==bookId)return '';
-  return '<link rel="stylesheet" href="/library/lt-xix.css"><link rel="stylesheet" href="/library/tumenas.css">'+intro()+forms()+meanings()+endMatter();
+  const page=bookCitations();
+  return '<link rel="stylesheet" href="/library/lt-xix.css"><link rel="stylesheet" href="/library/tumenas.css">'+intro(page)+forms(page)+meanings(page)+endMatter(page);
 }
