@@ -4,7 +4,8 @@ import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // Depth, knot, rear, fold intake and physical scale are display hypotheses.
 import {writeFile} from 'node:fs/promises';
 import {garment} from './lem-glb.mjs';
-import {charts,span} from './sam-weave.mjs';
+import {registration,span,rowAtY} from '../public/library/sam-tape.js';
+import {charts,tapeStart,tapeEnd} from './sam-weave.mjs';
 const {sin,cos,abs,sqrt,PI,max,min,exp}=Math, tau=2*PI;
 const textures=await charts();
 const unit=.00072;
@@ -214,11 +215,14 @@ for(const only of ['Set',...groups]){
  }
  for(const side of [-1,1]){
    const tag=side<0?'long':'short';
-   batch('Belt_'+tag,side<0?'long':'tape',grid=>grid(24,248,(u,_q,_i,j)=>{
-     // Preserve the original mesh density, then resolve each terminal pick.
-     const v=j<=188?j/200:.94+(j-188)/1000;
+   const long=side<0,limit=tapeEnd(long);
+   batch('Belt_'+tag,long?'long':'tape',grid=>grid(24,400,(u,v)=>{
      const [x,y,z]=end(side,v,2*u-1);
-     return [x,y,z,u,v];
+     const row=rowAtY(long,y);
+     const tilt=registration(long,max(0,row))[3];
+     const fade=min(1,max(0,((long?1824:1749)-y)/30));
+     const along=rowAtY(long,y-tilt*(u-.5)*24/19.5*fade);
+     return [x,y,z,u,(along-tapeStart)/(limit-tapeStart)];
    }));
    fringe(batch,end,side,tag);
  }

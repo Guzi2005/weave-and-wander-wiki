@@ -14,6 +14,7 @@ import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
 import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
+import {tapeStudy} from './sam-tape-study.js';
 import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {downloadModel} from './model-download.js';
@@ -1524,6 +1525,7 @@ export function createAssetPreview(data,options={}){
       ${textilePalette(item.record)}
       ${plateDescription(item.record)}
       ${dimu?dimuDetails(item.record,escape):limis?limisDetails(item.record,escape):''}
+      ${tapeStudy(item.record)}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
       ${switchesByStage?'':switches}

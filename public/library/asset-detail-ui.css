@@ -148,14 +148,31 @@
 .ap-lem-layers {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:14px var(--sans)}
 .ap-lem-layers label {display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .ap-lem-layers input {width:15px;height:15px;margin:0;accent-color:var(--indigo)}
-[data-sam-study] [hidden]{display:none!important}
-[data-sam-study] button{font:inherit;background:transparent;border:1px solid #82968b;padding:.28em .85em;cursor:pointer;color:inherit}
-[data-sam-study] button[aria-pressed=true]{background:#236c60;color:white}
-[data-sam-study] select{max-width:100%;width:auto;min-height:2.35em;font:inherit}
-[data-sam-study] small{display:block;margin-top:.5em}
+:is([data-sam-study],[data-tape-study]) [hidden]{display:none!important}
+:is([data-sam-study],[data-tape-study]) button{font:inherit;background:transparent;border:1px solid #82968b;padding:.28em .85em;cursor:pointer;color:inherit}
+:is([data-sam-study],[data-tape-study]) button[aria-pressed=true]{background:#236c60;color:white}
+:is([data-sam-study],[data-tape-study]) select{max-width:100%;width:auto;min-height:2.35em;font:inherit}
+:is([data-sam-study],[data-tape-study]) small{display:block;margin-top:.5em}
 .sam-compare-controls {display:flex;gap:.45em;flex-wrap:wrap;align-items:center}
 @media(max-width:560px) {
   .sam-compare-controls {padding-right:34px}
   .sam-compare-controls>select {flex-basis:100%}
-  [data-sam-study] button {padding:.3em .5em}
+  :is([data-sam-study],[data-tape-study]) button {padding:.3em .5em}
+}
+
+[data-tape-study] canvas {display:block;width:100%;max-height:46vh;object-fit:contain;margin:.55em 0;background:#ebe7dd}
+[data-tape-study] canvas:nth-of-type(2) {image-rendering:pixelated}
+[data-tape-study] .sam-compare-controls>select {flex:0 1 auto;min-width:0}
+[data-tape-study] .sam-compare-controls {padding-right:0}
+[data-tape-study] .sam-tape-opacity {display:flex;gap:.85em;align-items:center;margin-top:.8em}
+.sam-tape-opacity input {flex:1;min-width:0}
+.sam-tape-opacity output {min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+
+.sam-tape-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5em}
+[data-tape-study] .sam-tape-details button {padding:.35em;font-size:.85em}
+[data-tape-study] .sam-tape-details canvas {height:58px;margin:0 0 .3em;background:transparent;image-rendering:pixelated}
+[data-tape-study] .sam-tape-details button:hover {background:#82968b22}
+@media(max-width:560px) {
+  [data-tape-study] {padding-right:32px}
+  [data-tape-study] .sam-tape-opacity {gap:.35em}
 }

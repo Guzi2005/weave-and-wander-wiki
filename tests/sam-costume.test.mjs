@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {picks,face,inverse} from '../public/library/sam-bands.js';
+import {element,tapeColour,locate} from '../public/library/sam-tape.js';
+import {tapeStudy} from '../public/library/sam-tape-study.js';
 import {addSamCostume} from '../lib/sam-costume.mjs';
 import {limisDetails} from '../public/library/limis.js';
 import {limisImages} from '../public/library/limis-images.js';
@@ -28,6 +30,7 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
   addSamCostume(db);addSamCostume(db);
   const [set,...parts]=db.records;
   assert.equal(parts.length,5);
+  for(const item of db.records)assert.equal(tapeStudy(item).includes('data-tape-study'),item===set||item.id.endsWith('-BELT'));
   assert.ok(parts.every(p=>p.parent_id===set.id&&!p.museumObject&&p.status==='试作'));
   assert.equal(set.museumObject.accession,'ŠAM E–O 23/1-5');
   assert.match(limisDetails(set,String),/data-sam-study[\s\S]*短带流苏[\s\S]*长带流苏/);
@@ -100,7 +103,7 @@ test('原图同坐标叠合，左右织带和前腰的 RGB 逐通道平均绝对
     return im.ensureAlpha().raw().toBuffer();
   }));
   for(const [x1,x2,y1,y2,limit] of [
-    [297,320,965,1490,24],[415,447,958,1688,27],[205,580,778,879,40],
+    [297,320,965,1490,21],[415,447,958,1688,25],[205,580,778,879,40],
     [478,607,936,1032,26],[478,607,1148,1250,25],[478,607,1350,1454,24],
     [478,607,1550,1655,27],[178,274,1729,1828,28],
     [350,485,1700,1865,52],[253,340,1784,1940,46]
@@ -122,4 +125,36 @@ test('围裙五层图案的半周期不等价，主纹与上下两边相位相�
   }
   assert.deepEqual(picks.map(part=>part.map(row=>row===face?'A':'B').join('')),['AB','B','ABBA','B','BA']);
   assert.ok([...face].every((c,i)=>c!==inverse[i]));
+});
+
+test('希奥利艾织带分区按元素排布，长带循环，短带保留错位与折角',()=>{
+  const repeat=Array.from({length:50},(_,r)=>Array.from({length:15},(_,i)=>element(true,i-7,r+26)).join('|'));
+  for(let d=1;d<50;d++)assert.notDeepEqual([...repeat.slice(d),...repeat.slice(0,d)],repeat);
+  for(let r=26;r<76;r++)for(let i=-7;i<=7;i++)assert.equal(element(true,i,r),element(true,i,r+50));
+  assert.equal(element(true,0,39),'diamond');
+  assert.equal(element(true,4,39),'dot');
+  assert.equal(element(true,0,64),'');
+  assert.equal(element(true,2,64),'hook');
+  assert.equal(element(false,-4,53),'diamond');
+  assert.equal(element(false,3,100),'angle');
+  assert.equal(element(false,3,133),'angle');
+  for(const x of [7.7,8.45,9.5,10.8,11.75]){
+    assert.equal(tapeColour(false,x,28),tapeColour(false,-x,28));
+    assert.notEqual(tapeColour(false,x,28),tapeColour(false,x,29));
+    assert.equal(tapeColour(false,x,28),tapeColour(false,x,30));
+  }
+});
+
+test('希奥利艾长短带的内外边纹分别比对原图',async()=>{
+  const [a,b]=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(f=>
+    sharp('public/assets/research/limis/'+f).removeAlpha().raw().toBuffer()));
+  for(const long of [false,true])for(const sign of [-1,1]){
+    let sum=0,count=0;
+    for(let row=10;row<=250;row+=.5)for(let x=7.6;x<11.8;x+=.5){
+      const [u,v]=locate(long,row,x*sign);
+      const offset=3*(781*Math.floor(v)+Math.floor(u));
+      for(let i=offset;i<offset+3;i++){sum+=Math.abs(a[i]-b[i]);count++;}
+    }
+    assert.ok(sum/count<30,'边纹 RGB 平均绝对差 '+sum/count);
+  }
 });

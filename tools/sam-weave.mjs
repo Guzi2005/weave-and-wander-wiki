@@ -1,3 +1,4 @@
+import {tapeColour} from '../public/library/sam-tape.js';
 import {axis,layerAt,strips,halfWidths,picks,pickAt} from '../public/library/sam-bands.js';
 import {fileURLToPath} from 'node:url';
 // Colour charts in reference-pixel units. Independent woven repeats, no photographic projection.
@@ -113,51 +114,13 @@ function border(pixels){
     return colours[id];
   };
 }
-// Positions are measured in the LIMIS front view. Each drop narrows and
-// twists independently. Classify thread colour on the rectified 31-column
-// face, retaining changes of phase rather than tiling a generic diamond.
-const left=[[820,377,44],[926,314,49],[972,312,50],[1070,310,49],[1190,309,47],[1360,308,44],[1480,308,41],[1570,309,34],[1670,312,25],[1750,312,18],[1786,312,17],[1810,311,14],[1824,310,10]];
-const right=[[820,377,44],[922,429,51],[980,430,52],[1090,431,52],[1200,431,51],[1350,431,50],[1440,433,49],[1540,432,48],[1640,433,48],[1704,436,46],[1728,435,39],[1749,435,31]];
-export function span(y,l){
-  const stops=l?left:right;
-  let i=1;
-  while(i<stops.length-1&&y>stops[i][0])i++;
-  const a=stops[i-1],b=stops[i],s=max(0,min(1,(y-a[0])/(b[0]-a[0])));
-  return [1,2].map(k=>a[k]+(b[k]-a[k])*s);
-}
 const pixels=await sharp(fileURLToPath(new URL('../public/assets/research/limis/limis-211140388.jpg',import.meta.url))).removeAlpha().raw().toBuffer();
-async function threads(l){
-  const length=l?1004:929;
-  const rows=Array.from({length:Math.ceil(length/1.125)},(_,n)=>{
-    let y=820+n*1.125+.5625;
-    if(y<950)y+=150;
-    const [cx,w]=span(y,l);
-    return Array.from({length:31},(_,j)=>{
-      const x=cx+(j-15)*w*.634/31;
-      const offset=3*(781*Math.round(y)+Math.round(x));
-      const sum=k=>.5*pixels[offset+k]+.125*(pixels[offset+k+3]+pixels[offset+k-3]+pixels[offset+k-2343]+pixels[offset+k+2343]);
-      return min(4,max(0,Math.round((sum(1)/sum(0)-.32)*7.35)));
-    });
-  });
-  return cloth(96,length*2,(x,y)=>{
-    const edge=min(x,48-x);
-    const tail=y-length+(l?35:46);
-    if(tail>=0&&(!l||edge>=10)){
-      const upper=tail<(l?14:22);
-      const pick=floor(tail/(upper?7:3));
-      const thread=floor(x/(l?4:2));
-      if(edge<6&&upper)return pick%2?'254638':'a82836';
-      if(l)return (thread+pick)%3?'df4727':'ffdaa1';
-      return (thread+pick)%2?'fbe4b7':pick%3?'af321e':'d84a29';
-    }
-    if(edge<1)return '15362d';
-    if(edge<3.2)return floor(y/2)%3?'255349':'d79b63';
-    if(edge<6.3)return ['e03448','306454','efdaaa'][floor(y/2)%3];
-    if(edge<8.8)return floor(y/1.7)%3?'1f5a44':'b13136';
-    const j=min(30,max(0,floor((x-8.8)/30.4*31)));
-    const n=floor((y+(j%2)*.1)/1.125);
-    const pick=rows[min(n,rows.length-1)][j];
-    return (j+n)%3?['ee3322','f46445','f99670','f9c198','ffe8be'][pick]:['c62a1a','de4a37','e88368','efaf8c','f8d8b6'][pick];
+export const tapeStart=-50;
+export function tapeEnd(long){return long?308:274;}
+function threads(long){
+  return cloth(192,(tapeEnd(long)-tapeStart)*10,(i,j)=>{
+    const x=(i+.25)/4-12,row=tapeStart+(j+.25)/5;
+    return tapeColour(long,x,row);
   });
 }
 export async function charts(){

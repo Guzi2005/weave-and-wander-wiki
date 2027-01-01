@@ -1,3 +1,4 @@
+import {mountTape} from './sam-tape-study.js';
 import {paragraphNote} from './web-reference.js';
 
 import {axis,strips,knife,lap,picks} from './sam-bands.js';
@@ -67,7 +68,7 @@ export function samStudy(record){
   const ref=(text,key)=>paragraphNote(id+'-study-'+key,{...record.source,section:'ŠAM E–O 23/1-5 · 馆图 211140388 正面'},text);
   const fit='正面按馆图 781 × 2048 像素配准。两圈珠串的最低点约在第 328、364 行，前襟下缘在第 768 行。五道围裙花带逐道对位。按馆图左长右短，两根垂带的织面分别止于约第 1824、1749 行。';
   const fringe='按复刻要求，织带下缘只散出红白两色。每股彩线横贯带尾，两端从带边垂下。长带随扭转错开两侧出线点。遮挡处的穿线路径、股数与前后层次均为试作推定。';
-  const gaps='试作以同一格纹制作马甲与半裙。共用面料和打结方式按复刻要求设定。馆录没有尺寸和背面照，后领、围度、褶内收量、腰结、珠数和织纹循环均为推定。模型按正面褶线分段定位，将折回的布面藏入褶底。两根垂带各按自身宽度取样，用 31 列色格记录红白分布。列数是模型分辨率。实物经纱根数未详，侧褶、裙边、织带细纹与散穗仍有偏差。';
+  const gaps='试作以同一格纹制作马甲与半裙。共用面料和打结方式按复刻要求设定。馆录没有尺寸和背面照，后领、围度、褶内收量、腰结、珠数和织纹循环均为推定。模型按正面褶线分段定位，将折回的布面藏入褶底。两根垂带按各自的中线、带宽和左右边纹高度展平，分区排色见下方检验。实物经纱根数未详，侧褶、裙边、织带细纹与散穗仍有偏差。';
   const pleats='按正面视角，马甲下摆的褶面都向右盖住下一道。每道布从左向右铺开，到右缘折回，藏在下层再向右引出。截面取自模型折线，统一了褶距便于看清走向。右压方向按复刻要求设置，折深为试作值。';
   const apron='从上到下，第 1、3、5 道由中间的红纹向上下各排白纹、黄纹，第 2、4 道交换白黄次序。主纹的整块与碎点交替出现，只取半个花距会把两者混在一起。细色线作为分隔，随各道弧线延伸。';
   const logic='单循环用 20 格记录色位。第一排依次为三格显色、一格底色、三格显色、三格底色，再交替排四个单点，末尾留三格底色。记这一排为 A，显色和底色互换为 B。从上到下五层依次排 AB、B、ABBA、B、BA。图中省略分隔细线，格数只描述模型。';
@@ -101,6 +102,7 @@ export function samStudy(record){
 }
 
 export function mountSam(root){
+  mountTape(root);
   const panel=root.querySelector('[data-sam-study]');
   if(!panel)return;
   const [photo,model]=['limis-211140388.jpg','sam-eo-23-front.webp'].map(file=>{
