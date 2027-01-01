@@ -17,6 +17,9 @@ const tabs=[
 
 export function gameMarkup(page,btn){
   const plates=albumPlates(albumFor(page));
+  const countries=[...new Set(page.pieces.map(p=>p.country).filter(Boolean))];
+  const selector=countries.length?'<select class="sb-countries" aria-label="按原版国名筛选衣帽"><option value="">全部衣帽</option>'+
+    countries.map(name=>'<option>'+name+'</option>').join('')+'</select>':'';
   const index=plates.findIndex(p=>p.id===page.id);
   const turn=(offset,icon)=>{
     if(plates.length===1)return '';
@@ -34,7 +37,7 @@ export function gameMarkup(page,btn){
         tabs.map(([key,label,icon])=>btn(key,label,icon)).join('')+
       '</div>'+
       '<div class="sb-leaf">'+
-        '<div class="sb-place">'+turn(-1,'chevron-left')+btn('index',plateLabel(page))+turn(1,'chevron-right')+'</div>'+
+        '<div class="sb-place">'+turn(-1,'chevron-left')+selector+btn('index',plateLabel(page))+turn(1,'chevron-right')+'</div>'+
         '<div class="sb-furniture-guide">'+'<select aria-label="家具图版"><option value="library">书房</option><option value="nursery">1905 儿童房</option><option value="kitchen">厨房</option><option value="cambridge">1910 儿童房</option></select>'+btn('guide','原页','book-2')+'</div>'+
         '<div class="sb-rack"></div><div class="sb-thumb" aria-hidden="true"></div>'+
         '<div class="sb-lucky">'+btn('mix','随机换装','shuffle')+'</div>'+
@@ -283,7 +286,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
   let scrolling,grip,touchPreview;
   function positionThumb(){
     const height=rack.clientHeight,range=rack.scrollHeight-height;
-    thumb.hidden=range<=0||height<=30||!['scenes','furniture'].includes(category);
+    thumb.hidden=range<=1||height<=30||!['scenes','furniture','clothes'].includes(category);
     if(thumb.hidden)return;
     const size=Math.max(30,height*height/rack.scrollHeight);
     thumb.style.height=size+'px';
@@ -354,6 +357,10 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     }
   }
   let rackRequest=0;
+  const countries=q('.sb-countries');
+  if(countries)countries.onchange=()=>{
+    lastCategory=null;draw();rack.scrollTo(0,0);
+  };
   function drawRack({page,state,img,room,toy}){
     clearCaptions();
     rack.replaceChildren();
@@ -464,6 +471,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
       }
     }else{
       for(const p of category==='furniture'?furniture:page.pieces){
+        if(category==='clothes'&&countries?.value&&p.country!==countries.value)continue;
         if(p.furniture&&p.furniture!==collection.value)continue;
         if(toy){
           if(p.id!==toy&&!fitting(p,toy))continue;
@@ -846,7 +854,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     if(drag){clearTimeout(drag.hold);drag.copy?.remove();drag=null}
     past.length=0;active=null;
     const pages=albumPlates(albumFor(page)),i=pages.findIndex(p=>p.id===page.id);
-    q('[data-cmd=index]').textContent=plateLabel(page);
+    q('[data-cmd=index]').textContent=countries?'原页':plateLabel(page);
     q('[data-cmd=index]').title=page.recordId?'查看馆藏纸偶':'翻阅各篇';
     for(const a of q('.sb-place').querySelectorAll('a')){
       const next=pages[(i+(a.previousElementSibling?1:-1)+pages.length)%pages.length];

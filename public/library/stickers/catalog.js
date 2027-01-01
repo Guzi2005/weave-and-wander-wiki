@@ -16,6 +16,7 @@ export const plateTerms=p=>[p.recordId?p.title+' 换装纸偶 柏林 '+p.accessi
   piece.kind==='person'||piece.pet?[piece.name,piece.caption]:[piece.name])].join(' ');
 export function keywords(p){
   const a=albumFor(p);
+  if(a.sheets)return [a.ip,a.title,a.artist,a.stamp,'纸偶 换装',plateTerms(p),...a.sheets.map(s=>s.title)].join(' ');
   if(p.sourceId)return [a.ip,a.title,a.artist,a.stamp,'纸偶 换装',plateTerms(p)].join(' ');
   if(a.museum)return plateTerms(p);
   return ['贴纸书','纸娃娃','换装','人偶','图鉴画册',a.ip,a.title,a.artist,a.original,a.year,a.book,plateTerms(p),
@@ -25,6 +26,13 @@ export function keywords(p){
 // The shelf and details share real bibliography IDs. Only the 1978 selection
 // contains this set of plates, even when another volume features the same doll.
 export function bookLinks(id){
+  const spread=albums.find(a=>a.sheets?.some(s=>s.id===id));
+  if(spread){
+    const s=spread.sheets.find(s=>s.id===id),[page]=albumPlates(spread);
+    const href=pageHref(page,byId(page,s.piece))+'&amp;view=play';
+    return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
+      '<a href="'+href+'"><img src="'+s.src+'" alt=""><span>'+s.title+' · 换装</span></a></div></template>';
+  }
   const sheet=allPlates.find(p=>p.sourceId===id);
   if(sheet)return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
     '<a href="'+pageHref(sheet)+'"><img src="'+sheet.src+'" alt=""><span>'+sheet.title+' · 换装</span></a></div></template>';
@@ -131,6 +139,12 @@ export function connectAlbum(nodes,edits){
       put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',owner,
         page.recordId||page.sourceId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
       const original='#/asset/'+firstIssue;
+      for(const sheet of album.sheets||[]){
+        const href='#/asset/'+sheet.id,entry=nodes.get(href);
+        if(!entry)continue;
+        nodes.get(url).edges.push({href,label:'原图版'});
+        if(!entry.edges.some(e=>e.href===url))entry.edges.push({href:url,label:'换装游戏'});
+      }
       if(page.id==='dingle'&&nodes.has(original)){
         const from=nodes.get(original);
         if(!from.edges.some(e=>e.href===url))from.edges.push({href:url,label:'再版图版'});

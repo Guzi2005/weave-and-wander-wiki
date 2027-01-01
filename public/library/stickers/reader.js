@@ -19,6 +19,8 @@ import {silhouette,clearance,outlinePoint} from '../relation-outline.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isJournal=album=>album.unit==='页';
 export function albumCitation(album,page){
+  if(album.sheets)return esc(album.artist)+', <cite>'+esc(album.ip)+'</cite> · Whitman Publishing Company, 1934 · '+
+    '<a href="'+albumBook(album)+'">第 900 号 · '+albumPage(album,page)+'</a>';
   if(page.sourceId)return '<cite>'+esc(page.original)+'</cite> · '+esc(album.artist?album.artist+' · '+album.stamp:album.ip)+
     ' · <a href="#/asset/'+page.sourceId+'">'+esc(albumPage(album,page))+'</a>';
   if(album.museum)return '<cite>'+esc(page.title)+'</cite>，'+esc(page.date)+'，柏林欧洲文化博物馆藏，<span class="sb-locator">'+esc(page.accession)+'</span>。';
@@ -134,7 +136,11 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const grid='<div class="sb-grid">'+volume.map(p=>'<a href="'+pageHref(p)+'">'+
       (p.covers?.length?'<canvas></canvas>':'<img src="'+p.src+'" alt="">')+
       plateLabel(p)+compactTags([album.title,albumPage(album,p)])+'</a>').join('')+'</div>';
-    const source=page.sourceId?
+    const source=album.sheets?
+      '<a href="'+bookHref+'">'+esc(album.book)+'</a> · '+esc(album.artist)+' · '+album.stamp+
+      '<div class="sb-grid">'+album.sheets.map(s=>'<a href="#/asset/'+s.id+'"><img src="'+s.src+'" alt="">'+esc(s.title)+'</a>').join('')+
+      '</div><dl><dt>合版说明</dt><dd>按站内顺序合排，六位女孩共用衣橱。衣帽按原印国名、编号和版型配对，人物没有指定衣装。</dd>':
+      page.sourceId?
       grid+'<dl><dt>图版资料</dt><dd><a href="#/asset/'+page.sourceId+'">'+esc(page.original)+'</a></dd>'+
       '<dt>来源</dt><dd><a href="'+page.source+'" target="_blank" rel="noreferrer">'+esc(page.credit)+' · '+esc(albumPage(album,page))+'</a></dd>'+
       (page.pencil?'<dt>手写改题</dt><dd>'+esc(page.pencil)+'</dd>':''):
@@ -226,7 +232,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     const raw=[...new Set([p.caption,p.instruction].filter(Boolean))].join(' · ');
     const box=p.instructionNote||p.note,strips=pieceNoteStrips(p);
     info.innerHTML='<button type="button" data-close aria-label="关闭图注">'+lineIcon('x')+'</button>'+
-      '<div class="sb-kicker">'+pieceKind(p)+(p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
+      '<div class="sb-kicker">'+pieceKind(p)+(p.sheetId?'　·　<a href="#/asset/'+p.sheetId+'">原图版</a>':p.owner?'　·　'+esc(byId(page,p.owner).name):'')+(p.inferred?'　·　按版型推定':'')+'</div>'+
       (wearable(p)&&(p.fits||p.skipOwner)?'<small>可穿戴　'+wearers(page,p).map(d=>esc(d.name)).join('、')+'</small>':'')+
       '<h2>'+esc(p.name)+'</h2>'+(strips.length?'<div class="sb-captions"></div>':'')+(raw?'<p lang="en">'+esc(raw)+'</p>':'')+
       (p.translation?'<p>'+esc(p.translation)+'</p>':'')+
@@ -252,13 +258,28 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
     b.onclick=activate;
     parent.append(b);return b;
   }
-  let lines;
+  let lines,graphSheet;
   function graph(){
     const host=q('.sb-graph'),doll=byId(page,state.actor);
     host.innerHTML='<div class="sb-graph-tools">'+people(page).map(a=>'<button data-doll="'+a.id+'" aria-pressed="'+(a===doll)+'">'+esc(a.name)+'</button>').join('')+
       '<a href="#/relations?focus='+encodeURIComponent(pageHref(page,doll))+'">全站图谱 ↗</a></div><div class="sb-orbit"><svg width="100%" height="100%" aria-hidden="true"></svg></div><div class="sb-key">实线　穿戴贴片　 ·　 虚线　布景道具</div><div class="sb-evidence"></div>';
     for(const b of host.querySelectorAll('[data-doll]'))b.onclick=()=>focus(byId(page,b.dataset.doll));
-    const orbit=q('.sb-orbit'),parts=related(page,doll);
+    const orbit=q('.sb-orbit');
+    let parts=related(page,doll);
+    if(album.sheets){
+      const partsFor=id=>related(page,doll).filter(p=>p.sheetId===id);
+      const available=album.sheets.filter(s=>partsFor(s.id).length);
+      const filter=document.createElement('select');
+      filter.setAttribute('aria-label','按原图版查看贴片');
+      for(const s of available)filter.add(new Option(s.title,s.id));
+      const active=available.find(s=>s.id===selected.sheetId)||available.find(s=>s.id===graphSheet)||available[0];
+      if(active){
+        graphSheet=filter.value=active.id;
+        filter.onchange=()=>focus(partsFor(filter.value)[0]);
+        q('.sb-graph-tools').prepend(filter);
+        parts=partsFor(graphSheet);
+      }
+    }
     orbit.style.setProperty('--count',parts.length);orbit.toggleAttribute('data-many',parts.length>=8);
     orbit.toggleAttribute('data-dense',parts.length>=11);
     const points=[];
@@ -441,6 +462,7 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       const actors=players(page);
       state.actor=(actors.find(p=>p.id===selected.owner)||actors[0]).id;
     }else select(selected);
+    if(!read&&requested&&album.sheets&&wearable(requested))playPiece(page,state,requested,[0,0],state.actor);
     if(!requested&&read)selected=byId(page,state.looks[state.actor].outfit)||page.pieces.find(p=>fitting(p,state.actor))||selected;
     root.dataset.page=page.id;
     root.toggleAttribute('data-spread',!!page.end);

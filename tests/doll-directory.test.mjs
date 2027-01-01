@@ -18,13 +18,14 @@ import {createAssetPreview} from '../public/library/asset-preview.js';
 import {imageLibraryHref,stampsHref,dollsHref,paperDollsHref} from '../public/library/image-navigation.js';
 import {dollGroups,dollHref,dollKinds,dollKind} from '../public/library/doll-directory.js';
 import {stickerBooks} from '../public/library/stickers/books.js';
+import {paperDollBooks} from '../public/library/paper-doll-books.js';
 import {bookPlates,byId,people,players,slot,pageHref,pieceKind} from '../public/library/stickers/plates.js';
 import {portraitScene,portraitGroup,coverCast} from '../public/library/stickers/portraits.js';
 import {checkedPage,scene,playPiece,photoScene} from '../public/library/stickers/model.js';
 import {connectAlbum} from '../public/library/stickers/catalog.js';
 import {includeTextileBooks} from '../public/library/textile-books.js';
 
-const db={records:[...stickerBooks]};
+const db={records:[...stickerBooks,paperDollBooks.find(book=>book.id==='WW-BIB-PCE-1934')]};
 includeTextileBooks(db);
 const books=db.records.map(record=>({record,id:record.id,title:record.title,cover:record.media[0].path}));
 addDollRecords(db);
@@ -71,7 +72,7 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
   assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
   assert.doesNotMatch(paper,/旅行纪念品|Jenny|换装纸偶|data-doll-album|#\/asset\/WW-BIB-|&kind=paper/);
   assert.deepEqual([...paper.matchAll(/<h2 class="doll-cover" data-ip="([^"]+)"/g)].map(m=>m[1]),
-    ['dolly','lettie','betty','perkins','world-traveler','little-americans','norske-bunader','bunad','popon','inge-maria','elfchen-hans-lutz','hildegard']);
+    ['dolly','lettie','betty','perkins','world-traveler','little-americans','norske-bunader','bunad','popon','peasant-costumes','inge-maria','elfchen-hans-lutz','hildegard']);
   assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
   assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
   assert.equal(render(dollsHref+'&kind=unknown'),dolls);
@@ -565,7 +566,7 @@ test('图书和期刊的侧栏只列出所属 IP，图谱连接馆藏、书目�
       assert.equal(graph.get(ip).edges.filter(edge=>edge.href===url).length,1);
     }
   }
-  assert.equal(memberships.length,stickerBooks.length+2);
+  assert.equal(memberships.length,stickerBooks.length+3);
   assert.equal(new Set(memberships.map(m=>m.id)).size,memberships.length);
   for(const {id,group} of memberships){
     const page=plain(preview.render('asset:'+id));

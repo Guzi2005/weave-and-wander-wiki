@@ -167,7 +167,7 @@ test('connecting the album twice preserves the book, its cover and other graph e
   assert.equal(graph.get(bookHref).cover,'front.jpg');
   assert.deepEqual(graph.get(bookHref).edges.map(e=>e.href),[shelf,'#/existing',rootHref,early.href]);
   assert.deepEqual(graph.get(rootHref).edges.map(e=>e.href),[bookHref,...bookPlates.map(p=>pageHref(p))]);
-  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy),...issueAlbums.map(albumBook)]);
+  assert.deepEqual(graph.get(shelf).edges.map(e=>e.href),[bookHref,albumBook(lane),albumBook(daisy),...issueAlbums.map(albumBook),'#/asset/WW-BIB-PCE-1934']);
 });
 
 const duoIssues=[

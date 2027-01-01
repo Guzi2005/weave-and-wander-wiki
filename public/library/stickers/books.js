@@ -1,6 +1,7 @@
 import {magazineIssues,magazinePlates,ivesImage} from '../paper-issues.js';
 import {isPaperAlbum} from '../paper-doll-books.js';
 import {sheetAlbums} from './sheet-albums.js';
+import {dixon} from './dixon-album.js';
 import {berlin} from './berlin.js';
 
 // The 1978 book, the 1917 serial and the individual drawings have separate identities.
@@ -115,11 +116,12 @@ export const issueAlbums=[
     href:'#/research/books/stickers/'+ipId+'/'+key,historical:true,unit:'页',
     entries:[{number:page,plate:key,title:original}]};
 });
-export const albums=[world,early,lane,berlin,daisy,...issueAlbums,...sheetAlbums];
+export const albums=[world,early,lane,berlin,daisy,...issueAlbums,...sheetAlbums,dixon];
 export const albumFor=page=>albums.find(a=>a.key===page.album);
 export const albumBook=a=>a.collectionHref||'#/asset/'+a.bookId;
 export const albumKey=a=>'ww.sticker.'+a.ipId+'.'+a.key+'.v1';
 export function albumPage(a,p){
+  if(a.sheets)return a.sheets.length+' 张合览';
   if(p.accession)return p.accession;
   if(p.sourceId)return a.key==='mckim'?'馆藏扫描 '+p.number:'收藏图版';
   return a.unit==='页'?'第 '+p.number+' 页':'图版 '+p.number+(p.end?'–'+p.end:'');

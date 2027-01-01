@@ -301,8 +301,15 @@ export function applyPiece(page,s,p,point){
 function dress(page,s,p,toggle){
   const key=slot(p),look=s.looks[p.owner];
   if(p.face||key==='hat'&&(toggle||look.hat!==p.id))delete look.hatAngle;
-  if(toggle&&look[key]===p.id)delete look[key];
+  if(toggle&&look[key]===p.id){
+    delete look[key];
+    if(p.pair&&look.hat===p.pair){delete look.hat;delete look.hatAngle}
+  }
   else{
+    if(p.pair&&fitting(byId(page,p.pair),p.owner)){
+      look.hat=p.pair;
+      delete look.hatAngle;
+    }
     if(p.face)delete look.hat;
     if(key==='hat'&&byId(page,look.outfit)?.face)delete look.outfit;
     look[key]=p.id;

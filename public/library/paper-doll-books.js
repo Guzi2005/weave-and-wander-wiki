@@ -17,6 +17,7 @@ export const paperDollBooks=volumes.map(row=>{
     bookTitles:{foreign:title,chinese,subtitle,language},
     catalogUrl,coverSource,aiSections:['catalog'],
     readingLinks:findingAid?[['封面 · 第 900 号',coverSource],
+      ['ClassicVintageLady · 数字版列 8 张彩页','https://www.etsy.com/listing/1543981803/vintage-paper-dollspeasant-costumes-of'],
       ['法国与保加利亚 · 下方版权行','https://i.pinimg.com/originals/91/5e/06/915e06b3941f256ebd145c120c1098f3.jpg']]:[],
     media:coverSource?[{role:'source',label:'封面',path:'/library/book-covers/'+key.toLowerCase()+'.webp'}]:[],
     notes:[(album?'绘者':'著者')+'：'+author,subtitle&&'副标题：'+subtitle,publisher&&'出版社：'+publisher,

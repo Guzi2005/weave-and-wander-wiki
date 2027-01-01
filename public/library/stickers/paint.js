@@ -10,14 +10,15 @@ export function geometry(p){
   for(const t of p.tabs)d.addPath(new Path2D(hinge(t)));
   return d;
 }
-function draw(ctx,img,path){
+function draw(ctx,img,path,bounds){
   ctx.save();
   ctx.clip(path,'evenodd');
-  ctx.drawImage(img,0,0);
+  if(bounds)ctx.drawImage(img,...bounds,...bounds);
+  else ctx.drawImage(img,0,0);
   ctx.restore();
 }
 export function cut(ctx,img,p,open=0){
-  draw(ctx,p.furniture?furnitureImage(p):img,shape(p));
+  draw(ctx,p.furniture?furnitureImage(p):img,shape(p),p.sheetId?p.box:null);
   if(open>0)for(const tab of p.tabs){
     // Scale along the normal to the crease, preserving the full length of the hinge.
     const [x,y,x2,y2]=tab,a=Math.atan2(y2-y,x2-x);
@@ -177,7 +178,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
   // A hood encloses the head even when the costume stops at the knees.
   if(outfit&&ghost!==outfit.id){
     if(outfit.keep)ctx.clip(new Path2D(outfit.keep));
-    if(outfit.face){
+    if(outfit.face&&!outfit.openFace){
       const silhouette=new Path2D();
       silhouette.addPath(new Path2D(outfit.path),new DOMMatrix().translate(...offset(outfit)));
       if(outfit.kind!=='full')silhouette.rect(x,doll.legs,w,y+h-doll.legs);
@@ -185,6 +186,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     }
     if(outfit.kind==='full'){
       ctx.beginPath();ctx.rect(x,y,w,doll.neck-y);
+      if(doll.features)ctx.rect(doll.features[0]-17,doll.neck,34,16);
       if(outfit.showLegs)ctx.rect(x,doll.legs,w,y+h-doll.legs);
       // Jane's party dress includes stockings, but the sleeves are open.
       if(outfit.keepArms)ctx.rect(x,doll.neck,w,outfit.keepArms);
@@ -223,7 +225,17 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     ctx.save();exclude(ctx,layers);ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
   }
   bodyParts(ctx,img,doll,layers,'front',keep);
-  if(hat)fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
+  if(hat){
+    ctx.save();
+    // The six Dixon faces sit at different positions inside the same paper hood.
+    if(doll.features&&split){
+      const [cx,cy,rx,ry]=doll.features;
+      ctx.beginPath();ctx.rect(-10000,-10000,20000,20000);
+      ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.clip('evenodd');
+    }
+    fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
+    ctx.restore();
+  }
 }
 export function avatar(canvas,img,page,doll,look){
   const [x,y,w]=doll.box,h=doll.neck-y;
