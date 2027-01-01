@@ -26,7 +26,7 @@ export function appendCalendarRail(el,page,entry,inventory,world){
   }
   const documented=entry.places.filter(p=>p.url);
   if(documented.length){
-    const title=inventory?.slug==='luxembourg'?'活动地点（旧区划）':documented.length===1?documented[0].role:'活动地点';
+    const title=documented.length===1?documented[0].role:'活动地点';
     const href=inventory?.href||documented[0].href;
     group([el('small',{text:title}),el('a',{href,class:'wc-locator','aria-label':title+'，查看名录地图',text:entry.country})],
       {'data-weave-locator':documented[0].locator,'data-calendar-areas':documented.map(p=>p.locator).join(' '),'data-calendar-country':entry.regionId.slice(6)});

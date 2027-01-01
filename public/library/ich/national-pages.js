@@ -9,7 +9,7 @@ import {titleTags} from '../title-tags.js';
 import {mountPhotoGallery} from './photo-gallery.js';
 import {locationPanel} from './national-map.js';
 import {catalogMap,regionTotals} from './inventory-map.js';
-import {japanDirectory,japanDirectories,nationalRegion,nations,japanLists,areaName,groupName,loadNational,nationalHref,officialHref,nationalText,normalizeNational} from './national.js';
+import {japanDirectory,japanDirectories,nationalRegion,nations,japanLists,areaName,groupName,loadNational,nationalHref,officialHref,nationalTitle,nationalText,normalizeNational} from './national.js';
 
 export async function renderNational({key,id,directory,view,el,isStale,token,params}){
   const rows=await loadNational(key);
@@ -24,24 +24,29 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
   const requested=directory||params.get('group')||(params.get('scope')==='special'?'304':'');
   const currentGroup=jp&&!id?groups.find(g=>g.group===requested):null;
   const section=currentGroup?.group;
-  const title=id?row?.name||'未收录此项目':section?japanLists[section][0]:info.title;
+  const title=id?(row?nationalTitle(key,row):'未收录此项目'):section?japanLists[section][0]:info.title;
   document.title=title+' · W&W Wiki';
   const trail=[['研究资料','#/research'],['技艺与目录','#/research/techniques']];
   if(id||section)trail.push([info.title,index]);
   if(jp&&row)trail.push([groupName(row),japanDirectory(row.group)]);
   const heading=el('h1',{class:'page-title',text:title});
-  if(row){
+  const translated=row&&title!==row.name;
+  if(translated)heading.append(el('sup',{class:'ich-translated',title:'本站中文译文','aria-label':'本站中文译文',text:'*'}));
+  else if(row){
     heading.lang=info.lang;
     heading.prepend(el('span',{class:'national-flag','aria-hidden':'true',text:jp?'🇯🇵':'🇧🇾'}));
   }
   page.append(breadcrumb(el,...trail,title),heading);
+  if(translated)page.append(el('p',{class:'ich-original',lang:info.lang},[
+    el('span',{class:'entry-language-flag','aria-hidden':'true',text:'🇧🇾'}),' '+row.name
+  ]));
   if(section)page.append(el('div',{lang:'ja',class:'inventory-original'},[el('span',{class:'entry-language-flag',text:'🇯🇵'}),' '+japanLists[section][1]]));
   const region=link('#/region/'+info.region,info.country,'ap-bookmark-tag');
   const tags=el('nav',{class:'mp-asset-links national-tags'},[region]);
   page.append(tags);
   let gallery,photos,rail;
   if(row){
-    const related=r=>link(nationalHref(key,r.id),r.name+(r.place?'　'+r.place.split(',').slice(0,2).join(', '):''));
+    const related=r=>link(nationalHref(key,r.id),nationalTitle(key,r)+(r.place?'　'+r.place.split(',').slice(0,2).join(', '):''));
     const facts=el('dl',{class:'ich-facts'});
     const field=(name,...args)=>{
       if(args.some(Boolean))facts.append(el('dt',{text:name}),el('dd',{},args.filter(Boolean)));
@@ -55,7 +60,7 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
       }
     }
     tags.append(link(jp?japanDirectory(row.group):index+'?group='+encodeURIComponent(row.group),groupName(row),'ap-bookmark-tag'));
-    if(row.zh&&row.zh!==row.name)field('中文检索词',row.zh);
+    if(jp&&row.zh&&row.zh!==row.name)field('中文检索词',row.zh);
     if(jp){
       field('原名录',japanLists[row.group][1]);
       field('台账 ID',row.registry);
@@ -70,9 +75,12 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
       field(({'302':'指定','303':'指定','304':'选定','312':'选取','313':'选取','322':'登录','323':'登录'})[row.group]+'日期',row.date);
 
     }else{
-      field('国家名录编号',row.code);
-      field('登记类别',row.category);
-      field('所在地',row.place);
+      field('名录编号',el('code',{text:row.code}));
+      const category=row.category.endsWith(' - Б')?'Б 类（复原、有记录或可能随时间变化的非物质历史文化遗产）':
+        row.category.endsWith(' - А')?'А 类（保持原貌的非物质历史文化遗产）':
+        row.category==="аб'екты рэгіянальнага значэння"?'地区级项目':row.category;
+      field('登记类别',el('span',{text:category,title:row.category}));
+      if(row.place)field('所在地',el('span',{text:row.placeZh||row.place,title:row.place,lang:row.placeZh?'zh-CN':info.lang}));
       const parent=rows.find(r=>r.id===row.parent);
       if(parent){
         const ancestors=[related(parent)];
@@ -81,10 +89,9 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
         field('所属项目',...ancestors);
       }
       field('地方分项',...rows.filter(r=>r.parent===id).map(related));
-      const decisions=row.decisions.map(t=>el('div',{text:t.authority+'　'+t.date+(t.number?'　№ '+t.number:'')}));
-      field('决定文件',...decisions);
-      for(const r of row.inventory||[]){
-        field('非遗专题库',ext('https://livingheritage-by.com/nks/'+r.page+'/',r.name),r.code&&r.code!==row.code?'该页编号　'+r.code:'');
+      for(const t of row.decisions){
+        field('决定日期',t.date);
+        field('认定文件',t.authority+(t.number?'（第 '+t.number+' 号）':''));
       }
     }
     if(!info.site)field('来源',ext(officialHref(row),(row.agency||info.agency)+(row.page?' 第 '+row.page+' 页':'')+' ↗'));
@@ -92,6 +99,16 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
     if(row.bunkaPhotos)field('官方图版',ext(officialHref(row)+'#:~:text='+encodeURIComponent('写真一覧'),'文化厅「写真一覧」　'+row.bunkaPhotos+' 张 ↗'));
     if(row.illustration&&!row.gallery)field(row.illustration.recordOnly?'馆藏记录':'相关图版',ext(row.illustration.url,row.illustration.label+' ↗'));
     const record=el('div',{class:'national-record'},[facts]);
+    if(row.overview?.length&&row.inventory?.length){
+      const url='https://livingheritage-by.com/nks/'+row.inventory[0].page+'/';
+      const section=el('section',{'data-ai-section':'national-'+key+'-'+id+':overview'},[el('h2',{text:'项目介绍'})]);
+      for(const [i,part] of row.overview.entries()){
+        const ref=ext(url+'#:~:text='+encodeURIComponent(part.anchor),'['+(i+1)+']');
+        ref.title='白俄罗斯非遗清单，项目简述（中文转述）';
+        section.append(el('p',{class:'ich-summary'},[part.text,el('sup',{},[ref])]));
+      }
+      record.append(section);
+    }
     if(row.locality){
       const {role,notes,refs,accessed}=row.locality;
       const section=el('section',{class:'national-evidence','data-ai-section':'national-'+key+'-'+id+':places'},[
@@ -110,7 +127,7 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
       ...p,site:external.site,url:external.url,caption:[p.role,p.caption||row.zh||row.name].filter(Boolean).join('　')
     })));
     if(world||photos.length){
-      gallery=el('figure',{class:'ap-detail-media ich-photo-gallery'+(!world&&photos.length===1?'':' has-thumbnails'),'aria-label':'项目图版'});
+      gallery=el('figure',{class:'ap-detail-media ich-photo-gallery'+(!world&&photos.length===1?'':' has-thumbnails'),'aria-busy':'true','aria-label':'项目图版'});
       page.prepend(gallery);
     }
   }else if(id)page.append(link(index,'返回名录'));
@@ -168,8 +185,9 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
       results.replaceChildren(el('div',{class:'national-total',role:'status',text:totalLabel}));
       const list=el('ol',{class:'national-list'+(section?' in-directory':'')});
       for(const [r] of found.slice((current-1)*size,current*size)){
-        const details=[r.zh,r.type||r.kind,[r.locality?.role,r.regions.map(g=>g.name).join('、')||areaName(r)].filter(Boolean).join('　')].filter(t=>t&&t!==r.name&&t!==groupName(r)).join('　');
-        const label=el('span',{},[el('strong',{lang:info.lang,text:r.name})]);
+        const details=[jp?r.zh:null,r.type||r.kind,[r.locality?.role,r.regions.map(g=>g.name).join('、')||areaName(r)].filter(Boolean).join('　')].filter(t=>t&&t!==r.name&&t!==groupName(r)).join('　');
+        const label=el('span',{},[el('strong',{lang:jp?info.lang:'zh-CN',text:nationalTitle(key,r)})]);
+        if(!jp)label.append(el('small',{lang:info.lang,text:'🇧🇾 '+r.name}));
         if(details)label.append(el('small',{text:details}));
         if(section&&r.supplement)label.prepend(el('small',{text:r.supplement}));
         list.append(el('li',{},[el('a',{href:nationalHref(key,r.id)},[
@@ -195,7 +213,12 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
       el('a',{href:info.site},[
         el('img',{src:heritageBySite.logo,alt:'',width:'40',height:'40'}),el('strong',{text:info.agency})
       ]),
-      ext(row?officialHref(row):info.source,row?'查看原始档案 ↗':'查看官方名录 ↗')
+      ext(row?officialHref(row):info.source,row?'查看原始档案 ↗':'查看官方名录 ↗'),
+      ...(row?.inventory||[]).map(r=>{
+        const a=ext('https://livingheritage-by.com/nks/'+r.page+'/','白俄罗斯非遗清单'+(r.code&&r.code!==row.code?' '+r.code:'')+' ↗');
+        a.title=r.name;
+        return a;
+      })
     ]));
     if(rail)rail.append(card.content);else page.append(card);
   }
@@ -212,7 +235,7 @@ export async function renderNational({key,id,directory,view,el,isStale,token,par
     window.addEventListener('hashchange',()=>toc.cleanup(),{once:true});
   }else view.replaceChildren(page);
   if(gallery)void mountNationalGallery(gallery,photos,world,row,el,ext,params.get('photo'));
-  if(row)mountRelationEntry(page,nationalHref(key,row.id));
+  if(row)mountRelationEntry(page.querySelector('.national-body'),nationalHref(key,row.id));
   window.scrollTo({top:0,behavior:'instant'});
 }
 

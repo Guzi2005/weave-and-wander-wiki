@@ -165,7 +165,7 @@ function countryTitleNames(row){
     '<div>'+english+(english?' · ':'')+'<abbr title="ISO 3166-1 alpha-3">'+esc(abbr)+'</abbr></div></div>';
 }
 
-const divisionLanguages={BG:'bg',BY:'be',EE:'et',FI:'fi',FR:'fr',DE:'de',IE:'ga',LV:'lv',MN:'mn',PL:'pl',RU:'ru',UA:'uk',GB:'en',US:'en',AU:'en'};
+const divisionLanguages={LU:'fr',BG:'bg',BY:'be',EE:'et',FI:'fi',FR:'fr',DE:'de',IE:'ga',LV:'lv',MN:'mn',PL:'pl',RU:'ru',UA:'uk',GB:'en',US:'en',AU:'en'};
 function divisionNames({id,nameEn}){
   const iso=id.slice(0,2);
   const language=id==='FI-01'?'sv':divisionLanguages[iso]||'en';

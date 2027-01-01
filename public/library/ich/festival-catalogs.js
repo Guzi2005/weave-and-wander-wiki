@@ -142,12 +142,12 @@ export function renderFestivalCatalog({view,el,params},catalog){
   const area=params?.get('area');
   const active=stats.counts.has(area)?area:'';
   const layers={
-    luxembourg:'按本站旧三区底图定位，区名为历史区划。市镇及场所见各项来源。',
+    luxembourg:'按活动地点所在县统计，陶市在卢森堡县和卡佩伦县各有一处。',
     singapore:'主巡游与 2026 年社区巡游按场地分别定位，社区发展理事会分区仅作定位参考。',
     thailand:'按泰国国家旅游局 2026 年活动表定位，不能据此判断活动起源或 2027 年安排。',
     korea:'韩服拜年教学、燃灯游行和圆舞传承分别按所引资料定位。'
   };
-  const atlas=catalogMap(el,{key,title:regional?(catalog.slug==='luxembourg'?'活动地点（卢森堡旧三区）':'节庆地域（'+country+'名录）'):'所在国家（'+country+'名录）',
+  const atlas=catalogMap(el,{key,title:regional?(catalog.slug==='luxembourg'?'活动地点（卢森堡国家名录）':'节庆地域（'+country+'名录）'):'所在国家（'+country+'名录）',
     description:layers[catalog.slug]|| (regional?'按条目明确记载的地域归并至一级区划，未定位的记录只计入全国。':'名录仅提供国家层级的关联。'),
     select:code=>{location.hash=catalog.href+(code?'?area='+encodeURIComponent(code):'');}});
   atlas.update(regional?stats:{counts:new Map([[region,rows.length]]),unplaced:0},active);

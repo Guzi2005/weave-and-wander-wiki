@@ -8,7 +8,7 @@ import {museumBooks,repositoryId} from './museum-credits.js';
 import {applyBookCovers} from './book-cover-edits.js';
 import {applyDollPictures} from './doll-pictures.js';
 import {normalizeBookTitle} from './book-titles.js';
-import {nationalHref,nations,nationalRegion,japanDirectories,japanDirectory,japanLists} from './ich/national.js';
+import {nationalHref,nationalTitle,nations,nationalRegion,japanDirectories,japanDirectory,japanLists} from './ich/national.js';
 import {registerStyles} from './style-catalog.js';
 import {expansionPair,branches,distribution as byRegion,bridge} from './relation-expansion.js';
 import {culturalGroups} from './cultural-groups.js';
@@ -491,7 +491,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       reference(href,directory,'所属目录','子目录');
     }
     if(country.site)reference(directory,country.site,'来源站点','名录');
-    for(const r of rows)add(nationalHref(key,r.id),r.name,'nationalIch');
+    for(const r of rows)add(nationalHref(key,r.id),nationalTitle(key,r),'nationalIch');
     for(const r of rows){
       const href=nationalHref(key,r.id);
       if(country.site)reference(href,country.site,'来源站点','收录项目');
@@ -548,7 +548,13 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     add(href, cal.title, 'calendar');
     for (const target of cal.nodeRefs || []) {
       const place=cal.places?.find(p=>p.href===target);
-      if(!nodes.has(target)&&target.startsWith('#/region/'))add(target,place?.label||cal.country||target.slice(9),'region');
+      if(!nodes.has(target)&&target.startsWith('#/region/')){
+        // A venue label may name a village or a street inside the linked division.
+        const [,country,code]=target.match(/^#\/region\/world-(\d{3})\/adm1\/([^/]+)$/)||[];
+        const division=adminCountries[country]?.rows.find(r=>r.id.toLowerCase()===code);
+        add(target,division?.name||place?.label||cal.country||target.slice(9),'region');
+        if(division)hierarchy(tagHref('world-'+country),target,'下辖地区','所属国家');
+      }
       reference(href,target,target.startsWith('#/region/')?place?.role||'关联地域':'世界非遗','相关节日');
     }
   }

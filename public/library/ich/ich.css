@@ -304,7 +304,32 @@
 
 .national-ich .national-flag{font-family:"Atlas Country Flags","Apple Color Emoji","Segoe UI Emoji",sans-serif!important;letter-spacing:normal;display:inline-block;font-size:.63em;margin-right:.55em;vertical-align:.13em}
 .national-body{margin:1.25rem 0}
-.national-layout.has-article-toc{row-gap:0}
+.research-article-layout.national-layout.has-article-toc{max-width:1120px;margin:1.5rem auto 4rem;row-gap:0}
+.national-layout .national-masthead .ich-original{margin-block:.3rem .8rem}
+.national-layout .national-masthead .national-tags{margin-block:.65rem 1rem}
+.national-layout.has-article-toc>.rm-article-toc:not(.is-floating){padding-top:0}
+.national-layout .rm-toc-maps>.national-location{margin-bottom:.85rem}
+.national-layout .national-record .ich-summary{max-width:none}
+@media(max-width:760px){
+  .national-ich:has(+.is-floating) .national-body{padding-inline-end:2.85rem}
+  .national-ich .national-masthead .page-title{text-wrap:balance}
+}
+.national-body .national-record section{margin-top:1.6rem}
+#view .national-ich .ich-photo-gallery[aria-busy=true]{display:none}
+#view .national-ich .ich-photo-credit:not([hidden]){display:flex;align-items:baseline;flex-wrap:wrap;flex:1;gap:.25rem .85rem}
+#view .national-ich .ich-photo-credit a:last-child{margin-inline-start:auto}
+@media(min-width:761px){
+  #view .national-ich .ich-photo-gallery:has(.ich-photo-pair){--gallery-height:clamp(16rem,46svh,30rem)}
+  #view .national-ich .ich-photo-pair:has(.ich-neighbor:not([hidden])) + .ap-thumbnails{display:none}
+  #view .national-ich .ich-photo-pair .ich-neighbor{opacity:.86}
+  #view .national-ich .ich-photo-pair .ich-neighbor:is(:hover,:focus-visible){opacity:1}
+  #view .ich-photo-gallery .ich-photo-pair:has(.ich-neighbor:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view .ich-photo-gallery .ich-photo-pair:has(.ich-neighbor:not([hidden])) .ich-main-photo{grid-column:1;justify-self:end}
+  #view .ich-photo-gallery .ich-photo-pair .ich-neighbor:not([hidden]) + img.ich-main-photo{grid-column:2;justify-self:start}
+  #view .ich-photo-gallery .ich-photo-pair img.ich-main-photo + .ich-neighbor{grid-column:2}
+  #view .ich-photo-gallery .ich-photo-pair .ich-neighbor img{height:var(--gallery-height);object-position:right}
+  #view .ich-photo-gallery .ich-photo-pair .ich-main-photo + .ich-neighbor img{object-position:left}
+}
 .national-layout.has-article-toc>.national-ich{display:contents}
 .national-layout.has-article-toc .national-masthead{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 .national-layout.has-article-toc .national-body{grid-column:1;grid-row:2;margin:0;min-width:0;overflow-wrap:anywhere}

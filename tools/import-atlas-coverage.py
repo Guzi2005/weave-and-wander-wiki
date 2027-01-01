@@ -87,6 +87,9 @@ def world():
     missing=[]
     for country in read(lib/'world-m49.json')['countries']:
         code=country['m49Code']
+        if code=='442':  # ACT cantons, maintained by import-luxembourg-cantons.py
+            countries[code]=read(lib/'atlas-coverage.json')[code]
+            continue
         if code in curated:continue
         iso=country['isoAlpha3']
         two=country['isoAlpha2']

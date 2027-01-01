@@ -132,6 +132,7 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
       const load=p=>decoded(local(p),national&&p.src.startsWith('https:'));
       const count=photos.length-failed.size;
       const pair=[count>2?photos[adjacent(index,-1)]:null,count>1?photos[adjacent(index,1)]:null];
+      if(national&&count===2&&adjacent(index,-1)<index)pair.reverse();
       const neighbors=pair.map(p=>(!domestic||national)&&p?load(p):Promise.resolve(null));
       const images=[null,await load(photo),null];
       if(!active())return;
@@ -152,6 +153,10 @@ export async function mountPhotoGallery(container,entry,el,photoId,album){
         return;
       }
       if(national)rail.children[index].hidden=false;
+      if(national){
+        container.removeAttribute('aria-busy');
+        stage.classList.toggle('ich-photo-pair',count===2);
+      }
       const settled=transition(index,images,direction);
       shown=index;
       // An external neighbor must never delay the main image or overwrite a later selection.

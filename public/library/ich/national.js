@@ -31,8 +31,9 @@ export const officialHref=row=>row.source?row.source:row.slug?'https://heritage.
 const variants='県县 広广 島岛 児儿 宮宫 縄绳 東东 長长 愛爱 楽乐 芸艺 伝传 録录 無无 財财 紙纸 織织 絵绘 団团 締缔 組组 繍绣 製制 競竞 漁渔 風风 遊游 馬马 騎骑 麺面 禮礼 針针 獅狮 竜龙 龍龙 鎧铠 岡冈 沢泽 鳥鸟 鳳凤 浜滨 緒绪 徳德 結结 絞绞 紐纽 藍蓝 絹绢 銀银 実实 帯带 紡纺 桜樱 郷乡 産产 頭头 紋纹 縮缩 鉄铁 語语 縫缝 華华 戸户 書书 繩绳 繭茧 覚觉 興兴 橋桥 亀龟 庁厅 沖冲 飛飞 復复 経经 銅铜'.split(' ');
 const simplified=Object.fromEntries(variants.map(x=>[...x]));
 export const normalizeNational=s=>[...s.normalize('NFKC').toLowerCase()].map(c=>simplified[c]||c).join('').replace(/[\s・、·“”「」]/g,'');
+export const nationalTitle=(key,row)=>key==='belarus'?row.titleZh||row.zh||row.name:row.name;
 export function nationalText(key,row){
-  const terms=[nations[key].country,row.id,row.code,row.zh,row.name,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,row.locality?.role,
+  const terms=[nations[key].country,row.id,row.code,row.titleZh,row.zh,row.name,row.placeZh,groupName(row),japanLists[row.group]?.[1],row.kind,row.type,row.supplement,row.agency,row.locality?.role,
     ...(row.regions||[]).flatMap(r=>[r.name,...r.sites.map(p=>p.label)]),areaName(row),row.place,row.date,row.world,row.textile?'服饰 纺织 染织':'',...(row.decisions||[]).map(r=>r.date),
     ...(row.inventory||[]).flatMap(r=>[r.code,r.name,r.page])].filter(Boolean).join(' ');
   return terms+' '+normalizeNational(terms);

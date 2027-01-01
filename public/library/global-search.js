@@ -2,7 +2,7 @@ import {limisImages} from './limis-images.js';
 import {isFu,fuTags,fuTitle,fuHref} from './fu-index.js';
 import {kashubianNodes,kashubianRoot} from './kashubian.js';
 import {displayTitle,stampTitle,compactTags} from './title-tags.js';
-import {nationalCatalogs,nationalHref,nations,nationalText,areaName} from './ich/national.js';
+import {nationalCatalogs,nationalHref,nations,nationalTitle,nationalText,areaName} from './ich/national.js';
 import {garmentTags,isLatgale,latgaleHref,latgaleTitle} from './latgale-tags.js';
 import {recordIps} from './ip-tags.js';
 import {systems,systemHref} from './authority-systems.js';
@@ -100,7 +100,7 @@ export function readIndex() {
     const [china,unesco,national]=await Promise.all([...['china-catalog','catalog'].map(file=>readPageJSON('/library/ich/'+file+'.json').catch(missing(null))),nationalCatalogs(missing([]))]);
     for(const [key,rows] of national){
       items.push({group:'研究资料',title:nations[key].title,sub:'国家名录',href:nationalHref(key),search:fold(nations[key].title)});
-      for(const r of rows)items.push({group:'研究资料',title:r.name,sub:[nations[key].country+(r.other?'其他登记':'非遗'),r.zh,areaName(r)].filter(Boolean).join('　'),
+      for(const r of rows)items.push({group:'研究资料',title:nationalTitle(key,r),sub:[nations[key].country+(r.other?'其他登记':'非遗'),key==='belarus'?r.name:r.zh,areaName(r)].filter(Boolean).join('　'),
         href:nationalHref(key,r.id),search:fold(nationalText(key,r))});
     }
     items.push({group:'研究资料',title:'可持续发展目标色卡',sub:'色卡',href:'#/assets?type=colors&paint=unesco',search:fold('联合国 UNESCO SDG 色卡 可持续发展目标')});

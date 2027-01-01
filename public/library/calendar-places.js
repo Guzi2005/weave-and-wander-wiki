@@ -71,11 +71,11 @@ const documented={
   ],
   eimaischen:[
     ['陶市地点','魏斯万帕赫市镇，新居民手册第 51 页','https://www.weiswampach.lu/media/nf4i3lpn/brochure-pour-nouvels-arrivants-fr-2025.pdf#page=51',
-      [['LU-L','卢森堡市老城鱼市、诺斯佩尔特（Nospelt）']]]
+      [['LU-LU','卢森堡市老城鱼市'],['LU-CA','凯伦市镇诺斯佩尔特村（Nospelt）']]]
   ],
   echternach:[
     ['游行地点','卢森堡政府，跳步游行路线','https://luxembourg.public.lu/en/society-and-culture/festivals-and-traditions/echternach-hopping-procession.html',
-      [['LU-G','埃希特纳赫市 · 原修道院庭院、市区街道与宗座圣殿']]]
+      [['LU-EC','埃希特纳赫市 · 原修道院庭院、市区街道与宗座圣殿']]]
   ],
   chingay:[
     ['主巡游场地（2010 年起）','妆艺大游行官网，2010 年条','https://www.chingay.gov.sg/about-us/the-chingay-timeline/',

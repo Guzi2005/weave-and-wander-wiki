@@ -50,7 +50,7 @@ test('各国节庆目录仅按已有地区代码设色，所有定位都落在�
 
 test('地方证据绑定具体地点，活动例证与传承地分列',()=>{
   const entries=slug=>festivalCatalogs.find(c=>c.slug===slug).rows.map(r=>r.entry);
-  for(const [slug,n] of Object.entries({korea:2,thailand:31,singapore:5,finland:2,luxembourg:2})){
+  for(const [slug,n] of Object.entries({korea:2,thailand:31,singapore:5,finland:2,luxembourg:3})){
     const items=entries(slug);
     assert.equal(regionTotals(items,calendarAreas).counts.size,n);
     for(const e of items)for(const p of e.places){
@@ -61,4 +61,31 @@ test('地方证据绑定具体地点，活动例证与传承地分列',()=>{
   assert.equal(entries('korea').find(e=>e.id==='festival-ganggangsullae').places[0].role,'传承地');
   assert.match(entries('thailand')[0].places[0].role,/2026/);
   assert.equal(new Set(entries('singapore')[0].places.map(p=>p.role)).size,2);
+});
+
+test('卢森堡以现行十二县定位两地陶市与跳步游行',()=>{
+  const meta=data('atlas-coverage')['442'],layer=data('admlux.geo'),colors=data('atlas-color-index');
+  const ids=meta.rows.map(r=>r.id);
+  assert.equal(meta.type,'县');
+  assert.equal(new Set(ids).size,12);
+  assert.deepEqual(layer.features.map(f=>f.properties),meta.rows);
+  const borders=data('atlas-neighbors').filter(([key])=>key.startsWith('LU-'));
+  assert.deepEqual(borders.map(([key])=>key).sort(),ids.slice().sort());
+  for(const [key,...others] of borders){
+    assert.match(key,/^LU-[A-Z]{2}$/);
+    assert.ok(Number.isInteger(colors[key]));
+    for(const other of others)assert.notEqual(colors[key],colors[other]);
+  }
+  const places=festivalCatalogs.find(c=>c.slug==='luxembourg').rows.flatMap(r=>calendarAreas(r.entry));
+  assert.deepEqual(places.sort(),['LU-CA','LU-EC','LU-LU']);
+});
+
+test('区划图谱沿用县名，日历保留具体场所名',async()=>{
+  const {buildRelations}=await import('../public/library/relations.js');
+  const graph=buildRelations({data:{records:[]}});
+  for(const [id,name] of [['ca','卡佩伦县'],['ec','埃希特纳赫县'],['lu','卢森堡县']]){
+    const node=graph.get('#/region/world-442/adm1/lu-'+id);
+    assert.equal(node.label,name);
+    assert.ok(node.edges.some(e=>e.label==='相关节日'));
+  }
 });
