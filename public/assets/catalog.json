@@ -1,6 +1,30 @@
 {
   "version": 1,
   "assets": {
+      "WW-EIV-15332": {
+        "model": "eiv_15332_set",
+        "label": "西波利西亚彩带女装",
+        "cover": "/assets/research/polissia/eiv-15332-set-model.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-EIV-15332-VEST": {
+        "model": "eiv_15332_vest",
+        "label": "蓝地波带短马甲",
+        "cover": "/assets/research/polissia/eiv-15332-vest-model.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
+      "WW-EIV-15332-SKIRT": {
+        "model": "eiv_15332_skirt",
+        "label": "九道彩带蓝百褶裙",
+        "cover": "/assets/research/polissia/eiv-15332-skirt-model.webp",
+        "staticPreview": true,
+        "physicalMaterials": true,
+        "initialYaw": 0
+      },
       "WW-LIMIS-SAM-EO-23": {
         "model": "sam_eo_23_set",
         "label": "沙特里娅·拉加娜的民族女装",

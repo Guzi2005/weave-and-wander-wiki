@@ -14,7 +14,9 @@ export const ellisSite={
   summaryOrigin:'original',
   sections:[{key:'original',title:'原文',lang:'en',origin:'original',sourceUrl:about,
     text:'For nearly two decades Jan Letowski, founder of Ellis Island Vintage, has remained devoted to the mission of studying and safeguarding fading folk dress traditions.'}],
-  sources:[['Ellis Island Vintage',home],['Show All Books',home+'product-category/books/books-all/'],['About Us',about],
+  relatedLinks:[{href:'#/asset/WW-EIV-15332-PHOTO',label:'西波利西亚女装实物影像',category:'影像'},
+      {href:'#/asset/WW-EIV-15332',label:'西波利西亚彩带女装',category:'模型套装'}],
+  sources:[['West Polissya, Ukraine',home+'product/15332/'],['Ellis Island Vintage',home],['Show All Books',home+'product-category/books/books-all/'],['About Us',about],
     ['Ellis Island Vintage · 页眉','https://ellisislandvintage.com/wp-content/uploads/2017/03/cropped-header10d-1.jpg']]
     .map(([title,url])=>({author:'Ellis Island Vintage',title,url,accessed}))
 };

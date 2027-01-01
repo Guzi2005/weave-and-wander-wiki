@@ -12,7 +12,7 @@ export function seedUploadTrees(tags,data){
     if(tag.dimension==='object-kind')return record.category===tag.label&&!(tag.label==='其他'&&isBookRecord(record));
     if((recordTags[record.id]||[]).includes(tag.label))return true;
     if(!assigned)return false;
-    if(record.collection_id==='australian-museum')return true;
+    if(record.collection_id==='ellis-island-vintage'||record.collection_id==='australian-museum')return true;
     if(tag.dimension==='feature')return Boolean(record.museumObject?.limis||record.museumObject?.dimu);
     return tag.dimension==='object-type'&&['liangshan_yi_1985','latgale','limis','digitaltmuseum'].includes(record.collection_id);
   }

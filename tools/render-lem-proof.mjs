@@ -10,11 +10,16 @@ try{
  await page.route('http://localhost/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Inspection renders</title>'});
-   if(!/^\/(vendor\/three\/.*\.js|assets\/models\/lem_\w+\.glb)$/.test(path))return route.abort();
+   if(!/^\/(vendor\/three\/.*\.js|assets\/models\/(?:lem|eiv)_\w+\.glb)$/.test(path))return route.abort();
    await route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'model/gltf-binary',body:await readFile('public'+path)});
  });
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
+ if(process.argv[2]==='eiv'){
+   jobs.eiv_15332_set=[.82,1.10,.51];
+   jobs.eiv_15332_vest=[.415,.43,.835];
+   jobs.eiv_15332_skirt=[.82,.706,.325];
+ }
  jobs.lem_ad_1045=[.88,.876,.4];
  jobs.lem_ad_7241_set=[1.08,1.38,.65];
  jobs.lem_ad_7241_4=[.9,.725,.213];
@@ -26,7 +31,7 @@ try{
  jobs.lem_ad_7241_3=[.78,.94,.4375];
  for(const [name,size] of Object.entries(jobs)){
    if(process.argv[2]&&!name.includes(process.argv[2]))continue;
-   const folder='public/assets/research/limis/'+name.replaceAll('_','-');
+   const folder='public/assets/research/'+(name.startsWith('eiv')?'polissia/':'limis/')+name.replaceAll('_','-');
    const raw=await page.evaluate(async ({name,size:[w,h,y]})=>{
      const T=await import('/vendor/three/build/three.module.js');
      const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');

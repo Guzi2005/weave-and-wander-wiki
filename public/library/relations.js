@@ -188,6 +188,14 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
       }
     }
     const {site_id:provider,website_id:portal,institution_id:brand}=record.source||{};
+    if(bootstrap.data.assets?.[record.id]?.model&&(record.museumObject?.limis||record.museumObject?.dimu)){
+      const photo=assetPage('images-'+record.id);
+      add(photo,record.title+' 馆藏影像','image');
+      reference(href,photo,'参考实物','三维复刻');
+      for(const id of new Set([provider,portal,brand].filter(Boolean)))reference(photo,researchPage(id),id===portal?'来源站点':'收藏机构','馆藏影像');
+      if(record.source.regionHref)reference(photo,record.source.regionHref,'来源地区','馆藏影像');
+    }
+    if(record.photoId)reference(href,assetPage(record.photoId),'参考实物','三维复刻');
     if(brand&&resources.some(r=>r.id===brand&&r.institutionType==='文创品牌')){
       reference(href,researchPage(brand),'品牌','品牌作品',true);
     }

@@ -1,6 +1,7 @@
 import {princeId,princeMetadata,princeNotes} from './stomff-detail.js';
 import {furHatEditor} from './fur-hat-page.js';
 import {bandId,bandMetadata,bandTags,bandNotes} from './shell-forehead-catalog.js';
+import {polissiaDetails,polissiaMap} from './polissia.js';
 import {catalogRecords,referencePhotos} from './reference-photos.js';
 import {photoLink,referencePanel,selectReference} from './reference-panel.js';
 import {hasLinen,layerControls,mountLinen} from './ukrainian-layers.js';
@@ -293,8 +294,9 @@ export function createAssetItems(data){
     const asset=data.assets[record.id];
     if(isBook(record))items.push({id:record.id,kind:'books',title:record.title,cover:bookCoverPath(record)||null,record});
     if(!isBook(record)&&!asset&&!record.media?.length&&(record._files?.length||record.source?.url||record.source?.record_id||record.citations?.length||record.related_ids?.length))items.push({id:record.id,kind:record.collection_id==='taquile-monthly-motifs'?'motifs':'files',title:record.title,cover:null,record});
-    if(asset)items.push({id:record.id,kind:'models',title:record.id===princeId?'白色毛皮帽':record.title,cover:record._previewCover||asset.cover,record,asset});
-    if(!isBook(record)&&(record.record_type==='ensemble'&&record.media?.length||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||record.museumObject?.dimu||((!asset||record.category==='图像')&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,asset});
+    const paired=!!(asset?.model&&(record.museumObject?.limis||record.museumObject?.dimu));
+    if(asset)items.push({id:record.id,kind:'models',paired,title:record.id===princeId?'白色毛皮帽':record.title,cover:record._previewCover||asset.cover,record,asset});
+    if(!isBook(record)&&(record.record_type==='ensemble'&&record.media?.length||record.collection_id==='mosuo_video_002'||record.museumObject?.limis||record.museumObject?.dimu||((!asset||record.category==='图像')&&record.media?.length)))items.push({id:'images-'+record.id,kind:record.category==='纹样'?'motifs':'images',title:record.record_type==='ensemble'?record.title+' · 参考影像':record.title,cover:record.media.find(m=>m.role==='source')?.path,record,paired,asset:paired?undefined:asset});
     if(asset?.drawing)items.push({id:'drawing-'+record.id,kind:'drawings',title:record.title+' · UV',cover:asset.drawing,record,asset});
   }
   // A recipe is a preset of its source ensemble, not a catalogue record.
@@ -372,7 +374,7 @@ export function createAssetPreview(data,options={}){
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)+(item.id==='WW-LIMIS-LEM-AD-7241-4'&&item.kind==='models'?'?view=model':'')}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}${item.comparison||''}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}${item.comparison||''}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function nodeResults(query='',family=''){
@@ -426,6 +428,7 @@ export function createAssetPreview(data,options={}){
     return `<div class="${gridClass} ap-filter-results">${filtered.map(card).join('')}</div>`;
   }
   const media=item=>{
+    if(item.paired&&item.kind==='models')return [];
     const entries=item.record?.media||[];
     if(item.kind!=='books'||!entries.length)return entries;
     const path=bookCoverPath(item.record);
@@ -480,6 +483,7 @@ export function createAssetPreview(data,options={}){
     return label.replace(/^(图\s*\d+) · /u,'$1　');
   }
   function modes(item){
+    if(item.paired||item.record?.photoId)return [];
     const choices=[];
     if(item.asset?.cover)choices.push(['model',item.asset.physicalMaterials?'三维模型':'模型图']);
     if(media(item).some(entry=>entry.path) && (item.asset || ['books','nodes'].includes(item.kind)))choices.push(['images',item.kind==='books'?'封面':'参考影像']);
@@ -545,6 +549,7 @@ export function createAssetPreview(data,options={}){
     return row ? `<dl class="ich-facts ap-entry-metadata" aria-label="条目元数据">${row}</dl>` : '';
   }
   function assetMetadataTemplate(item){
+    if(item.paired&&item.kind==='models')return '';
     if(!item?.record?.id||item.kind==='books'||isSampler(item.record)||isFu(item.record)||isLatgale(item.record))return '';
     return `<template data-asset-metadata><dl class="kamon-metadata" aria-label="元数据">${objectMetadata(item.record)}</dl></template>`;
   }
@@ -826,6 +831,14 @@ export function createAssetPreview(data,options={}){
         return;
       }
       rows.push(`<dt>${label}</dt><dd>${href?.startsWith('#/')?`<a href="${escape(href)}">${text}</a>`:text}</dd>`);
+    }
+    if(record.collection_id==='ellis-island-vintage'){
+      field('年代',record.date_text);
+      field('来源地区',record.place,source.regionHref);
+      field('出处',source.site,'#/research/websites/entries/ellis-island-vintage');
+      for(const m of record.measurements)field(m.label,m.cm+' cm （'+m.inches+'″）');
+      if(record.externalPhotos)field('原图',record.externalPhotos.length+' 张，外链');
+      return rows.join('');
     }
     if(record.collection_id==='buryat'){
       field('数量',record.media?.length&&record.media.length+' 幅');
@@ -1304,15 +1317,21 @@ export function createAssetPreview(data,options={}){
       siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="FI-10">'+
         '<a href="'+source.regionHref+'">芬兰 · 拉普兰区</a></div></template>';
     }
-    if(item.id==='WW-LIMIS-LEM-AD-7241-4'){
-      const model=mode==='model';
-      const other=assetHref(item.id)+(model?'':'?view=model');
-      siteCard='<template data-source-site><div class="rm-toc-site node-object" data-shirt-reference>'+
-        '<small>'+(model?'参考实物':'三维复刻')+'</small><a href="'+other+'">'+
-        '<img width="70" height="82" style="object-fit:contain" src="'+(model?'/assets/research/limis/lem-ad-7241-4-1.jpg':item.asset.cover)+'" alt="">'+
-        '<span>'+(model?'馆藏衬衫 LEM AD 7241/4':'苏瓦尔基亚镂空绣亚麻女衬衫')+'</span></a>'+
-        '<a href="#/asset/WW-LIMIS-LEM-AD-7241">苏瓦尔基亚女装合穿</a></div></template>'+siteCard;
+    if(item.paired||item.record?.externalPhotos||item.record?.photoId){
+      const fromModel=item.kind==='models';
+      const ids=item.record.photoId?[item.record.photoId]:item.record.externalPhotos?item.record.related_ids:
+        [(fromModel?'images-':'')+item.record.id];
+      const targets=ids.map(id=>byId.get(id)).filter(Boolean);
+      const rows=targets.map(t=>'<a href="'+assetHref(t.id)+'">'+
+        (t.cover?'<img width="74" height="84" style="object-fit:contain" src="'+escape(t.cover)+'" alt="">':'')+
+        '<span>'+escape(t.title)+'</span></a>').join('');
+      const parent=byId.get(item.record.parent_id);
+      const set=parent?.record?.record_type==='ensemble'?'<a href="'+assetHref(parent.id)+'">'+escape(parent.title)+'合穿</a>':'';
+      const cross='<template data-source-site><div class="rm-toc-site node-object" data-asset-reference>'+
+        '<small>'+(fromModel?'参考实物':'三维复刻')+'</small>'+rows+set+'</div></template>';
+      siteCard=cross+(fromModel&&item.paired?'':siteCard);
     }
+    if(source?.site_id==='ellis-island-vintage')siteCard+=polissiaMap();
     siteCard+=placeCards(source?.places);
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
@@ -1377,10 +1396,11 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    const shirt=item.id==='WW-LIMIS-LEM-AD-7241-4';
-    if(shirt||item.id==='WW-LIMIS-LEM-AD-7241'){
-      const image=shirt&&mode==='images';
-      path.splice(0,path.length,['服饰图鉴','#/assets'],image?['影像',imageLibraryHref]:['模型','#/assets?type=models']);
+    const archive=item.kind==='images'&&(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)||item.record?.externalPhotos;
+    const replica=item.paired&&item.kind==='models';
+    const eiv=item.record?.collection_id==='ellis-island-vintage';
+    if(archive||replica||eiv||item.id==='WW-LIMIS-LEM-AD-7241'){
+      path.splice(0,path.length,['服饰图鉴','#/assets'],archive?['影像',imageLibraryHref]:['模型','#/assets?type=models']);
     }else if(isFu(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[fuTitle,fuHref]);
     }else if(isLatgale(item.record)){
@@ -1424,7 +1444,7 @@ export function createAssetPreview(data,options={}){
     if (item.group==='knots') path.push(['绳结',assetHref('node-knots')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
-    if(parent&&!(shirt&&mode==='images')&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
+    if(parent&&!archive&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const sakuraPlateId='WW-PAT-JP-SAKURA-00';
     const sakuraIndex=item.record?.id===sakuraPlateId;
@@ -1436,7 +1456,7 @@ export function createAssetPreview(data,options={}){
     const title=item.record?.museumObject?.regionalDress?item.record.museumObject.kind:variant ? alias?.title||variant[1] : chineseBook?bookLinkTitle(shown.title):shown.title;
     // Retain earlier catalog titles in the search index, without repeating
     // the heading for a subtitle or a language note already in the catalog.
-    const titleNames=item.id===princeId?[{lang:'ro',text:'Cușmă albă'}]:isLatgale(item.record)?item.record.names?.map(n=>{
+    const titleNames=replica?[]:item.id===princeId?[{lang:'ro',text:'Cușmă albă'}]:isLatgale(item.record)?item.record.names?.map(n=>{
       // Keep the complete source title searchable, but print its number only once.
       const suffix=' ('+item.record.museumObject.accession+')';
       return n.text.endsWith(suffix)?{...n,text:n.text.slice(0,-suffix.length)}:n;
@@ -1445,12 +1465,12 @@ export function createAssetPreview(data,options={}){
     const westernBook=item.kind==='books' && !chineseBook && /[a-z\u00c0-\u024f\u0400-\u04ff]/iu.test(title) && !/\p{Script=Han}/u.test(title);
     const split=splitAccession(title,item.record?.museumObject?.accession);
     const heading=westernBook?`<i>${languageRun(title,item.record?.bookTitles?.language||item.record?.language||item.record?.source?.language)}</i>`:accessionHTML(split.accession)+(split.title?namedTitle(split.title,titleNames):'');
-    const names=additionalNames(title,titleNames,{inline:true});
+    const names=replica?'':additionalNames(title,titleNames,{inline:true});
     const map=sourceMap(item.record);
     const imageCount=media(item).length;
     const trail=breadcrumbHTML(...path,westernBook?{italic:title}:title)+(imageCount===0?map:'');
     const detailLabel = detailTag(item);
-    const imageTagged=hasSourceImages(item.record);
+    const imageTagged=!replica&&(hasSourceImages(item.record)||item.record?.externalPhotos);
     const origin=item.kind==='books'
       ?data.records.some(r=>illustrationOrigin(r)===item.id&&hasSourceImages(r))&&item.id
       :imageTagged&&illustrationOrigin(item.record);
@@ -1484,7 +1504,8 @@ export function createAssetPreview(data,options={}){
         ${variant?'':image(kamonImageHref(representative?.cover||item.cover),representative?.title||item.title,'class="ap-pattern-diagram"')}</header>
         ${entryArchiveMetadata(item,variantCode)}${blackSilkPlate(item.record,params,aliases)}${sourceFooter({...item,variantCode})}`;
     }
-    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div>${regionalHeading(item.id,heading+names)}${attribute?`<div class="mp-asset-links">${attribute}</div>`:''}</div></header>${entryArchiveMetadata(item)}${styleCards}${plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
+    if(item.record?.externalPhotos)return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div><h1>${heading}${names}</h1><div class="mp-asset-links">${attribute}</div></div></header>${polissiaDetails(item.record,escape)}${sourceFooter(item)}`;
+    if(item.kind==='files')return `${assetMetadataTemplate(item)}${trail}<header class="ap-detail-heading"><div>${regionalHeading(item.id,heading+names)}${attribute?`<div class="mp-asset-links">${attribute}</div>`:''}</div></header>${entryArchiveMetadata(item)}${styleCards}${eiv?polissiaDetails(item.record,escape):replica?'':plateDescription(item.record)}<div class="ap-file-list" ${item.record._files?.length?'data-toc-title="资料文件"':''}>${(item.record._files||[]).map(file=>`<section>${file.type?.startsWith('video/')?`<video controls playsinline preload="metadata" src="${escape(file.path)}"></video>`:''}<h2>${escape(file.name)}</h2><p>${escape(file.type||'资料文件')} · ${(file.size/1048576).toFixed(2)} MB</p><a href="${escape(file.path)}" download="${escape(file.name)}">下载文件 ↓</a></section>`).join('')}</div>${sourceFooter(item)}`;
 
     const images = mode === 'images' ? media(item) : [];
     const caption = mediaCaption(item, images[mediaIndex]);
@@ -1514,8 +1535,8 @@ export function createAssetPreview(data,options={}){
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const feltHat=item.asset?.model==='bkm_gek_4217';
     const prince=item.record?.id===princeId;
-    const switchesByStage=limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(item.asset?.model);
-    const switches=`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
+    const switchesByStage=limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt','eiv_15332_set'].includes(item.asset?.model);
+    const switches=archive?'':`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
         <div class="ap-stage"><div class="ap-main-image">${image(entry.path,entry.label)}</div>${expandIcon('image')}</div>
@@ -1527,14 +1548,14 @@ export function createAssetPreview(data,options={}){
         <div class="ap-heading-copy"><div class="ap-title-row"><h1>${heading}${names}</h1><div class="ap-downloads">${downloadIcons(item)}</div></div>${sampler?'':`<div class="mp-asset-links">${attribute}${['mosuo_top_001','mosuo_sash_001'].includes(item.asset?.model)?'<a class="ap-open-editor" href="#/asset/node-waist-band?preset=wrap">编辑白色腰带</a>':''}</div>`}</div>
         ${diagram ? `<img class="ap-pattern-diagram" src="${escape(diagram.path)}" alt="${escape(item.title)}示意图" decoding="async">` : ''}
       </header>
-      ${sampler?'':entryArchiveMetadata(item)}
-      ${styleCards}${exhibitionNavigation(item.record)}${patternText(item.record)}
+      ${sampler||replica?'':entryArchiveMetadata(item)}
+      ${styleCards}${replica?'':exhibitionNavigation(item.record)}${patternText(item.record)}
       ${map&&imageCount ? `<div class="ap-located-media ${imageCount===1?'ap-map-pair':'ap-map-sidebar'}"><div>${mediaLayout}</div><aside>${map}</aside></div>` : mediaLayout}
       ${!showPhoto?photoLink(item,escape):''}
       ${switchesByStage?switches:''}
       ${mode==='model'&&item.asset?.model==='lem_ad_7241_2'?vestClothPanel():''}
       ${sampler?entryArchiveMetadata(item):''}
-      ${limis||feltHat||prince&&item.kind==='models'?lemProof(item.record):''}
+      ${!archive&&(eiv||limis||feltHat||prince&&item.kind==='models')?lemProof(item.record):''}
       ${prince?princeNotes(item):''}
       ${feltHat?`<section class="ap-detail-section" data-ai-section="${item.id}:felt-form">
         <h2>毡帽形制与复原依据</h2>
@@ -1543,10 +1564,10 @@ export function createAssetPreview(data,options={}){
         <p>模型依据同一件帽子的较大图版校准正面轮廓，用短纤维表现黑褐色毡面。檐口按两排缝合线复原，线径、针距及背面走线为估计。图版未列实测尺寸，模型按 57 厘米头围估算比例，背面、内腔和毡厚均为推定。<a href="https://epubl.ktu.edu/object/elaba%3A224458419/224458419.pdf#page=76" target="_blank" rel="noreferrer">Kumpikaitė 等，2024 年，第 72–73 页，图 8.60 ↗</a></p>
       </section>`:''}
       ${textilePalette(item.record)}
-      ${plateDescription(item.record)}
-      ${dimu?dimuDetails(item.record,escape):limis?limisDetails(item.record,escape):''}
-      ${tapeStudy(item.record)}
-      ${necklaceStudy(item.record)}
+      ${eiv?polissiaDetails(item.record,escape):replica?'':plateDescription(item.record)}
+      ${dimu?dimuDetails(item.record,escape,replica):limis?limisDetails(item.record,escape,{replica,archive:item.paired&&!replica}):''}
+      ${archive?'':tapeStudy(item.record)}
+      ${archive?'':necklaceStudy(item.record)}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
       ${switchesByStage?'':switches}
@@ -1599,6 +1620,7 @@ export function createAssetPreview(data,options={}){
       if(page!==null){current=null;return page+bandReferences(slug)}
     }
     current=byId.get(slug)||byId.get('images-'+slug);
+    if(current?.paired&&params.has('media'))current=byId.get('images-'+current.record.id);
     // 旧配方直链落到宿主模型页，并按直链选中对应预设；?preset= 走同一条路。
     let presetId=params.get('preset')||null;
     if(slug==='node-waist-band'&&presetId==='kirivoo')current=byId.get('node-kirivoo')||current;
@@ -1662,7 +1684,6 @@ export function createAssetPreview(data,options={}){
     current=withIllustrations(current,params.get('media'));
     beretParameters=current.entry?.id==='lhasa-black-hat'?{...lhasaHatDefaults}:{...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
-    if(current.id==='WW-LIMIS-LEM-AD-7241-4')mode='images';
     if(mode==='images'&&current.photo){
       const index=media(current).findIndex(m=>sameMedia(m.path,current.photo.path));
       if(index>=0)mediaIndex=index;
@@ -1978,7 +1999,7 @@ export function createAssetPreview(data,options={}){
       prepareModel:model=>{
         tryOn?.cancel();
         tryOn=fitting(root,current.asset.model,model,()=>viewer,signal);
-        const prepare=['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(current.asset.model)?model=>{
+        const prepare=['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt','eiv_15332_set'].includes(current.asset.model)?model=>{
         const inputs=[...root.querySelectorAll('[data-lem-layer]')];
         const layers=[];
         model.traverse(o=>{
@@ -2133,13 +2154,7 @@ export function createAssetPreview(data,options={}){
         return;
       }
       if(button.hasAttribute('data-ref-key')){selectReference(root,current,button.dataset.refKey);return;}
-      if(button.dataset.viewMode){
-        mode=button.dataset.viewMode;
-        if(current.id==='WW-LIMIS-LEM-AD-7241-4'){
-          history.replaceState(history.state,'',assetHref(current.id)+(mode==='model'?'?view=model':''));
-        }
-        update();return;
-      }
+      if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}
       if (button.dataset.mediaIndex !== undefined) {
         const nextIndex = Number(button.dataset.mediaIndex);
         const entry = media(current)[nextIndex];

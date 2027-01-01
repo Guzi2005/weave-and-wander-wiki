@@ -67,7 +67,8 @@ export function recordImages(records,annotations={},assets={}){
       const shared=sameMedia(assets[record.id]?.referencePhoto?.path,entry.path);
       const plate=shared || record.category==='图像' && entries.length===1;
       if(byPath.has(mediaIdentity(entry.path)) && (!plate || byPath.get(mediaIdentity(entry.path)).plate))continue;
-      const href=shared?referenceHref(record.id):'#/asset/'+encodeURIComponent(record.id);
+      const archive=record.museumObject?.limis||record.museumObject?.dimu;
+      const href=shared?referenceHref(record.id):'#/asset/'+(archive?'images-':'')+encodeURIComponent(record.id);
       const baseTitle=plate?record.title:entry.title || (entries.length>1 && entry.label ? entry.label : record.title);
       const source=record.collection_id==='latgale'?'textilebase':record.source?.site==='Pinterest'?'pinterest':record.source?.site_id || 'records';
       const meta=classifyImage({record,entry,source,path:entry.path,title:baseTitle,label:entry.label,annotation:annotations[mediaIdentity(entry.path)]});
@@ -267,6 +268,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
       <h1 class="image-heading">影像</h1>
       <div class="image-toolbar">${overview?imageShelves(data.records,rows):imageNavigation()}
         <div class="image-filters">
+          ${overview?data.records.filter(r=>r.externalPhotos?.length).map(r=>'<a href="#/asset/'+encodeURIComponent(r.id)+'">'+esc(r.title)+'（'+r.externalPhotos.length+' 张外链）</a>').join(''):''}
           ${data.records.some(isFu)?'<a href="'+fuHref+'">'+fuTitle+'</a>':''}
           ${source==='textilebase'?'<a href="'+latgaleHref+'">'+latgaleTitle+'总目</a>':''}
           <label>来源<select data-gallery-filter>${options(sources,source)}</select></label>

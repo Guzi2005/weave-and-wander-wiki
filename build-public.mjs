@@ -286,6 +286,9 @@ const publicRecords = sourceRecords.map(r => ({
   id:r.id, title:r.title, record_type:r.record_type, category:r.category,
   status:r.status, parent_id:r.parent_id, collection_id:r.collection_id,
   culture:r.culture, place:r.place, date_text:r.date_text, museumObject:r.museumObject,
+  ...(r.collection_id==='ellis-island-vintage'?{
+    measurements:r.measurements,photoId:r.photoId,externalPhotos:r.externalPhotos
+  }:{}),
   observations:(r.observations || []).filter(x => !/\/(?:assets|media)\//.test(x)),
   names:r.names?.map(({lang,text})=>({lang,text})),
   ethnicities:r.ethnicities, tagIds:r.tagIds, contents:r.contents, bookTitles:r.bookTitles,

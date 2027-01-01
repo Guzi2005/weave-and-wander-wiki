@@ -75,12 +75,14 @@ export function registry({bootstrap,sections,knowledge,relations,workspace},api)
     for(const subject of bookSubjects(r))ids.push(name(subject.name,subject.kind));
     for(const id of r.ethnicities||[])if(tags.has(id))ids.push(id);
     for(const e of ethnicBranches)if((e.collection&&e.collection===r.collection_id)||r.source?.branchHref==='#/ethnic/'+e.id||ids.includes(e.id))ids.push(e.id,e.parent);
-    if(hasSourceImages(r))ids.push(imageTag);
+    const paired=bootstrap.data.assets?.[r.id]?.model&&(r.museumObject?.limis||r.museumObject?.dimu);
+    if(!paired&&hasSourceImages(r))ids.push(imageTag);
     if(r.source?.regionHref?.startsWith('#/region/'))ids.push(r.source.regionHref.slice(9));
     if(isLatgale(r))ids.push(...garmentTags(r).map(t=>name(t.label,'服饰类别')));
     ids.push(...pathIds(displayTitle(r.title,r).path));
     for(const label of r.blackSilk?.tags||[])ids.push(name(label,'家纹题材'));
-    add(assetHref(r.id),r.title,ids);
+    if(paired)add(assetHref('images-'+r.id),r.title,[...ids,imageTag]);
+    add(assetHref(r.id),r.title,paired?[...ids.filter(id=>id!==imageTag),'representation-1']:ids);
   }
   for(const topic of snapshot.topics){
     if(topic.id==='topic-unassigned')continue;

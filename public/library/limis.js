@@ -15,7 +15,7 @@ export function mountLemDetails(root){
     img.style.transform='translate(-'+100*x+'%,-'+100*y+'%)';
   }
 }
-export function limisDetails(record,escape,{localViews}={}){
+export function limisDetails(record,escape,{localViews,replica,archive}={}){
   const v=record.museumObject.limis;
   const fields=rows=>'<dl class="lem-fields">'+rows.filter(([,value])=>value).map(([name,value])=>
     '<dt>'+name+'</dt><dd>'+escape(value)+'</dd>').join('')+'</dl>';
@@ -70,7 +70,9 @@ export function limisDetails(record,escape,{localViews}={}){
   const details=gallery?`<section class="ap-detail-section" data-ai-section="${record.id}:details"><h2>馆图局部</h2>
     <div class="lem-closeups">${gallery}</div>
     <p>局部定位来自 <a href="${escape(record.source.url)}" target="_blank" rel="noopener noreferrer">LIMIS 馆图 ${v.digitalObjectDataList.map((_,i)=>i+1).join("、")}</a>。点击放大，可拖动查看原图。<br>${record.media.map((m,i)=>'<a href="'+escape(m.originalUrl)+'" target="_blank" rel="noopener noreferrer">'+escape(m.label)+'</a>').join('<br>')}</p></section>`:'';
-  return samStudy(record)+(record.id==='WW-LIMIS-LEM-AD-356'?repeatStudy(record):'')+ensemble7241(record,escape)+costumeNotes(record,escape)+details+model+assessment+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
+  const technical=archive?'':samStudy(record)+(record.id==='WW-LIMIS-LEM-AD-356'?repeatStudy(record):'')+ensemble7241(record,escape)+costumeNotes(record,escape)+model+assessment;
+  if(replica)return technical;
+  return technical+details+'<details class="ap-detail-section" data-toc-title="原始著录" data-ai-section="'+record.id+':limis" data-content-origin="original" data-origin-url="'+escape(record.source.url)+'">'+
     '<summary>LIMIS 原始著录与馆图（'+v.digitalObjectDataList.length+' 张）</summary>'+original+(v.publicityInformation?'<blockquote lang="lt">'+escape(text(v.publicityInformation))+'</blockquote>':'')+
     photos+(localViews?'':'<p><a href="'+escape(record.museumObject.metadataPath)+'" download>下载完整著录与图档元数据（JSON）</a></p>')+'</details>';
 }

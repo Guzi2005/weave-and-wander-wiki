@@ -4,7 +4,20 @@ import {flowers,rows,bands,flowerU,span} from './lem-7241-apron.js';
 // source and on the render. Never rescale the two axes independently.
 const feltHat='WW-4DC-LT-FIG-15';
 const prince='WW-RO-STOMFF-2065';
+const front=[
+  ['前襟黄波带',2,620,435,1351,1320,.309,369,'以第三粒扣和两侧黄波带为准。右侧波峰基本相合，左侧上下略有错位。实物两列的齿距不完全一致，试作按同一循环镜像铺排。',1],
+  ['腰间绿波带',2,610,770,1351,2397,.317,530,'对齐前中线与红底中轴。实物左右带端略有高低差，试作对称，外侧波峰受弧度影响。',1],
+  ['后肩与袖窿',3,614,242,1351,738,.313,1080,'后肩斜率和袖窿深度由平铺照片推定，立体围合后外缘比平铺窄。',2]
+];
+const hem=[
+  ['九道彩带',9,627,484,1626,1818,.25,536,'按第五道玫红带的中线定位。九道横带色序一致，实物下方的带距略大。平铺时带缘两侧上扬，试穿图随褶面起伏。',1],
+  ['腰头与平幅',9,637,115,1626,358,.25,418,'以腰头下边为准。前中平幅两旁压褶，褶距和扣位按图估计。',1],
+  ['后摆褶裥',10,620,468,1626,1818,.25,790,'核对背面彩带不断开。模型的折返方向和褶数为推定。',2]
+];
 const studies={
+  'WW-EIV-15332':[...front,...hem],
+  'WW-EIV-15332-VEST':front,
+  'WW-EIV-15332-SKIRT':hem,
   'WW-LIMIS-LEM-AD-7241-4':[
     ['领角花孔',1,980,297,1422,411,.693,412,'以左领角环状花孔为准。孔组、叶脉和波瓣分别制作。平摊与翻领角度不同，边缘无法同时对齐。'],
     ['袖身花孔',2,372,972,610,1845,.662,519,'以背面左袖的一圈孔眼为基准。另一圈被褶峰分开，折入的茎叶和孔数为推定。'],
@@ -85,6 +98,12 @@ const studies={
   ]
 };
 function proofSources(record,i,render){
+  if(record.id.startsWith('WW-EIV-15332')){
+    const part=i<9?'vest':'skirt';
+    const code=({2:'011',3:'015',9:'018',10:'025'})[i];
+    const originalUrl='http://www.ellisislandvintage.com/wp-content/uploads/2018/06/0526-'+code+'.jpg';
+    return {ref:{originalUrl,label:'原图 '+i,filename:'0526-'+code+'.jpg'},model:'/assets/research/polissia/eiv-15332-'+part+'-proof-'+render+'.webp'};
+  }
   if(record.id===prince)return {ref:record.media[0],model:'/assets/research/stomff/hat.webp'};
   const file=record.museumObject?.limis?.digitalObjectDataList?.[i-1]?.media.highestQualityImage;
   const hat=record.id===feltHat;
@@ -108,8 +127,9 @@ export function lemProof(record){
   const button=(name,key,i)=>`<button type="button" data-proof-${key}="${i}">${name}</button>`;
   return `<section class="ap-detail-section lem-proof" data-ai-section="${record.id}:proof"><h2>叠合检验</h2>
     <div class="lp-row" role="group" aria-label="对照部位">${presets.map(([name],i)=>button(name,'view',i)).join('')}</div>
+    ${record.id.startsWith('WW-EIV-')?'<label>选择对应店方原图 <input type="file" data-local-proof accept="image/jpeg,image/png,image/webp" multiple></label><small>仅在本机对照，支持按原文件名一次选择多张。</small>':''}
     <div class="lp-frame" tabindex="0" aria-label="拖动或用方向键微调复刻层，按住 Shift 加快">
-      <img class="lp-photo" draggable="false" loading="lazy" alt="${record.id===prince?'供图正面':record.id===feltHat?'4DCulture 图 15':'LIMIS 馆藏原图'}">
+      <img class="lp-photo" draggable="false" loading="lazy" alt="${record.id.startsWith('WW-EIV-')?'店方原图':record.id===prince?'供图正面':record.id===feltHat?'4DCulture 图 15':'LIMIS 馆藏原图'}">
       <img class="lp-model" draggable="false" loading="lazy" alt="三维模型正交渲染">
       <span role="status"></span>
     </div>
@@ -121,7 +141,7 @@ export function lemProof(record){
     }).join('')}</div>
     <div class="lp-row lp-help"><a target="_blank" rel="noopener noreferrer"></a><span>拖动复刻层微调位置，方向键逐像素移动</span></div>
     <p class="lp-reading" aria-live="polite"></p>
-    <small>复刻层取自本条目${/^WW-LIMIS-LEM-AD-7241-[12]$/.test(record.id)?'平展版':''} GLB 的固定视角，按馆图局部定位。差异图越暗表示像素颜色越接近，光照、阴影和褶向也会影响结果。上方三维视角独立转动。</small>
+    <small>复刻层取自本条目${/^WW-LIMIS-LEM-AD-7241-[12]$/.test(record.id)?'平展版':''} GLB 的固定视角，按参考图局部定位。差异图越暗表示像素颜色越接近，光照、阴影和褶向也会影响结果。上方三维视角独立转动。</small>
   </section>`;
 }
 
@@ -162,7 +182,18 @@ export function mountLemProof(root,record){
     for(const b of el.querySelectorAll('[data-proof-mode]'))b.setAttribute('aria-pressed',+b.dataset.proofMode===mode);
     for(const b of el.querySelectorAll('[data-proof-view]'))b.setAttribute('aria-pressed',+b.dataset.proofView===index);
     const ready=[photo,model].every(a=>a.complete&&a.naturalWidth);
-    frame.querySelector('span').textContent=ready?'':[photo,model].some(a=>a.complete&&!a.naturalWidth)?'图像无法加载，请打开馆图核对':'正在加载对照图…';
+    frame.querySelector('span').textContent=photo.hidden?(mode===2?'':'请选择下方链接对应的原图'):ready?'':[photo,model].some(a=>a.complete&&!a.naturalWidth)?'图像无法加载，请打开馆图核对':'正在加载对照图…';
+  };
+  const local=el.querySelector('[data-local-proof]'),files=new Map();
+  if(local)local.onchange=()=>{
+    const key=presets[index][1];
+    for(const file of local.files){
+      const i=[2,3,9,10].find(n=>proofSources(record,n).ref.filename===file.name)??(local.files.length===1?key:0);
+      if(!i)continue;
+      if(files.has(i))URL.revokeObjectURL(files.get(i));
+      files.set(i,URL.createObjectURL(file));
+    }
+    preset();
   };
   const observer=new ResizeObserver(position);
   function preset(){
@@ -171,10 +202,13 @@ export function mountLemProof(root,record){
     const {ref,model:renderPath}=proofSources(record,i,render);
     const link=el.querySelector('.lp-help a');
     link.href=ref.originalUrl||record.source.url;
-    link.textContent=record.id===prince?'明信片目录 ↗':hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
+    link.textContent=local?'店方原图 '+i+'（'+ref.filename+'）↗':record.id===prince?'明信片目录 ↗':hat?'4DCulture 图 15 ↗':'馆图 '+i+' ↗';
     link.title=ref.label;
     photo.style.cssText=model.style.cssText='width:100%;left:0;top:0';
-    photo.src=ref.path;
+    const path=local?files.get(i):ref.path;
+    if(path)photo.src=path;
+    else photo.removeAttribute('src');
+    photo.hidden=!path;photo.style.display=path?'':'none';
     model.src=renderPath;
     frame.classList.toggle('lp-full',width>1500||(hat&&index===0));
     el.querySelector('.lp-reading').textContent=presets[index][8];
@@ -215,5 +249,5 @@ export function mountLemProof(root,record){
   };
   observer.observe(frame);
   preset();
-  return ()=>observer.disconnect();
+  return ()=>{observer.disconnect();for(const path of files.values())URL.revokeObjectURL(path);};
 }

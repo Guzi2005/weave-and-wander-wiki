@@ -49,6 +49,13 @@ export function skirtViews(model){
     front:['正面',0,.213],back:['背面',180,.213],collar:['小领',0,.459,4.3,.12],
     eyelets:['袖身镂空绣',180,.089,3.8,0,-.277],cuff:['袖口收褶',0,-.019,4.6,0,.266]
   };
+  if(model?.startsWith('eiv_15332_')){
+    const vest=model.endsWith('_vest'),skirt=model.endsWith('_skirt');
+    const y=vest?.835:skirt?.325:.51;
+    return {front:['正面',0,y],back:['背面',180,y],side:['侧面',90,y],
+      ...(!skirt&&{braid:['前襟波带',0,.847,vest?2.7:6],border:['腰饰',12,.683,vest?4:8]}),
+      ...(!vest&&{pleats:['腰褶',-39,.603,4],stripes:['九道横带',0,.22,skirt?2:3.4]})};
+  }
   if(model==='lem_ad_7241_set')return {
     front:['正面',0,.625],back:['背面',180,.625],side:['侧面',90,.625],
     armscye:['袖窿',58,1.121,3.2,0,.09],waist:['腰头',-23,.85,3.6,.24],folds:['后腰六褶',180,.875,3.8,-.12],hem:['下摆',0,.107,2.25]
