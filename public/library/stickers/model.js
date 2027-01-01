@@ -1,5 +1,5 @@
 import {furnitureById,furnitureStart} from './furniture.js';
-import {checkedLayers} from './layers.js';
+import {checkedLayers,checkedStack} from './layers.js';
 import {checkedCovers} from './covers.js';
 import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wearAs,wearers} from './plates.js';
 
@@ -41,6 +41,8 @@ export function checkedPage(base,edited){
     const piece={...original,path:d,box:bounds,name,caption,note,tabs,holes,owner,fit,inferred:!!inferred};
     if(original.noteParts&&original.note.some((v,i)=>v!==note?.[i]))delete piece.noteParts;
     if(p.layers!==undefined)piece.layers=checkedLayers(base,p,path);
+    if(p.stack!==undefined)piece.stack=checkedStack(base,p);
+    else delete piece.stack;
     if(p.kind==='head'||movable(original)){
       if(p.angle!==undefined&&!angle(p.angle))throw Error('贴片角度无效');
       if(p.angle)piece.angle=p.angle;else delete piece.angle;
@@ -76,7 +78,20 @@ export function currentPage(base,rows){
   if(!row)return base;
   const [[,type,json]]=JSON.parse(row.changes);
   if(type!=='plate')throw Error('图版记录格式有误');
-  const saved=JSON.parse(json),page=checkedPage(base,saved);
+  const saved=JSON.parse(json);
+  // The paired shoes used to occupy the hat slot. Keep hand-fitted feet and
+  // custom contours, correcting only the old labels and head-level anchors.
+  if(base.id==='popon')for(const p of saved.pieces){
+    const shoe=byId(base,p.id);
+    if(shoe?.side!=='pair'||p.kind!=='head')continue;
+    p.kind='shoe';
+    if(p.name===(p.id==='red'?'红蝴蝶结':'红白蝴蝶结'))p.name=shoe.name;
+    if(p.fit?.[1]<byId(base,'popon').legs){
+      p.fit=shoe.fit.map((v,i)=>i<2?v+p.box[i]-shoe.box[i]:v);
+    }
+    delete p.angle;delete p.brim;
+  }
+  const page=checkedPage(base,saved);
   // Migrate only exact matches, preserving admin brush strokes, label edits
   // and each wearer's offset relative to the printed image.
   const prior=priorCuts[base.id];
@@ -111,9 +126,13 @@ export function scene(page,old={}){
   for(const doll of actors){
     const look=looks[doll.id]={};
     if(doll.initialHat&&!old?.looks?.[doll.id])look.hat=doll.initialHat;
-    for(const key of ['outfit','outer','expression','hat','leftShoe','rightShoe']){
+    for(const key of ['outfit','outer','expression','hat','leftShoe','rightShoe','shoes']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
       if(fitting(p,doll.id)&&slot(p)===key)look[key]=p.id;
+    }
+    if(page.id==='popon'&&!look.shoes){
+      const prior=byId(page,old?.looks?.[doll.id]?.hat);
+      if(prior?.side==='pair'&&fitting(prior,doll.id))look.shoes=prior.id;
     }
     if(byId(page,look.outfit)?.face)delete look.hat;
     const tilt=old?.looks?.[doll.id]?.hatAngle;
@@ -340,10 +359,11 @@ export function surprise(page,s,random=Math.random){
     if(!outfit.face)for(const hat of hats)looks.push({...base,hat:hat.id});
     choices.push(...looks);
     if(shoes.leftShoe&&shoes.rightShoe&&outfit.kind!=='full')choices.push(...looks.map(c=>({...c,...shoes})));
+    for(const pair of available.filter(p=>p.side==='pair'))choices.push(...looks.map(c=>({...c,shoes:pair.id})));
   }
   if(!choices.length)for(const hat of hats)choices.push({hat:hat.id});
   const look=s.looks[s.actor];
-  const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat||c.leftShoe!==look.leftShoe||c.rightShoe!==look.rightShoe);
+  const next=choices.filter(c=>c.outfit!==look.outfit||c.hat!==look.hat||c.leftShoe!==look.leftShoe||c.rightShoe!==look.rightShoe||c.shoes!==look.shoes);
   if(!next.length)return;
   const expression=available.find(p=>p.id===look.expression&&slot(p)==='expression');
   s.looks[s.actor]={...next[Math.floor(random()*next.length)],...(expression?{expression:expression.id}:{})};

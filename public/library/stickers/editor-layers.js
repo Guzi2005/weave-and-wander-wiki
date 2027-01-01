@@ -1,6 +1,6 @@
-import {byId,wearAs,wearers} from './plates.js';
-import {positions,maxRegions} from './layers.js';
-import {cut} from './paint.js';
+import {byId,wearAs,wearers,people,fitting,slot,pieceKind} from './plates.js';
+import {positions,maxRegions,wearStack,moveLayer} from './layers.js';
+import {cut,tile} from './paint.js';
 import {outline} from './cutout.js';
 
 // Paint in the original doll's coordinates. A local working bitmap is discarded
@@ -37,7 +37,7 @@ export function regionBrush(doll,path,clipInitial=false){
   };
 }
 
-export function layerEditor({page,q,button,action,press,current,snapshot,record,select,tell,redraw}){
+export function layerEditor({page,q,button,action,press,current,snapshot,record,select,tell,redraw,changeMode}){
   const list=q('[data-regions]'),name=q('[data-layer-name]'),actor=q('[data-layer-actor] select');
   const pen=q('[data-control=diameter]');
   button('layer-front').title='让选区盖在衣装上';
@@ -47,6 +47,59 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
   const selected=new Map();
   let erase=false,queued='front';
   const doll=()=>byId(page,current().actor);
+  const order=q('[data-stack-list]');
+  let sorting=true,wornOnly=false,dragged;
+  const eligible=()=>people(page).filter(d=>page.pieces.some(p=>fitting(p,d.id)));
+  action('stack-mode',()=>{sorting=true;changeMode()});
+  action('region-mode',()=>{sorting=false;changeMode()});
+  action('stack-worn',()=>{wornOnly=!wornOnly;refresh()});
+  function arrange(id,target,above){
+    update(()=>moveLayer(page,doll(),id,target,above));
+  }
+  function refreshOrder(){
+    const {item,look,image}=current(),body=doll();
+    const stack=wearStack(page,body,wornOnly?look:null).reverse();
+    const at=stack.indexOf(item);
+    press('stack-worn',wornOnly);
+    for(const [key,to] of [['top',0],['up',at-1],['down',at+1],['bottom',stack.length-1]]){
+      button('stack-'+key).disabled=at<0||to===at||to<0||to>=stack.length;
+      action('stack-'+key,()=>arrange(item.id,stack[to].id,to<at));
+    }
+    button('stack-reset').disabled=!body.stack;
+    order.replaceChildren();
+    for(const part of stack){
+      const row=document.createElement('button'),c=document.createElement('canvas');
+      const label=document.createElement('span'),tag=document.createElement('small');
+      const active=part===body||look[slot(part)]===part.id;
+      row.type='button';row.dataset.stackId=part.id;
+      row.setAttribute('aria-pressed',String(part===item));
+      row.toggleAttribute('data-worn',active);
+      row.title=part.name+' · '+pieceKind(part);
+      label.textContent=part.name;tag.textContent=part===body?'底偶':active?'已穿':pieceKind(part);
+      tile(c,image,part,3);row.append(c,label,tag);
+      row.onclick=()=>select(part,false,body.id);
+      row.draggable=true;
+      row.ondragstart=e=>{dragged=part.id;e.dataTransfer.setData('text/plain',part.id);e.dataTransfer.effectAllowed='move'};
+      const before=e=>{
+        const r=row.getBoundingClientRect();
+        return getComputedStyle(order).display==='flex'?e.clientX<r.x+r.width/2:e.clientY<r.y+r.height/2;
+      };
+      row.ondragover=e=>{
+        if(!dragged||dragged===part.id)return;
+        e.preventDefault();row.dataset.drop=before(e)?'before':'after';
+      };
+      row.ondragleave=()=>{delete row.dataset.drop};
+      row.ondragend=()=>{dragged=null};
+      row.ondrop=e=>{
+        e.preventDefault();delete row.dataset.drop;
+        if(dragged&&dragged!==part.id)arrange(dragged,part.id,before(e));
+        dragged=null;
+      };
+      order.append(row);
+    }
+    order.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  action('stack-reset',()=>update(()=>{delete doll().stack}));
   const index=()=>Math.min(selected.get(doll().id)||0,Math.max(0,(doll().layers?.length||0)-1));
   const region=()=>doll().layers?.[index()];
   const placement=()=>region()?region().wear[current().item.id]||'auto':queued;
@@ -66,9 +119,11 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
   }
   function refresh(){
     const {item,actor:id,image}=current(),body=doll();
-    const actors=wearers(page,item);
+    const actors=sorting?eligible():wearers(page,item);
     actor.replaceChildren(...actors.map(d=>new Option(d.name,d.id,false,d.id===id)));
     actor.parentElement.hidden=actors.length<2;
+    press('stack-mode',sorting);press('region-mode',!sorting);
+    if(sorting)return refreshOrder();
     list.replaceChildren();
     for(const [i,layer] of (body.layers||[]).entries()){
       const b=document.createElement('button'),c=document.createElement('canvas');
@@ -92,7 +147,7 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
     tools();
     list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
-  actor.onchange=()=>select(current().item,true,actor.value);
+  actor.onchange=()=>select(sorting?byId(page,actor.value):current().item,true,actor.value);
   function update(fn){
     const before=snapshot();fn();refresh();redraw();record(before);
   }
@@ -139,6 +194,7 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
     const outfit=wearAs(item,actor);
     const [x,y,w,h]=outfit.box;
     ctx.save();ctx.translate(outfit.fit[0]+w/2,outfit.fit[1]+h/2);
+    ctx.rotate((outfit.angle||0)*Math.PI/180);
     ctx.scale(outfit.printScale||1,outfit.printScale||1);
     ctx.translate(-x-w/2,-y-h/2);
     ctx.globalAlpha=.18;cut(ctx,image,outfit);ctx.restore();
@@ -186,5 +242,5 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
       refresh();record(before);
     }};
   }
-  return {refresh,draw,hover,start,index,restore:i=>selected.set(doll().id,i)};
+  return {refresh,draw,hover,start,index,sorting:()=>sorting,restore:i=>selected.set(doll().id,i)};
 }

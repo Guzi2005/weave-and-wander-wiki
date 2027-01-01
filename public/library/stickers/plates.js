@@ -230,6 +230,6 @@ export const wearers=(page,p)=>people(page).filter(d=>fitting(p,d.id));
 export const movable=p=>p?.kind==='prop'||!!p?.toy;
 export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&fitting(p,toy.id));
 export const wearable=p=>['head','body','full','outer','shoe','faceplate'].includes(p?.kind);
-export const slot=p=>p.kind==='outer'?'outer':p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
+export const slot=p=>p.kind==='outer'?'outer':p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?(p.side==='pair'?'shoes':p.side+'Shoe'):'outfit';
 export const pageHref=(p,piece)=>albumFor(p).href+'?plate='+p.id+(piece?'&piece='+piece.id:'');
 export const editKey=p=>'sticker-page:'+albumFor(p).ipId+'-'+p.album+'-'+p.id;

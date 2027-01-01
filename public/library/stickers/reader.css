@@ -608,6 +608,29 @@ dialog.sb-editor{
 /* Region masks stay on the paper doll. The two canvases share the brush. */
 .sb-editor[data-mode=layers] .sb-panes{grid-template-columns:clamp(158px,15vw,222px) minmax(0,1fr) minmax(0,1fr)}
 .sb-editor[data-mode=layers] .sb-fit .sb-window{background:radial-gradient(#becfc98a .8px,transparent .95px) center/20px 20px}
+.sb-editor[data-mode=layers][data-sorting] .sb-panes{grid-template-columns:clamp(210px,24vw,340px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.sb-editor[data-sorting] :is(.sb-source,.sb-mobile){display:none}
+.sb-editor[data-sorting] .sb-order{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line);padding:8px}
+.sb-order>.sb-line{justify-content:space-between;padding:0 4px 6px}
+.sb-order strong{font:600 16px var(--serif,serif)}
+.sb-order [data-stack-list]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sb-order [data-stack-list] button{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:6px;text-align:left;cursor:grab}
+.sb-order [data-stack-list] canvas{width:42px;height:48px;object-fit:contain}
+.sb-order [data-stack-list] span{overflow:hidden;text-overflow:ellipsis}
+.sb-order [data-worn] small{color:var(--sage);font-weight:600}
+.sb-order [data-drop=before]{box-shadow:inset 0 2px var(--sage)}
+.sb-order [data-drop=after]{box-shadow:inset 0 -2px var(--sage)}
+.sb-ed-tools [data-layer-actor] select{max-width:clamp(96px,18vw,220px)}
+@media(max-width:730px){
+  .sb-editor[data-mode=layers][data-sorting] .sb-panes{grid-template-columns:clamp(112px,34vw,168px) minmax(0,1fr)}
+  .sb-editor[data-sorting] .sb-order{padding:4px}
+  .sb-order .sb-line{flex-wrap:wrap;justify-content:center;gap:0}
+  .sb-order strong{font-size:13px}
+  .sb-order [data-stack-list] button{grid-template-columns:30px minmax(0,1fr);padding:4px;gap:0 5px;font-size:12px}
+  .sb-order [data-stack-list] canvas{width:30px;height:38px;grid-row:1/3}
+  .sb-order [data-stack-list] span{white-space:normal}
+  .sb-order [data-stack-list] small{grid-column:2}
+}
 .sb-editor[data-mode=layers] .sb-source canvas{box-shadow:none}
 .sb-editor[data-mode=layers] .sb-panel-title h3{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sb-editor[data-mode=layers] .sb-panes .sb-window{cursor:crosshair}

@@ -4,8 +4,8 @@ export const patterns={"popon":{"file":"50b546e6bf8a","displayLook":["kimono","r
   {"id":"green","name":"绿底碎花裙","kind":"body","box":[303,246,114,129],"tabs":[[326,250,338,247,331,221,319,224],[375,249,389,253,395,224,383,220]],"holes":[],"owner":"popon","fit":[167,306,1,1],"caption":"","note":null},
   {"id":"kimono","name":"和服","kind":"full","box":[21,407,138,208],"tabs":[[54,412,67,408,61,389,48,392],[110,409,123,414,130,391,117,388]],"holes":[],"owner":"popon","fit":[151,301,1,1],"caption":"","note":null},
   {"id":"beret","name":"红帽","kind":"head","box":[325,403,89,40],"tabs":[[332,415,343,408,338,399,326,404],[386,405,398,410,402,393,389,390]],"holes":[],"owner":"popon","fit":[174,211,1,1],"caption":"ぼうし","note":[356,391,28,10]},
-  {"id":"red","name":"红蝴蝶结","kind":"head","box":[270,474,78,34],"tabs":[[272,481,281,475,276,469,266,475],[338,477,345,486,353,479,345,470]],"holes":[],"owner":"popon","fit":[176,216,1,1],"caption":"","note":null},
-  {"id":"white","name":"红白蝴蝶结","kind":"head","box":[365,482,74,27],"tabs":[[369,486,376,483,370,472,362,476],[429,483,437,489,445,481,438,472]],"holes":[],"owner":"popon","fit":[181,220,1,1],"caption":"","note":null},
+  {"id":"red","name":"红鞋","kind":"shoe","side":"pair","box":[270,474,78,34],"tabs":[[272,481,281,475,276,469,266,475],[338,477,345,486,353,479,345,470]],"holes":[],"owner":"popon","fit":[184,497,1,1],"caption":"","note":null},
+  {"id":"white","name":"红白鞋","kind":"shoe","side":"pair","box":[365,482,74,27],"tabs":[[369,486,376,483,370,472,362,476],[429,483,437,489,445,481,438,472]],"holes":[],"owner":"popon","fit":[183,494,1,1],"caption":"","note":null},
   {"id":"bag","name":"红手袋","kind":"prop","box":[370,528,60,78],"tabs":[],"holes":["M380 569 Q383 531 399 531 Q414 530 419 569Z"],"owner":null,"fit":null,"caption":"","note":null}]},
 "lands-matsue":{"file":"matsue","displayLook":["parasol","hair"],"pieces":[
   {"id":"matsue","name":"松江","kind":"person","box":[540,998,288,976],"tabs":[],"holes":[],"owner":null,"fit":null,"caption":"Matsue from Japan","note":[626,510,220,110],"neck":1220,"legs":1630},

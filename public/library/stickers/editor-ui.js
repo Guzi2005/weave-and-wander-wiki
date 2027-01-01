@@ -35,12 +35,17 @@ const paper='<div class="sb-ed-tools" data-for="paper">'+
   slider('contrast','对比度',-100,100)+slider('saturation','饱和度',-100,100)+slider('angle','旋转',-12,12,0,.1)+button('reset','还原图版','restore')+'</div>';
 
 const layerTools='<div class="sb-ed-tools" data-for="layers" hidden>'+
+  '<div class="sb-line">'+button('stack-mode','整件排序')+button('region-mode','局部遮挡')+'</div>'+
   '<label data-layer-actor>纸偶<select aria-label="试穿纸偶"></select></label>'+
-  '<div class="sb-line" role="group" aria-label="本件衣装的遮挡关系">'+
+  '<div class="sb-line" data-stack-tools>'+button('stack-top','置顶')+button('stack-up','上移')+
+    button('stack-down','下移')+button('stack-bottom','置底')+button('stack-reset','还原顺序','restore')+'</div>'+
+  '<div class="sb-line" data-region-tools role="group" aria-label="本件衣装的遮挡关系">'+
     Object.entries(positions).map(([value,label])=>button('layer-'+value,label)).join('')+'</div>'+
-  '<div class="sb-line">'+button('layer-paint','涂选','pencil')+button('layer-erase','擦除')+
+  '<div class="sb-line" data-region-tools>'+button('layer-paint','涂选','pencil')+button('layer-erase','擦除')+
     slider('diameter','笔刷',4,80,24)+'</div></div>';
-const layerList='<aside class="sb-layers" aria-label="底偶图层" hidden>'+
+const layerList='<aside class="sb-order" aria-label="图层顺序" hidden>'+
+  '<div class="sb-line"><strong>从前到后</strong>'+button('stack-worn','只看已穿')+'</div>'+
+  '<div data-stack-list></div></aside><aside class="sb-layers" aria-label="底偶图层" hidden>'+
   '<div class="sb-line"><strong>底偶图层</strong>'+icon('layer-add','新建图层','plus')+
   icon('layer-up','上移图层','chevron-left')+icon('layer-down','下移图层','chevron-right')+
   icon('layer-remove','删除图层','trash')+'</div>'+

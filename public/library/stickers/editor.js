@@ -1,10 +1,9 @@
 import {people,byId,editKey,wearable,movable,pieceKind,fitting,wearAs,wearers} from './plates.js';
 import {scene,layout,applyPiece,checkedPage,clamp,stageView} from './model.js';
-import {stage,tile,pick,cut,brim,hitsFit} from './paint.js';
+import {stage,tile,pick,cut,brim,hitLayer} from './paint.js';
 import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath,setWearer,initialPosition,brushSegment,revertedPiece} from './editor-model.js';
 import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
 import {canvasView} from './editor-view.js';
-import {isOutfit} from './layers.js';
 import {layerEditor,regionBrush} from './editor-layers.js';
 import {editorHTML} from './editor-ui.js';
 import {coverEditor} from './editor-covers.js';
@@ -61,7 +60,7 @@ export function editPlate(base,source,selected,api,saved,look){
   };
   const film=q('.sb-film');
   const modes=['fit','layers','trim','tab','cover','notes','paper'];
-  const hasOutfits=page.pieces.some(isOutfit);
+  const hasOutfits=page.pieces.some(wearable);
   button('layers').disabled=!hasOutfits;
   const left=canvasView(q('.sb-source .sb-window'),{
     start:startLeft,hover:hoverLeft,leave:clearHover,change:drawLeft,
@@ -70,6 +69,7 @@ export function editPlate(base,source,selected,api,saved,look){
   const right=canvasView(q('.sb-fit .sb-window'),{
     start:startRight,hover:pos=>{
       if(mode==='layers'){
+        if(layers.sorting()){right.host.style.cursor='grab';return}
         right.host.style.cursor='crosshair';
         layers.hover(preview.getContext('2d'),pos,right.scale,frame.scale);
       }else right.host.style.cursor=hitOutfit(pos)?'grab':'default';
@@ -82,7 +82,8 @@ export function editPlate(base,source,selected,api,saved,look){
   const viewport=matchMedia('(max-width: 730px)');
   const target=()=>fitting(p,state.actor)||p;
   const layers=layerEditor({page,q,button,action,press,snapshot:()=>snapshot(),record,select,tell,redraw,
-    current:()=>({item:p,actor:state.actor,image})});
+    changeMode:()=>setMode('layers'),current:()=>({item:p,actor:state.actor,image,look:state.looks[state.actor]})});
+  const sorting=()=>mode==='layers'&&layers.sorting();
   const covers=coverEditor({page,q,button,action,snapshot:()=>snapshot(),record,redraw,tell,
     begin(){togglePan(false);showPane('left')}});
   const snapshot=()=>({actor:state.actor,region:layers.index(),pieces:structuredClone(page.pieces),
@@ -130,6 +131,7 @@ export function editPlate(base,source,selected,api,saved,look){
   action('undo',()=>historyStep('undo'));
   action('redo',()=>historyStep('redo'));
   function drawLeft(){
+    if(sorting())return;
     if(mode==='layers')return layers.draw(ctx);
     if(mode==='cover'){
       ctx.clearRect(0,0,page.width,page.height);ctx.drawImage(image,0,0);
@@ -159,7 +161,7 @@ export function editPlate(base,source,selected,api,saved,look){
       stage(preview,image,proof,state,{frame:{center:x+w/2,baseline:(top+bottom)/2+408/scale,scale}});
     }else if(mode==='trim'||mode==='tab'){
       tile(preview,image,draft||p,18,mode==='tab');
-    }else if(movable(p)){
+    }else if(movable(p)&&mode!=='layers'){
       const [x,y,w,h]=p.box;
       preview.width=preview.height=Math.ceil(Math.hypot(w,h))+12;
       const c=preview.getContext('2d');
@@ -178,7 +180,7 @@ export function editPlate(base,source,selected,api,saved,look){
     q('[data-do=rename] span').textContent=p.name||'未命名';
     for(const b of film.children){
       const item=byId(page,b.dataset.piece);
-      b.hidden=mode==='layers'&&!isOutfit(item);
+      b.hidden=mode==='layers'&&!wearable(item)&&!(sorting()&&item.kind==='person');
       b.title=item.name;b.setAttribute('aria-label',item.name);
       b.setAttribute('aria-pressed',String(item===p));
     }
@@ -208,10 +210,10 @@ export function editPlate(base,source,selected,api,saved,look){
     press('left',side==='left');press('right',side==='right');
   }
   function select(item,refocus=true,actor=state.actor){
-    if(mode==='layers'&&!isOutfit(item)){
+    if(mode==='layers'&&!wearable(item)&&!(sorting()&&item.kind==='person'&&page.pieces.some(part=>fitting(part,item.id)))){
       if(item.kind==='person')actor=item.id;
       const worn=byId(page,state.looks[actor]?.outfit);
-      item=worn&&fitting(worn,actor)?worn:page.pieces.find(part=>isOutfit(part)&&fitting(part,actor))||page.pieces.find(isOutfit);
+      item=worn&&fitting(worn,actor)?worn:page.pieces.find(part=>fitting(part,actor))||page.pieces.find(wearable);
     }
     const switchPiece=p.id!==item.id,fromProp=movable(p),oldActor=state.actor;
     if(item!==p)mask=null;
@@ -220,7 +222,7 @@ export function editPlate(base,source,selected,api,saved,look){
     if(p.kind!=='prop')applyPiece(page,state,wearAs(p,actor)||p,[0,0]);
     state.cast=[state.actor];
     delete state.looks[state.actor].hatAngle;
-    if(p.kind==='person'&&switchPiece)state.looks[p.id]={};
+    if(p.kind==='person'&&switchPiece&&!sorting())state.looks[p.id]={};
     frame=layout(base,state.actor);
     if(tool==='ink'||tool==='brim'&&p.kind!=='head')tool='erase';
     if(switchPiece&&mode==='fit'&&viewport.matches)showPane('right');
@@ -239,7 +241,7 @@ export function editPlate(base,source,selected,api,saved,look){
     togglePan(false);mode=key;dialog.dataset.mode=mode;
     if(mode==='tab')tool='tab';
     else if(tool==='tab')tool='erase';
-    showPane(mode==='trim'||mode==='tab'||mode==='layers'||mode==='cover'?'left':'right');
+    showPane(mode==='trim'||mode==='tab'||mode==='layers'&&!sorting()||mode==='cover'?'left':'right');
     select(p);
   }
   for(const name of modes)action(name,()=>setMode(name));
@@ -252,7 +254,7 @@ export function editPlate(base,source,selected,api,saved,look){
   action('focus',focusPiece);
   action('pan',()=>togglePan(!panTool));
   for(const [key,step] of [['prev',-1],['next',1]])action(key,()=>{
-    const options=mode==='layers'?page.pieces.filter(isOutfit):page.pieces;
+    const options=mode==='layers'?page.pieces.filter(part=>wearable(part)||sorting()&&part.kind==='person'):page.pieces;
     const n=options.length;choose(options[(options.indexOf(p)+step+n)%n]);
   });
   action('rename',()=>{setMode('notes');if(mode==='notes')q('[data-name]').focus()});
@@ -266,7 +268,11 @@ export function editPlate(base,source,selected,api,saved,look){
     for(const id of modes)press(id,id===mode);
     for(const el of all('[data-for]'))el.hidden=el.dataset.for!==mode;
     const layering=mode==='layers';
-    q('.sb-layers').hidden=!layering;
+    dialog.toggleAttribute('data-sorting',sorting());
+    q('.sb-order').hidden=!sorting();
+    q('.sb-layers').hidden=!layering||sorting();
+    q('[data-stack-tools]').hidden=!sorting();
+    for(const el of all('[data-region-tools]'))el.hidden=sorting();
     if(layering)layers.refresh();
     const fit=mode==='fit',trim=mode==='trim',notes=mode==='notes',prop=movable(p);
     const multiple=wearable(p)&&people(page).length>1;
@@ -325,7 +331,8 @@ export function editPlate(base,source,selected,api,saved,look){
       q('.sb-source p').textContent='拖出遮盖框，拖动贴纸移动，拖角调整大小';
       q('.sb-fit p').textContent='文字自动换行、缩放。留空只遮图，原图保留';
     }
-    right.host.style.cursor=layering?'crosshair':fit&&wearable(p)?'grab':'default';
+    if(sorting())q('.sb-fit p').textContent='点选试穿，拖动图层或用按钮排序。顺序只影响当前纸偶';
+    right.host.style.cursor=sorting()?'grab':layering?'crosshair':fit&&wearable(p)?'grab':'default';
   }
 
   function fitOptions(){
@@ -367,17 +374,13 @@ export function editPlate(base,source,selected,api,saved,look){
   action('light',()=>right.host.classList.toggle('sb-dark'));
   function hitOutfit([x,y]){
     if(mode!=='fit'||movable(p))return;
-    const {hat,outer,outfit,expression,leftShoe,rightShoe}=state.looks[state.actor];
-    for(const id of [hat,outer,outfit,expression,rightShoe,leftShoe]){
-      const item=byId(page,id);
-      if(!item)continue;
-      const u=(x-view.x-380)/frame.scale+frame.center;
-      const v=(y-view.y-878)/frame.scale+frame.baseline;
-      const behind=id===hat&&ctx.isPointInPath(new Path2D(byId(page,state.actor).path),u,v,'evenodd');
-      if(hitsFit(ctx,wearAs(item,state.actor),u,v,undefined,behind))return item;
-    }
+    const u=(x-view.x-380)/frame.scale+frame.center;
+    const v=(y-view.y-878)/frame.scale+frame.baseline;
+    const hit=hitLayer(ctx,page,byId(page,state.actor),state.looks[state.actor],u,v);
+    if(wearable(hit))return hit;
   }
   function startRight(pos){
+    if(sorting())return;
     if(mode==='layers')return layers.start(pos,([x,y])=>[
       (x-view.x-380)/frame.scale+frame.center,(y-view.y-878)/frame.scale+frame.baseline
     ]);
@@ -650,7 +653,7 @@ export function editPlate(base,source,selected,api,saved,look){
   function hoverLeft(at,e,scale){
     const pt=toPage(page,at),r=10/scale;
     if(mode==='layers'){
-      if(!panTool)layers.hover(ctx,at,scale);
+      if(!panTool&&!sorting())layers.hover(ctx,at,scale);
     }else if(mode==='fit'){
       const hit=inside([0,0,page.width,page.height],at)&&pick(ctx,page,...pt);
       if(hover!==hit){hover=hit;drawLeft()}
@@ -673,6 +676,7 @@ export function editPlate(base,source,selected,api,saved,look){
     const r=(e.pointerType==='touch'?18:10)/scale;
     const pt=toPage(page,at);
     if(mode==='paper')return adjustCorner(at,r);
+    if(sorting())return;
     if(mode==='layers')return layers.start(at,pt=>pt);
     if(!inside([0,0,page.width,page.height],at))return;
     if(mode==='notes')return adjustNote(pt,r);

@@ -1,5 +1,5 @@
 import {furnitureById,propScale,furnitureImage} from './furniture.js';
-import {activeLayers} from './layers.js';
+import {wearStack,stackRegions} from './layers.js';
 import {drawScan} from './covers.js';
 import {byId,wearAs} from './plates.js';
 import {placed,castFrames,inView} from './model.js';
@@ -78,7 +78,7 @@ export function propAt(ctx,page,s,x,y,view,behind=false){
     const p=furnitureById(a.id)||byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
     const look=p.toy&&s.looks[p.id];
-    if(look&&hitsLook(ctx,page,p,look,pos.x,pos.y))return p;
+    if(look&&hitLayer(ctx,page,p,look,pos.x,pos.y))return p;
   }
 }
 function offset(p){
@@ -95,34 +95,66 @@ export function hitsFit(ctx,p,x,y,angle,behind=false){
     (!behind||!brim(p)||ctx.isPointInPath(new Path2D(brim(p)),pos.x,pos.y));
 }
 // Clip the printed shoe on each dressed foot independently, for picking too.
-function underShoes(doll,look,ghost){
+function underShoes(doll,look,inFront){
   if(!doll.shoeMasks)return;
   const keep=new Path2D();
   keep.rect(...doll.box);
   for(const [key,path] of Object.entries(doll.shoeMasks)){
-    if(look[key]&&look[key]!==ghost)keep.addPath(new Path2D(path));
+    if(look[key]&&inFront(key))keep.addPath(new Path2D(path));
   }
   return keep;
 }
-function hitsLook(ctx,page,doll,look,x,y){
-  const keep=underShoes(doll,look);
-  const dress=byId(page,look.outfit);
-  const rule=activeLayers(doll,dress).find(r=>ctx.isPointInPath(new Path2D(r.path),x,y,'evenodd'));
-  const covered=rule?.position!=='hide'&&ctx.isPointInPath(shape(doll),x,y,'evenodd')&&(!keep||ctx.isPointInPath(keep,x,y,'evenodd'))&&
-    (rule||!dress?.keep||ctx.isPointInPath(new Path2D(dress.keep),x,y)||
-      (dress.over&&ctx.isPointInPath(new Path2D(dress.over),x,y)));
-  const hat=wearAs(byId(page,look.hat),doll.id);
-  if(hat&&hitsFit(ctx,hat,x,y,look.hatAngle,covered))return hat;
-  if(covered)return doll;
-  for(const [sx,sy,w,h,dx,dy] of dress?.wrists||[]){
-    const u=x-dx,v=y-dy;
-    if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v)&&
-      !activeLayers(doll,dress).some(r=>ctx.isPointInPath(new Path2D(r.path),u,v,'evenodd')))return doll;
+// Both painting and picking use the same per-wearer stack. The automatic
+// silhouette rules only apply to pieces worn in front of the printed doll.
+function composition(page,doll,look,ghost){
+  const stack=wearStack(page,doll,look),body=stack.indexOf(doll);
+  const above=stack.slice(body+1);
+  const front=id=>above.find(p=>p.id===id&&p.id!==ghost);
+  const dress=wearAs(front(look.outfit),doll.id);
+  const hat=wearAs(front(look.hat),doll.id);
+  const keep=underShoes(doll,look,key=>!!front(look[key]));
+  return {stack,body,dress,hat,expression:front(look.expression),keep,layers:stackRegions(doll,stack,ghost)};
+}
+
+export function hitLayer(ctx,page,doll,look,x,y){
+  const {stack,body,dress,hat,expression,keep,layers}=composition(page,doll,look);
+  const inside=path=>ctx.isPointInPath(path,x,y,'evenodd');
+  const ink=inside(shape(doll))&&(!keep||inside(keep));
+  const region=ink&&layers.find(r=>inside(new Path2D(r.path)));
+  const points=ink&&!region;
+  const hand=points&&dress?.over&&inside(new Path2D(dress.over));
+  let visible=points&&(!dress?.keep||inside(new Path2D(dress.keep)));
+  if(dress?.kind==='full'&&y>doll.neck&&!(dress.showLegs&&y>=doll.legs)&&
+      !(dress.keepArms&&y<=doll.neck+dress.keepArms)&&
+      !(doll.features&&Math.abs(x-doll.features[0])<=17&&y<=doll.neck+16))visible=false;
+  if(expression&&Number.isFinite(doll.chin)&&y<doll.chin)visible=false;
+  if((hat?.wax||hat?.tuckBow)&&doll.tuck&&inside(new Path2D(doll.tuck)))visible=false;
+  if(dress?.face&&!dress.openFace&&!(y>=doll.legs&&(dress.kind!=='full'||dress.showLegs))){
+    const [dx,dy]=offset(dress);
+    if(!ctx.isPointInPath(new Path2D(dress.path),x-dx,y-dy))visible=false;
   }
-  for(const key of ['outer','outfit','expression','leftShoe','rightShoe']){
-    const p=wearAs(byId(page,look[key]),doll.id);
-    if(p&&hitsFit(ctx,p,x,y))return doll;
+  let behind;
+  for(let i=stack.length-1;i>=0;i--){
+    const item=stack[i];
+    if(i===body){if(visible)return doll;continue}
+    if(region?.target===item.id&&region.position==='front')return doll;
+    if(hand&&item.id===(look.outer||dress.id))return doll;
+    const part=wearAs(item,doll.id);
+    if(hitsFit(ctx,part,x,y,item.kind==='head'?look.hatAngle:undefined)){
+      if(item.id!==hat?.id||!brim(part))return item;
+      behind=item;
+      const f=doll.features;
+      const face=f&&((x-f[0])/f[2])**2+((y-f[1])/f[3])**2<1;
+      if(!face&&hitsFit(ctx,part,x,y,look.hatAngle,true))return item;
+    }
+    if(region?.target===item.id&&region.position==='back')return doll;
+    if(item.id===dress?.id)for(const [sx,sy,w,h,dx,dy] of dress.wrists||[]){
+      const u=x-dx,v=y-dy;
+      if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v,'evenodd')&&
+        !layers.some(r=>ctx.isPointInPath(new Path2D(r.path),u,v,'evenodd')))return doll;
+    }
   }
+  return behind;
 }
 // Bring the selected figure forward without changing the print-order layout.
 function paintOrder(page,s,view){
@@ -134,7 +166,7 @@ export function actorAt(ctx,page,s,x,y,view){
   for(const f of paintOrder(page,s,view).reverse()){
     const u=(x-f.x)/f.scale+f.center,v=(y-f.y)/f.scale+f.baseline;
     const doll=byId(page,f.id);
-    const hit=hitsLook(ctx,page,doll,s.looks[f.id],u,v);
+    const hit=hitLayer(ctx,page,doll,s.looks[f.id],u,v);
     if(hit)return {doll,hat:hit.kind==='head'?hit:null};
   }
 }
@@ -155,10 +187,10 @@ function exclude(ctx,layers){
     ctx.clip(outside,'evenodd');
   }
 }
-function bodyParts(ctx,img,doll,layers,position,shoes){
+function bodyParts(ctx,img,doll,layers,target,position,shoes){
   for(let i=0;i<layers.length;i++){
     const r=layers[i];
-    if(r.position!==position)continue;
+    if(r.target!==target||r.position!==position)continue;
     ctx.save();
     if(shoes)ctx.clip(shoes,'evenodd');
     ctx.clip(new Path2D(r.path),'evenodd');
@@ -167,21 +199,12 @@ function bodyParts(ctx,img,doll,layers,position,shoes){
     ctx.restore();
   }
 }
-function drawDoll(ctx,img,page,doll,look,fold,ghost){
-  const layer=id=>wearAs(byId(page,id),doll.id);
-  const outfit=layer(look.outfit),hat=layer(look.hat),expression=layer(look.expression);
+function clipBody(ctx,doll,outfit,hat,layers,keep){
   const [x,y,w,h]=doll.box;
-  // One continuous cutout behind the head fills the entire underside. Only the
-  // crown crosses in front. Both passes share the pivot, rotation and outline.
-  const split=hat&&brim(hat),opacity=hat&&ghost===hat.id?.57:1;
-  if(split)fitted(ctx,img,hat,fold,false,opacity,look.hatAngle);
-  ctx.save();
-  const keep=underShoes(doll,look,ghost);
-  const layers=activeLayers(doll,outfit&&ghost!==outfit.id?outfit:null);
   exclude(ctx,layers);
   if(keep)ctx.clip(keep,'evenodd');
   // A hood encloses the head even when the costume stops at the knees.
-  if(outfit&&ghost!==outfit.id){
+  if(outfit){
     if(outfit.keep)ctx.clip(new Path2D(outfit.keep));
     if(outfit.face&&!outfit.openFace){
       const silhouette=new Path2D();
@@ -205,43 +228,43 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     keep.rect(...doll.box);
     ctx.clip(keep,'evenodd');
   }
-  if(expression){
-    ctx.save();
-    if(Number.isFinite(doll.chin)){
-      ctx.beginPath();ctx.rect(x,doll.chin,w,y+h-doll.chin);ctx.clip();
+}
+function drawDoll(ctx,img,page,doll,look,fold,ghost){
+  const {stack,body,dress,hat,expression,keep,layers}=composition(page,doll,look,ghost);
+  const split=hat&&brim(hat);
+  if(split)fitted(ctx,img,hat,fold,false,1,look.hatAngle);
+  const over=dress?.over&&(stack.slice(body+1).findLast(p=>p.id===look.outer||p.id===dress.id));
+  for(const item of stack){
+    if(item===doll){
+      ctx.save();
+      clipBody(ctx,doll,dress,hat,layers,keep);
+      if(expression&&Number.isFinite(doll.chin)){
+        const [x,y,w,h]=doll.box;
+        ctx.beginPath();ctx.rect(x,doll.chin,w,y+h-doll.chin);ctx.clip();
+      }
+      cut(ctx,img,doll);ctx.restore();
+      continue;
     }
-    cut(ctx,img,doll);ctx.restore();
-    fitted(ctx,img,expression,fold,false,ghost===expression.id?.57:1);
-  }else cut(ctx,img,doll);
-  ctx.restore();
-  bodyParts(ctx,img,doll,layers,'back',keep);
-  for(const id of [look.leftShoe,look.rightShoe]){
-    if(id)fitted(ctx,img,layer(id),fold,false,ghost===id?.57:1);
-  }
-  // Daisy's ball-jointed forearms meet the cuffs of the long sleeves.
-  if(outfit?.wrists&&ghost!==outfit.id){
-    for(const [sx,sy,w,h,dx,dy] of outfit.wrists){
+    const part=wearAs(item,doll.id);
+    bodyParts(ctx,img,doll,layers,item.id,'back',keep);
+    if(item.id===dress?.id)for(const [sx,sy,w,h,dx,dy] of dress.wrists||[]){
       ctx.save();ctx.translate(dx,dy);exclude(ctx,layers);
       ctx.beginPath();ctx.rect(sx,sy,w,h);ctx.clip();cut(ctx,img,doll);ctx.restore();
     }
-  }
-  if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
-  const outer=layer(look.outer);
-  if(outer)fitted(ctx,img,outer,fold,false,ghost===outer.id?.57:1);
-  if(outfit?.over&&ghost!==outfit.id){
-    ctx.save();exclude(ctx,layers);ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
-  }
-  bodyParts(ctx,img,doll,layers,'front',keep);
-  if(hat){
     ctx.save();
-    // The six Dixon faces sit at different positions inside the same paper hood.
-    if(doll.features&&split){
+    if(item===expression)clipBody(ctx,doll,dress,hat,layers,keep);
+    const crown=item.id===hat?.id&&!!split;
+    if(crown&&doll.features){
       const [cx,cy,rx,ry]=doll.features;
       ctx.beginPath();ctx.rect(-10000,-10000,20000,20000);
       ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.clip('evenodd');
     }
-    fitted(ctx,img,hat,fold,!!split,opacity,look.hatAngle);
+    fitted(ctx,img,part,fold,crown,ghost===part.id?.57:1,item.kind==='head'?look.hatAngle:undefined);
     ctx.restore();
+    if(item===over){
+      ctx.save();exclude(ctx,layers);ctx.clip(new Path2D(dress.over));cut(ctx,img,doll);ctx.restore();
+    }
+    bodyParts(ctx,img,doll,layers,item.id,'front',keep);
   }
 }
 export function avatar(canvas,img,page,doll,look){
