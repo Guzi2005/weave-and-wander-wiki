@@ -13,7 +13,19 @@
 .lt-rank h3{margin:0 0 .5rem}
 .lt-study .lt-rank button{padding:.48rem 0;border-top:1px solid var(--line,#859b9440)}
 .lt-rank b{margin-left:auto;font-variant-numeric:tabular-nums}
-.lt19 :is(.lt19-scroll,.lt-rank) button img{width:3.7rem;height:2.75rem;object-fit:contain;filter:url(#lt-print-ink);background:transparent}
+.lt-thumb{flex:none;display:grid;width:3.7rem;height:2.75rem}
+.lt-thumb img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+:is(.lt-thumb,.lt-plate-grid .ap-card-image) :is(.lt-line,.lt-grid){grid-area:1/1}
+.lt-thumb .lt-grid,.lt-plate-grid .lt-grid{opacity:0}
+:is(.lt19 button,.lt-plate-grid .ap-card):is(:hover,:focus-visible) .lt-line{opacity:0}
+:is(.lt19 button,.lt-plate-grid .ap-card):is(:hover,:focus-visible) .lt-grid{opacity:1}
+#view .lt-atlas .lt-map-legend{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9rem,29%)),1fr))}
+#view .lt-atlas .lt-map-legend a,#view .lt-atlas .lt-map-legend a *{text-decoration:none!important;border-bottom:0;background-image:none}
+#view .lt-atlas .lt-map-legend a{color:var(--ink);cursor:pointer}
+#view .lt-atlas .lt-map-legend a:hover{color:var(--accent)}
+#view .lt-atlas .lt-map-location .map-information{inset:auto 3px 4px auto;pointer-events:auto;display:flex;flex-direction:row-reverse;align-items:center;gap:.35rem;width:max-content;max-width:calc(100% - 6px)}
+#view .lt-atlas .lt-map-location .map-information>button{position:static;flex:none}
+#view .lt-atlas .lt-map-location .map-information>figcaption{position:static;width:max-content;min-width:0;max-width:none;padding:.35rem .55rem;font-size:.78rem;line-height:1.45;text-align:left}
 .lt19-scroll{max-height:63vh;overflow:auto;margin:.6rem 0;isolation:isolate}
 .lt19 table{width:100%;min-width:42rem;border-spacing:0;border-collapse:separate;font-size:.91rem;line-height:1.45;font-variant-numeric:tabular-nums}
 .lt19 :is(td,th){padding:.5rem .4rem;text-align:right;border-bottom:1px solid #82988747}
@@ -56,7 +68,7 @@
  .lt19 th:first-child{width:9.5rem}
  .lt19 th button{flex-direction:column;align-items:start;gap:.2rem}
  .lt19 th small{font-size:.73rem}
- .lt19 th button img{height:2rem}
+ .lt19 th .lt-thumb{height:2rem}
 }
 
 .ap-detail-section.lt-reading{max-width:48rem;line-height:1.9;overflow-wrap:anywhere}

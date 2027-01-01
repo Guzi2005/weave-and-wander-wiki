@@ -20,10 +20,11 @@ test('三份文献和二十一份原页可反查，审核图不混入正式目�
     assert.equal(png.readUInt32BE(16),media.width);
     assert.equal(png.readUInt32BE(20),media.height);
   }
-  assert.equal(samples.length,77);
+  assert.equal(samples.length,86);
   const browser=patternBrowser({settReference:s=>s.record_id},()=>''),tree=patternTree([]);
   const index=browser.render('WW-PAT-LT-10',[]);
   assert.equal(index.match(/:style-/g).length,8);
+  for(const cls of ['lt-line','lt-grid'])assert.equal(index.split('class="'+cls+'"').length-1,26);
   for(const [key,[x,y,w,h],units,marks,box] of samples){
     const id=proofId(key),html=browser.render(id,[]),sheet=key.startsWith('lt')?ltSheet:ltOpRecords.find(r=>r.id==='WW-IMG-PL-OPOLE-'+key.slice(3,5));
     assert.ok(!tree.nodes.has(id));
@@ -33,7 +34,7 @@ test('三份文献和二十一份原页可反查，审核图不混入正式目�
     assert.doesNotMatch(svg,/<image|href=|<script/);
     assert.ok(!html.includes('PDF 第'));
     const node=[...tree.nodes.values()].find(n=>n.plateKey===key);
-    const approved=key.startsWith('op-')||!['06','08','09','10','11','15','20','21','36'].includes(key.slice(-2));
+    const approved=key.startsWith('op-')||!key.endsWith('b')&&!['12','28','31','06','08','09','10','11','15','20','21','36'].includes(key.slice(-2));
     assert.equal(Boolean(node),approved,key);
     assert.ok(html.includes(proofId(key)));
     if(sheet===op12Sheet)assert.ok(html.includes(op12Layout.id)&&node);
@@ -56,14 +57,18 @@ test('三份文献和二十一份原页可反查，审核图不混入正式目�
     }else if(Array.isArray(units)){
       const n=Number(key.slice(-2));
       const newSample=[4,5,6,8,9,10,11,15,18,20,21,30,33,36,37].includes(n);
-      if(newSample){
+      if(key==='lt-10-28'){
+        assert.notDeepEqual(units,units.slice().reverse());
+      }else if(key==='lt-10-37b'){
+        assert.equal(units.join(''),[...units.join('')].reverse().join(''));
+      }else if(newSample){
         if([4,5,6,8,15,18,30,33].includes(n))assert.deepEqual(units,units.slice().reverse());
         if([4,5,8,9,15,18,30,33,37].includes(n))for(const r of units)assert.equal(r,[...r].reverse().join(''));
         if([10,11,21].includes(n))assert.equal(units.join(''),[...units.join('')].reverse().join(''));
       }else{
       const central=['lt-10-27','lt-10-34','lt-10-35'].includes(key);
       if(central)assert.equal(units.join(''),[...units.join('')].reverse().join(''));
-      else if(['lt-10-29','lt-10-38'].includes(key))assert.notDeepEqual(units,units.slice().reverse());
+      else if(['lt-10-29','lt-10-29b','lt-10-09b','lt-10-38'].includes(key))assert.notDeepEqual(units,units.slice().reverse());
       else if(key!=='lt-10-22')assert.deepEqual(units,units.slice().reverse());
       else assert.deepEqual(units.map(r=>r.slice(6,12)),units.map(r=>r.slice(12,18)));
       if(!central&&!['lt-10-13','lt-10-16'].includes(key))for(const r of units)assert.equal(r,[...r].reverse().join(''));
@@ -167,4 +172,12 @@ test('36 号整段与三连拼共用叠合工具，循环下载不带原图',()=
   const tile=readFileSync('public'+plateDir+'lt-10-36-repeat.svg','utf8');
   assert.match(tile,/viewBox="0 0 122 200"/);
   assert.doesNotMatch(tile,/<image|href=|<script/);
+});
+
+test('09 折带黑白等宽，10 号仅三条平行带',()=>{
+  const [chevrons]=variants['lt-10-09'];
+  const tips=chevrons.lines.map(path=>[...path.matchAll(/(?:M|L)49\.5 ([.\d]+)/g)].map(m=>Number(m[1])).sort((a,b)=>a-b)).flat();
+  assert.equal(tips.length,8);
+  for(let i=1;i<tips.length;i++)assert.ok(Math.abs(tips[i]-tips[i-1]-25.2)<.001);
+  assert.equal(variants['lt-10-10'][0].lines.length,3);
 });

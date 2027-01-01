@@ -1,3 +1,4 @@
+import rows from './lt-op-grid.json' with {type:'json'};
 import {styleIndex} from './lt-line-styles.js';
 import {loadLithuaniaLayer,renderLithuaniaFeatures} from './lithuania-map.js';
 import {layerSource,updateMapInfo} from './map-information.js';
@@ -95,7 +96,22 @@ export const printInkFilter=`<svg width="0" height="0" aria-hidden="true" style=
   <filter id="lt-print-ink" color-interpolation-filters="sRGB">
     <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 1 0"/>
   </filter></defs></svg>`;
-const pic=t=>`<img src="/assets/patterns/lt-op/xix-${t.no}.webp" alt="${t.zh}" loading="lazy">`;
+// 2003 table 10 → comparable drawings in 2002 table XIX, not identical numbering.
+export const regionalTypes={
+  '01':1,'02':2,'03':3,'04':4,'05':5,'06':6,'07':7,'08':8,'09':9,
+  '11':10,'12':11,'13':12,'14':13,'15':14,'16':15,'17':16,'18':17,'19':18,
+  '20':19,'21':20,'22':21,'23':22,'24':23,'25':24,'26':25,'27':27,
+  '28':26,'29':28,'30':29,'31':30,'32':31,'33':32,'34':33,'35':34,'36':35,'37':36,'38':37
+};
+const primaryLines=new Set(rows.filter(([, ,unit])=>unit.lines).map(([key])=>key));
+const byRegionType=new Map(Object.entries(regionalTypes).map(([no,id])=>[id,'lt-10-'+no]));
+export function ltThumb(key,title){
+  const base='/assets/patterns/lt-op/'+key;
+  const line=primaryLines.has(key);
+  return '<img class="lt-line" src="'+base+(line?'':'-line')+'.svg" alt="'+title+'" loading="lazy">'+
+    '<img class="lt-grid" src="'+base+(line?'-grid':'')+'.svg" alt="" loading="lazy">';
+}
+const pic=t=>'<span class="lt-thumb">'+ltThumb(byRegionType.get(t.no),t.zh)+'</span>';
 export const regionLink=i=>'#/region/world-440/ethno/'+slugs[i];
 export function tableXIX(reference){
   const source={record_id:bookId,url:pdf+'#page=81',pages:'第 82–84 页 · 表 XIX',title:'立陶宛传统挑织带纹样：类型学与语义学'};

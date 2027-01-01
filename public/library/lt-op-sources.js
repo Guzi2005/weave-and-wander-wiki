@@ -77,13 +77,7 @@ const monograph={
   readingSources:[{record_id:paper.id,url:ltURL+'#page=9',pages:'第 28–29 页，表 10'}],
   readingLinks:[['全文',tumenasPdf],['表 XIX · 第 82–84 页',tumenasPdf+'#page=81'],['版权页',tumenasPdf+'#page=3'],['书末出版记录',tumenasPdf+'#page=279']]
 };
-// 2003 table 10 → comparable drawings in 2002 table XIX, not identical numbering.
-export const regionalTypes={
-  '01':1,'02':2,'03':3,'04':4,'05':5,'06':6,'07':7,'08':8,'09':9,
-  '11':10,'13':12,'14':13,'15':14,'16':15,'17':16,'18':17,'19':18,
-  '20':19,'21':20,'22':21,'23':22,'24':23,'25':24,'26':25,'27':27,
-  '29':28,'30':29,'32':31,'33':32,'34':33,'35':34,'36':35,'37':36,'38':37
-};
+export {regionalTypes} from './lt-xix.js';
 export const cataloguedLT=["01","02","03","04","05","07","13","14","16","17","18","19","22","23","24","25","26","27","29","30","32","33","34","35","37","38"];
 for(const record of [paper,monograph,ltSheet]){
   record.related_ids=[...record.related_ids||[],...cataloguedLT.map(n=>'WW-PAT-LT-10-'+n)];
@@ -101,6 +95,9 @@ export const ltOpRecords=[paper,monograph,book,ltSheet,opSheet,opLayout,op08Shee
 
 // The Polish booklet numbers the plates. Component labels in both languages are editorial.
 export const plateNames={
+  'lt-10-12':['星形玫瑰纹','žvaigždinė roželė'],
+  'lt-10-28':['齿状回折纹','dantytas meandras'],
+  'lt-10-31':['齿状十字','dantytas kryžius'],
   'lt-10-10':["斜线","įstrižainė"],
   'lt-10-11':["带方格斜线","įstrižainė su langučiais"],
   'lt-10-15':["两顶饰山羊蹄形心纹的菱形","rombas su ožkanagučiais-širdelėmi viršūnėse"],
@@ -180,4 +177,5 @@ export const plateNames={
   'op-16-d':["卷纹菱格边饰","Bordiura z rombową kratką i zawijasami"],
   'op-16-e':["圆孔四瓣花","Kwiat o czterech płatkach z okrągłym otworem"]
 };
+for(const no of ['08','09','18','29','33','37'])plateNames['lt-10-'+no+'b']=plateNames['lt-10-'+no];
 export const labels=Object.fromEntries(Object.entries(plateNames).map(([key,names])=>[key,names.join(' · ')]));

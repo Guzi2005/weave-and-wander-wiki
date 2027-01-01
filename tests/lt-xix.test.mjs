@@ -1,8 +1,8 @@
 import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookId,types,pdf,tableXIX} from '../public/library/lt-xix.js';
-import {ltOpRecords} from '../public/library/lt-op-sources.js';
+import {ltThumb,bookId,types,pdf,tableXIX} from '../public/library/lt-xix.js';
+import {ltOpRecords,regionalTypes} from '../public/library/lt-op-sources.js';
 import {patternBrowser} from '../public/library/pattern-tree.js';
 import {tumenasNotes} from '../public/library/tumenas-notes.js';
 
@@ -72,4 +72,16 @@ test('专著章次、异名与跨版表号分别核验',async()=>{
   assert.match(bandNote('lt-10-25','test'),/第 24 类/);
   assert.equal(bandNote('op-10-25','test'),'');
   assert.ok(ltOpRecords.find(r=>r.id===bookId).readingSources.some(s=>s.record_id==='WW-BIB-LT-TUMENAS-2003'&&s.url.endsWith('#page=9')));
+});
+
+test('五地表 37 类各有配对的折线和方格缩略图',()=>{
+  assert.equal(Object.keys(regionalTypes).length,37);
+  for(const {no,zh} of types){
+    const number=Object.keys(regionalTypes).find(n=>regionalTypes[n]===no);
+    const html=ltThumb('lt-10-'+number,zh);
+    assert.match(html,/class="lt-line".*class="lt-grid"/);
+    const urls=[...html.matchAll(/src="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set(urls).size,2);
+    for(const url of urls)assert.ok(existsSync('public'+url));
+  }
 });

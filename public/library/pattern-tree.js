@@ -1,4 +1,4 @@
-import {tableXIX,mountXIX} from './lt-xix.js';
+import {tableXIX,mountXIX,ltThumb} from './lt-xix.js';
 import {proofPage,mountProof,albums,accepted,plateReferences,proofId} from './lt-op-proof.js';
 import {kashubianNodes} from './kashubian.js';
 import {kashubianPage,mountKashubian} from './kashubian-pages.js';
@@ -184,7 +184,7 @@ export function patternBrowser({sections=[],canEditTags=false,bookCover,settRefe
     const search=by?'<input class="pt-find" type="search" aria-label="检索纹样" placeholder="中文名、白俄罗斯语或剪贴旧名">':'';
     const grid=loose.length&&loose.every(n=>n.plateKey)
       ?`<div class="by-grid lt-plate-grid ap-filter-results">${loose.slice().sort((a,b)=>a.plateKey.localeCompare(b.plateKey)).map(n=>
-        `<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image"><img src="${n.cover}" alt="${esc(n.title)}" loading="lazy"></div>
+        `<a class="ap-card ap-kind-motifs" href="${href(n.id)}"><div class="ap-card-image">${n.variants?ltThumb(n.plateKey,esc(n.title)):`<img src="${n.cover}" alt="${esc(n.title)}" loading="lazy">`}</div>
           <div class="ap-card-caption"><span>${esc(n.shortTitle)}</span><small lang="${current.lang}">${esc(n.native)}</small></div></a>`).join('')}${inlineAdd?add:''}</div>`
       :slug===symbolAlbum.id?symbolGroups.map(g=>{
       const entries=loose.filter(n=>n.group===g.title);

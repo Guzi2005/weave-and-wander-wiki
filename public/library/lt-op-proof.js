@@ -14,7 +14,7 @@ const svg=key=>plateDir+key+'.svg';
 const lt=key=>key.startsWith('lt-');
 const code=key=>key.split('-').at(-1).toUpperCase();
 const approved=new Set(rows.map(([key])=>key).filter(k=>lt(k)?cataloguedLT.includes(code(k)):/^op-(06|08|10|12|14|16|17|18|19|20)-/.test(k)));
-const groupFor=k=>lt(k)?(approved.has(k)?'已收录':'待审'):k.slice(3,5);
+const groupFor=k=>lt(k)?(k.endsWith('b')||['12','28','31'].includes(code(k))?'新增':approved.has(k)?'已收录':'待审'):k.slice(3,5);
 const opPlates=new Map([['06',[opSheet,opLayout]],['08',[op08Sheet,op08Layout]],['10',[op10Sheet,op10Layout]],
   ['12',[op12Sheet,op12Layout]],['14',[op14Sheet,op14Layout]],['16',[op16Sheet,op16Layout]],
   ['17',[op17Sheet,op17Layout]],['18',[op18Sheet,op18Layout]],['19',[op19Sheet,op19Layout]],['20',[op20Sheet,op20Layout]]]);
@@ -36,7 +36,7 @@ function thumb(row,selected){
 }
 function reviewNav(key){
   const active=groupFor(key);
-  const groups=['待审','已收录',...opPlates.keys()].map(group=>{
+  const groups=['待审','新增','已收录',...opPlates.keys()].map(group=>{
     const list=rows.filter(([k])=>groupFor(k)===group).sort(([a],[b])=>a.localeCompare(b));
     return {group,list};
   }).filter(({group,list})=>list.length&&(group===active||lt(list[0][0])||!approved.has(list[0][0])));
@@ -45,13 +45,46 @@ function reviewNav(key){
     `<a href="${href(group===active?key:list[0][0])}" ${group===active?'aria-current="true"':''}>${opPlates.has(group)?'奥波莱 '+group:'表 10 · '+group}<small>${list.length}</small></a>`).join('')}</div>
     <div class="lop-samples">${selected.list.map(row=>thumb(row,key)).join('')}</div></nav>`;
 }
-const positions={"lt-10-04":"下","lt-10-05":"上","lt-10-06":"下","lt-10-08":"横向","lt-10-09":"左","lt-10-11":"上","lt-10-18":"右","lt-10-20":"上","lt-10-33":"上","lt-10-37":"上","lt-10-29":"上"};
+const checks={
+  "lt-10-12": "15 × 17 方格。左右平口，中间横缝保留一格，三条斜带与中心小菱形分别描绘。",
+  "lt-10-21": "依 14 × 26 方格重排。两处上钩转折点的列、行各差五格，两端对转，左右边垂直截平。",
+  "lt-10-22": "三个峰顶等高，峰距相等，转折均为直角。",
+  "lt-10-23": "相邻斜带法向中心距约 30.084，黑带宽约 20.056，净白距约 10.028，比例 2∶1。",
+  "lt-10-24": "五个菱心共用横纵轴线，菱形在同一组顶点对接。",
+  "lt-10-25": "左中右三菱形共顶点，中心无附加十字。",
+  "lt-10-26": "四角与中心五个实方块等边，按角点相接。",
+  "lt-10-27": "两段引线沿菱框相对两边延伸，未中断。",
+  "lt-10-28": "72 × 174 细格。两层齿按六格间距重复，中央保留两大两小四枚空心菱。扫描左上、右下的齿列有错位，等距化后局部有偏差，末齿在边界截平。",
+  "lt-10-29": "取上部图形，两峰齐高，心形轮廓闭合。",
+  "lt-10-30": "上下小菱、横向平口短线、八枚尖齿左右镜像，保留中空菱形。",
+  "lt-10-31": "46 × 44 细格。四臂镜像，中心沿两条斜轴留白。印刷中心较糊，白缝按各臂的宽度贯通处理。论文第 29 页正文把齿状十字标为 30，此处按图序 31 和专著表 XIX 第 30 类对应。",
+  "lt-10-32": "两道折线水平平移 39.9，六段进深一致。",
+  "lt-10-33": "取上部图形，各小菱共用大菱轮廓的斜格，保留左右交叉短引线。",
+  "lt-10-34": "起末短折沿同向斜线，中心长边等于短边两倍。",
+  "lt-10-35": "两条对角线在共同中心点交叠，末端转角均为直角。",
+  "lt-10-36": "去除外齿尖端短平边，保留三处内凹横槽及两侧削平。122 × 200 周期与整段对应区在 1、2、4 倍栅格化下像素完全相同。",
+  "lt-10-37": "取上部图形，中央小菱与两侧引线共用等距斜格。",
+  "lt-10-06": "上下镜像，两处左折和两处右端均收在同一组斜格交点，竖切口等长。左折外沿较印刷黑边内收。",
+  "lt-10-08": "以相接的菱形重排为 15×9 方格，中央留一菱孔，左右交点到中心各 3 格，两版共用斜线。原印两侧略宽、上下略扁。",
+  "lt-10-09": "四组折带的黑带与相邻白隙等宽，垂直于斜边量取均为 17.82 图版像素。首组直角收笔，其余左右竖切。",
+  "lt-10-10": "三条平行斜带，上下水平切齐。黑带宽比 1∶3∶1，间隔各 1。原图两侧点列保留在方格版。",
+  "lt-10-11": "四个等距菱孔。上下切口关于中心旋转对称，凹角与两侧平段端点均落在同一斜网格。",
+  "lt-10-20": "四齿同宽等距，左右竖切、下端平切均对齐斜格交点。左下尾端较原印略短。",
+  "lt-10-15": "左右四枝在纵向边界截平，保留上下两处折线孔和中心小孔。",
+  "lt-10-29b": "下图两肩加宽，中央保留折角形空隙。",
+  "lt-10-33b": "下图两侧收为菱角，与上图交叉短线区分。",
+  "lt-10-37b": "下图两端回折方向相反，按中心旋转对称重建。",
+  "lt-10-08b": "竖图以中央菱孔为轴，两端延续菱形斜边。",
+  "lt-10-09b": "下图保留顶端小菱孔和三层折带。",
+  "lt-10-18b": "左图的交叉与上下两道折线各自独立。"
+};
+const positions={"lt-10-08b":"竖向","lt-10-09b":"下","lt-10-18b":"左","lt-10-29b":"下","lt-10-33b":"下","lt-10-37b":"下","lt-10-04":"下","lt-10-05":"上","lt-10-06":"下","lt-10-08":"横向","lt-10-09":"左","lt-10-11":"上","lt-10-18":"右","lt-10-20":"上","lt-10-33":"上","lt-10-37":"上","lt-10-29":"上"};
 export const albums=[
   {id:'WW-PAT-LT-10',title:'立陶宛挑织带',foreign:'Lietuvių rinktinės juostos',lang:'lt',sheet:ltSheet},
   {id:'WW-PAT-PL-OPOLE',title:'奥波莱刺绣',foreign:'Hafty opolskie',lang:'pl',sheet:opSheet}
 ];
 function motifData(key,unit){
-  const number=code(key),type=types[regionalTypes[number]-1];
+  const number=code(key).slice(0,2),type=types[regionalTypes[number]-1];
   const cells=unit.lines?alternates[key][0]:unit;
   const distribution=(type?.values||[]).map((share,i)=>({
     name:regions[i],native:nativeRegions[i],href:regionLink(i),share
@@ -136,17 +169,7 @@ export function proofPage(slug,sourceFooter,entry){
   const motif=grid?(entry||{...motifData(key,unit),id:slug}):null;
   const original=`<svg class="lop-original" viewBox="${x} ${y} ${w} ${h}" aria-label="原图局部">${sourceImage(key,file,'proof')}</svg>`;
   const t=motif?.regionalType;
-  const check=grid&&!entry ? ({
-    '06':'左侧两处回折和右侧两处斜枝分别按同一竖线削平，上下保留方端。',
-    '08':'菱形和斜枝之间留短平肩，高度较前稿缩小约 10%，保留 45° 斜线。',
-    '09':'四层折线中最上层保留方端，以下三层左右对齐竖切。',
-    '10':'中央斜带上下水平削平，与两侧各九枚方点齐边。',
-    '11':'四个菱孔等距排列，外框及两端斜枝在上下两条水平线上截平。',
-    '15':'左右四枝在纵向边界截平，保留上下两处折线孔和中心小孔。',
-    '20':'四齿中左下齿竖切，右上转角削平，斜柄底端对齐水平截口。',
-    '21':'左右外缘沿两条竖线截平，保留中间斜向细缝及内侧的直角钩。',
-    '36':'折线按 200 像素纵向循环。右栏重复同一段原图与折线各三次，可下载单循环。'
-  })[code(key)] : '';
+  const check=grid&&!entry ? checks[key] : '';
 
   const citations=grid&&{
     plate:[29,'第 28–29 页，表 10，第 '+motif.number+' 号',true],
@@ -158,7 +181,7 @@ export function proofPage(slug,sourceFooter,entry){
     citations[label]=[a,'第 '+label+' 页'];
     return refs.cite(label);
   };
-  const caption=grid?motif.number+'　'+zh+' <span class="lop-native">'+languageText(native,'lt')+'</span>':`${number} · ${zh} <span lang="${grid?'lt':'pl'}">${native}</span>`;
+  const caption=grid?code(key)+'　'+zh+' <span class="lop-native">'+languageText(native,'lt')+'</span>':`${number} · ${zh} <span lang="${grid?'lt':'pl'}">${native}</span>`;
   const info=grid?'':'原生矢量 · '+unit+' 个绘制对象';
   const [other,corrections=[],area]=alternates[key]||[];
   const cells=unit.lines?other:unit;
