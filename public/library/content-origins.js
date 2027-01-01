@@ -1,4 +1,4 @@
-import {reviewHash,aiLabel,paintReview} from './ai-reviews.js';
+import {reviewHash,reviewHost,aiLabel,paintReview} from './ai-reviews.js';
 
 // 内容性质标：与紫色 AI 标同一挂载点（data-ai-section 的首个 h2 / summary）。
 export const ORIGIN_OPTIONS = [
@@ -53,7 +53,7 @@ export function mountContentOrigins(view, editable = false,signal) {
         else delete cache[digest];
       }
       host.dataset.originValue = origin || host.dataset.defaultOrigin || '';
-      const review=host.parentElement?.querySelector('.ai-review-pill');
+      const review=host.querySelector('.ai-review-pill');
       if(review)paintReview(review,host.dataset.originValue);
       render(host, host.dataset.originValue);
     } catch (error) {
@@ -110,7 +110,13 @@ export function mountContentOrigins(view, editable = false,signal) {
         const menu=document.createElement('span');
         menu.className='origin-menu';
         group.append(menu);
-        dismiss=()=>{menu.remove();group.classList.remove('is-expanded');dismiss=null};
+        button.setAttribute('aria-expanded', 'true');
+        dismiss=()=>{
+          menu.remove();
+          button.removeAttribute('aria-expanded');
+          group.classList.remove('is-expanded');
+          dismiss=null;
+        };
 
         for (const extra of ORIGIN_OPTIONS) {
           if (extra.value === current) continue;
@@ -138,17 +144,32 @@ export function mountContentOrigins(view, editable = false,signal) {
           await save(host, '');
         });
         menu.append(clear);
-        if(menu.getBoundingClientRect().right>innerWidth)menu.style.inset='100% 0 auto auto';
+        const anchor = group.getBoundingClientRect();
+        const below = innerHeight - anchor.bottom;
+        const above = anchor.top;
+        const upward = below < menu.offsetHeight + 8 && above > below;
+        if (upward) {
+          menu.style.top = 'auto';
+          menu.style.bottom = '100%';
+        }
+        menu.style.maxHeight = Math.max(0, (upward ? above : below) - 8) + 'px';
+        if (anchor.left + menu.offsetWidth > document.documentElement.clientWidth - 8) {
+          menu.style.left = 'auto';
+          menu.style.right = '0';
+        }
       }
       if(editable)button.addEventListener('contextmenu',openMenu);
       group.append(button);
     }
-    host.replaceChildren(group);
+    const previous = host.querySelector('.origin-marks');
+    if (previous) previous.replaceWith(group);
+    else host.append(group);
   }
 
   async function attach(section) {
     const heading = section.querySelector(':scope > h2, :scope > summary');
-    if (!heading || pending.has(section) || heading.querySelector('.origin-marks-host')) return;
+    if (!heading || pending.has(section) || heading.querySelector('.origin-marks') ||
+        section.querySelector(':scope > .origin-marks-host > .origin-marks')) return;
     pending.add(section);
     try {
       const digest = await reviewHash(section);
@@ -157,8 +178,7 @@ export function mountContentOrigins(view, editable = false,signal) {
       if (signal?.aborted||!section.isConnected) return;
       const current = origins[digest] ?? section.dataset.contentOrigin ?? '';
       if (!editable && !current) return;
-      const host = document.createElement('span');
-      host.className = 'origin-marks-host';
+      const host = reviewHost(section, heading);
       host.dataset.originDigest = digest;
       host.dataset.originValue = current;
       if (section.dataset.contentOrigin) host.dataset.defaultOrigin = section.dataset.contentOrigin;
@@ -168,7 +188,7 @@ export function mountContentOrigins(view, editable = false,signal) {
       if(source&&/^(https?:\/\/|#\/)/i.test(source))host.dataset.originUrl=source;
       render(host, current);
       const label=aiLabel(current);
-      const review=heading.querySelector('.ai-review-pill');
+      const review=host.querySelector('.ai-review-pill');
       if(review)paintReview(review,current);
       if (!editable && label && (section.dataset.contentOrigin||current==='translation')) {
         const badge = document.createElement('span');
@@ -177,7 +197,6 @@ export function mountContentOrigins(view, editable = false,signal) {
         badge.title = label+'，来源见文末';
         host.prepend(badge);
       }
-      heading.append(host);
     } finally {
       pending.delete(section);
     }

@@ -43,9 +43,7 @@
 .gg-reader{min-width:0;font-size:15px}
 .gg-reader h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font:500 25px/1.3 var(--serif);margin-bottom:10px}
 .gg-reader h2 img{width:44px;height:44px;margin-right:5px;object-fit:cover}
-.gg-reader h2>.ai-review-pill{order:1;margin-inline-start:5px}
-.gg-reader h2>.origin-marks-host{order:2;display:inline-flex;align-items:center;gap:5px;font-size:14px}
-.gg-reader h2 .origin-marks{margin-inline-start:0}
+.gg-reader h2>.origin-marks-host{order:2}
 .gg-reader p{margin:7px 0;line-height:1.75}
 .gg-reader .rule-table-scroll{margin:14px 0}
 .gg-reader .rule-table{font-size:14px}

@@ -890,10 +890,6 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-contents-columns .contents-scans{min-width:0;margin-bottom:.75rem}
 .ap-contents-transcript{white-space:pre-line}
 .ap-toc-line:hover{color:var(--sage);background:var(--paper-deep)}
-.ai-review-pill{display:inline-grid;place-items:center;box-sizing:border-box;min-width:1.4rem;width:auto;white-space:nowrap;height:1.4rem;margin-inline-start:.55em;padding:0 .42rem;border:0;border-radius:.28rem;background:var(--indigo);color:#fff;font:700 .66rem/1 var(--sans);letter-spacing:.02em;vertical-align:middle;cursor:pointer;transition:background .16s ease,transform .12s ease,filter .15s ease}
-.ai-review-pill:hover{filter:brightness(1.1)}
-.ai-review-pill:active{transform:scale(.93)}
-.ai-review-pill.is-accepted{background:#346649;color:#fff;font:700 .88rem/1 var(--sans);letter-spacing:0;opacity:1;cursor:pointer}
 
 /* Lithuania's two geographic layers share a projection and selection legend. */
 .lt-map-switch{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);margin:.2rem 0 .8rem}
@@ -1080,7 +1076,6 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .entry-location-figure figcaption {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;margin-top:.4rem;font:.92rem/1.5 var(--sans)}
 .entry-location-coords {font-variant-numeric:tabular-nums;color:var(--ink-soft)}
 #view :is(.entry-map-credit,.entry-location-figure figcaption,.research-info,.ich-facts,.kamon-metadata,.ap-parameters,dl[aria-label="元数据"],.meta) a:not(:hover):not(:focus-visible) {color:inherit;text-decoration:none}
-.origin-marks-host .ai-review-pill {cursor:default}
 
 /* 模型目录：复刻套装对照展示与游戏基础模型 */
 .ap-models-directory {display:grid;gap:2.2rem}
@@ -1208,24 +1203,75 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 
 @media(prefers-reduced-motion:reduce){.ap-lightbox,.ap-lightbox.is-leaving,.ap-lightbox-shell,.ap-lightbox[data-mode=image] .ap-lightbox-stage>img,.ap-lightbox-close,.ap-image-controls button{transition:none}.ap-lightbox:not(.is-open) .ap-lightbox-shell{transform:none}}
 
-/* 内容性质标：仿 .ai-review-pill 尺寸与字重，四色区分，单击展开成排 */
-.origin-marks{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3em;margin-inline-start:.55em;vertical-align:middle}
-.origin-marks-host[aria-busy=true]{opacity:.55}
-.origin-mark{display:inline-grid;place-items:center;box-sizing:border-box;height:1.4rem;min-width:1.4rem;padding:0 .42rem;border:0;border-radius:.28rem;font:700 .66rem/1 var(--sans);letter-spacing:.02em;white-space:nowrap;color:#fff;background:var(--indigo);cursor:pointer;transition:background .16s ease,transform .12s ease,filter .15s ease,opacity .15s ease}
-.origin-mark:hover{filter:brightness(1.1)}
-.origin-mark:active{transform:scale(.93)}
-.origin-mark:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
-.origin-mark:disabled{cursor:default;opacity:.5}
-.origin-mark:is([data-origin=original],[data-origin=translation]){background:#3936a5}
-.origin-mark[data-origin=original-edited]{background:#6d6ab8}
-.origin-mark[data-origin=repost]{background:#6b7370}
-.origin-mark[data-origin=original-work]{background:#247d72}
-.origin-mark.is-empty{background:transparent;color:var(--ink-soft);border:1px dashed var(--line-dark);font-weight:500;letter-spacing:0}
-.origin-mark.is-empty:hover{color:var(--indigo);border-color:var(--indigo);filter:none}
-.origin-mark.is-clear{background:transparent;color:var(--ink-soft);border:1px solid var(--line-dark);font-weight:500}
-.origin-mark.is-clear:hover{color:var(--rust);border-color:var(--rust);filter:none}
-/* 保存失败：整排标加虚线红框并降低不透明度，配合 title 说明原因，避免点选看起来毫无反应。 */
-.origin-marks.is-failed .origin-mark{opacity:.55;outline:1px dashed var(--rust);outline-offset:1px}
+/* 标题内的验收和来源控件共用一行，不继承专题页的按钮重置、标题字形或行距。 */
+#view [data-ai-section] .origin-marks-host {
+  display:inline-flex;
+  align-items:center;
+  gap:.32rem;
+  margin-inline-start:.5rem;
+  vertical-align:.125rem;
+  white-space:nowrap;
+  text-indent:0;
+  font:400 .75rem/1 var(--sans);
+}
+#view [data-ai-section] .origin-marks-host .origin-marks {display:inline-flex;align-items:center;margin:0}
+#view [data-ai-section] .origin-marks-host :is(.ai-review-pill,.origin-mark) {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  box-sizing:border-box;
+  flex:none;
+  width:auto;
+  min-width:1.4rem;
+  height:1.4rem;
+  margin:0;
+  padding:0 .42rem;
+  border:0;
+  border-radius:.28rem;
+  background:var(--indigo);
+  color:white;
+  font:700 .7rem/1 var(--sans);
+  letter-spacing:.02em;
+  text-indent:0;
+  white-space:nowrap;
+  transition:background .16s ease,transform .12s ease,filter .15s ease;
+}
+#view [data-ai-section] .origin-marks-host span.ai-review-pill {cursor:default}
+#view [data-ai-section] .origin-marks-host button {cursor:pointer}
+#view [data-ai-section] .origin-marks-host button:hover {filter:brightness(1.1)}
+#view [data-ai-section] .origin-marks-host button:active {transform:scale(.93)}
+#view [data-ai-section] .origin-marks-host button:focus-visible {outline:2px solid var(--indigo);outline-offset:2px}
+#view [data-ai-section] .origin-marks-host button:disabled {cursor:wait;opacity:.6}
+#view [data-ai-section] .origin-marks-host .ai-review-pill.is-accepted {background:#346649;font-size:.88rem;letter-spacing:0}
+#view [data-ai-section] .origin-marks-host[aria-busy=true] {opacity:.55}
+#view [data-ai-section] .origin-marks-host [data-origin=original-edited] {background:#6d6ab8}
+#view [data-ai-section] .origin-marks-host [data-origin=repost] {background:#6b7370}
+#view [data-ai-section] .origin-marks-host [data-origin=original-work] {background:#247d72}
+#view [data-ai-section] .origin-marks-host .origin-mark:is(.is-empty,.is-clear) {
+  background:transparent;
+  color:var(--ink-soft);
+  border:1px solid var(--line-dark);
+  font-weight:500;
+  letter-spacing:0;
+}
+#view [data-ai-section] .origin-marks-host .origin-mark.is-empty {padding:0;border-style:dashed}
+#view [data-ai-section] .origin-marks-host .origin-mark.is-empty:hover {color:var(--indigo);border-color:currentColor;filter:none}
+#view [data-ai-section] .origin-marks-host .origin-mark.is-clear:hover {color:var(--rust);border-color:currentColor;filter:none}
+#view [data-ai-section] .origin-marks-host .is-failed .origin-mark {opacity:.55;outline:1px dashed var(--rust);outline-offset:1px}
+#view [data-ai-section] .origin-marks-host .origin-marks.is-expanded {position:relative;z-index:10}
+#view [data-ai-section] .origin-marks-host .origin-menu {
+  position:absolute;
+  inset:100% auto auto 0;
+  display:grid;
+  gap:.35rem;
+  padding:.5rem;
+  box-sizing:border-box;
+  overflow-y:auto;
+  background:var(--paper);
+  box-shadow:0 3px 16px #15362f33;
+  border-radius:.4rem;
+}
+#view [data-ai-section] .origin-marks-host .origin-menu .origin-mark {height:2rem;min-width:5rem}
 
 /* 地域导航和条目目录各自滚动，到边界时不把滚轮传给正文。 */
 @media (min-width:721px) {
@@ -1317,9 +1363,6 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   #view .toc-reference .toc-reference-name{transition:none}
 }
 .org-reference .institution-composite{width:100%;height:auto;display:block}
-.origin-marks.is-expanded{position:relative;z-index:10}
-.origin-menu{position:absolute;inset:100% auto auto 0;display:grid;gap:.35rem;padding:.5rem;background:var(--paper);box-shadow:0 3px 16px #15362f33;border-radius:.4rem}
-.origin-menu .origin-mark{height:2rem;min-width:5rem}
 
 .ap-pattern-directories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,32px);margin:0 auto 1.5rem;max-width:1080px}
 .ap-pattern-directories .ap-card-image{aspect-ratio:1;height:auto}

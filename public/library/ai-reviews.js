@@ -22,12 +22,25 @@ export async function reviewHash(section){
 }
 export const reviewUpdateKey='ww-book-review-accepted';
 
+// Both asynchronous mounts share one inline group. Keep it outside the hidden book heading.
+export function reviewHost(section, heading) {
+  const catalog = section.matches('.ap-book-catalog');
+  const parent = catalog ? section : heading;
+  let host = parent.querySelector(':scope > .origin-marks-host');
+  if (!host) {
+    host = document.createElement('span');
+    host.className = 'origin-marks-host';
+    parent.insertBefore(host, catalog ? section.querySelector(':scope > [data-section-tools]') : null);
+  }
+  return host;
+}
+
 // Each annotated section owns its first section heading and its review version.
 export function mountAiReviews(view,signal){
   const pending=new WeakSet();
   async function attach(section){
     const heading=section.querySelector(':scope > h2,:scope > summary');
-    if(!heading||pending.has(section)||section.querySelector(':scope > .ai-review-pill')||heading.querySelector('.ai-review-pill'))return;
+    if(!heading||pending.has(section)||section.querySelector(':scope > .origin-marks-host > .ai-review-pill')||heading.querySelector('.ai-review-pill'))return;
     pending.add(section);
     try{
       const hash=await reviewHash(section);
@@ -36,10 +49,11 @@ export function mountAiReviews(view,signal){
       const button=document.createElement('button');
       button.type='button';button.className='ai-review-pill';
       button.setAttribute('aria-pressed','false');
-      const paint=()=>paintReview(button,heading.querySelector('.origin-marks-host')?.dataset.originValue??section.dataset.contentOrigin);
+      const host=reviewHost(section,heading);
+      const paint=()=>paintReview(button,host.dataset.originValue??section.dataset.contentOrigin);
       paint();
-      if(section.matches('.ap-book-catalog'))section.insertBefore(button,section.querySelector(':scope > [data-section-tools]'));
-      else heading.append(button);
+      host.prepend(button);
+
       let isAccepted=false;
       async function update(method){
         button.disabled=true;

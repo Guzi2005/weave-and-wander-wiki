@@ -25,7 +25,7 @@ function show(event) {
   const control = event.target.closest?.(controls);
   if (control === active) return;
   hide();
-  if (!control?.title?.trim()) return;
+  if (!control?.title?.trim() || control.matches('.origin-mark[aria-expanded="true"]')) return;
   active = control;
   originalTitle = control.title;
   tip.textContent = originalTitle;
@@ -53,6 +53,7 @@ for (const type of ['pointerout', 'focusout']) {
 }
 document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
 document.addEventListener('click', hide);
+document.addEventListener('contextmenu', hide, true);
 window.addEventListener('resize', hide);
 window.addEventListener('scroll', hide, true);
 window.addEventListener('hashchange', hide);
