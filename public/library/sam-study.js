@@ -80,7 +80,7 @@ function comparison(single){
 }
 export function necklaceStudy(record){
   if(record?.id!==id+'-NECKLACE')return '';
-  const text='试作将一颗透光的圆珠和一颗较扁的蜜蜡色珠交替穿起。扁珠的短轴沿着绳子转向。两圈在颈侧靠近，到胸前分开，垂点都略偏向画面左侧。馆方材料栏只列出琥珀，逐珠材质和背面排法未详。白色胸台仅供展示。';
+  const text='试作将透光的金珀色圆珠与乳浊的蜜蜡色珠交替穿起。蜜蜡色珠中段圆润，沿穿孔方向的两端稍扁。两圈在颈侧靠近，到胸前分开，垂点都略偏向画面左侧。馆方材料栏只列出琥珀，逐珠材质和背面排法未详。白色胸台仅供展示。';
   const note=paragraphNote(record.id+'-drape',{...record.source,section:'ŠAM E–O 23/1-5 · 材料栏与馆图 211140388 正面颈部'},text);
   return `<section class="ap-detail-section" data-ai-section="${record.id}:drape">
     <h2>双圈项链的走线</h2><p>${text}${note}</p>

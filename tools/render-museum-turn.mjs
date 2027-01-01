@@ -9,7 +9,7 @@ try{
   await page.route('http://localhost/**',async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
-    if(!/^\/(vendor\/three\/.*\.js|assets\/models\/\w+\.glb)$/.test(path))return route.abort();
+    if(!/^\/(library\/sam-amber\.js|vendor\/three\/.*\.js|assets\/models\/\w+\.glb)$/.test(path))return route.abort();
     await route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'model/gltf-binary',body:await readFile('public'+path)});
   });
   await page.goto('http://localhost/');
@@ -18,6 +18,7 @@ try{
       const T=await import('/vendor/three/build/three.module.js');
       const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
       const {scene:model}=await new GLTFLoader().loadAsync('/assets/models/'+id+'.glb');
+      if(id.startsWith('sam_eo_23_'))(await import('/library/sam-amber.js')).lightSamAmber(model);
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
       renderer.setSize(560,720);
       const scene=new T.Scene(),box=new T.Box3().setFromObject(model);

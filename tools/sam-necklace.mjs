@@ -37,6 +37,12 @@ const fronts=[
  [[296,167],[295,192],[297,217],[303,243],[317,278],[333,301],[353,318],[370,325],[387,328],[407,324],[429,314],[448,298],[465,278],[483,246],[495,217],[500,192],[499,170]],
  [[286,184],[284,204],[286,230],[294,267],[305,297],[321,330],[342,349],[365,360],[383,364],[404,361],[428,353],[447,340],[462,320],[479,292],[491,262],[504,226],[511,198],[510,181]]
 ];
+// Relative density of visible clear beads, from left to right about
+// the two low points. The photograph does not resolve the hidden return.
+const tintAtFront=[
+  [.31,.24,.21,.63,.97,.52,.96,.68,.86,.46,.18],
+  [.46,.79,.92,.35,.98,.75,.65,.37,.61,.71,.41]
+];
 function loop(k){
   const knots=fronts[k].map(([x,y])=>{
     let lo=0,hi=PI/2;
@@ -79,8 +85,13 @@ function loop(k){
   const beads=Array.from({length:count},(_,j)=>{
     const s=phase+j*pitch,centre=at(s),tangent=at(s+.5).sub(at(s-.5)).normalize();
     const flat=j%2===1,seed=j*17.91+k*9.4;
-    const radius=(flat?6.15:5.92)*(1+.041*sin(seed)+.023*cos(seed*2.5));
-    return {centre,tangent,radius,flat,seed,half:pitch*(flat?.409:.592)};
+    // Keep both centres and the pair pitch. Wax starts as a round bead
+    // and only loses height close to the two entrances of the bore.
+    const half=pitch*(flat?.463:.538);
+    const radius=half*(flat?1.18+.033*sin(seed):1.01+.041*cos(seed*2.5));
+    const order=j>count/2?j-count:j;
+    const density=!flat?tintAtFront[k][5+order/2]:undefined;
+    return {centre,tangent,radius,flat,seed,half,density};
   });
   return {beads,at,length};
 }
@@ -91,40 +102,60 @@ export function finishAmber(name,mat,json){
   if(!clear&&name!=='wax')return;
   mat.extras={preset:preset.id};
   mat.doubleSided=false;
-  mat.pbrMetallicRoughness.roughnessFactor=preset.bead.finish.surface.roughness;
-  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.46:.18,clearcoatRoughnessFactor:clear?.13:.24}};
+  mat.pbrMetallicRoughness.roughnessFactor=clear?.17:.225;
+  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.27:.14,clearcoatRoughnessFactor:clear?.19:.21}};
   if(clear){
-    ext.KHR_materials_transmission={transmissionFactor:.81*preset.bead.finish.surface.transmit};
+    ext.KHR_materials_transmission={transmissionFactor:.90*preset.bead.finish.surface.transmit};
     ext.KHR_materials_ior={ior:1.54};
-    ext.KHR_materials_volume={thicknessFactor:.0075,attenuationDistance:.006,attenuationColor:[1,.56,.18]};
+    ext.KHR_materials_volume={thicknessFactor:.0076,attenuationDistance:.008,attenuationColor:[1,.78,.32]};
   }
   json.extensionsUsed=[...new Set([...(json.extensionsUsed||[]),...Object.keys(ext)])];
 }
-function jewel(grid,{centre,tangent:t,radius,half,flat,seed}){
+// Preserve the spherical equator, ease the last part of each pole
+// towards a shallower cap. The derivative stays positive at the hole.
+export function axialProfile(x,{flat,radius,half}){
+  return flat?x*(radius-(radius-half)*x**4):x*half;
+}
+
+// The clear preset already filters blue light. Use a pale resin tint
+// on the surface so the body absorption does not stain it red a second time.
+// Density varies through the resin and around the bore. Surface highlights
+// and silhouette reflection remain view-dependent in the glTF material.
+function resin(seed,density){
+  const depth=density??clamp(.48+.26*sin(seed*1.53)+.22*cos(seed)+.08*sin(seed*4.1));
+  const light=new Color('#ffda59'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#a7540b');
+  const tilt=.46*sin(seed*2.3),lift=.26+.16*cos(seed*1.37);
+  return (a,x,r,down)=>{
+    const swirl=sin(4.5*x+2.1*sin(2*a+seed)+seed)+.43*sin(13*x+3.4*cos(a+seed));
+    const bend=down+tilt*x+.115*swirl;
+    const core=exp(-((x-.16*cos(seed))**2*1.48+(bend-lift)**2*(2.7+1.25*sin(seed))));
+    const border=smooth((hypot(x,down)-.60)/.46);
+    const dark=clamp(.06+.47*depth+border*(.34+.14*cos(a+seed))+.065*swirl-.21*core);
+    const colour=body.clone().lerp(light,clamp(.16+.73*core+.12*swirl)).lerp(edge,dark);
+    colour.r=min(1,colour.r*(1.28+.24*core));
+    colour.g*=.96-.49*depth+.31*core;
+    colour.b*=.89+.56*core;
+    return colour.multiplyScalar((.67+.33*smooth(r/.45))*(1-.46*smooth((depth-.52)/.52)));
+  };
+}
+
+function jewel(grid,bead){
+  const {centre,tangent:t,radius,flat,seed}=bead;
   const n=V(0,0,1).cross(t).normalize(),v=t.clone().cross(n);
-  const preset=flat?wax:gold;
-  const base=new Color(preset.bead.color),flow=preset.bead.finish.layers[0];
+  const base=new Color(wax.bead.color),flow=wax.bead.finish.layers[0];
   const pale=new Color(flow.color),bore=.82;
-  const edge=Math.asin(bore/radius);
+  const edge=Math.asin(bore/radius),tint=flat?null:resin(seed,bead.density);
   // Revolve a pierced oval around the actual cord, then close its bore.
   grid(24,18,(u,f,i,j)=>{
     const a=turn*u,phi=mix(edge,PI-edge,min(j,17)/17);
     const r=radius*sin(phi)*(1+.018*sin(3*a+seed)*sin(phi));
-    const z=j===18?-half*cos(edge):-half*cos(phi);
+    const axial=j===18?-cos(edge):-cos(phi);
+    const z=axialProfile(axial,bead);
     const p=centre.clone().addScaledVector(t,z).addScaledVector(n,r*cos(a)).addScaledVector(v,r*sin(a)*(.96+.035*sin(seed)));
     const vein=sin(3*phi+seed+1.5*cos(a+seed)+.45*sin(5*a+2*phi));
-    const colour=base.clone().lerp(pale,flat?.38+.23*vein+.13*cos(seed):.085+.07*vein);
-    colour.multiplyScalar((.75+.25*sin(phi))*(1+.12*sin(seed*3)));
-    if(!flat){
-      // Vary the length of the coloured light path through the bead.
-      // The underside catches a narrow band of transmitted honey light.
-      const down=(p.y-centre.y)/radius;
-      const honey=clamp(.41+.27*cos(seed)+.22*sin(seed*4.1)+.11*vein);
-      const arc=exp(-(((down-.61+.085*vein)/.23)**2));
-      colour.r*=.85+.63*honey+.72*arc;
-      colour.g*=.31+1.34*honey+1.82*arc;
-      colour.b*=.45+honey+arc;
-    }
+    const colour=flat
+      ?base.clone().lerp(pale,.53+.17*vein+.19*cos(seed)).multiplyScalar(.99+.18*sin(phi))
+      :tint(a,axial,sin(phi),(p.y-centre.y)/radius);
     return [...p.toArray(),0,0,colour.toArray()];
   });
 }
