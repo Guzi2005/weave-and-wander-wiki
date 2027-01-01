@@ -160,7 +160,7 @@ export function mountLithuaniaCover(article,id,layer){
   const header=document.createElement('header');
   header.className='region-cover lt-region-cover';
   header.innerHTML=`<div class="region-cover-legend" aria-label="图例"></div>
-    <div class="region-cover-map" data-cover-country="lithuania" data-cover-division="${esc(id)}" data-cover-layer="${layer}"><p role="status">正在加载地图…</p></div>
+    <div class="region-cover-map" data-cover-country="lithuania" data-cover-division="${esc(id)}" data-cover-layer="${layer}" aria-busy="true"></div>
     <div class="region-cover-switch"></div>`;
   article.prepend(header);
   return true;

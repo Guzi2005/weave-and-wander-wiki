@@ -143,6 +143,14 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     const country=slot.dataset.coverCountry;
     const query=new URLSearchParams(location.hash.split('?')[1]);
     const parish=slot.dataset.parish;
+    const header=slot.closest('.region-cover');
+    const feedback=header.querySelector('.region-cover-feedback')||document.createElement('div');
+    feedback.className='region-cover-feedback';
+    feedback.setAttribute('role','status');
+    feedback.textContent='正在加载地图…';
+    header.dataset.mapState='loading';
+    slot.setAttribute('aria-busy','true');
+    header.append(feedback);
     try{
       const {mountAtlasMap}=await import('./atlas-map-view.js');
       if(destroyed||revision!==selectionRevision)return;
@@ -165,13 +173,22 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
         onRegion:()=>{}
       });
       if(destroyed||revision!==selectionRevision)map.destroy();
-      else coverMap=map;
+      else{
+        coverMap=map;
+        slot.setAttribute('aria-busy','false');
+        feedback.remove();
+        delete header.dataset.mapState;
+      }
     }catch{
       if(destroyed||revision!==selectionRevision)return;
+      header.dataset.mapState='error';
+      slot.setAttribute('aria-busy','false');
+      feedback.textContent='地图暂时无法显示';
       const retry=document.createElement('button');
-      retry.type='button';retry.textContent='重新加载地图';
+      retry.type='button';retry.textContent='重试';
+      retry.setAttribute('aria-label','重新加载地图');
       retry.onclick=()=>mountCover(slot,revision);
-      slot.replaceChildren(retry);
+      feedback.append(retry);
     }
   }
   function mapTarget(id){

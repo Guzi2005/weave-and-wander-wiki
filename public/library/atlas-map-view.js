@@ -65,6 +65,25 @@ function svgNode(tag,attributes={}){
   return node;
 }
 
+let atlasStyles;
+function loadAtlasStyles(){
+  if(atlasStyles)return atlasStyles;
+  const sheet=new URL('./atlas-map-view.css',import.meta.url).href;
+  if(Array.from(document.styleSheets).some(s=>s.href===sheet))return;
+  atlasStyles=new Promise((resolve,reject)=>{
+    const link=document.createElement('link');
+    link.rel='stylesheet';link.href=sheet;link.dataset.atlasSheet='';
+    link.onload=()=>resolve();
+    link.onerror=()=>{
+      link.remove();
+      atlasStyles=null;
+      reject(Error('地图样式加载失败'));
+    };
+    document.head.append(link);
+  });
+  return atlasStyles;
+}
+
 export async function mountAtlasMap(host,{palettePreview=false,footer,credits,cover=false,country='',region='',focusRegion=false,lithuaniaLayer='',distributionRegions,distributionGroup,distribution,cityProvince,onCountry,onRegion}={}){
   const localities=distribution?.localities;
   const recorded=distributionRegions&&new Set(distributionRegions);
@@ -78,10 +97,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   let stripes;
   const levels=[];
   let colorFocus=null;
-  const sheet=new URL('./atlas-map-view.css',import.meta.url).href;
-  if(!Array.from(document.styleSheets).some(s=>s.href===sheet)&&!document.querySelector('link[data-atlas-sheet]')){
-    const link=document.createElement('link');link.rel='stylesheet';link.href=sheet;link.dataset.atlasSheet='';document.head.append(link);
-  }
+  await loadAtlasStyles();
+  let mountingCover=cover;
   const wrap=document.createElement('section');wrap.className='av-map';
   const svg=svgNode('svg',{class:'av-surface',role:'group','aria-label':country?names[country]+'一级区划':'世界地图'});
   const layer=svgNode('g'),background=svgNode('g');layer.append(background);svg.append(layer);
@@ -956,7 +973,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     }
     if(distribution||id!=='lithuania'){
       try{await loadBackground();}
-      catch{
+      catch(error){
+        if(mountingCover)throw error;
         if(request===divisionRequest && !controller.signal.aborted){
           label.value='世界底图加载失败';
           button(scope,'重试','重新加载世界底图',()=>chooseCountry(id,true));
@@ -977,7 +995,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
         await hatch;
         if(initial&&request===divisionRequest&&!controller.signal.aborted&&comparisonTarget())focusPath(territory);
       }
-      catch{
+      catch(error){
+        if(mountingCover)throw error;
         if(request!==divisionRequest||controller.signal.aborted)return;
         label.value='民族分布加载失败';
         button(scope,'重试','重新加载民族分布',()=>chooseCountry(id,false,'distribution'));
@@ -1086,7 +1105,8 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
       scheduleLabels();
       // A slow or unavailable world basemap must not block the official county layer.
       if(id==='lithuania')loadBackground().catch(()=>{});
-    }catch{
+    }catch(error){
+      if(mountingCover)throw error;
       if(country!==id || request!==divisionRequest || controller.signal.aborted)return;
       if(id==='lithuania'){
         const failedLayer=ltLayer;
@@ -1365,7 +1385,13 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
   svg.addEventListener('pointerleave',()=>{label.value=selectedLabel;},options);
   svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e.target,true);}},options);
   fitWorld();resize=new ResizeObserver(fitWorld);resize.observe(svg);
-  await chooseCountry(country,true);
+  try{
+    await chooseCountry(country,true);
+    mountingCover=false;
+  }catch(error){
+    destroy();
+    throw error;
+  }
   function repaint(){
     applyStyle();
     scheduleLabels();
@@ -1393,5 +1419,6 @@ export async function mountAtlasMap(host,{palettePreview=false,footer,credits,co
     if(!palettePreview||mode===labelMode())return;
     return chooseCountry(mode==='world'||mode==='distribution'?'':'china',false,
       mode==='culture'?'ethnic':mode==='distribution'?'distribution':'admin');
-  },destroy(){clearTimeout(legendTimer);clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();scope.remove();wrap.remove();}};
+  },destroy};
+  function destroy(){clearTimeout(legendTimer);clearTimeout(regionTimer);clearTimeout(settleTimer);flight?.animation.cancel();cancelAnimationFrame(frame);resize.disconnect();controller.abort();label.remove();credit.remove();scope.remove();wrap.remove();}
 }

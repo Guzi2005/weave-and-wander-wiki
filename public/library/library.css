@@ -1384,6 +1384,16 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 .has-region-cover>:is(.rm-sidebar,.rm-mobile-navigation){display:none!important}
 .region-cover{--cover-height:clamp(345px,46dvh,520px);container-type:inline-size;display:grid;grid-template-columns:26% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;isolation:isolate;margin:.55rem 0 1.5rem;background:linear-gradient(90deg,#faf9f0,#edf5f2 30%);color:var(--ink)}
 .region-cover-map{grid-column:1/-1;grid-row:1/3;height:var(--cover-height);overflow:hidden}
+.region-cover[data-map-state]>:is(.region-cover-map,.region-cover-legend,.region-cover-switch){visibility:hidden;pointer-events:none}
+.region-cover[data-map-state]>.region-cover-switch{min-height:2.4rem}
+.region-cover-feedback{grid-column:2;grid-row:1/3;place-self:center;z-index:1;display:flex;align-items:center;gap:.65rem;color:#44655f;font:500 .9rem/1.5 var(--sans)}
+.local-division-cover .region-cover-feedback{grid-column:1/-1}
+.region-cover[data-map-state=loading] .region-cover-feedback::before{content:"";width:1em;height:1em;border:2px solid #247d7233;border-top-color:#247d72;border-radius:50%;animation:cover-map-spin .85s linear infinite}
+@keyframes cover-map-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.region-cover[data-map-state=loading] .region-cover-feedback::before{animation:none}}
+.region-cover-feedback button{appearance:none;cursor:pointer;font:inherit;padding:.38rem .85rem;border:1px solid #247d7280;border-radius:4px;color:#17685f;background:#ffffff80}
+.region-cover-feedback button:is(:hover,:focus-visible){background:#17685f;color:white}
+.region-cover-feedback button:focus-visible{outline:2px solid #17685f;outline-offset:3px}
 .region-cover-title{z-index:1;pointer-events:none;grid-column:1;grid-row:1;padding:clamp(12px,2cqw,28px) 0 12px clamp(10px,1.8cqw,24px);overflow-wrap:anywhere}
 #view .region-cover-title h1{margin:0 0 .55rem;font-size:clamp(1.65rem,4.2cqw,3.5rem);line-height:1.16}
 .regional-heading{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
@@ -1488,6 +1498,8 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   .region-cover-title{grid-column:1/-1;padding:12px;background:#faf9f0}
   #view .region-cover-title h1{font-size:1.85rem;margin-bottom:.2rem}
   .country-names{display:flex;flex-wrap:wrap;column-gap:.7rem}
+  .region-cover-feedback{grid-column:1/-1;grid-row:2}
+  .region-cover[data-map-state]>.region-cover-switch{min-height:2.1rem}
   .region-cover-map{grid-row:2;height:clamp(240px,68cqw,330px)}
   .region-cover-legend:empty{display:none}
   .region-cover-legend{padding:.6rem 3px .4rem 4px}
