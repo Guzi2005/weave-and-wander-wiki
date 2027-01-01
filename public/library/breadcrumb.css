@@ -8,11 +8,18 @@
 }
 #view :is(.rm-breadcrumb,.ich-crumbs[aria-label="当前位置"])>:is(a,span){flex:none;white-space:nowrap;font:inherit;letter-spacing:inherit}
 #view .rm-history-row:has(>[hidden]:only-child){display:none}
-body>.rm-page-history{
- position:fixed;z-index:20;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));
- display:flex;flex-direction:column;gap:.375rem;margin:0
+/* The floating contents tab sits one gap above both history buttons. */
+:root{
+ --floating-hit:2.5rem;
+ --floating-gap:.375rem;
+ --floating-right:max(.75rem,env(safe-area-inset-right));
+ --floating-bottom:max(.75rem,env(safe-area-inset-bottom));
 }
-body>.rm-page-history button{width:2.5rem;height:2.5rem;background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 8px #243b3819}
+body>.rm-page-history{
+ position:fixed;z-index:20;right:var(--floating-right);bottom:var(--floating-bottom);
+ display:flex;flex-direction:column;gap:var(--floating-gap);margin:0
+}
+body>.rm-page-history button{width:var(--floating-hit);height:var(--floating-hit);background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 8px #243b3819}
 #view .wiki-crumb-separator{display:inline-flex;align-items:center;justify-content:center;width:.7em;height:1em}
 #view .wiki-crumb-chevron{display:block;width:100%;height:100%;flex:none}
 #view .research-article-layout,

@@ -298,7 +298,7 @@ export function createArticleToc(resources,compositions){
     if(article.querySelector('[data-pattern-browser]'))mountSettSources(rail,wikiActions,wikiCitations);
     const metadata=article.querySelector('template[data-asset-metadata]')?.content.firstElementChild;
     if(metadata)toc.querySelector('.rm-toc-body').append(metadata.cloneNode(true));
-    const media=matchMedia('(orientation:landscape) and (min-width:721px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
+    const media=matchMedia('(orientation:landscape) and (width > 1440px)'),abort=new AbortController();let raf=0;const opts={signal:abort.signal},details=toc.querySelector('details');
     if(division)import('./entry-palette.js').then(({mountEntryPalette})=>{
       if(!abort.signal.aborted)mountEntryPalette(shell,abort.signal);
     });
