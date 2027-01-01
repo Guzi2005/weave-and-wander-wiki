@@ -197,13 +197,12 @@
 .sam-dot-zoom .sam-dot-views {grid-template-columns:minmax(0,1fr)}
 .sam-dot-zoom figure:not(:nth-child(2)) {display:none}
 .sam-dot-zoom canvas {max-height:78vh}
-[data-dot-study] table {width:100%;font:inherit;font-size:.93em;font-variant-numeric:tabular-nums;margin:.75em 0}
-[data-dot-study] :is(th,td) {text-align:center;padding:.3em .15em}
-[data-dot-study] caption {margin-bottom:.5em;text-align:left}
-[data-dot-study] tbody button {min-width:2.5em;padding:.28em}
+[data-sam-study] .sam-tape-opacity {display:flex;align-items:center;gap:.8em;margin:.8em 0}
+[data-sam-study] input[type=range] {flex:1;min-width:0}
+[data-sam-study] output {text-align:right;min-width:4em}
+[data-sam-study] canvas {display:block;width:100%;max-height:76vh;object-fit:contain;background:#e9e8e5}
 @media(max-width:560px) {
   [data-dot-study] {padding-right:44px}
-  [data-dot-study] table {font-size:.78em}
   [data-dot-study] .sam-compare-controls {padding:0}
   .sam-dot-views {gap:4px}
   [data-dot-study] .sam-tape-opacity {gap:.25em}

@@ -63,6 +63,31 @@ const crops=[
   ['短带流苏',348,1660,144,215],['长带流苏',248,1749,104,198],
   ...strips.map((_,i)=>['第 '+(i+1)+' 道花带 · 展平检验'])
 ];
+function comparison(single){
+  return `    <div data-sam-study>
+      <div class="sam-compare-controls">
+        <select aria-label="对照部位" ${single?'hidden':''}>${crops.map(([name],i)=>'<option value="'+i+'" '+(single&&i===1?'selected':'')+'>'+name+'</option>').join('')}</select>
+        <label hidden data-sam-layer>分层 <select aria-label="花带分层"><option value="-1">整带</option>${layers.map((l,i)=>'<option value="'+i+'">'+l+'</option>').join('')}</select></label>
+        ${['原图','叠合','模型','差异'].map((name,i)=>'<button type="button" data-sam-mode="'+i+'" aria-pressed="'+(i===1)+'">'+name+'</button>').join('')}
+      </div>
+      <label class="sam-tape-opacity">模型不透明度
+        <input type="range" min="0" max="100" value="50"><output>50%</output>
+      </label>
+      <canvas aria-label="同框原图和模型正面正交投影"></canvas>
+      <small role="status">加载馆图和正面投影…</small>
+    </div>
+`;
+}
+export function necklaceStudy(record){
+  if(record?.id!==id+'-NECKLACE')return '';
+  const text='试作将一颗透光的圆珠和一颗较扁的蜜蜡色珠交替穿起。扁珠的短轴沿着绳子转向。两圈在颈侧靠近，到胸前分开，垂点都略偏向画面左侧。馆方材料栏只列出琥珀，逐珠材质和背面排法未详。白色胸台仅供展示。';
+  const note=paragraphNote(record.id+'-drape',{...record.source,section:'ŠAM E–O 23/1-5 · 材料栏与馆图 211140388 正面颈部'},text);
+  return `<section class="ap-detail-section" data-ai-section="${record.id}:drape">
+    <h2>双圈项链的走线</h2><p>${text}${note}</p>
+    ${comparison(true)}
+    <a href="${folder}limis-211140388.jpg">馆方正面图</a>　<a href="#/asset/${id}">查看合穿</a>
+  </section>`;
+}
 export function samStudy(record){
   if(record.id!==id)return '';
   const ref=(text,key)=>paragraphNote(id+'-study-'+key,{...record.source,section:'ŠAM E–O 23/1-5 · 馆图 211140388 正面'},text);
@@ -82,18 +107,7 @@ export function samStudy(record){
     <p>${sample}${ref(sample,'sampling')}</p>
     <h3>腰带 · 带尾与侧穗</h3><p>${fringe}${ref(fringe,'fringe')}</p>
     <p>在<a href="#/asset/WW-LIMIS-SAM-EO-23-BELT">腰带三维预览</a>中分别切换「红白散穗」和「横穿彩穗」。隐藏织带可查看彩线从一侧到另一侧的路径。</p>
-    <div data-sam-study>
-      <div class="sam-compare-controls">
-        <select aria-label="对照部位">${crops.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>
-        <label hidden data-sam-layer>分层 <select aria-label="花带分层"><option value="-1">整带</option>${layers.map((l,i)=>'<option value="'+i+'">'+l+'</option>').join('')}</select></label>
-        ${['原图','叠合','模型','差异'].map((name,i)=>'<button type="button" data-sam-mode="'+i+'" aria-pressed="'+(i===1)+'">'+name+'</button>').join('')}
-      </div>
-      <label style="display:flex;align-items:center;gap:1em;margin:.8em 0">模型不透明度
-        <input type="range" min="0" max="100" value="50" style="flex:1;min-width:0"><output style="text-align:right;min-width:4em">50%</output>
-      </label>
-      <canvas style="display:block;width:100%;max-height:76vh;object-fit:contain;background:#e9e8e5" aria-label="同框原图和模型正面正交投影"></canvas>
-      <small role="status">加载馆图和正面投影…</small>
-    </div>
+    ${comparison(false)}
     <p>${gaps}${ref(gaps,'limits')}</p>
     <p>在三维预览中隐藏马甲可检查腰结，隐藏围裙可检查半裙。<a href="/assets/models/sam_eo_23_set.glb" download>下载合穿 GLB</a> ·
     <a href="${folder}limis-211140388.jpg">馆方正面图</a> · <a href="${folder}sam-eo-23-front.webp">正面投影</a></p>

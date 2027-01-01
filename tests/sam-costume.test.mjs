@@ -42,8 +42,20 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
     const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
     const names=doc.nodes.map(n=>n.name);
     const groups=new Set(names.map(n=>n.split('_')[0].toLowerCase()));
-    assert.deepEqual(groups,new Set(entry===set?['vest','apron','skirt','belt','necklace']:[model.split('_').at(-1)]));
-    if(groups.has('necklace'))assert.equal(names.filter(n=>n.startsWith('Necklace_')).length,2);
+    const part=model.split('_').at(-1);
+    const expected=entry===set?['vest','apron','skirt','belt','necklace','display']:part==='necklace'?[part,'display']:[part];
+    assert.deepEqual(groups,new Set(expected));
+    if(groups.has('necklace')){
+      assert.ok(names.includes('Display_bust'));
+      for(const ring of ['inner','outer']){
+        const bead=kind=>doc.meshes[doc.nodes[names.indexOf('Necklace_'+ring+'_'+kind)].mesh].primitives[0];
+        const clear=bead('gold'),wax=bead('wax');
+        assert.equal(doc.accessors[clear.attributes.POSITION].count,doc.accessors[wax.attributes.POSITION].count);
+        assert.ok(doc.materials[clear.material].extensions.KHR_materials_transmission.transmissionFactor>.6);
+        assert.ok(!doc.materials[wax.material].extensions.KHR_materials_transmission);
+        assert.ok(names.includes('Necklace_'+ring+'_cord'));
+      }
+    }
     if(groups.has('vest')){
       const index=names.indexOf('Vest_pleats');
       const primitive=doc.meshes[doc.nodes[index].mesh].primitives[0];
@@ -207,5 +219,22 @@ test('正面重投影保留短带第 3、4 组红点，点间露出底色',async
     });
     assert.ok(scores[1][1]>.18);
     assert.ok(Math.abs(scores[0][0]-scores[1][0])<.16);
+  }
+});
+
+test('两圈按穿线方向交替闭合，垂点和颈侧间距以正面照为准',async()=>{
+  const {strands}=await import('../tools/sam-necklace.mjs');
+  for(const [k,{beads}] of strands.entries()){
+    assert.equal(beads.length%2,0);
+    assert.ok(Math.abs(beads[0].centre.y-(k?364:328))<1);
+    for(const [j,b] of beads.entries()){
+      const next=beads[(j+1)%beads.length];
+      assert.notEqual(b.flat,next.flat);
+      assert.ok(b.flat?b.half<b.radius*.8:b.half>b.radius*.89);
+      const chord=next.centre.clone().sub(b.centre);
+      assert.ok(Math.abs(chord.length()-b.half-next.half)<.7);
+      assert.ok(chord.normalize().dot(b.tangent)>.93);
+      assert.ok(strands[1-k].beads.every(n=>b.centre.distanceTo(n.centre)>11));
+    }
   }
 });

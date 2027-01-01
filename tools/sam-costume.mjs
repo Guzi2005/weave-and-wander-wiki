@@ -1,3 +1,4 @@
+import {necklace,finishAmber} from './sam-necklace.mjs';
 import {fringe} from './sam-fringe.mjs';
 import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // node tools/sam-costume.mjs — ŠAM E–O 23/1-5, front elevation registered to 781 × 2048.
@@ -25,16 +26,17 @@ for(const only of ['Set',...groups]){
  function material(name){
    if(ids.has(name))return ids.get(name);
    const tex=textures[name];
-   const pbr={metallicFactor:0,roughnessFactor:name==='amber'?.26:.92};
+   const pbr={metallicFactor:0,roughnessFactor:name==='porcelain'?.68:.92};
    if(tex){
      const source=json.images.push({name,bufferView:view(tex),mimeType:'image/png'})-1;
      pbr.baseColorTexture={index:json.textures.push({source})-1};
    }
    const id=json.materials.push({name,pbrMetallicRoughness:pbr,doubleSided:true})-1;
+   finishAmber(name,json.materials[id],json);
    ids.set(name,id);return id;
  }
  function batch(name,mat,draw){
-   if(only!=='Set'&&!name.startsWith(only+'_'))return;
+   if(only!=='Set'&&!name.startsWith(only+'_')&&!(only==='Necklace'&&name==='Display_bust'))return;
    const pos=[],uv=[],idx=[],colors=[];
    function grid(w,h,point,reverse=false){
      const off=pos.length/3;
@@ -253,31 +255,6 @@ for(const only of ['Set',...groups]){
    });
    fringe(batch,end,side,tag);
  }
- for(let k=0;k<2;k++){
-   const path=a=>{
-     const d=cos(a);
-     return [397+(103+10*k)*sin(a)-10*max(0,d),135+(193+36*k)*max(0,d)**1.37-25*max(0,-d),d>0?d*(181+14*k)+15:100*d+15];
-   };
-   const points=[path(-PI)],dist=[0];
-   for(let i=1;i<=900;i++){
-     const p=path((i/900-.5)*tau);
-     dist.push(dist.at(-1)+Math.hypot(...p.map((x,j)=>x-points[i-1][j])));
-     points.push(p);
-   }
-   const n=Math.round(dist.at(-1)/11.3);
-   batch('Necklace_'+(k?'outer':'inner'),'amber',(grid,bead)=>{
-     for(let j=0;j<n;j++){
-       const i=dist.findIndex(x=>x>=j*dist.at(-1)/n);
-       const [x,y,z]=points[i];
-       const c=[[.73,.195,.017],[.95,.46,.043],[.61,.105,.006],[.94,.54,.08],[.99,.73,.32],[.8,.26,.029],[.5,.087,.01]];
-       const radius=5.95+.51*sin(16*j+k);
-       bead(x,y,z,radius,radius*.98,radius*.95,c[(j*5+Math.floor(j/9)+k)%7]);
-     }
-     grid(6,255,(u,v)=>{
-       const [x,y,z]=path((v-.5)*tau);
-       return [x+cos(u*tau),y+cos(u*tau),z+sin(u*tau),0,0,[.39,.13,.025]];
-     });
-   });
- }
+ if(only==='Set'||only==='Necklace')necklace(batch,only==='Set');
  await writeFile(new URL('../public/assets/models/sam_eo_23_'+only.toLowerCase()+'.glb',import.meta.url),encode());
 }

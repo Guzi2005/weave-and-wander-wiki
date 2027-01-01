@@ -12,13 +12,9 @@ export function dotStudy(){
     <div class="sam-dot-views">${['馆图','叠合','模型'].map(s=>'<figure><figcaption>'+s+'</figcaption><canvas aria-label="斜点局部 · '+s+'"></canvas></figure>').join('')}</div>
     <div class="sam-compare-controls">
       <button type="button" data-dot-all aria-pressed="true">全部斜列</button>
+      <span data-dot-pick role="group" aria-label="单看斜列"></span>
       <small role="status">正在加载原图和模型…</small>
     </div>
-    <table><caption>点击字母单看一列 · 起止按（列，行）标记</caption>
-      <thead><tr><th>斜列</th><th>起点 → 终点</th><th>点数</th><th>错位</th><th>点距<br>馆图 / 模型</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <small>每组左上角为（1，1），列向右、行向下。错位表示相对于穿过中间菱块的斜线，同列提前（−）或推后（+）的行数。点距按预测格位附近的红色重心估算，单位为原图像素。与菱块相接或受扭转遮挡的点位有误差。</small>
   </div>`;
 }
 
@@ -28,29 +24,6 @@ function projected(long,p){
   return locate(long,y,x);
 }
 const centre=(field,p)=>[(p.col+7.5)*axis,(p.row-field.start+.5)*step];
-
-// Estimate centres independently in the two source rasters. Limit the
-// search to the neighbouring half-cell so a nearby block cannot take over.
-export function measureLine(field,line,pixel){
-  const found=line.points.map(p=>{
-    const [u,v]=projected(field.long,p);
-    let sx=0,sy=0,total=0;
-    for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){
-      const dx=i*.18,dy=j*.26;
-      const [r,g]=pixel(u+dx,v+dy);
-      const weight=Math.max(0,(r-g)/Math.max(r,1)-.24)**2;
-      sx+=dx*weight;sy+=dy*weight;total+=weight;
-    }
-    return total?[u+sx/total,v+sy/total]:null;
-  });
-  if(found.includes(null)||found.length<2)return null;
-  let sum=0;
-  for(let i=1;i<found.length;i++){
-    const [x,y]=found[i-1];
-    sum+=Math.hypot(found[i][0]-x,found[i][1]-y);
-  }
-  return sum/(found.length-1);
-}
 
 // Interpolate a single rectification grid for the two images. Keeping the
 // same warp in both views leaves the actual residual displacement visible.
@@ -84,12 +57,8 @@ export function mountDots(root,images,sample){
   const buttons=[...box.querySelectorAll('[data-dot-mode]')];
   const canvases=[...box.querySelectorAll('canvas')];
   const all=box.querySelector('[data-dot-all]');
-  const body=box.querySelector('tbody');
+  const body=box.querySelector('[data-dot-pick]');
   const status=box.querySelector('[role=status]');
-  const pixels=images.map(src=>{
-    const rgba=new Uint8ClampedArray(4);
-    return (x,y)=>{sample(src,x,y,rgba,0);return rgba;};
-  });
   let field,lines,frames,selected=-1,mode=1;
 
   function draw(){
@@ -133,14 +102,10 @@ export function mountDots(root,images,sample){
     field=dotFields[Number(which.value)];selected=-1;
     lines=dotLines(field);frames=rectify(field,images,sample);
     for(const c of canvases){c.width=width;c.height=frames[0].height;}
-    const coords=p=>'('+(p.col+8)+', '+(p.row-field.start+1)+')';
     body.innerHTML=lines.map((line,i)=>{
-      const {points,offset}=line,letter=String.fromCharCode(65+i);
-      const pitch=pixels.map(p=>measureLine(field,line,p)?.toFixed(2)??'—');
-      return '<tr><td><button type="button" aria-label="单看斜列 '+letter+'">'+letter+'</button></td>'+
-        '<td>'+coords(points[0])+' → '+coords(points.at(-1))+'</td><td>'+points.length+'</td>'+
-        '<td>'+(offset>0?'+':'')+offset+'</td><td>'+pitch.join(' / ')+'</td></tr>';
-    }).join('');
+      const letter=String.fromCharCode(65+i);
+      return '<button type="button" aria-label="单看斜列 '+letter+'">'+letter+'</button>';
+    }).join(' ');
     body.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=selected===i?-1:i;draw();});
     draw();
   }

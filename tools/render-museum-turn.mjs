@@ -13,7 +13,7 @@ try{
     await route.fulfill({contentType:path.endsWith('.js')?'text/javascript':'model/gltf-binary',body:await readFile('public'+path)});
   });
   await page.goto('http://localhost/');
-  for(const id of ['sam_eo_23_set','lem_ad_7241_set','lem_ad_7241_4']){
+  for(const id of ['sam_eo_23_set','sam_eo_23_necklace','lem_ad_7241_set','lem_ad_7241_4']){
     const frames=await page.evaluate(async id=>{
       const T=await import('/vendor/three/build/three.module.js');
       const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');

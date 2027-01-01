@@ -16,6 +16,7 @@ import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
 import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
 import {tapeStudy} from './sam-tape-study.js';
+import {necklaceStudy} from './sam-study.js';
 import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
 import {downloadModel,downloadPreview} from './model-download.js';
@@ -1545,6 +1546,7 @@ export function createAssetPreview(data,options={}){
       ${plateDescription(item.record)}
       ${dimu?dimuDetails(item.record,escape):limis?limisDetails(item.record,escape):''}
       ${tapeStudy(item.record)}
+      ${necklaceStudy(item.record)}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
       ${switchesByStage?'':switches}
@@ -1970,6 +1972,7 @@ export function createAssetPreview(data,options={}){
             const first=binary;binary=null;return first;
           },
           onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:controls?.querySelector('.museum-fit')?((dt,yaw,turn)=>tryOn?.frame(dt,turn)):umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
+      ...(current.asset.model==='sam_eo_23_necklace'?{portraitHeight:.312,portraitMinWidth:.32,portraitLift:.014}:{}),
       ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
       prepareModel:model=>{

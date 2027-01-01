@@ -476,7 +476,8 @@ export function fitting(root,asset,model,getViewer,signal){
   const ui=root.querySelector('.museum-fit');
   if(!ui)return;
   const items=[],buttons=[...ui.querySelectorAll('[data-fit-form]')],label=ui.querySelector('span'),swing=ui.querySelector('[data-fit-swing]');
-  model.traverse(o=>{if(o.isMesh)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
+  const display=model.getObjectByName('Display_bust');
+  model.traverse(o=>{if(o.isMesh&&o!==display)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
   let current,cloth,request,original=block(asset),busy=false;
   if(original[3]==='band')unwind(items);
   const loose=items.filter(({o})=>/^Shirt_Sleeve_/.test(o.name)||
@@ -512,6 +513,7 @@ export function fitting(root,asset,model,getViewer,signal){
         const {W,H}=next;
         cloth=clothChain(W-H*.052,t=>H*(.002+.065*t*t));
       }
+      if(display)display.visible=!next;
       const sole=next&&original[3]==='sole'?soleFit(next):null;
       for(const item of items){
         const {o,rest}=item,geo=o.geometry,p=geo.attributes.position;
@@ -597,7 +599,7 @@ export function fitting(root,asset,model,getViewer,signal){
 
 // Only used when the live renderer or its model could not be recovered.
 export function turnFallback(stage,name){
-  if(!['sam_eo_23_set','lem_ad_7241_set','lem_ad_7241_4'].includes(name))return;
+  if(!['sam_eo_23_set','sam_eo_23_necklace','lem_ad_7241_set','lem_ad_7241_4'].includes(name))return;
   const img=new Image();
   img.draggable=false;
   img.onload=()=>{
