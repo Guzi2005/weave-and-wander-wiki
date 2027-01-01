@@ -114,7 +114,9 @@ export function relatedStickers(item,items){
 }
 
 import {formChoices} from './museum-fit.js';
+export const localFitting=()=>['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
 export function modelControls(item,fullscreen=false){
+  if(item.asset?.model?.startsWith('eiv_15332_')&&!localFitting())return '';
   const views=skirtViews(item.asset?.model);
   const sam=item.asset?.model==='sam_eo_23_set';
   const belt=item.asset?.model==='sam_eo_23_belt';

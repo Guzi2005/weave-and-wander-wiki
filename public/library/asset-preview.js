@@ -105,7 +105,7 @@ import {scanButton,openScans} from './book-scans.js';
 import {formatBookPages,pdfLocation,locatedPDF} from './book-pagination.js';
 import lhasaRecipe from '../assets/models/lhasa-recipe.json' with {type:'json'};
 import {createLhasaItems,lhasaDetails} from './lhasa-outfits.js';
-import {downloadIcons,mountActionMenu,syliankaVariants,relatedStickers,modelControls,nodeActions,editorButton} from './asset-detail-ui.js';
+import {downloadIcons,mountActionMenu,syliankaVariants,relatedStickers,modelControls,localFitting,nodeActions,editorButton} from './asset-detail-ui.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {braidFamilies,bunAccessory} from './braid-catalog.js';
 import {yiSkirtEditor} from './yi-skirt.js';
@@ -1536,7 +1536,7 @@ export function createAssetPreview(data,options={}){
     const mediaModes=modes(item),limis=item.record?.museumObject?.limis,dimu=item.record?.museumObject?.dimu;
     const feltHat=item.asset?.model==='bkm_gek_4217';
     const prince=item.record?.id===princeId;
-    const switchesByStage=limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt','eiv_15332_set'].includes(item.asset?.model);
+    const switchesByStage=eiv||limis||dimu||feltHat||prince||['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt','eiv_15332_set'].includes(item.asset?.model);
     const switches=archive?'':`<div class="ap-viewer-controls" hidden>${modelControls(item)}</div><div class="ap-media-modes" ${item.kind==='books'||!mediaModes.length?'hidden':''} role="group" aria-label="展示形式">${mediaModes.map(([key,label])=>`<button data-view-mode="${key}" aria-pressed="${mode===key}">${lineIcon(key==='model'?'models':key==='drawing'?'drawings':key==='image'?item.kind:key)}<span>${label}</span></button>`).join('')}</div>`;
     const bookImages=pairedBook?`<div class="ap-book-pages">${images.map((entry,i)=>`
       <figure data-illustration>
@@ -1556,7 +1556,7 @@ export function createAssetPreview(data,options={}){
       ${switchesByStage?switches:''}
       ${mode==='model'&&item.asset?.model==='lem_ad_7241_2'?vestClothPanel():''}
       ${sampler?entryArchiveMetadata(item):''}
-      ${!archive&&(eiv||limis||feltHat||prince&&item.kind==='models')?lemProof(item.record):''}
+      ${!archive&&((eiv&&localFitting())||limis||feltHat||prince&&item.kind==='models')?lemProof(item.record):''}
       ${prince?princeNotes(item):''}
       ${feltHat?`<section class="ap-detail-section" data-ai-section="${item.id}:felt-form">
         <h2>毡帽形制与复原依据</h2>
@@ -1565,7 +1565,7 @@ export function createAssetPreview(data,options={}){
         <p>模型依据同一件帽子的较大图版校准正面轮廓，用短纤维表现黑褐色毡面。檐口按两排缝合线复原，线径、针距及背面走线为估计。图版未列实测尺寸，模型按 57 厘米头围估算比例，背面、内腔和毡厚均为推定。<a href="https://epubl.ktu.edu/object/elaba%3A224458419/224458419.pdf#page=76" target="_blank" rel="noreferrer">Kumpikaitė 等，2024 年，第 72–73 页，图 8.60 ↗</a></p>
       </section>`:''}
       ${textilePalette(item.record)}
-      ${eiv?polissiaDetails(item.record,escape):replica?'':plateDescription(item.record)}
+      ${eiv?(localFitting()?polissiaDetails(item.record,escape):''):replica?'':plateDescription(item.record)}
       ${dimu?dimuDetails(item.record,escape,replica):limis?limisDetails(item.record,escape,{replica,archive:item.paired&&!replica}):''}
       ${archive?'':tapeStudy(item.record)}
       ${archive?'':necklaceStudy(item.record)}
@@ -2037,7 +2037,7 @@ export function createAssetPreview(data,options={}){
         if(!viewer.state.modelReady)progress('正在解析模型和材质…');
         stage.insertAdjacentHTML('beforeend',resetIcon());
         addExpand(stage,'model');
-        if(controls)controls.hidden=false;
+        if(controls)controls.hidden=!controls.childElementCount;
         const label=root.querySelector('[data-view-mode="model"] span');
         if(label)label.textContent='三维模型';
         if(focusExpand)stage.querySelector('.ap-expand')?.focus();

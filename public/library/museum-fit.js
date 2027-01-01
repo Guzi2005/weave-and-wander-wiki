@@ -28,7 +28,7 @@ export function formChoices(name){
   return '<div class="museum-fit" role="group" aria-label="试穿体型">'+
     [['source','原尺寸'],['female','成人'],['child','10 岁儿童'],['doll','本站小人']].map(([id,label])=>
       '<button type="button" data-fit-form="'+id+'" aria-pressed="'+(id==='source')+'">'+label+'</button>').join('')+
-    '<button type="button" data-fit-swing hidden>轻摆</button><span role="status"></span></div>';
+    '<span role="status"></span></div>';
 }
 
 // Build front/back contact surfaces from the posed mannequin in world space.
@@ -383,6 +383,14 @@ function place(p,name,source,form,uv){
     let X=x*sx,Z=cz0+z*sz,Y=level;
     // Grade the bridge across the shoulder separately from the underarm
     // circumference. The outer strap must turn *over* the shoulder joint.
+    if(polissia&&!vest&&level<=W){
+      // Use the same centre line below the seat. Do not follow the hollow
+      // behind the knees or let the chest projector push the whole skirt.
+      const flare=doll?1-.10*smooth((W-level)/(.16*H)):1;
+      X=x*B/.132*flare*(doll?1.03:1);
+      Z=line+z*D/.101*flare;
+      p[i]=X;p[i+1]=Y;p[i+2]=Z;continue;
+    }
     if(vest){
       const bridge=smooth((at-.55)/.40);
       const outer=polissia?.15875:.1875;
@@ -572,6 +580,51 @@ function settleUpper(items,{B,D,S,W,doll,shape}){
 // A continuous fabric cage shared by the folds, trim and outer apron.
 // Keep the sewn waist pinned, constrain the hip/leg volume and transfer
 // residual motion in cylindrical coordinates, including across the seam.
+// Sample support planes of the posed pelvis, omitting arm vertices.
+// Propagate support downwards so the cloth bridges the hollow below the seat.
+function skirtEnvelope({model,W,H,shape}){
+  const skin=model.getObjectByName('DressForm'),v=new T.Vector3();
+  const n=64,h=42,d=H*.005,origin=shape.profile[Math.round(W/H*100)].z;
+  const normals=Array.from({length:n},(_,i)=>[sin(i*Math.PI*2/n),cos(i*Math.PI*2/n)]);
+  const table=Array.from({length:h},()=>new Float32Array(n));
+  const {skinIndex,skinWeight}=skin.geometry.attributes;
+  const arm=skin.skeleton.bones.map(b=>/Arm|Hand|Finger|Thumb|Wrist/i.test(b.name));
+  for(let i=0;i<skinIndex.count;i++){
+    let skip=false;
+    for(let j=0;j<4;j++)if(skinWeight.array[i*4+j]>.25&&arm[skinIndex.array[i*4+j]])skip=true;
+    if(skip)continue;
+    skin.getVertexPosition(i,v);
+    const row=Math.round((W-v.y)/d);
+    if(row< -1||row>h||abs(v.x)>.127*H)continue;
+    for(let j=max(row-1,0);j<=min(h-1,row+1);j++){
+      const line=table[j];
+      for(let k=0;k<n;k++)line[k]=max(line[k],v.x*normals[k][0]+(v.z-origin)*normals[k][1]);
+    }
+  }
+  for(let k=0;k<n;k++){
+    for(let j=1;j<h;j++)table[j][k]=max(table[j][k],table[j-1][k]);
+    for(let j=h-2;j>=0;j--)table[j][k]=max(table[j][k],table[j+1][k]-d*.46);
+  }
+  return (p,i)=>{
+    const x=p[i],z=p[i+2]-origin,t=(W-p[i+1])/d;
+    if(t<0||t>h+20)return;
+    const a=min(h-2,t|0),b=min(1,t-a);
+    let scale=Infinity;
+    for(let k=0;k<n;k++){
+      const dot=x*normals[k][0]+z*normals[k][1];
+      if(dot>0)scale=min(scale,(mix(table[a][k],table[a+1][k],b)+H*.004)/dot);
+    }
+    if(scale>.82&&isFinite(scale)){
+      // Compress the pleat instead of welding ribbon, seam and ground to
+      // one plane when all three touch the hip at once.
+      const delta=scale-1;
+      const lift=(delta+Math.sqrt(delta*delta+.008))*.5;
+      const ratio=1+lift*(1-smooth((t-h)/20));
+      p[i]=x*ratio;p[i+2]=origin+z*ratio;
+    }
+  };
+}
+
 export function skirtCloth({W,B,D,H},length){
   const n=28,h=16,step=length/h,points=new Float32Array(n*(h+1)*3);
   const radius=(t,b)=>b*(1.06+.28*smooth(t/.25)+1.18*t);
@@ -650,20 +703,20 @@ function mittenContact(model){
 export function fitting(root,asset,model,getViewer,signal){
   const ui=root.querySelector('.museum-fit');
   if(!ui)return;
-  const items=[],buttons=[...ui.querySelectorAll('[data-fit-form]')],label=ui.querySelector('span'),swing=ui.querySelector('[data-fit-swing]');
+  const items=[],buttons=[...ui.querySelectorAll('[data-fit-form]')],label=ui.querySelector('span');
   const display=model.getObjectByName('Display_bust');
   model.traverse(o=>{if(o.isMesh&&o!==display)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
   let current,cloth,drape,request,original=block(asset),busy=false;
   if(original[3]==='band')unwind(items);
   const loose=items.filter(({o})=>/^Shirt_Sleeve_/.test(o.name)||
     (asset==='lem_ad_7241_4'&&/^Shirt_(Front|Back)_/.test(o.name)));
-  let active=0,kick=0;
+  let active=0;
   function prepareLinen(){
-    active=kick=0;
+    active=0;
     for(const item of loose)item.step=movingLinen(item.o);
   }
   prepareLinen();
-  if(loose.length)swing.hidden=false;
+
   ui.dataset.body='source';
   const dispose=()=>{
     if(!current)return;
@@ -671,7 +724,7 @@ export function fitting(root,asset,model,getViewer,signal){
     current.model.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     current=null;cloth=null;drape=null;
   };
-  const cancel=()=>{request?.abort();dispose();for(const b of buttons)b.onclick=null;swing.onclick=null;};
+  const cancel=()=>{request?.abort();dispose();for(const b of buttons)b.onclick=null;};
   signal.addEventListener('abort',cancel,{once:true});
   async function change(kind){
     if(busy||ui.dataset.body===kind)return;
@@ -700,7 +753,8 @@ export function fitting(root,asset,model,getViewer,signal){
         else if(next&&item.strip)wind(p.array,item.strip,next);
         else if(next)place(p.array,o.name,original,next,geo.attributes.uv?.array);
       }
-      if(!original[3]||original[3]==='polissia')next?.contact?.(items);
+      if(!original[3])next?.contact?.(items);
+      if(original[3]==='polissia')next?.contact?.(items.filter(({o})=>o.name.startsWith('Vest_')));
       if(next&&(original[0]===.87||original[3]==='polissia')){
         const project=shoulderContact(next.model,next.shape,next.S,next.H);
         for(const {o} of items)if(original[2]===.743||/^(Vest_|Shirt_(Front|Back))/.test(o.name)){
@@ -716,14 +770,22 @@ export function fitting(root,asset,model,getViewer,signal){
         }
         if(asset==='lem_ad_7241_set')settleUpper(items,next);
       }
+      const envelope=next?.shape&&original[3]==='polissia'?skirtEnvelope(next):null;
       const palm=next?.doll&&drape?mittenContact(next.model):null;
       for(const item of items){
         const geo=item.o.geometry,p=geo.attributes.position;
         if(original[3]==='sole'){
           item.o.computeBoundingBox();item.o.computeBoundingSphere();
         }
+        if(envelope&&item.o.name.startsWith('Skirt_')){
+          for(let i=0;i<p.array.length;i+=3)envelope(p.array,i);
+        }
         item.base=next?p.array.slice():null;
         item.follow=drape&&!/^(Shirt|Vest)_/.test(item.o.name)?drape.bind(item.base):null;
+        if(item.follow&&envelope){
+          const follow=item.follow;
+          item.follow=out=>{follow(out);for(let i=0;i<out.length;i+=3)envelope(out,i);};
+        }
         if(item.follow&&palm){
           const follow=item.follow;
           palm(p.array);
@@ -734,7 +796,7 @@ export function fitting(root,asset,model,getViewer,signal){
       }
       for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.fitForm===kind);
       prepareLinen();
-      swing.hidden=(!next&&!loose.length)||!!sole;
+
       ui.dataset.body=kind;
       label.textContent=next?(next.doll?'本站小人体型':next.shape.dims.height+' cm')+' · 试穿推定':'';
       if(sole)label.textContent+=' · 单只足底位置推定';
@@ -744,7 +806,7 @@ export function fitting(root,asset,model,getViewer,signal){
     finally{busy=false;}
   }
   for(const b of buttons)b.onclick=()=>change(b.dataset.fitForm);
-  swing.onclick=()=>{cloth?.kick(2.6);kick=.24;active=2;};
+
   return {
     change,cancel,
     inspect([,angle,y,zoom,lift,x]){
@@ -761,16 +823,16 @@ export function fitting(root,asset,model,getViewer,signal){
     frame(dt,turn){
       if(drape&&(active>0||abs(turn)>.0001)){
         if(abs(turn)>.0001)active=1.9;
-        drape.advance(dt,max(-31,min(31,turn*210)),kick>0?21*sin(kick*26):0,smooth((active-dt)/.48));
-        if(!loose.length){active=max(0,active-dt);kick=max(0,kick-dt);}
+        drape.advance(dt,max(-31,min(31,turn*210)),0,smooth((active-dt)/.48));
+        if(!loose.length){active=max(0,active-dt);}
       }
       const moving=loose.length&&(active>0||abs(turn)>.0001);
       if(moving){
         if(abs(turn)>.0001)active=1.6;
         active=max(0,active-dt);
         const torque=min(36,max(-36,turn*310));
-        for(const item of loose)item.step?.(dt,torque,kick>0?24*sin(kick*26):0,smooth(active/.35));
-        kick=max(0,kick-dt);
+        for(const item of loose)item.step?.(dt,torque,0,smooth(active/.35));
+
       }
       if(original[3]==='sole'||!current||!cloth||!cloth.advance(dt,turn))return !!moving;
       const {rows,n,step}=cloth;

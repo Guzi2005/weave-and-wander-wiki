@@ -46,7 +46,7 @@ function loop(k){
     }
     return V(Math.sign(x-cx)*(lo+hi)*50,y,0);
   });
-  const back=[[-PI,100+17*k],[-2.48,109+18*k],[-2.03,128+17*k],[-1.73,149+17*k]];
+  const back=[[-PI,153+17*k],[-2.48,154+17*k],[-2.03,156+17*k],[-1.73,160+17*k]];
   const nodes=[...back.map(([a,y])=>V(a*100,y,0)),...knots,...back.slice(1).reverse().map(([a,y])=>V(-a*100,y-2,0))];
   const side=nodes.map(v=>surface(v.x/100,v.y,6.1));
   const guide=new CatmullRomCurve3(side,true);
@@ -131,9 +131,21 @@ function jewel(grid,{centre,tangent:t,radius,half,flat,seed}){
 
 function display(grid,set){
   const end=set?404:438;
+  // Flared shoulders with a recessed, shallow back. Keep the cord bed unchanged.
+  function stand(a,y){
+    const p=surface(a,y);
+    if(set)return p;
+    const fall=smooth((y-208)/185);
+    const shoulder=39*smooth((y-193)/72)*(1-smooth((y-265)/143));
+    p.x+=(shoulder-19*fall)*sin(a)*smooth((abs(p.x-cx)-115)/51);
+    if(p.z<0)p.z*=1-.73*smooth((y-195)/169);
+    p.z-=18*fall*smooth((y-366)/72);
+    p.y+=29*(1-smooth((y-34)/103));
+    return p;
+  }
   const near=Array.from({length:450},(_,i)=>strands.flatMap(s=>s.beads).filter(b=>abs(b.centre.y-i)<30));
   grid(208,240,(u,t)=>{
-    const a=(u-.5)*turn,y=mix(34,end,t),p=surface(a,y);
+    const a=(u-.5)*turn,y=mix(34,end,t),p=stand(a,y);
     const cap=smooth((90-y)/56);
     p.y+=cap*(1+6*cos(a)-4*sin(a));
     // The ensemble support tucks inside the vest below the neckline.
@@ -162,7 +174,7 @@ function display(grid,set){
   for(const top of [true,false]){
     const y=top?34:end;
     grid(208,16,(u,t)=>{
-      const a=(u-.5)*turn,p=surface(a,y),r=1-t;
+      const a=(u-.5)*turn,p=stand(a,y),r=1-t;
       p.x=cx+(p.x-cx)*r;p.z*=r;
       if(top)p.y+=1+r*(6*cos(a)-4*sin(a))-1.1*sin(min(1,t*6)*PI)+6*smooth(t*5);
       else if(set)p.z*=p.z<0?.612:.85;

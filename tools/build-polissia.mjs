@@ -53,6 +53,14 @@ async function fabric(back){
   return sharp(pixels,{raw:{width:1100,height:1950,channels:3}}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
 }
 const textiles=await Promise.all([fabric(false),fabric(true)]);
+// Fine alternating warp and weft, shared across the skirt and its bands.
+const grain=Buffer.alloc(1024*1024*3);
+for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+  const warp=cos(PI*x/2),weft=cos(PI*y/2);
+  const v=234+6*(warp+weft)+4*warp*weft+3*sin(x*2.49)+3*sin(y*1.36);
+  grain.fill(v,(y*1024+x)*3,(y*1024+x+1)*3);
+}
+const woven=await sharp(grain,{raw:{width:1024,height:1024,channels:3}}).jpeg({quality:97}).toBuffer();
 for(const piece of ['vest','skirt','set']){
   const {json,mesh,view,encode}=garment('');
   json.asset.generator='W&W Wiki';
@@ -131,33 +139,33 @@ for(const piece of ['vest','skirt','set']){
     }
   }
   if(piece!=='vest'){
-    const silk=mat('Blue glazed ground','#213a79',.40),cobalt=mat('Waistband','#1d356c',.62);
-    const thread=mat('Topstitch','#384d7b'),brass=mat('Waist fastening','#81603e',.39);
-    // A single unpleated front gore. The returning edge of each pressed
-    // pleat sits below the next face. Suppress depth at the waist seam.
+    const silk=mat('Blue cotton','#243f82',.87,woven),cobalt=mat('Waistband','#1d356c',.89);
+    const thread=mat('Topstitch','#384d7b'),brass=mat('Waist fastening','#81603e',.62);
+    // Plates 9 and 10 show a plain front and folded sides/back. Interpolate
+    // the pressed returns between the two edges of the unpleated panel.
     function skirt(u,t,d=0){
-      const a=(u-.5)*2*PI,phase=58*u+.06*sin(7*a)+.058*sin(17*a+t*3);
-      const q=phase-Math.floor(phase);
-      const fold=smooth((abs(a)-.318)/.12)*smooth((t-.048)/.088);
-      const tooth=q<.8?q/.8:1-(q-.8)*5;
-      const rib=fold*(tooth-.37);
-      const r=lerp(.009,.03,smooth(t*2))*rib+.0025*sin(25*a+sin(6*t))*smooth(t*4);
-      const y=W-W*t+.0036*sin(6*a+.7)*smooth(t*2)+.0035*rib*t;
-      const hips=smooth(t/.33);
-      const x=.132+.208*t+.025*hips,z=.101+.125*t+.023*hips;
-      const f=a+fold*.015*sin(q*PI*2);
-      const c=1-.54*fold*(1-tooth)**2+.032*sin(31*a+14*t)+.044*cos(106*a+5*t)+.064*sin(78*t+5*sin(43*a+3*t))*sin(55*a+16*t);
-      return [(x+r+d)*sin(f),y,(z+r+d)*cos(f),u,t,c];
+      const a=(u-.5)*2*PI,edge=.39,span=PI-edge;
+      const side=clamp((abs(a)-edge)/span);
+      const q=(15*side)%1;
+      const fold=smooth(side*28)*smooth((1-side)*28)*smooth((t-.09)/.19);
+      const face=q<.77?smooth(q/.77):smooth((1-q)/.23);
+      const rib=fold*(face-.5);
+      const hips=1-(1-clamp(t/.45))**2;
+      const r=lerp(.008,.023,hips)*rib;
+      const y=W-W*t;
+      const x=.132+.024*hips+.108*t,z=.101+.015*hips+.079*t;
+      const f=a+Math.sign(a)*fold*.012*sin(q*PI*2);
+      return [(x+r+d)*sin(f),y,(z+r+d)*cos(f),u*6,t*3,1];
     }
-    grid('Skirt_knife_pleats',silk,580,77,skirt);
-    grid('Skirt_waist',cobalt,232,8,(u,t)=>skirt(u,t*.053,.0013));
-    for(const t of [.006,.044,.049,.107,.112,.98])grid('Skirt_seam'+t,thread,580,1,(u,v)=>skirt(u,t+v*.00135,.0018));
+    grid('Skirt_knife_pleats',silk,720,77,skirt);
+    grid('Skirt_waist',cobalt,720,8,(u,t)=>skirt(u,t*.053,.0013));
+    for(const t of [.006,.044,.049,.107,.112,.98])grid('Skirt_seam'+t,thread,720,1,(u,v)=>skirt(u,t+v*.00135,.0018));
     const colors=['#ea4382','#9cdfee','#de481b','#b9cc22','#e82e52','#f5eddb','#1b93c0','#df2c19','#ffcb0c'];
     colors.forEach((color,i)=>{
-      const m=mat('Applied ribbon '+(i+1),color,.32);
-      grid('Skirt_ribbon'+i,m,580,8,(u,v)=>{
-        const p=skirt(u,.474+.0435*i+.028*v,.001+.00042*sin(v*PI));
-        p[5]*=v===.125||v===.875?1.25:1;
+      const m=mat('Applied ribbon '+(i+1),color,.73);
+      grid('Skirt_ribbon'+i,m,720,8,(u,v)=>{
+        const p=skirt(u,.474+.0435*i+.028*v,.00135+.00018*sin(v*PI));
+        p[5]*=v===.125||v===.875?1.08:1;
         return p;
       });
     });
