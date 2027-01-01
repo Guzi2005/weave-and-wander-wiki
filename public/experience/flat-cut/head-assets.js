@@ -1,5 +1,7 @@
 import * as T from '../../vendor/three/build/three.module.js';
 
+import {refine,flyaways} from './hair-groom.js';
+
 // MakeHuman system assets, CC0. The pack contains the same topology fitted
 // separately to the three rest poses. Pivot 881 is the crown of hm08.
 export function headAssets(data,points,pivot,kind,body,redraw){
@@ -27,7 +29,7 @@ export function headAssets(data,points,pivot,kind,body,redraw){
     maps.set(key,tex);
     return tex;
   }
-  function mesh(key,name){
+  function mesh(key,name,style){
     const [offset,n,m]=table[key],at=start+offset*2;
     const index=new Uint16Array(data,at,m),uv=new Uint16Array(data,at+2*m,2*n);
     const pos=new Int16Array(data,at+2*m+4*n+6*n*form,n*3);
@@ -35,10 +37,12 @@ export function headAssets(data,points,pivot,kind,body,redraw){
     geo.setIndex(new T.BufferAttribute(index,1));
     geo.setAttribute('uv',new T.BufferAttribute(uv,2,true));
     geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(pos,x=>x/50000),3));
+    const detail=style&&flyaways(geo,style,xyz,kind);
+    if(style)refine(geo,style);
     if(key==='long01'){
       const attr=geo.attributes.position;
-      const trim=new Float32Array(n);
-      for(let j=0;j<n;j++)trim[j]=attr.getY(j);
+      const trim=new Float32Array(attr.count);
+      for(let j=0;j<attr.count;j++)trim[j]=attr.getY(j);
       geo.setAttribute('dropLength',new T.BufferAttribute(trim,1));
     }
     geo.translate(xyz.x,xyz.y,xyz.z);
@@ -49,7 +53,7 @@ export function headAssets(data,points,pivot,kind,body,redraw){
       depthWrite:!eye,roughness:eye?.92:.71});
     if(!eye){
       // Keep hair opaque after clipping so overlapping cards do not leak canvas alpha.
-      mat.roughness=.59;
+      mat.roughness=.72;
       mat.customProgramCacheKey=()=>key;
       mat.userData.monochrome={value:0};
       mat.onBeforeCompile=shader=>{
@@ -64,24 +68,25 @@ export function headAssets(data,points,pivot,kind,body,redraw){
           #include <map_fragment>
           #ifdef USE_MAP
             float strand=sampledDiffuseColor.g;
-            diffuseColor.rgb*=mix(.72,1.12,strand);
+            diffuseColor.rgb*=mix(.61,1.22,strand);
             ${key==='long01'?`
               float u=vMapUv.x*1536.;
               float locks=sin(u*1.73+vMapUv.y*6.)*sin(u*.63);
               float strandDetail=1.-smoothstep(.65,3.,fwidth(u));
               diffuseColor.rgb*=1.+strandDetail*.42*locks;
-              diffuseColor.a*=smoothstep(-.259,-.229,vLength+.005*locks+.006*sin(u*.087)+.003*sin(u*.032));
+              diffuseColor.a*=smoothstep(-.252,-.214,vLength+.007*locks+.003*sin(u*.087)+.003*sin(u*.032)+.004*sin(u*.37+sin(2.4*u)));
             `:''}
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78+.105*strand),monochrome);
           #endif`);
       };
     }
     const obj=new T.Mesh(geo,mat);obj.name=name;
+    if(detail)obj.add(detail);
     return obj;
   }
   function hair(style){
     const key={crop:'short02',bob:'bob01',shoulder:'long01',tail:'ponytail01',crew:'short04'}[style];
-    const hair=mesh(key,style==='shoulder'?'ShoulderHair':'HairStrands');
+    const hair=mesh(key,style==='shoulder'?'ShoulderHair':'HairStrands',style);
     if(style==='shoulder'||style==='tail'){
       // Inset the upper cards to fill gaps between the parting and temples.
       // Keep the soft tips single so they do not form a hard second fringe.
@@ -101,7 +106,11 @@ export function headAssets(data,points,pivot,kind,body,redraw){
     }
     return hair;
   }
-  function tint(material,white,color){
+  function tint(hair,white,color){
+    const material=hair.material;
+    const detail=hair.getObjectByName('FineHair');
+    detail.visible=!white;
+    detail.material.color.set(color).multiplyScalar(.82);
     material.userData.monochrome.value=white?1:0;
     material.color.set(white?'#ece9e3':color).multiplyScalar(white?1.25:1.18);
   }

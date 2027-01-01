@@ -225,7 +225,7 @@ export function legEnvelope(model,waist,center){
   const p=new Vector3(),unit=waist/rows,step=cols/(2*Math.PI);
   const bin=(x,z)=>Math.atan2(x,z-center)*step+cols;
   model.traverseVisible(m=>{
-    if(!m.isSkinnedMesh)return;
+    if(!m.isSkinnedMesh||m.name==='FittingKnit')return;
     m.skeleton.update();
     const bones=m.skeleton.bones.map(b=>/^(Thigh|Shin|Foot|LeftToe|RightToe)/.test(b.name));
     if(!bones.includes(true))return;

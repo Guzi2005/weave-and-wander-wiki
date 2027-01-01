@@ -100,6 +100,11 @@ test('MakeHuman 头部附件按人台分别装配，切换不改原始顶点和�
     const model=createForm(bytes,kind,assets),form=model.userData.form;
     const body=model.getObjectByName('DressForm');
     const rest=body.geometry.attributes.position.array.slice();
+    const knit=model.getObjectByName('FittingKnit');
+    assert.equal(knit.skeleton,body.skeleton);
+    assert.notEqual(knit.material,body.material);
+    assert.equal(body.material.vertexColors,true);
+    assert.equal(body.geometry.hasAttribute('exposureMask'),false);
     assert.equal(body.geometry.attributes.faceUV.count,rest.length/3);
     assert.ok(body.geometry.attributes.faceUV.getZ(6844)>.99);
     assert.deepEqual(form.dims,createForm(bytes,kind).userData.form.dims);
@@ -107,6 +112,10 @@ test('MakeHuman 头部附件按人台分别装配，切换不改原始顶点和�
       form.appearance({...lookFor(kind),hair});
       const mesh=model.getObjectByName(hair==='shoulder'?'ShoulderHair':'HairStrands');
       assert.equal(mesh.parent.name,'Head');
+      const strands=mesh.getObjectByName('FineHair');
+      assert.ok(strands.visible);
+      assert.ok(strands.geometry.attributes.radius.count>1000);
+      for(const a of Object.values(strands.geometry.attributes))assert.ok(a.array.every(Number.isFinite));
       for(const name of ['Iris','Brows','Lashes',mesh.name]){
         const {geometry:g}=model.getObjectByName(name);
         assert.equal(g.attributes.uv.count,g.attributes.position.count);
@@ -121,8 +130,21 @@ test('MakeHuman 头部附件按人台分别装配，切换不改原始顶点和�
       }
       form.appearance({...lookFor(kind),mode:'white',hair});
       assert.equal(mesh.material.userData.monochrome.value,1);
+      assert.equal(strands.visible,false);
       assert.equal(model.getObjectByName('EyeDetail').visible,false);
     }
+    form.appearance({...lookFor(kind),hair:'shoulder',skin:'#754227'});
+    assert.ok(body.material.vertexColors);
+    assert.ok(model.getObjectByName('FineHair').visible);
+    const color=body.geometry.attributes.color;
+    const target=body.material.color.clone().set('#754227');
+    for(let i=0;i<color.count;i++){
+      assert.ok(Math.abs(color.getX(i)-target.r)<1e-6&&Math.abs(color.getY(i)-target.g)<1e-6&&Math.abs(color.getZ(i)-target.b)<1e-6);
+    }
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};
+    body.material.onBeforeCompile(shader);
+    assert.doesNotMatch(shader.fragmentShader,/exposureMask|vExposureMask|0\.753/);
+    assert.match(shader.fragmentShader,/vFaceUV/);
     assert.deepEqual(rest,body.geometry.attributes.position.array);
     form.appearance.dispose();
   }

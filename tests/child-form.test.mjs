@@ -100,7 +100,7 @@ test('平裁 · child 字段可保存读回，适配试穿不改变纸样与成�
     const form=createForm(bytes,kind),body=form.getObjectByName('DressForm');
     assert.equal(form.userData.form.kind,kind);
     assert.equal(form.userData.form.waistY,form.userData.form.H*.611);
-    assert.ok(!body.material.vertexColors);
+    assert.ok(body.material.vertexColors);
     assert.deepEqual(body.geometry.attributes.position.array,readForm(bytes,kind).points);
     assert.ok(form.userData.form.dims.height>120);
   }

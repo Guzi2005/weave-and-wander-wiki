@@ -112,6 +112,41 @@ function section(points,indices,y,limit,skip){
   const length=hull.reduce((sum,p,i)=>sum+Math.hypot(p[0]-hull.at(i-1)[0],p[1]-hull.at(i-1)[1]),0);
   return {hull,length};
 }
+// A fitted knit layer shares the bind pose, never the skin material or the
+// collision surface. Keep its upper edge below the neckline and off the arms.
+function baseLayer(body,H,shoulderY,child){
+  const {position,normal,skinIndex,skinWeight}=body.geometry.attributes;
+  const limb=body.skeleton.bones.map(b=>/Arm|Hand|Finger|Thumb|Index|Middle|Ring|Pinky|Forearm/.test(b.name));
+  const g=new T.BufferGeometry(),band=new T.BufferAttribute(new Float32Array(position.count),1);
+  const p=position.clone(),indices=body.geometry.index.array,faces=[];
+  const top=shoulderY-H*(child?.067:.053),hem=H*.405;
+  for(let i=0;i<position.count;i++){
+    let arm=0;
+    for(let n=0;n<4;n++)if(limb[skinIndex.array[4*i+n]])arm+=skinWeight.array[4*i+n];
+    const y=position.getY(i),d=Math.min(top-y,y-hem,H*(.46-arm));
+    band.setX(i,d);
+    p.setXYZ(i,p.getX(i)+normal.getX(i)*.0008,p.getY(i)+normal.getY(i)*.0008,p.getZ(i)+normal.getZ(i)*.0008);
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    if(Math.max(band.getX(a),band.getX(b),band.getX(c))>=0)faces.push(a,b,c);
+  }
+  g.setIndex(faces);
+  for(const [key,value] of Object.entries({position:p,normal,skinIndex,skinWeight,band}))g.setAttribute(key,value);
+  const mat=new T.MeshStandardMaterial({color:'#536374',roughness:1,side:T.DoubleSide});
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float band; varying float vBand;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBand=band;');
+    shader.fragmentShader='varying float vBand;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      if(vBand<0.) discard;
+      diffuseColor.rgb*=mix(.63,1.,smoothstep(.004,.005,vBand));`);
+  };
+  const layer=new T.SkinnedMesh(g,mat);
+  layer.bind(body.skeleton,body.bindMatrix);
+  layer.name='FittingKnit';layer.frustumCulled=false;
+  body.add(layer);
+  return layer;
+}
+
 export function createForm(bytes,kind,assets,redraw){
   const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor}=readForm(bytes,kind);
   const child=kind==='child'||kind==='toddler';
@@ -163,7 +198,8 @@ export function createForm(bytes,kind,assets,redraw){
   surface.bind(new T.Skeleton(bones));
   const skull=root.getObjectByName('Head');
   const shoulderY=s.y+.035*H;
-  const appearance=kind==='toddler'?null:portrait(skull,get('Head'),eye,points,shoulderY,kind,surface,assets,redraw);
+  const knit=kind!=='toddler'&&baseLayer(surface,H,shoulderY,child);
+  const appearance=kind==='toddler'?null:portrait(skull,get('Head'),eye,points,shoulderY,kind,surface,assets,redraw,knit);
   if(!appearance){
     const eyeMaterial=new T.MeshStandardMaterial({color:eyeColor.getHex(),roughness:.6});
     for(const sign of [-1,1]){

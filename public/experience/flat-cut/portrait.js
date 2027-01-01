@@ -120,7 +120,7 @@ function groom(style,eye,pivot,shoulderY,kind,mat){
   return hair;
 }
 
-export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=()=>{}){
+export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=()=>{},knit){
   const kit=data&&headAssets(data,points,pivot,kind,body,redraw);
   const material=(color,roughness,vertexColors=false)=>new T.MeshStandardMaterial({color,roughness,vertexColors,side:T.DoubleSide});
   const hairMat=material(0x54392d,.67,true);
@@ -209,33 +209,11 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     lash.material.color.set('#37211d');
     face.add(eyebrow,lash);
   }else face.add(fibres('Lashes',paths,material(0x49352c,.73,true)),fibres('Brows',brows,hairMat));
-  // Keep a neutral fitting layer on the torso in both display modes.
-  const {skinIndex,position}=body.geometry.attributes;
-  const exposed=body.skeleton.bones.map(b=>/Hand|Finger|Foot|Toe|Forearm|Shin/.test(b.name));
+  const {position}=body.geometry.attributes;
   const colors=body.geometry.attributes.color||new T.BufferAttribute(new Float32Array(position.count*3),3);
   body.geometry.setAttribute('color',colors);
-  // Interpolate rest-space coverage across triangles, then resolve the
-  // fabric edge per pixel so it follows the skin even when the joints move.
   const skinMat=body.material;
-  const coverage=new T.BufferAttribute(new Float32Array(position.count),1);
-  for(let i=0;i<position.count;i++){
-    const collar=shoulderY-.036+.039*smoothstep(Math.abs(position.getX(i)),.015,.117);
-    const height=position.getY(i)-collar;
-    coverage.setX(i,exposed[skinIndex.getX(i)]?.018:Math.max(-.02,height));
-  }
-  body.geometry.setAttribute('exposureMask',coverage);
-  skinMat.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute float exposureMask; varying float vExposureMask;\n'+
-      shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vExposureMask=exposureMask;');
-    shader.fragmentShader='varying float vExposureMask;\n'+
-      shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        #ifdef USE_COLOR
-          float edge=max(0.0004,fwidth(vExposureMask));
-          diffuseColor.rgb=mix(vec3(0.753,0.731,0.680),diffuseColor.rgb,smoothstep(-edge,edge,vExposureMask));
-        #endif`);
-  };
   if(kit){
-    const coverageShader=skinMat.onBeforeCompile;
     const attr=body.geometry.attributes.faceUV;
     for(let i=0;i<attr.count;i++){
       const y=position.getY(i);
@@ -246,31 +224,37 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     const complexion=kit.map(kind==='male'?'male':'female');
     skinMat.roughness=.74;
     skinMat.onBeforeCompile=shader=>{
-      coverageShader(shader);
       shader.uniforms.complexion={value:complexion};
       shader.vertexShader='attribute vec3 faceUV; varying vec3 vFaceUV;\n'+
         shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFaceUV=faceUV;');
       shader.fragmentShader='uniform sampler2D complexion; varying vec3 vFaceUV;\n'+
-        shader.fragmentShader.replace('float edge=max',`
+        shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        #ifdef USE_COLOR
           vec3 skinMap=texture2D(complexion,vFaceUV.xy).rgb;
           if(textureSize(complexion,0).x<2)skinMap=vec3(.90,.763,.675);
           vec3 pigment=pow(skinMap/vec3(.90,.763,.675),vec3(1.57));
           diffuseColor.rgb*=mix(vec3(1.),pigment,smoothstep(.97,1.,vFaceUV.z)*smoothstep(.02,.06,vFaceUV.x));
-          float edge=max`);
+        #endif`);
     };
   }
   let current,hair;
   function apply(look){
     if(current!==look.hair){
-      if(hair){hair.removeFromParent();hair.traverse(n=>n.geometry.dispose());if(kit&&hair.material!==hairMat)hair.material.dispose()}
+      if(hair){
+        hair.removeFromParent();
+        const materials=new Set();
+        hair.traverse(n=>{n.geometry.dispose();materials.add(n.material)});
+        for(const mat of materials)if(mat!==hairMat)mat.dispose();
+      }
       current=look.hair;
       hair=current==='bare'?null:kit&&current!=='coil'?kit.hair(current):groom(current,eye,pivot,shoulderY,kind,hairMat);
       if(hair)skull.add(hair);
     }
     const white=look.mode==='white';
     face.visible=!white;
+    knit.material.color.set(white?'#eeeae2':'#536374');
     if(kit){
-      if(hair&&hair.material!==hairMat)kit.tint(hair.material,white,look.locks);
+      if(hair&&hair.material!==hairMat)kit.tint(hair,white,look.locks);
       eyebrow.material.color.set(look.locks).multiplyScalar(.78);
     }
     const skin=new T.Color(look.skin),pigment=new T.Color();
@@ -293,9 +277,7 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     iris.color.set(look.iris);
     hairMat.color.set(white?'#e3dfd6':look.locks);
   }
-  const initial=lookFor(kind);
-  if(kind!=='child')initial.mode='white';
-  apply(initial);
+  apply(lookFor(kind));
   apply.dispose=()=>{
     kit?.dispose();
     if(hair?.material!==hairMat)hairMat.dispose();

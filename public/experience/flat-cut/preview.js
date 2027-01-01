@@ -458,6 +458,15 @@ export function preview(host,signal,select,notice,onReady){
       if(moving)obj.userData.wake?.();
       moving=obj.userData.advance?.((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)))||moving;
     }
+    if(dirty&&avatar){
+      // Subpixel flyaways break up at 1x. Reserve supersampling for a
+      // close portrait and limit the extra pixel cost on large displays.
+      const native=Math.min(2,devicePixelRatio);
+      const close=avatar.userData.form&&camera.position.distanceTo(controls.target)<1.65;
+      const pixels=host.clientWidth*host.clientHeight;
+      const ratio=close?Math.max(native,Math.min(2,Math.sqrt(2600000/Math.max(1,pixels)))):native;
+      if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+    }
     if(dirty||moving)renderStack();
     if(dirty)joints.project(bones);
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);

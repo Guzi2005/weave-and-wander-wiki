@@ -239,17 +239,13 @@ export function createChildForm({links,joints,weights,female,male}){
 export const CHILD_HEIGHT=1.40;
 export const childZones=Object.freeze({hip:.515,waist:.60,bust:.705});
 export function schoolForm(links,joints,weights,block){
-  const {points}=block,colors=new Float32Array(points.length);
+  const {points}=block;
   const armMask=new Uint8Array(points.length/3);
   const parts=links.map(([name])=>bonePart(name));
-  const palette=['#ddc4a9','#eee8de','#a4b2bb'].map(hex=>new T.Color(hex));
   for(let i=0;i<armMask.length;i++){
-    const y=points[3*i+1],part=parts[joints[4*i]];
     let arm=0;
     for(let j=i*4;j<i*4+4;j++)if(['arm','hand'].includes(parts[joints[j]]))arm+=weights[j];
     armMask[i]=arm>.48?1:0;
-    const exposed=['head','neck','hand','foot'].includes(part);
-    palette[exposed?0:armMask[i]||y>=childZones.waist*CHILD_HEIGHT?1:2].toArray(colors,3*i);
   }
-  return {...block,colors,armMask,eyeRadius:.0115,eyeColor:new T.Color('#af9278')};
+  return {...block,armMask,eyeRadius:.0115,eyeColor:new T.Color('#af9278')};
 }
