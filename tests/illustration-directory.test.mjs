@@ -43,26 +43,28 @@ test('插图按专题原页细分，同一图在衣物与图版中出现时直�
   assert.match(page('WW-BIB-JURKUVIENE-2006'),/原图版页 ↗/);
 });
 
-test('出处卡左列使用书封或首页，右列取同一组插图，专题首图不重复',()=>{
+test('出处卡用按钮展示全部图版，保留书封链接、计数入口和无间隔号正文',()=>{
   const html=page();
+  const visible=markup=>markup.replace(/<[^>]*>/g,'');
+  const cards=html.split('<div class="il-source" data-origin="').slice(1);
+  assert.equal(cards.length,groups.length);
   for(const group of groups){
-    const card=html.split('origin='+group.id+'"')[1].split('</a>')[0];
-    const [lead,strip]=card.split('class="il-samples"');
-    assert.match(lead,/class="il-cover"/);
-    const hero=lead.match(/<img [^>]*src="([^"]+)"/)[1];
-    if(group.cover)assert.equal(hero,group.cover);
-    else assert.ok(group.plates.some(p=>p.cover===hero));
-    const paths=Array.from(strip.matchAll(/<img [^>]*src="([^"]+)"/g),m=>m[1]);
-    assert.ok(paths.length>0&&paths.length<=4);
-    assert.equal(new Set([hero,...paths]).size,paths.length+1);
-    assert.ok(paths.every(path=>group.plates.some(p=>p.cover===path)));
+    const card=cards.find(c=>c.startsWith(group.id+'"'));
+    assert.ok(card,group.id);
+    const [lead,rest]=card.split('<div class="il-samples"');
+    if(group.cover&&group.url){
+      assert.ok(lead.includes('<a class="il-cover" href="'+group.url+'"'));
+      assert.ok(lead.includes('src="'+group.cover+'"'));
+    }else assert.doesNotMatch(lead,/<img/);
+    const [strip,caption]=rest.split('<div class="il-caption">');
+    assert.doesNotMatch(strip,/<a\b/);
+    const paths=[...strip.matchAll(/<button type="button" aria-haspopup="dialog"[^>]*>\s*<img loading="lazy"[^>]*src="([^"]+)"/g)];
+    assert.deepEqual(paths.map(m=>m[1]),group.plates.map(p=>p.cover));
+    assert.ok(caption.includes('origin='+group.id+'"'));
+    assert.ok(caption.includes('>'+group.plates.length+' 幅</a>'));
   }
-  assert.match(html,/class="il-cover"><img [^>]*src="\/assets\/patterns\/lt-op\/lt-first.png"/);
-  assert.match(html,/class="il-samples"[^>]*><span [^>]*><img loading="lazy"[^>]+src="https:\/\/www\.lnkc\.lt/);
-  assert.match(html,/class="il-samples"[^>]*>[\s\S]*?class="il-caption"/);
-  assert.match(html,/ww-lsyi-p038-02-2.webp/);
-  assert.doesNotMatch(html,/·/);
-  for(const group of groups)assert.doesNotMatch(page(group.id).replace(/<[^>]*>/g,''),/ · /);
+  assert.doesNotMatch(visible(html),/·/);
+  for(const group of groups)assert.doesNotMatch(visible(page(group.id)),/ · /);
 });
 
 test('章节与分页只浏览当前出处，切换页不漏图，未识别的出处回到目录',()=>{

@@ -7,6 +7,9 @@ import {recordHref} from './geography.js';
 import {esc} from './region-entry-cards.js';
 import {catalogText} from './catalog-type.js';
 import {leborkMuseum} from './polish-institutions.js';
+import {enableWheelPan} from './wheel-pan.js';
+import {mountImageView} from './image-view.js';
+import {openDialog,closeDialog,bindDialogMotion} from './lightbox-motion.js';
 
 // An illustration is a use of an image in a publication, independent of
 // whether the original is a photograph, a cutting diagram or a pattern.
@@ -67,7 +70,8 @@ export function illustrationGroups(records,rows){
     if(record.collection_id==='lt-regional-dress')title=record.title;
     else if(title==='纹样概览'){caption.unshift(title);title=record.title;}
     else if(title.startsWith('《'+group.title+'》'))title=title.slice(group.title.length+2);
-    group.plates.push({cover:row.cover,href:row.href,title:fields(title).join('　'),caption,chapter:record.source?.chapter||'',sourcePage:entry?.sourcePage});
+    const ratio=row.width>0&&row.height>0?row.width/row.height:null;
+    group.plates.push({cover:row.cover,ratio,href:row.href,title:fields(title).join('　'),caption,chapter:record.source?.chapter||'',sourcePage:entry?.sourcePage});
   }
   for(const group of groups.values()){
     // Keep editorial order within the same folio and for unnumbered series.
@@ -86,36 +90,22 @@ export function illustrationSamples(group){
   if(remote)return cover?[cover]:[];
   return [...new Set([plates[0],plates[Math.floor(plates.length/2)],plates.at(-1)])].map(p=>p.cover);
 }
-// Select previews by file within the source, independently of the order of
-// the full gallery. New or missing plates fall back to the source's own rows.
-const previewFiles={
-  'WW-BIB-LSYZWWTP-2026':['ww-lsyi-p009-01-1.webp','ww-lsyi-p038-02-2.webp','ww-lsyi-p010-01-1.webp','ww-lsyi-p058-01-2.webp'],
-  'WW-BIB-HQS-2021':['pattern-019-02.jpg','pattern-031-02.jpg','pattern-058-02.jpg','pattern-068-02.jpg'],
-  'WW-BIB-PL-OPOLE-2022':['op-06.png','op-08.png','op-10.png','op-17.png'],
-  'WW-BIB-BY-1953':['12.jpg','17.jpg','20.jpg','25.jpg'],
-  '4dculture-lithuania':['lt-04.png','lt-01.jpg','lt-11.png','lt-13.png','lt-10.jpg'],
-  '4dculture-germany':['germany-03.webp','germany-plate-06.webp','germany-08.webp','germany-10.webp','germany-plate-12.webp'],
-  '4dculture-greece':['greece-03.webp','greece-02.webp','greece-04.webp','greece-05.webp','greece-06.webp'],
-  '4dculture-bulgaria':['bulgaria-01.webp','bulgaria-02.webp','bulgaria-04.webp','bulgaria-06.webp','bulgaria-12.webp'],
-  '4dculture-portugal':['portugal-plate-08.webp','portugal-plate-02.webp','portugal-plate-07.webp','portugal-15.webp','portugal-14.webp']
-};
 function sourceCard(group){
-  const {plates,cover,title,year,note}=group;
-  const picks=(previewFiles[group.id]||[]).map(name=>plates.find(p=>mediaIdentity(p.cover).endsWith('/'+name))).filter(Boolean);
-  const lead=cover||(picks.shift()||plates[0]).cover;
-  const rest=plates.filter(p=>!sameMedia(p.cover,lead));
-  const spread=rest.length<=4?rest:[0,1,2,3].map(i=>rest[Math.round(i*(rest.length-1)/3)]);
-  const samples=[...new Set([...picks,...spread])].slice(0,4);
-  const heading=group.id==='submitted'?plates[0].title:displayHeading(title);
-  const previews=samples.map(p=>{
-    const caption=p.caption.join('　')||p.title;
-    return `<span title="${esc(caption)}">${thumb(p.cover)}<small${group.remote?'':' hidden'}>${esc(p.title)}</small></span>`;
+  const {id,plates,cover,title,year,note,url}=group;
+  const heading=id==='submitted'?plates[0].title:displayHeading(title);
+  const external=url&&!url.startsWith('#')?' target="_blank" rel="noopener noreferrer"':'';
+  const main=cover&&url?`<a class="il-cover" href="${esc(url)}"${external} aria-label="${esc(heading)}">
+    ${thumb(cover)}<small hidden>主图未加载</small></a>`:'';
+  const previews=plates.map((p,i)=>{
+    const caption=[p.title,...p.caption].join('　');
+    return `<button type="button" aria-haspopup="dialog" tabindex="${i?-1:0}" title="${esc(caption)}"${p.ratio?` style="--ratio:${p.ratio}"`:''}>
+      ${thumb(p.cover,caption)}<small${group.remote?'':' hidden'}>${group.remote?esc(p.title):'图版未加载'}</small></button>`;
   }).join('');
-  return `<a href="${esc(illustrationSourceHref(group.id))}">
-    <span class="il-cover">${thumb(lead)}<small hidden>${cover?'主图':'图版'}未加载</small></span>
-    ${samples.length?`<span class="il-samples" aria-hidden="true">${previews}</span>`:''}
-    <span class="il-caption"><strong>${catalogText(heading)}</strong>
-      <small>${facts([year||note,plates.length+' 幅'])}</small></span></a>`;
+  return `<div class="il-source" data-origin="${esc(id)}">
+    ${main}<div class="il-samples" role="group" aria-label="${esc(heading)}，左右滑动或使用方向键">${previews}</div>
+    <div class="il-caption"><strong>${catalogText(heading)}</strong>
+      <small>${facts([year||note])}<a href="${esc(illustrationSourceHref(id))}" title="按出处浏览插图">${plates.length} 幅</a></small></div>
+    </div>`;
 }
 
 function directory(groups){
@@ -145,9 +135,107 @@ function gallery(group,params){
     <div class="il-plates">${matches.slice((page-1)*limit,page*limit).map(p=>{
       const location=facts([chapter?'':p.chapter,...p.caption].filter(text=>text&&!p.title.includes(text)));
       const ref=/^https?:\/\//i.test(p.sourcePage)?`<a href="${esc(p.sourcePage)}" target="_blank" rel="noopener noreferrer">原图版页 ↗</a>`:'';
-      return `<div><a href="${esc(p.href)}"><span class="il-image">${thumb(p.cover)}<small hidden>预览未加载，查看条目</small></span>
-        <strong>${catalogText(p.title)}</strong></a>${location||ref?`<small>${location}${ref}</small>`:''}</div>`;
+      return `<div><button type="button" class="il-image" aria-haspopup="dialog">${thumb(p.cover,p.title)}<small hidden>预览未加载，查看条目</small></button>
+        <a href="${esc(p.href)}"><strong>${catalogText(p.title)}</strong></a>${location||ref?`<small>${location}${ref}</small>`:''}</div>`;
     }).join('')}</div>${pager}`;
+}
+
+function bindStrip(row,signal){
+  enableWheelPan(row,signal);
+  // Leave touch scrolling native. Capture only an actual mouse drag, so a
+  // click on the same button still opens that plate.
+  let drag;
+  row.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button===0&&row.scrollWidth>row.clientWidth)
+      drag={id:e.pointerId,x:e.clientX,left:row.scrollLeft};
+  },{signal});
+  row.addEventListener('pointermove',e=>{
+    if(e.pointerId!==drag?.id||!(e.buttons&1))return;
+    const delta=e.clientX-drag.x;
+    if(!row.hasPointerCapture(e.pointerId)){
+      if(Math.abs(delta)<5)return;
+      row.setPointerCapture(e.pointerId);
+      row.classList.add('is-dragging');
+    }
+    row.scrollLeft=drag.left-delta;
+  },{signal});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])row.addEventListener(type,()=>{
+    drag=null;
+    row.classList.remove('is-dragging');
+  },{signal});
+  row.addEventListener('focusin',e=>{
+    if(!e.target.matches('button'))return;
+    row.querySelector('[tabindex="0"]').tabIndex=-1;
+    e.target.tabIndex=0;
+  },{signal});
+  row.addEventListener('keydown',e=>{
+    const next={ArrowLeft:e.target.previousElementSibling,ArrowRight:e.target.nextElementSibling,
+      Home:row.firstElementChild,End:row.lastElementChild}[e.key];
+    if(!next)return;
+    e.preventDefault();
+    next.focus();
+  },{signal});
+}
+
+function bindPlates(root,groups,signal){
+  const directory=root.querySelector('.il-directory');
+  for(const row of directory.querySelectorAll('.il-samples'))bindStrip(row,signal);
+  const byPath=new Map(groups.flatMap(g=>g.plates.map(p=>[p.cover,p])));
+  const dialog=document.createElement('dialog');
+  dialog.className='ap-lightbox';
+  dialog.dataset.mode='image';
+  dialog.setAttribute('aria-label','查看插图');
+  dialog.innerHTML=`<div class="ap-lightbox-shell">
+    <div class="ap-lightbox-stage" tabindex="0" autofocus aria-label="放大后可拖动图片"></div>
+    <div class="ap-image-info" aria-live="polite"></div>
+    <div class="ap-image-controls" role="group" aria-label="图片工具">
+      <button type="button" data-image-zoom="out" aria-label="缩小图片">−</button>
+      <button type="button" data-image-zoom="reset">适应窗口</button>
+      <button type="button" data-image-zoom="in" aria-label="放大图片">+</button>
+    </div>
+    <button type="button" class="ap-lightbox-close" aria-label="关闭灯箱">×</button>
+    </div>`;
+  directory.append(dialog);
+  const stage=dialog.querySelector('.ap-lightbox-stage');
+  const info=dialog.querySelector('.ap-image-info');
+  const controls=dialog.querySelector('.ap-image-controls');
+  let trigger,release;
+  function cleanup(){
+    release?.();
+    release=null;
+    stage.replaceChildren();
+    document.documentElement.classList.remove('has-media-lightbox');
+  }
+  bindDialogMotion(dialog);
+  signal.addEventListener('abort',()=>{
+    if(dialog.open)dialog.close();
+    cleanup();
+    dialog.remove();
+  },{once:true});
+  dialog.querySelector('.ap-lightbox-close').onclick=()=>closeDialog(dialog);
+  dialog.addEventListener('close',()=>{
+    cleanup();
+    trigger?.focus({preventScroll:true});
+  },{signal});
+  directory.addEventListener('click',e=>{
+    const button=e.target.closest('.il-samples button,.il-image');
+    if(!button)return;
+    const plate=byPath.get(button.querySelector('img').getAttribute('src'));
+    if(!plate)return;
+    trigger=button;
+    const image=new Image();
+    image.draggable=false;
+    image.alt=plate.title;
+    image.onerror=()=>{image.alt='图版未加载';};
+    image.src=plate.cover;
+    const label=button.closest('.il-plates>div')?.querySelector('strong')?.textContent||plate.title;
+    info.innerHTML=`<a class="il-label" href="${esc(plate.href)}">${catalogText(label)}</a>
+      <small>${facts(plate.caption.filter(text=>!label.includes(text)))}</small>`;
+    stage.replaceChildren(image);
+    openDialog(dialog);
+    document.documentElement.classList.add('has-media-lightbox');
+    release=mountImageView(stage,image,controls);
+  },{signal});
 }
 
 export function illustrationDirectory(records,rows,params){
@@ -165,10 +253,12 @@ export function illustrationDirectory(records,rows,params){
       <h1${group?'':' class="image-heading"'}>${catalogText(heading)}</h1>
       ${content}</article>`,
     async mount(root,signal){
+      bindPlates(root,group?[group]:groups,signal);
       for(const img of root.querySelectorAll('.il-image img,.il-cover img,.il-samples img')){
-        const failed=()=>{img.hidden=true;img.nextElementSibling.hidden=false;};
-        if(!img.nextElementSibling.hidden){
-          const loaded=()=>{img.nextElementSibling.hidden=true;};
+        const fallback=img.nextElementSibling;
+        const failed=()=>{img.hidden=true;fallback.hidden=false;};
+        if(!fallback.hidden){
+          const loaded=()=>{fallback.hidden=true;};
           if(img.naturalWidth)loaded();
           else img.addEventListener('load',loaded,{once:true,signal});
         }
@@ -180,7 +270,7 @@ export function illustrationDirectory(records,rows,params){
       if(signal.aborted)return;
       for(const img of root.querySelectorAll('.il-image img')){
         const title=annotations[mediaIdentity(img.getAttribute('src'))]?.title;
-        if(title)img.closest('a').querySelector('strong').textContent=fields(title).join('　');
+        if(title)img.closest('button').nextElementSibling.querySelector('strong').textContent=fields(title).join('　');
       }
     }
   };
