@@ -11,7 +11,8 @@ export const tuckSite={
   })),
   relatedLinks:[
     ['8668','美国原住民骑像','117463'],['9051','印度人物肖像','68175'],['3479','埃及人物肖像','91981'],
-    ['2925','巴尔干民俗人物','88374'],['east-africa','东非各族与日常生活','47867'],['9310','英属印度西北边地','69472']
+    ['2925','巴尔干民俗人物','88374'],['east-africa','东非各族与日常生活','47867'],['9310','英属印度西北边地','69472'],
+    ['4103','俄帝国时期各族骑马像','94018'],['2171','美国原住民领袖肖像','108678'],['8973','印度人物与日常生活','78371']
   ].map(([key,label,id])=>({href:'#/assets?type=images&topic=cards&category=postcards&set=postcard-tuck-'+key,
     category:'明信片',label,cover:'/assets/research/cards/postcard-tuck-'+key+'/'+id+'.jpg'}))
 };

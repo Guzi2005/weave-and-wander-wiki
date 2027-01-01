@@ -119,11 +119,89 @@ const editions=[
       [69472,'阿夫里迪女孩','An Afridi Girl',['阿夫里迪人','普什图人'],['Pathan','Pashtun']],
       [69470,'西北边地的村街','A Native Village Street, N.W. Frontier, India']
     ]
+  },
+  {
+    key:'4103',path:'russian-tribesmen',title:'俄帝国时期各族骑马像',seriesName:'Russian Tribesmen',
+    locations:['world-643'],number:'Continental 4103',illustrator:'F. Kuczera',pack:'6 张',
+    makers:[['印制',[],'普鲁士（珂罗版）']],
+    facts:[['销售地','俄国、英国'],['首见使用','1903-07-20']],
+    context:['片上的旧称','六幅骑马像都在画面上缘题写族名。第 94014 号题作 Kirghige，片上未注明人物来自何地，保留原拼法，族属待考。'],
+    contextItems:[94014],featured:['94015','94019','94017','94018'],
+    rows:[
+      [94015,'巴什基尔人','Bashkir',['巴什基尔人']],
+      [94019,'卡尔梅克人','Kalmuck',['卡尔梅克人'],['Kalmyk']],
+      [94014,'骑手与猎鸟','Kirghige'],
+      [94017,'蒙古人','Mongol',['蒙古族']],
+      [94018,'切尔克斯人','Tscherkesse',['切尔克斯人'],['Circassian']],
+      [94016,'乌兹别克人','Usbek',['乌兹别克人'],['Uzbek']]
+    ]
+  },
+  {
+    key:'2171',path:'indian-chiefs-2171',title:'美国原住民领袖肖像',seriesName:'Indian Chiefs',
+    locations:[us],number:'Oilette 2171',pack:'两包各 6 张，另附第二包封套的 3 幅扫描',
+    facts:[['销售地','美国、英国'],['首见使用','1907-04-12'],['选图','每一图号取第 1、2 幅为一对'],['人名','中文名据图录英文题名直译']],
+    makers:[['印制',england,'部分版本未印产地']],
+    context:['羽饰与珠绣','“空角”像的背文提醒读者，单凭羽冠无法辨别佩戴者的族属。“陌生马”像的背文则请读者留意他手中的烟斗袋和袋上的珠绣。'],
+    contextItems:[108679,108687],
+    featured:['108679','108681','108687','108678'],wrapper:108678,
+    groups:{108679:'第一包',108678:'第二包'},
+    rows:[
+      [108679,'空角','Chief “Hollow Horn”'],
+      [108681,'冲锋熊','Chief “Charging Bear”'],
+      [108682,'鹰迹','Chief “Eagle Track”'],
+      [108683,'射鹰','Chief “Shooting Hawk”'],
+      [108684,'红鸮','Chief “Red Owl”'],
+      [108686,'黄雷','Chief “Yellow Thunder”',['苏族'],['Sioux']],
+      [108678,'黑鸡','Chief “Black Chicken”',['苏族'],['Sioux']],
+      [108680,'铁鸮','Chief “Iron Owl”',['苏族'],['Sioux']],
+      [108685,'黑雷','Chief “Black Thunder”'],
+      [108687,'陌生马','Chief “Stranger Horse”',['苏族'],['Sioux']],
+      [108688,'白天鹅','Chief “White Swan”',['扬克顿苏人','苏族'],['Yankton','Sioux']],
+      [108689,'不惧波尼人','Chief “Not Afraid of Pawnee”',['苏族'],['Sioux']]
+    ]
+  },
+  {
+    key:'8973',path:'historic-india-types-of-india-series-iii',title:'印度人物与日常生活',seriesName:'Historic India, Types of India, Series III',
+    locations:[india],number:'Oilette 8973',pack:'原套 6 张，收录有双面扫描的 5 张',
+    facts:[['销售地','印度、英国'],['首见使用','1921-11-17'],['目录著录','1930 年']],
+    references:[['缺图','第 61 团先遣队（仅有图录）',url+'items/78370-some-galiant-pioneers-61st-regiment']],
+    context:['披肩与长袖上衣','《两位托达女子》的片背把两人裹着的披肩比作毯子。《与友人交谈》的背文则逐件介绍白色内衣、称作 anga 的长袖上衣、帽子和便于入室时脱下的轻鞋。'],
+    contextItems:[78371,78366],featured:['78369','78367','78366','78371'],
+    rows:[
+      [78371,'两位托达女子','A Pair of Toda Beauties',['托达人'],['Toda']],
+      [78366,'与友人交谈','A Chat with a Friend'],
+      [78367,'沿途乞讨的女子','Able and Unable. A Beggar Going Her Rounds'],
+      [78369,'迈索尔邦播种','Sowing the Raji, Mysore State'],
+      [78368,'一家人给婴儿洗澡','The Household Washes the Baby']
+    ]
   }
 ];
 
 // Item paths and original scan dimensions from the TuckDB detail pages.
 const scans={
+  94015:['bashkir','1063/1677'],
+  94019:['kalmuck','1056/1610'],
+  94014:['kirghige','1060/1677'],
+  94017:['mongol','1058/1678'],
+  94018:['tscherkesse','1028/1612'],
+  94016:['usbek','1060/1690'],
+  108678:['chief-black-chicken','1023/1635'],
+  108685:['chief-black-thunder','1031/1632'],
+  108681:['chief-charging-bear','1016/1637'],
+  108682:['chief-eagle-track','1031/1635'],
+  108679:['chief-hollow-horn','1033/1644'],
+  108680:['chief-iron-owl','1023/1631'],
+  108689:['chief-not-afraid-of-pawnee','1021/1630'],
+  108684:['chief-red-owl','1020/1632'],
+  108683:['chief-shooting-hawk','1025/1636'],
+  108687:['chief-stranger-horse','1037/1645'],
+  108688:['chief-white-swan','1033/1635'],
+  108686:['chief-yellow-thunder','1030/1648'],
+  78367:['able-and-unable-a-beggar-going-her-rounds','1034/1650'],
+  78366:['a-chat-with-a-friend','1043/1625'],
+  78371:['a-pair-of-toda-beauties','1031/1636'],
+  78369:['sowing-the-raji-mysore-state','1632/1030'],
+  78368:['the-household-washes-the-baby','1647/1037'],
   69469:['group-of-baland-khels','1641/1039'],
   69470:['a-native-village-street-n-w-frontier-india','1644/1042'],
   69471:['an-afridi','1046/1650'],
@@ -177,7 +255,7 @@ const scans={
   48057:['motor-tours-camp-kitgum-northern-uganda','1635/1036']
 };
 
-export const tuckAlbums=editions.map(({key,path,rows,wrapper,variants,groups,featured,...info})=>{
+export const tuckAlbums=editions.map(({key,path,rows,wrapper,variants,groups,featured,contextItems,...info})=>{
   const source=url+'sets/'+path,plates=[];
   let group;
   const scansByFace=rows.map(([num,title,english,people=[],aliases=[],depicted=info.locations])=>{
@@ -194,10 +272,12 @@ export const tuckAlbums=editions.map(({key,path,rows,wrapper,variants,groups,fea
   if(wrapper){
     const originalUrl=scansByFace.find(p=>p.id===String(wrapper)).originalUrl;
     plates.push(['wrapper','封套正面',{originalUrl,sourceId:wrapper}]);
+    if(key==='2171')plates.push(['imprint-band','封套背面（附纸带）',{originalUrl,sourceId:wrapper}]);
     if(key!=='9310')plates.push(['imprint','封套背面',{originalUrl,sourceId:wrapper}]);
   }
   return {id:'postcard-tuck-'+key,category:'postcards',postcardSeries:true,columns:3,
     source,site:tuckSite,credit:tuckSite.title,publisher:'Raphael Tuck & Sons',publisherPlaces:[...england,'city-gb-london'],
     makers:[['印制',england,'']],featured,scansByFace,plates,
+    contextSources:contextItems?.map(id=>scansByFace.find(p=>p.id===String(id))),
     ...info,references:[...(info.references||[]),['使用说明','TuckDB 图片与数据',url+'faq']]};
 });

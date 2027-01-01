@@ -43,10 +43,9 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   if(plate){
     const page=new URLSearchParams(source.url?.split('#')[1]).get('page');
     const href='#/asset/'+encodeURIComponent(source.record_id)+(page?'?pdfPage='+encodeURIComponent(page):'');
-    const original=link(entry.originalUrl||source.url,'原图 ↗');
     const credit=rightsLine(record,entry);
     return '<div class="ap-image-title"><strong>'+esc(name)+'</strong></div>'+
-      '<div class="ap-image-rights"><a href="'+esc(href)+'" title="'+esc(plate.plateCitation)+'">'+esc(plate.shortCitation)+'</a>　'+original+(credit?'　'+credit:'')+'</div>';
+      '<div class="ap-image-rights"><a href="'+esc(href)+'" title="'+esc(plate.plateCitation)+'">'+esc(plate.shortCitation)+'</a>'+(credit?'　'+credit:'')+'</div>';
   }
   const view=entry.label||entry.title||'';
   const short=view.length<=24&&!/[。！？]/u.test(view);
@@ -64,8 +63,7 @@ export function imageInfo({record={},entry={},title,caption,sourceHref,sourceLab
   const label=sourceLabel||(origin&&!credit.includes(esc(origin))?origin:'来源');
   const garment=isLatgale(record);
   const institution=(garment||isFu(record))&&source.site_id?'<a href="'+esc(researchEntryHref({kind:'institutions',id:source.site_id}))+'">'+esc(origin)+'</a>':'';
-  const links=[institution,link(url,(isFu(record)?(entry.commons?'Wikimedia Commons':'馆藏目录'):institution?source.site:label)+' ↗')||(!institution&&label===origin&&esc(origin)),
-    entry.originalUrl!==url&&link(entry.originalUrl,'原图 ↗')];
+  const links=[institution,link(url,(isFu(record)?(entry.commons?'Wikimedia Commons':'馆藏目录'):institution?source.site:label)+' ↗')||(!institution&&label===origin&&esc(origin))];
   function fact(value){
     if(!garment||value!==record.place)return esc(value);
     return esc(object.placeRole)+' '+(object.originalPlaces||object.places).map(key=>{

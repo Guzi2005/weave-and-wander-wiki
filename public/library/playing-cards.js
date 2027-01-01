@@ -187,8 +187,10 @@ function information(set){
           <ol>${set.rules.map(([title,text])=>`<li><strong>${title}</strong>　${text}</li>`).join('')}</ol>
           ${set.variant?`<h3>变体玩法</h3><p>${set.variant}</p><p>${set.note}</p>`:''}
         </section>`:''}`:'';
+  const citations=set.contextSources?.map(pic=>sourceLink('№ '+pic.id,pic.originalUrl)).join('、')||
+    (set.site||set.plateCredits?sourceLink('图录',set.source):'');
   const context=set.context?`<section data-ai-section="cards-${set.id}:context">
-    <h2>${set.context[0]}</h2><p>${set.context[1]}${set.site||set.plateCredits?` <sup>${sourceLink('图录',set.source)}</sup>`:''}</p></section>`:'';
+    <h2>${set.context[0]}</h2><p>${set.context[1]}${citations?` <sup>${citations}</sup>`:''}</p></section>`:'';
   return metadata(set)+(info||context?`<div class="deck-text">${info}${context}</div>`:'');
 }
 

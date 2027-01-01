@@ -322,7 +322,7 @@ test('卡片按套系、散张和直属集合陈列，牌面与附属图版共�
   const view=query=>cardView(new URLSearchParams(query)).html;
   const root=view('');
   assert.equal(root.match(/<nav class="deck-shelf/g).length,3);
-  assert.equal(root.match(/data-cover-set=/g).length,57);
+  assert.equal(root.match(/data-cover-set=/g).length,60);
   const prints=view('category=postcards');
   assert.equal(prints.match(/data-open-plate=/g).length,5);
   assert.equal(prints.match(/data-thumb=/g).length,5);
