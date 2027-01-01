@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {buildRelations} from '../public/library/relations.js';
@@ -753,6 +754,9 @@ test('瑞典馆录按馆藏号去重，服饰地域嵌套且购藏地点不当�
 
 test('波兰原刊五十期与订户赠品分开，图版、站点与地域可回查',()=>{
   const group=products.filter(r=>r.museumObject.catalog.id==='polskie-stroje');
+  const pattern=readFileSync('build-public.mjs','utf8').match(/const publicMediaPath=\/(.+)\/;/)[1];
+  const allowed=new RegExp(pattern);
+  for(const r of group)assert.match(r.media[0].path,allowed);
   const gift=group.find(r=>r.id.endsWith('-GIFT'));
   assert.equal(group.length,51);
   assert.equal(gift.museumObject.model,'订户赠品');
