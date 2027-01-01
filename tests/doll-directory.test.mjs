@@ -109,7 +109,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+1+45,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+51+1+45,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -132,7 +132,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{
-  assert.equal(products.length,560);
+  assert.equal(products.length,611);
   const preview=createAssetPreview({...data,records:db.records});
   const graph=buildRelations({data:structuredClone(db)});
   const ids=query=>[...render(dollsHref+'&'+query).matchAll(/href="#\/asset\/(WW-CAT-[^"]+)"/g)].map(m=>m[1]);
@@ -749,4 +749,26 @@ test('瑞典馆录按馆藏号去重，服饰地域嵌套且购藏地点不当�
   assert.equal(set.museumObject.maker,'Anders Netzell');
   assert.match(set.museumObject.photoScope,/女像/);
   assert.equal(set.media.length,3);
+});
+
+test('波兰原刊五十期与订户赠品分开，图版、站点与地域可回查',()=>{
+  const group=products.filter(r=>r.museumObject.catalog.id==='polskie-stroje');
+  const gift=group.find(r=>r.id.endsWith('-GIFT'));
+  assert.equal(group.length,51);
+  assert.equal(gift.museumObject.model,'订户赠品');
+  assert.equal(gift.date_text,undefined);
+  const regular=group.filter(r=>r!==gift);
+  assert.deepEqual(regular.map(r=>r.museumObject.model).sort(),Array.from({length:50},(_,i)=>'第 '+(i+1)+' 期').sort());
+  assert.equal(regular.filter(r=>r.citations.length===3).length,43);
+  for(const r of group){
+    if(r.citations[2]){
+      const issue=Number(r.id.split('-').at(-1));
+      assert.ok(r.citations[2].url.split(/[^0-9]+/).includes(String(issue)),r.id);
+    }
+    assert.equal(r.source.website_id,'toybytoy');
+    assert.ok(r.source.places.some(p=>p.href==='#/region/world-616'),r.id);
+    assert.ok(r.media[0].originalUrl.startsWith('https://www.toybytoy.com/file/'));
+    if(r!==gift)assert.equal(r.names[0].lang,'pl');
+  }
+  assert.equal(group.find(r=>r.id.endsWith('-049')).culture.text,'波兰');
 });

@@ -12,6 +12,7 @@ import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
 import {catalogMuseums,withCatalogHost} from './catalog-museums.js';
 import {swedishMuseums} from './swedish-museums.js';
 import {rattvikResources} from './rattvik.js';
+import {toyByToy} from './doll-source-sites.js';
 import {agateResources} from './agate.js';
 import {beskidResources} from './beskid.js';
 import {tuckSite} from './tuck-site.js';
@@ -103,6 +104,7 @@ const lnmSource=(title,path)=>({author:lnmName,title,url:lnmHome+path,accessed:'
 const lnmWorkshop=()=>lnmSource('Tekstilės atkūrimo dirbtuvės','tekstiles-atkurimo-dirbtuves/');
 
 const presets=[
+  toyByToy,
   ...photoMuseums,...latgaleMuseums,...latgaleSites,...fuResources,
   ...stomffResources,...tartanSites,heritageBySite,ihchinaSite,wopcSite,tuckSite,
   {

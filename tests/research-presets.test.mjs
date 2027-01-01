@@ -220,3 +220,19 @@ test('Beskid Art Deco 工作室和波兰语站点分别入库并互链',()=>{
     assert.ok(entry.sections.every(s=>entry.sources.some(c=>c.url===s.sourceUrl)));
   }
 });
+
+test('ToyByToy 与 Ellis Island Vintage 的原文分属各自网站，首页、历史页和分期目录可回查',()=>{
+  const sites=withResearchPresets().filter(row=>row.kind==='websites');
+  const toy=sites.find(r=>r.id==='toybytoy');
+  assert.match(toy.summaryQuote,/игрушек/);
+  assert.ok(toy.sources.some(s=>s.url.endsWith('/Polish_dolls_in_national_costumes')));
+  const rows=sites.filter(r=>r.id==='ellis-island-vintage');
+  assert.equal(rows.length,1);
+  const [site]=rows;
+  assert.match(site.summaryQuote,/Our mission/);
+  assert.equal(site.summaryReference.url,'http://www.ellisislandvintage.com/');
+  const section=site.sections.find(s=>s.key==='preservation');
+  assert.match(section.quote,/Jan Letowski/);
+  assert.equal(section.reference.url,'http://www.ellisislandvintage.com/about-us/');
+  assert.ok(!site.sources.some(s=>s.url.includes('toybytoy')));
+});

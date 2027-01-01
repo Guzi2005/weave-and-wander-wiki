@@ -86,7 +86,9 @@ test('随刊人偶逐期核对文化层级、区位参照和原刊期号',()=>{
   assert.equal(issue('071').source.places[0].locator,'RU-BEL');
   assert.equal(lookup('catalog=knk&tag=男装').visible.length,6);
   assert.equal(lookup('catalog=knk&tag=婚服').visible.length,5);
-  assert.equal(lookup('tag=随刊人偶').visible.length,106);
+  assert.equal(lookup('catalog=knk&tag=随刊人偶').visible.length,106);
+  assert.equal(lookup('catalog=polskie-stroje&tag=随刊人偶').visible.length,50);
+  assert.equal(lookup('tag=随刊人偶').visible.length,156);
   assert.equal(lookup('catalog=knk&culture=莫斯科省').visible.length,2);
 });
 

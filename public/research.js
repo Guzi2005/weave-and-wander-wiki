@@ -701,6 +701,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       if(section===original)continue;
       const paragraph=el('p',{class:'research-summary'});
       const content=[el('h2',{text:section.title})];
+      if(section.quote)content.push(el('blockquote',{class:'entry-original',lang:section.lang,text:section.quote}));
       for(const [i,{text,ref}] of (section.citedParagraphs||[{text:section.text,ref:section.reference}]).entries()){
         const part=i?el('p',{class:'research-summary'}):paragraph;
         part.innerHTML=catalogText(text);

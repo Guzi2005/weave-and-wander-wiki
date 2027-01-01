@@ -54,6 +54,10 @@ function photoSection(name,href,dolls,series){
         '<img loading="lazy" decoding="async" src="'+esc(photo.path)+'" alt="'+esc(record.title)+'">'+
         '<span lang="'+esc(record.source.language||'ja')+'">'+esc(label)+'</span>'+(caption?'<small>'+caption+'</small>':'')+'</a>';
     }
+    if(catalog?.id==='polskie-stroje'){
+      return '<a class="doll-edition" href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" src="'+
+        esc(photo.path)+'" alt=""><span>'+esc(record.title)+'</span><small>'+esc(record.museumObject.model)+'</small></a>';
+    }
     if(catalog?.year){
       const subject=catalog.id==='knk'?record.title:dollLabel('culture',record.culture.text);
       const label=[...new Set([grouped&&style!==subject&&style,subject,dollLabel('variant',record.museumObject.variant)])].filter(Boolean).join(' · ');
@@ -88,6 +92,10 @@ function physicalDirectory(params,dolls,series,items){
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.id==='polskie-stroje'){
+      rows.sort((a,b)=>a.id.localeCompare(b.id));
+      return photoSection(dollLabel('line',c.series),filterHref({catalog:c.id}),rows,'De Agostini');
+    }
     if(c.id==='knk'){
       const order=r=>Number(r.id.split('-').at(-1).replace('S','10'));
       rows.sort((a,b)=>order(a)-order(b));

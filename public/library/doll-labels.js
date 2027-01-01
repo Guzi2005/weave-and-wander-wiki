@@ -3,6 +3,7 @@ const labels=new Map([
   ["施普雷森林（Spreewald）","施普雷森林"],
   ["萨米地区（Sápmi，北欧）","萨米地区"],
   ["Doll","人偶"],
+  ["Polskie Stroje Ludowe","波兰民族服饰"],
   ["Lalki wykonane ręcznie","手工人偶"],
   ["Куклы в национальных костюмах","民族服饰纪念人偶"],
   ["Rahvariietes nukud / Folk costume dolls","民俗服饰人偶"],
