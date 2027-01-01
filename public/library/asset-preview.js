@@ -528,7 +528,7 @@ export function createAssetPreview(data,options={}){
       const fields=[
         [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
-        ['所属文化区',dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
+        ['所属文化区',object.cultures?.length?object.cultures.map(v=>dollLabel('culture',v)).join('、'):dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
         ['选项',dollLabel('variant',object.variant)],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.map(v=>dollLabel('tag',v)).join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
@@ -1280,7 +1280,9 @@ export function createAssetPreview(data,options={}){
     }
     const owner=websites.get(repositoryId(item.record));
     if(owner&&owner!==institution&&owner!==site)siteCard+=institutionReference(owner,'收藏机构');
-    if(institution?.kind==='institutions'&&institution!==site&&!isDoll(item.record)){
+    if(institution?.institutionType==='文创品牌'&&institution!==site){
+      siteCard+=institutionReference(institution,'品牌');
+    }else if(institution?.kind==='institutions'&&institution!==site&&!isDoll(item.record)){
       siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
     if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);

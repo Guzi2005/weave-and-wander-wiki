@@ -333,7 +333,14 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       const issues=magazine.issues;
       const facts=el('dl',{class:'research-info','aria-label':'元数据','data-toc-title':'著录项','data-magazine':magazine.key},
         magazineMetadata(magazine).flatMap(([label,value])=>[el('dt',{text:label}),el('dd',{text:value})]));
-      const grid=el('div',{class:'issue-grid'});
+      const knk=magazine.key==='KNK';
+      const grid=el('div',{class:knk?'issue-years':'issue-grid'});
+      const years=new Map();
+      for(const year of knk?[...new Set(issues.map(row=>row.date))].sort():[]){
+        const list=el('div',{class:'issue-grid'});
+        years.set(year,list);
+        grid.append(el('section',{class:'issue-year'},[el('h2',{text:year}),list]));
+      }
       for(const {item,date} of issues){
         const anchor=link(assetHref(item.id),'');
         const face=el('span',{class:'issue-face'});
@@ -350,15 +357,28 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         if(journal&&!item.cover){
           face.append(el('img',{src:journal.thumbnail,alt:'随刊人偶实拍',loading:'lazy'}));
         }
-        const issue=item.record.periodical;
-        anchor.append(face,issue?el('span',{text:[issue.label,date].filter(Boolean).join(' · ')}):
-          el('time',{datetime:date,text:journal?journal.label+' · '+date:date}));
-        if(journal)anchor.append(el('span',{text:journal.dollName}));
-        grid.append(anchor);
+        if(knk){
+          const label=[date,journal.label,journal.dollName].join(' · ');
+          anchor.setAttribute('aria-label',label);
+          anchor.title=label;
+          anchor.append(face,el('span',{text:journal.dollName}));
+          years.get(date).append(anchor);
+        }else{
+          const issue=item.record.periodical;
+          anchor.append(face,issue?el('span',{text:[issue.label,date].filter(Boolean).join(' · ')}):
+            el('time',{datetime:date,text:date}));
+          grid.append(anchor);
+        }
       }
       const overview=el('div',{class:'magazine-overview'});
       const sidebar=el('aside',{'aria-label':'期刊基本信息'},[facts]);
-      if(magazine.key==='KNK'){
+      if(knk){
+        const first=issues[0].item;
+        const cover=el('a',{class:'journal-cover',href:assetHref(first.id)},[
+          el('img',{src:first.cover||first.record.media[0].path,alt:magazine.name+' · '+first.record.journal.label+'封面'})
+        ]);
+        sidebar.prepend(cover);
+        overview.classList.add('journal-overview');
         const dolls=params.get('view')==='dolls';
         const gallery=el('div',{class:'journal-dolls','aria-label':'随刊人偶画廊'});
         for(const {item,date} of issues){

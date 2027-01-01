@@ -41,7 +41,7 @@ export function mountPageHistory(container){
     const breadcrumb = container.querySelector('.rm-breadcrumb, .ich-crumbs[aria-label="当前位置"]');
     if (!breadcrumb) return;
     decorateBreadcrumb(breadcrumb);
-    breadcrumb.hidden=!breadcrumb.closest('.stamp-album,.ap-image-library,.relation-map')&&sectionPaths.has((location.hash||'#/').split('?')[0]);
+    breadcrumb.hidden=!breadcrumb.closest('.stamp-album,.ap-image-library,.relation-map,.magazine-directory')&&sectionPaths.has((location.hash||'#/').split('?')[0]);
     let row = breadcrumb.parentElement;
     if (!row.classList.contains('rm-history-row')) {
       row = document.createElement('div');

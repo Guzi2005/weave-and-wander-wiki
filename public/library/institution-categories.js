@@ -2,6 +2,7 @@ export const institutionCategories=[
   {slug:'museums',label:'博物馆'},
   {slug:'specialist-libraries',label:'专题图书馆'},
   {slug:'reconstruction-studios',label:'复原工作室'},
+  {slug:'creative-brands',label:'文创品牌',hideWhenEmpty:true},
   {slug:'universities',label:'大学'},
   {slug:'cultural-centres',label:'文化中心'},
   {slug:'associations',label:'协会与学会'},

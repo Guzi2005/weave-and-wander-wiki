@@ -263,7 +263,7 @@ body:has(.research-overview) .site-header{scroll-snap-align:start}
 .research-museum-hero.is-panoramic .research-detail-cover{width:100%;max-width:none}
 .research-museum-hero.is-panoramic h1{margin-top:1rem}
 .rm-article-toc nav{display:block}
-@media (orientation:landscape) and (min-width:721px){
+@media (orientation:landscape) and (width > 1440px){
  .research-article-layout.has-article-toc{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,16vw,210px);gap:clamp(1.5rem,4vw,4rem)}
  .research-article-layout>.rm-article-toc{position:sticky;top:1rem;align-self:start;max-height:calc(100dvh - 2rem);overflow:auto}
 }

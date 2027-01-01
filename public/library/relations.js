@@ -187,7 +187,10 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         connect(style.href,japan,'所属地区','节点样式');
       }
     }
-    const {site_id:provider,website_id:portal}=record.source||{};
+    const {site_id:provider,website_id:portal,institution_id:brand}=record.source||{};
+    if(brand&&resources.some(r=>r.id===brand&&r.institutionType==='文创品牌')){
+      reference(href,researchPage(brand),'品牌','品牌作品',true);
+    }
     const owner=repositoryId(record);
     if(owner&&owner!==provider)reference(href,researchPage(owner),'收藏机构','馆藏展品',true);
     for(const [id,roles] of museumBooks(record)){

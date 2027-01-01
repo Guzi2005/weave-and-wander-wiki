@@ -11,6 +11,7 @@ import {latgaleMuseums,latgaleSites} from './latgale-museums.js';
 import {catalogMuseums,withCatalogHost} from './catalog-museums.js';
 import {swedishMuseums} from './swedish-museums.js';
 import {rattvikResources} from './rattvik.js';
+import {agateResources} from './agate.js';
 import {beskidResources} from './beskid.js';
 import {tuckSite} from './tuck-site.js';
 import {ihchinaSite} from './ihchina-site.js';
@@ -294,6 +295,7 @@ const presets=[
   ...catalogMuseums,
   ...rattvikResources,
   ...beskidResources,
+  ...agateResources,
   {
     id:'vilnius-ethnic-culture-centre',kind:'institutions',institutionType:'文化中心',
     title:'维尔纽斯民族文化中心',names:[{lang:'lt',text:etnoName},{lang:'en',text:'Vilnius Ethnic Culture Centre'}],
