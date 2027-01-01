@@ -91,8 +91,12 @@ function ensemble7241(record,escape){
   const link=(url,label)=>'<a href="'+escape(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
   const ref=link(record.source.url,'LIMIS 馆录');
   const photo=record.media[0]&&link(record.media[0].originalUrl,'正面馆图');
-  const shirt=record.id.endsWith('-4')?`<section class="ap-detail-section" data-ai-section="${record.id}:catalog-notes"><h2>织造与年代</h2>
-    <p>试作按照馆录的肩宽、衣长与袖长放样。翻领和袖身用成圈花孔、叶形与点状小孔组合，袖口密褶收进窄边，边缘作波瓣。袖后折入处的孔位、扣合方式和褶量为推定。${ref}、${photo}</p>
+  const shirt=record.id.endsWith('-4')?`<section class="ap-detail-section" data-ai-section="${record.id}:cut-and-drape"><h2>版型与垂坠</h2>
+    <p>馆录给出肩宽 38.5 厘米、衣长 53 厘米、下摆宽 53 厘米、袖长 64 厘米。试作把下摆宽按平量处理，前后片各取 53 厘米，合围约 106 厘米。衣身从肩部垂下，单穿时保留下摆的余量，合穿时余量在裙腰内收拢。平量口径和缝份未见纸样证实。${ref}、${photo}</p>
+    <p>试作采用前中短开衩和翻领。袖山的褶集中在肩缝附近，袖身留宽，到腕部再抽入窄袖口。平铺照片中手肘向两侧摊开的弯折没有定入纸样。袖后的两圈花孔沿布纹排列，折入处的孔位、茎叶与扣合方式为推定。${photo}、${link(record.media[1].originalUrl,'背面馆图')}</p>
+    <p>《立陶宛通用百科全书》把宽袖与密集抽褶列为苏瓦尔基亚衬衫的特征。该记述只用于核对地区常见结构。${link('https://www.vle.lt/straipsnis/suvalkieciu-tautiniai-drabuziai/','suvalkiečių tautiniai drabužiai，女装衬衫段')}</p>
+    <p><strong>试作参数</strong>　袖片上宽 45.8 厘米，近腕宽 42.6 厘米，抽入长 21 厘米、宽 4.3 厘米的袖口，约两份布收成一份。袖长包含袖口。上述裁片分配为建模估算。肩线与袖口固定后，袖片依靠重力、经纬向拉伸、斜向剪切和弯曲约束落在手臂上。馆图未提供面料力学实测值。</p>
+    </section><section class="ap-detail-section" data-ai-section="${record.id}:catalog-notes"><h2>织造与年代</h2>
     <p>技术栏列出家庭织造和镂空绣，说明中的“Namų audimas (?)”对家庭织造存疑。制作年代栏记约 1930 年，创作年代栏和说明给出的范围为约 1930–1932 年。${ref}</p>
   </section>`:'';
   const trial=record.id.endsWith('-1')?`<section class="ap-detail-section" data-ai-section="${record.id}:construction">

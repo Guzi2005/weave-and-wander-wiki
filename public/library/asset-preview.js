@@ -371,7 +371,7 @@ export function createAssetPreview(data,options={}){
       ? `width="${cover.width}" height="${cover.height}"` : '';
     // 节点样式与纹样页签下每张卡片同属一类，左下角类型角标只是重复信息。
     const badge = item.kind==='nodes'||item.kind==='motifs' ? '' : `<span class="ap-format">${labels[item.kind]}</span>`;
-    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}${item.comparison||''}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
+    return `<a class="ap-card ap-kind-${item.kind}${item.families||item.children?' ap-braid-family':''}" href="${item.href||assetHref(item.id)+(item.id==='WW-LIMIS-LEM-AD-7241-4'&&item.kind==='models'?'?view=model':'')}"><div class="ap-card-image">${item.stamp?.startsWith('bys_')?symbolPair(item):image(item.cover,item.families?'不同发式的游戏角色半身像':item.title,size)}${badge}${item.comparison||''}</div><div class="ap-card-caption"><span>${catalogText(item.kind==='books'?bookLinkTitle(shown.title):shown.title,item.record?.names)}${compactTags(shown.path)}</span>${item.count?`<small>${item.count} 条</small>`: ''}</div></a>`;
   }
 
   function nodeResults(query='',family=''){
@@ -1301,6 +1301,15 @@ export function createAssetPreview(data,options={}){
       siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="FI-10">'+
         '<a href="'+source.regionHref+'">芬兰 · 拉普兰区</a></div></template>';
     }
+    if(item.id==='WW-LIMIS-LEM-AD-7241-4'){
+      const model=mode==='model';
+      const other=assetHref(item.id)+(model?'':'?view=model');
+      siteCard='<template data-source-site><div class="rm-toc-site node-object" data-shirt-reference>'+
+        '<small>'+(model?'参考实物':'三维复刻')+'</small><a href="'+other+'">'+
+        '<img width="70" height="82" style="object-fit:contain" src="'+(model?'/assets/research/limis/lem-ad-7241-4-1.jpg':item.asset.cover)+'" alt="">'+
+        '<span>'+(model?'馆藏衬衫 LEM AD 7241/4':'苏瓦尔基亚镂空绣亚麻女衬衫')+'</span></a>'+
+        '<a href="#/asset/WW-LIMIS-LEM-AD-7241">苏瓦尔基亚女装合穿</a></div></template>'+siteCard;
+    }
     siteCard+=placeCards(source?.places);
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
@@ -1365,7 +1374,11 @@ export function createAssetPreview(data,options={}){
     const geo=geography(item.record?.id);
     const directory=patternDirectory(item.record);
     const placement=item.kind==='motifs'&&patterns.placement(item.id,items.filter(n=>n.kind==='motifs'&&!n.group));
-    if(isFu(item.record)){
+    const shirt=item.id==='WW-LIMIS-LEM-AD-7241-4';
+    if(shirt||item.id==='WW-LIMIS-LEM-AD-7241'){
+      const image=shirt&&mode==='images';
+      path.splice(0,path.length,['服饰图鉴','#/assets'],image?['影像',imageLibraryHref]:['模型','#/assets?type=models']);
+    }else if(isFu(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[fuTitle,fuHref]);
     }else if(isLatgale(item.record)){
       path.splice(0,path.length,['服饰图鉴','#/assets'],['影像',imageLibraryHref],[latgaleTitle,latgaleHref]);
@@ -1408,7 +1421,7 @@ export function createAssetPreview(data,options={}){
     if (item.group==='knots') path.push(['绳结',assetHref('node-knots')]);
     if (item.group==='ethnic-pendants') path.push(['民族挂件',assetHref('node-ethnic-pendants')]);
     if (item.group==='ethnic-accessories') path.push(['民族配饰',assetHref('node-ethnic-accessories')]);
-    if(parent&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
+    if(parent&&!(shirt&&mode==='images')&&item.kind!=='books'&&parent.id!==book?.id)path.push([parent.title,assetHref(parent.id)]);
     if(model)path.push([model.title,assetHref(model.id)]);
     const sakuraPlateId='WW-PAT-JP-SAKURA-00';
     const sakuraIndex=item.record?.id===sakuraPlateId;
@@ -1645,6 +1658,7 @@ export function createAssetPreview(data,options={}){
     current=withIllustrations(current,params.get('media'));
     beretParameters=current.entry?.id==='lhasa-black-hat'?{...lhasaHatDefaults}:{...beretDefaults,...(current.entry?.id==='doctorate'?doctoratePreset.parameters:{})};beretModel=null;
     mediaIndex=0;mode=['images','books','motifs'].includes(current.kind)?'images':current.kind==='drawings'?'drawing':current.asset?'model':'image';
+    if(current.id==='WW-LIMIS-LEM-AD-7241-4')mode='images';
     if(mode==='images'&&current.photo){
       const index=media(current).findIndex(m=>sameMedia(m.path,current.photo.path));
       if(index>=0)mediaIndex=index;
@@ -2114,7 +2128,13 @@ export function createAssetPreview(data,options={}){
         return;
       }
       if(button.hasAttribute('data-ref-key')){selectReference(root,current,button.dataset.refKey);return;}
-      if(button.dataset.viewMode){mode=button.dataset.viewMode;update();return;}
+      if(button.dataset.viewMode){
+        mode=button.dataset.viewMode;
+        if(current.id==='WW-LIMIS-LEM-AD-7241-4'){
+          history.replaceState(history.state,'',assetHref(current.id)+(mode==='model'?'?view=model':''));
+        }
+        update();return;
+      }
       if (button.dataset.mediaIndex !== undefined) {
         const nextIndex = Number(button.dataset.mediaIndex);
         const entry = media(current)[nextIndex];
