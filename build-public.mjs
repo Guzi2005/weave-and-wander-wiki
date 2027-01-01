@@ -312,6 +312,7 @@ const publicRecords = sourceRecords.map(r => ({
     readerPath:r.source?.readerPath,branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,places:r.source?.places,chapter:r.source?.chapter,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel,pdfPage:r.source?.pdfPage,
     documentType:r.source?.documentType,language:r.source?.language,site:r.source?.site,date:r.source?.date,modified:r.source?.modified,accessed:r.source?.accessed,passage:r.source?.passage,anchor:r.source?.anchor,
     ...(r.id.startsWith('WW-NMP-')?{branchHref:r.source?.branchHref,branchLabel:r.source?.branchLabel,regionHref:r.source?.regionHref,regionLabel:r.source?.regionLabel}:{}),
+    ...(r.collection_id==='doll-catalogs'?{institution_id:r.source?.institution_id}:{}),
     ...(r.id==='WW-4DC-LT-FIG-15'?{
       institution_id:r.source?.institution_id,accession:r.source?.accession,coordinates:r.source?.coordinates
     }:{}),
