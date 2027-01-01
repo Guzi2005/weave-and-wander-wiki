@@ -1,18 +1,18 @@
 [
   {"name":"欧洲乡村服饰","ip":"peasant-costumes","book":"WW-BIB-PCE-1934","artist":"Rachel Taft Dixon", "sheets": [
-    {"title":"封面 · 两位女孩与猫、鹅","original":"Peasant Costumes of Europe · Paper Doll Cut-Outs","images":[{"key":"3fb1e5c6d60f46e7c74afcb297a92c67","pins":["896146025901462684","896146025901462591"],"width":920,"height":587}]},
-    {"title":"人物页 · 四位女孩","original":"Peasant Costumes of Europe","images":[{"key":"0fdd7a53caf15e3814aeeb0d6ba33872","pins":["896146025901462671"],"width":920,"height":584}]},
-    {"title":"波兰与捷克斯洛伐克","original":"Poland · Czechoslovakia","images":[{"key":"e420caf85b478426bd1dee6b1c368347","pins":["ATm7nTB1Nl0ehkRrsXxGKab6z8Ab2iNcHXJyIzYuWN1oYZKGEu8jyeE"],"width":920,"height":584},{"key":"178b998dc6ab8ac3af34ef9e36b92f7a","pins":["896146025901462584"],"width":920,"height":475}]},
-    {"title":"法国与保加利亚","original":"France · Bulgaria","images":[{"key":"915e06b3941f256ebd145c120c1098f3","pins":["896146025901462649"],"width":920,"height":584},{"key":"8b50966906e97fbd37d665bacc360684","pins":["896146025901462696"],"width":920,"height":459}]},
-    {"title":"丹麦、瑞典与挪威","original":"Denmark · Sweden · Norway","images":[{"key":"d66f878b9add7b44ec6218102557c2a9","pins":["896146025901462648"],"width":920,"height":584}]},
-    {"title":"匈牙利、罗马尼亚、希腊与奥地利","original":"Hungary · Roumania · Greece · Austria","images":[{"key":"6f2542f25afd648398ffe3a5356d218d","pins":["896146025901462673"],"width":920,"height":584},{"key":"bb2d3f9b4b8fecb0b7ce1777cc5b2b92","pins":["896146025901462690"],"width":920,"height":630}]},
-    {"title":"德国与荷兰","original":"Germany · Holland","images":[{"key":"1323a32636bea2c61e97f832a6b3ad25","pins":["896146025901462675","AWGWVqm7SZjWOeXUY-drxtBtsg6b7OKBbPuUSGHJmam81SmAK1Evrs4"],"width":920,"height":468}]},
-    {"title":"西班牙、葡萄牙与意大利","original":"Spain · Portugal · Italy","images":[{"key":"ef75b6fa6a20ff306357b6d019c1b479","pins":["896146025901462678","896146025901462576"],"width":920,"height":584},{"key":"cacc9e33b865aeba7c747ca9205dc5ca","pins":["896146025901462709"],"width":920,"height":584}]}
+    {"title":"封面 · 两位女孩与猫、鹅","original":"Peasant Costumes of Europe · Paper Doll Cut-Outs","images":[{"key":"3fb1e5c6d60f46e7c74afcb297a92c67","pins":["896146025901462684","896146025901462591"],"width":3138,"height":2002}]},
+    {"title":"人物页 · 四位女孩","original":"Peasant Costumes of Europe","images":[{"key":"0fdd7a53caf15e3814aeeb0d6ba33872","pins":["896146025901462671"],"width":3138,"height":1993}]},
+    {"title":"波兰与捷克斯洛伐克","original":"Poland · Czechoslovakia","images":[{"key":"e420caf85b478426bd1dee6b1c368347","pins":["ATm7nTB1Nl0ehkRrsXxGKab6z8Ab2iNcHXJyIzYuWN1oYZKGEu8jyeE"],"width":3138,"height":1993},{"key":"178b998dc6ab8ac3af34ef9e36b92f7a","pins":["896146025901462584"],"width":920,"height":475}]},
+    {"title":"法国与保加利亚","original":"France · Bulgaria","images":[{"key":"915e06b3941f256ebd145c120c1098f3","pins":["896146025901462649"],"width":3138,"height":1993},{"key":"8b50966906e97fbd37d665bacc360684","pins":["896146025901462696"],"width":920,"height":459}]},
+    {"title":"丹麦、瑞典与挪威","original":"Denmark · Sweden · Norway","images":[{"key":"d66f878b9add7b44ec6218102557c2a9","pins":["896146025901462648"],"width":3138,"height":1993}]},
+    {"title":"匈牙利、罗马尼亚、希腊与奥地利","original":"Hungary · Roumania · Greece · Austria","images":[{"key":"6f2542f25afd648398ffe3a5356d218d","pins":["896146025901462673"],"width":3138,"height":1993},{"key":"bb2d3f9b4b8fecb0b7ce1777cc5b2b92","pins":["896146025901462690"],"width":920,"height":630}]},
+    {"title":"德国与荷兰","original":"Germany · Holland","images":[{"key":"1323a32636bea2c61e97f832a6b3ad25","pins":["896146025901462675","AWGWVqm7SZjWOeXUY-drxtBtsg6b7OKBbPuUSGHJmam81SmAK1Evrs4"],"width":3142,"height":1600}]},
+    {"title":"西班牙、葡萄牙与意大利","original":"Spain · Portugal · Italy","images":[{"key":"ef75b6fa6a20ff306357b6d019c1b479","pins":["896146025901462678","896146025901462576"],"width":3138,"height":1993},{"key":"cacc9e33b865aeba7c747ca9205dc5ca","pins":["896146025901462709"],"width":920,"height":584}]}
   ] },
   {"name":"俄罗斯与邻近地区的节庆服装","book":"WW-BIB-RFCPD-2003","artist":"Ming-Ju Sun", "sheets": [
     {"title":"俄罗斯 · 萨拉凡与头巾","original":"Russia","plate":2,"images":[{"key":"47c92f3fcde85abf5530a0b77ccf4326","pins":["896146025901462607"],"width":563,"height":800}]},
     {"title":"爱沙尼亚 · 条纹裙与围裙","original":"Estonia","plate":4,"images":[{"key":"faa7b6065321cdaa0355dbd3b61c8560","pins":["896146025901462612"],"width":441,"height":640}]},
-    {"title":"阿塞拜疆 · 长衫与披巾","original":"Azerbaijan","plate":6,"images":[{"key":"9603c0702fe6f293c229c0ace7eed9f6","pins":["896146025901462582"],"width":654,"height":920}]},
+    {"title":"阿塞拜疆 · 长衫与披巾","original":"Azerbaijan","plate":6,"images":[{"key":"9603c0702fe6f293c229c0ace7eed9f6","pins":["896146025901462582"],"width":777,"height":1093}]},
     {"title":"塔吉克斯坦 · 绣花长衣与宽裤","original":"Tajikistan","plate":14,"images":[{"key":"a34692bbccabbaa19fc18dcb14e22a07","pins":["896146025901462626"],"width":447,"height":640}]}
   ] },
   {"name":"莱蒂·莱恩的环球派对","ip":"lettie","artist":"Sheila Young", "sheets": [
@@ -36,20 +36,20 @@
   ] },
   {"name":"挪威地方服装", "sheets": [
     {"title":"六套女装与手袋","original":"Bunad","images":[{"key":"ab97fe07bc99871d38d6d0a2aad7856d","pins":["896146025901462853"],"width":366,"height":504}]},
-    {"title":"冬日的西莉耶与西门、身穿地方服装的玛丽特","original":"Velkommen i Vinterland · Papirdukken Marit med norske bunader","images":[{"key":"96d820f8b059f2841e8e94a691bdbd0f","pins":["896146025901462804"],"width":664,"height":920}]},
+    {"title":"冬日的西莉耶与西门、身穿地方服装的玛丽特","original":"Velkommen i Vinterland · Papirdukken Marit med norske bunader","images":[{"key":"96d820f8b059f2841e8e94a691bdbd0f","pins":["896146025901462804"],"width":1154,"height":1600}]},
     {"title":"英格丽的地方服装","original":"Papirdukken Ingrid med norske bunader","images":[{"key":"141ec8469545bf57a3fdb2f62fc060cb","pins":["896146025901462620"],"width":704,"height":496}]},
     {"title":"红条纹裙女孩与篮子","original":"Norske bunader","images":[{"key":"48d68eb55871081cfcf1f379539b1098","pins":["896146025901462710"],"width":639,"height":441}]},
     {"title":"格纹裙女孩与木桶","original":"Norske bunader","images":[{"key":"646d95d0661ff1151d65dd95485c39bf","pins":["896146025901462692"],"width":639,"height":443}]},
     {"title":"红条纹裙女孩与白围裙","original":"Norske bunader","images":[{"key":"1bc9320b676b282d77b34d728b7a33f5","pins":["896146025901462624"],"width":500,"height":341}]},
-    {"title":"彩绣背心裙与头巾","images":[{"key":"bba2693e5f24a1899175db8ec11bd330","pins":["896146025901462703"],"width":668,"height":920}]},
+    {"title":"彩绣背心裙与头巾","images":[{"key":"bba2693e5f24a1899175db8ec11bd330","pins":["896146025901462703"],"width":1275,"height":1755}]},
     {"title":"哈灵谷与泰勒马克等地的裙装","original":"Hallingdal · Telemark","images":[{"key":"816a469da673022dfd32a241f5311716","pins":["896146025901462627"],"width":550,"height":711}]}
   ] },
   {"name":"欧洲各地服装", "sheets": [
     {"title":"世界旅行纸偶 · 巴尔干半岛","original":"World Traveler Dollies from the Balkans","images":[{"key":"81df215a264ab790dda6f209a817a41e","pins":["896146025901462729"],"width":617,"height":920}]},
     {"title":"克莱佩达 · 绿背心与格纹裙","original":"Klaipėda","images":[{"key":"fe80eb9a2af710abb35713832379570b","pins":["896146025901462829"],"width":468,"height":624}]},
-    {"title":"芬兰 · 男女童服装与帽饰","original":"Finland","images":[{"key":"f3fea5220457623baa746dc487856b08","pins":["896146025901462721"],"width":675,"height":920}]},
-    {"title":"阿尔萨斯 · 男女服饰图样","original":"Maquettes de différents costumes alsaciens","images":[{"key":"84981f04f4c5a68edc38ea3560023e5e","pins":["896146025901462719"],"width":920,"height":720}]},
-    {"title":"阿尔萨斯女孩与蝴蝶结头饰","original":"Alsacienne","images":[{"key":"ae525173989dfcaca9f2abafd0ac1f40","pins":["896146025901462702"],"width":920,"height":701}]},
+    {"title":"芬兰 · 男女童服装与帽饰","original":"Finland","images":[{"key":"f3fea5220457623baa746dc487856b08","pins":["896146025901462721"],"width":2342,"height":3193}]},
+    {"title":"阿尔萨斯 · 男女服饰图样","original":"Maquettes de différents costumes alsaciens","images":[{"key":"84981f04f4c5a68edc38ea3560023e5e","pins":["896146025901462719"],"width":1800,"height":1408}]},
+    {"title":"阿尔萨斯女孩与蝴蝶结头饰","original":"Alsacienne","images":[{"key":"ae525173989dfcaca9f2abafd0ac1f40","pins":["896146025901462702"],"width":995,"height":758}]},
     {"title":"爱沙尼亚 · 条纹裙与绣花上衣","original":"Eesti rahvarõivad","images":[{"key":"260370adbb835b316751f8a92e93abd4","pins":["896146025901462606"],"width":608,"height":536}]},
     {"title":"斯摩棱斯克、沃罗涅日与图拉","original":"Smolensk · Voronezh · Tula","images":[{"key":"b19511ba7b7ea7e881a4da5cf12fc67c","pins":["896146025901462711"],"width":717,"height":920}]},
     {"title":"荷兰、丹麦与法国 · 买花和面包","original":"Holland · Denmark · France","images":[{"key":"130e0f2a710d69e1a9889a88b37e4b88","pins":["896146025901462713"],"width":720,"height":880}]}
@@ -58,13 +58,13 @@
     {"title":"阿留申服饰与编篮","original":"Aleut","images":[{"key":"15772d1b2e8602fcb1356ad2dc8d8a56","pins":["896146025901462793"],"width":500,"height":681}]},
     {"title":"特林吉特服饰与披毯","original":"Tlingit","images":[{"key":"837ac74869b1916596b83ecfe6a5684c","pins":["896146025901462645"],"width":500,"height":670}]},
     {"title":"阿萨巴斯卡服饰与珠饰","original":"Athabaskan","images":[{"key":"66f8b741bcc90929ebe6fdc441b902a9","pins":["896146025901462615"],"width":500,"height":674}]},
-    {"title":"智利、巴拿马、玻利维亚与墨西哥","original":"Chili · Panama · Bolivia · Mexico","images":[{"key":"f3a32c37e64ed07d4a94ed7e2bd1b551","pins":["896146025901462715"],"width":775,"height":920}]},
+    {"title":"智利、巴拿马、玻利维亚与墨西哥","original":"Chili · Panama · Bolivia · Mexico","images":[{"key":"f3a32c37e64ed07d4a94ed7e2bd1b551","pins":["896146025901462715"],"width":1304,"height":1547}]},
     {"title":"世界旅行纸偶 · 北极圈","original":"World Traveler Dollies from the Arctic Circle","images":[{"key":"c2f18abbde1818eb8c9ed371cca14f3b","pins":["896146025901462637"],"width":602,"height":920}]}
   ] },
   {"name":"东亚换装画页", "sheets": [
     {"title":"中国男孩与四套衣装","images":[{"key":"fe63b42f9170d23b8c5ee4457d02cb11","pins":["896146025901462823"],"width":375,"height":512}]},
-    {"title":"新版换装 · 和服、西服与两对人偶","original":"新版キセカエ","images":[{"key":"87836c251e40508a732fdaceea172fc0","pins":["896146025901462800"],"width":690,"height":920}]},
-    {"title":"新版换装 · 花卉和服与短发女孩","original":"新版キセカエ","images":[{"key":"3ac18470163f491854d144fe33e62573","pins":["896146025901462598"],"width":712,"height":920}]}
+    {"title":"新版换装 · 和服、西服与两对人偶","original":"新版キセカエ","images":[{"key":"87836c251e40508a732fdaceea172fc0","pins":["896146025901462800"],"width":1598,"height":2131}]},
+    {"title":"新版换装 · 花卉和服与短发女孩","original":"新版キセカエ","images":[{"key":"3ac18470163f491854d144fe33e62573","pins":["896146025901462598"],"width":1604,"height":2073}]}
   ] },
   {"name":"旅行与广告纸偶", "sheets": [
     {"title":"环游世界 · 美国、中国与瑞士","original":"Around the World","images":[{"key":"02c7942c62d3e9f823d524bdb3086406","pins":["896146025901462812"],"width":500,"height":653}],"artist":"Sandra Vanderpool"},
@@ -75,7 +75,7 @@
   {"name":"戏剧与时装", "sheets": [
     {"title":"《奥赛罗》中的苔丝狄蒙娜","original":"Othello · Desdemona","images":[{"key":"36b56760a6aa0550e2d914b89da6e6c6","pins":["896146025901462634"],"width":440,"height":570}],"artist":"Donald Hendricks"},
     {"title":"《奥赛罗》中的两件长裙","original":"Othello","images":[{"key":"e81293a4c5c994e42b98709cbe8f4c50","pins":["896146025901462716"],"width":400,"height":538}]},
-    {"title":"高腰长裙与绣花披衣","images":[{"key":"330647ddce31351a9cbdc26f4be6c0f8","pins":["896146025901462790"],"width":920,"height":711},{"key":"9057ba3ca2d5d03e584ea5bd19d7b7c6","pins":["896146025901462642"],"width":920,"height":711}]},
+    {"title":"高腰长裙与绣花披衣","images":[{"key":"330647ddce31351a9cbdc26f4be6c0f8","pins":["896146025901462790"],"width":1649,"height":1274},{"key":"9057ba3ca2d5d03e584ea5bd19d7b7c6","pins":["896146025901462642"],"width":920,"height":711}]},
     {"title":"蓝裙女孩、雨伞与手提篮","images":[{"key":"316c846ef6ab8c327d174a26f5fbbbe8","pins":["896146025901462694"],"width":610,"height":461}]}
   ] },
   {"name":"纸模型与布景", "sheets": [

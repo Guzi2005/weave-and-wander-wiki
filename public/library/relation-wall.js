@@ -504,7 +504,7 @@ export function wall(plane,model,bounds,{round,tint,label,choose,center,scale,to
             const {tile}=await import('./stickers/paint.js');
             if(stopped||!img.isConnected)return;
             const surface=document.createElement('canvas');
-            tile(surface,source,n.sticker);
+            tile(surface,source,n.sticker,10,false,n.scanSize);
             img.src=surface.toDataURL();
           };
           source.src=n.cover;

@@ -111,7 +111,7 @@ export function dressingRoom({root,action,use,focus,get,restore,render}){
     return castFrames(page,state,view).map(f=>{
       const doll=byId(page,f.id),look=state.looks[f.id]||{};
       const boxes=[doll.box];
-      for(const id of [look.outfit,look.expression,look.leftShoe,look.rightShoe,look.hat]){
+      for(const id of [look.outfit,look.outer,look.expression,look.leftShoe,look.rightShoe,look.hat]){
         const p=byId(page,id),fit=p&&fitting(p,f.id);
         if(!fit?.fit)continue;
         const extra=((p.printScale??1)-1)/2,dx=p.box[2]*extra,dy=p.box[3]*extra;

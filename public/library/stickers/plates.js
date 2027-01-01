@@ -13,10 +13,11 @@ import {costumes} from './sheet-albums.js';
 import {costumePlate} from './costume-plates.js';
 import {littlePlates} from './lands-plates.js';
 import {dixonPlate} from './dixon.js';
+import {folioPlates} from './folio-plates.js';
 import {travelerPlates} from './mckim-plates.js';
 import {berlinPlates} from './berlin-plates.js';
 export {rootHref,collection,series} from './books.js';
-export const kindNames={person:'纸偶',faceplate:'替换头像',full:'整身装',body:'衣装',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
+export const kindNames={person:'纸偶',faceplate:'替换头像',full:'整身装',body:'衣装',outer:'上衣',head:'头饰',shoe:'鞋袜',prop:'布景道具'};
 export const pieceKind=p=>p.toy?'玩偶':p.pet?'宠物':kindNames[p.kind];
 const part=(id,name,caption,note,box,path,owner,kind,fit,extra={})=>
   ({id,name,caption,note,box,path,owner,kind,fit,tabs:[],holes:[],...extra});
@@ -207,7 +208,7 @@ applyWorldCuts(plates);
 export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,lane}),
   ...berlinPlates({plate,person,part,prop}),daisyPlate({plate,person,part}),
   ...issuePlates({plate,person,part,prop}),...travelerPlates(plate),...littlePlates(plate),
-  ...costumes.flatMap(a=>a.entries.map(row=>costumePlate(plate,row))),dixonPlate(plate)];
+  ...costumes.flatMap(a=>a.entries.map(row=>costumePlate(plate,row))),dixonPlate(plate),...folioPlates(plate)];
 export const albumPlates=(album=world)=>allPlates.filter(p=>p.album===album.key).sort((a,b)=>a.number-b.number);
 export const bookPlates=albumPlates();
 export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);
@@ -228,7 +229,7 @@ export function wearAs(p,id){
 export const wearers=(page,p)=>people(page).filter(d=>fitting(p,d.id));
 export const movable=p=>p?.kind==='prop'||!!p?.toy;
 export const toyOutfit=(page,toy)=>toy?.toy&&page.pieces.find(p=>p.kind==='body'&&fitting(p,toy.id));
-export const wearable=p=>['head','body','full','shoe','faceplate'].includes(p?.kind);
-export const slot=p=>p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
+export const wearable=p=>['head','body','full','outer','shoe','faceplate'].includes(p?.kind);
+export const slot=p=>p.kind==='outer'?'outer':p.kind==='faceplate'?'expression':p.kind==='head'?'hat':p.kind==='shoe'?p.side+'Shoe':'outfit';
 export const pageHref=(p,piece)=>albumFor(p).href+'?plate='+p.id+(piece?'&piece='+piece.id:'');
 export const editKey=p=>'sticker-page:'+albumFor(p).ipId+'-'+p.album+'-'+p.id;

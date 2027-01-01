@@ -1,5 +1,6 @@
 import {furnitureById,propScale,furnitureImage} from './furniture.js';
 import {activeLayers} from './layers.js';
+import {drawScan} from './covers.js';
 import {byId,wearAs} from './plates.js';
 import {placed,castFrames,inView} from './model.js';
 
@@ -13,8 +14,8 @@ export function geometry(p){
 function draw(ctx,img,path,bounds){
   ctx.save();
   ctx.clip(path,'evenodd');
-  if(bounds)ctx.drawImage(img,...bounds,...bounds);
-  else ctx.drawImage(img,0,0);
+  if(bounds)drawScan(ctx,img,...bounds,...bounds);
+  else drawScan(ctx,img);
   ctx.restore();
 }
 export function cut(ctx,img,p,open=0){
@@ -27,7 +28,7 @@ export function cut(ctx,img,p,open=0){
     draw(ctx,img,new Path2D(hinge(tab)));ctx.restore();
   }
 }
-export function tile(canvas,image,p,margin=10,showTabs=false){
+export function tile(canvas,image,p,margin=10,showTabs=false,scanSize){
   const tabs=showTabs?p.tabs:[];
   const xs=tabs.flatMap(t=>t.filter((_,i)=>i%2===0)),ys=tabs.flatMap(t=>t.filter((_,i)=>i%2));
   const [x,y,w,h]=p.box;
@@ -35,7 +36,11 @@ export function tile(canvas,image,p,margin=10,showTabs=false){
   const width=Math.max(x+w,...xs)+margin-x0,height=Math.max(y+h,...ys)+margin-y0;
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
-  ctx.translate(-x0,-y0);cut(ctx,image,p,showTabs?1:0);
+  ctx.translate(-x0,-y0);
+  if(scanSize&&!showTabs){
+    ctx.clip(shape(p),'evenodd');
+    ctx.drawImage(image,0,0,...scanSize);
+  }else cut(ctx,image,p,showTabs?1:0);
 }
 export function pick(ctx,page,x,y){
   return page.pieces.find(p=>ctx.isPointInPath(geometry(p),x,y,'evenodd'))||
@@ -114,7 +119,7 @@ function hitsLook(ctx,page,doll,look,x,y){
     if(u>=sx&&u<=sx+w&&v>=sy&&v<=sy+h&&ctx.isPointInPath(shape(doll),u,v)&&
       !activeLayers(doll,dress).some(r=>ctx.isPointInPath(new Path2D(r.path),u,v,'evenodd')))return doll;
   }
-  for(const key of ['outfit','expression','leftShoe','rightShoe']){
+  for(const key of ['outer','outfit','expression','leftShoe','rightShoe']){
     const p=wearAs(byId(page,look[key]),doll.id);
     if(p&&hitsFit(ctx,p,x,y))return doll;
   }
@@ -181,7 +186,7 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     if(outfit.face&&!outfit.openFace){
       const silhouette=new Path2D();
       silhouette.addPath(new Path2D(outfit.path),new DOMMatrix().translate(...offset(outfit)));
-      if(outfit.kind!=='full')silhouette.rect(x,doll.legs,w,y+h-doll.legs);
+      if(outfit.kind!=='full'||outfit.showLegs)silhouette.rect(x,doll.legs,w,y+h-doll.legs);
       ctx.clip(silhouette);
     }
     if(outfit.kind==='full'){
@@ -221,6 +226,8 @@ function drawDoll(ctx,img,page,doll,look,fold,ghost){
     }
   }
   if(outfit)fitted(ctx,img,outfit,fold,false,ghost===outfit.id?.57:1);
+  const outer=layer(look.outer);
+  if(outer)fitted(ctx,img,outer,fold,false,ghost===outer.id?.57:1);
   if(outfit?.over&&ghost!==outfit.id){
     ctx.save();exclude(ctx,layers);ctx.clip(new Path2D(outfit.over));cut(ctx,img,doll);ctx.restore();
   }

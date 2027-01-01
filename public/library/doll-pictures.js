@@ -14,7 +14,7 @@ export function dollPictureKey(record,entry){
 }
 export {validPicturePath as validCutout};
 
-export function applyDollPictures(records,rows){
+export function applyDollPictures(records,rows,{incremental=false}={}){
   const edits=new Map(rows.filter(r=>r.id?.startsWith('doll-picture:')).map(r=>[r.id,r]));
   for(const record of records){
     if(!canCutDoll(record))continue;
@@ -22,6 +22,7 @@ export function applyDollPictures(records,rows){
       const key=dollPictureKey(record,entry);
       if(!key)return entry;
       const rawPath=entry.rawPath||entry.path,row=edits.get(key);
+      if(incremental&&(!row||row.revision<=(entry.pictureRevision||0)))return entry;
       let path=rawPath;
       try{
         const [change]=JSON.parse(row?.changes||'[]');

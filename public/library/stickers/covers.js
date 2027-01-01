@@ -53,12 +53,24 @@ export function drawCovers(ctx,covers){
   }
 }
 
+// Retain the original pixels for enlarged cutouts without changing saved paper coordinates.
+const details=new WeakMap();
+export function drawScan(ctx,scan,x,y,w,h,...dest){
+  const detail=details.get(scan);
+  if(x===undefined)return detail?ctx.drawImage(detail.source,0,0,scan.width,scan.height):ctx.drawImage(scan,0,0);
+  if(!detail)return ctx.drawImage(scan,x,y,w,h,...dest);
+  const {source,sx,sy}=detail;
+  ctx.drawImage(source,x*sx,y*sy,w*sx,h*sy,...dest);
+}
 export function coveredScan(page,source){
-  if(!page.covers?.length)return source;
+  const sx=source.naturalWidth/page.width,sy=source.naturalHeight/page.height;
+  const hd=sx>1&&sy>1;
+  if(!page.covers?.length&&!hd)return source;
   const canvas=document.createElement('canvas');
   canvas.width=page.width;canvas.height=page.height;
   const ctx=canvas.getContext('2d');
   ctx.drawImage(source,0,0,page.width,page.height);
-  drawCovers(ctx,page.covers);
+  if(page.covers?.length)drawCovers(ctx,page.covers);
+  else if(hd)details.set(canvas,{source,sx,sy});
   return canvas;
 }

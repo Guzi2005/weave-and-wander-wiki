@@ -1,6 +1,7 @@
 import {world,early,lane,daisy,issueAlbums,dollyEditions,lettieBooks,bettyBooks,perkinsBooks} from './stickers/books.js';
 import {sheetAlbums} from './stickers/sheet-albums.js';
 import {dixon} from './stickers/dixon-album.js';
+import {folios} from './stickers/folio-albums.js';
 import {berlin} from './stickers/berlin.js';
 import {paperGroupId,dollsHref,paperDollsHref,paperIpHref} from './image-navigation.js';
 
@@ -20,6 +21,7 @@ export const dollGroups=[
   {id:'perkins',paper:true,name:'Polly and Peter Perkins',alias:'波莉与彼得·珀金斯',books:perkinsBooks.map(b=>b.id),albums:issueAlbums.filter(a=>a.ipId==='perkins')},
   ...sheetAlbums.map(a=>({id:a.ipId,paper:true,name:a.ip,books:[],albums:[a]})),
   {id:dixon.ipId,paper:true,name:dixon.ip,alias:dixon.title,books:[dixon.bookId],albums:[dixon]},
+  ...folios.map(a=>({id:a.ipId,paper:true,name:a.ip,alias:a.title,books:[],albums:[a]})),
   ...museumGroups.values(),
   {id:'jenny',name:'Jenny',books:['WW-BIB-JENNY-03-1997','WW-BIB-JENNY-13-2002'],alias:'ジェニー'}
 ];

@@ -28,7 +28,12 @@ export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
       entry.pictureRevision=result.revision;
       reset.hidden=!path;
       status.textContent=path?'已保存':'已恢复原图';
-      onSaved({id,revision:result.revision,changes:JSON.stringify(changes)});
+      const row={id,revision:result.revision,changes:JSON.stringify(changes)};
+      onSaved(row);
+      if(typeof BroadcastChannel!=='undefined'){
+        const channel=new BroadcastChannel('ww-doll-picture');
+        channel.postMessage(row);channel.close();
+      }
     }catch(error){status.textContent=error.message;throw error;}
     finally{panel.inert=false;}
   };

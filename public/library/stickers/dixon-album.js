@@ -13,7 +13,8 @@ export const dixon={
     ['d66f878b9add','丹麦、瑞典与挪威','dk'],
     ['6f2542f25afd','匈牙利、罗马尼亚、希腊与奥地利','hu1'],
     ['1323a32636be','德国与荷兰','de1'],
-    ['ef75b6fa6a20','西班牙、葡萄牙与意大利','es1']
+    ['ef75b6fa6a20','西班牙、葡萄牙与意大利','es-braid']
   ].map(([key,title,piece],i)=>({id:'WW-PD-'+key.toUpperCase(),title,piece,
-    src:'/assets/research/paper-dolls/'+key+'.webp',x:i%2*920,y:Math.floor(i/2)*588}))
+    src:'/assets/research/paper-dolls/'+key+'.webp',x:i%2*920,y:Math.floor(i/2)*588,
+    width:920,height:i===0?587:i===6?468:584}))
 };

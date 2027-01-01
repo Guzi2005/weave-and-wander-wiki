@@ -59,9 +59,9 @@ test('无 IP 图版直属纸偶，原刊随 IP 展示，入口仅导航到统一
   assert.ok(index.includes(paperBooksHref));
   assert.doesNotMatch(index,/零散纸偶|图书与研究|分组|&shelf=|&set=|WW-BIB-/);
   assert.equal(render(paperDollsHref+'&shelf=sheets'),index);
-  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,32);
+  assert.equal((index.match(/href="#\/asset\/WW-PD-/g)||[]).length,23);
   assert.doesNotMatch(render(dollsHref),/WW-PD-|零散纸偶/);
-  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1],['world-traveler',6],['little-americans',12],['norske-bunader',3],['bunad',1],['popon',1],['peasant-costumes',8]]){
+  for(const [ip,count] of [['lettie',27],['dolly',1],['betty',28],['perkins',1],['world-traveler',6],['little-americans',12],['norske-bunader',3],['bunad',1],['popon',1],['peasant-costumes',8],['vanderpool',2],['desdemona',2],['mariette',3],['kisekae',2]]){
     const page=render(paperIpHref(ip));
     assert.equal((page.match(/href="#\/asset\/WW-PD-/g)||[]).length,count);
     for(const r of sheets.filter(r=>r.museumObject.paperIp===ip)){
@@ -189,10 +189,10 @@ test('Ives 选辑 43 页服饰图按原刊合并，保留收藏编号、瑞士�
   assert.deepEqual(sheets.filter(s=>!s.media.length).map(s=>s.id),['WW-PD-AE32DBF0A483']);
 });
 
-test('乌妮与埃琳第 12 号以外部图版直属纸偶，保留双语原题、署标、出处和双向关联',()=>{
+test('乌妮与埃琳第 12 号以外部图版归入同署标系列，保留双语原题、出处和双向关联',()=>{
   const id='WW-PD-AE32DBF0A483';
   const r=sheets.find(s=>s.id===id);
-  assert.equal(r.museumObject.paperIp,undefined);
+  assert.equal(r.museumObject.paperIp,'mariette');
   assert.equal(r.museumObject.mark,'Mariette Produkter');
   assert.equal(r.museumObject.figure,'NR 12.');
   assert.ok(r.tagIds.includes('world-578'));
@@ -206,7 +206,7 @@ test('乌妮与埃琳第 12 号以外部图版直属纸偶，保留双语原题�
   for(const link of ['pin/670825307022106903/','visiting-norway-mystery-author-style/','carmenamato.net/policies/',
     'https://i.pinimg.com/originals/ae/32/db/ae32dbf0a483236418ff613360095cd1.jpg'])assert.ok(html.includes(link));
   assert.doesNotMatch(html,/<img[^>]*pinimg/);
-  assert.match(render(paperDollsHref),/WW-PD-AE32DBF0A483[^<]*><span class="paper-reference">/);
+  assert.match(render(paperIpHref('mariette')),/WW-PD-AE32DBF0A483[^<]*><span class="paper-reference">/);
   for(const related of ['WW-PD-141EC8469545','WW-PD-96D820F8B059']){
     assert.ok(html.includes('#/asset/'+related));
     assert.ok(preview.render('asset:'+related).includes('#/asset/'+id));

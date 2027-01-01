@@ -2,6 +2,7 @@ import {magazineIssues,magazinePlates,ivesImage} from '../paper-issues.js';
 import {isPaperAlbum} from '../paper-doll-books.js';
 import {sheetAlbums} from './sheet-albums.js';
 import {dixon} from './dixon-album.js';
+import {folios} from './folio-albums.js';
 import {berlin} from './berlin.js';
 
 // The 1978 book, the 1917 serial and the individual drawings have separate identities.
@@ -116,7 +117,7 @@ export const issueAlbums=[
     href:'#/research/books/stickers/'+ipId+'/'+key,historical:true,unit:'页',
     entries:[{number:page,plate:key,title:original}]};
 });
-export const albums=[world,early,lane,berlin,daisy,...issueAlbums,...sheetAlbums,dixon];
+export const albums=[world,early,lane,berlin,daisy,...issueAlbums,...sheetAlbums,dixon,...folios];
 export const albumFor=page=>albums.find(a=>a.key===page.album);
 export const albumBook=a=>a.collectionHref||'#/asset/'+a.bookId;
 export const albumKey=a=>'ww.sticker.'+a.ipId+'.'+a.key+'.v1';

@@ -8,6 +8,7 @@ import {berlin,dressHref} from './stickers/berlin.js';
 import {esc} from './region-entry-cards.js';
 import {dollStyle,dollLabel} from './doll-tags.js';
 import {filterDolls,filterHref} from './doll-filters.js';
+import {watchDollThumbnails,dollPhoto} from './doll-thumbnail.js';
 
 import {dollGroups,recordIps} from './ip-tags.js';
 export {dollGroups};
@@ -42,7 +43,7 @@ function photoSection(name,href,dolls,series){
     styles.get(style).push(record);
   }
   function card(record,style,grouped){
-    const photo=record.media?.find(m=>m.role==='source'&&m.path);
+    const photo=dollPhoto(record);
     if(!photo)return '';
     const {catalog}=record.museumObject;
     if(catalog?.sourceLabel){
@@ -210,6 +211,7 @@ export function dollDirectory(params,items,records,requested){
       }
       for(const picker of root.querySelectorAll('[data-doll-filter]'))
         picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
+      if(!paper)return watchDollThumbnails(root,dolls,signal);
       const shelves=root.querySelectorAll('[data-doll-album]');
       const figures=root.querySelectorAll('canvas[data-dress]');
       const covers=root.querySelectorAll('.doll-cover:not(:has(.doll-cast svg))');

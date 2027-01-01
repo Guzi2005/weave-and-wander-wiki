@@ -1,3 +1,4 @@
+import {drawScan} from './covers.js';
 // Original printed captions are always cropped live from the page image.
 // p.noteParts joins pieces of one clipped caption onto the same strip; p.note
 // stays the locating box. A separate instructionNote is its own strip.
@@ -56,7 +57,7 @@ export function drawCaption(canvas,img,boxes,{scale,max=3,minHeight=34,minWidth=
   let x=0;
   for(const [sx,sy,sw,sh] of usable){
     const dw=sw*factor,dh=sh*factor;
-    ctx.drawImage(img,sx,sy,sw,sh,x,(height-dh)/2,dw,dh);
+    drawScan(ctx,img,sx,sy,sw,sh,x,(height-dh)/2,dw,dh);
     x+=dw;
   }
   canvas.style.aspectRatio=width+'/'+height;

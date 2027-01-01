@@ -10,7 +10,7 @@ import {paperSheets} from '../lib/paper-sheets.mjs';
 import {writePlate} from '../public/library/stickers/editor.js';
 
 const [page]=albumPlates(dixon),url=pageHref(page);
-test('第 900 号 · 两张人物图和六张衣装图逐像素对应站内扫描，书目与八张原页均能进入游戏',async()=>{
+test('第 900 号 · 双倍合版逐页对应高清扫描，书目与八张原页均能进入游戏',async()=>{
   const sources=paperSheets().filter(p=>p.source.record_id===dixon.bookId);
   assert.equal(sources.length,8);
   assert.equal(sources.flatMap(r=>r.media).length,12);
@@ -18,13 +18,18 @@ test('第 900 号 · 两张人物图和六张衣装图逐像素对应站内扫�
   const graph=new Map([['#/research/books',{edges:[]}],...sources.map(r=>['#/asset/'+r.id,{edges:[]}])]);
   connectAlbum(graph);connectAlbum(graph);
   const atlas=sharp('public'+page.src);
+  const meta=await atlas.metadata();
+  assert.deepEqual([meta.width,meta.height],[page.width*2,page.height*2]);
   for(const s of dixon.sheets){
     const original=sources.find(r=>r.id===s.id).media[0];
     assert.equal(original.path,s.src);
-    const {width,height}=original;
-    const raw=await sharp('public'+s.src).removeAlpha().raw().toBuffer();
-    const panel=await atlas.clone().extract({left:s.x,top:s.y,width,height}).removeAlpha().raw().toBuffer();
-    assert.ok(raw.equals(panel),s.title);
+    const {width,height}=s;
+    assert.ok(original.width>=3138&&original.height>=1600);
+    assert.equal(byId(page,s.piece).sheetId,s.id);
+    const pixels=img=>img.resize(160,100,{fit:'fill',fastShrinkOnLoad:false}).removeAlpha().raw().toBuffer();
+    const raw=await pixels(sharp('public'+s.src));
+    const panel=await pixels(atlas.clone().extract({left:s.x*2,top:s.y*2,width:width*2,height:height*2}));
+    assert.ok(raw.reduce((sum,x,i)=>sum+Math.abs(x-panel[i]),0)/raw.length<3,s.title);
     const href='#/asset/'+s.id;
     assert.deepEqual(graph.get(href).edges.map(e=>e.href),[url]);
     assert.ok(graph.get(url).edges.some(e=>e.href===href));

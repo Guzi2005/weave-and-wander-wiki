@@ -33,7 +33,7 @@ export function bookLinks(id){
     return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
       '<a href="'+href+'"><img src="'+s.src+'" alt=""><span>'+s.title+' · 换装</span></a></div></template>';
   }
-  const sheet=allPlates.find(p=>p.sourceId===id);
+  const sheet=allPlates.find(p=>p.sourceId===id||p.sources?.some(s=>s.id===id));
   if(sheet)return '<template data-source-site><div class="rm-toc-site sb-game-entry"><small>换装游戏</small>'+
     '<a href="'+pageHref(sheet)+'"><img src="'+sheet.src+'" alt=""><span>'+sheet.title+' · 换装</span></a></div></template>';
   const play=albums.filter(a=>a.bookId===id||a.imageId===id).map(a=>{
@@ -139,7 +139,7 @@ export function connectAlbum(nodes,edits){
       put(url,page.recordId?page.title+' · 换装':albumPage(album,page)+' · '+page.title+'篇','image',owner,
         page.recordId||page.sourceId?['换装游戏','所属 IP']:['收录图版','所属图集'],{cover:page.src});
       const original='#/asset/'+firstIssue;
-      for(const sheet of album.sheets||[]){
+      for(const sheet of album.sheets||page.sources?.slice(1)||[]){
         const href='#/asset/'+sheet.id,entry=nodes.get(href);
         if(!entry)continue;
         nodes.get(url).edges.push({href,label:'原图版'});
@@ -163,7 +163,7 @@ export function connectAlbum(nodes,edits){
         const kind=p.toy?'paperToy':p.pet?'paperPet':isPerson?'paperDoll':wear?'paperClothes':'paperProp';
         put(pageHref(page,p),!page.recordId&&(isPerson||p.toy||p.pet)?p.name+' · '+page.title+'篇':p.name,kind,parent,
           wear&&p.skipOwner?['图注关联','原图归属']:wear?[p.kind==='faceplate'?'替换头像':p.kind==='head'?'头饰':p.kind==='shoe'?'鞋袜':'衣装','适配纸偶']:[pieceKind(p),p.owner?'图注关联':'所在图版'],
-          {cover:page.src,sticker:p,...wear?{partOf:parent}:{}});
+          {cover:page.src,sticker:p,scanSize:[page.width,page.height],...wear?{partOf:parent}:{}});
         if(wear)for(const doll of wearers(page,p)){
           if(doll.id===p.owner)continue;
           const target=pageHref(page,doll),item=pageHref(page,p);

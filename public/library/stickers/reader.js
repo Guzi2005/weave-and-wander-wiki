@@ -21,6 +21,8 @@ const isJournal=album=>album.unit==='页';
 export function albumCitation(album,page){
   if(album.sheets)return esc(album.artist)+', <cite>'+esc(album.ip)+'</cite> · Whitman Publishing Company, 1934 · '+
     '<a href="'+albumBook(album)+'">第 900 号 · '+albumPage(album,page)+'</a>';
+  if(page.sources)return '<cite>'+esc(page.original)+'</cite> · '+(album.artist?esc(album.artist)+' · ':'')+
+    page.sources.map(s=>'<a href="#/asset/'+s.id+'">'+esc(s.title)+'</a>').join(' · ');
   if(page.sourceId)return '<cite>'+esc(page.original)+'</cite> · '+esc(album.artist?album.artist+' · '+album.stamp:album.ip)+
     ' · <a href="#/asset/'+page.sourceId+'">'+esc(albumPage(album,page))+'</a>';
   if(album.museum)return '<cite>'+esc(page.title)+'</cite>，'+esc(page.date)+'，柏林欧洲文化博物馆藏，<span class="sb-locator">'+esc(page.accession)+'</span>。';
@@ -140,6 +142,8 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       '<a href="'+bookHref+'">'+esc(album.book)+'</a> · '+esc(album.artist)+' · '+album.stamp+
       '<div class="sb-grid">'+album.sheets.map(s=>'<a href="#/asset/'+s.id+'"><img src="'+s.src+'" alt="">'+esc(s.title)+'</a>').join('')+
       '</div><dl><dt>合版说明</dt><dd>按站内顺序合排，六位女孩共用衣橱。衣帽按原印国名、编号和版型配对，人物没有指定衣装。</dd>':
+      page.sources?grid+'<dl>'+page.sources.map(s=>'<dt>图版资料</dt><dd><a href="#/asset/'+s.id+'">'+esc(s.title)+
+        '</a> · <a href="'+s.url+'" target="_blank" rel="noreferrer">Pinterest</a></dd>').join(''):
       page.sourceId?
       grid+'<dl><dt>图版资料</dt><dd><a href="#/asset/'+page.sourceId+'">'+esc(page.original)+'</a></dd>'+
       '<dt>来源</dt><dd><a href="'+page.source+'" target="_blank" rel="noreferrer">'+esc(page.credit)+' · '+esc(albumPage(album,page))+'</a></dd>'+
@@ -245,9 +249,10 @@ export async function openAlbum({view,api,params,album=world,canEdit,isStale,tok
       openDialog(plateLabel(page),'<div class="sb-zoom"><canvas aria-label="'+esc(plateLabel(page))+'"></canvas></div>');
       const zoom=q('.sb-zoom'),[x,y,w,h]=box||p.box;
       const canvas=zoom.firstChild;
-      canvas.width=page.width;canvas.height=page.height;
-      canvas.getContext('2d').drawImage(img,0,0);
-      zoom.scrollTo(x+w/2-zoom.clientWidth/2,y+h/2-zoom.clientHeight/2);
+      const scan=page.covers?.length?img:original;
+      canvas.width=scan.width;canvas.height=scan.height;
+      canvas.getContext('2d').drawImage(scan,0,0);
+      zoom.scrollTo((x+w/2)*scan.width/page.width-zoom.clientWidth/2,(y+h/2)*scan.height/page.height-zoom.clientHeight/2);
     });
   }
   function thumb(p,parent,activate){

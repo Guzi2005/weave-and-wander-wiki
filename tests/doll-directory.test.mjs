@@ -73,7 +73,7 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
   assert.doesNotMatch(paper+dolls,/馆藏人偶|柏林欧洲文化博物馆|search\.smb\.museum/);
   assert.doesNotMatch(paper,/旅行纪念品|Jenny|换装纸偶|data-doll-album|#\/asset\/WW-BIB-|&kind=paper/);
   assert.deepEqual([...paper.matchAll(/<h2 class="doll-cover" data-ip="([^"]+)"/g)].map(m=>m[1]),
-    ['dolly','lettie','betty','perkins','world-traveler','little-americans','norske-bunader','bunad','popon','peasant-costumes','inge-maria','elfchen-hans-lutz','hildegard']);
+    ['dolly','lettie','betty','perkins','world-traveler','little-americans','norske-bunader','bunad','popon','peasant-costumes','vanderpool','desdemona','mariette','kisekae','inge-maria','elfchen-hans-lutz','hildegard']);
   assert.doesNotMatch(dolls,/换装纸偶|data-doll-album|Dolly Dingle|Lettie Lane/);
   assert.ok(!mek.relatedLinks.some(link=>link.label==='馆藏人偶'));
   assert.equal(render(dollsHref+'&kind=unknown'),dolls);

@@ -111,7 +111,7 @@ export function scene(page,old={}){
   for(const doll of actors){
     const look=looks[doll.id]={};
     if(doll.initialHat&&!old?.looks?.[doll.id])look.hat=doll.initialHat;
-    for(const key of ['outfit','expression','hat','leftShoe','rightShoe']){
+    for(const key of ['outfit','outer','expression','hat','leftShoe','rightShoe']){
       const p=byId(page,old?.looks?.[doll.id]?.[key]);
       if(fitting(p,doll.id)&&slot(p)===key)look[key]=p.id;
     }
@@ -303,9 +303,17 @@ function dress(page,s,p,toggle){
   if(p.face||key==='hat'&&(toggle||look.hat!==p.id))delete look.hatAngle;
   if(toggle&&look[key]===p.id){
     delete look[key];
+    if(p.top&&p.top===look.outer)delete look.outer;
+    if(p.skirt&&p.skirt===look.outfit){
+      delete look.outfit;
+      if(byId(page,p.skirt).pair===look.hat){delete look.hat;delete look.hatAngle}
+    }
     if(p.pair&&look.hat===p.pair){delete look.hat;delete look.hatAngle}
   }
   else{
+    if(key==='outfit'&&byId(page,look.outer)?.skirt)delete look.outer;
+    if(p.top&&fitting(byId(page,p.top),p.owner))look.outer=p.top;
+    if(p.skirt&&fitting(byId(page,p.skirt),p.owner))look.outfit=p.skirt;
     if(p.pair&&fitting(byId(page,p.pair),p.owner)){
       look.hat=p.pair;
       delete look.hatAngle;
@@ -326,8 +334,10 @@ export function surprise(page,s,random=Math.random){
   const choices=[];
   const shoes=Object.fromEntries(available.filter(p=>p.kind==='shoe').map(p=>[slot(p),p.id]));
   for(const outfit of available.filter(p=>slot(p)==='outfit')){
-    const looks=[{outfit:outfit.id}];
-    if(!outfit.face)for(const hat of hats)looks.push({outfit:outfit.id,hat:hat.id});
+    const base={outfit:outfit.id};
+    if(outfit.top&&fitting(byId(page,outfit.top),s.actor))base.outer=outfit.top;
+    const looks=[base];
+    if(!outfit.face)for(const hat of hats)looks.push({...base,hat:hat.id});
     choices.push(...looks);
     if(shoes.leftShoe&&shoes.rightShoe&&outfit.kind!=='full')choices.push(...looks.map(c=>({...c,...shoes})));
   }
