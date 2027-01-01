@@ -24,7 +24,7 @@ test('7241/4 小领和袖身是穿透孔，前后面和三个局部可检验',()
 
 test('原尺寸与三种试穿体型覆盖已数字化的静态馆藏服饰',()=>{
   for(const [id,entry] of Object.entries(catalog.assets)){
-    if(!entry.staticPreview||!/^WW-(LIMIS|4DC|RO|DIMU)/.test(id))continue;
+    if(!entry.staticPreview)continue;
     const controls=formChoices(entry.model);
     for(const k of ['source','female','child','doll'])assert.ok(controls.includes('data-fit-form="'+k+'"'),id);
   }

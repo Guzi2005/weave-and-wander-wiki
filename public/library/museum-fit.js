@@ -10,6 +10,7 @@ const smooth=t=>clamp(t)**2*(3-2*clamp(t));
 // share their ensemble's coordinate system, including the original belt knot.
 export function block(name){
   if(!name)return;
+  if(name==='mosuo_insole_001')return [0,0,0,'sole'];
   if(name.startsWith('sam_eo_23_'))return [.93,1.337,0];
   if(name.startsWith('lem_ad_7241_'))return [.87,1.263,({1:.1,2:.743,3:0,4:.728})[name.at(-1)]||0];
   if(name.startsWith('lem_pad_1079_'))return [.94,1.34,name.endsWith('_2')?.268:0];
@@ -203,18 +204,71 @@ function unwind(items){
     item.strip=coords;
   }
 }
+// Measure the supporting foot on the posed mesh. The accession shows a
+// single hand-held insole. Keep it singular and infer the side only here.
+function soleFit({model,H,doll}){
+  const v=new T.Vector3(),points=[];
+  let ground=Infinity;
+  model.traverse(o=>{
+    if(!o.isMesh||!o.visible||(!doll&&o.name!=='DressForm'))return;
+    for(let i=0;i<o.geometry.attributes.position.count;i++){
+      o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);
+      if(v.y>.086*H||v.x<=0)continue;
+      points.push(v.clone());ground=min(ground,v.y);
+    }
+  });
+  model.add(new T.HemisphereLight(0xfff9ee,0xd4c7b1,2.6));
+  const footprint=points.filter(v=>v.y<ground+.038*H);
+  if(!footprint.length)throw Error('Missing foot contact');
+  const box=new T.Box3().setFromPoints(footprint);
+  const center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());
+  const length=size.z*1.06,width=size.x*1.07;
+  const bands=32,depth=new Float32Array(bands).fill(.006*H);
+  const sides=Array.from({length:bands},()=>[Infinity,-Infinity]);
+  const bin=z=>clamp((z-center.z)/length+.5)*(bands-1);
+  for(const v of footprint){
+    const j=Math.round(bin(v.z));
+    depth[j]=min(depth[j],v.y-ground);
+    sides[j][0]=min(sides[j][0],v.x);sides[j][1]=max(sides[j][1],v.x);
+  }
+  const centers=sides.map((pair,i)=>{
+    const near=sides.slice(max(0,i-3),i+4).filter(a=>a[1]>a[0]);
+    return near.length?near.reduce((n,a)=>n+(a[0]+a[1])*.5,0)/near.length:center.x;
+  });
+  const slope=(centers[26]-centers[5])/21;
+  for(let i=0;i<bands;i++)centers[i]=center.x+slope*(i-15.5);
+  // Limit the relaxed sole to the underside of the posed foot.
+  for(let pass=0;pass<14;pass++){
+    const d=depth.slice();
+    for(let i=1;i<bands-1;i++)depth[i]=min(d[i],(d[i-1]+d[i+1])*.5+.00012*H);
+  }
+  return p=>{
+    for(let i=0;i<p.length;i+=3){
+      // Long axis of the handheld GLB, wider end forward.
+      const x=p[i],y=p[i+1],z=p[i+2];
+      p[i]=center.x+(-.46419*x+.88574*y-.85464)*width/.125;
+      p[i+2]=center.z+(.88574*x+.46419*y-.8538)*length/.325;
+      const u=bin(p[i+2]),j=min(bands-2,u|0);
+      p[i]+=mix(centers[j],centers[j+1],u-j)-center.x;
+      p[i+1]=ground+mix(depth[j],depth[j+1],u-j)+(z-.065)*length/.325;
+    }
+  };
+}
+
 function wind(p,strip,form){
   const {B,D,W,doll}=form,rx=B*1.07,rz=D*1.06,scale=B/.123;
+  // Hanging length follows waist height, independent of waist girth.
+  const drop=min(scale,W/.93);
   const offset=doll?0:form.shape.kind==='child'?.032:.057;
   for(let i=0;i<p.length;i+=3){
     const s=strip[i],v=strip[i+1]*scale,z=strip[i+2]*scale;
-    const q=clamp(abs(s)/.74),a=2*Math.PI*q*sign(s),w=(abs(s)-.74)*scale;
+    const q=clamp(abs(s)/.74),a=2*Math.PI*q*sign(s),w=(abs(s)-.74)*drop;
     if(w<=0){
       p[i]=(rx+z)*sin(a);p[i+1]=W+v+.008*scale*s;p[i+2]=offset+(rz+z+.003*s)*cos(a);
     }else{
-      const t=smooth(w/(.075*scale));
+      const t=smooth(w/(.075*drop));
       p[i]=sign(s)*(.054*scale+v)*t;p[i+1]=W+v*(1-t)-w;
-      p[i+2]=offset+rz+z+.003*sign(s)+scale*(.06*t+.052*sin(w/scale*3));
+      p[i+2]=offset+rz+z+.003*sign(s)+scale*(.06*t+.052*sin(w/drop*3));
     }
   }
 }
@@ -324,25 +378,32 @@ export function fitting(root,asset,model,getViewer,signal){
         const {W,H}=next;
         cloth=clothChain(W-H*.052,t=>H*(.002+.065*t*t));
       }
+      const sole=next&&original[3]==='sole'?soleFit(next):null;
       for(const item of items){
         const {o,rest}=item,geo=o.geometry,p=geo.attributes.position;
         p.array.set(rest);
-        if(next&&item.strip)wind(p.array,item.strip,next);
+        if(sole)sole(p.array);
+        else if(next&&item.strip)wind(p.array,item.strip,next);
         else if(next)place(p.array,o.name,original,next,geo.attributes.uv?.array);
       }
       if(!original[3])next?.contact?.(items);
       if(next&&asset==='lem_ad_7241_set')settleUpper(items,next);
       for(const item of items){
         const geo=item.o.geometry,p=geo.attributes.position;
+        if(original[3]==='sole'){
+          item.o.computeBoundingBox();item.o.computeBoundingSphere();
+        }
         item.base=next?p.array.slice():null;
         p.needsUpdate=true;
         geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
       }
       for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.fitForm===kind);
-      swing.hidden=!next;
+      swing.hidden=!next||!!sole;
       ui.dataset.body=kind;
       label.textContent=next?(next.doll?'本站小人体型':next.shape.dims.height+' cm')+' · 试穿推定':'';
+      if(sole)label.textContent+=' · 单只足底位置推定';
       getViewer()?.refit({fullBody:!!next});getViewer()?.resetView();
+      if(sole)getViewer()?.inspect(-12,next.H*.04,4,-next.H*.8);
     }catch(e){if(!request.signal.aborted){label.textContent='试穿加载失败，请重试';console.warn(e);}}
     finally{busy=false;}
   }
@@ -362,7 +423,7 @@ export function fitting(root,asset,model,getViewer,signal){
       return getViewer()?.inspect(angle,at,zoom,lift,cuff?sign(x)*wrist.x:x*B/.118||0);
     },
     frame(dt,turn){
-      if(!current||!cloth||!cloth.advance(dt,turn))return false;
+      if(original[3]==='sole'||!current||!cloth||!cloth.advance(dt,turn))return false;
       const {rows,n,step}=cloth;
       for(const {o,base} of items){
         const pos=o.geometry.attributes.position;
