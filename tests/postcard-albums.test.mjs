@@ -3,12 +3,41 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {tuckSite} from '../public/library/tuck-site.js';
 import {cardPictures,cardSets} from '../public/library/card-catalog.js';
-import {cardView} from '../public/library/playing-cards.js';
+import {cardPicture,cardView} from '../public/library/playing-cards.js';
+import {postcardBackFrame} from '../public/library/card-turn.js';
 import {validSection} from '../cloud/accounts.mjs';
 
 const view=query=>cardView(new URLSearchParams('category=postcards&'+query)).html;
 const east=cardSets.find(s=>s.id==='postcard-pavlishin');
 const national=cardSets.find(s=>s.id==='postcard-peoples-of-russia');
+
+test('明信片逐张沿用正面画幅，异向地址面只转九十度，同向保留，含各版背面',async()=>{
+  async function dimensions(pic){
+    const {width,height}=await sharp('public'+pic.original).metadata();
+    return {naturalWidth:width,naturalHeight:height};
+  }
+  let upright=0,rotated=0;
+  for(const set of cardSets.filter(s=>s.postcardSeries)){
+    for(const face of set.faces){
+      const front=await dimensions(face);
+      for(const back of face.backs){
+        const frame=postcardBackFrame(front,await dimensions(back));
+        const html=cardPicture(back,false,false,frame);
+        assert.ok(html.includes('viewBox="0 0 '+front.naturalWidth+' '+front.naturalHeight+'"'));
+        assert.match(html,/preserveAspectRatio="xMidYMid meet"/);
+        assert.equal(html.split(back.cover).length,2);
+        assert.equal(html.includes('rotate('),front.naturalHeight>front.naturalWidth);
+        if(frame.rotate)assert.ok(html.includes(set===east?'rotate(-90)':'rotate(90)'));
+        if(frame.rotate)rotated++;else upright++;
+        assert.match(cardPicture(back),/^<img /);
+      }
+    }
+  }
+  assert.deepEqual([rotated,upright],[55,24]);
+  const portrait={naturalWidth:600,naturalHeight:900};
+  assert.equal(postcardBackFrame(portrait,portrait).rotate,false);
+  assert.equal(postcardBackFrame({naturalWidth:900,naturalHeight:600},portrait).rotate,true);
+});
 
 test('TuckDB 逐张回链原件，封套不重复，地址面按藏品号和版本配对',async()=>{
   const sets=cardSets.filter(s=>s.site===tuckSite);

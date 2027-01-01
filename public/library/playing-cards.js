@@ -22,6 +22,13 @@ let clipSequence=0;
 // Keep the archive scans intact. Never apply the sheet window to an edited face.
 export function cardPicture(pic,preview=false,small=false,frame){
   const attrs=`data-card-image="${pic.key}"${preview?' data-preview':''}`;
+  if(pic.pairedWith&&frame?.rotate!==undefined){
+    const {width,height,rotate}=frame;
+    const turn=pic.portraitRotation===-90?`translate(0 ${height}) rotate(-90)`:`translate(${width} 0) rotate(90)`;
+    const transform=rotate?` transform="${turn}"`:'';
+    return `<svg ${attrs} viewBox="0 0 ${width} ${height}" role="img" aria-label="${pic.title}">
+      <image href="${pic.cover}" width="${rotate?height:width}" height="${rotate?width:height}"${transform} preserveAspectRatio="xMidYMid meet"/></svg>`;
+  }
   // A turned Misfitz figure has one landscape back per piece. The standalone
   // plate and the image editor still use the single original portrait scan.
   if(pic.backRows&&frame){

@@ -53,7 +53,8 @@ const pavlishin={
   columns:4,featured:['17','07','14','06'],scansByFace:faces,
   plates:[
     ['wrapper','封套外侧',{thumbnail:preview('wrapper'),ratio:'6896/3708'}],['imprint','封套内侧　画家与印厂署名',{thumbnail:preview('imprint'),ratio:'6896/3708'}],
-    ...faces.map(face=>['back-'+face.id,face.title+'　地址面',{pairedWith:face.id,people:face.people,depicted:locations}])
+    // The museum imprint on the right edge reads upright after a left turn.
+    ...faces.map(face=>['back-'+face.id,face.title+'　地址面',{pairedWith:face.id,portraitRotation:-90,people:face.people,depicted:locations}])
   ]
 };
 

@@ -16,6 +16,14 @@ function figureFrame(media,face){
   };
 }
 
+// Keep the paper fixed while flipping. The scans may have been cropped
+// independently, so contain the complete address side in the front's frame.
+export function postcardBackFrame(front,back){
+  const {naturalWidth:width,naturalHeight:height}=front;
+  const rotate=(width>height)!==(back.naturalWidth>back.naturalHeight);
+  return {width,height,rotate};
+}
+
 function turnPieces(d,back,picture,signal,finish){
   const {media,face}=d,original=media.firstElementChild;
   const frame=figureFrame(media,face),{width,height}=frame;
@@ -82,6 +90,21 @@ function turnPieces(d,back,picture,signal,finish){
 // comparison position continue to identify the face while a back is showing.
 export function cardTurns(page,signal,rows,picture,viewport){
   const displays=new WeakMap();
+  const postcards=new Set(rows.filter(row=>row.set.category?.id==='postcards').map(row=>row.pic));
+  // This also handles a back replaced by the editor. A direct address-side
+  // link can open before the corresponding front has finished loading.
+  page.addEventListener('load',async({target})=>{
+    if(!target.matches('img[data-card-image]'))return;
+    const display=displays.get(target.closest('[data-card-edit]'));
+    if(!display?.back||!postcards.has(display.face)||target.parentElement!==display.media)return;
+    const {front,back}=display;
+    if(!front.naturalWidth){
+      try{await front.decode();}catch{return;}
+    }
+    if(signal.aborted||!target.isConnected||display.back!==back)return;
+    const frame=postcardBackFrame(front,target);
+    target.outerHTML=picture(back,false,false,frame);
+  },{capture:true,signal});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function show(display){
     const {host,face,back,turned,media,controls}=display;
@@ -94,6 +117,8 @@ export function cardTurns(page,signal,rows,picture,viewport){
       if(restore)restore.hidden=pic.cover===pic.original;
       // Preserve the figure's frame even when an edited face replaces the scan.
       const frame=back?.backRows?figureFrame(media,face):undefined;
+      if(back&&postcards.has(face)&&!display.front)display.front=media.firstElementChild;
+      if(!back)display.front=null;
       media.innerHTML=picture(pic,false,media.matches('.deck-print'),frame);
     }
     host.classList.toggle('is-turned',turned&&!back);
