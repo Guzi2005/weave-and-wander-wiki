@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {picks,face,inverse} from '../public/library/sam-bands.js';
-import {element,tapeColour,locate} from '../public/library/sam-tape.js';
+import {element,tapeColour,locate,dotFields,dotLines,dotPosition} from '../public/library/sam-tape.js';
 import {tapeStudy} from '../public/library/sam-tape-study.js';
 import {addSamCostume} from '../lib/sam-costume.mjs';
 import {limisDetails} from '../public/library/limis.js';
@@ -59,7 +59,13 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
     }
     if(groups.has('belt')){
       for(const part of ['wrap_and_knot','short','long'])assert.ok(names.includes('Belt_'+part));
-      for(const tag of ['short','long'])verifyFringe(bytes,doc,tag);
+      for(const tag of ['short','long']){
+        verifyFringe(bytes,doc,tag);
+        const node=doc.nodes.find(n=>n.name==='Belt_'+tag+'_picks');
+        const attr=doc.meshes[node.mesh].primitives[0].attributes.POSITION;
+        const points=dotFields.filter(f=>f.long===(tag==='long')).flatMap(dotLines).flatMap(l=>l.points);
+        assert.equal(doc.accessors[attr].count,points.length*7*9);
+      }
     }
     for(const a of doc.accessors)if(a.min)assert.ok([...a.min,...a.max].every(Number.isFinite));
   }
@@ -132,7 +138,7 @@ test('希奥利艾织带分区按元素排布，长带循环，短带保留错�
   for(let d=1;d<50;d++)assert.notDeepEqual([...repeat.slice(d),...repeat.slice(0,d)],repeat);
   for(let r=26;r<76;r++)for(let i=-7;i<=7;i++)assert.equal(element(true,i,r),element(true,i,r+50));
   assert.equal(element(true,0,39),'diamond');
-  assert.equal(element(true,4,39),'dot');
+  assert.equal(element(true,4,39),'diagonal');
   assert.equal(element(true,0,64),'');
   assert.equal(element(true,2,64),'hook');
   assert.equal(element(false,-4,53),'diamond');
@@ -156,5 +162,49 @@ test('希奥利艾长短带的内外边纹分别比对原图',async()=>{
       for(let i=offset;i<offset+3;i++){sum+=Math.abs(a[i]-b[i]);count++;}
     }
     assert.ok(sum/count<30,'边纹 RGB 平均绝对差 '+sum/count);
+  }
+});
+
+test('两带斜列逐行换相，短带中段不补齐空格，长带末端截止于收尾',()=>{
+  const lines=dotFields.map(dotLines);
+  assert.equal(lines.flat().length,44);
+  assert.deepEqual(lines[0].map(l=>l.offset),[-8,-4,4,8]);
+  assert.deepEqual(lines[1].map(l=>l.offset),[-6,-2,4,8]);
+  for(const i of [2,3]){
+    assert.deepEqual(lines[i].map(l=>[l.offset,l.points.length]),[[-6,8],[6,7]]);
+    const start=dotFields[i].start;
+    for(const [x,y] of [[1,20],[0,5],[0,9],[0,17],[0,21]])assert.equal(element(false,x,start+y),'');
+  }
+  for(const field of dotFields)for(const line of dotLines(field)){
+    const {points}=line;
+    for(const [i,{col,row}] of points.entries()){
+      assert.equal(element(field.long,col,row),'diagonal');
+      assert.equal(Math.abs((row+col)%2),1);
+      assert.ok(row<=(field.long?296:258));
+      if(i)assert.deepEqual([col-points[i-1].col,row-points[i-1].row],[1,1]);
+    }
+  }
+});
+
+test('正面重投影保留短带第 3、4 组红点，点间露出底色',async()=>{
+  const imgs=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(file=>
+    sharp('public/assets/research/limis/'+file).removeAlpha().raw().toBuffer()));
+  for(const field of dotFields.slice(2,4))for(const line of dotLines(field)){
+    const scores=imgs.map(pixels=>{
+      const redness=([x,y])=>{
+        const i=3*(781*Math.floor(y)+Math.floor(x));
+        return 1-pixels[i+1]/Math.max(1,pixels[i]);
+      };
+      let sum=0,contrast=0;
+      for(const point of line.points){
+        const [x,y]=dotPosition(false,point);
+        const centre=redness(locate(false,y,x));
+        sum+=centre;
+        contrast+=centre-(redness(locate(false,y-1,x))+redness(locate(false,y+1,x)))/2;
+      }
+      return [sum/line.points.length,contrast/line.points.length];
+    });
+    assert.ok(scores[1][1]>.18);
+    assert.ok(Math.abs(scores[0][0]-scores[1][0])<.16);
   }
 });

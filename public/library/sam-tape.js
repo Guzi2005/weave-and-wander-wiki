@@ -96,6 +96,39 @@ const offsetGroup=[[-1,50],[-4,53],[2,53],[-7,56],[5,56],[-4,57],[-1,60],[2,63],
 const fieldStarts=[-46,0,46,104,136,186,232];
 const hooked=[-8,38,84,174,220];
 const nearest=(a,n)=>a.reduce((p,v)=>abs(n-p)<abs(n-v)?p:v);
+// Local 15-column pattern field. A tuple is [row offset from the centre
+// diagonal, first column, last column]. Columns are signed about the axis.
+// Endpoints stop before the adjacent block. Do not extend lines to a border.
+const paired=[[-8,0,6],[-4,-2,6],[4,-6,2],[8,-6,0]];
+const shifted=[[-6,-1,6],[-2,-2,5],[4,-3,2],[8,-6,-2]];
+const single=[[-6,-1,6],[6,-6,0]];
+export const dotFields=[
+  ...fieldStarts.slice(1).map((start,i)=>({long:false,start,label:'短带 · 第 '+(i+1)+' 组'})),
+  ...Array.from({length:6},(_,i)=>({long:true,start:26+50*i,label:'长带 · 第 '+(i+1)+' 组'+(i===5?'（收尾残段）':'')}))
+];
+function paths(long,start){
+  if(long)return paired;
+  if(start===46)return shifted;
+  return start===104||start===136?single:paired;
+}
+export function dotLines({long,start}){
+  const last=long?296:258;
+  return paths(long,start).map(([offset,a,b])=>{
+    const points=[];
+    for(let col=a;col<=b;col++){
+      const row=start+13+offset+col;
+      if(row<=last)points.push({col,row});
+    }
+    return {offset,points};
+  });
+}
+// The odd/even sheds alternate. Successive exposed pattern ends advance
+// one column and one pick together, leaving the opposite phase unpicked.
+function dotAt(long,col,row,local){
+  if(abs(row+col)%2!==1)return false;
+  return paths(long,row-local).some(([offset,a,b])=>
+    col>=a&&col<=b&&local-col===13+offset);
+}
 export function element(long,col,row){
   const x=abs(col);
   const h=long?abs(row-14-50*round((row-14)/50)):abs(row-nearest(hooked,row));
@@ -113,10 +146,11 @@ export function element(long,col,row){
     if(h===9&&x===6)return 'dot';
     return '';
   }
+  if(dotAt(long,col,row,y))return 'diagonal';
   if(!long){
     if(row>=48&&row<=62){
       if(offsetGroup.some(([cx,cy])=>abs(col-cx)+abs(row-cy)<=2))return 'diamond';
-      return (abs(col-row+61)%4===0&&row>=50)?'dot':'';
+      return '';
     }
     const k=min(abs(row-100),abs(row-133));
     if(k<5&&x-k>=2&&x-k<=4)return 'angle';
@@ -125,14 +159,7 @@ export function element(long,col,row){
   }
   if(diamonds.some(([cx,cy])=>abs(col-cx)+abs(y-cy)<=2))return 'diamond';
   if((y===0||y===26)&&x>=6||(y===1||y===25)&&x===7)return 'corner';
-  // Thin dotted diagonals pass between the blocks. Retain the two
-  // quieter fields between the opposed angles on the shorter drop.
-  const d=abs(col-y+13);
   if((y===0||y===26)&&x===3)return 'dot';
-  if(y>=3&&y<=23&&(d===4||d===8||d===12)){
-    if(!long&&row>103&&row<163)return d===8?'dot':'';
-    return 'dot';
-  }
   return '';
 }
 
@@ -152,15 +179,32 @@ function border(x,row,long){
   if(a<4.4&&abs(row-2*round(row/2))<.32)return 'ffdf86';
   return long?'41713c':'2d5c38';
 }
+function threadOffset(long,row){
+  return long?(row>132?-.1:.06):(row>204&&row<230?-.19:row>232 ? .12 : .03);
+}
+function pickOffset(long,row){return long?(row<120 ? .11 : .23):.29;}
+export function dotPosition(long,{col,row}){
+  return [col*(long?1.045:1.054)+threadOffset(long,row),row+pickOffset(long,row)];
+}
+// Short exposure of one coloured warp. The crown catches light and the
+// ground closes around the two ends, separating adjacent visible picks.
+function shortFloat(long,dx,dy){
+  const side=abs(dx),tip=abs(dy);
+  if(side*side+tip*tip*.81>.268)return long?'ffe4c4':'f5d8b0';
+  if(tip>.42)return long?'ea3516':'dc1307';
+  if(dx<-.34)return long?'d92513':'c1100c';
+  return long?(dx<0?'ff321a':'ff1709'):(dx<0?'ff1904':'f40503');
+}
 export function ink(long,x,row){
   if(abs(x)>=7.5)return border(x,row,long);
   // The centre and the edges have different pitches and a small registration
   // offset. The first short-band transition shortens one side of a diamond.
-  const phase=row-(long?(row<120 ? .11 : .23):.29);
-  const shift=long?(row>132?-.1:.06):(row>204&&row<230?-.19:row>232 ? .12 : .03);
+  const phase=row-pickOffset(long,row);
+  const shift=threadOffset(long,row);
   const inner=(x-shift)/(long?1.045:1.054);
   const j=round(inner),i=round(phase);
   let part=element(long,j,i);
+  if(part==='diagonal')return shortFloat(long,inner-j,phase-i);
   const v=long?phase-26-50*round((phase-39)/50):phase-nearest(fieldStarts,phase-13);
   const offset=!long&&phase>=47.5&&phase<68;
   const dist=(offset?offsetGroup:diamonds).reduce((r,[cx,cy])=>
@@ -179,7 +223,6 @@ export function ink(long,x,row){
   const h=long?abs(phase-14-50*round((phase-14)/50)):abs(phase-nearest(hooked,phase));
   if(!part&&h<6&&abs(abs(inner)-h)>.43&&abs(abs(inner)-h)<.96)return long?'ff784a':'f25b37';
   if(!part&&h<7&&abs(abs(inner)-h)<.33)return long?'ffd5b3':'fbb48e';
-  if(!long&&part==='dot'&&phase>=104&&phase<163)return 'f98257';
   if(part==='diamond'&&abs(inner-j)>.4&&abs(phase-i)>.29)return long?'ff7648':'f64b24';
   return (part?(long?palette.bright:palette.red):(long?palette.pale:palette.light))[tone];
 }

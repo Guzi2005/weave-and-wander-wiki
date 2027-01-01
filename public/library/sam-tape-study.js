@@ -1,3 +1,4 @@
+import {dotStudy,mountDots} from './sam-dot-study.js';
 import {locate,tapeColour} from './sam-tape.js';
 import {paragraphNote} from './web-reference.js';
 
@@ -35,6 +36,9 @@ const options=list=>list.map(([label],i)=>'<option value="'+i+'">'+label+'</opti
 const modes=['原图','叠合','模型','差异'];
 export function tapeStudy(record){
   if(![parent,parent+'-BELT'].includes(record?.id))return '';
+  const craft='按挑织带示例，图案经线分两组交替起落。这里把一个红点试作成一小段浮出布面的红线，首尾沉入浅色地。下一行换到相邻的一列，浅色地把各点隔开。这个示例只用于模拟显线方式，馆图无法证实每根纱的穿法。';
+  const reference={author:'Deborah Peters',title:'Baltic Weave',date:'2024-03-25',accessed:'2027-01-01',
+    section:'图案经线与奇偶行示例',url:'https://deborahpeterscreations.blogspot.com/2024/03/baltic-weave.html'};
   const note=(key,text)=>'<p>'+text+paragraphNote(record.id+'-tape-'+key,{...record.source,
     section:'ŠAM E–O 23/1-5 · 正面 211140388 · 两根垂带，第 940 至 1824 行'},text)+'</p>';
   return `<section class="ap-detail-section" data-ai-section="${record.id}:tape">
@@ -42,6 +46,11 @@ export function tapeStudy(record){
     ${note('field','试作把中心纹分成 15 列。沿长带从腰向下看，菱块先分向两边，再从左上向右下斜接，空隙里穿过斜排小点。下一组红色交叉纹中间留白，端部向内回钩。两组在模型中合成 50 行的循环。')}
     ${note('edge','从中心向外看，两侧依次是深色细条、浅黄短格、玫红横格和带浅点的绿边。短格和横格隔行再现。两边按相反次序排色，长带扭转处按各自的出线高度对齐。')}
     ${note('change','短带第二组菱块上半段偏左，随后两处交叉缩成相向折角，末段交叉的上端又直接接入菱块。模型将这几处分别排布，收尾处由三排长格转入红白小格。')}
+    <h3>斜排红点 · 逐列叠合</h3>
+    <p>${craft}${paragraphNote(record.id+'-tape-sheds',reference,craft)}</p>
+    ${note('dots','试作按从腰向下的次序编号。常规菱块组的中间斜线两侧各排两列红点，错开 4 行。短带第 2 组随菱块移位，第 3、4 组每侧只排一列，移到原先两列之间。长带下端随扭转变窄，最末一组只比较收尾前的可见部分。')}
+    ${dotStudy()}
+    <h3>整带与边纹 · 横向展平</h3>
     <div data-tape-study>
       <div class="sam-compare-controls">
         <select aria-label="纹样段落">${options(samples)}</select>
@@ -168,5 +177,6 @@ export function mountTape(root){
     buttons.forEach((button,i)=>button.onclick=()=>{mode=i;draw();});
     slider.oninput=()=>{mode=1;draw();};
     change();
+    mountDots(root,images,sample);
   }).catch(()=>{status.textContent='未能载入叠合图，请打开馆方正面图核对。';});
 }

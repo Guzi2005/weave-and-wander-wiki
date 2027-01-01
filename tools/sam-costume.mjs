@@ -4,7 +4,7 @@ import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // Depth, knot, rear, fold intake and physical scale are display hypotheses.
 import {writeFile} from 'node:fs/promises';
 import {garment} from './lem-glb.mjs';
-import {registration,span,rowAtY} from '../public/library/sam-tape.js';
+import {registration,span,rowAtY,dotFields,dotLines,dotPosition,locate} from '../public/library/sam-tape.js';
 import {charts,tapeStart,tapeEnd} from './sam-weave.mjs';
 const {sin,cos,abs,sqrt,PI,max,min,exp}=Math, tau=2*PI;
 const textures=await charts();
@@ -224,6 +224,33 @@ for(const only of ['Set',...groups]){
      const along=rowAtY(long,y-tilt*(u-.5)*24/19.5*fade);
      return [x,y,z,u,(along-tapeStart)/(limit-tapeStart)];
    }));
+   // A diagonal is a succession of separate warp floats. Each crest
+   // follows the warp over the local fold and returns through the cloth.
+   // Depth and spread are trial parameters in front-photo pixel units.
+   batch('Belt_'+tag+'_picks','yarn',grid=>{
+     const length=long?1004:929;
+     for(const field of dotFields.filter(f=>f.long===long)){
+       for(const line of dotLines(field))for(const point of line.points){
+         const [col,row]=dotPosition(long,point);
+         const [,cy]=locate(long,row,col);
+         const [,width]=span(cy,long);
+         const middle=col/12;
+         const v0=(cy-820)/length;
+         const slope=(end(side,v0,middle+.01)[2]-end(side,v0,middle-.01)[2])/(width*.01);
+         const norm=Math.hypot(1,slope);
+         const base=long?[.96,.041,.015]:[.90,.016,.007];
+         grid(6,8,(s,t)=>{
+           const cross=2*s-1;
+           const u=middle+cross*.023*(.62+.38*sin(PI*t));
+           const v=v0+((t-.5)*3.25-middle*.45*sin(v0*13))/length;
+           const [x,y,z]=end(side,v,u);
+           const lift=.43*sin(PI*t)*cos(cross*PI/2)-.035;
+           const light=.9+.09*cos(PI*cross)+.05*sin(t*PI*5+cross);
+           return [x-lift*slope/norm,y,z+lift/norm,0,0,base.map(c=>c*light)];
+         });
+       }
+     }
+   });
    fringe(batch,end,side,tag);
  }
  for(let k=0;k<2;k++){
