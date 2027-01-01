@@ -218,13 +218,13 @@ export function readGraph(raw){
 }
 
 // Size the preview copy only. Seams point to edge indices, which grading preserves.
-const fitSizes={doll:[1.955,.68,.58],child:[.70,.29,.24],female:[1.32,.50,.44],male:[1.44,.56,.52]};
+const fitSizes={doll:[1.955,.68,.58],child:[1.13,.435,.38],female:[1.32,.50,.44],male:[1.44,.56,.52]};
 export function fitGraph(graph,target){
   const source=graph.form||'doll';
   if(graph.toga||source===target)return graph;
   // Gathered cuffs grade at the wrist independently of sleeve fullness.
   // Values are fitting allowances, not measurements from the source drawing.
-  const wrist={doll:47,child:18,female:24,male:27};
+  const wrist={doll:47,child:20,female:24,male:27};
   const [length,width,arm]=fitSizes[target].map((n,i)=>n/fitSizes[source][i]);
   return {...graph,...(graph.source?.preset==='ua-tucked-skirt'?{cutScale:[width,length]}:{}),pieces:graph.pieces.map(p=>{
     if(p.place==='flat')return p;

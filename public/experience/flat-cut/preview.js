@@ -349,7 +349,7 @@ export function preview(host,signal,select,notice,onReady){
     }
     if(!['child','female','male'].includes(kind))return;
     try{
-      if(!bytes)bytes=fetch(new URL('./forms.bin?v=mixamo',import.meta.url),{signal}).then(r=>{
+      if(!bytes)bytes=fetch(new URL('./forms.bin?v=school10',import.meta.url),{signal}).then(r=>{
         if(!r.ok)throw Error('form');return r.arrayBuffer();
       });
       const data=await bytes;
@@ -358,7 +358,7 @@ export function preview(host,signal,select,notice,onReady){
       adult=createForm(data,kind);bodyType=kind;scene.add(adult);
       activate(adult,reframe);dispose(previous);return adult.userData.form;
     }catch(e){
-      if(!signal.aborted){bytes=null;notice((kind==='child'?'幼儿':'成人')+'体模加载失败，请重试',true);console.error(e)}
+      if(!signal.aborted){bytes=null;notice((kind==='child'?'儿童':'成人')+'体模加载失败，请重试',true);console.error(e)}
     }
   }
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{

@@ -1,6 +1,6 @@
-"""Pack CC0 MakeHuman core geometry for the two fabric dress forms (no skin maps).
+"""Pack CC0 MakeHuman core geometry for the adult and school-age dress forms (no skin maps).
 Source https://github.com/makehumancommunity/mpfb2/tree/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data
-Run with a folder containing 3dobjs/base.obj and the six macrodetails/*-young.target.gz
+Run with a folder containing 3dobjs/base.obj and the six macrodetails/*-young.target.gz and six *-child.target.gz
 files plus rigs/standard/{rig,weights}.mixamo.json (flat or in the repository tree).
 Requires numpy.
 """
@@ -68,3 +68,17 @@ with output.open('wb') as dest:
         centers = [head(coords,rig[name]) for name in names]
         centers.append(coords[np.unique(groups['joint-l-eye'])].mean(axis=0))
         dest.write(np.vstack((centers, body)).astype('<f4').tobytes())
+
+    # A separate neutral rest mesh. Derive all 52 pivots and both eye centres
+    # from the child target data, never from either packed adult form.
+    coords = np.array(vertices)
+    for prefix in ('african', 'asian', 'caucasian'):
+        for gender in ('female', 'male'):
+            name = f'{prefix}-{gender}-child.target.gz'
+            data = np.loadtxt(source / name if (source / name).exists() else source / 'targets/macrodetails' / name)
+            coords[data[:, 0].astype(int)] += data[:, 1:]/6
+    coords[:, 1] -= coords[:count, 1].min()
+    coords *= 1.40 / coords[:count, 1].max()
+    centers = [head(coords,rig[name]) for name in names]
+    centers.append(coords[np.unique(groups['joint-l-eye'])].mean(axis=0))
+    dest.write(np.vstack((centers, coords[:count])).astype('<f4').tobytes())

@@ -47,7 +47,7 @@ test('围裙目录包含基础围裙、两款屁股帘和邦典，试穿与平�
   const apron=items.find(row=>row.id==='node-aprons');
   assert.equal(apron.children.find(c=>c.title==='邦典').children[0].id,'node-bangdian');
   assert.equal(apron.children.find(c=>c.title==='屁股帘').children.length,2);
-  const form=createForm(Uint8Array.from(file('experience/flat-cut/forms.bin')).buffer,'child').userData.form;
+  const form=createForm(Uint8Array.from(file('experience/flat-cut/forms.bin')).buffer,'toddler').userData.form;
   for(const apronStyle of Object.keys(rearPresets)){
     const obj=plainApron({apronStyle},form);
     const band=obj.getObjectByName('RearApronWaist').geometry.attributes.position.array;

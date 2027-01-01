@@ -4,8 +4,8 @@ import * as T from '../../vendor/three/build/three.module.js';
 // The source rig is kept (same topology, weights and 52 bones) but height,
 // head-to-body ratio, limb length and waist/hip sections are remapped
 // independently instead of uniformly scaling an adult.
-export const CHILD_HEIGHT=0.86;
-export const childZones=Object.freeze({hip:.455,waist:.555,bust:.655});
+export const TODDLER_HEIGHT=0.86;
+export const toddlerZones=Object.freeze({hip:.455,waist:.555,bust:.655});
 export const childPalette=Object.freeze({skin:'#f7e2d2',top:'#fbf3e4',pants:'#dbe8ec'});
 
 
@@ -54,9 +54,9 @@ function regionScale(region,v,G){
   if(region==='foot')return [1.04*G,1.00*G];
   // Torso: keep the hip reasonably narrow while filling the toddler belly
   // and flattening the upper chest, so waist/hip does not scale linearly.
-  const belly=Math.exp(-(((v-childZones.waist)/.09)**2));
+  const belly=Math.exp(-(((v-toddlerZones.waist)/.09)**2));
   const chest=Math.exp(-(((v-.665)/.08)**2));
-  const hip=Math.exp(-(((v-childZones.hip)/.09)**2));
+  const hip=Math.exp(-(((v-toddlerZones.hip)/.09)**2));
   return [
     G*(1.08+.32*belly+.05*chest+.04*hip),
     G*(1.10+.40*belly+.03*chest+.03*hip)
@@ -104,7 +104,7 @@ export function createChildForm({links,joints,weights,female,male}){
     [srcAnkle,.055],
     [srcKnee,.25],
     [srcHip,.455],
-    [.611,childZones.waist],
+    [.611,toddlerZones.waist],
     [srcShoulder,.75],
     [srcNeck,.785],
     [srcHead,.805],
@@ -124,18 +124,18 @@ export function createChildForm({links,joints,weights,female,male}){
   const mapY=y=>{
     const u=(y-minY)/sourceHeight;
     if(u<=0)return 0;
-    if(u>=1)return CHILD_HEIGHT;
+    if(u>=1)return TODDLER_HEIGHT;
     for(let i=1;i<anchors.length;i++){
       const [s0,t0]=anchors[i-1],[s1,t1]=anchors[i];
-      if(u<=s1)return (t0+(t1-t0)*(u-s0)/(s1-s0))*CHILD_HEIGHT;
+      if(u<=s1)return (t0+(t1-t0)*(u-s0)/(s1-s0))*TODDLER_HEIGHT;
     }
-    return CHILD_HEIGHT;
+    return TODDLER_HEIGHT;
   };
 
-  const G=CHILD_HEIGHT/sourceHeight;
+  const G=TODDLER_HEIGHT/sourceHeight;
   const basePositions=positions.map((p,i)=>{
     const region=boneRegion(names[i]);
-    const q=mapY(p.y)/CHILD_HEIGHT;
+    const q=mapY(p.y)/TODDLER_HEIGHT;
     const [fx,fz]=regionScale(region,q,G);
     return new T.Vector3(p.x*fx,mapY(p.y),p.z*fz);
   });
@@ -170,13 +170,13 @@ export function createChildForm({links,joints,weights,female,male}){
   };
   const colors=new Float32Array(count*3);
   const armMask=new Uint8Array(count);
-  const eyeV=mapY(eye.y)/CHILD_HEIGHT;
+  const eyeV=mapY(eye.y)/TODDLER_HEIGHT;
   const [eyeX,eyeZ]=regionScale('head',eyeV,G);
-  const childEye=new T.Vector3(eye.x*eyeX*1.06,mapY(eye.y)-.004*CHILD_HEIGHT,eye.z*eyeZ+.002*CHILD_HEIGHT);
+  const childEye=new T.Vector3(eye.x*eyeX*1.06,mapY(eye.y)-.004*TODDLER_HEIGHT,eye.z*eyeZ+.002*TODDLER_HEIGHT);
 
   for(let i=0;i<count;i++){
     const sx=points[i*3],sy=points[i*3+1],sz=points[i*3+2];
-    const v=mapY(sy)/CHILD_HEIGHT;
+    const v=mapY(sy)/TODDLER_HEIGHT;
     let fx=0,fz=0,total=0,armWeight=0,torsoWeight=0;
     for(let k=0;k<4;k++){
       const w=weights[i*4+k];
@@ -213,7 +213,7 @@ export function createChildForm({links,joints,weights,female,male}){
       if(part==='head'||part==='neck'||part==='hand'||part==='foot')skin+=w;
       else if(part==='arm'||part==='shoulder')top+=w;
       else if(part==='leg')pants+=w;
-      else if(q.y>=childZones.waist*CHILD_HEIGHT)top+=w;
+      else if(q.y>=toddlerZones.waist*TODDLER_HEIGHT)top+=w;
       else pants+=w;
     }
     const color=skin>=top&&skin>=pants?palette.skin:top>=pants?palette.top:palette.pants;
@@ -226,11 +226,63 @@ export function createChildForm({links,joints,weights,female,male}){
     points,
     colors,
     armMask,
-    zones:childZones,
-    height:CHILD_HEIGHT,
+    zones:toddlerZones,
+    height:TODDLER_HEIGHT,
     sourceHeight,
-    eyeRadius:.0105*CHILD_HEIGHT,
+    eyeRadius:.0105*TODDLER_HEIGHT,
     eyeColor:palette.eye,
     palette:childPalette
   };
+}
+// School form is stored separately from the two adult rest meshes. The
+// historical 86 cm toddler above is used only by the rear-apron exhibit.
+export const CHILD_HEIGHT=1.40;
+export const childZones=Object.freeze({hip:.515,waist:.60,bust:.705});
+export function schoolForm(links,joints,weights,block){
+  const {points}=block,colors=new Float32Array(points.length);
+  const armMask=new Uint8Array(points.length/3);
+  const parts=links.map(([name])=>bonePart(name));
+  const palette=['#ddc4a9','#eee8de','#a4b2bb'].map(hex=>new T.Color(hex));
+  for(let i=0;i<armMask.length;i++){
+    const y=points[3*i+1],part=parts[joints[4*i]];
+    let arm=0;
+    for(let j=i*4;j<i*4+4;j++)if(['arm','hand'].includes(parts[joints[j]]))arm+=weights[j];
+    armMask[i]=arm>.48?1:0;
+    const exposed=['head','neck','hand','foot'].includes(part);
+    palette[exposed?0:armMask[i]||y>=childZones.waist*CHILD_HEIGHT?1:2].toArray(colors,3*i);
+  }
+  return {...block,colors,armMask,eyeRadius:.0115,eyeColor:new T.Color('#af9278')};
+}
+
+// One parted cap, extending down over the ears in broad, slightly uneven locks.
+// Its rim curves forward at the temples and clears the neck and shoulder seams.
+export function schoolHair(pivot){
+  const vertices=[],index=[],n=144,rows=40;
+  const {sin,cos,PI}=Math,{smoothstep,lerp}=T.MathUtils;
+  for(let j=0;j<=rows;j++)for(let i=0;i<n;i++){
+    const a=2*PI*i/n,c=cos(a),s=sin(a),t=j/rows;
+    const fringe=smoothstep(c,.29,.69);
+    const edge=lerp(1.52,1.03,fringe)+.23*Math.abs(s)*fringe+.032*sin(5*a);
+    const u=Math.min(1,t/.54),v=Math.max(0,(t-.54)/.46);
+    const angle=edge*u;
+    const curl=sin(15*a+2*t+sin(4*a))+.42*cos(28*a-3*t);
+    const wave=(.003*curl+.004*sin(7*a+5*t))*t;
+    const r=sin(angle)*(1+(1-fringe)*(.075*v+.045*sin(v*PI*2))+wave*(12-8*fringe));
+    const x=.092*r*s+.008*(1-u)**2;
+    const z=.043+.119*r*c-.008*v*(1-fringe)-.009*v*v-.006*v*fringe;
+    const hem=1.15+.022*s*s+.004*sin(7*a)+.004*curl;
+    const y=1.285+.129*cos(angle)-v*lerp(1.285+.129*cos(edge)-hem,.014,fringe)
+      -.002*Math.exp(-((x-.008)**2)/.00006)*smoothstep(c,-.82,.1);
+    vertices.push(x-pivot.x,y-pivot.y,z-pivot.z);
+    if(j){
+      const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n;
+      index.push(a,a+n,b,b,a+n,b+n);
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setIndex(index);g.computeVertexNormals();
+  const hair=new T.Mesh(g,new T.MeshStandardMaterial({color:0x644737,roughness:.93,side:T.DoubleSide}));
+  hair.name='ShoulderHair';
+  return hair;
 }

@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/build/three.module.js';
-import {createChildForm,childZones} from './child-form.js';
+import {schoolForm,schoolHair,childZones,createChildForm,toddlerZones} from './child-form.js';
 
 const bindHands=new WeakMap();
 // Turn the doll's thumb edge forward at rest. Twist about the forearm
@@ -50,7 +50,7 @@ export const bodyFields={height:'身高',shoulder:'肩宽',bust:'胸围',waist:'
 const {lerp,clamp}=T.MathUtils;
 const vec=(...args)=>new T.Vector3(...args);
 export function readForm(bytes,kind){
-  if(kind!=='female'&&kind!=='male'&&kind!=='child')throw Error('未知人台');
+  if(kind!=='female'&&kind!=='male'&&kind!=='child'&&kind!=='toddler')throw Error('未知人台');
   const [count,size,jsonBytes]=new Uint32Array(bytes,0,3);
   const links=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,12,jsonBytes)));
   const indices=new Uint16Array(bytes,12+jsonBytes,size);
@@ -66,7 +66,8 @@ export function readForm(bytes,kind){
       points:pos.subarray((links.length+1)*3)
     };
   };
-  if(kind==='child'){
+  if(kind==='child')return {indices,links,joints,weights,...schoolForm(links,joints,weights,block(base+stride*8))};
+  if(kind==='toddler'){
     const adapted=createChildForm({
       links,joints,weights,
       female:block(base),
@@ -112,7 +113,7 @@ function section(points,indices,y,limit,skip){
 }
 export function createForm(bytes,kind){
   const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor}=readForm(bytes,kind);
-  const child=kind==='child';
+  const child=kind==='child'||kind==='toddler';
   const get=name=>positions[links.findIndex(([id])=>id===name)];
   const s=get('LeftArm'),e=get('LeftForeArm'),w=get('LeftHand');
   const root=new T.Group(),skin=new T.BufferGeometry();
@@ -131,7 +132,7 @@ export function createForm(bytes,kind){
   surface.frustumCulled=false;
   surface.name='DressForm';root.add(surface);
   const tape={},dims={height:Math.round(H*100),shoulder:Math.round(200*S),arm:Math.round(A*100)};
-  const zones=child?{hip:childZones.hip,waist:childZones.waist,bust:childZones.bust}
+  const zones=child?(kind==='toddler'?toddlerZones:childZones)
     :{hip:.514,waist:.611,bust:kind==='female'?.729:.745};
   const waistY=H*zones.waist;
   for(const [key,h] of Object.entries(zones)){
@@ -165,6 +166,7 @@ export function createForm(bytes,kind){
     const ball=new T.Mesh(new T.SphereGeometry(eyeRadius??.0078*H,16,10),eyeMaterial);
     ball.position.set(sign*eye.x,eye.y,eye.z).sub(get('Head'));skull.add(ball);
   }
+  if(kind==='child')skull.add(schoolHair(get('Head')));
   const rest=[],limbs=['L','R'].map((side,i)=>{
     const [clav,arm,elbow,hand]=['Clavicle','UpperArm','Forearm','Hand'].map(n=>root.getObjectByName(n+side));
     const sign=i?1:-1;
@@ -220,7 +222,7 @@ export function createForm(bytes,kind){
     return {rx:largest('rx')+profilePad,rz:(front+back)/2+profilePad,z:(front-back)/2};
   });
   const waistRings=Array.from({length:7},(_,i)=>{
-    const y=child?H*(childZones.waist+i*.011):H*.611+i*.01;
+    const y=child?H*(zones.waist+i*.011):H*.611+i*.01;
     const limit=child?H:H*.14,skip=child?armMask:undefined;
     return section(points,indices,y,limit,skip).hull.map(([x,z])=>vec(x,y,z));
   });

@@ -52,7 +52,7 @@ function editor(id,ref){
     }
     function show(){
       viewer?.cleanup();stage.replaceChildren();
-      const child=createForm(bytes,'child');form=child.userData.form;
+      const child=createForm(bytes,'toddler');form=child.userData.form;
       model=new T.Group();piece=null;
       if(!params.flat)model.add(child);
       update();
