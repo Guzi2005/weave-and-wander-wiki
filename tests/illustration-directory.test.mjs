@@ -20,7 +20,7 @@ const page=(origin='',extra={})=>imageLibrary(db,new URLSearchParams({topic:'ill
 test('插图依文献编号归集，分开同一图版库中的论文与图谱，保留原页码和回链',()=>{
   const paper='WW-BIB-LT-TUMENAS-2003',manual='WW-BIB-PL-OPOLE-2022';
   assert.match(page(),/图书与文献/);
-  assert.match(page(paper),/第 29 页 · 表 10（PDF 第 9 页）/);
+  assert.match(page(paper),/<span>第 29 页<\/span><span>表 10（PDF 第 9 页）<\/span>/);
   assert.match(page(paper),/href="#\/asset\/WW-BIB-LT-TUMENAS-2003"/);
   assert.doesNotMatch(page(paper),/op-06|lt-first|op-first/);
   assert.match(page(manual),/PDF 第 19 页/);
@@ -49,8 +49,9 @@ test('出处卡左列使用书封或首页，右列取同一组插图，专题�
     const card=html.split('origin='+group.id+'"')[1].split('</a>')[0];
     const [lead,strip]=card.split('class="il-samples"');
     assert.match(lead,/class="il-cover"/);
-    const hero=group.cover||group.plates[0].cover;
-    assert.ok(lead.includes('src="'+hero+'"'));
+    const hero=lead.match(/<img [^>]*src="([^"]+)"/)[1];
+    if(group.cover)assert.equal(hero,group.cover);
+    else assert.ok(group.plates.some(p=>p.cover===hero));
     const paths=Array.from(strip.matchAll(/<img [^>]*src="([^"]+)"/g),m=>m[1]);
     assert.ok(paths.length>0&&paths.length<=4);
     assert.equal(new Set([hero,...paths]).size,paths.length+1);
@@ -58,11 +59,15 @@ test('出处卡左列使用书封或首页，右列取同一组插图，专题�
   }
   assert.match(html,/class="il-cover"><img [^>]*src="\/assets\/patterns\/lt-op\/lt-first.png"/);
   assert.match(html,/class="il-samples"[^>]*><span [^>]*><img loading="lazy"[^>]+src="https:\/\/www\.lnkc\.lt/);
+  assert.match(html,/class="il-samples"[^>]*>[\s\S]*?class="il-caption"/);
+  assert.match(html,/ww-lsyi-p038-02-2.webp/);
+  assert.doesNotMatch(html,/·/);
+  for(const group of groups)assert.doesNotMatch(page(group.id).replace(/<[^>]*>/g,''),/ · /);
 });
 
 test('章节与分页只浏览当前出处，切换页不漏图，未识别的出处回到目录',()=>{
   const id='WW-BIB-LSYZWWTP-2026',plates=groups.find(g=>g.id===id).plates;
-  assert.match(page(id),/p5 · PDF 第 9 页/);
+  assert.match(page(id),/<span>p5<\/span><span>PDF 第 9 页<\/span>/);
   const chapter=page(id,{chapter:'前言'});
   assert.doesNotMatch(chapter,/WW-LSYI-P0[3-8]\d/);
   assert.match(page(id,{page:2}),/origin=WW-BIB-LSYZWWTP-2026&amp;page=3/);
