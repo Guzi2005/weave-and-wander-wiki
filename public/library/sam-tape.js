@@ -100,7 +100,9 @@ const nearest=(a,n)=>a.reduce((p,v)=>abs(n-p)<abs(n-v)?p:v);
 // diagonal, first column, last column]. Columns are signed about the axis.
 // Endpoints stop before the adjacent block. Do not extend lines to a border.
 const paired=[[-8,0,6],[-4,-2,6],[4,-6,2],[8,-6,0]];
-const shifted=[[-6,-1,6],[-2,-2,5],[4,-3,2],[8,-6,-2]];
+// The last two points of D touch the lower block on the photograph.
+// Keep the full stepped run even when those two floats appear joined.
+const shifted=[[-6,-1,6],[-2,-2,5],[4,-3,2],[8,-6,0]];
 const single=[[-6,-1,6],[6,-6,0]];
 export const dotFields=[
   ...fieldStarts.slice(1).map((start,i)=>({long:false,start,label:'短带 · 第 '+(i+1)+' 组'})),

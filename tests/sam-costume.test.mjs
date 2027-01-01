@@ -170,6 +170,7 @@ test('两带斜列逐行换相，短带中段不补齐空格，长带末端截�
   assert.equal(lines.flat().length,44);
   assert.deepEqual(lines[0].map(l=>l.offset),[-8,-4,4,8]);
   assert.deepEqual(lines[1].map(l=>l.offset),[-6,-2,4,8]);
+  assert.deepEqual(lines[1].map(l=>l.points.length),[8,8,6,7]);
   for(const i of [2,3]){
     assert.deepEqual(lines[i].map(l=>[l.offset,l.points.length]),[[-6,8],[6,7]]);
     const start=dotFields[i].start;
