@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addMiaoSamplerRecords} from '../lib/miao-samplers.mjs';
+import {okinawaDolls} from '../lib/okinawa-dolls.mjs';
+import {referenceUrl} from '../public/library/web-reference.js';
 import {imageInfo} from '../public/library/image-attribution.js';
 
-test('全屏著录跟随当前正背面、原图和馆藏号，分开图像与文字许可',()=>{
+test('全屏著录跟随当前正背面和馆藏号，原图直链留在侧栏，分开图像与文字许可',()=>{
   const db={records:[]};
   addMiaoSamplerRecords(db);
   const record=db.records.find(r=>r.id==='WW-NMP-20070800018');
@@ -14,7 +16,8 @@ test('全屏著录跟随当前正背面、原图和馆藏号，分开图像与�
     assert.ok(html.includes('data-primary-tag>'+view+'</span>'));
     assert.ok(html.includes('20070800018'));
     assert.ok(html.includes('苗族 · 采集地 '+record.museumObject.acquisitionPlace));
-    assert.ok(html.includes(entry.originalUrl.replaceAll('&','&amp;')));
+    assert.ok(!html.includes(entry.originalUrl.replaceAll('&','&amp;')));
+    assert.ok(html.includes(record.source.url.replaceAll('&','&amp;')));
     assert.ok(!html.includes(record.media[1-i].originalUrl.replaceAll('&','&amp;')));
     assert.match(html,/國立臺灣史前文化博物館.*by-nc\/3.0\/tw\/.*>CC BY-NC<.*馆藏描述.*by\/3.0\/tw\/.*>CC BY</);
   }
@@ -38,4 +41,15 @@ test('保留来源给出的改作说明，未知许可不补写，题名和外�
   assert.match(html,/&lt;img onerror=&quot;bad&quot;&gt;.*照片 &amp; 说明.*图集/);
   assert.doesNotMatch(html,/href=|<img|CC0|Public Domain/);
   assert.match(imageInfo({record,entry:{...entry,license:'CC0 1.0'}}),/>CC0 1.0 · 本站缩小并转为 WebP</);
+});
+
+test('商品图只链接原帖中的商品标题，原图保留给侧栏操作',()=>{
+  const record=okinawaDolls().find(r=>r.id==='WW-CAT-OKI-SK-3259');
+  const entry=record.media[0],sourceHref=referenceUrl(record.source);
+  assert.equal(decodeURIComponent(sourceHref),'https://mochishiba.skj.jp/goods/cf-3259.html#:~:text=(エイサーおかか)');
+  assert.match(entry.originalUrl,/4544815049923\.jpg$/);
+  const info=imageInfo({record,entry,sourceHref});
+  assert.ok(info.includes(sourceHref));
+  assert.match(info,/忠犬もちしば ↗/);
+  assert.doesNotMatch(info,/原图|\.jpg/);
 });

@@ -33,7 +33,7 @@ test('明信片逐张沿用正面画幅，异向地址面只转九十度，同�
       }
     }
   }
-  assert.deepEqual([rotated,upright],[55,24]);
+  assert.deepEqual([rotated,upright],[76,26]);
   const portrait={naturalWidth:600,naturalHeight:900};
   assert.equal(postcardBackFrame(portrait,portrait).rotate,false);
   assert.equal(postcardBackFrame({naturalWidth:900,naturalHeight:600},portrait).rotate,true);
@@ -41,7 +41,7 @@ test('明信片逐张沿用正面画幅，异向地址面只转九十度，同�
 
 test('TuckDB 逐张回链原件，封套不重复，地址面按藏品号和版本配对',async()=>{
   const sets=cardSets.filter(s=>s.site===tuckSite);
-  assert.deepEqual(sets.map(s=>[s.faces.length,s.extras.length]),[[6,8],[6,10],[6,6],[6,8],[21,22],[6,7]]);
+  assert.deepEqual(sets.map(s=>[s.faces.length,s.extras.length]),[[6,8],[6,10],[6,6],[6,8],[21,22],[6,7],[6,6],[12,15],[5,5]]);
   const seen=new Set();
   for(const set of sets){
     const html=view('set='+set.id);
@@ -70,11 +70,20 @@ test('TuckDB 逐张回链原件，封套不重复，地址面按藏品号和版�
       }
     }
   }
-  assert.equal(seen.size,51);
+  assert.equal(seen.size,74);
 });
 
 test('按片上族称分支和地名标注，职业、教别和地区旧称不自动生成族名',()=>{
   const face=id=>cardSets.flatMap(s=>s.faces).find(p=>p.sourceId===String(id));
+  assert.deepEqual(face(94018).people,['切尔克斯人']);
+  assert.deepEqual(face(94014).people,[]);
+  assert.deepEqual(face(108688).people,['扬克顿苏人','苏族']);
+  assert.deepEqual(face(108689).people,['苏族']);
+  assert.deepEqual(face(108685).people,[]);
+  assert.deepEqual(face(78371).people,['托达人']);
+  assert.deepEqual(face(78366).people,[]);
+  assert.ok(!face(78370));
+  assert.match(view('set=postcard-tuck-8973'),/78370-some-galiant-pioneers-61st-regiment/);
   assert.deepEqual(face(117465).people,['希卡里亚阿帕奇人','阿帕奇人']);
   assert.deepEqual(face(117467).people,['梅斯卡莱罗阿帕奇人','阿帕奇人']);
   assert.deepEqual(face(48060).depicted,['world-800']);
@@ -87,9 +96,9 @@ test('按片上族称分支和地名标注，职业、教别和地区旧称不�
 
 test('明信片总数只含正面，散张独立浏览，套系不混入卡牌',()=>{
   const shelf=view('');
-  assert.match(shelf,/aria-label="收录 95 张"/);
+  assert.match(shelf,/aria-label="收录 118 张"/);
   assert.equal(shelf.split('href="#/asset/images-WW-RO-STOMFF-2065"').length,2);
-  assert.equal(shelf.match(/data-cover-set=/g).length,8);
+  assert.equal(shelf.match(/data-cover-set=/g).length,11);
   assert.equal(shelf.match(/data-thumb=/g).length,5);
   assert.match(view('set=postcard-ukraine'),/放大身穿传统服饰的乌克兰女子/);
   for(const deck of [east,national]){

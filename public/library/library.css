@@ -321,12 +321,21 @@
 .ap-pattern-text p{margin:0 0 8px;font:14px/1.9 var(--sans)}
 .ap-pattern-text .ap-pattern-citation{font-size:12px;color:var(--ink-soft)}
 .ap-image-controls,.ap-image-info{display:none}
+.ap-lightbox[data-mode=image]{
+  --tool-size:40px;--tool-gap:4px;
+  background:rgba(11,15,19,.69);
+}
+.ap-lightbox[data-mode=image]::backdrop{backdrop-filter:blur(14px) saturate(.7)}
+.ap-lightbox[data-mode=image] .ap-lightbox-shell::before{
+  content:"";grid-area:2 / 1 / -1 / -1;background:rgba(14,18,22,.52);pointer-events:none;
+}
+.ap-lightbox[data-mode=image] :is(.ap-image-info,.ap-image-controls){position:relative}
 .ap-lightbox[data-mode=image] .ap-lightbox-shell{
   padding:0 0 env(safe-area-inset-bottom);
   grid-template:"stage stage stage" minmax(0,1fr) "caption tools close" auto / minmax(0,1fr) auto auto;
-  background:#202325;color:#f5f3e9;
+  background:transparent;color:#f5f3e9;
 }
-.ap-lightbox[data-mode=image] .ap-lightbox-stage{grid-area:stage;background:#101214;touch-action:none;user-select:none}
+.ap-lightbox[data-mode=image] .ap-lightbox-stage{grid-area:stage;background:transparent;touch-action:none;user-select:none}
 .ap-lightbox[data-mode=image] .ap-image-info{
   grid-area:caption;display:block;min-width:0;align-self:center;box-sizing:border-box;
   padding:11px 20px;max-height:min(28dvh,10rem);overflow:auto;overflow-wrap:anywhere;
@@ -346,19 +355,41 @@
 .ap-image-rights>span:first-child+a{margin-left:1em}
 .ap-image-info .ap-image-rights a{display:inline-block;vertical-align:bottom;max-width:100%;color:#c2e6ee;text-decoration:underline;text-underline-offset:3px}
 .ap-image-info .ap-image-rights a:is(:hover,:focus-visible){color:white}
-.ap-lightbox[data-mode=image] .ap-image-controls{grid-area:tools;display:flex;align-items:center;align-self:center;justify-content:center;gap:6px;padding:6px 0;font:13px var(--sans)}
-.ap-lightbox[data-mode=image] .ap-lightbox-close{grid-area:close;position:static;align-self:center;opacity:1;margin:0 12px 0 8px;color:inherit}
-.ap-image-controls button{min-width:38px;min-height:38px;padding:4px 10px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:color .18s ease,background .18s ease}
-.ap-image-controls button:is(:hover,:focus-visible),.ap-lightbox[data-mode=image] .ap-lightbox-close:is(:hover,:focus-visible){background:#f5f3e9;color:#14231e}
+.ap-lightbox[data-mode=image] .ap-image-controls{grid-area:tools;display:flex;align-items:center;align-self:center;justify-content:center;gap:var(--tool-gap);padding:6px 0;font:400 14px/1 var(--sans)}
+.ap-lightbox[data-mode=image] .ap-lightbox-close{grid-area:close;position:static;align-self:center;opacity:1;margin:0 12px 0 var(--tool-gap);color:inherit;transform:none}
+.ap-lightbox[data-mode=image] :is(.ap-image-controls button,.ap-lightbox-close):not([hidden]){
+  display:inline-grid;place-items:center;box-sizing:border-box;flex:none;
+  width:var(--tool-size);height:var(--tool-size);padding:0;border:0;border-radius:5px;
+  background:transparent;color:inherit;font:400 22px/1 var(--sans);cursor:pointer;
+}
+.ap-lightbox[data-mode=image] .ap-image-controls button:is([data-image-zoom=reset],[data-image-tags]){
+  width:auto;min-width:calc(2 * var(--tool-size));padding:0 8px;font:inherit;white-space:nowrap;
+}
+/* Centre the zoom strokes independently of CJK font baselines. */
+.ap-lightbox[data-mode=image] .ap-image-controls button:is([data-image-zoom=in],[data-image-zoom=out]){
+  font-size:0;position:relative;
+}
+.ap-image-controls :is([data-image-zoom=in],[data-image-zoom=out])::before,
+.ap-image-controls [data-image-zoom=in]::after{
+  content:"";position:absolute;inset:0;margin:auto;width:15px;height:2px;background:currentColor;border-radius:1px;
+}
+.ap-image-controls [data-image-zoom=in]::after{transform:rotate(90deg)}
+.ap-lightbox[data-mode=image] :is(.ap-image-controls,.ap-lightbox-close) svg{
+  display:block;width:20px;height:20px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.ap-lightbox[data-mode=image] :is(.ap-image-controls button,.ap-lightbox-close):is(:hover,:focus-visible){background:rgba(255,255,255,.16);color:white}
+.ap-lightbox[data-mode=image] :is(.ap-image-controls button,.ap-lightbox-close):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 .ap-image-controls [data-shelf-feedback]{max-width:8em;overflow-wrap:anywhere}
+.ethnic-colors .ap-lightbox[data-mode=image] .ap-lightbox-shell::before{content:none}
 .ethnic-colors .ap-lightbox[data-mode=image] :is(.ap-lightbox-shell,.ap-lightbox-stage){background:var(--paper);color:var(--ink)}
 .ethnic-colors .ap-image-info .ap-image-rights,.ethnic-colors .ap-image-info .ap-image-rights a{color:var(--indigo-deep)}
 @media(max-width:700px){
   .ap-lightbox[data-mode=image] .ap-lightbox-shell{grid-template:"stage stage" minmax(0,1fr) "caption caption" auto "tools close" auto / minmax(0,1fr) auto}
   .ap-lightbox[data-mode=image] .ap-image-info{padding:9px 14px 0;font-size:12px}
-  .ap-lightbox[data-mode=image] .ap-image-controls{gap:2px;flex-wrap:wrap;padding:4px}
+  .ap-lightbox[data-mode=image]{--tool-size:clamp(34px,10vw,40px);--tool-gap:2px}
+  .ap-lightbox[data-mode=image] .ap-image-controls{flex-wrap:wrap;padding:4px 0 4px 6px;justify-content:flex-end;font-size:13px}
   .ap-image-controls [data-shelf-feedback]{order:1;min-width:100%;text-align:center}
-  .ap-lightbox[data-mode=image] .ap-lightbox-close{margin:0 8px}
+  .ap-lightbox[data-mode=image] .ap-lightbox-close{margin:0 6px 0 var(--tool-gap)}
 }
 @media(min-width:701px) and (max-height:540px){
   .ap-lightbox[data-mode=image] .ap-image-info{padding:5px 12px;font-size:12px;line-height:1.5}
@@ -1417,8 +1448,6 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
   .ethnic-part-image{width:40%;flex-shrink:0}
   .ethnic-outfit .ethnic-part small{display:block;position:static}
 }
-
-.ap-lightbox[data-mode=image]::backdrop{backdrop-filter:blur(3px)}
 
 /* Country articles use the full reading column for the map. */
 #view #region-module>.rm-shell.has-region-cover{grid-template-columns:minmax(0,1fr)}
