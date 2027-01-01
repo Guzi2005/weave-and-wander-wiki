@@ -87,3 +87,44 @@ test('成人母版放码后不改纸样，急转时保留直开衩和连续的�
     assert.deepEqual(master,copy);
   }
 });
+
+test('MakeHuman 头部附件按人台分别装配，切换不改原始顶点和量体',()=>{
+  const path=new URL('../public/experience/flat-cut/portrait/',import.meta.url);
+  const assets=Uint8Array.from(readFileSync(new URL('heads.bin',path))).buffer;
+  const table=JSON.parse(new TextDecoder().decode(new Uint8Array(assets,2,new DataView(assets).getUint16(0,true))));
+  for(const name of [...Object.keys(table).filter(n=>n!=='uv'),'female','male','iris']){
+    assert.equal(readFileSync(new URL(name+'.webp',path)).toString('ascii',8,12),'WEBP');
+  }
+  const signatures=new Set();
+  for(const kind of ['female','male','child']){
+    const model=createForm(bytes,kind,assets),form=model.userData.form;
+    const body=model.getObjectByName('DressForm');
+    const rest=body.geometry.attributes.position.array.slice();
+    assert.equal(body.geometry.attributes.faceUV.count,rest.length/3);
+    assert.ok(body.geometry.attributes.faceUV.getZ(6844)>.99);
+    assert.deepEqual(form.dims,createForm(bytes,kind).userData.form.dims);
+    for(const hair of ['shoulder','tail','crop','crew','bob']){
+      form.appearance({...lookFor(kind),hair});
+      const mesh=model.getObjectByName(hair==='shoulder'?'ShoulderHair':'HairStrands');
+      assert.equal(mesh.parent.name,'Head');
+      for(const name of ['Iris','Brows','Lashes',mesh.name]){
+        const {geometry:g}=model.getObjectByName(name);
+        assert.equal(g.attributes.uv.count,g.attributes.position.count);
+        assert.ok(g.attributes.position.array.every(Number.isFinite));
+        assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+      }
+      if(hair==='shoulder'){
+        mesh.geometry.computeBoundingBox();
+        const box=mesh.geometry.boundingBox;
+        signatures.add(box.max.x-box.min.x);
+        assert.ok(Math.abs(mesh.localToWorld(box.min.clone()).y-form.shoulderY)<.065);
+      }
+      form.appearance({...lookFor(kind),mode:'white',hair});
+      assert.equal(mesh.material.userData.monochrome.value,1);
+      assert.equal(model.getObjectByName('EyeDetail').visible,false);
+    }
+    assert.deepEqual(rest,body.geometry.attributes.position.array);
+    form.appearance.dispose();
+  }
+  assert.equal(signatures.size,3);
+});

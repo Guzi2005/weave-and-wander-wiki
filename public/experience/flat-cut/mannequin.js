@@ -112,7 +112,7 @@ function section(points,indices,y,limit,skip){
   const length=hull.reduce((sum,p,i)=>sum+Math.hypot(p[0]-hull.at(i-1)[0],p[1]-hull.at(i-1)[1]),0);
   return {hull,length};
 }
-export function createForm(bytes,kind){
+export function createForm(bytes,kind,assets,redraw){
   const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor}=readForm(bytes,kind);
   const child=kind==='child'||kind==='toddler';
   const get=name=>positions[links.findIndex(([id])=>id===name)];
@@ -163,7 +163,7 @@ export function createForm(bytes,kind){
   surface.bind(new T.Skeleton(bones));
   const skull=root.getObjectByName('Head');
   const shoulderY=s.y+.035*H;
-  const appearance=kind==='toddler'?null:portrait(skull,get('Head'),eye,points,shoulderY,kind,surface);
+  const appearance=kind==='toddler'?null:portrait(skull,get('Head'),eye,points,shoulderY,kind,surface,assets,redraw);
   if(!appearance){
     const eyeMaterial=new T.MeshStandardMaterial({color:eyeColor.getHex(),roughness:.6});
     for(const sign of [-1,1]){

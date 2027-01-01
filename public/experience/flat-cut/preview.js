@@ -50,7 +50,7 @@ export function preview(host,signal,select,notice,onReady){
   sun.position.set(3,5,4);
   scene.add(sun,new T.HemisphereLight(0xffffff,0xe5ded3,1.65));
   let avatar,garment,lining,helper,inspect=false,bones=false,angles=[0,0],active='',last=0,frame=0,dirty=true,oldYaw=0;
-  let doll,adult,bytes,revision=0,measureLine,measureKey,bodyType='doll';
+  let doll,adult,bytes,heads,revision=0,measureLine,measureKey,bodyType='doll';
   const extras=new Map();
   let stack=[],hidden=new Set();
   const layerParts=()=>({current:garment,...Object.fromEntries(extras)});
@@ -278,6 +278,7 @@ export function preview(host,signal,select,notice,onReady){
   for(const element of [host,poseBar,topBar])if(element)observer.observe(element);
   fit();
   function dispose(obj){
+    obj?.userData.form?.appearance?.dispose?.();
     if(obj?.userData.release){obj.userData.release();obj.removeFromParent();return}
     obj?.traverse(n=>{if(obj.userData.gathered)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
     obj?.removeFromParent();
@@ -360,10 +361,13 @@ export function preview(host,signal,select,notice,onReady){
       if(!bytes)bytes=fetch(new URL('./forms.bin?v=school10',import.meta.url),{signal}).then(r=>{
         if(!r.ok)throw Error('form');return r.arrayBuffer();
       });
-      const data=await bytes;
+      heads??=fetch(new URL('./portrait/heads.bin',import.meta.url),{signal})
+        .then(r=>{if(!r.ok)throw Error('portrait');return r.arrayBuffer()})
+        .catch(()=>{heads=null;return null});
+      const [data,assets]=await Promise.all([bytes,heads]);
       if(seq!==revision||signal.aborted)return;
       const previous=adult,reframe=kind!==bodyType;
-      adult=createForm(data,kind);bodyType=kind;scene.add(adult);
+      adult=createForm(data,kind,assets,()=>{dirty=true});bodyType=kind;scene.add(adult);
       activate(adult,reframe);dispose(previous);return adult.userData.form;
     }catch(e){
       if(!signal.aborted){bytes=null;notice((kind==='child'?'儿童':'成人')+'体模加载失败，请重试',true);console.error(e)}

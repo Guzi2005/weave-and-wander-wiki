@@ -1,11 +1,12 @@
+import {headAssets} from './head-assets.js';
 import * as T from '../../vendor/three/build/three.module.js';
 
 const {sin,cos,PI}=Math;
 const {lerp,smoothstep}=T.MathUtils;
 const vec=(x,y,z)=>new T.Vector3(x,y,z);
-export const styles={crop:'短发',bob:'齐耳短发',shoulder:'齐肩发',coil:'低发髻',bare:'无发'};
+export const styles={crop:'短发',bob:'侧分短发',shoulder:'齐肩发',coil:'低发髻',tail:'马尾',crew:'背梳',bare:'无发'};
 export function lookFor(kind){
-  return {mode:'skin',hair:kind==='child'?'shoulder':kind==='male'?'crop':'coil',
+  return {mode:'skin',hair:kind==='child'?'shoulder':kind==='male'?'crop':'tail',
     skin:'#e8bb9b',iris:'#61503d',locks:'#54392d'};
 }
 
@@ -119,16 +120,32 @@ function groom(style,eye,pivot,shoulderY,kind,mat){
   return hair;
 }
 
-export function portrait(skull,pivot,eye,points,shoulderY,kind,body){
+export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=()=>{}){
+  const kit=data&&headAssets(data,points,pivot,kind,body,redraw);
   const material=(color,roughness,vertexColors=false)=>new T.MeshStandardMaterial({color,roughness,vertexColors,side:T.DoubleSide});
-  const hairMat=material(0x54392d,.67,true),lashMat=material(0x49352c,.73,true);
+  const hairMat=material(0x54392d,.67,true);
   const sclera=material(0xeee4d7,.41),iris=material(0x604831,.42,true),pupil=material(0x171310,.26);
+  if(kit){
+    iris.map=kit.map('iris');
+    // A softbox reflected by the spherical cornea. Its position changes
+    // with the eye normal and viewing direction, including over the pupil.
+    const cornea=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 ray=reflect(-normalize(vViewPosition),normal);
+        float glint=smoothstep(.978,.998,dot(ray,normalize(vec3(-.36,.55,1.))));
+        float fill=smoothstep(.994,.999,dot(ray,normalize(vec3(.55,.46,1.))));
+        outgoingLight+=vec3(.74,.79,.86)*(glint+.37*fill);
+        #include <opaque_fragment>`);
+    };
+    iris.roughness=.33;
+    iris.onBeforeCompile=pupil.onBeforeCompile=cornea;
+  }
   const paths=[],brows=[],face=new T.Group();face.name='EyeDetail';skull.add(face);
   // The three rest meshes share the same upper eyelid edge loop.
   const lid=[6844,6841,6838,6785,6784,6790,6793,6796].map(i=>vec().fromArray(points,3*i));
-  const radius=.014,center=lid[3].clone().lerp(vec().fromArray(points,3*6828),.5);
-  center.z=lid[3].z-radius-.0012;
-  center.y+=.00055;
+  const radius=.0136,center=lid[3].clone().lerp(vec().fromArray(points,3*6828),.5);
+  center.z=lid[3].z-radius-.0017;
+  center.y+=.00112;
   for(const sign of [-1,1]){
     const ball=new T.Mesh(new T.SphereGeometry(radius,48,32),sclera);
     ball.name='Sclera';ball.position.copy(center);ball.position.x*=sign;ball.position.sub(pivot);
@@ -137,13 +154,23 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body){
     const x=[],rgb=[],index=[],n=96;
     for(let i=0;i<=8;i++)for(let j=0;j<n;j++){
       const a=j*2*PI/n,r=.00612*i/8,b=i*n+j,c=i*n+(j+1)%n;
-      const v=(i===8?.27:i===7?.52:1.25+.37*cos(21*j+i*.4)+.32*sin(54*j))*(1-.36*sin(a));
+      const v=kit?(i===8?.38:1.55-.66*sin(a)*i/8):(i===8?.27:i===7?.52:1.25+.37*cos(21*j+i*.4)+.32*sin(54*j))*(1-.36*sin(a));
       x.push(r*cos(a),r*sin(a),Math.sqrt(radius**2-r*r)+.00004);
       rgb.push(v,v*.98,v*.94);if(i)index.push(b-n,b,c-n,c-n,b,c);
     }
     const disc=surface('Iris',x,rgb,index,iris);
-    const aperture=new T.Mesh(new T.CircleGeometry(.00258,48),pupil);aperture.name='Pupil';aperture.position.z=radius+.0001;
+    if(kit){
+      const uv=new Float32Array(x.length/3*2);
+      for(let k=0;k<x.length/3;k++){
+        uv[2*k]=.5+x[3*k]/.0126;uv[2*k+1]=.5+x[3*k+1]/.0126;
+      }
+      disc.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+    }
+    const aperture=new T.Mesh(new T.SphereGeometry(radius+.00008,48,10,0,2*PI,0,.192),pupil);
+    aperture.rotation.x=PI/2;
+    aperture.name='Pupil';
     disc.add(aperture);disc.position.copy(ball.position);face.add(disc);
+    if(kit)continue;
     const curve=new T.CatmullRomCurve3(lid);
     for(let j=0;j<49;j++){
       const t=.035+.95*j/48,p=curve.getPoint(t);p.x*=sign;p.sub(pivot);
@@ -175,7 +202,13 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body){
       }
     }
   }
-  face.add(fibres('Lashes',paths,lashMat),fibres('Brows',brows,hairMat));
+  let eyebrow;
+  if(kit){
+    eyebrow=kit.mesh(kind==='male'?'eyebrow012':kind==='child'?'eyebrow001':'eyebrow005','Brows');
+    const lash=kit.mesh('eyelashes01','Lashes');
+    lash.material.color.set('#37211d');
+    face.add(eyebrow,lash);
+  }else face.add(fibres('Lashes',paths,material(0x49352c,.73,true)),fibres('Brows',brows,hairMat));
   // Keep a neutral fitting layer on the torso in both display modes.
   const {skinIndex,position}=body.geometry.attributes;
   const exposed=body.skeleton.bones.map(b=>/Hand|Finger|Foot|Toe|Forearm|Shin/.test(b.name));
@@ -201,21 +234,50 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body){
           diffuseColor.rgb=mix(vec3(0.753,0.731,0.680),diffuseColor.rgb,smoothstep(-edge,edge,vExposureMask));
         #endif`);
   };
+  if(kit){
+    const coverageShader=skinMat.onBeforeCompile;
+    const attr=body.geometry.attributes.faceUV;
+    for(let i=0;i<attr.count;i++){
+      const y=position.getY(i);
+      // Blend the atlas into the neck below the jaw.
+      const back=1-smoothstep(position.getZ(i),eye.z-.075,eye.z-.015);
+      if(attr.getZ(i))attr.setZ(i,.97+.03*smoothstep(y,eye.y-.092+.07*back,eye.y-.065+.065*back));
+    }
+    const complexion=kit.map(kind==='male'?'male':'female');
+    skinMat.roughness=.74;
+    skinMat.onBeforeCompile=shader=>{
+      coverageShader(shader);
+      shader.uniforms.complexion={value:complexion};
+      shader.vertexShader='attribute vec3 faceUV; varying vec3 vFaceUV;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFaceUV=faceUV;');
+      shader.fragmentShader='uniform sampler2D complexion; varying vec3 vFaceUV;\n'+
+        shader.fragmentShader.replace('float edge=max',`
+          vec3 skinMap=texture2D(complexion,vFaceUV.xy).rgb;
+          if(textureSize(complexion,0).x<2)skinMap=vec3(.90,.763,.675);
+          vec3 pigment=pow(skinMap/vec3(.90,.763,.675),vec3(1.57));
+          diffuseColor.rgb*=mix(vec3(1.),pigment,smoothstep(.97,1.,vFaceUV.z)*smoothstep(.02,.06,vFaceUV.x));
+          float edge=max`);
+    };
+  }
   let current,hair;
   function apply(look){
     if(current!==look.hair){
-      if(hair){hair.removeFromParent();hair.traverse(n=>n.geometry.dispose())}
+      if(hair){hair.removeFromParent();hair.traverse(n=>n.geometry.dispose());if(kit&&hair.material!==hairMat)hair.material.dispose()}
       current=look.hair;
-      hair=current==='bare'?null:groom(current,eye,pivot,shoulderY,kind,hairMat);
+      hair=current==='bare'?null:kit&&current!=='coil'?kit.hair(current):groom(current,eye,pivot,shoulderY,kind,hairMat);
       if(hair)skull.add(hair);
     }
     const white=look.mode==='white';
     face.visible=!white;
+    if(kit){
+      if(hair&&hair.material!==hairMat)kit.tint(hair.material,white,look.locks);
+      eyebrow.material.color.set(look.locks).multiplyScalar(.78);
+    }
     const skin=new T.Color(look.skin),pigment=new T.Color();
     for(let i=0;i<colors.count;i++){
       const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
       pigment.copy(skin);
-      if(y>shoulderY&&z>eye.z-.003){
+      if(!kit&&y>shoulderY&&z>eye.z-.003){
         const dx=Math.abs(x),dy=eye.y-y;
         const blush=Math.exp(-(((dx-.043)/.022)**2+((dy-.025)/.023)**2));
         const lips=Math.exp(-((dx/.021)**4+((dy-(kind==='male'?.065:.062))/.006)**2));
@@ -234,5 +296,9 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body){
   const initial=lookFor(kind);
   if(kind!=='child')initial.mode='white';
   apply(initial);
+  apply.dispose=()=>{
+    kit?.dispose();
+    if(hair?.material!==hairMat)hairMat.dispose();
+  };
   return apply;
 }
