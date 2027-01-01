@@ -113,16 +113,17 @@ export function relatedStickers(item,items){
   return `<section class="ap-detail-section"><h2>${item.record.record_type==='ensemble'?'套装部件':'同组资产'}</h2><nav class="ap-related-stickers" aria-label="套装与同组部件">${sticker(parent,'center')}${parts.slice(0,4).map((row,i)=>sticker(row,'corner-'+i)).join('')}</nav>${parts.length>4?`<div class="ap-related-extra">${parts.slice(4).map(row=>sticker(row,'extra')).join('')}</div>`:''}</section>`;
 }
 
+import {formChoices} from './museum-fit.js';
 export function modelControls(item,fullscreen=false){
   const views=skirtViews(item.asset?.model);
   const sam=item.asset?.model==='sam_eo_23_set';
   const belt=item.asset?.model==='sam_eo_23_belt';
   const ends=[['fringe','红白散穗'],['cross','横穿彩穗']];
-  const layers=sam||belt||item.asset?.model==='lem_ad_7241_set'?
+  const layers=formChoices(item.asset?.model)+(sam||belt||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
     (sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
-      belt?[['tape','织带'],...ends]:[['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
-      '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'';
+      belt?[['tape','织带'],...ends]:[['Shirt','衬衫'],['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
+      '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'');
   if(views)return layers+Object.entries(views)
     .map(([view,[title]])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');
   if(item.asset?.staticPreview)return layers;

@@ -16,7 +16,8 @@ try{
  await page.goto('http://localhost/');
  const jobs={lem_ad_1062:[1.1,1.02,.475],lem_pad_1079_1:[.635,1,.47],lem_pad_1079_2:[.54,.72,.335],lem_pad_1079_set:[.635,1,.47]};
  jobs.lem_ad_1045=[.88,.876,.4];
- jobs.lem_ad_7241_set=[.93,1.31,.616];
+ jobs.lem_ad_7241_set=[1.08,1.38,.65];
+ jobs.lem_ad_7241_4=[.9,.725,.213];
  jobs.lem_ad_631=[.705,.41,0];
  jobs.lem_ad_7241_1=[.65,.83,.385];
  jobs.lem_ad_7241_1_flat=[.83,.88,.385];

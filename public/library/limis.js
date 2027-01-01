@@ -76,13 +76,13 @@ export function limisDetails(record,escape,{localViews}={}){
 }
 
 export function fitting7241(record,escape){
-  return `<section class="ap-detail-section" data-ai-section="${record.id}:fitting"><h2>三件合穿试作</h2>
+  return `<section class="ap-detail-section" data-ai-section="${record.id}:fitting"><h2>四件合穿试作</h2>
     <p>竖纹裙收褶入腰，围裙的灰带覆在裙头上，马甲最外。前片分开露出上排花，后腰六褶向外放开。围裙下沿比裙摆高约 10 厘米。腰头的相对高度、褶量分配和背后系法均为试穿推定。</p>
-    <p>同套的 <a href="#/asset/${record.id}-4">衬衫</a> 已收录，待复刻。</p></section>`+ensemble7241(record,escape);
+    <p>同套的 <a href="#/asset/${record.id}-4">衬衫</a> 穿在最里层，下摆掖进裙腰。肩袖间的抽褶从马甲袖窿放出。各层接触位置由试穿模型计算，实际穿法仍待核实。</p></section>`+ensemble7241(record,escape);
 }
 function ensemble7241(record,escape){
   if(!/^WW-LIMIS-LEM-AD-7241(?:-[1234])?$/.test(record.id))return '';
-  const outfit=record.record_type==='ensemble'?'':'<a href="#/asset/WW-LIMIS-LEM-AD-7241">查看三件合穿试作</a>';
+  const outfit=record.record_type==='ensemble'?'':'<a href="#/asset/WW-LIMIS-LEM-AD-7241">查看四件合穿试作</a>';
   const members=['围裙','马甲','竖纹裙','衬衫'].map((name,i)=>{
     const id='WW-LIMIS-LEM-AD-7241-'+(i+1);
     const label=name+' <bdi class="ap-accession">LEM AD 7241/'+(i+1)+'</bdi>';
@@ -92,6 +92,7 @@ function ensemble7241(record,escape){
   const ref=link(record.source.url,'LIMIS 馆录');
   const photo=record.media[0]&&link(record.media[0].originalUrl,'正面馆图');
   const shirt=record.id.endsWith('-4')?`<section class="ap-detail-section" data-ai-section="${record.id}:catalog-notes"><h2>织造与年代</h2>
+    <p>试作按照馆录的肩宽、衣长与袖长放样。翻领和袖身用成圈花孔、叶形与点状小孔组合，袖口密褶收进窄边，边缘作波瓣。袖后折入处的孔位、扣合方式和褶量为推定。${ref}、${photo}</p>
     <p>技术栏列出家庭织造和镂空绣，说明中的“Namų audimas (?)”对家庭织造存疑。制作年代栏记约 1930 年，创作年代栏和说明给出的范围为约 1930–1932 年。${ref}</p>
   </section>`:'';
   const trial=record.id.endsWith('-1')?`<section class="ap-detail-section" data-ai-section="${record.id}:construction">

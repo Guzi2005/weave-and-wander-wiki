@@ -292,9 +292,18 @@ export function mountViewer(container, options={}) {
       const version=new URL(import.meta.url).searchParams.get('v');
       if(version&&modelUrl.origin===location.origin)modelUrl.searchParams.set('v',version);
       const loader=new GLTFLoader().register(nodeVisibility);
+      const parse=async data=>{
+        const dir=new URL('.',modelUrl).href;
+        if(!Array.isArray(data))return loader.parseAsync(data,dir);
+        const scene=new T.Group();
+        for(const part of data){
+          if(disposed||request!==serial){release(scene);throw Error('Cancelled');}
+          scene.add((await loader.parseAsync(part,dir)).scene);
+        }
+        return {scene,animations:[]};
+      };
       const gltf=options.createModel?{scene:options.createModel(),animations:[]}:
-        options.readBinary?await loader.parseAsync(await options.readBinary(modelUrl),new URL('.',modelUrl).href):
-        await loader.loadAsync(modelUrl.href);
+        options.readBinary?await parse(await options.readBinary(modelUrl)):await loader.loadAsync(modelUrl.href);
       if(!options.staticPose&&gltf.scene.children.some(m=>/^LhasaSkirtWrap/.test(m.name))&&
           gltf.scene.children.some(m=>/^Mitten/.test(m.name))){
         const [{rigLhasa},donor]=await Promise.all([
@@ -541,7 +550,8 @@ export function mountViewer(container, options={}) {
     options.portraitHeight=pose.height;options.portraitMinWidth=pose.minWidth;options.target=pose.home.clone();
     transitionTo(pose);
   }
-  function refit(){
+  function refit({fullBody}={}){
+    if(fullBody!==undefined){cropHeight=fullBody?undefined:options.portraitHeight;cropWidth=fullBody?0:options.portraitMinWidth||0;}
     if(!model)return;
     const bounds=new T.Box3().setFromObject(model),oldDistance=homeCamera.distanceTo(homeTarget),offset=camera.position.clone().sub(orbit.target);
     bounds.getSize(modelSize);bounds.getCenter(homeTarget);fitHome();

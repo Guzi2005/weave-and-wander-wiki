@@ -14,7 +14,7 @@ const db={records:[]};
 for(let i=0;i<2;i++){addLemVest(db);addLimisOpenwork(db)}
 const [vest,skirt,apron,shirt,towel,curtain]=db.records;
 const file=path=>readFileSync(new URL('../public'+path,import.meta.url));
-test('7241 四件互查，衬衫保留家庭织造存疑和两个年代字段，不冒充已复刻',()=>{
+test('7241 四件互查，衬衫保留家庭织造存疑和两个年代字段，标注衬衫试作',()=>{
   assert.equal(db.records.length,6);
   const members=[apron,vest,skirt,shirt];
   for(const [i,item] of members.entries()){
@@ -26,7 +26,7 @@ test('7241 四件互查，衬衫保留家庭织造存疑和两个年代字段，
       assert.ok(limisDetails(item,String).includes('#/asset/'+peer.id));
     }
   }
-  assert.equal(shirt.museumObject.modelStatus,'待复刻');
+  assert.equal(shirt.museumObject.modelStatus,'三维试作，待审');
   assert.ok(!shirt.tagIds.includes('feature-home-weaving'));
   assert.match(limisDetails(shirt,String),/Namų audimas \(\?\)/);
   assert.match(shirt.museumObject.dimensions,/53 cm.*64 cm.*38.5 cm.*53 cm/);
@@ -41,7 +41,8 @@ test('三件藏品四幅原图的编号、尺寸、许可和局部对位，剪�
     const {limis:v,detailViews,metadataPath}=item.museumObject;
     assert.equal(v.id,objectId);
     assert.deepEqual(v,JSON.parse(file(metadataPath)));
-    assert.equal(catalog.assets[item.id],undefined);
+    if(item===shirt)assert.equal(catalog.assets[item.id].model,'lem_ad_7241_4');
+    else assert.equal(catalog.assets[item.id],undefined);
     assert.equal(item.media.length,count);
     assert.equal(detailViews.length,views);
     assert.equal(limisDetails(item,String).match(/data-lem-detail=/g).length,views);

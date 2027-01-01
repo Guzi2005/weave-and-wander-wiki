@@ -176,3 +176,13 @@
   [data-tape-study] {padding-right:32px}
   [data-tape-study] .sam-tape-opacity {gap:.35em}
 }
+
+.museum-fit {display:flex;flex-wrap:wrap;gap:5px;align-items:center;flex-basis:100%}
+.ap-viewer-controls .museum-fit button {font-size:14px;padding:6px 12px;cursor:pointer}
+.ap-viewer-controls .museum-fit button[aria-pressed=true] {background:var(--indigo);color:white}
+.ap-viewer-controls .museum-fit span {font-size:13px;margin-inline-start:6px}
+
+.museum-turn {height:100%;aspect-ratio:7/9;max-width:100%;margin:auto;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.museum-turn:active {cursor:grabbing}
+.museum-turn img {display:block;width:600%;max-width:none;height:400%;pointer-events:none}
+.museum-turn:focus-visible {outline:2px solid var(--indigo);outline-offset:-3px}

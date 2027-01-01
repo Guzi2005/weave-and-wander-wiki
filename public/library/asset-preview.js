@@ -17,7 +17,8 @@ import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
 import {tapeStudy} from './sam-tape-study.js';
 import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
-import {downloadModel} from './model-download.js';
+import {downloadModel,downloadPreview} from './model-download.js';
+import {fitting,turnFallback} from './museum-fit.js';
 import {displayTitle,titleTags,compactTags} from './title-tags.js';
 import {bookId as weavingBookId,scanId} from './by1953-sources.js';
 import {bookLinks,volumeContents} from './stickers/catalog.js';
@@ -359,8 +360,8 @@ export function createAssetPreview(data,options={}){
   let filter='all',current=null,mode='',mediaIndex=0,viewer=null,serial=0,events=null;
   let stopProof=null,stopImageView = null, lightboxTrigger=null, fullscreenMount=null, beretModel=null, beretParameters={...beretDefaults};
   const restoreModel=()=>{if(!fullscreenMount)return;const {stage,controls,stageParent,stageNext,controlsParent,controlsNext}=fullscreenMount;stageParent.insertBefore(stage,stageNext);controlsParent.insertBefore(controls,controlsNext);fullscreenMount=null;};
-  let vestCloth=null,transfer;
-  const stopViewers=()=>{transfer?.abort();vestCloth?.dispose();vestCloth=null;stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
+  let vestCloth=null,transfer,tryOn;
+  const stopViewers=()=>{transfer?.abort();tryOn=null;vestCloth?.dispose();vestCloth=null;stopProof?.();stopProof=null;restoreModel();serial++;viewer?.cleanup();viewer=null;stopImageView?.();stopImageView=null;globalThis.document?.documentElement.classList.remove('has-media-lightbox');};
   const cleanup=()=>{stopViewers();events?.abort();events=null;};
   function card(item){
     const shown=itemHeading(item);
@@ -1913,6 +1914,7 @@ export function createAssetPreview(data,options={}){
         if(!status.isConnected)stage.append(status);
       };
       stage.querySelector('.ap-model-loading,[data-start-viewer]')?.remove();
+      stage.querySelector('.museum-turn')?.remove();
       stage.dataset.modelReady='false';
       progress(restoring?'正在恢复三维画面…':'正在准备三维预览…');
       const fail=error=>{
@@ -1927,6 +1929,7 @@ export function createAssetPreview(data,options={}){
         stage.innerHTML=cover()+'<button type="button" data-start-viewer>'+hint+'，点击重试</button>'+expandIcon('model');
         if(controls)controls.hidden=true;
         if(lost&&!restoring)startViewer(false,true);
+        else turnFallback(stage,current.asset.model);
       };
       let timer;
       try{
@@ -1940,17 +1943,20 @@ export function createAssetPreview(data,options={}){
         const url=new URL(modelUrl,location.href);
         const version=document.querySelector('script[src*="/app."]')?.src;
         if(version)url.search=new URL(version).search;
-        let [{mountViewer},binary]=await Promise.all([module,createModel?null:downloadModel(url,signal,progress)]);
+        let [{mountViewer},binary]=await Promise.all([module,createModel?null:downloadPreview(url,signal,progress)]);
         if(!active())return;
         viewer=mountViewer(stage,{root,allowStatic:true,createModel,modelUrl,
           readBinary:url=>{
             if(!binary)return downloadModel(url,signal,progress);
             const first=binary;binary=null;return first;
           },
-          onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
+          onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:controls?.querySelector('.museum-fit')?((dt,yaw,turn)=>tryOn?.frame(dt,turn)):umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
       ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
-      prepareModel:['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(current.asset.model)?model=>{
+      prepareModel:model=>{
+        tryOn?.cancel();
+        tryOn=fitting(root,current.asset.model,model,()=>viewer,signal);
+        const prepare=['lem_ad_7241_set','sam_eo_23_set','sam_eo_23_belt'].includes(current.asset.model)?model=>{
         const inputs=[...root.querySelectorAll('[data-lem-layer]')];
         const layers=[];
         model.traverse(o=>{
@@ -1977,7 +1983,9 @@ export function createAssetPreview(data,options={}){
         model.traverse(o=>{
           if(o.isMesh&&(/^PreviewThigh/.test(o.name)||/^Ukr/.test(o.name)&&!keep.test(o.name)))o.visible=false;
         });
-      }:undefined,onError:fail});
+      }:undefined;
+        prepare?.(model);
+      },onError:fail});
         if(!active()){viewer.cleanup();viewer=null;return;}
         if(!viewer.state.modelReady)progress('正在解析模型和材质…');
         stage.insertAdjacentHTML('beforeend',resetIcon());
@@ -2096,7 +2104,10 @@ export function createAssetPreview(data,options={}){
             if(show)return;
           }
         }
-        if(view)viewer?.inspect(...view.slice(1));
+        if(view){
+          if(tryOn)tryOn.inspect(view);
+          else viewer?.inspect(...view.slice(1));
+        }
         return;
       }
       if(button.hasAttribute('data-ref-key')){selectReference(root,current,button.dataset.refKey);return;}

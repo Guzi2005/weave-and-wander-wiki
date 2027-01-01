@@ -12,7 +12,7 @@ import catalog from '../public/assets/catalog.json' with {type:'json'};
 
 const id='WW-LIMIS-LEM-AD-7241';
 const bytes=path=>readFileSync(new URL('../public'+path,import.meta.url));
-test('7241 合穿试作只穿三件，四份原始馆录均可回查',()=>{
+test('7241 合穿试作四件齐备，四份原始馆录均可回查',()=>{
   const db={records:[]};
   addLemVest(db);
   normalizeModelCatalogRecords(db);
@@ -20,14 +20,14 @@ test('7241 合穿试作只穿三件，四份原始馆录均可回查',()=>{
   const family=db.records.filter(r=>r.id.startsWith(id));
   assert.equal(family.length,5);
   assert.equal(family.find(r=>r.id===id).related_ids.length,4);
-  assert.deepEqual(family.filter(r=>r.parent_id===id).map(r=>r.id.at(-1)).sort(),['1','2','3']);
+  assert.deepEqual(family.filter(r=>r.parent_id===id).map(r=>r.id.at(-1)).sort(),['1','2','3','4']);
   const rows=family.filter(r=>catalog.assets[r.id]).map(r=>({...r,record:r,kind:'models',asset:catalog.assets[r.id]}));
-  assert.equal(rows.length,4);
+  assert.equal(rows.length,5);
   const html=modelGallery(rows,()=>'<span>单件</span>');
   assert.match(html,/苏瓦尔基亚女装/);
-  assert.equal(html.match(/单件/g).length,3);
+  assert.equal(html.match(/单件/g).length,4);
   const controls=modelControls(rows.find(r=>r.id===id));
-  assert.equal(controls.match(/data-lem-layer/g).length,3);
+  assert.equal(controls.match(/data-lem-layer/g).length,4);
   assert.match(controls,/后腰六褶/);
 });
 

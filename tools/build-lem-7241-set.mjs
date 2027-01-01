@@ -1,10 +1,14 @@
-// Build the three-layer fitting study from the three individual meshes.
+// Build the four-layer fitting study from the four individual meshes.
 // Coordinates in metres, +Z front. The flat apron supplies the true arc lengths.
 import {readFile,writeFile} from 'node:fs/promises';
+import {addShirt} from './build-lem-shirt.mjs';
 import sharp from 'sharp';
 import {garment} from './lem-glb.mjs';
 const {hypot,sin,cos,abs,max,min,exp,atan2}=Math;
-const {json,mesh,view,encode}=garment('7241 (fitting study)');
+const parts=[];
+import {contactFit} from '../public/library/lem-contact.js';
+function mesh(name,material,p,...args){parts.push({name,material,p,args})}
+const {json,mesh:emit,view,encode}=garment('7241 (fitting study)');
 const folder='public/assets/models/lem_ad_7241_';
 async function part(id){
   const buf=await readFile(folder+id+'.glb'),size=buf.readUInt32LE(12);
@@ -39,7 +43,7 @@ function envelope(y,back){
 }
 function wrap(x,y,z){
   y+=.1;
-  const [a,b]=envelope(y,false),rx=a+.006,rz=b+.007;
+  const [a,b]=envelope(y,false),rx=a,rz=b;
   const free=clamp((.857-y)/.155);
   const ripple=t=>free*(.004*sin(13*t+y*2)+.002*sin(21*t-y));
   function speed(t){
@@ -52,8 +56,8 @@ function wrap(x,y,z){
     for(let j=1;j<32;j++)sum+=(j%2?4:2)*speed(j*t/32);
     t+=(x-t*sum/96)/speed(t);
   }
-  const lift=z+ripple(t)+free*.005;
-  return [(rx+lift)*sin(t),y,(rz+lift+max(0,-cos(t))*.009)*cos(t)];
+  const lift=z+ripple(t);
+  return [(rx+lift)*sin(t),y,(rz+lift)*cos(t)];
 }
 const apron=await part('1_flat'),ties=await part(1);
 const binding=apron.attr(apron.doc.meshes.find(m=>m.name.startsWith('Grey')).primitives[0].attributes.POSITION);
@@ -64,19 +68,12 @@ function tie(x,y,z,i,name){
   const [a,b]=envelope(y,true);
   const angle=atan2(x/.121,z/.111),radius=hypot(x/.121,z/.111);
   // Taper the space below the knot so both loose ends fall against the skirt.
-  const lift=.007+max(0,radius-1)*.107*(.08+.92*clamp((y-.789)/.056));
+  const lift=max(0,radius-1)*.107*(.08+.92*clamp((y-.789)/.056));
   const follow=[(a+lift)*sin(angle),y,(b+lift)*cos(angle)];
   const t=clamp(Math.floor(i/9)/8);
   return follow.map((v,k)=>attachment[k]*(1-t)+v*t);
 }
-function vest(x,y,z){
-  y+=.743;
-  const [a,b]=envelope(y,z<0),t=atan2(x/.151,z/.096);
-  const ease=clamp((.946-y)/.072);
-  const knot=exp(-((x/.078)**2)-(((y-.846)/.089)**2));
-  // Shift each radial section as a whole. Never flatten the six folded returns.
-  return [x+ease*max(0,a-.135)*sin(t),y,z+ease*(max(0,b-.082)+(z<0?.027*knot:0))*cos(t)];
-}
+const vest=(x,y,z)=>[x,y+.743,z];
 const skirt=(x,y,z)=>[x*press(y),y,z*press(y)];
 function selectGrid(n,m,dx,dy,reverse,patches=1){
   const take=[],indices=[];
@@ -131,9 +128,12 @@ async function add(layer,src,transform){
     mesh(layer+'_'+name,offset+material,pos,faces,tex,color);
   }
 }
+await addShirt({json,mesh,view},true);
 await add('Skirt',await part(3),skirt);
 await add('Apron',apron,wrap);
 await add('Vest',await part(2),vest);
+contactFit(parts);
+for(const {name,material,p,args} of parts)emit(name,material,p,...args);
 const result=encode();
 console.log(json.meshes.length,result.length);
 await writeFile(folder+'set.glb',result);

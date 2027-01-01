@@ -16,16 +16,21 @@ export async function downloadModel(url,signal,progress,stallMs=25000){
       const reader=response.body.getReader();
       const total=Number(response.headers.get('Content-Length'));
       let size=0,previous=-1,block;
+      // Keep one allocation for ordinary uncompressed GLBs on mobile.
+      let buffer=total>0&&total<67108864&&!response.headers.get('Content-Encoding')?new Uint8Array(total):null;
       const parts=[];
       while(!(block=await reader.read()).done){
         arm();
-        parts.push(block.value);
+        if(buffer&&size+block.value.byteLength>buffer.length){parts.push(buffer.subarray(0,size));buffer=null;}
+        if(buffer)buffer.set(block.value,size);
+        else parts.push(block.value);
         size+=block.value.byteLength;
         const mark=total?Math.min(99,Math.floor(100*size/total)):Math.floor(size/104858);
         if(mark!==previous)progress('正在下载模型 '+(total?mark+'%':(mark/10).toFixed(1)+' MB'));
         previous=mark;
       }
-      const bytes=new Uint8Array(size);
+      if(buffer&&size!==buffer.length)throw Error('GLB incomplete');
+      const bytes=buffer||new Uint8Array(size);
       let offset=0;
       for(const part of parts){bytes.set(part,offset);offset+=part.length;}
       const header=new DataView(bytes.buffer);
@@ -39,5 +44,21 @@ export async function downloadModel(url,signal,progress,stallMs=25000){
       clearTimeout(timer);
       signal.removeEventListener('abort',abort);
     }
+  }
+}
+
+// These five exports use the same coordinates and material definitions as
+// the combined SAM asset. Recover from proxies rejecting the large response.
+export async function downloadPreview(url,signal,progress){
+  try{return await downloadModel(url,signal,progress);}
+  catch(error){
+    if(signal.aborted||!url.pathname.endsWith('/sam_eo_23_set.glb'))throw error;
+    const parts=[];
+    for(const piece of ['skirt','apron','vest','belt','necklace']){
+      const path=new URL(url);
+      path.pathname=path.pathname.replace('_set.glb','_'+piece+'.glb');
+      parts.push(await downloadModel(path,signal,s=>progress('分件恢复 '+(parts.length+1)+'/5　'+s)));
+    }
+    return parts;
   }
 }
