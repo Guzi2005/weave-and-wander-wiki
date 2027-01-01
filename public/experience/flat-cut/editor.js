@@ -1,3 +1,4 @@
+import {limits} from './dimensions.js';
 import {russianBlock} from './russian-block.js';
 import {togaSpecs} from '../../library/toga-model.js';
 import {draft,specs,presets,sizedBlock} from './draft.js';
@@ -60,8 +61,8 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
         <button data-adapt hidden aria-pressed="true">适配试穿</button><button data-measure hidden aria-expanded="false">量体</button>
         </nav>
         <div class="fc-measures" hidden>
-          <strong>参考尺寸 · cm</strong>
-          ${Object.entries(bodyFields).map(([k,label])=>`<button data-tape="${k}">${label}<output></output></button>`).join('')}
+          <nav>量体 · cm<button data-default-size>还原尺寸</button></nav>
+          ${Object.entries(bodyFields).map(([k,label])=>`<div data-size="${k}"><button data-tape="${k}">${label}</button><input type="range" aria-label="${label}"><input type="number" aria-label="${label}厘米"></div>`).join('')}
           <button data-fc="custom">按人台起版</button>
         </div>
       </div>
@@ -130,8 +131,17 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     toggle.setAttribute('aria-expanded',open);panel.hidden=!open;
     if(!open)view?.measure();
   }
-  async function switchForm(next){
-    const result=await view?.setBody(next);
+  const sizingKey=k=>'workshop.flat-cut.sizing.'+k;
+  let resizeTimer;
+  const fitting=new Map();
+  async function switchForm(next,resize=false){
+    clearTimeout(resizeTimer);
+    if(!fitting.has(next)){
+      try{fitting.set(next,JSON.parse(localStorage.getItem(sizingKey(next))))}catch{}
+    }
+    const settings=fitting.get(next);
+    const result=await view?.setBody(next,settings);
+
     if(!result||signal.aborted)return;
     poses[kind]=[...angles];
     kind=next;dimensions=result.dims;
@@ -145,9 +155,34 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     box.querySelectorAll('[data-form]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.form===kind));
     refreshGarment();
     toggle.hidden=!dimensions;
-    setPanel(false);
-    if(dimensions)for(const b of panel.querySelectorAll('[data-tape]'))b.querySelector('output').value=dimensions[b.dataset.tape];
+    if(!resize)setPanel(false);
+    if(dimensions)for(const row of panel.querySelectorAll('[data-size]')){
+      const k=row.dataset.size;
+      const [min,max]=limits(k,result.defaults[k]);
+      for(const el of row.querySelectorAll('input'))Object.assign(el,{min,max,value:dimensions[k]});
+    }
   }
+  function resizeForm(event){
+    const el=event.target;
+    if(!el.matches('input')||el.type==='number'&&event.type==='input')return;
+    const row=el.closest('[data-size]');
+    const value=Number.isFinite(el.valueAsNumber)?Math.min(+el.max,Math.max(+el.min,Math.round(el.valueAsNumber))):dimensions[row.dataset.size];
+    for(const input of row.querySelectorAll('input'))input.value=value;
+    view?.measure(row.dataset.size);
+    const settings=Object.fromEntries([...panel.querySelectorAll('[data-size]')].map(r=>[r.dataset.size,r.querySelector('input').valueAsNumber]));
+    fitting.set(kind,settings);
+    try{localStorage.setItem(sizingKey(kind),JSON.stringify(settings))}catch{}
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>switchForm(kind,true),event.type==='change'?0:180);
+  }
+  listen(panel,'input',resizeForm);
+  listen(panel,'change',resizeForm);
+  listen(q('[data-default-size]'),'click',()=>{
+    fitting.set(kind,null);
+    try{localStorage.removeItem(sizingKey(kind))}catch{}
+    switchForm(kind,true);
+  });
+  signal.addEventListener('abort',()=>clearTimeout(resizeTimer),{once:true});
   listen(box,'click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.form)switchForm(b.dataset.form);

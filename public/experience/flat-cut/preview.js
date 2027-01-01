@@ -351,7 +351,7 @@ export function preview(host,signal,select,notice,onReady){
     measure(measureKey);
     if(reframe)fit();
   }
-  async function setBody(kind){
+  async function setBody(kind,requested){
     const seq=++revision;
     if(kind==='doll'){
       bodyType=kind;activate(doll,true);dispose(adult);adult=null;return {};
@@ -367,7 +367,7 @@ export function preview(host,signal,select,notice,onReady){
       const [data,assets]=await Promise.all([bytes,heads]);
       if(seq!==revision||signal.aborted)return;
       const previous=adult,reframe=kind!==bodyType;
-      adult=createForm(data,kind,assets,()=>{dirty=true});bodyType=kind;scene.add(adult);
+      adult=createForm(data,kind,assets,()=>{dirty=true},requested);bodyType=kind;scene.add(adult);
       activate(adult,reframe);dispose(previous);return adult.userData.form;
     }catch(e){
       if(!signal.aborted){bytes=null;notice((kind==='child'?'儿童':'成人')+'体模加载失败，请重试',true);console.error(e)}

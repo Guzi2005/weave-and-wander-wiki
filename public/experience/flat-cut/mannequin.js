@@ -1,3 +1,4 @@
+import {sizeForm} from './dimensions.js';
 import {portrait} from './portrait.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {schoolForm,childZones,createChildForm,toddlerZones} from './child-form.js';
@@ -50,7 +51,17 @@ export function relaxWrist(model,side,lift,followPalm){
 export const bodyFields={height:'身高',shoulder:'肩宽',bust:'胸围',waist:'腰围',hip:'臀围',arm:'臂长'};
 const {lerp,clamp}=T.MathUtils;
 const vec=(...args)=>new T.Vector3(...args);
-export function readForm(bytes,kind){
+function levels(kind){
+  if(kind==='child')return childZones;
+  if(kind==='toddler')return toddlerZones;
+  return {hip:.514,waist:.611,bust:kind==='female'?.729:.745};
+}
+export function readForm(bytes,kind,requested){
+  const data=rawForm(bytes,kind);
+  if(kind!=='toddler')sizeForm(data,kind,requested,levels(kind),section);
+  return data;
+}
+function rawForm(bytes,kind){
   if(kind!=='female'&&kind!=='male'&&kind!=='child'&&kind!=='toddler')throw Error('未知人台');
   const [count,size,jsonBytes]=new Uint32Array(bytes,0,3);
   const links=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,12,jsonBytes)));
@@ -133,12 +144,11 @@ function baseLayer(body,H,shoulderY,child){
   }
   g.setIndex(faces);
   for(const [key,value] of Object.entries({position:p,normal,skinIndex,skinWeight,band}))g.setAttribute(key,value);
-  const mat=new T.MeshStandardMaterial({color:'#536374',roughness:1,side:T.DoubleSide});
+  const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.74,side:T.DoubleSide});
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float band; varying float vBand;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBand=band;');
     shader.fragmentShader='varying float vBand;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      if(vBand<0.) discard;
-      diffuseColor.rgb*=mix(.63,1.,smoothstep(.004,.005,vBand));`);
+      if(vBand<0.) discard;`);
   };
   const layer=new T.SkinnedMesh(g,mat);
   layer.bind(body.skeleton,body.bindMatrix);
@@ -147,8 +157,8 @@ function baseLayer(body,H,shoulderY,child){
   return layer;
 }
 
-export function createForm(bytes,kind,assets,redraw){
-  const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor}=readForm(bytes,kind);
+export function createForm(bytes,kind,assets,redraw,requested){
+  const {indices,points,links,positions,joints,weights,eye,colors,armMask,eyeRadius,eyeColor,defaults}=readForm(bytes,kind,requested);
   const child=kind==='child'||kind==='toddler';
   const get=name=>positions[links.findIndex(([id])=>id===name)];
   const s=get('LeftArm'),e=get('LeftForeArm'),w=get('LeftHand');
@@ -168,12 +178,11 @@ export function createForm(bytes,kind,assets,redraw){
   surface.frustumCulled=false;
   surface.name='DressForm';root.add(surface);
   const tape={},dims={height:Math.round(H*100),shoulder:Math.round(200*S),arm:Math.round(A*100)};
-  const zones=child?(kind==='toddler'?toddlerZones:childZones)
-    :{hip:.514,waist:.611,bust:kind==='female'?.729:.745};
+  const zones=levels(kind);
   const waistY=H*zones.waist;
   for(const [key,h] of Object.entries(zones)){
-    const y=h*H,skip=child?armMask:undefined;
-    const limit=child?H:H*(h>.69?.104:.14);
+    const y=h*H,skip=armMask;
+    const limit=H;
     const {hull,length}=section(points,indices,y,limit,skip);
     dims[key]=Math.round(length*100);
     tape[key]=hull.map(([x,z])=>vec(x,y,z));
@@ -263,11 +272,11 @@ export function createForm(bytes,kind,assets,redraw){
   });
   const waistRings=Array.from({length:7},(_,i)=>{
     const y=child?H*(zones.waist+i*.011):H*.611+i*.01;
-    const limit=child?H:H*.14,skip=child?armMask:undefined;
+    const limit=H,skip=armMask;
     return section(points,indices,y,limit,skip).hull.map(([x,z])=>vec(x,y,z));
   });
   root.userData.form={kind,appearance,waistY,waistRings,H,S,rest,pose,updateContacts,arm:A,span:Math.max(max.x,-min.x),shoulderY,shoulderAt,profile,tape,
-    dims:Object.freeze(dims),armRadius:child?clamp(dims.bust*.00059,.020,.042):clamp(dims.bust*.00059,.049,.070)};
+    defaults:Object.freeze(defaults),dims:Object.freeze(dims),armRadius:child?clamp(dims.bust*.00059,.020,.042):clamp(dims.bust*.00059,.049,.070)};
   return root;
 }
 

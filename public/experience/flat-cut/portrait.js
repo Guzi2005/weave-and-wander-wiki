@@ -252,7 +252,7 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     }
     const white=look.mode==='white';
     face.visible=!white;
-    knit.material.color.set(white?'#eeeae2':'#536374');
+    knit.material.color.set(white?'#eeeae2':look.skin);
     if(kit){
       if(hair&&hair.material!==hairMat)kit.tint(hair,white,look.locks);
       eyebrow.material.color.set(look.locks).multiplyScalar(.78);

@@ -252,8 +252,9 @@ export function flyaways(geo,style,crown,kind){
         gl_Position=projectionMatrix*mvPosition;`);
     shader.fragmentShader='varying vec3 vAxis;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
-      float h=dot(normalize(vAxis),normalize(mat3(viewMatrix)*vec3(3.,5.,4.)+vec3(0.,0.,6.)));
-      diffuseColor.rgb*=.67+.56*exp(-h*h*18.);`);
+      float h=dot(normalize(vAxis),normalize(mat3(viewMatrix)*vec3(3.,5.,4.)+vec3(0.,0.,7.)));
+      diffuseColor.rgb*=.65+1.15*exp(-h*h*18.);
+      diffuseColor.rgb+=vec3(.09,.066,.05)*exp(-72.*(h-.13)*(h-.13));`);
   };
   const detail=new T.Mesh(g,mat);detail.name='FineHair';
   return detail;
