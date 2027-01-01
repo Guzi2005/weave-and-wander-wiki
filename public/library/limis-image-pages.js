@@ -82,7 +82,7 @@ function excerpt(view,original,translation,section,suffix,accessed){
 }
 function viewPanel(view,i,count,title,grouped){
   const {obj,src,width,height,source}=view;
-  const label=view.member.id===90000004118379?'展览选用图版':view.member.attachment?'展览图版':view.member.museum.id===805191||galleryById.get(view.member.id)?.tool?'馆图 '+(i+1):[150000030049408,150000029994450,542492690,1176562640,363432024].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
+  const label=view.member.id===90000004118379?'展览选用图版':view.member.attachment?'展览图版':view.member.museum.id===805191||galleryById.get(view.member.id)?.sash||galleryById.get(view.member.id)?.tool?'馆图 '+(i+1):[150000030049408,150000029994450,542492690,1176562640,363432024].includes(view.member.id)?'正面':grouped?'第 '+(i+1)+' 幅 · '+view.member.inventoryNo:count===1?'馆藏图像':i===0?'正面':'背面';
   const license=obj.licence;
   const member=view.member;
   const detail=grouped?`<div class="limis-print-meta"><bdi class="ap-accession">${esc(member.inventoryNo)}</bdi>${member.primaryAccountingNo?' · '+esc(member.primaryAccountingNo):''}
@@ -114,12 +114,14 @@ export function limisEntry(row){
   const showName=({'limis-spindles':'早期纺纱工具 · 纺杆与纺锤','limis-sky':'奥克施泰蒂亚纹样中的天象','limis-harvest':'黑麦收割节','limis-buracas':'巴利斯·布拉恰斯镜头下的民族服饰'})[row.show];
   const exhibit=row.show?field('参展记录',`<a href="#/research/item/${row.show}">${showName} · 第 ${row.page} 图</a>`+
     [siblings[row.page-2],siblings[row.page]].map((t,i)=>t?`　<a href="${t.href}">${i?'下一张':'上一张'}</a>`:'').join('')):'';
-  const facts=exhibit+(row.slide?field('参展记录','<a href="#/research/item/limis-spinning">狼、丝，还是麻雀头？ · 第 '+row.slide+' 页</a>'):'')+
+  const book=row.sash?field(row.sash.uncertain?'待核图录':'收录图录',row.sash.locators.map(({figure,page})=>
+    `<a href="#/asset/WW-BIB-LT-TUMENAS-2002?pdfPage=${page-1}">Tumėnas（2002），${figure}，第 ${page} 页</a>`).join('<br>')):'';
+  const facts=book+exhibit+(row.slide?field('参展记录','<a href="#/research/item/limis-spinning">狼、丝，还是麻雀头？ · 第 '+row.slide+' 页</a>'):'')+
     field('馆藏号',!r.inventoryNo?(plate?'展签未列':'馆录未列，见初始登记号'):grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
     field('馆藏类型',esc(row.type)+(plate?' · 展览图版':' · <span lang="lt">'+esc(r.type.title)+'</span>'))+
     (row.institution?field('收藏机构',`<a href="#/research/institutions/entries/${row.institution}">${esc(row.museumName)}</a><br><span lang="lt">${esc(r.museum.title)}</span>`):lt('收藏机构',r.museum.title))+lt(row.show?'初始登记号':'总登记号',grouped?'':r.primaryAccountingNo)+lt('馆藏类别',r.fund)+lt('所属藏集',r.set)+
     lt('所属收藏',r.valuableCollection?.parentTitle)+lt('原件与复制',r.authenticity?.title)+
-    lt('作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',r.creationLocation?.detailedInfo)+
+    lt(r.authors?.some(a=>a.roles?.some(role=>role.title==='pateikėjas'))?'相关人物':'作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',r.creationLocation?.detailedInfo)+
     (row.place?field(row.place.role,`<a href="${row.place.href}">${esc(row.place.city)}</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', '+(row.place.country||'Lithuania')),'地图检索')}`):'')+
     lt('制作方',names(r.manufacturers))+lt('制作时间',r.manufactureDateStr)+lt('制作地点',r.manufactureLocation?.detailedInfo)+
     lt('相关时期',names(r.creationRelatedPeriodEvents))+lt('出版资料',r.publicationInfo?.title)+
@@ -158,7 +160,7 @@ export function limisEntry(row){
       <p>${esc(info.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
     <section data-ai-section="${key}:catalog" data-content-origin="original" data-origin-url="${source}"><h2>数字图版与著录</h2>
       ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(plate?plate.attachment.fileName:obj.media.originalFile.name)} · ${esc(plate?plate.size.join('x'):obj.media.highestQualityImage.resolution)} px</p>`).join('')}
-      <details><summary>${plate?'展览附件著录':r.id===90000004118379?'馆方元数据 · 仅展览选用图版':[150000030049408,150000029994450,542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
+      <details><summary>${row.sash?'馆方著录字段':plate?'展览附件著录':r.id===90000004118379?'馆方元数据 · 仅展览选用图版':[150000030049408,150000029994450,542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
       <p>${external(source,'LIMIS · '+r.museum.title)} · ${row.accessed} 采录</p></section>
     <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo||r.primaryAccountingNo||'展览第 '+row.slide+' 页')}</span></a></div></template>
     </article>`,mount(root,signal){

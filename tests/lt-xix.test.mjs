@@ -19,7 +19,7 @@ test('挑织带专著的脚注定位唯一的文末书目，保留印页与扫�
   assert.ok(footer.includes('id="lt-note-book"'));
   assert.ok(footer.includes('data-lt-scan href="'+pdf+'"'));
   assert.ok(footer.includes('data-lt-return'));
-  assert.doesNotMatch(body,/target="_blank"/);
+  assert.doesNotMatch(body,/<sup>[^<]*<a [^>]*target="_blank"/);
   for(const [,text] of paragraphs)assert.match(text,/href="#lt-note-book"/);
   const refs=[...body.matchAll(/<sup><a href="#lt-note-book" id="([^"]+)" data-lt-note="book" data-lt-pages="([^"]+)" data-lt-pdf="(\d+)"[^>]*>〔([^〕]+)〕/g)];
   assert.equal(refs.length,body.match(/<sup>/g).length);

@@ -1,3 +1,4 @@
+import {limisImages} from './limis-images.js';
 import {webReference} from './web-reference.js';
 import {bookId,pdf,types} from './lt-xix.js';
 import {chapters,commentary,motifPic,names} from './tumenas-motifs.js';
@@ -119,6 +120,28 @@ function meanings(page){
     ${table('在称名录和地方纹样表中交叉查找',['表 XIX','类名与俗称','形态和异名'],[4,7,8,10,11,13,15,16,18,19,21,22,23,24,25,27,28,31,35,36,37].map(row))}`);
 }
 
+function museumPhotos(page){
+  const items=limisImages.filter(r=>r.sash);
+  function group(rows){
+    return `<div class="tm-sashes">${rows.map(row=>`<a href="${row.href}" aria-label="${row.accession}，${row.title}">
+      <img loading="lazy" referrerpolicy="no-referrer" src="${row.cover}" alt="${row.title}">
+      <small>${row.sash.locators.map(s=>s.figure).join('、')}</small><bdi class="ap-accession">${row.accession}</bdi></a>`).join('')}</div>`;
+  }
+  const identified=items.filter(r=>!r.sash.uncertain);
+  const pending=items.filter(r=>r.sash.uncertain);
+  return `<section class="ap-detail-section lt-reading tm-museum" data-ai-section="${bookId}:museum-sashes">
+    <h2>织带馆藏对照</h2>
+    <p>下列彩照编号沿用书末目录，影像取自 LIMIS 各馆的实物摄影。原书彩色插页尚未取得。${page(249,250)}</p>
+    ${group(identified.filter(r=>r.sash.locators[0].page>=249))}
+    <p>彩照 V/8 的文字织带 <a href="https://www.limis.lt/valuables/e/805391/369538347" target="_blank" rel="noopener">ŠAM E–O 2519</a> 有馆藏著录，未见公开配图。${page(249)}</p>
+    <h3>表 IV 所列织带</h3>
+    ${group(identified.filter(r=>r.sash.locators[0].page===242))}
+    <small>表 IV 见原书第 58 页，馆藏号见第 242 页。${page(58)}${page(242)}</small>
+    <h3>待核对的图号</h3>
+    ${pending.map(row=>`<div class="tm-pending">${group([row])}<p>${row.sash.uncertain}${page(row.sash.locators[0].page)}${row.accession==='LNDM LA 1846'?page(203):''}</p></div>`).join('')}
+  </section>`;
+}
+
 function endMatter(page){
   return section(page,'conclusions','结论','Išvados',220,`
     <p>在作者的构形分析中，一枚符号可以通过抽去局部、增加枝杈、并置或倒转成为另一枚符号。田野称呼有时保留这种联系，有时改从负形或局部取名。因此，同一幅织带既可按组织和构图比较，又可按织工所说的名字追踪它在地区间的变体。${page(220,224)}</p>
@@ -130,5 +153,5 @@ function endMatter(page){
 export function tumenasNotes(id){
   if(id!==bookId)return '';
   const page=bookCitations();
-  return '<link rel="stylesheet" href="/library/lt-xix.css"><link rel="stylesheet" href="/library/tumenas.css">'+intro(page)+forms(page)+meanings(page)+endMatter(page);
+  return '<link rel="stylesheet" href="/library/lt-xix.css"><link rel="stylesheet" href="/library/tumenas.css">'+intro(page)+forms(page)+meanings(page)+endMatter(page)+museumPhotos(page);
 }

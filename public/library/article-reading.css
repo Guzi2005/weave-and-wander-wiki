@@ -29,8 +29,8 @@
 #view.wiki-entry-reading :is(h2,h3,h4,h5,h6,summary) {
   color: #226e63;
 }
-#view.wiki-entry-reading :is(h3,h5) { color: #884453; }
-#view.wiki-entry-reading :is(h4,h6) { color: #534781; }
+#view.wiki-entry-reading :is(h4,h5) { color: #884453; }
+#view.wiki-entry-reading :is(h3,h6) { color: #534781; }
 
 #view.wiki-entry-reading h1:not(.research-poster-heading) {
   font-family: "Ysabeau Title", var(--entry-title);
@@ -88,7 +88,8 @@
 /* Shared entry section headings, excluding navigation, controls and overlays. */
 #view.wiki-entry-reading :is(.ap-detail-section,.rm-knowledge-section,[data-ai-section]) > h3:not(:where(aside *,nav *,dialog *,[role="dialog"] *,.xp *)) {
   background:color-mix(in srgb,currentColor 7%,transparent);
-  padding:.25em .68em;
+  padding:.1em 0;
+  margin-inline:0;
   box-sizing:border-box;
-  line-height:1.5;
+  line-height:1.35;
 }

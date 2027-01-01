@@ -55,7 +55,7 @@
 .lt-study .lt19-scroll thead button{display:block;text-align:inherit}
 .lt19 tr.lt-row-active>*,.lt19 tr>.lt-area-active{background-color:color-mix(in srgb,var(--sage) 12%,var(--paper))}
 .lt19 tr.lt-row-active>.lt-area-active{background-color:color-mix(in srgb,var(--sage) 23%,var(--paper))}
-.lt-study :is(.lt19,.lt-reading,.lt-styles)>:is(p,.lt-atlas,.lt-terms,h3,small,.lt19-scroll),.ap-detail-section.lt-reading>:is(p,h3,.lt-reading-figs,.lt-repeat,small){margin-inline-start:clamp(.45rem,1.6vw,1.5rem)}
+.lt-study :is(.lt19,.lt-reading,.lt-styles)>:is(p,.lt-atlas,.lt-terms,small,.lt19-scroll),.ap-detail-section.lt-reading>:is(p,.lt-reading-figs,.lt-repeat,small){margin-inline-start:clamp(.45rem,1.6vw,1.5rem)}
 .lt-study .lt19>h3~:is(p,small,.lt19-scroll),.ap-detail-section.lt-reading>h3~:is(p,.lt-reading-figs,.lt-repeat,small){margin-inline-start:clamp(.9rem,3.2vw,3rem)}
 .lt-study section>small,.ap-detail-section.lt-reading>small{display:block}
 .lt-study .lt-terms h2{font-size:1em}

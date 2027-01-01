@@ -1,0 +1,2960 @@
+[
+  {
+    "id": 20000004665780,
+    "authors": [
+      {
+        "id": 1327502,
+        "title": "Ona Gecevičienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XIX a. pab.",
+    "title": "Juosta",
+    "publicityInformation": "Juosta rinktinė, baltame lininiame dugne naminių vilnų raštas: ritmiškai kartojasi rombai su ataugėlėmis – roželės, tarpuose – trikampiai. Spalviniai raštas dalintas į tris laukus: viduryje žalias ruožas, abipus jo – po burokinės spalvos. Juostos pakraščiuose siauri violetiniai, raudoni, žali, burokinės spalvos ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų pluošteliais.\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2022-05-31T15:04:42.65"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 823",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 5335",
+    "measurements": [
+      "ilgis – 238 cm",
+      "plotis – 5,5 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      },
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "creationLocation": {
+      "id": 20000004665775,
+      "title": "Žvirgždėnų k., Daugų vls., Alytaus apskr., Lietuva",
+      "detailedInfo": "Žvirgždėnų k., Daugų vls., Alytaus apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000004665804,
+        "descriptionId": 20000004665802,
+        "title": "LA-823.TIF",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000004665809,
+            "name": "LA-823.TIF"
+          },
+          "thumbnail": {
+            "id": 20000004665805,
+            "name": "LA-823.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000004665808,
+            "name": "LA-823.jpg",
+            "resolution": "1513x2048"
+          },
+          "highQualityImage": {
+            "id": 20000004665807,
+            "name": "LA-823.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000004665806,
+            "name": "LA-823.jpg",
+            "resolution": "591x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000004665806,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000004967484,
+    "authors": [
+      {
+        "id": 4625315,
+        "title": "Marija Vaičiūnienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1890 m.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta rinktinė, baltame medvilninių ir lininių siūlų dugne naminių vilnų raštas: ritmiškai kartojasi į rombus įkomponuoti kryžiokėliai – roželės. Spalviškai raštas dalintas į tris laukus: viduryje žalias ruožas, abipus jo – po raudoną. Juostos pakraščiuose siauri violetiniai, balti, žali, raudoni ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų pluošteliais.<br />\n<br />\nAprašė Dalia Bernotaitė-Beliauskienė</p>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2016-04-04T15:51:05.308"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 280",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 3901",
+    "measurements": [
+      "ilgis – 216 cm",
+      "plotis – 7 cm"
+    ],
+    "materials": [
+      {
+        "title": "medvilniniai siūlai"
+      },
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      },
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 20000004967480,
+      "title": "Alytus, Alytaus apskr., Lietuva",
+      "detailedInfo": "Alytus, Alytaus apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000004967510,
+        "descriptionId": 20000004967508,
+        "title": "LA-280.TIF",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000004967515,
+            "name": "LA-280.TIF"
+          },
+          "thumbnail": {
+            "id": 20000004967511,
+            "name": "LA-280.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000004967514,
+            "name": "LA-280.jpg",
+            "resolution": "1525x2048"
+          },
+          "highQualityImage": {
+            "id": 20000004967513,
+            "name": "LA-280.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000004967512,
+            "name": "LA-280.jpg",
+            "resolution": "595x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000004967512,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000004985055,
+    "authors": [
+      {
+        "id": 1411005,
+        "title": "Pranė Kilimonienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "1905 m.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta rinktinė, baltame medvilninių ir lininių siūlų dugne raudonų naminių vilnų raštas: ritmiškai kartojasi rombai su mažų rombelių poromis viršūnėse, tarpuose – žirgelių motyvai. Juostos pakraščiuose &nbsp;siauri žali, geltoni, violetiniai, raudoni ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų pluošteliais.<br />\n<br />\nAprašė Dalia Bernotaitė-Beliauskienė</p>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2016-06-20T17:49:38.535"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 810",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 5487",
+    "measurements": [
+      "ilgis – 209 cm",
+      "plotis – 5,5 cm"
+    ],
+    "materials": [
+      {
+        "title": "medvilniniai siūlai"
+      },
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      },
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 20000004985050,
+      "title": "Dvarčėnų k., Daugų vls., Alytaus apskr., Lietuva",
+      "detailedInfo": "Dvarčėnų k., Daugų vls., Alytaus apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000004985081,
+        "descriptionId": 20000004985079,
+        "title": "LA-810.tif",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000004985086,
+            "name": "LA-810.tif"
+          },
+          "thumbnail": {
+            "id": 20000004985082,
+            "name": "LA-810.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000004985085,
+            "name": "LA-810.jpg",
+            "resolution": "1487x2048"
+          },
+          "highQualityImage": {
+            "id": 20000004985084,
+            "name": "LA-810.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000004985083,
+            "name": "LA-810.jpg",
+            "resolution": "581x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000004985083,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000005789760,
+    "authors": [
+      {
+        "id": 4625561,
+        "title": "Leonora Dzedulionienė",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "~1916 m.",
+    "title": "Juosta",
+    "publicityInformation": "Juosta rinktinė, vilnonė, žaliame dugne raudoni raštai, vienodi abiejose juostos pusėse: ritmiškai kartojasi grėbliukai ir rombai su kabliukais (žirgelių motyvai). Juostos pakraščiuose siauri geltoni, violetiniai, žali, raudoni ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių siūlų pluošteliais.\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+    "discoveryCircumstance": {
+      "discoveryDateStr": "1970 m.",
+      "discoverers": [
+        {
+          "id": 848890,
+          "title": "Akvilė Mikėnaitė",
+          "type": "PERSON",
+          "publishable": true,
+          "questionable": false
+        }
+      ],
+      "location": {
+        "id": 20000005789790,
+        "title": "Žibavičių k., Žaslių apyl., Kaišiadorių r., Lietuva",
+        "detailedInfo": "Žibavičių k., Žaslių apyl., Kaišiadorių r., Lietuva"
+      }
+    },
+    "inventoryInfo": {
+      "updateDateTime": "2014-11-18T14:49:48.17"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 2272",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 15724",
+    "measurements": [
+      "ilgis – 330 cm",
+      "plotis – 3,5 cm"
+    ],
+    "materials": [
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "creationLocation": {
+      "id": 20000005789755,
+      "title": "Naravų k., Žaslių vls., Trakų apskr., Lietuva",
+      "detailedInfo": "Naravų k., Žaslių vls., Trakų apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000005789780,
+        "descriptionId": 20000005789778,
+        "title": "LA-2272.tif",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000005789785,
+            "name": "LA-2272.tif"
+          },
+          "thumbnail": {
+            "id": 20000005789781,
+            "name": "LA-2272.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000005789784,
+            "name": "LA-2272.jpg",
+            "resolution": "1487x2048"
+          },
+          "highQualityImage": {
+            "id": 20000005789783,
+            "name": "LA-2272.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000005789782,
+            "name": "LA-2272.jpg",
+            "resolution": "581x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000005789782,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000005816279,
+    "creationDateStr": "XIX a. II p. – XX a. I p.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta rinktinė, baltame lininiame dugne raudonų naminių vilnų raštas: ritmiškai kartojasi roželės, tarpuose – trikampėliai. Juostos pakraščiuose įausti&nbsp;baltos ir žalios spalvos slanksteliai. Galuose – metmenų kutai, papildyti įvertais ir prisiūtais mėlynų skaistgijų bei raudonų ir oranžinių naminių vilnonių siūlų pluošteliais.<br />\nJuosta suvyniodavo vežant krikštyti vaiką jo krikšto motina.<br />\n<br />\nAprašė Dalia Bernotaitė-Beliauskienė</p>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2016-04-05T16:45:04.351"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 603",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 7473",
+    "measurements": [
+      "ilgis – 222 cm",
+      "plotis – 4,5 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      },
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "creationLocation": {
+      "id": 20000005816274,
+      "title": "Pavidaujo I k., Šimkaičių vls., Raseinių apskr., Lietuva",
+      "detailedInfo": "Pavidaujo I k., Šimkaičių vls., Raseinių apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000005816302,
+        "descriptionId": 20000005816300,
+        "title": "LA-603.tif",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000005816307,
+            "name": "LA-603.tif"
+          },
+          "thumbnail": {
+            "id": 20000005816303,
+            "name": "LA-603.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000005816306,
+            "name": "LA-603.jpg",
+            "resolution": "1487x2048"
+          },
+          "highQualityImage": {
+            "id": 20000005816305,
+            "name": "LA-603.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000005816304,
+            "name": "LA-603.jpg",
+            "resolution": "581x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000005816304,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000005840626,
+    "creationDateStr": "XIX a. II p.",
+    "title": "Juosta",
+    "publicityInformation": "Juosta rinktinė, baltame medvilniniame dugne mėlynų skaistgijų raštas: ritmiškai kartojasi žalčiuko („S“ raidės) motyvas. Juostos pakraščiuose siauri raudoni, geltoni, mėlyni ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų ir medvilninių siūlų pluošteliais.\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2014-11-07T14:10:32.12"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 1421",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 11341",
+    "measurements": [
+      "ilgis – 268 cm",
+      "plotis – 2,5 cm"
+    ],
+    "materials": [
+      {
+        "title": "medvilniniai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "creationLocation": {
+      "id": 20000005840621,
+      "title": "Didžiųjų Šelvių k., Vilkaviškio vls., Vilkaviškio apskr., Lietuva",
+      "detailedInfo": "Didžiųjų Šelvių k., Vilkaviškio vls., Vilkaviškio apskr., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000005840647,
+        "descriptionId": 20000005840645,
+        "title": "LA-1421.tif",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000005840652,
+            "name": "LA-1421.tif"
+          },
+          "thumbnail": {
+            "id": 20000005840648,
+            "name": "LA-1421.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000005840651,
+            "name": "LA-1421.jpg",
+            "resolution": "1487x2048"
+          },
+          "highQualityImage": {
+            "id": 20000005840650,
+            "name": "LA-1421.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000005840649,
+            "name": "LA-1421.jpg",
+            "resolution": "581x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000005840649,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000006091900,
+    "creationDateStr": "XIX a. pab. – XX a. I p.",
+    "title": "Juosta",
+    "publicityInformation": "Juosta rinktinė, šviesiai rudame dugne žalių skaistgijų raštas: ritmiškai kartojasi rombas su ataugėlėmis – roželė. Juostos pakraščiuose siauri rožiniai, žali, violetiniai, raudoni ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų pluošteliais.\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2014-11-10T11:31:44.774"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 1846",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 14082",
+    "measurements": [
+      "ilgis – 200 cm",
+      "plotis – 2,5 cm"
+    ],
+    "materials": [
+      {
+        "title": "medvilniniai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "creationLocation": {
+      "id": 20000006091897,
+      "title": "Dzūkija, Lietuva",
+      "detailedInfo": "Dzūkija, Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000006091921,
+        "descriptionId": 20000006091919,
+        "title": "LA-1846.TIF",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000006091926,
+            "name": "LA-1846.TIF"
+          },
+          "thumbnail": {
+            "id": 20000006091922,
+            "name": "LA-1846.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000006091925,
+            "name": "LA-1846.jpg",
+            "resolution": "1507x2048"
+          },
+          "highQualityImage": {
+            "id": 20000006091924,
+            "name": "LA-1846.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000006091923,
+            "name": "LA-1846.jpg",
+            "resolution": "589x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000006091923,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 20000006101951,
+    "creationDateStr": "XIX a. pab. – XX a. I p.",
+    "title": "Juosta",
+    "publicityInformation": "Juosta rinktinė, baltame lininiame dugne ryškios rožinės spalvos naminių vilnų raštas: ritmiškai kartojasi rombas su ataugėlėmis – vadinamoji roželė, tarpuose – punktyriniai kryžiokėliai ir trikampiai. Juostos pakraščiuose siauri violetiniai, žali, rožiniai ruoželiai. Galuose – metmenų kutai, papildyti įaustais įvairiaspalvių skaistgijų pluošteliais.\n<br/>Įsigyta Mikalavo kaime, Alytaus r. (1976 m. administracinis teritorinis suskirstymas).\n<br/>\n<br/>Aprašė Dalia Bernotaitė-Beliauskienė<br/>",
+    "discoveryCircumstance": {},
+    "inventoryInfo": {
+      "updateDateTime": "2014-11-10T13:50:50.904"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805180,
+          "title": "Lietuvos nacionalinis dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805180,
+      "title": "Lietuvos nacionalinis dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNDM LA 1924",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies tekstilė",
+    "primaryAccountingNo": "LNDM ED 14592",
+    "measurements": [
+      "ilgis – 219 cm",
+      "plotis – 4 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841872,
+        "title": "skaistgijos"
+      },
+      {
+        "title": "naminės vilnos siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "creationLocation": {
+      "id": 20000006101948,
+      "title": "Dzūkija, Lietuva",
+      "detailedInfo": "Dzūkija, Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 20000006101974,
+        "descriptionId": 20000006101972,
+        "title": "LA-1924.TIF",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 20000006101979,
+            "name": "LA-1924.TIF"
+          },
+          "thumbnail": {
+            "id": 20000006101975,
+            "name": "LA-1924.jpg"
+          },
+          "highestQualityImage": {
+            "id": 20000006101978,
+            "name": "LA-1924.jpg",
+            "resolution": "1507x2048"
+          },
+          "highQualityImage": {
+            "id": 20000006101977,
+            "name": "LA-1924.jpg"
+          },
+          "lowQualityImage": {
+            "id": 20000006101976,
+            "name": "LA-1924.jpg",
+            "resolution": "589x800"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": false
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 20000006101976,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 891817515,
+    "authors": [
+      {
+        "id": 891814869,
+        "title": "Marė Kavaliauskaitė",
+        "type": "PERSON",
+        "roles": [
+          {
+            "title": "pateikėjas"
+          }
+        ],
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XIX a. pab.",
+    "title": "Juosta rinktinė",
+    "publicityInformation": "<p>Natūralios lino spalvos fone raudonų vilnonių siūlų geometrinis ,,žvaigždučių\" raštas, kraštuose – raudonos, žalios, geltonos, violetinės spalvos, vilnonių siūlų, ruoželiai, galuose – užausti įvairiaspalvių&nbsp;siūlų ir metmenų kutai.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 491647116,
+        "title": "Mantas Televičius",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2024-09-18T17:40:04.787",
+      "updateDateTime": "2024-09-18T17:40:04.715"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805191,
+      "title": "Lietuvos nacionalinis muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 693832,
+      "title": "juosta (aksesuaras)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "LNM EMO 380",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "amatai ir pramonė"
+      },
+      {
+        "title": "apranga ir mada"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Apranga, tekstilė",
+    "measurements": [
+      "ilgis x plotis – 252 x 6 cm",
+      "ilgis (kutų ilgis) – 11 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "gera"
+    },
+    "conditionDescription": "<p>vietomis pakandijusi</p>",
+    "creationLocation": {
+      "id": 891817511,
+      "title": "Pupasodžio k., Alytaus r. sav., Lietuva",
+      "detailedInfo": "Pupasodžio k., Alytaus r. sav., Lietuva"
+    },
+    "creationStylesPeriods": [
+      {
+        "title": "liaudiškasis stilius"
+      }
+    ],
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 891817543,
+        "descriptionId": 891817541,
+        "title": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 891817544,
+            "name": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir.jpg"
+          },
+          "thumbnail": {
+            "id": 891817548,
+            "name": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir_miniatiura.jpeg",
+            "resolution": "47x110",
+            "format": "JPEG",
+            "size": "16,58x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 891817545,
+            "name": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir_auksciausia.jpeg",
+            "resolution": "1024x2418",
+            "format": "JPEG",
+            "size": "361,24x853,02 (mm)"
+          },
+          "highQualityImage": {
+            "id": 891817546,
+            "name": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir_auksta.jpeg",
+            "resolution": "593x1400",
+            "format": "JPEG",
+            "size": "209,2x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 891817547,
+            "name": "EMO 380 Juosta Alytaus apsk LMD OM4A5937_vir_zema.jpeg",
+            "resolution": "339x800",
+            "format": "JPEG",
+            "size": "119,59x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527208,
+          "abbreviation": "CC BY",
+          "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 891817547,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 1037253218,
+    "authors": [
+      {
+        "id": 1300744,
+        "title": "Nežinomas autorius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XIX a.",
+    "title": "Juosta (daugiaraštė)",
+    "publicityInformation": "<p>Juosta rinktinė, vadinamoji šimtaraštė (daugiaraštė). Baltame lininių siūlų fone tamsiai žydrų vilnonių siūlų raštai. Per visą juostos ilgį kaitaliojasi išdėlioti grupėmis ar po vieną keli skirtingi motyvai: dviejų skirtingų pavidalų rombai su ataugėlėmis bei žvaigždiniai kryžiukai (liktorėliai). Motyvai vienas nuo kito atskirti&nbsp;dviejų skirtingų pavidalų kryžiaus tipo ženklais, išdėliotais laisva tvarka. Juostos kraštuose po siaurą garstyčių gelsvos spalvos vilnonių siūlų ruoželį. Galuose palikti tų pačių spalvų metmenų kutai.</p><p>&nbsp;</p><p>Juosta priklausė M. Veiknienei&nbsp;iš Buiviškių k., Saločių vls., Biržų apskr.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807097,
+        "title": "Jurga Valatkaitė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2026-03-17T13:31:38.868",
+      "updateDateTime": "2026-03-17T13:31:38.786"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805209,
+          "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805209,
+      "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 150000003437116,
+      "title": "tautinė juosta"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ČDM E 1112",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "liaudies menas"
+      },
+      {
+        "title": "tekstilė"
+      },
+      {
+        "title": "apranga ir mada"
+      },
+      {
+        "title": "aksesuarai"
+      },
+      {
+        "title": "apeigos, papročiai, šventės"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė",
+    "measurements": [
+      "ilgis – 264 cm",
+      "plotis – 4,4 cm",
+      "ilgis (kutų) – 17 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>šiek tiek apsitrynusi, yra keletas mažų dėmių, viename gale išplyšęs kraštas, šiek tiek nušiurę kutai</p>",
+    "creationLocation": {
+      "id": 1037253214,
+      "title": "Buiviškių k., Saločių vls., Biržų apskr., Aukštaitija, Lietuva",
+      "detailedInfo": "Buiviškių k., Saločių vls., Biržų apskr., Aukštaitija, Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 1037253257,
+        "descriptionId": 1037253255,
+        "title": "Juosta (daugiaraštė)",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1037253258,
+            "name": "E 1112.TIF"
+          },
+          "thumbnail": {
+            "id": 1037253262,
+            "name": "E 1112_miniatiura.jpeg",
+            "resolution": "146x110",
+            "format": "JPEG",
+            "size": "51,51x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1037253259,
+            "name": "E 1112_auksciausia.jpeg",
+            "resolution": "2363x1774",
+            "format": "JPEG",
+            "size": "833,61x625,83 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1037253260,
+            "name": "E 1112_auksta.jpeg",
+            "resolution": "1400x1051",
+            "format": "JPEG",
+            "size": "493,89x370,77 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1037253261,
+            "name": "E 1112_zema.jpeg",
+            "resolution": "800x601",
+            "format": "JPEG",
+            "size": "282,22x212,02 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 1037253263,
+        "descriptionId": 1037253255,
+        "title": "Juostos (dauraštės) vienos pusės fragmentas",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1037253264,
+            "name": "E 1112-1.TIF"
+          },
+          "thumbnail": {
+            "id": 1037253268,
+            "name": "E 1112-1_miniatiura.jpeg",
+            "resolution": "59x110",
+            "format": "JPEG",
+            "size": "20,81x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1037253265,
+            "name": "E 1112-1_auksciausia.jpeg",
+            "resolution": "1496x2802",
+            "format": "JPEG",
+            "size": "527,76x988,48 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1037253266,
+            "name": "E 1112-1_auksta.jpeg",
+            "resolution": "747x1400",
+            "format": "JPEG",
+            "size": "263,52x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1037253267,
+            "name": "E 1112-1_zema.jpeg",
+            "resolution": "427x800",
+            "format": "JPEG",
+            "size": "150,64x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 1039935915,
+        "descriptionId": 1037253255,
+        "title": "Juostos (daugiaraštės) kitos pusės fragmentas",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1039935916,
+            "name": "E 1112-2.TIF"
+          },
+          "thumbnail": {
+            "id": 1039935920,
+            "name": "E 1112-2_miniatiura.jpeg",
+            "resolution": "57x110",
+            "format": "JPEG",
+            "size": "20,11x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1039935917,
+            "name": "E 1112-2_auksciausia.jpeg",
+            "resolution": "1471x2849",
+            "format": "JPEG",
+            "size": "518,94x1005,06 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1039935918,
+            "name": "E 1112-2_auksta.jpeg",
+            "resolution": "723x1400",
+            "format": "JPEG",
+            "size": "255,06x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1039935919,
+            "name": "E 1112-2_zema.jpeg",
+            "resolution": "413x800",
+            "format": "JPEG",
+            "size": "145,7x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 1039935921,
+        "descriptionId": 1037253255,
+        "title": "Juostos (daugiaraštės) fragmentas su kutais",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1039935922,
+            "name": "E 1112-3.TIF"
+          },
+          "thumbnail": {
+            "id": 1039935926,
+            "name": "E 1112-3_miniatiura.jpeg",
+            "resolution": "56x110",
+            "format": "JPEG",
+            "size": "19,76x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1039935923,
+            "name": "E 1112-3_auksciausia.jpeg",
+            "resolution": "1460x2870",
+            "format": "JPEG",
+            "size": "515,06x1012,47 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1039935924,
+            "name": "E 1112-3_auksta.jpeg",
+            "resolution": "712x1400",
+            "format": "JPEG",
+            "size": "251,18x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1039935925,
+            "name": "E 1112-3_zema.jpeg",
+            "resolution": "407x800",
+            "format": "JPEG",
+            "size": "143,58x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 1037253261,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 1042397699,
+    "authors": [
+      {
+        "id": 1300744,
+        "title": "Nežinomas autorius",
+        "type": "PERSON",
+        "otherInfo": "juostos pateikėjos Elžbietos Braždienės močiutė.",
+        "roles": [
+          {
+            "title": "audėjas"
+          }
+        ],
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XIX a.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta rinktinė, baltame lininių siūlų fone raudonai rudų centre ir&nbsp;šonuose&nbsp;išdėliotų pakaitomis mėlynų, tų pačių raudonai rudų ir vėl mėlynų vilnonių siūlų&nbsp;raštai: ritmiškai kartojasi &nbsp;svastikos motyvas. Viename juostos gale išrinkta skirtingų motyvų grupė: dvi roželės su labai ilgomis ataugėlėmis vienoje viršūnėje, tarp jų keturių smulkių langučių rombas.&nbsp;Juostos kraštai melsvų vilnonių siūlų. Galuose palikti tų pačių spalvų metmenų&nbsp;kutai.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807097,
+        "title": "Jurga Valatkaitė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2026-03-17T13:44:35.487",
+      "updateDateTime": "2026-03-17T13:44:35.42"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805209,
+          "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805209,
+      "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 150000003437116,
+      "title": "tautinė juosta"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ČDM E 1193",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "liaudies menas"
+      },
+      {
+        "title": "tekstilė"
+      },
+      {
+        "title": "apranga ir mada"
+      },
+      {
+        "title": "aksesuarai"
+      },
+      {
+        "title": "apeigos, papročiai, šventės"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė",
+    "measurements": [
+      "ilgis – 255 cm",
+      "plotis – 2 cm",
+      "ilgis (kutų) – 10 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>nežymiai apsitrynusi bei pagraužta kandžių</p>",
+    "creationLocation": {
+      "id": 1042397688,
+      "title": "Mockūnų k., Vabalninko vls., Biržų apskr., Aukštaitija, Lietuva",
+      "detailedInfo": "Mockūnų k., Vabalninko vls., Biržų apskr., Aukštaitija, Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 1042397771,
+        "descriptionId": 1042397765,
+        "title": "Juosta",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1042397773,
+            "name": "E 1193.TIF"
+          },
+          "thumbnail": {
+            "id": 1042397785,
+            "name": "E 1193_miniatiura.jpeg",
+            "resolution": "19x110",
+            "format": "JPEG",
+            "size": "6,7x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1042397775,
+            "name": "E 1193_auksciausia.jpeg",
+            "resolution": "853x4912",
+            "format": "JPEG",
+            "size": "300,92x1732,84 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1042397779,
+            "name": "E 1193_auksta.jpeg",
+            "resolution": "243x1400",
+            "format": "JPEG",
+            "size": "85,72x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1042397783,
+            "name": "E 1193_zema.jpeg",
+            "resolution": "139x800",
+            "format": "JPEG",
+            "size": "49,04x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 1042397786,
+        "descriptionId": 1042397765,
+        "title": "Juostos fragmentas",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 1042397787,
+            "name": "E 1193-1.TIF"
+          },
+          "thumbnail": {
+            "id": 1042397792,
+            "name": "E 1193-1_miniatiura.jpeg",
+            "resolution": "41x110",
+            "format": "JPEG",
+            "size": "14,46x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 1042397788,
+            "name": "E 1193-1_auksciausia.jpeg",
+            "resolution": "1245x3368",
+            "format": "JPEG",
+            "size": "439,21x1188,16 (mm)"
+          },
+          "highQualityImage": {
+            "id": 1042397789,
+            "name": "E 1193-1_auksta.jpeg",
+            "resolution": "517x1400",
+            "format": "JPEG",
+            "size": "182,39x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 1042397790,
+            "name": "E 1193-1_zema.jpeg",
+            "resolution": "296x800",
+            "format": "JPEG",
+            "size": "104,42x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 1042397783,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 799627189,
+    "authors": [
+      {
+        "id": 1300744,
+        "title": "Nežinomas autorius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XIX a. pab.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta rinktinė, šimtadartė (daugiaraštė). Baltų lininių siūlų fone tamsiai mėlynų vilnonių siūlų raštai. Per visą juostos ilgį kaitaliojasi išdėlioti laisvai devyni skirtingi ornamentai, sudaryti iš roželių, žvaigždučių, kryžiukų, gvazdikų, rombų su ataugėlėmis. Ornamentai vienas nuo kito atskirti varlytės tipo ženklu. Juostos kraštuose po siaurą tamsiai geltonų vilnonių siūlų ruoželį. Galuose kutai iš paliktų tų pačių spalvų metmenų siūlų.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807097,
+        "title": "Jurga Valatkaitė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2024-03-26T12:08:59.625",
+      "updateDateTime": "2024-03-26T12:08:59.556"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805209,
+          "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805209,
+      "title": "Nacionalinis M. K. Čiurlionio dailės muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "id": 150000003437116,
+      "title": "tautinė juosta"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ČDM Ea 952",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "amatai ir pramonė"
+      },
+      {
+        "title": "apeigos, papročiai, šventės"
+      },
+      {
+        "title": "apranga ir mada"
+      },
+      {
+        "title": "aksesuarai"
+      },
+      {
+        "title": "liaudies menas"
+      }
+    ],
+    "fund": "PAGALBINIS",
+    "set": "Tekstilės pagalbinis",
+    "primaryAccountingNo": "ČDM GP 625",
+    "measurements": [
+      "ilgis – 234 cm",
+      "plotis – 4 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>juostos rašto siūlai buvo labai išbyrėję,</p><p>juosta restauruota</p>",
+    "creationLocation": {
+      "id": 799627185,
+      "title": "Balsių k., Pasvalio vls., Biržų apskr., Aukštaitija, Lietuva",
+      "detailedInfo": "Balsių k., Pasvalio vls., Biržų apskr., Aukštaitija, Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 799627218,
+        "descriptionId": 799627216,
+        "title": "Juosta",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 799627225,
+            "name": "Ea 952.TIF"
+          },
+          "thumbnail": {
+            "id": 799627257,
+            "name": "Ea 952_miniatiura.jpeg",
+            "resolution": "96x110",
+            "format": "JPEG",
+            "size": "33,87x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 799627230,
+            "name": "Ea 952_auksciausia.jpeg",
+            "resolution": "1914x2191",
+            "format": "JPEG",
+            "size": "675,22x772,94 (mm)"
+          },
+          "highQualityImage": {
+            "id": 799627244,
+            "name": "Ea 952_auksta.jpeg",
+            "resolution": "1223x1400",
+            "format": "JPEG",
+            "size": "431,45x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 799627255,
+            "name": "Ea 952_zema.jpeg",
+            "resolution": "699x800",
+            "format": "JPEG",
+            "size": "246,59x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 799627258,
+        "descriptionId": 799627216,
+        "title": "Juosta",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 799627259,
+            "name": "Ea 952-1.TIF"
+          },
+          "thumbnail": {
+            "id": 799627263,
+            "name": "Ea 952-1_miniatiura.jpeg",
+            "resolution": "57x110",
+            "format": "JPEG",
+            "size": "20,11x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 799627260,
+            "name": "Ea 952-1_auksciausia.jpeg",
+            "resolution": "1473x2845",
+            "format": "JPEG",
+            "size": "519,64x1003,65 (mm)"
+          },
+          "highQualityImage": {
+            "id": 799627261,
+            "name": "Ea 952-1_auksta.jpeg",
+            "resolution": "725x1400",
+            "format": "JPEG",
+            "size": "255,76x493,89 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 799627262,
+            "name": "Ea 952-1_zema.jpeg",
+            "resolution": "414x800",
+            "format": "JPEG",
+            "size": "146,05x282,22 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 799627264,
+        "descriptionId": 799627216,
+        "title": "Juostos fragmentas",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 799627265,
+            "name": "Ea 952a.tif"
+          },
+          "thumbnail": {
+            "id": 799627269,
+            "name": "Ea 952a_miniatiura.jpeg",
+            "resolution": "174x110",
+            "format": "JPEG",
+            "size": "61,38x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 799627266,
+            "name": "Ea 952a_auksciausia.jpeg",
+            "resolution": "2577x1627",
+            "format": "JPEG",
+            "size": "909,11x573,97 (mm)"
+          },
+          "highQualityImage": {
+            "id": 799627267,
+            "name": "Ea 952a_auksta.jpeg",
+            "resolution": "1400x884",
+            "format": "JPEG",
+            "size": "493,89x311,86 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 799627268,
+            "name": "Ea 952a_zema.jpeg",
+            "resolution": "800x505",
+            "format": "JPEG",
+            "size": "282,22x178,15 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      },
+      {
+        "id": 799627270,
+        "descriptionId": 799627216,
+        "title": "Juostos fragmentas",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 799627271,
+            "name": "Ea 952b.tif"
+          },
+          "thumbnail": {
+            "id": 799627275,
+            "name": "Ea 952b_miniatiura.jpeg",
+            "resolution": "147x110",
+            "format": "JPEG",
+            "size": "51,86x38,81 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 799627272,
+            "name": "Ea 952b_auksciausia.jpeg",
+            "resolution": "2369x1770",
+            "format": "JPEG",
+            "size": "835,73x624,42 (mm)"
+          },
+          "highQualityImage": {
+            "id": 799627273,
+            "name": "Ea 952b_auksta.jpeg",
+            "resolution": "1400x1046",
+            "format": "JPEG",
+            "size": "493,89x369,01 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 799627274,
+            "name": "Ea 952b_zema.jpeg",
+            "resolution": "800x598",
+            "format": "JPEG",
+            "size": "282,22x210,96 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527224,
+          "abbreviation": "CC BY-NC",
+          "licenceType": "NAUDOJIMO_TEISES_RIBOJIMAS",
+          "link": "https://creativecommons.org/licenses/by-nc/4.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 799627255,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 150000006846712,
+    "authors": [
+      {
+        "id": 13175847,
+        "title": "Nežinoma audėja",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "title": "Juosta",
+    "publicityInformation": "<p>Rinktinė juosta, austa iš baltų medvilninių &nbsp;ir raudonų bei juodų vilnonių siūlų. Raštas raudonos spalvos, geometrinis. Pakraštėliai- juodi dryželiai.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2017-12-19T12:24:21.199"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 170",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 1540",
+    "measurements": [
+      "ilgis – 125 cm",
+      "plotis – 3 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "title": "medvilniniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Vietomis, ypač galuose, raudoni ir juodi siūlai suplyšę.</p>",
+    "creationLocation": {
+      "id": 150000006846705,
+      "title": "Lietuva",
+      "detailedInfo": "Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 150000013686767,
+        "descriptionId": 150000013686763,
+        "title": "Juosta",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 150000013686768,
+            "name": "E-O170.tif"
+          },
+          "thumbnail": {
+            "id": 150000013686772,
+            "name": "E-O170_miniatiura.jpeg",
+            "resolution": "32x110",
+            "format": "JPEG",
+            "size": "0x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 150000013686769,
+            "name": "E-O170_auksciausia.jpeg",
+            "resolution": "591x2048",
+            "format": "JPEG",
+            "size": "203,2x711,2 (mm)"
+          },
+          "highQualityImage": {
+            "id": 150000013686770,
+            "name": "E-O170_auksta.jpeg",
+            "resolution": "404x1400",
+            "format": "JPEG",
+            "size": "127x482,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 150000013686771,
+            "name": "E-O170_zema.jpeg",
+            "resolution": "231x800",
+            "format": "JPEG",
+            "size": "76,2x279,4 (mm)"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 150000013686771,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 150000006892772,
+    "authors": [
+      {
+        "id": 13175847,
+        "title": "Nežinoma audėja",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "title": "Juostos pavyzdys",
+    "publicityInformation": "<p>Rinktinės juostos pavyzdys, austs iš baltų lininių &nbsp;ir violetinių vilnonių siūlų. Baltame fone violetinis geometrinis ornamentas. Pakraščiuose violetinių siūlų slankstelis. Kutai tik viename gale.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2014-03-17T15:17:34.512"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 200",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 1587",
+    "measurements": [
+      "ilgis – 38 cm",
+      "plotis – 1,7 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Dėmėta.</p>",
+    "creationLocation": {
+      "id": 150000006892765,
+      "title": "Lietuva",
+      "detailedInfo": "Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 150000014492676,
+        "descriptionId": 150000014492672,
+        "title": "Juostos pavyzdys",
+        "sortKey": "1",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 150000014492677,
+            "name": "E-O200.tif"
+          },
+          "thumbnail": {
+            "id": 150000014492681,
+            "name": "E-O200_miniatiura.jpeg",
+            "resolution": "24x110",
+            "format": "JPEG",
+            "size": "0x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 600762444,
+            "name": "E-O200_auksciausia.jpeg",
+            "resolution": "963x4353",
+            "format": "JPEG",
+            "size": "339,72x1535,64 (mm)"
+          },
+          "highQualityImage": {
+            "id": 150000014492679,
+            "name": "E-O200_auksta.jpeg",
+            "resolution": "310x1400",
+            "format": "JPEG",
+            "size": "101,6x482,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 150000014492680,
+            "name": "E-O200_zema.jpeg",
+            "resolution": "177x800",
+            "format": "JPEG",
+            "size": "50,8x279,4 (mm)"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 150000014492680,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 150000006935202,
+    "authors": [
+      {
+        "id": 13175847,
+        "title": "Nežinoma audėja",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "title": "Juostelė",
+    "publicityInformation": "<p>Gelsvame fone išrinktas žalios spalvos geometrinis ornamentas. Pakraščiuose rusvos spalvos slanksteliai. Kutai palikti iš metmenų.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2014-03-17T15:58:01.986"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 208",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 1575",
+    "measurements": [
+      "ilgis – 126 cm",
+      "plotis – 2,4 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Rašto siūlai išdilę, išsipešioję, išblukę.</p>",
+    "creationLocation": {
+      "id": 150000006935195,
+      "title": "Lietuva",
+      "detailedInfo": "Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 150000014503906,
+        "descriptionId": 150000014503902,
+        "title": "Juostelė",
+        "sortKey": "1",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 150000014503907,
+            "name": "E-O208.tif"
+          },
+          "thumbnail": {
+            "id": 150000014503911,
+            "name": "E-O208_miniatiura.jpeg",
+            "resolution": "23x110",
+            "format": "JPEG",
+            "size": "0x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 600762448,
+            "name": "E-O208_auksciausia.jpeg",
+            "resolution": "917x4414",
+            "format": "JPEG",
+            "size": "323,5x1557,16 (mm)"
+          },
+          "highQualityImage": {
+            "id": 150000014503909,
+            "name": "E-O208_auksta.jpeg",
+            "resolution": "291x1400",
+            "format": "JPEG",
+            "size": "101,6x482,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 150000014503910,
+            "name": "E-O208_zema.jpeg",
+            "resolution": "166x800",
+            "format": "JPEG",
+            "size": "50,8x279,4 (mm)"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 150000014503910,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 150000006941702,
+    "authors": [
+      {
+        "id": 13175847,
+        "title": "Nežinoma audėja",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XX a. I p.",
+    "title": "Juostelė",
+    "publicityInformation": "<p>Violetiniame fone išrinktas geltonos spalvos geometrinis ornamentas ir įrašas „Ein Band DR Freundschaft“. Pakraščiuose žalios ir tamsiai raudonos spalvos ruoželiai. Juostelė susiūta iš dviejų dalių, galai atspurę.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2024-07-04T11:20:42.736"
+    },
+    "recordsMarksSignaturesInfos": [
+      {
+        "id": 150000006947019,
+        "languages": [
+          {
+            "id": 691186,
+            "title": "vokiečių kalba"
+          }
+        ],
+        "transcription": "<p>Ein Band DR Freunschaft</p>",
+        "lithuanianTranslation": "<p>Draugystės juosta</p>",
+        "description": "<p>Įrašo raidės išrinktos audžiant juostelę.</p>",
+        "signatureType": {
+          "title": "užrašas"
+        },
+        "authors": [
+          {
+            "id": 13175847,
+            "title": "Nežinoma audėja",
+            "type": "PERSON",
+            "publishable": true,
+            "questionable": false
+          }
+        ],
+        "locations": [
+          {
+            "title": "centre"
+          }
+        ],
+        "characters": [
+          {
+            "title": "lotynų"
+          }
+        ]
+      }
+    ],
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 209",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "amatai"
+      },
+      {
+        "title": "apeigos, papročiai, šventės"
+      },
+      {
+        "title": "apranga ir mada"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 6016",
+    "measurements": [
+      "ilgis – 226,5 cm",
+      "plotis – 1,5 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "title": "medvilniniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Rašto siūlai išdilę, išsipešioję, išblukę.</p>",
+    "creationLocation": {
+      "id": 150000006941695,
+      "title": "Klaipėdos apskr., Palanga, Lietuva",
+      "detailedInfo": "Klaipėdos apskr., Palanga, Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 150000014758345,
+        "descriptionId": 150000014758341,
+        "title": "Juostelė",
+        "sortKey": "01",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 150000014758346,
+            "name": "E-O209.tif"
+          },
+          "thumbnail": {
+            "id": 150000014758350,
+            "name": "E-O209_miniatiura.jpeg",
+            "resolution": "37x110",
+            "format": "JPEG",
+            "size": "0x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 150000014758347,
+            "name": "E-O209_auksciausia.jpeg",
+            "resolution": "684x2048",
+            "format": "JPEG",
+            "size": "228,6x711,2 (mm)"
+          },
+          "highQualityImage": {
+            "id": 150000014758348,
+            "name": "E-O209_auksta.jpeg",
+            "resolution": "467x1400",
+            "format": "JPEG",
+            "size": "152,4x482,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 150000014758349,
+            "name": "E-O209_zema.jpeg",
+            "resolution": "267x800",
+            "format": "JPEG",
+            "size": "76,2x279,4 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527184,
+          "abbreviation": "PD",
+          "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+          "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 150000014758349,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 150000007054965,
+    "authors": [
+      {
+        "id": 13175847,
+        "title": "Nežinoma audėja",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XVIII a. II p. – XIX a. pr.",
+    "title": "Juosta",
+    "publicityInformation": "<p>Juosta, kurią moterys juosėdavo vestuvių metu. Tai viena iš nedaugelio senųjų aukštaitiškų daugiaraščių rinktinių juostų, saugomų Lietuvos muziejuose. Lininių siūlų fone išrinktas kas antrą siūlą apmestas raudonai rudos ir tamsiai mėlynos (beveik juodos) spalvos vilnonių siūlų geometrinis ir augalinis ornamentas. Juosta daugiaraštė, joje sukomponuoti įvairūs skirtingi ornamentai. Juostos pakraščiuose tamsiai mėlynų siūlų ruoželis. Kutai palikti iš metmenų.</p>",
+    "note": "Juostą audė eksponatą perdavusios Teklės Gakienės motina. 1941 m. pažymėta, kad juosta yra apie 130 metų senumo. <br/>Publikuota:<br/>Teresė Jurkuvienė. Lietuvių liaudies juostos. - Vilnius: Gervelė, 2001<br/>Vytautas Tumėnas. Lietuvių tradicinių rinktinių juostų ornamentas: tipologija ir semantika. - Vilnius: Diemedis, 2003",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2025-02-19T16:50:55.806"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 230",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "amatai"
+      },
+      {
+        "title": "aksesuarai"
+      },
+      {
+        "title": "etnografija"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 7971",
+    "measurements": [
+      "ilgis – 303 cm",
+      "plotis – 6,7 cm"
+    ],
+    "materials": [
+      {
+        "id": 841824,
+        "title": "lininiai siūlai"
+      },
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "bloga"
+    },
+    "conditionDescription": "<p>Juosta sena, dėmėta, siūlai suplyšę, vilnoniai siūlai vietomis išdilę taip, kad nesimato juostos ornamento.&nbsp;</p>",
+    "creationLocation": {
+      "id": 150000007054958,
+      "title": "Lietuva",
+      "detailedInfo": "Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 150000013691351,
+        "descriptionId": 150000013691349,
+        "title": "Juosta",
+        "sortKey": "1",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 150000013691352,
+            "name": "E-O230.tif"
+          },
+          "thumbnail": {
+            "id": 150000013691356,
+            "name": "E-O230_miniatiura.jpeg",
+            "resolution": "46x110",
+            "format": "JPEG",
+            "size": "0x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 150000013691353,
+            "name": "E-O230_auksciausia.jpeg",
+            "resolution": "851x2048",
+            "format": "JPEG",
+            "size": "279,4x711,2 (mm)"
+          },
+          "highQualityImage": {
+            "id": 150000013691354,
+            "name": "E-O230_auksta.jpeg",
+            "resolution": "582x1400",
+            "format": "JPEG",
+            "size": "203,2x482,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 150000013691355,
+            "name": "E-O230_zema.jpeg",
+            "resolution": "333x800",
+            "format": "JPEG",
+            "size": "101,6x279,4 (mm)"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 150000013691355,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 211276488,
+    "authors": [
+      {
+        "id": 1300744,
+        "title": "Nežinomas autorius",
+        "type": "PERSON",
+        "publishable": true,
+        "questionable": false
+      }
+    ],
+    "creationDateStr": "XX a. 2 deš. – XX a. 3 deš.",
+    "title": "Juosta",
+    "inventoryInfo": {
+      "author": {
+        "id": 807541,
+        "title": "Sigita Milvidienė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "publicationDateTime": "2017-12-11T15:44:07.133",
+      "updateDateTime": "2026-08-31T14:50:30.856"
+    },
+    "copyright": {
+      "owners": [
+        {
+          "id": 805391,
+          "title": "Šiaulių „Aušros“ muziejus",
+          "type": "MUSEUM",
+          "museumType": "MUSEUM",
+          "publishable": true,
+          "questionable": false
+        }
+      ]
+    },
+    "museum": {
+      "id": 805391,
+      "title": "Šiaulių „Aušros“ muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juosta (tekstilė)"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠAM E–O 206",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "themes": [
+      {
+        "title": "amatai ir pramonė"
+      },
+      {
+        "title": "apranga ir mada"
+      }
+    ],
+    "fund": "PAGRINDINIS",
+    "set": "Tekstilė (E–O)",
+    "primaryAccountingNo": "ŠAM 1SK 5251",
+    "measurements": [
+      "ilgis – 291 cm",
+      "plotis – 4,5 cm"
+    ],
+    "materials": [
+      {
+        "id": 841866,
+        "title": "vilnoniai siūlai"
+      },
+      {
+        "title": "medvilniniai siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696272,
+        "title": "rinktinis audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "conditionDescription": "<p>Vilnoniai siūlai vietomis išsipešioję.</p>",
+    "creationLocation": {
+      "id": 211276484,
+      "title": "Lietuva",
+      "detailedInfo": "Lietuva"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 211276529,
+        "descriptionId": 211276527,
+        "title": "Juosta",
+        "sortKey": "1",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 211276530,
+            "name": "E-O206.tif"
+          },
+          "thumbnail": {
+            "id": 211276534,
+            "name": "E-O206_miniatiura.jpeg",
+            "resolution": "180x84",
+            "format": "JPEG",
+            "size": "50,8x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 211276531,
+            "name": "E-O206_auksciausia.jpeg",
+            "resolution": "2048x957",
+            "format": "JPEG",
+            "size": "711,2x330,2 (mm)"
+          },
+          "highQualityImage": {
+            "id": 211276532,
+            "name": "E-O206_auksta.jpeg",
+            "resolution": "1400x654",
+            "format": "JPEG",
+            "size": "482,6x228,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 211276533,
+            "name": "E-O206_zema.jpeg",
+            "resolution": "800x374",
+            "format": "JPEG",
+            "size": "279,4x127 (mm)"
+          }
+        },
+        "licence": {
+          "id": 393527184,
+          "abbreviation": "PD",
+          "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+          "link": "https://creativecommons.org/publicdomain/mark/1.0/deed.lt",
+          "allowOrder": true,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 211276533,
+    "museumAllowsToOrderImg": false
+  },
+  {
+    "id": 122355249,
+    "title": "Šimtaraštė juostelė",
+    "publicityInformation": "<p>Tekstinė juostelė, kurioje, baltame fone išausti vyšninės spalvos tekstas: \"Pra mana tėvuže stekla langele teka srauna opeles klevelei žaloja i tus klevelus pauksztelei olboja ant kožnos szakeles..\" Juostelė baigiama bumbulais.</p>",
+    "inventoryInfo": {
+      "author": {
+        "id": 30495326,
+        "title": "Indrė Skablauskaitė",
+        "type": "OTHER",
+        "publishable": false,
+        "questionable": false
+      },
+      "updateDateTime": "2016-10-17T11:35:58.524"
+    },
+    "copyright": {},
+    "museum": {
+      "id": 805974,
+      "title": "Šilutės Hugo Šojaus muziejus",
+      "type": "MUSEUM",
+      "museumType": "MUSEUM",
+      "publishable": true,
+      "questionable": false
+    },
+    "type": {
+      "title": "juostelė"
+    },
+    "valuableType": "EXHIBIT",
+    "inventoryNo": "ŠM LM 614",
+    "authenticity": {
+      "id": 1932641,
+      "title": "originalas"
+    },
+    "manufactureDateStr": "1894 m.",
+    "fund": "PAGRINDINIS",
+    "set": "Liaudies menas",
+    "primaryAccountingNo": "ŠM GEK 209",
+    "collection": {
+      "title": "Hugo Šojaus (H. Scheu) etnografinė kolekcija"
+    },
+    "measurements": [
+      "ilgis x plotis – 137 x 1,6 cm (2013 m.)"
+    ],
+    "materials": [
+      {
+        "id": 840444,
+        "title": "vilna"
+      },
+      {
+        "id": 841648,
+        "title": "medvilnė (audinys)"
+      },
+      {
+        "id": 841840,
+        "title": "metalo siūlai"
+      }
+    ],
+    "techniques": [
+      {
+        "id": 696188,
+        "title": "audimas"
+      }
+    ],
+    "condition": {
+      "title": "patenkinama"
+    },
+    "hasRelatedValuables": false,
+    "digitalObjectDataList": [
+      {
+        "id": 122355742,
+        "descriptionId": 122355740,
+        "title": "Tekstinė juostelė",
+        "type": "IMAGE",
+        "media": {
+          "originalFile": {
+            "id": 122355743,
+            "name": "GEK 209.jpg"
+          },
+          "thumbnail": {
+            "id": 122355747,
+            "name": "GEK 209_miniatiura.jpeg",
+            "resolution": "180x90",
+            "format": "JPEG",
+            "size": "50,8x25,4 (mm)"
+          },
+          "highestQualityImage": {
+            "id": 122355744,
+            "name": "GEK 209_auksciausia.jpeg",
+            "resolution": "2048x1021",
+            "format": "JPEG",
+            "size": "711,2x355,6 (mm)"
+          },
+          "highQualityImage": {
+            "id": 122355745,
+            "name": "GEK 209_auksta.jpeg",
+            "resolution": "1400x698",
+            "format": "JPEG",
+            "size": "482,6x228,6 (mm)"
+          },
+          "lowQualityImage": {
+            "id": 122355746,
+            "name": "GEK 209_zema.jpeg",
+            "resolution": "800x399",
+            "format": "JPEG",
+            "size": "279,4x127 (mm)"
+          }
+        },
+        "licence": {
+          "allowOrder": false,
+          "allowDownload": true
+        },
+        "allowOrder": true
+      }
+    ],
+    "digitalObjectAccessibility": "PUBLIC",
+    "thumbnailId": 122355746,
+    "museumAllowsToOrderImg": false
+  }
+]

@@ -3,8 +3,17 @@
 .tm-book-notes [tabindex]:focus{outline:0;background:color-mix(in srgb,var(--sage) 8%,transparent)}
 .tm-book-notes [data-lt-scan]{white-space:nowrap}
 .tm-book-notes [data-lt-return]{margin-inline-start:.5em}
+.tm-sashes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.3rem),1fr));gap:1.3rem .8rem;margin-block:1rem}
+#view .tm-sashes a{display:grid;align-content:start;gap:.1rem;color:var(--ink);text-align:center;text-decoration:none;font: .86rem/1.45 var(--sans)}
+#view .tm-sashes a:is(:hover,:focus-visible){color:var(--sage)}
+#view .tm-sashes img{display:block;width:100%;height:10rem;object-fit:contain;border:0;margin:0 0 .35rem}
+.tm-pending{display:grid;grid-template-columns:minmax(6rem,8.5rem) 1fr;align-items:center;gap:1rem}
+.tm-pending .tm-sashes{grid-template-columns:1fr}
+@media(max-width:480px){.tm-sashes{grid-template-columns:repeat(2,minmax(0,1fr))}.tm-pending{gap:.65rem}}
 .lt-reading .tm-original{color:var(--ink-soft);font-size:.92em;margin:-.35em 0 1em}
 .lt-reading h4{margin:1.45em 0 .4em;font-size:1.04em}
+.ap-detail-section.lt-reading>h4~p,
+.ap-detail-section.lt-reading>h4.tm-motif+div{margin-inline-start:clamp(1.35rem,4.8vw,4.5rem)}
 .lt-reading .tm-scroll{overflow:auto;max-width:100%;margin:1em 0}
 .lt-reading .tm-scroll table{width:100%;border-collapse:collapse;line-height:1.65;font-size:.95em}
 .lt-reading .tm-scroll caption{text-align:left;font-weight:600;margin-bottom:.45em}
