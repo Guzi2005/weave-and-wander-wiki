@@ -303,6 +303,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     add(p.href,p.displayTitle,'record');
     nodes.get(p.href).cover=p.cover;
     reference(p.href,propsHref,'所属栏目','模型资产');
+    if(p.imageEntry)reference(p.href,p.imageEntry,'实物图像','三维复刻');
     if(p.museum)reference(p.href,researchPage(p.museum),'馆藏机构','模型资产');
     if(p.site)reference(p.href,researchPage(p.site),'来源站点','模型资产');
     for(const href of [p.countryHref,p.areaHref])if(href)reference(p.href,href,p.placeRole||'制作地','模型资产');

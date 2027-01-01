@@ -1,6 +1,7 @@
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from './preview-orbit.js';
 import {GLTFLoader} from '../vendor/three/addons/loaders/GLTFLoader.js';
+import {bindCraft} from './craft-motion.js';
 
 // Scrub the GLB's rigid-part tracks directly. This also works when GLTFLoader
 // inserts a group for a door with separate wood, metal and glass meshes.
@@ -303,7 +304,8 @@ export function mountPropViewer(host,asset,onError){
     Object.assign(key.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
     key.shadow.camera.updateProjectionMatrix();
     orbit.maxDistance=span*8;
-    parts=bindParts({model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')});
+    const context={model,animations,cloth,canvas,camera,orbit,draw,pair:host.closest('.prop-pair')};
+    parts=asset.craft?bindCraft(asset,context):bindParts(context);
     view(selected);
     host.dataset.ready='true';
     const status=host.closest('.prop-pair')?.querySelector('[data-hint]');

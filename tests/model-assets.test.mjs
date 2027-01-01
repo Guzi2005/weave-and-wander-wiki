@@ -710,13 +710,13 @@ test('模型资产沿用标题、标签链和侧栏，切图留在站内，所�
     assert.match(heading,/mp-asset-links.*ap-bookmark-chain.*家具.*ap-bookmark-tag/);
     for(const tag of asset.tags)assert.ok(heading.includes('href="'+propFilter(tag)+'"'),tag);
     assert.match(html,/template data-source-site.*prop-facts.*kamon-metadata/);
-    assert.match(html,/org-reference.*lem-lithuania/);
+    assert.match(html,new RegExp('org-reference.*'+asset.museum));
     assert.match(html,/rm-site-brand.*limis/);
     assert.doesNotMatch(html,/馆方未列|未列摄影者| · |digitalObjectId=|limis\.lt\/api\/media/);
     const downloads=[asset.model,...(asset.cloth?[asset.cloth]:[]),asset.model.replace(/\.glb$/,'.json'),...asset.views.map(v=>v.photo)];
     assert.equal((html.match(/ download>/g)||[]).length,downloads.length);
     for(const path of downloads)assert.ok(heading.includes('href="'+path+'" download>'));
-    assert.equal((html.match(/href="https:\/\/www\.limis\.lt\//g)||[]).length,1);
+    assert.equal((html.match(/href="https:\/\/www\.limis\.lt\//g)||[]).length,asset.craft==='wheel'?4:1);
     for(const i of asset.views.keys()){
       assert.ok(html.includes('data-view="'+i+'"'));
       assert.ok(html.includes('data-photo-ref="'+i+'"'));

@@ -13,6 +13,19 @@
 .prop-actions:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;grid-column:1/-1;gap:.55rem 1.2rem;font-size:.82rem}
 .prop-actions>div{display:flex;align-items:center;gap:.35rem}
 .prop-actions span{color:var(--ink-soft)}
+.craft-stage .prop-actions{padding:.45rem 0;row-gap:.45rem;column-gap:.55rem}
+.craft-stage .prop-actions label{display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap;flex:none}
+.craft-stage select{border:1px solid var(--line-dark);padding:.22rem .35rem;background:var(--paper);color:var(--indigo);font:inherit;border-radius:0}
+.craft-stage output{font-size:.8rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.craft-stage button:disabled{opacity:.48;cursor:default}
+.prop-page:has(.craft-stage) .prop-name{display:inline-block;max-width:100%;white-space:normal;text-wrap:balance}
+#view .prop-page:has(.craft-stage) h1 .entry-inline-names{display:flex;margin-left:0}
+@media(max-width:620px){
+  .prop-page .craft-stage:not(.prop-game){grid-template-columns:1fr}
+  .prop-page .craft-stage:not(.prop-game) .prop-stage{height:min(98vw,55vh)}
+  .craft-stage figure:has(.prop-model){grid-row:1}
+  .prop-page .craft-stage .prop-actions{grid-row:2}
+}
 .prop-page :is(figcaption,.prop-actions,.prop-lightbox) button{
   background:transparent;border:1px solid var(--line);color:var(--indigo);padding:.2rem .6rem;
   font:inherit;line-height:1.6;cursor:pointer;border-radius:2px}

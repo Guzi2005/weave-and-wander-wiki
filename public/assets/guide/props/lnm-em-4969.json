@@ -1,0 +1,191 @@
+{
+  "id": 957198741,
+  "authors": [
+    {
+      "id": 110000004035909,
+      "title": "Nežinomas amatininkas",
+      "type": "PERSON",
+      "publishable": true,
+      "questionable": false
+    }
+  ],
+  "creationDateStr": "XX a. I p.",
+  "title": "Verpimo ratelis",
+  "publicityInformation": "<p>Verpimo ratelis – statusis, minamas koja. Medinis, su tekintomis detalėmis. Pagrindas (krėslas) keturkampis, su keturiomis kojomis Statmenai į krėslą tarp dviejų statinėlių įstatytas šešiolikos stipinų didelis ratas. Virš jo įtvirtinta ritė.</p><p>Naudotas Vilniuje</p>",
+  "scienceInfo": {},
+  "graphicInfo": {},
+  "historyInfo": {},
+  "inventoryInfo": {
+    "author": {
+      "id": 372886537,
+      "title": "Laima Lapėnaitė",
+      "type": "OTHER",
+      "publishable": false,
+      "questionable": false
+    },
+    "publicationDateTime": "2025-03-02T20:05:42.297",
+    "updateDateTime": "2026-06-25T17:23:27.928"
+  },
+  "copyright": {},
+  "museum": {
+    "id": 805191,
+    "title": "Lietuvos nacionalinis muziejus",
+    "type": "MUSEUM",
+    "museumType": "MUSEUM",
+    "publishable": true,
+    "questionable": false
+  },
+  "type": {
+    "id": 3071566,
+    "title": "verpimo ratelis"
+  },
+  "valuableType": "EXHIBIT",
+  "inventoryNo": "LNM EM 4969",
+  "authenticity": {
+    "id": 1932641,
+    "title": "originalas"
+  },
+  "themes": [
+    {
+      "title": "verpimo įrankiai"
+    }
+  ],
+  "fund": "PAGRINDINIS",
+  "set": "Verslai, architektūra, interjeras, namų apyvoka",
+  "primaryAccountingNo": "LNM GRD 902 (1957 m.)",
+  "measurements": [
+    "skersmuo (rato) – 58 cm",
+    "aukštis – 114 cm"
+  ],
+  "materials": [
+    {
+      "id": 839374,
+      "title": "medis"
+    }
+  ],
+  "techniques": [
+    {
+      "id": 698176,
+      "title": "tekinimas"
+    },
+    {
+      "id": 696450,
+      "title": "drožyba"
+    }
+  ],
+  "condition": {
+    "title": "gera"
+  },
+  "creationLocation": {
+    "id": 957198736,
+    "title": "Vilnius, Lietuva",
+    "detailedInfo": "Vilnius, Lietuva"
+  },
+  "hasRelatedValuables": false,
+  "digitalObjectDataList": [
+    {
+      "id": 957198766,
+      "descriptionId": 957198763,
+      "title": "Verpimo ratelis",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 957198767,
+          "name": "EM 4969 _02 OM4A0585.jpg"
+        },
+        "thumbnail": {
+          "id": 957198771,
+          "name": "EM 4969 _02 OM4A0585_miniatiura.jpeg",
+          "resolution": "77x110",
+          "format": "JPEG",
+          "size": "27,16x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 957198768,
+          "name": "EM 4969 _02 OM4A0585_auksciausia.jpeg",
+          "resolution": "984x1400",
+          "format": "JPEG",
+          "size": "347,13x493,89 (mm)"
+        },
+        "highQualityImage": {
+          "id": 957198769,
+          "name": "EM 4969 _02 OM4A0585_auksta.jpeg",
+          "resolution": "984x1400",
+          "format": "JPEG",
+          "size": "347,13x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 957198770,
+          "name": "EM 4969 _02 OM4A0585_zema.jpeg",
+          "resolution": "562x800",
+          "format": "JPEG",
+          "size": "198,26x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527208,
+        "abbreviation": "CC BY",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    },
+    {
+      "id": 957198777,
+      "descriptionId": 957198774,
+      "title": "Verpimo ratelis",
+      "type": "IMAGE",
+      "media": {
+        "originalFile": {
+          "id": 957198778,
+          "name": "EM 4969 _01 OM4A0583.jpg"
+        },
+        "thumbnail": {
+          "id": 957198782,
+          "name": "EM 4969 _01 OM4A0583_miniatiura.jpeg",
+          "resolution": "71x110",
+          "format": "JPEG",
+          "size": "25,05x38,81 (mm)"
+        },
+        "highestQualityImage": {
+          "id": 957198779,
+          "name": "EM 4969 _01 OM4A0583_auksciausia.jpeg",
+          "resolution": "899x1400",
+          "format": "JPEG",
+          "size": "317,15x493,89 (mm)"
+        },
+        "highQualityImage": {
+          "id": 957198780,
+          "name": "EM 4969 _01 OM4A0583_auksta.jpeg",
+          "resolution": "899x1400",
+          "format": "JPEG",
+          "size": "317,15x493,89 (mm)"
+        },
+        "lowQualityImage": {
+          "id": 957198781,
+          "name": "EM 4969 _01 OM4A0583_zema.jpeg",
+          "resolution": "514x800",
+          "format": "JPEG",
+          "size": "181,33x282,22 (mm)"
+        }
+      },
+      "licence": {
+        "id": 393527208,
+        "abbreviation": "CC BY",
+        "licenceType": "NAUDOJIMO_TEISES_NERIBOJIMAS",
+        "link": "https://creativecommons.org/licenses/by/4.0/deed.lt",
+        "allowOrder": true,
+        "allowDownload": true,
+        "imageExtension": "svg"
+      },
+      "allowOrder": false
+    }
+  ],
+  "digitalObjectAccessibility": "PUBLIC",
+  "thumbnailId": 957198770,
+  "audioVideoGuide": {},
+  "museumAllowsToOrderImg": false
+}

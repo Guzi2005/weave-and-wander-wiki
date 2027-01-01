@@ -5,6 +5,37 @@ export const propFilter=tag=>propsHref+'?tag='+encodeURIComponent(tag);
 const folder='/assets/guide/props/';
 
 export const props=[{
+  id:'WW-LIMIS-LNM-EM-4969',accession:'LNM EM 4969',title:'立式脚踏纺车',craft:'wheel',
+  original:'Verpimo ratelis',lang:'lt',english:'Upright spinning wheel',date:'20 世纪上半叶',
+  tagPaths:[['家具','工坊器具','纺车'],['纺纱'],['木材'],['车木'],['立陶宛','维尔纽斯']],
+  keywords:['LNM GRD 902','957198741','立陶宛国家博物馆','飞轮','纺锭','踏板','线轴'],
+  museum:'national-museum-of-lithuania',site:'limis',country:'world-440',placeRole:'使用地',
+  imageEntry:'#/assets?type=images&topic=tools&category=textile-tools&item=957198741',
+  model:folder+'lnm-em-4969.glb',cover:folder+'lnm-em-4969.webp',turned:true,initial:0,
+  views:[
+    {label:'纺翼侧',photo:'/assets/research/limis/image-957198766.jpg',azimuth:-46,elevation:17,distance:4.65,fov:14.8,focusHeight:.56},
+    {label:'曲柄侧',photo:'/assets/research/limis/image-957198777.jpg',azimuth:-121,elevation:8,distance:4.6,fov:14.8,focusHeight:.56}
+  ]
+},{
+  id:'WW-LAOGUANSHAN-L186',accession:'L.186',title:'滑框式提花织机',craft:'loom',
+  original:'老官山汉墓织机模型',lang:'zh',english:'Sliding-frame pattern loom',date:'西汉',
+  tagPaths:[['家具','工坊器具','织机'],['提花'],['西汉'],['中国','四川','成都','老官山']],
+  keywords:['汉代','一勾多综','花综','地综','经锦','滑框','老官山汉代提花织机'],
+  country:'world-156',placeRole:'出土地',initial:0,model:folder+'laoguanshan-l186.glb',cover:folder+'laoguanshan-l186.webp',
+  views:[{label:'全貌',azimuth:-31,elevation:17,distance:2.84},{label:'织工侧',azimuth:55,elevation:22,distance:2.81}]
+},{
+  id:'WW-INDIGO-VAT',title:'蓝染缸',craft:'vat',original:'堤焼藍甕',lang:'ja',english:'Indigo dye vat',
+  tagPaths:[['家具','工坊器具','染缸'],['蓝染'],['堤烧'],['日本','仙台']],
+  country:'world-392',placeRole:'资料地点',keywords:['三浦染屋','蓝靛','染坊','浸染'],initial:0,
+  model:folder+'indigo-vat.glb',cover:folder+'indigo-vat.webp',
+  views:[{label:'全貌',azimuth:-144,elevation:21,distance:3.78,focusHeight:.87},{label:'俯视',azimuth:-106,elevation:61,distance:3.58,focusHeight:.8}]
+},{
+  id:'WW-INDIGO-YARD',title:'四联地下蓝染坊',craft:'yard',original:'藍染め甕場',lang:'ja',english:'Indigo vat workshop',
+  tagPaths:[['家具','工坊器具','染缸'],['蓝染'],['常滑烧'],['日本','栃木县','益子町']],
+  country:'world-392',placeRole:'所在地',keywords:['日下田','染坊','火床','地下染坊'],initial:0,
+  model:folder+'indigo-yard.glb',cover:folder+'indigo-yard.webp',
+  views:[{label:'全貌',azimuth:35,elevation:32,distance:2.81},{label:'俯视',azimuth:0,elevation:79,distance:2.68}]
+},{
   id:'WW-GAME-REST-BENCH',game:true,title:'三人长椅',original:'Rest Bench',lang:'en',
   tagPaths:[['家具','座椅','长椅'],['游戏原生模型','店铺设施']],
   keywords:['休息长椅','小睡','坐休','rest_bench','Weave & Wander'],

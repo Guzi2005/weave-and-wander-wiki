@@ -1,4 +1,5 @@
 import {props,propsHref,propFilter} from './prop-catalog.js';
+import {craftPage} from './craft-pages.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {accessionHTML} from './catalog-type.js';
 import {languageText,additionalNames} from './web-reference.js';
@@ -172,7 +173,7 @@ function heading(p){
   const downloads=downloadMenu(
     option(p.model,'download-model',p.cloth?'书柜 GLB':'模型 GLB')+
     (p.cloth?option(p.cloth,'download-model','盖布 GLB'):'')+
-    (p.game?'':option(p.model.replace(/\.glb$/,'.json'),'download-recipe','馆藏著录 JSON')+
+    (p.game||p.craft&&p.craft!=='wheel'?'':option(p.model.replace(/\.glb$/,'.json'),'download-recipe','馆藏著录 JSON')+
     p.views.map(v=>option(v.photo,'images',v.label+' JPG')).join(''))
   );
   return '<header class="ap-detail-heading"><div class="ap-heading-copy">'+
@@ -231,6 +232,8 @@ function furnitureMedia(p){
 
 export function propPage(p){
   if(p.game)return gamePropPage(p);
+  if(p.craft)return craftPage(p,heading(p),breadcrumbHTML(guide,['模型资产',propsHref],p.title),resources)+
+    (p.craft==='wheel'?imageDialog():'');
   const {data:v,facts,translation,reconstruction}=records[p.id],info=v.inventoryInfo;
   const url='https://www.limis.lt/valuables/e/'+v.museum.id+'/'+v.id;
   const source={url,date:info.publicationDateTime.slice(0,10),modified:info.updateDateTime.slice(0,10)};
@@ -247,7 +250,11 @@ export function propPage(p){
     '<footer class="rm-reference-footer"><details class="rm-sources"><summary>资料来源与许可</summary>'+
     '<ol><li tabindex="-1">'+esc(info.author.title)+' 编目，'+esc(v.museum.title)+'，'+external(url,v.title)+'，LIMIS，'+esc(v.inventoryNo)+'。见描述、制作、尺寸及保存状况各栏。发布与更新于 '+source.date+'，访问于 2026-12-30。</li></ol>'+
     '<p>馆图由 '+esc(v.museum.title)+' 提供，按 '+external(v.digitalObjectDataList[0].licence.link,'CC BY-NC-ND 4.0')+' 原样展示。图像许可仅适用于馆图。</p></details></footer>'+
-    '<dialog class="prop-lightbox" aria-label="馆图放大"><div tabindex="0"><img alt="" draggable="false"></div>'+
+    imageDialog();
+}
+
+function imageDialog(){
+  return '<dialog class="prop-lightbox" aria-label="馆图放大"><div tabindex="0"><img alt="" draggable="false"></div>'+
     '<nav><button data-image-zoom="out" aria-label="缩小">−</button><button data-image-zoom="reset">原位</button>'+
     '<button data-image-zoom="in" aria-label="放大">＋</button><button data-close>关闭</button></nav></dialog>';
 }
@@ -271,12 +278,13 @@ export function renderProps(view,path,params){
   mountRelationEntry(page,p.href);
   toc.mount(p.id,page);
   hostPage.addEventListener('click',event=>{
-    if(event.target.closest('[data-prop-note]')){
+    const note=event.target.closest('[data-prop-note]');
+    if(note){
       const panel=event.target.closest('.rm-article-toc.is-floating details');
       if(panel)panel.open=false;
       const sources=get('.rm-sources');
       sources.open=true;
-      get('.rm-sources li').focus();
+      sources.querySelectorAll('li')[Number(note.dataset.propNote||1)-1]?.focus();
     }
     const ref=event.target.closest('[data-photo-ref]');
     if(ref){
@@ -313,6 +321,11 @@ export function renderProps(view,path,params){
     }
     photo.src=v.photo;
     photo.alt=p.title+'（'+v.label+'）';
+    if(p.craft==='wheel'){
+      get('[data-credit]').textContent='立陶宛国家博物馆　CC BY 4.0';
+      viewer?.view(i);
+      return;
+    }
     const info=files[i].descriptionMetadata.descriptionInfo;
     const byline=get('[data-credit]');
     byline.textContent=info.authors?.map(a=>a.title).join('、')||'';
