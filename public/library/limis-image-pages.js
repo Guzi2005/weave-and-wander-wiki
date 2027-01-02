@@ -7,7 +7,7 @@ import {modelsForImage} from './prop-catalog.js';
 import {institutionReference} from './institution-reference.js';
 import {mountRelationEntry} from './relation-entry.js';
 import {placeTags,toolMap} from './limis-tool-place.js';
-import {pictureActions,pictureNote,mountPictures} from './limis-pictures.js';
+import {pictureActions,mountPictures} from './limis-pictures.js';
 import {objectTitle,accessionHTML} from './catalog-type.js';
 import {imageLibraryHref,cardsHref} from './image-navigation.js';
 import {galleryById,limisImages,looseImages} from './limis-images.js';
@@ -213,9 +213,10 @@ function toolPanel(row,v,i){
   const label=row.views.length>1?'图 '+(i+1):'';
   const alt=[row.title,label].filter(Boolean).join('　');
   const credit=v.member.attachment?.author?.trim();
+  const caption=[label,credit?'摄影　'+esc(credit):''].filter(Boolean).join('　');
   return `<figure${i?' hidden':''}><div class="limis-frame"><button class="limis-zoom" type="button" aria-label="放大${esc(alt)}" aria-haspopup="dialog">
     <img src="${v.src}" width="${v.width}" height="${v.height}" alt="${esc(alt)}" referrerpolicy="no-referrer"></button>${pictureActions(v)}</div>
-    <figcaption class="ap-caption" data-image-caption><span>${[label,credit?'摄影　'+esc(credit):''].filter(Boolean).join('　')}</span>${pictureNote(v)}</figcaption></figure>`;
+    ${caption?`<figcaption class="ap-caption" data-image-caption>${caption}</figcaption>`:''}</figure>`;
 }
 
 function toolGallery(row){

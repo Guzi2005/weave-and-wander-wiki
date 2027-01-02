@@ -55,8 +55,6 @@
 #view .limis-tools .limis-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,3vw,3rem)}
 #view .limis-copy{min-width:0}
 #view .limis-copy .ap-entry-metadata{margin:0 0 1.6rem;line-height:1.55}
-#view .limis-tools .ap-caption:has(>span:first-child:empty):has([data-edit-note][hidden]){display:none}
-#view .limis-tools [data-edit-note]{margin-inline-start:.5em}
 @media(max-width:1120px){#view .limis-copy .ap-entry-metadata{grid-template-columns:max-content minmax(0,1fr)}}
 #view .limis-tools .limis-layout h2{margin-top:0}
 #view .limis-tools .limis-layout section p{font-size:1.08rem;line-height:1.85}

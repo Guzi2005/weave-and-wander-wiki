@@ -63,7 +63,8 @@ test('两馆的每件工具具有真实参展页、馆方回链、地点范围�
     assert.doesNotMatch(html,/地图检索|<dt>参展记录|class="page-title"/);
     assert.equal(html.match(/data-enlarge/g).length,row.views.length);
     const captions=[...html.matchAll(/<figcaption class="ap-caption"[^>]*>(.*?)<\/figcaption>/gs)];
-    assert.equal(captions.length,row.views.length);
+    assert.doesNotMatch(html,/编辑版|data-edit-note/);
+    assert.equal(captions.length,row.views.filter(v=>row.views.length>1||v.member.attachment?.author?.trim()).length);
     for(const [,caption] of captions){
       assert.doesNotMatch(caption,/×|CC BY|LIMIS ·|未注明/);
       assert.ok(!caption.includes(row.title));
@@ -114,12 +115,23 @@ test('原型、部件参考、展品复刻分别回链，无模型的展品不�
   auditPair(wheel.href,wheel.areaHref);
 });
 
+test('圆帽纺锤编辑后及恢复后均不生成空图注或修订标记',()=>{
+  const row=tools.find(t=>t.record.id===532576653),[view]=row.views;
+  const original=view.src;
+  for(const [revision,path] of [[1,'/media/spindle.png'],[2,'']]){
+    applyLimisPictures([{id:pictureKey(view),revision,changes:JSON.stringify([[0,'cover',path]])}]);
+    assert.equal(view.src,path||original);
+    assert.doesNotMatch(limisEntry(row).html,/<figcaption|编辑版|data-edit-note/);
+  }
+});
+
 test('图版修订绑定数字对象，忽略旧修订、非本站地址和禁止改编的图版',()=>{
   const row=tools.find(t=>t.slide===28),[a,b]=row.views;
   const original=row.cover,other=b.src;
   const save=(v,path,revision)=>applyLimisPictures([{id:pictureKey(v),revision,changes:JSON.stringify([[0,'cover',path]])}]);
   save(a,'/media/example.png',1);
   assert.equal(row.cover,'/media/example.png');
+  assert.doesNotMatch(limisEntry(row).html,/编辑版|data-edit-note/);
   assert.equal(b.src,other);
   save(a,'https://example.org/b.png',2);
   assert.equal(a.src,row.cover);

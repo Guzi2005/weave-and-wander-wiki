@@ -30,10 +30,6 @@ export function pictureActions(view){
   return '<div class="limis-actions" data-picture="'+pictureKey(view)+'">'+
     '<button type="button" class="ap-expand" aria-label="放大图片" title="放大图片" aria-haspopup="dialog" data-enlarge>'+expand+'</button></div>';
 }
-export function pictureNote(view){
-  const pic=pictures.get(pictureKey(view));
-  return '<span data-edit-note'+(pic.original===view.src?' hidden':'')+'>编辑版</span>';
-}
 
 function mountEdit(panel,image,pic,signal){
   const {view,original}=pic,id=pictureKey(view),local=!publishable(view);
@@ -69,8 +65,6 @@ function mountEdit(panel,image,pic,signal){
       const thumb=gallery?.querySelector('[data-tool-view="'+pic.row.views.indexOf(view)+'"] img');
       if(thumb)thumb.src=view.src;
       reset.hidden=!path;
-      const note=panel.closest('figure')?.querySelector('[data-edit-note]');
-      if(note)note.hidden=!path;
       status.textContent='';
     }catch(error){status.textContent=error.message;throw error;}
     finally{panel.inert=false;}
