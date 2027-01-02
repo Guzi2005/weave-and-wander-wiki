@@ -1,3 +1,4 @@
+import {regionByName,regionById,regionByHref,regionTrail,regionLocator} from './region-bookmarks.js';
 import {simunaHref,estoniaHref} from './estonian-locality.js';
 import {clothing,topic as stampTopic} from './stamps/catalog.js';
 import {ethnicBranches} from './ethnic-branches.js';
@@ -12,7 +13,11 @@ for(const item of clothing){
 }
 
 function parentKey(key){
+  const trail=regionTrail(regionByHref(key));
+  if(trail.length>1)return trail.at(-2).href;
   if(parents.has(key))return parents.get(key);
+  const locality=key.match(/^(#\/region\/world-\d{3})-(?:place-.+|\d{2})$/);
+  if(locality)return locality[1];
   const country=key.match(/^(#\/region\/world-\d{3})\/adm1\/[a-z]{2}-[a-z0-9]+$/i);
   if(country)return country[1];
   const code=key.match(/^#\/region\/(\d{6}(?:\d{3})?)$/)?.[1];
@@ -66,14 +71,84 @@ export function splitBookmarks(row){
   row?.querySelectorAll(':scope > .ap-bookmark-chain:not([data-title-path])').forEach(chain=>chain.replaceWith(...chain.children));
 }
 
+function normalizeRow(row){
+  const seen=new Map(),labels=new Map();
+  for(let tag of row.querySelectorAll(':scope > .ap-bookmark-tag:not(button),:scope > .ap-bookmark-chain > .ap-bookmark-tag:not(button)')){
+    const name=tag.textContent.trim().normalize('NFKC').replace(/\s+/g,' ');
+    if(!name||tag.hasAttribute('aria-pressed'))continue;
+    const original=tag.getAttribute('href');
+    const fixed=original?.startsWith('#/region/');
+    const p=regionById(tag.dataset.tagId)||regionByName(name);
+    const href=fixed?original:p?.href;
+    const key=href||name;
+    const prior=seen.get(key)||labels.get(name);
+    if(prior){
+      if(!prior.hasAttribute('href')&&(original||href))prior.replaceWith(tag);
+      else {tag.remove();continue;}
+    }
+    labels.set(name,tag);
+    if(href&&!row.closest('a')){
+      if(tag.tagName!=='A'){
+        const link=document.createElement('a');
+        for(const attr of tag.attributes)link.setAttribute(attr.name,attr.value);
+        link.append(...tag.childNodes);tag.replaceWith(link);tag=link;
+      }
+      tag.setAttribute('href',href);
+    }
+    seen.set(key,tag);
+  }
+  for(const group of row.querySelectorAll(':scope > .ap-bookmark-chain')){
+    if(group.childElementCount<2)group.replaceWith(...group.children);
+  }
+  for(const tag of [...seen.values()]){
+    if(tag.parentNode!==row)continue;
+    const p=regionByHref(tag.getAttribute('href'))||regionByName(tag.textContent.trim());
+    for(const parent of regionTrail(p).slice(0,-1)){
+      if(seen.has(parent.href))continue;
+      const a=document.createElement(row.closest('a')?'span':'a');
+      a.className='ap-bookmark-tag';a.textContent=parent.label;
+      if(a.tagName==='A')a.setAttribute('href',parent.href);
+      a.dataset.tagId=parent.id;
+      tag.before(a);seen.set(parent.href,a);
+    }
+  }
+}
+
+export function addBookmarkMaps(root){
+  const article=root.querySelector('h1')?.closest('article')||root;
+  const row=article.querySelector('.ap-detail-heading .mp-asset-links,h1 + .mp-asset-links,.by-plate > .mp-asset-links,.mp-asset-links[data-managed],.by-heading + .mp-asset-links');
+  if(!row||row.closest('a')||article.querySelector('.national-location,.lt-map-location,.ap-source-map'))return;
+  const templates=[...root.querySelectorAll('template[data-source-site]')];
+  if(templates.some(t=>t.content.querySelector('[data-weave-locator],.lt-map-location,.ap-source-map,[data-distribution-map]')))return;
+  const targets=[...row.querySelectorAll('a.ap-bookmark-tag[href^="#/region/"]')];
+  const used=new Set();
+  for(const tag of targets.reverse()){
+    const href=tag.getAttribute('href'),p=regionLocator(href);
+    if(!p||used.has(p.id))continue;
+    if(tag.closest('.ap-bookmark-chain')&&tag.nextElementSibling&&regionLocator(tag.nextElementSibling.getAttribute('href')))continue;
+    const template=document.createElement('template'),box=document.createElement('div'),link=document.createElement('a');
+    template.dataset.sourceSite='';
+    box.className='rm-toc-site';box.dataset.weaveLocator=p.id;
+    if(p.country)box.dataset.adminCountry=p.country;
+    link.href=p.parent?.href||href;link.textContent=p.parent?.label||tag.textContent;
+    box.append(link);template.content.append(box);article.append(template);used.add(p.id);
+  }
+}
 export function joinBookmarks(root,nodes=[]){
   let hierarchy;
   for(const row of root.querySelectorAll('.mp-asset-links, .mp-card-tags')){
-    if(row.hasAttribute('data-doll-bookmarks'))continue;
+    if(row.classList.contains('cloth-filter'))continue;
     splitBookmarks(row);
+    normalizeRow(row);
+    if(row.hasAttribute('data-doll-bookmarks'))continue;
     const tags=[...row.querySelectorAll(':scope > .ap-bookmark-tag')];
     if(tags.length<2)continue;
-    const keys=tags.map(tag=>tag.dataset.tagId?'tag:'+tag.dataset.tagId:tag.getAttribute('href')||'');
+    const keys=tags.map(tag=>{
+      const href=tag.getAttribute('href');
+      if(href?.startsWith('#/region/'))return href;
+      const p=regionById(tag.dataset.tagId)||regionByName(tag.textContent.trim());
+      return p?.href||(tag.dataset.tagId?'tag:'+tag.dataset.tagId:href||'');
+    });
     if(!hierarchy&&keys.some(key=>key.startsWith('tag:')))hierarchy=tagHierarchy(nodes);
     for(const group of bookmarkChains(keys,hierarchy)){
       const chain=document.createElement('span');

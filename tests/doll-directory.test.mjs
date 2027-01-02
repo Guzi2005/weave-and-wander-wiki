@@ -150,7 +150,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10+416,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+51+1+45,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10+neprajz.length,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+51+1+45,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));

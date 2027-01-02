@@ -1,4 +1,5 @@
 import {languageText} from './web-reference.js';
+import {regionByHref,regionTrail,subregions} from './region-bookmarks.js';
 import {dressPaths} from './dress-paths.js';
 import {belarusRoot,regionalSymbols} from './by-symbols.js';
 import {wordGloss} from './word-gloss.js';
@@ -243,10 +244,23 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
       +regionCover('japan',esc(people.name),`<p lang="en">${esc(people.native)}</p>`)
       +regionSection(id,'objects','相关馆藏',regionCardGrid(cards));
   }
+  if(id.startsWith('world-tag-')||id.startsWith('world-subregion-')){
+    const group=id.startsWith('world-subregion-');
+    const node=regionByHref('#/region/'+id);
+    if(node){
+      const trail=regionTrail(node).slice(0,-1);
+      const children=group?(data?.countries||[]).filter(c=>c.subRegionCode===id.slice(-3)).map(c=>({title:c.name,href:'#/region/'+worldCountryRoute(c)})):[];
+      const entries=records.filter(r=>r._tagIds?.includes(node.id)||r.tagIds?.includes(node.id)||belongsTo(r,node.href)||dressPaths(r).flat().some(p=>p.href===node.href));
+      return breadcrumbHTML(['地图','#/atlas'],...trail.map(p=>[p.label,p.href]),node.label)+'<h1>'+esc(node.label)+'</h1>'+
+        (children.length?regionSection(id,'countries','国家与地区',regionCardGrid(children)):'')+
+        regionSection(id,'related','相关条目',regionCardGrid(entries.map(recordCard)));
+    }
+  }
   if(id.startsWith('world-continent-')){
     const countries=(data?.countries||[]).filter(row=>row.regionCode===id.slice('world-continent-'.length));
     const children=countries.map(row=>({title:row.name,href:'#/region/'+worldCountryRoute(row)}));
-    return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
+    const areas=subregions.filter(s=>s.regionCode===id.slice(-3)).map(s=>({title:s.name,href:'#/region/world-subregion-'+s.code}));
+    return '<h1>'+esc(countries[0]?.regionName||'大洲')+'</h1>'+(areas.length?regionSection(id,'areas','地理分区',regionCardGrid(areas)):'')+regionSection(id,'subregions','国家与地区',regionCardGrid(children))+
       regionSection(id,'local-entries','本地区收录条目',regionCardGrid(matchTechniques({region:id})));
   }
   const countryCode=id.slice(6,9),country=countryCode==='392'?japanMap:adminCountries[countryCode];

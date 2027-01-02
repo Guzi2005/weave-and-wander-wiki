@@ -233,7 +233,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
     return stampView(params,permissions);
   }
   const topic=dollTopics.find(row=>row.id===params.get('topic'));
-  if(topic)return dollDirectory(params,items,data.records,topic);
+  if(topic)return dollDirectory(params,items,data.records,topic,permissions.canEditPictures);
   if(params.get('topic')==='samplers'){
     params=new URLSearchParams(params);
     params.set('topic','textile-samples');

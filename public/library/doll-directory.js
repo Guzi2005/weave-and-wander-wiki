@@ -218,7 +218,7 @@ function groupSection(group,items){
       esc(book.title.replace(/^ジェニー\s+/,''))+'</a>').join('')+'</div></section>';
 }
 
-export function dollDirectory(params,items,records,requested){
+export function dollDirectory(params,items,records,requested,canEditPictures){
   const dolls=records.filter(isDoll);
   const ip=dollGroups.find(group=>group.id===paperGroupId(params.get('ip')));
   const kind=params.get('kind');
@@ -254,7 +254,7 @@ export function dollDirectory(params,items,records,requested){
       }
       for(const picker of root.querySelectorAll('[data-doll-filter]'))
         picker.addEventListener('change',()=>{location.hash=picker.value},{signal});
-      if(!paper)return watchDollThumbnails(root,dolls,signal);
+      if(!paper)return watchDollThumbnails(root,dolls,signal,canEditPictures);
       const shelves=root.querySelectorAll('[data-doll-album]');
       const figures=root.querySelectorAll('canvas[data-dress]');
       const covers=root.querySelectorAll('.doll-cover:not(:has(.doll-cast svg))');

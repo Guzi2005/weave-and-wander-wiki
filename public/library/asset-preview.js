@@ -533,10 +533,10 @@ export function createAssetPreview(data,options={}){
     if(isDoll(record)&&c){
       const archive=record.collection_id==='neprajz-dolls';
       const fields=archive?[
-        ['馆藏号',object.accession],['馆方题名',object.original],['制作年代',record.date_text],['制作地',record.place],
+        ['馆藏号',object.variants?.map(v=>v.number).join('、')||object.accession],['馆方题名',object.original],['制作年代',record.date_text],['制作地',record.place],
         ['IP',c.ipName],['品牌',object.brand],['制作者',object.maker],['服饰与地域',record.culture?.text],
-        ['材质',object.material],['工艺',object.craft],['尺寸',object.dimensions],['使用地',object.usePlace],
-        ['征集地',object.acquisitionPlace],['配件',object.accessories],['馆录说明',object.catalogNote]
+        ['材质',object.variants?.map(v=>v.material).join(' ／ ')||object.material],['工艺',object.craft],['尺寸',object.variants?.map(v=>v.dimensions).join(' ／ ')||object.dimensions],['使用地',object.usePlace],
+        ['征集地',object.acquisitionPlace],['配件',object.accessories],['馆录说明',record.id==='WW-NM-101086681'?'日本婚礼木芥子（馆方定名）':object.catalogNote]
       ].filter(([,value])=>value):[
         [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
@@ -1135,6 +1135,13 @@ export function createAssetPreview(data,options={}){
       return '<section class="ap-detail-section" data-content-origin="original-edited" data-origin-url="'+escape(source.url)+
         '" data-ai-section="'+escape(record.id)+':description"><h2>馆藏说明与摘译</h2>'+body+'</section>';
     }
+    if(record.id==='WW-NM-101086681'){
+      const first='布达佩斯民族志博物馆将这对木偶著录为日本婚礼木芥子，制作地记为日本，使用地为维也纳。';
+      const second='韩国国立民俗博物馆记载，传统婚礼中，新娘在额头和双颊点红。';
+      const third='女偶的面饰与这种妆式相似。所绘服饰可能取材于韩国婚礼，具体归属待考。';
+      return '<section data-ai-section="WW-NM-101086681:wedding"><h2>婚服辨识</h2><p>'+first+paragraphNote(record.id+'-catalog',record.source,first)+
+        '</p><p>'+second+paragraphNote(record.id+'-makeup',record.citations[0],second)+third+paragraphNote(record.id+'-photo',{...record.source,section:'馆图 · 女偶面部'},third)+'</p></section>';
+    }
     const paragraphs = source.site_id ? [record.notes,...(record.observations||[])].filter(Boolean) : record.observations||[];
     const captionLabels = new Set(source.site_id ? (record.media||[]).map(entry=>entry.label) : []);
     const county=geography(record?.id)?.county;
@@ -1239,7 +1246,7 @@ export function createAssetPreview(data,options={}){
       if(!place.locator||!(place.href?.startsWith('#/region/')||place.href==='#/atlas'))continue;
       const country=place.adminCountry?' data-admin-country="'+escape(place.adminCountry)+'"':'';
       siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'"'+country+(place.point?' data-place-point="'+place.point.join(',')+'"':'')+'>'+
-        '<small>'+escape(place.caption||'现代区位参照')+'</small><a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
+        (place.caption?'<small>'+escape(place.caption.replace(/参照$/,''))+'</small>':'')+'<a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
     }
     return siteCard;
   }
@@ -1709,6 +1716,10 @@ export function createAssetPreview(data,options={}){
     if(mode==='images'&&current.photo){
       const index=media(current).findIndex(m=>sameMedia(m.path,current.photo.path));
       if(index>=0)mediaIndex=index;
+    }
+    if(params.has('specimen')){
+      const n=media(current).findIndex(m=>m.objectId===params.get('specimen'));
+      if(n>=0)mediaIndex=n;
     }
     if(params.get('view')==='model'&&current.asset?.modelAvailable)mode='model';
     else if(params.has('media') && current.record){

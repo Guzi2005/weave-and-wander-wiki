@@ -8,7 +8,7 @@ import {decorateArchive} from './archive-badge.js';
 import {authority,routeMapping} from './authority.js';
 import {mountAuthority,mountSubjects} from './authority-view.js';
 import {renderManagedTags} from './tag-rules.js';
-import {joinBookmarks} from './bookmark-tags.js';
+import {joinBookmarks,addBookmarkMaps} from './bookmark-tags.js';
 import {tagRows} from './entry-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {readPageJSON} from './read-page-json.js';
@@ -85,7 +85,6 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
        instance.libraryView.mount(id,root);
        mountAuthority(root,authority(id.replace(/^culture:/,'culture-')));
        renderManagedTags(root,location.hash,instance.store);
-       joinBookmarks(root,instance.store.snapshot.nodes);
        const canonicalRecord=id.startsWith('asset:') && id.slice(6).replace(/^(?:images-|drawing-)/,'');
        if(canonicalRecord && instance.store.data.records.some(r=>r.id===canonicalRecord && r.record_type==='ensemble')){
          const anchor=document.createComment('ensemble links');
@@ -109,6 +108,8 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
        }
        decorateArchive(root,location.hash);
        if(id.startsWith('asset:')||id==='assets')mountSubjects(root,routeMapping(location.hash));
+       joinBookmarks(root,instance.store.snapshot.nodes);
+       if(id.startsWith('asset:'))addBookmarkMaps(root);
        instance.toc.mount(id,root);
        mountToolMaps(root);
      };
@@ -124,6 +125,14 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
    }).catch(error=>{instance.mapReady=null;throw error;});}
    await instance.mapReady;
    if(token!==latest||!attached)return;
+   const old=hash.match(/^#\/asset\/(WW-NM-(\d+))(?:\?|$)/);
+   if(old){
+     const canonical=instance.store.data.records.find(r=>r.museumObject?.variants?.some(v=>v.id===old[1])&&r.id!==old[1]);
+     if(canonical){
+       hash='#/asset/'+canonical.id+'?specimen='+old[2];
+       history.replaceState(history.state,'',hash);
+     }
+   }
    const id=idFor(hash),geo=id.startsWith('asset:')&&geography(id.slice(6));
    if(geo && hash.split('?')[0]!==geo.href){
      hash=geo.href+hash.slice(hash.split('?')[0].length);

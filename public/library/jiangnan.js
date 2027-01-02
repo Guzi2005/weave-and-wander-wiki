@@ -82,6 +82,10 @@ function photoStyle(frame,aspect){
   const matrix=[iw/w/det,-b*iw/h/det/ratio,-a*ih/w/det*ratio,ih/h/det,0,0];
   return ` data-cloth-align="translate(${shift[0]}%,${shift[1]}%) matrix(${matrix})"`;
 }
+function clothPlace(id){
+  const label=({'330400':'嘉兴市','320600':'南通市','310151':'崇明区'})[id];
+  return label?'<a class="ap-bookmark-tag" href="#/region/'+id+'">'+label+'</a>':'';
+}
 function clothReference(ball){
   if(ball.credit)return `<template data-source-site><div class="rm-toc-site" data-weave-locator="${ball.region}"></div>
     <div class="rm-toc-site"><small>布样照片</small>
@@ -173,6 +177,7 @@ export function ballPage({ball},reference){
     pages:`第 41 页图 ${ball.figure}、第 42 页表 2`};
   return `<article data-pattern-browser class="folio-plate">
     ${patternHeading(`<h1>${ball.title}</h1>`,plaidTool(ball.preset))}
+    <div class="mp-asset-links"><span class="ap-bookmark-tag">纹样</span>${clothPlace(ball.region)}</div>
     <div class="sett-sheet"><div><button class="cloth-proof" aria-label="切换原图和织样"><img src="${ball.cover}" alt="${ball.title}织样"><span class="cloth-original"><img src="${images}${ball.photo||ball.key+'-ref.jpg'}" alt="原图 ${ball.figure}"${style}></span></button>
       <div class="cloth-check"><select aria-label="对照方式"><option value="blend">叠合</option><option value="wipe">划分</option><option value="diff">差异</option></select><input type="range" aria-label="原图透明度" min="0" max="100" value="0"><output>0%</output></div>
       <small>拖动叠合原图，点图切换。差异图中越暗越接近。</small>

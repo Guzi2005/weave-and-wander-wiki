@@ -1,4 +1,6 @@
 import {divisionTint,setPalette,readPalette,currentStyle} from './atlas-colors.js';
+import {interactiveLocator} from './locator-interaction.js';
+import {adminByKey} from './adm1.js';
 import {loadDefault} from './atlas-style.js';
 // Administrative context only. Do not infer a workshop from a pattern name.
 const maps={
@@ -15,6 +17,7 @@ const datasets=new Map();
 // than the highlighted boundary, so retain the supplied label and target link.
 async function administrativeLayer(holder,id){
   const country=holder.dataset.adminCountry||holder.dataset.calendarCountry;
+  if(/^\d{6}$/.test(id)&&id.endsWith('0000'))return 'china';
   if(!country)return;
   if(country==='440'&&id.startsWith('LT-'))return 'lithuania-counties';
   if(country==='156'&&/^\d{6}$/.test(id)){
@@ -28,7 +31,7 @@ async function administrativeLayer(holder,id){
 }
 export async function drawWeaveLocator(holder){
   const id=holder.dataset.weaveLocator;
-  if(/^(world-\d{3}|area-15[01]|JP-\d{2})$/.test(id)){
+  if(/^(world-\d{3}|area-\d{3}|JP-\d{2})$/.test(id)){
     try{
       const {drawDollLocator}=await import('./doll-locator.js');
       const point=holder.dataset.placePoint?.split(',').map(Number);
@@ -44,7 +47,7 @@ export async function drawWeaveLocator(holder){
     }catch{/* Keep the region link when the map is unavailable. */}
     return;
   }
-  const region=await administrativeLayer(holder,id).catch(()=>null)||
+  const region=(!holder.querySelector('a')&&Object.hasOwn(maps,id)?null:await administrativeLayer(holder,id).catch(()=>null))||
     (/^RU-[A-Z]{2,3}$/.test(id)?'russia':id==='520000'?'china':null);
   const state=/^US-(CO|OK|UT|WA|WI)$/.test(id);
   if(!region&&!state&&!Object.hasOwn(maps,id))return;
@@ -71,15 +74,20 @@ export async function drawWeaveLocator(holder){
     await loadDefault().catch(()=>{});
     setPalette(readPalette());
     ctx.strokeStyle=currentStyle.lines.division;ctx.lineWidth=1.7;
-    for(const f of areas)for(const poly of polygons(f)){
+    const choices=[];
+    for(const f of areas){
+      const boundary=new Path2D();
+      for(const poly of polygons(f)){
       const [ink,percent]=divisionTint(key(f),areas.indexOf(f));
-      const highlighted=selected.has(key(f))&&(region||id==='FI-10');
+      const highlighted=selected.has(key(f));
       ctx.globalAlpha=highlighted?1:percent/100*(f===target?1:.38);
       ctx.fillStyle=highlighted?'#187970':ink;
       ctx.beginPath();
       for(const ring of poly){
         ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](5+(lon(x)-west)*sx,5+(north-y)*sy));
         ctx.closePath();
+        ring.forEach(([x,y],i)=>boundary[i?'lineTo':'moveTo'](5+(lon(x)-west)*sx,5+(north-y)*sy));
+        boundary.closePath();
       }
       ctx.fill('evenodd');
       if(currentStyle.lines.visible)ctx.stroke();
@@ -88,7 +96,19 @@ export async function drawWeaveLocator(holder){
         ctx.strokeStyle='#125f59';ctx.lineWidth=3;ctx.stroke();
         ctx.restore();
       }
+      }
+      const code=key(f);
+      const parent=holder.dataset.adminCountry||holder.dataset.calendarCountry||adminByKey[file]?.code||({usa:'840',russia:'643',finland:'246',uk:'826'})[file];
+      const route=/^\d{6,9}$/.test(code)?code:file==='lithuania-counties'?'world-440/adm1/'+f.properties.registerCode:
+        parent?'world-'+parent+'/adm1/'+code.toLowerCase():null;
+      const name=adminByKey[file]?.rows.find(row=>row.id===code)?.name||f.properties.name||f.properties.NAME||code;
+      if(route)choices.push({name,href:'#/region/'+route,path:boundary});
     }
+    const interact=()=>{
+      if(holder.dataset.calendarAreas)return;
+      const source=file.startsWith('china-divisions/')?['DataV','https://geo.datav.aliyun.com/areas_v3/bound/'+file.split('/')[1]+'_full.json']:file==='lithuania-counties'?'lithuania':file;
+      interactiveLocator(holder,canvas,choices,source);
+    };
     // Small oblasts disappear at sidebar scale. Ring the feature, not a town.
     if(region==='russia'&&!holder.dataset.calendarAreas){
       let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
@@ -107,12 +127,16 @@ export async function drawWeaveLocator(holder){
     if(region){
       const link=holder.querySelector('a');
       if(holder.dataset.calendarAreas)link?.replaceChildren(canvas);
-      else link?.prepend(canvas);
+      else {
+        link?.prepend(canvas);
+        interact();
+      }
       return;
     }
     const link=document.createElement('a');
     link.href='#/region/'+path;
     link.append(canvas,label||'美国 · '+target.properties.name);
     holder.replaceChildren(link);
+    interact();
   }catch{datasets.delete(file);if(!holder.querySelector('a'))holder.hidden=true}
 }

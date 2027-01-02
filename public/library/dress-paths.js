@@ -1,3 +1,4 @@
+import {regionByName,regionTrail} from './region-bookmarks.js';
 import world from './world-m49.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
@@ -23,7 +24,8 @@ export function dressPaths(record){
     const native=town?.nativeName.split(' · ')[0];
     const code=parent?.href.match(/world-\d{3}/)?.[0]||'world';
     const match=refs.filter(p=>p.href?.startsWith('#/region/')).find(p=>p.label===label||p.label===label+'县'||p.label===label+'府'||p.label===label+'省'&&region.includes(label));
-    const href=countries.get(label)||match?.href||
+    const group=regionByName(label);
+    const href=(group?.id.startsWith('area-')&&group.href)||countries.get(label)||match?.href||
       (label==='拉普兰'&&source.regionHref?.endsWith('/fi-10')&&source.regionHref)||
       '#/region/'+code+'-place-'+(native==='Wilamowice'?'wilamowice':slug(label));
     return {label,href,town,native};
@@ -39,7 +41,10 @@ export function dressPaths(record){
     if(!paths.length||siblings)paths.push([make(name,paths[0]?.[0])]);
     else if(paths.length===1)paths[0].push(make(name,paths[0].at(-1)));
   }
-  return paths.filter(p=>p.length);
+  return paths.filter(p=>p.length).map(path=>{
+    const first=regionByName(path[0].label);
+    return first?.id.startsWith('area-')?[...regionTrail(first).slice(0,-1),...path]:path;
+  });
 }
 
 export function dressMaps(record){

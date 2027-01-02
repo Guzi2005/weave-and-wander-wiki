@@ -107,7 +107,7 @@ async function load(src){
   return img;
 }
 
-export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false,card=false,applyToLayer=false}={}){
+export async function editImage(src,accept,status,{cutout=false,stamp=false,photo=false,card=false,applyToLayer=false,localCopy=false}={}){
   if(!src||document.querySelector('dialog.image-tools[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='image-tools';dialog.setAttribute('aria-label','编辑图片');
@@ -146,6 +146,7 @@ export async function editImage(src,accept,status,{cutout=false,stamp=false,phot
   if(!dialog.open)return;
   dialog.removeAttribute('aria-busy');
   dialog.innerHTML=markup;
+  if(localCopy)dialog.querySelector('[data-done]').textContent='保存到本机';
   if(cutout)dialog.querySelector('[data-tool=crop]').remove();
   if(applyToLayer)dialog.querySelector('[data-done]').textContent='应用到图层';
   if(card){

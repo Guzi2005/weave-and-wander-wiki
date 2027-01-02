@@ -1,3 +1,4 @@
+import {museumPhoto} from './museum-photo.mjs';
 import {galleryRequest,galleryLimit} from './gallery.mjs';
 import {parseRevision} from '../public/library/authority.js';
 import {refPrefix} from '../public/library/authority-systems.js';
@@ -656,6 +657,7 @@ async function route(request, db, contributions) {
     actor = token && publicAccess(await db.prepare(sessionQuery).bind(token,Date.now()).first());
     if (!actor || actor.role !== 'admin') return error(actor ? 403 : 401,'请使用管理员账号登录');
     if(pathname!=='/api/admin' && !allowed(actor,routePermission(pathname)))return error(403,'缺少此项权限');
+    if(pathname==='/api/admin/museum-photo'&&request.method==='GET')return museumPhoto(new URL(request.url).searchParams.get('id'));
     if(pathname==='/api/admin/section-edits' && request.method==='PUT'){
       const input=await readBody(request,262144);
       if(!validSection(input))return error(422,'小节内容无效');

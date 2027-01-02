@@ -6,6 +6,7 @@ import {lineIcon} from './line-icons.js';
 export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
   const id=dollPictureKey(record,entry);
   if(!id)return;
+  if(id.startsWith('museum-photo:'))return mountMuseumEditor(panel,entry,signal);
   const raw=entry.rawPath||entry.path;
   panel.innerHTML='<button class="ap-expand" type="button" data-doll-restore title="恢复原图" aria-label="恢复原图">'+lineIcon('restore')+'</button>'+
     '<button class="ap-expand" type="button" data-doll-cut title="编辑图片" aria-label="编辑图片" aria-haspopup="dialog">'+lineIcon('scissors')+'</button>'+
@@ -44,4 +45,44 @@ export function mountDollPictureEditor(panel,record,entry,signal,onSaved){
     finally{edit.disabled=false;}
   };
   reset.onclick=()=>{if(confirm('恢复这张照片的原图？已保存的图片仍保留在编辑历史中。'))save(null).catch(()=>{});};
+}
+
+// The museum has not granted public derivative rights. Keep revisions in the
+// administrator's own browser and never replace the public catalogue image.
+async function mountMuseumEditor(panel,entry,signal){
+  const source='/api/admin/museum-photo?id='+entry.objectId;
+  const host=panel.closest('.museum-doll-card,.ap-stage');
+  const img=host?.querySelector('.ap-main-image img,.doll-edition img');
+  if(!img)return;
+  const original=entry.thumb&&panel.closest('.museum-doll-card')?entry.thumb:entry.path;
+  panel.innerHTML='<button type="button" class="ap-expand" data-doll-restore hidden title="恢复馆图" aria-label="恢复馆图">'+lineIcon('restore')+'</button>'+
+    '<button type="button" class="ap-expand" data-doll-cut aria-label="编辑图片" title="编辑图片 · 仅保存到本机" aria-haspopup="dialog">'+lineIcon('scissors')+'</button><output role="status"></output>';
+  const edit=panel.querySelector('[data-doll-cut]'),restore=panel.querySelector('[data-doll-restore]'),status=panel.querySelector('output');
+  let preview;
+  const active=()=>!signal.aborted&&panel.isConnected;
+  const show=blob=>{
+    if(!active())return;
+    if(preview)URL.revokeObjectURL(preview);
+    preview=blob?URL.createObjectURL(blob):null;
+    img.src=preview||original;
+    restore.hidden=!preview;
+  };
+  signal.addEventListener('abort',()=>{if(preview)URL.revokeObjectURL(preview)},{once:true});
+  const cache=await caches.open('ww-private-museum-v1');
+  const saved=await cache.match(source);
+  if(saved)show(await saved.blob());
+  edit.onclick=async()=>{
+    edit.disabled=true;
+    try{
+      await editImage(preview||source,async file=>{
+        if(!active())throw Error('当前图片已切换');
+        await cache.put(source,new Response(file,{headers:{'Content-Type':file.type}}));
+        show(file);
+      },status,{photo:true,localCopy:true});
+    }finally{edit.disabled=false;}
+  };
+  restore.onclick=async()=>{
+    if(!confirm('恢复馆方原图？'))return;
+    await cache.delete(source);show(null);
+  };
 }

@@ -12,10 +12,24 @@ export function syncDollThumbnails(cards,records,rows){
   }
 }
 
-export function watchDollThumbnails(root,dolls,signal){
+export function watchDollThumbnails(root,dolls,signal,canEditPictures){
   const cards=new Map([...root.querySelectorAll('.doll-photos a[href]')].map(a=>[a.getAttribute('href'),a.querySelector('img')]));
   if(!cards.size)return;
   const records=dolls.filter(d=>cards.has(recordHref(d.id)));
+  Promise.resolve(canEditPictures).then(async allowed=>{
+    if(!allowed||signal.aborted)return;
+    const {mountDollPictureEditor}=await import('./doll-picture-editor.js');
+    if(signal.aborted)return;
+    for(const record of records){
+      if(record.collection_id!=='neprajz-dolls')continue;
+      const img=cards.get(recordHref(record.id)),a=img?.closest('a');
+      if(!a||a.closest('.museum-doll-card'))continue;
+      const box=document.createElement('div'),panel=document.createElement('div');
+      box.className='museum-doll-card';panel.className='doll-picture-tools';
+      a.replaceWith(box);box.append(a,panel);
+      mountDollPictureEditor(panel,record,dollPhoto(record),signal,()=>{});
+    }
+  });
   for(const record of records){
     if(record.collection_id!=='neprajz-dolls')continue;
     const img=cards.get(recordHref(record.id));

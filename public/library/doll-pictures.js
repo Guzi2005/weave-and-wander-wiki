@@ -9,6 +9,8 @@ export function canCutDoll(record){
 // Anchor an edit to the original file. Reordering the gallery must not move a mask.
 export function dollPictureKey(record,entry){
   const raw=entry?.rawPath||entry?.path;
+  if(record?.collection_id==='neprajz-dolls'&&entry?.role==='source'&&/^\d+$/.test(entry.objectId)&&/^https:\/\/gyujtemeny\.neprajz\.hu\/multimedia\/\d\/multimedia-\d+\.large\.jpg$/.test(raw))
+    return 'museum-photo:'+entry.objectId;
   if(!canCutDoll(record)||entry?.role!=='source'||!/^\/assets\/.+\.(?:webp|png|jpe?g)$/i.test(raw))return '';
   return 'doll-picture:'+record.id+':'+raw;
 }
@@ -20,7 +22,7 @@ export function applyDollPictures(records,rows,{incremental=false}={}){
     if(!canCutDoll(record))continue;
     record.media=(record.media||[]).map(entry=>{
       const key=dollPictureKey(record,entry);
-      if(!key)return entry;
+      if(!key||key.startsWith('museum-photo:'))return entry;
       const rawPath=entry.rawPath||entry.path,row=edits.get(key);
       if(incremental&&(!row||row.revision<=(entry.pictureRevision||0)))return entry;
       let path=rawPath;

@@ -432,7 +432,7 @@ export default {async fetch(request,env){
    url.hostname='ww-wiki.fluorescentmice.fun';
    return Response.redirect(url.toString(),301);
  }
- if(url.pathname==='/api/bead-library' || url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
+ if(url.pathname==='/api/bead-library' || url.pathname.startsWith('/api/auth/') || (url.pathname==='/api/admin/reviews'||url.pathname.startsWith('/api/admin/reviews/')) || (url.pathname==='/api/admin/origins'||url.pathname.startsWith('/api/admin/origins/')) || ['/api/origins','/api/media-annotations','/api/section-edits','/api/admin/museum-photo','/api/admin/section-edits','/api/admin/section-edits/history','/api/admin/section-edits/rollback','/api/admin-applications','/api/admin/access','/api/admin','/api/admin/invites','/api/admin/role','/api/admin/revoke'].includes(url.pathname)){
    const contributions = url.pathname==='/api/auth/contributions' ? (await loadWorkerData(env,url)).contributions : {};
    return researchAPI.handleAccounts(request,env.ACCOUNTS,contributions);
  }

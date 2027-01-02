@@ -1,3 +1,4 @@
+import {museumPhoto} from './cloud/museum-photo.mjs';
 import {museumImageSources} from './lib/fu-museum-images.mjs';
 import {nationalImageSources} from './lib/ich-image-sources.mjs';
 import {includeMapBooks} from './public/library/map-sources.js';
@@ -530,6 +531,11 @@ export function buildServer(store, { mediaDir = MEDIA_DIR, auth, aiOptions, acco
           if(pathname!=='/api/admin' && !allowed(user,permission))return sendError(res,403,'缺少此项权限');
           if (pathname === '/api/admin/page-workspace' || pathname.startsWith('/api/admin/page-workspace/')) {
             return await handlePageWorkspace(req, res, pathname, getPageWorkspace(), getPageIntake(), aiOptions);
+          }
+          if(pathname==='/api/admin/museum-photo'&&req.method==='GET'){
+            const photo=await museumPhoto(url.searchParams.get('id'));
+            res.writeHead(photo.status,Object.fromEntries(photo.headers));
+            return res.end(Buffer.from(await photo.arrayBuffer()));
           }
           if(pathname==='/api/admin/section-edits' && req.method==='PUT'){
             const input=await readJson(req,262144);
