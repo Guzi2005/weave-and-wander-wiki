@@ -1,4 +1,5 @@
 import {outlines} from './outlines.js';
+import {applyHatFittings} from './hat-fittings.js';
 import {travelOutlines as travel} from './travel-outlines.js';
 import {applyWorldCuts} from './world-cuts.js';
 import {applyWorldFittings} from './world-fittings.js';
@@ -209,6 +210,7 @@ export const allPlates=[...plates,...firstPlates({plate,person,part,prop,series,
   ...berlinPlates({plate,person,part,prop}),daisyPlate({plate,person,part}),
   ...issuePlates({plate,person,part,prop}),...travelerPlates(plate),...littlePlates(plate),
   ...costumes.flatMap(a=>a.entries.map(row=>costumePlate(plate,row))),dixonPlate(plate),...folioPlates(plate)];
+allPlates.forEach(applyHatFittings);
 export const albumPlates=(album=world)=>allPlates.filter(p=>p.album===album.key).sort((a,b)=>a.number-b.number);
 export const bookPlates=albumPlates();
 export const plateNumber=p=>p.end?p.number+'–'+p.end:String(p.number);

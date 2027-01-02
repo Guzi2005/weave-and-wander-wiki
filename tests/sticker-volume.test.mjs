@@ -253,7 +253,7 @@ test('补录的原刊换装逐件保留墨线、穿戴定位和原图注，整�
     for(const [x,y,w,h] of boxes)
       assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=p.width&&y+h<=p.height,id);
   }
-  assert.deepEqual(totals,{person:89,clothes:480,prop:59});
+  assert.deepEqual(totals,{person:89,clothes:479,prop:59});
   assert.deepEqual(notes,['homecoming/lettie','polly/polly','polly/hat','polly/veil','polly/bouquet']);
 });
 

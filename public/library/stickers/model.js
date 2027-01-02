@@ -79,6 +79,14 @@ export function currentPage(base,rows){
   const [[,type,json]]=JSON.parse(row.changes);
   if(type!=='plate')throw Error('图版记录格式有误');
   const saved=JSON.parse(json);
+  // The old shopping/pink cut was a shoulder tab of redcoat (December 1917, p. 33).
+  if(base.id==='shopping'&&saved.pieces.some(p=>p.id==='pink')){
+    saved.pieces=saved.pieces.filter(p=>p.id!=='pink');
+    for(const piece of saved.pieces){
+      if(piece.stack)piece.stack=piece.stack.filter(id=>id!=='pink');
+      for(const layer of piece.layers??[])delete layer.wear.pink;
+    }
+  }
   // The paired shoes used to occupy the hat slot. Keep hand-fitted feet and
   // custom contours, correcting only the old labels and head-level anchors.
   if(base.id==='popon')for(const p of saved.pieces){
