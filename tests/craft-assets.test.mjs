@@ -83,14 +83,33 @@ test('染缸各盖独立开合，陶瓮容积、挂布提降和火床盖可核�
     const {node,track}=read(name),yard=name==='indigo-yard';
     for(let i=1;i<=(yard?4:1);i++){
       const lid=track('Uncover'+i,'Lid'+i);
-      near(lid[0][1],.814);
-      near(lid.at(-1)[1],yard?1.125:.412);
-      if(yard)near(node('Jar'+i).extras.litres,180,.01);
+      near(lid[0][1],yard ? .803:.814);
+      near(lid.at(-1)[1],yard ? .790+.344*Math.sin(1.45):.412);
+      if(yard){
+        const jar=node('Jar'+i),[x,,z]=jar.translation;
+        near(jar.extras.litres,180,.01);
+        near(lid.at(-1)[0],Math.sign(x)*1.02);
+        for(const [action,tool] of [['Dip','DipRod'],['Stir','Paddle']]){
+          const path=track(action+(i===1?'':i),tool);
+          assert.deepEqual(path[0],path.at(-1));
+          const [tx,y,tz]=path[(path.length-1)/2];
+          near(y,action==='Dip' ? .825:.854);
+          near(Math.hypot(tx-x,tz-z),action==='Dip'?0:.125);
+          for(const [px,py,pz] of path){
+            if(py<1.333&&pz>-.8)assert.ok(Math.hypot(px-x,pz-z)<.13);
+          }
+        }
+      }
     }
     const travel=track('Dip','DipRod');
     assert.deepEqual(travel[0],travel.at(-1));
-    near(travel[54][1],.836);
-    if(yard)near(track('Vent','FireCover').at(-1)[2],.427);
+    near(travel[(travel.length-1)/2][1],yard ? .825:.836);
+    if(yard){
+      near(track('Vent','FireCover').at(-1)[2],.418);
+      for(const key of ['WindowBay','Hanks','FrontBank','CutFace','RammedEarth','Hearth','Basket','Pail']){
+        assert.ok(Number.isInteger(node(key).mesh),key);
+      }
+    }
     else assert.ok(track('Stir','Paddle').length>80);
   }
 });

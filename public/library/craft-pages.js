@@ -15,8 +15,9 @@ const available={
   wheel:stepper+button('bands','卸下带绳')+wheelOptions,
   loom:stepper+'<label>选花综<select data-shaft>'+[1,2,3,4,5].map(n=>'<option value="'+n+'">第 '+n+' 片</option>').join('')+'</select></label>',
   vat:button('lid1','开盖')+button('stir','搅染液')+button('dip','浸染')+button('wash','换布'),
-  yard:[1,2,3,4].map(i=>button('lid'+i,['左前缸','右前缸','左后缸','右后缸'][i-1])).join('')+
-    button('vent','打开火床')+button('earth','查看地下')+button('dip','左前缸浸染')+button('wash','换布')
+  yard:'<label>选缸<select data-vat>'+['左前缸','右前缸','左后缸','右后缸'].map((s,i)=>'<option value="'+(i+1)+'">'+s+'</option>').join('')+'</select></label>'+
+    button('cover','开盖')+button('stir','搅染液')+button('dip','浸染')+button('wash','换布')+
+    button('vent','打开火床')+button('earth','查看剖面')+button('bay','收起窗架')
 };
 const meta={
   wheel:{
@@ -57,9 +58,14 @@ const meta={
   },
   yard:{
     facts:[['原型','日下田蓝染工房'],['所在地','日本栃木县益子町'],['原场地','常滑烧蓝染瓮 72 口'],['单瓮容量','180 升'],['复刻范围','四口缸与中央火床']],
-    sources:[['益子町教育委员会，藍染め甕場，文化财说明及现场照片','https://www.town.mashiko.lg.jp/cultural_property.php?code=4&mode=detail']],
-    description:'日下田染坊的七十二口蓝染瓮埋在夯实的地面内。每四口共用一处中央火床，帮助维持发酵所需的温度。',
-    reconstruction:[['按一个四缸单元建模。四块木盖可分别移开，隐藏地面能看到完整缸体和火床。缸腹按单瓮容量推算，缸距、地下轮廓和木盖移动路径为估计。左前缸配有供玩家操作的挂布架。',1]]
+    sources:[['益子町，藍染め甕場，文化财说明及现场照片','https://www.town.mashiko.lg.jp/cultural_property.php?code=4&mode=detail'],
+      ['益子町，日下田邸（染色工房併用），梁架与竹顶棚','https://www.town.mashiko.lg.jp/cultural_property.php?code=1&mode=detail'],
+      ['Japan House London，日下田正工房访谈与现场影像','https://www.japanhouselondon.uk/whats-on/aizome-indigo-dyeing-workshop-visit-conversation-with-higeta-tadashi/']],
+    description:'日下田染坊西侧埋有七十二口常滑烧蓝染瓮。工匠用三和土夯实瓮周的地面，四瓮中央留一处火床。每年有半年在这里燃烧锯末或稻壳，维持蓝液发酵所需的温度。',
+    reconstruction:[
+      ['按现场照片复原一组四缸、坡口和削角拼板盖。内壁按每口 180 升推算，缸距、地下断面及木盖停放位置均为推定。查看剖面时沿前排缸心切开土层，保留完整陶瓮。',1],
+      ['取一段临窗木构，表现梁架与竹排顶棚。窗格分档、晾纱杆和器具布置按游戏操作空间安排。',2],
+      ['点击木盖可选缸并移开盖板，点击染液可浸染。每口缸都能搅动、下布、提布。连续浸染沿用同一块布，换布后清零。布料出缸后的显色是交互示意。',3]]
   }
 };
 
@@ -87,5 +93,5 @@ export function craftPage(p,heading,breadcrumb,resources){
       (hasPhoto?'<p>站内馆图　'+[28,27,29].map(n=>'<a href="'+esc(tool(n).href)+'">'+tool(n).accession+'</a>').join('　')+'</p>':''))+
     record+'<footer class="rm-reference-footer"><details class="rm-sources"><summary>资料来源与许可</summary><ol>'+
     data.sources.map(([t,url])=>'<li tabindex="-1"><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(t)+'</a></li>').join('')+
-    '</ol><p>访问于 2027-01-01。模型独立绘制，外部图版与演示影像的权利归各自权利人。</p></details></footer>';
+    '</ol><p>访问于 '+(p.craft==='yard'?'2027-01-02':'2027-01-01')+'。模型独立绘制，外部图版与演示影像的权利归各自权利人。</p></details></footer>';
 }

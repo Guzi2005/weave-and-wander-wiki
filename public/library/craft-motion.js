@@ -40,7 +40,7 @@ export function configureWheel(buffer,choices){
   return new Blob([header,json,new Uint8Array(pad).fill(32),buffer.slice(20+length)],{type:'model/gltf-binary'});
 }
 
-export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
+export function bindCraft(asset,{model,animations,canvas,camera,orbit,pair,draw}){
   if(!pair?.querySelector('[data-craft]'))return;
   const events=new AbortController(),{signal}=events,panel=pair.querySelector('.prop-actions');
   const get=name=>model.getObjectByName(name),buttons=new Map([...panel.querySelectorAll('[data-craft]')].map(el=>[el.dataset.craft,el]));
@@ -54,7 +54,22 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
   const cloth=get('Cloth'),fabric=cloth?.geometry.attributes.color;
   const initial=fabric?.array.slice();
   let frame=0,last=0,playing=false,slow=false,belts=true,elapsed=0,engaged=0;
-  let operation='',progress=0,dips=0,earth=true;
+  const vat=panel.querySelector('[data-vat]');
+  let operation='',progress=0,dips=0,layer=0,bay=true,savedCamera;
+  const selectedVat=()=>Number(vat?.value||1);
+  function showLayer(next){
+    if(!layer&&next)savedCamera={target:orbit.target.clone(),position:camera.position.clone()};
+    layer=next;
+    if(layer){
+      orbit.target.set(0,layer===1 ? .94 : .46,0);
+      camera.position.setFromSphericalCoords(layer===1?8.1:6.8,layer===1?1.28:1.05,.21).add(orbit.target);
+    }else if(savedCamera){
+      orbit.target.copy(savedCamera.target);
+      camera.position.copy(savedCamera.position);
+      savedCamera=null;
+    }
+    orbit.update();
+  }
   let linkURL,source,revision=0;
   const link=pair.closest('article')?.querySelector('.ap-download-menu a[download]');
   const lids=new Map();
@@ -93,6 +108,8 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
   }
   function tint(depth=0){
     const base=new T.Color('#234673');
+    if(yard&&operation==='Dip')base.lerp(new T.Color('#47786e'),
+      (1-T.MathUtils.smoothstep(progress,.68,.97))*depth/(dips+1));
     const pos=cloth.geometry.attributes.position;
     for(let i=0;i<fabric.count;i++){
       const f=dyeFraction(pos.getY(i),dips+depth);
@@ -117,24 +134,47 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
       shaft.value=String(1+Math.floor(pick/2));
       out.textContent=(t<.17?(pick%2?'交替地综':'选综'):t<.38?(pick%2?'地综开口':'提花综'):t<.68?'投梭':t<.82?'回综':'打纬')+'　'+(pick+1)+' / 10';
     }else{
+      const target=selectedVat();
       for(const [name,state] of lids){
         const k=name==='Vent'?'vent':'lid'+name.at(-1);
         clips.get(name)(state.value);
+        if(yard&&k!=='vent')continue;
         button(k).setAttribute('aria-pressed',!!state.target);
         if(name==='Vent')button(k).textContent=state.target?'合上火床':'打开火床';
         if(!yard)button(k).textContent=state.target?'合盖':'开盖';
         if(name==='Uncover1')button(k).disabled=!!operation;
       }
       if(yard){
-        get('RammedEarth').visible=earth;
-        button('earth').textContent=earth?'查看地下':'恢复地面';
+        const underground=layer===2;
+        get('FrontBank').visible=get('FloorTools').visible=layer===0;
+        get('CutFace').visible=layer===1;
+        get('WindowBay').visible=bay&&!underground;
+        for(const name of ['RammedEarth','DyeRack','Paddle','DipRod','Lid1','Lid2','Lid3','Lid4']){
+          get(name).visible=!underground;
+        }
+        get('FireCover').visible=!underground||lids.get('Vent').value<1;
+        button('bay').disabled=underground;
+        button('earth').disabled=!!operation;
+        button('bay').textContent=bay?'收起窗架':'展开窗架';
+        button('earth').textContent=['查看剖面','查看地下','恢复地面'][layer];
+        button('cover').textContent=lids.get('Uncover'+target).target?'合盖':'开盖';
+        vat.disabled=button('cover').disabled=!!operation;
       }
-      clips.get('Dip')(operation==='Dip'?progress:0);
-      clips.get('Stir')?.(operation==='Stir'?progress:0);
-      if(operation==='Dip')tint(T.MathUtils.smoothstep(progress,.45,.83));
-      if(operation==='Stir')get('Indigo1').rotation.y=progress*4*Math.PI;
+      const suffix=target===1?'':String(target);
+      clips.get('Dip'+suffix)(operation==='Dip'?progress:0);
+      clips.get('Stir'+suffix)?.(operation==='Stir'?progress:0);
+      if(operation==='Dip')tint(T.MathUtils.smoothstep(progress,.45,.81));
+      if(yard){
+        const active=T.MathUtils.smoothstep(progress,.32,.45)*(1-T.MathUtils.smoothstep(progress,.64,.84));
+        for(let n=1;n<=4;n++){
+          const water=get('Indigo'+n),wave=n===target?active:0;
+          water.position.y=.701+wave*(.004+.003*Math.sin(progress*65));
+          water.rotation.x=.012*wave*Math.sin(progress*41);
+          get('Bloom'+n).rotation.y=n===target&&operation==='Stir'?4*Math.PI*T.MathUtils.smoothstep(progress,.35,.65):0;
+        }
+      }else if(operation==='Stir')get('Indigo1').rotation.y=progress*4*Math.PI;
       for(const k of ['wash','stir','dip'])if(button(k))button(k).disabled=!!operation;
-      out.textContent=operation==='Stir'?'搅动中':operation==='Dip'?(progress<.45?'入缸':progress<.58?'浸染':'提布'):'浸染 '+dips+' 次';
+      out.textContent=operation==='Stir'?'搅动中':operation==='Dip'?(progress<.43?'入缸':progress<.57?'浸染':yard&&progress>.76?'显色':'提布'):'浸染 '+dips+' 次';
     }
     if(button('play')){
       button('play').textContent=playing?'暂停':wheel?'踏动':'织造';
@@ -159,7 +199,7 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
       else more=true;
     }
     if(operation){
-      if(lids.get('Uncover1').value===1)progress+=dt/(operation==='Dip'?4:5);
+      if([...lids.values()].every(state=>state.value===state.target))progress+=dt/(operation==='Dip'?4:5);
       if(progress>=1){
         if(operation==='Dip'){dips++;tint();}
         progress=0;operation='';
@@ -185,12 +225,15 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
     }
     if(key==='slow')slow=!slow;
     if(key==='bands')belts=!belts;
-    if(key==='earth')earth=!earth;
+    if(key==='earth')showLayer((layer+1)%3);
+    if(layer===2&&['cover','stir','dip'].includes(key))showLayer(0);
+    if(key==='bay')bay=!bay;
     if(key==='wash'){dips=0;tint();}
     if(key==='dip'||key==='stir'){
       operation=key==='dip'?'Dip':'Stir';progress=0;
-      lids.get('Uncover1').target=1;
+      lids.get('Uncover'+selectedVat()).target=1;
     }
+    if(key==='cover')key='lid'+selectedVat();
     if(key==='vent'||key.startsWith('lid')){
       const state=lids.get(key==='vent'?'Vent':'Uncover'+key.at(-1));
       state.target=1-state.target;
@@ -199,6 +242,7 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
     motion();start();
   }
   for(const [k,b] of buttons)b.addEventListener('click',()=>command(k),{signal});
+  vat?.addEventListener('change',motion,{signal});
   for(const el of variants)el.addEventListener('change',()=>{updateParts();motion();},{signal});
   shaft?.addEventListener('change',()=>{
     playing=false;elapsed=(Number(shaft.value)-1+.2)*duration/5;motion();
@@ -221,14 +265,21 @@ export function bindCraft(asset,{model,animations,canvas,camera,pair,draw}){
     for(let o=hit.object;o;o=o.parent){
       if(wheel&&/^(Treadle|Flywheel|Pitman|Bobbin|Flyer|Crank)$/.test(o.name))return command('play');
       if(loom&&/^(AxleTreadle|GroundPedal|HookBeam|Shuttle|Batten|Pattern)/.test(o.name))return command('step');
-      if(/^(Jar|Lid|Indigo)\d$/.test(o.name))return command('lid'+o.name.at(-1));
-      if(o.name==='FireCover')return command('vent');
+      if(/^(Jar|Lid|Indigo|Bloom)\d$/.test(o.name)){
+        if(!yard)return command('lid1');
+        if(operation)return;
+        vat.value=o.name.at(-1);
+        return command(o.name.startsWith('Lid')?'cover':'dip');
+      }
+      if(o.name==='FireCover'||o.name==='Hearth')return command('vent');
       if(o.name==='Paddle')return command('stir');
       if(o.name==='Cloth'||o.name==='DipRod')return command('dip');
     }
   },{signal});
   function pose(){
-    cancelAnimationFrame(frame);frame=0;playing=slow=false;belts=earth=true;
+    cancelAnimationFrame(frame);frame=0;playing=slow=false;belts=bay=true;
+    layer=0;savedCamera=null;
+    if(vat)vat.selectedIndex=0;
     engaged=elapsed=dips=progress=0;operation='';
     for(const el of variants)el.selectedIndex=0;
     updateParts();

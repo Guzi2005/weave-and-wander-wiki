@@ -73,6 +73,11 @@ export class Asset {
       return doc.accessors.push(a)-1;
     }
     doc.images.push({bufferView:add(await grain()),mimeType:'image/jpeg'});
+    if(this.clayMap){
+      doc.images.push({bufferView:add(this.clayMap),mimeType:'image/jpeg'});
+      doc.textures.push({source:1});
+      doc.materials[5].pbrMetallicRoughness.baseColorTexture={index:1};
+    }
     for(const {name,p,ch,bins,scale,extras,rotation} of this.nodes){
       const node={name,translation:p.map(x=>x/1000),scale,rotation,extras};
       if(ch.length)node.children=ch;
@@ -103,7 +108,7 @@ export class Asset {
     console.log(this.name,doc.nodes.length,'nodes',out.length,'bytes');
   }
 }
-function mesh(part,g,center,color,material=0,quaternion=null,long=1){
+export function mesh(part,g,center,color,material=0,quaternion=null,long=1){
   if(!part.bins.has(material))part.bins.set(material,{p:[],n:[],c:[],uv:[],i:[]});
   const b=part.bins.get(material),base=b.p.length/3;
   const tint=new T.Color(color),p=g.attributes.position,n=g.attributes.normal;
@@ -111,7 +116,13 @@ function mesh(part,g,center,color,material=0,quaternion=null,long=1){
   for(let i=0;i<p.count;i++){
     const u=[p.getX(i),p.getY(i),p.getZ(i)],v=[n.getX(i),n.getY(i),n.getZ(i)];
     const t=material===0?1.13*(.96+.065*seed):1;
-    b.c.push(...tint.toArray().map(a=>Math.min(1,a*t)));
+    const rgb=g.attributes.color;
+    if(rgb)b.c.push(rgb.getX(i),rgb.getY(i),rgb.getZ(i));
+    else b.c.push(...tint.toArray().map(a=>Math.min(1,a*t)));
+    if(g.attributes.uv&&long===-1){
+      b.uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));
+      continue;
+    }
     if(long===3){
       const uv=g.attributes.uv;b.uv.push(uv.getX(i)+seed,u[1]/530);
     }else{

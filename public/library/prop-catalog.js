@@ -34,7 +34,7 @@ export const props=[{
   tagPaths:[['家具','工坊器具','染缸'],['蓝染'],['常滑烧'],['日本','栃木县','益子町']],
   country:'world-392',placeRole:'所在地',keywords:['日下田','染坊','火床','地下染坊'],initial:0,
   model:folder+'indigo-yard.glb',cover:folder+'indigo-yard.webp',
-  views:[{label:'全貌',azimuth:35,elevation:32,distance:2.81},{label:'俯视',azimuth:0,elevation:79,distance:2.68}]
+  views:[{label:'全貌',azimuth:26,elevation:29,distance:3.24,focusHeight:1.16},{label:'俯视',azimuth:0,elevation:84,distance:2.68,focusHeight:.9}]
 },{
   id:'WW-GAME-REST-BENCH',game:true,title:'三人长椅',original:'Rest Bench',lang:'en',
   tagPaths:[['家具','座椅','长椅'],['游戏原生模型','店铺设施']],
