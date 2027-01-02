@@ -18,6 +18,7 @@ try{
       const T=await import('/vendor/three/build/three.module.js');
       const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
       const {scene:model}=await new GLTFLoader().loadAsync('/assets/models/'+id+'.glb');
+      if(id==='sam_eo_23_set')model.traverse(o=>{if(o.name.startsWith('Shirt_'))o.visible=false;});
       if(id.startsWith('sam_eo_23_'))(await import('/library/sam-amber.js')).lightSamAmber(model);
       const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
       renderer.setSize(560,720);

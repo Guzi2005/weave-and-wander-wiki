@@ -20,6 +20,7 @@ try{
  const THREE=await import('/vendor/three/build/three.module.js');
  const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
  const model=(await new GLTFLoader().loadAsync('/assets/models/sam_eo_23_'+key+'.glb')).scene;
+ if(key==='set')model.traverse(o=>{if(o.name.startsWith('Shirt_'))o.visible=false;});
  if(key==='necklace'||key==='set')(await import('/library/sam-amber.js')).lightSamAmber(model);
  const scene=new THREE.Scene();scene.add(model);
 

@@ -44,8 +44,13 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
     const names=doc.nodes.map(n=>n.name);
     const groups=new Set(names.map(n=>n.split('_')[0].toLowerCase()));
     const part=model.split('_').at(-1);
-    const expected=entry===set?['vest','apron','skirt','belt','necklace']:[part];
+    const expected=entry===set?['vest','apron','skirt','belt','necklace','shirt']:[part];
     assert.deepEqual(groups,new Set(expected));
+    if(entry===set){
+      const shirt=doc.nodes.filter(n=>n.name.startsWith('Shirt_'));
+      assert.deepEqual(shirt.map(n=>n.name),['Shirt_Body','Shirt_ArmL','Shirt_ArmR']);
+      assert.ok(shirt.every(n=>n.extras?.role==='try-on'));
+    }
     if(groups.has('necklace')){
       assert.ok(!names.includes('Display_bust'));
       for(const ring of ['inner','outer']){

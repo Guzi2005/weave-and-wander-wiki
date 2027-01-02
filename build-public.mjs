@@ -206,6 +206,7 @@ const modelNames = new Set([
   'lem_pad_1079_set',
   'lem_ad_7241_1_flat',
   'lem_ad_7241_2_flat',
+  'sam_eo_23_shirt', // Try-on layer for split downloads, separate from the five museum pieces.
   ...Object.values(catalog.assets).map(a => a.model).filter(Boolean),
   ...nodeStyleManifest.entries.map(entry => entry.model).filter(Boolean),
 ]);

@@ -1,4 +1,5 @@
 import {necklace,finishAmber,bust,strands} from './sam-necklace.mjs';
+import {samShirt} from '../public/library/sam-shirt.js';
 import {fringe} from './sam-fringe.mjs';
 import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // node tools/sam-costume.mjs — ŠAM E–O 23/1-5, front elevation registered to 781 × 2048.
@@ -18,7 +19,7 @@ function interpolate(t,stops){
   }
   return stops.at(-1)[1];
 }
-const groups=['Vest','Skirt','Apron','Belt','Necklace'];
+const groups=['Vest','Skirt','Apron','Belt','Necklace','Shirt'];
 for(const only of ['Set',...groups,'Display']){
  const {mesh,json,encode,view}=garment('');
  json.asset.generator='W&W Wiki · ŠAM E–O 23/1-5 · frontal study';
@@ -254,6 +255,12 @@ for(const only of ['Set',...groups,'Display']){
      }
    });
    fringe(batch,end,side,tag);
+ }
+ if(only==='Set'||only==='Shirt'){
+   for(const {name,position,indices,color} of samShirt()){
+     mesh(name,material('ivory'),position,indices,[],color);
+     json.nodes.at(-1).extras={role:'try-on',label:'衬衣（试配）'};
+   }
  }
  if(only==='Set'||only==='Necklace')necklace(batch);
  if(only==='Necklace')json.nodes[0].extras={strandLengthsMm:strands.map(s=>Math.round(s.length*unit*1000))};

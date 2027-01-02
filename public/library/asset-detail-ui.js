@@ -124,9 +124,9 @@ export function modelControls(item,fullscreen=false){
   const polissia=item.asset?.model==='eiv_15332_set';
   const layers=formChoices(item.asset?.model)+(sam||belt||polissia||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
-    (polissia?[['Skirt','百褶裙'],['Vest','马甲']]:sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
+    (polissia?[['Skirt','百褶裙'],['Vest','马甲']]:sam?[['Shirt','衬衣（试配）'],['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
       belt?[['tape','织带'],...ends]:[['Shirt','衬衫'],['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>
-      '<label><input type="checkbox" data-lem-layer="'+key+'" checked>'+label+'</label>').join('')+'</div>':'');
+      '<label><input type="checkbox" data-lem-layer="'+key+'"'+(sam&&key==='Shirt'?'':' checked')+'>'+label+'</label>').join('')+'</div>':'');
   if(views)return layers+Object.entries(views)
     .map(([view,[title]])=>'<button type="button" data-skirt-view="'+view+'">'+title+'</button>').join('');
   if(item.asset?.staticPreview)return layers;

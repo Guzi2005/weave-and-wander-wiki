@@ -1,11 +1,8 @@
 import * as T from '../../vendor/three/build/three.module.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from '../../library/preview-orbit.js';
-import {attachSmoothUnderbody} from '../../library/garment-patterns-model.js';
-import {skinStaticArmMeshesToHost} from '../../library/umbrella-hold.js';
-import {poseBlouseArm} from '../../library/shoulder-motion.js';
-import {applyAvatarFlat} from '../../library/avatar-flat.js';
-import {createForm,bindDollPelvis,relaxWrist} from './mannequin.js';
+import {createForm} from './mannequin.js';
+import {prepareCutDoll,poseCutArm} from './doll-body.js';
 import {dollPiece,syncDollHead,formHats} from './doll-outfit.js';
 import {extraPiece} from '../../library/profile-wardrobe-nodes.js';
 import {plainApron} from '../../library/plain-apron.js';
@@ -305,8 +302,7 @@ export function preview(host,signal,select,notice,onReady){
     }else for(const [i,side] of ['L','R'].entries()){
       // Leave room for the palm where the skirt reaches the resting hand.
       const clearance=inspect?0:Math.max(0,...stack.map(m=>m.userData.palmLift??0));
-      poseBlouseArm(avatar,side,Math.max(angles[i],clearance));
-      relaxWrist(avatar,side,angles[i],joints.followPalm);
+      poseCutArm(avatar,side,angles[i],clearance,joints.followPalm);
     }
     joints.apply();
     avatar.updateMatrixWorld(true);
@@ -388,11 +384,8 @@ export function preview(host,signal,select,notice,onReady){
   new GLTFLoader().load('/experience/profile-granddaughter.glb',({scene:model})=>{
     if(signal.aborted){dispose(model);return}
     doll=model;
-    bindDollPelvis(model);
+    prepareCutDoll(model);
     model.traverse(n=>{if(/^shoe[LR]$/.test(n.name))footwear.push([n,n.visible])});
-    const skin=attachSmoothUnderbody(model);
-    skinStaticArmMeshesToHost(skin,model);
-    applyAvatarFlat(model);
     model.traverse(n=>{if(n.isMesh)originals.set(n,n.material)});
     // Open cloth shell. Keep the waist fixed when changing the hem.
     const fitting=host.classList.contains('at-live');

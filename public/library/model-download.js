@@ -47,17 +47,18 @@ export async function downloadModel(url,signal,progress,stallMs=25000){
   }
 }
 
-// These five exports use the same coordinates and material definitions as
+// These exports use the same coordinates and material definitions as
 // the combined SAM asset. Recover from proxies rejecting the large response.
 export async function downloadPreview(url,signal,progress){
   try{return await downloadModel(url,signal,progress);}
   catch(error){
     if(signal.aborted||!url.pathname.endsWith('/sam_eo_23_set.glb'))throw error;
     const parts=[];
-    for(const piece of ['skirt','apron','vest','belt','necklace']){
+    const pieces=['skirt','apron','vest','belt','necklace','shirt'];
+    for(const piece of pieces){
       const path=new URL(url);
       path.pathname=path.pathname.replace('_set.glb','_'+piece+'.glb');
-      parts.push(await downloadModel(path,signal,s=>progress('分件恢复 '+(parts.length+1)+'/5　'+s)));
+      parts.push(await downloadModel(path,signal,s=>progress('分件恢复 '+(parts.length+1)+'/'+pieces.length+'　'+s)));
     }
     return parts;
   }

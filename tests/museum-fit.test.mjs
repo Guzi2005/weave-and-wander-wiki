@@ -2,6 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {formChoices,clothChain} from '../public/library/museum-fit.js';
+import {samShirt} from '../public/library/sam-shirt.js';
+import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
+import {Vector3} from '../public/vendor/three/build/three.module.js';
+import {prepareCutDoll,poseCutArm} from '../public/experience/flat-cut/doll-body.js';
+import {fitSamLayer,samWaist} from '../public/library/sam-fit.js';
 import {downloadPreview} from '../public/library/model-download.js';
 import {contactFit} from '../public/library/lem-contact.js';
 import {lemProof} from '../public/library/lem-proof.js';
@@ -53,7 +58,36 @@ test('下摆受转动惯性和重力驱动，腰头固定，停止后回稳',()=
   assert.equal(chain.rows.at(-1).x,0);
 });
 
-test('SAM 合并文件不可达时从独立的五个部件恢复，保留版本号',async t=>{
+test('SAM 衬衣按肩肘腕放码，保留套装顶点顺序和袖口宽度',()=>{
+  const form={W:samWaist,S:1.936,H:2.66,doll:true,elbow:{x:.359,y:1.53,z:0},wrist:{x:.482,y:1.244,z:.025}};
+  const source=samShirt(),fitted=samShirt(form);
+  for(const [i,part] of fitted.entries()){
+    assert.equal(part.position.length,source[i].position.length);
+    assert.deepEqual(part.indices,source[i].indices);
+    assert.ok(part.position.every(Number.isFinite));
+    if(i===0)continue;
+    const ring=part.position.slice(-73*3);
+    const xs=ring.filter((_,j)=>j%3===0),ys=ring.filter((_,j)=>j%3===1);
+    const mid=a=>(Math.max(...a)+Math.min(...a))/2;
+    assert.ok(Math.abs(mid(xs)-(i===1?-1:1)*form.wrist.x)<.025);
+    assert.ok(Math.abs(mid(ys)-form.wrist.y-.05)<.01);
+    assert.ok(Math.max(...xs)-Math.min(...xs)>.15);
+  }
+});
+
+test('SAM 转身时同高处的围裙、格裙与垂带保持由内向外的层次',()=>{
+  const form={W:samWaist,S:1.936,doll:true};
+  const depth=name=>{
+    const p=[0,.52,.35];
+    fitSamLayer(p,[0,.3,.18],name,form);
+    return p[2];
+  };
+  assert.ok(depth('Skirt_full')<depth('Apron_five_borders'));
+  assert.ok(depth('Apron_five_borders')<depth('Belt_long'));
+  assert.equal(depth('Belt_long'),depth('Belt_long_picks'));
+});
+
+test('SAM 合并文件不可达时从原五件及试配衬衣恢复，保留版本号',async t=>{
   const bytes=new Uint8Array(20);
   bytes.set([103,108,84,70]);bytes[8]=20;
   const calls=[];
@@ -62,7 +96,31 @@ test('SAM 合并文件不可达时从独立的五个部件恢复，保留版本�
     return url.pathname.endsWith('_set.glb')?new Response('',{status:503}):new Response(bytes);
   });
   const data=await downloadPreview(new URL('https://wiki.invalid/assets/models/sam_eo_23_set.glb?v=abc'),new AbortController().signal,()=>{});
-  assert.equal(data.length,5);
-  assert.equal(new Set(calls).size,6);
+  assert.equal(data.length,6);
+  assert.equal(new Set(calls).size,7);
+  assert.ok(calls.some(url=>url.endsWith('sam_eo_23_shirt.glb?v=abc')));
   assert.ok(calls.every(s=>s.endsWith('?v=abc')));
+});
+
+test('试穿与平裁共用溜肩蒙皮，保持原颈部和逐段下落的上臂',async()=>{
+  const bytes=asset('../experience/profile-granddaughter.glb');
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  const neck=scene.getObjectByName('Neck'),original=neck.scale.clone();
+  prepareCutDoll(scene);
+  for(const side of ['L','R'])poseCutArm(scene,side,0);
+  scene.updateMatrixWorld(true);
+  assert.deepEqual(neck.scale,original);
+  for(const side of ['L','R']){
+    const arm=scene.getObjectByName('PreviewArm'+side);
+    assert.ok(arm.isSkinnedMesh);
+    const y=i=>arm.getVertexPosition(33*i+(side==='L'?24:8),new Vector3()).y;
+    assert.ok(y(0)>y(3)+.07);
+  }
+});
+
+test('SAM 小人以参考图的腰线与裙长为准',()=>{
+  const p=[0,0,0,0,0,0];
+  fitSamLayer(p,[0,.914,.11,0,.009,.19],'Skirt_full',{doll:true,W:samWaist,S:1.936});
+  assert.ok(Math.abs((2.64-p[1])/2.64-575/1361)<.005);
+  assert.ok(Math.abs((2.64-p[4])/2.64-1199/1361)<.01);
 });
