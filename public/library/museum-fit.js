@@ -1,3 +1,6 @@
+import {wovenSurface} from '../experience/skirt-weave.js';
+import {createSkirtRig} from '../experience/skirt-rig.js';
+import {applyAvatarFlat} from './avatar-flat.js';
 import {fabric,movingLinen} from './linen-cloth.js';
 import {contactFit} from './lem-contact.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -160,42 +163,51 @@ function shoulderContact(model,shape,S,H){
   };
 }
 
-async function body(kind,signal,relax){
+async function body(kind,signal,relax,fullTop,redraw){
   const doll=kind==='doll';
-  const res=await fetch(doll?'/experience/profile-granddaughter.glb':'/experience/flat-cut/forms.bin?school=140',{signal});
+  const res=await fetch(doll?'/experience/profile-granddaughter.glb':'/experience/flat-cut/forms.bin?v=school10',{signal});
   if(!res.ok)throw Error('form');
   const buffer=await res.arrayBuffer();
-  const model=doll?(await new GLTFLoader().parseAsync(buffer,'')).scene:createForm(buffer,kind);
+  const heads=!doll&&await fetch('/experience/flat-cut/portrait/heads.bin',{signal})
+    .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+  const model=doll?(await new GLTFLoader().parseAsync(buffer,'')).scene:createForm(buffer,kind,heads,redraw);
   if(doll){
     bindDollPelvis(model);
-    model.traverse(o=>{
-      if(!o.isMesh)return;
-      o.visible=!/TailoredShell|LongSkirt|Ribbon|StandingCollar|Petal|FlowerCenter|Button|Cuff|SleeveLining|ClosedEye/.test(o.name);
-    });
-    const jersey=new T.MeshStandardMaterial({color:0xe5d9c7,roughness:1});
-    const core=new T.Mesh(new T.CapsuleGeometry(.205,.39,10,32),jersey);
-    core.position.y=1.55;core.scale.set(1.23,1,.84);model.add(core);
-    for(const s of [-1,1]){
-      const arm=new T.Mesh(new T.CapsuleGeometry(.079,relax?.39:.55,8,18),jersey);
-      arm.position.set(s*(relax?.307:.32),relax?1.585:1.51,.01);arm.rotation.z=s*.17;model.add(arm);
-      const hand=model.getObjectByName(s===1?'UpperArmR':'UpperArmL');
-      hand.rotation.z+=s*.17;
+    applyAvatarFlat(model);
+    if(fullTop){
+      model.traverse(o=>{
+        if(o.isMesh&&/LongSkirt|Ribbon|ClosedEye/.test(o.name))o.visible=false;
+      });
+      // The cuffs overlap the waist vertically. Tuck only torso vertices.
+      const shell=model.getObjectByName('TailoredShell');
+      const {position,skinIndex,skinWeight}=shell.geometry.attributes;
+      const arm=shell.skeleton.bones.map(b=>/Arm|Hand/i.test(b.name));
+      for(let i=0;i<position.count;i++){
+        let w=1;
+        for(let j=4*i;j<4*i+4;j++)if(arm[skinIndex.array[j]])w-=skinWeight.array[j];
+        const f=1-.17*w*smooth((1.49-position.getY(i))/.15);
+        position.setXYZ(i,position.getX(i)*f,position.getY(i),position.getZ(i)*f);
+      }
+      for(const side of [-1,1])model.getObjectByName(side>0?'UpperArmR':'UpperArmL').rotation.z+=side*.32;
+    }else{
+      model.traverse(o=>{
+        if(!o.isMesh)return;
+        o.visible=!/TailoredShell|LongSkirt|Ribbon|StandingCollar|Petal|FlowerCenter|Button|Cuff|SleeveLining|ClosedEye/.test(o.name);
+      });
+      const jersey=new T.MeshStandardMaterial({color:0xe5d9c7,roughness:1});
+      const core=new T.Mesh(new T.CapsuleGeometry(.205,.39,10,32),jersey);
+      core.position.y=1.55;core.scale.set(1.23,1,.84);model.add(core);
+      for(const s of [-1,1]){
+        const arm=new T.Mesh(new T.CapsuleGeometry(.079,relax?.39:.55,8,18),jersey);
+        arm.position.set(s*(relax?.307:.32),relax?1.585:1.51,.01);arm.rotation.z=s*.17;model.add(arm);
+        const hand=model.getObjectByName(s===1?'UpperArmR':'UpperArmL');
+        hand.rotation.z+=s*.17;
+      }
     }
   }else{
     const form=model.userData.form;
     form.pose(relax?[0,0]:[15,15]);
-    if(kind==='female'){
-      const mesh=model.getObjectByName('DressForm'),geo=mesh.geometry;
-      const positions=geo.attributes.position,colors=[];
-      const cloth=new T.Color(0x848e92),skin=new T.Color(0xd7c9b8);
-      for(let i=0;i<positions.count;i++){
-        const t=positions.getY(i)/form.H;
-        const torso=t>.285&&t<.816&&abs(positions.getX(i))<.22;
-        colors.push(...(torso?cloth:skin).toArray());
-      }
-      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-      mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);
-    }
+    model.getObjectByName('FittingKnit').material.color.set(0xe2e6e3);
   }
   model.updateMatrixWorld(true);
   const bone=id=>model.getObjectByName(id).getWorldPosition(new T.Vector3());
@@ -724,7 +736,19 @@ export function fitting(root,asset,model,getViewer,signal){
     stand.onclick=()=>change(stand.getAttribute('aria-pressed')==='true'?'source':'bust');
   }
   model.traverse(o=>{if(o.isMesh)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
-  let current,cloth,drape,request,original=block(asset),busy=false;
+  const original=block(asset);
+  const separate=/^(bm78875|lem_ad_(1062|1246|1045|1065|1138))$/.test(asset);
+  const band=separate&&items.find(item=>item.o.name==='Waistband');
+  const box=band&&new T.Box3().setFromArray(band.rest);
+  const rig=box&&createSkirtRig({length:original[0]*100,waist:Math.PI*100*(box.max.x+box.max.z),
+    hem:asset==='bm78875'?283:Math.PI*200*max(...items.map(({rest})=>new T.Box3().setFromArray(rest).max.x)),
+    fabric:asset==='lem_ad_1062'?'linen':'wool'});
+  if(rig)for(const item of items){
+    item.follow=rig.bindSurface(item.rest,box.min.y,0);
+    if(item.o.material.map)item.o.material.map.anisotropy=8;
+    if(asset==='bm78875')wovenSurface(item.o.material,160,item===band?30:156);
+  }
+  let current,cloth,drape,request,busy=false;
   if(original[3]==='band')unwind(items);
   const loose=items.filter(({o})=>/^Shirt_Sleeve_/.test(o.name)||
     (asset==='lem_ad_7241_4'&&/^Shirt_(Front|Back)_/.test(o.name)));
@@ -738,12 +762,13 @@ export function fitting(root,asset,model,getViewer,signal){
   ui.dataset.body='source';
   const dispose=()=>{
     if(!current)return;
+    current.shape?.appearance?.dispose();
     model.remove(current.model);
     current.model.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     current=null;cloth=null;drape=null;
   };
   const cancel=()=>{
-    cancelled=true;request?.abort();dispose();
+    cancelled=true;request?.abort();rig?.dispose();dispose();
     if(stand)stand.onclick=null;
     for(const b of buttons)b.onclick=null;
   };
@@ -756,7 +781,7 @@ export function fitting(root,asset,model,getViewer,signal){
     try{
       const onStand=kind==='bust'&&eligible;
       const support=onStand?(await new GLTFLoader().loadAsync('/assets/research/limis/sam-bust.glb')).scene:null;
-      const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0);
+      const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0,separate,()=>getViewer()?.invalidate());
       if(cancelled||signal.aborted||request.signal.aborted){freeStand(support);return;}
       dispose();
       current=next;
@@ -773,15 +798,29 @@ export function fitting(root,asset,model,getViewer,signal){
         current={model:support};
       }
       stand?.setAttribute('aria-pressed',String(!!support));
+      rig?.reset();
+      const row=next?.shape?.profile[Math.round(next.W/next.H*100)];
+      const axis=next?(row?.z??.012):0;
+      const bottom=next?next.H*(next.doll?.066:.055):0;
+      const scale=rig&&next?(next.W-bottom)/box.max.y:1;
       const sole=next&&original[3]==='sole'?soleFit(next):null;
       for(const item of items){
         const {o,rest}=item,geo=o.geometry,p=geo.attributes.position;
         p.array.set(rest);
-        if(sole)sole(p.array);
+        if(rig&&next){
+          const rx=next.doll?.261:row.rx,rz=next.doll?.187:row.rz;
+          for(let i=0;i<rest.length;i+=3){
+            const flare=smooth(1-rest[i+1]/box.max.y);
+            const hemScale=next.doll?scale*1.32:scale;
+            p.array[i]=rest[i]*mix(rx/box.max.x,hemScale,flare);
+            p.array[i+1]=bottom+rest[i+1]*scale;
+            p.array[i+2]=axis+rest[i+2]*mix(rz/box.max.z,hemScale,flare);
+          }
+        }else if(sole)sole(p.array);
         else if(next&&item.strip)wind(p.array,item.strip,next);
         else if(next)place(p.array,o.name,original,next,geo.attributes.uv?.array);
       }
-      if(!original[3])next?.contact?.(items);
+      if(!rig&&!original[3])next?.contact?.(items);
       if(original[3]==='polissia')next?.contact?.(items.filter(({o})=>o.name.startsWith('Vest_')));
       if(next&&(original[0]===.87||original[3]==='polissia')){
         const project=shoulderContact(next.model,next.shape,next.S,next.H);
@@ -798,19 +837,19 @@ export function fitting(root,asset,model,getViewer,signal){
         }
         if(asset==='lem_ad_7241_set')settleUpper(items,next);
       }
-      const envelope=next?.shape&&original[3]==='polissia'?skirtEnvelope(next):null;
-      const palm=next?.doll&&drape?mittenContact(next.model):null;
+      const envelope=next?.shape&&(rig||original[3]==='polissia')?skirtEnvelope(next):null;
+      const palm=next?.doll&&(rig||drape)?mittenContact(next.model):null;
       for(const item of items){
         const geo=item.o.geometry,p=geo.attributes.position;
         if(original[3]==='sole'){
           item.o.computeBoundingBox();item.o.computeBoundingSphere();
         }
-        if(envelope&&item.o.name.startsWith('Skirt_')){
+        if(envelope&&(rig||item.o.name.startsWith('Skirt_'))){
           for(let i=0;i<p.array.length;i+=3)envelope(p.array,i);
         }
         item.base=next?p.array.slice():null;
-        item.follow=drape&&!/^(Shirt|Vest)_/.test(item.o.name)?drape.bind(item.base):null;
-        if(item.follow&&envelope){
+        item.follow=rig?rig.bindSurface(item.base||item.rest,bottom+box.min.y*scale,bottom,axis):drape&&!/^(Shirt|Vest)_/.test(item.o.name)?drape.bind(item.base):null;
+        if(item.follow&&envelope&&!rig){
           const follow=item.follow;
           item.follow=out=>{follow(out);for(let i=0;i<out.length;i+=3)envelope(out,i);};
         }
@@ -849,6 +888,17 @@ export function fitting(root,asset,model,getViewer,signal){
       return getViewer()?.inspect(angle,at,zoom,lift,cuff?sign(x)*wrist.x:x*B/.118||0);
     },
     frame(dt,turn){
+      const hair=current?.shape?.appearance?.advanceHair(dt,turn,false);
+      if(rig){
+        if(!rig.step(dt,turn/max(.001,dt),.74))return !!hair;
+        for(const {o,follow} of items){
+          const geo=o.geometry;
+          follow(geo.attributes.position.array);
+          geo.attributes.position.needsUpdate=true;
+          geo.computeVertexNormals();
+        }
+        return true;
+      }
       if(drape&&(active>0||abs(turn)>.0001)){
         if(abs(turn)>.0001)active=1.9;
         drape.advance(dt,max(-31,min(31,turn*210)),0,smooth((active-dt)/.48));
@@ -862,7 +912,7 @@ export function fitting(root,asset,model,getViewer,signal){
         for(const item of loose)item.step?.(dt,torque,0,smooth(active/.35));
 
       }
-      if(original[3]==='sole'||!current||!cloth||!cloth.advance(dt,turn))return !!moving;
+      if(original[3]==='sole'||!current||!cloth||!cloth.advance(dt,turn))return !!(moving||hair);
       const {rows,n,step}=cloth;
       for(const {o,base,follow,step:linen} of items){
         if(linen||/^Shirt_(Wrist|EyeFastener)/.test(o.name))continue;

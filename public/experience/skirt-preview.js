@@ -1,3 +1,4 @@
+import {wovenSurface} from './skirt-weave.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {OrbitControls} from '../library/preview-orbit.js';
 import {createFigureViews} from '../library/figure-views.js';
@@ -271,6 +272,7 @@ export function mountSkirtPreview(host,initial){
       const mesh=new T.SkinnedMesh(g,rolledSkirtMaterial(material,next,ranges[i],weights,layer));
       group.add(mesh);mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;
       const pickMaterial=new T.MeshBasicMaterial({color:new T.Color((i+1)/255,0,0),side:T.DoubleSide,toneMapped:false});
+      wovenSurface(mesh.material,next.hem*12,next.length*12*(ranges[i][1]-ranges[i][0]));
       applyLegContact(mesh.material,legMap,avatar,legWeights);
       applyLegContact(pickMaterial,legMap,avatar,legWeights);
       return {mesh,material:mesh.material,pickMaterial,normals,rows:data.rows,columns:data.columns};

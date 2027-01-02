@@ -21,8 +21,10 @@ async function textile(type){
     const k=(y*size+x)*3,across=band?y:x;
     const phase=across/(band?size:128),d=abs(phase-Math.round(phase)+.004*sin(y*.098)+.005*yarn[y]);
     const weave=sin(x*tau/4)*cos(y*tau/4)*.16+.07*sin(x*tau/2.56);
-    const noise=1+weave+.16*yarn[x]+.1*yarn[y]+.27*(rand()-.5);
-    let color=[83,60,49];
+    // Heathered wool weft and alternating cotton warp, also visible at mid distance.
+    const nap=.035*sin(tau*(x*19+y*13)/size)+.03*cos(tau*(x*7-y*21)/size);
+    const noise=1+weave+nap+.18*yarn[x]+.17*yarn[y]+.36*(rand()-.5);
+    let color=[79,61,49];
     if(inner){
       const flame=sin(.17*x+sin(.024*y)*3)+sin(.042*y+sin(.15*x));
       color=d<.112?[201,129,54]:d<.145?[232,209,165]:d<.178?[128,106,101]:
@@ -30,8 +32,8 @@ async function textile(type){
     }else if(band){
       if(d<.08)color=[110,153,80];
       if(abs(d-.097)<.009&&(x+4)%32<20)color=[179,149,102];
-    }else if(d<.112){
-      color=d<.016?[237,219,153]:d>.094?[84,111,57]:[[106,154,78],[71,142,103],[110,156,83],[137,154,71]][Math.round(phase)%4];
+    }else if(d<.099){
+      color=d<.012?[232,224,179]:d>.083?[84,111,57]:[[106,154,78],[71,142,103],[110,156,83],[137,154,71]][Math.round(phase)%4];
     }
     for(let c=0;c<3;c++)data[k+c]=Math.min(255,Math.round(color[c]*noise));
   }
@@ -63,7 +65,7 @@ function ring(t){
     const ridge=exp(-(((abs(x)-.342)/.048)**2));
     const pleat=groups*(.015*flat+.010*ridge-.006)*(1-t)**2;
     const depth=release*(pleat+(.008+.029*t)*(.40+.60*groups)*(sin(10*a+.52*sin(3*a)+t)+.6*sin(15*a-.6*t)+.25*sin(23*a+t)+.13*sin(37*a+3*t)));
-    const r=.127+.305*t+.021*sin(Math.PI*t)+depth+.003*release*sin(47*t+3*a)*sin(a*7);
+    const r=.127+.305*t+.021*sin(Math.PI*t)+depth+.0007*release*sin(14*t+3*a)*sin(a*7);
     return [r*(1.12-.1*end)*sin(a),r*(.88+.1*end)*cos(a)];
   });
   const length=pts.reduce((sum,[x,z],i)=>i?sum+Math.hypot(x-pts[i-1][0],z-pts[i-1][1]):0,0);

@@ -74,5 +74,28 @@ export function createSkirtRig(design,floor=-Infinity){
     }
     return moving;
   }
-  return {root,skeleton,skin,step,reset,dispose(){skeleton.dispose();root.removeFromParent();}};
+  // Imported panels, facings and stitches have unrelated tessellations.
+  // Interpolate the same two rings by height in the wearer's coordinates.
+  function bindSurface(rest,top,bottom,axis=0){
+    const rows=new Float32Array(rest.length/3);
+    for(let k=0;k<rows.length;k++)rows[k]=levels*clamp((top-rest[3*k+1])/(top-bottom),0,1);
+    const matrix=new Float64Array((levels+1)*3);
+    return out=>{
+      for(let j=0;j<=levels;j++){
+        const bone=bones[j],angle=bone.rotation.y;
+        matrix[3*j]=Math.cos(angle)*bone.scale.x;
+        matrix[3*j+1]=Math.sin(angle)*bone.scale.x;
+        matrix[3*j+2]=(bone.position.y/height-(1-j/levels))*(top-bottom);
+      }
+      for(let k=0,i=0;k<rows.length;k++,i+=3){
+        const j=Math.min(levels-1,rows[k]|0),w=rows[k]-j,l=3*j;
+        const a=matrix[l]*(1-w)+matrix[l+3]*w,b=matrix[l+1]*(1-w)+matrix[l+4]*w;
+        const x=rest[i],z=rest[i+2]-axis;
+        out[i]=a*x+b*z;
+        out[i+1]=rest[i+1]+matrix[l+2]*(1-w)+matrix[l+5]*w;
+        out[i+2]=axis+a*z-b*x;
+      }
+    };
+  }
+  return {root,skeleton,skin,bindSurface,step,reset,dispose(){skeleton.dispose();root.removeFromParent();}};
 }
