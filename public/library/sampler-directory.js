@@ -7,6 +7,7 @@ import {esc} from './region-entry-cards.js';
 import {recordHref} from './geography.js';
 import {samplerImages} from './sampler-images.js';
 import {samplerReadings} from './sampler-readings.js';
+import {museumPaths} from './museum-place-tags.js';
 
 const licenses={
   'CC BY 4.0':'https://creativecommons.org/licenses/by/4.0/',
@@ -107,7 +108,10 @@ const kind=r=>r.museumObject.figure?'figures':r.museumObject.comparison||'sample
 const tab=(url,label,selected)=>'<a href="'+url+'"'+(selected?' aria-current="page"':'')+'>'+esc(label)+'</a>';
 
 export function samplerDirectory(records,params,topic){
-  const rows=records.filter(isSampler);
+  const all=records.filter(isSampler);
+  const locality=params.get('locality');
+  const filtered=locality?all.filter(r=>museumPaths(r).some(path=>path.some(([name])=>name===locality))):[];
+  const rows=filtered.length?filtered:all;
   const back=params.get('side')==='back';
   const group=r=>peoples.get(samplerPeople(r))||samplerPeople(r);
   const choices=[
@@ -123,6 +127,7 @@ export function samplerDirectory(records,params,topic){
   }));
   function href(key,value){
     const query=new URLSearchParams();
+    if(filtered.length)query.set('locality',locality);
     for(const [field,current] of [...selected,['side',back?'back':'']]){
       const next=key===field?value:current;
       if(next)query.set(field,next);
@@ -171,7 +176,7 @@ export function samplerDirectory(records,params,topic){
       '<article class="ap-image-library sampler-directory">'+breadcrumbHTML(['服饰图鉴','#/assets'],['影像',imageLibraryHref],topic.name)+
       '<h1 class="image-heading">'+topic.name+'</h1><div class="image-toolbar">'+imageNavigation(topic.href)+'</div>'+
       '<div class="sampler-controls">'+filters+'</div><div class="sampler-heading"><small>'+(counts.join(' · ')||'暂无符合条件的样本')+'</small>'+
-      (items.length<rows.length?tab(topic.href,'清除筛选',false):'')+sides+'</div>'+
+      (filtered.length?'<span>'+esc(locality)+'</span>':'')+(items.length<all.length?tab(topic.href,'清除筛选',false):'')+sides+'</div>'+
       grid+(others.length?list(others):'')+notes+
       (items.some(r=>isPatternModel(r)&&r.museumObject.people==='苗族'&&area(r)==='贵州'&&!r.museumObject.figure)?guide():'')+'</article>',
     mount(root,signal){

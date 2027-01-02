@@ -1,4 +1,4 @@
-import {regionByName,regionById,regionByHref,regionTrail,regionLocator} from './region-bookmarks.js';
+import {regionByName,regionById,regionByHref,regionParent,regionTrail,regionLocator} from './region-bookmarks.js';
 import {simunaHref,estoniaHref} from './estonian-locality.js';
 import {clothing,topic as stampTopic} from './stamps/catalog.js';
 import {ethnicBranches} from './ethnic-branches.js';
@@ -71,14 +71,23 @@ export function splitBookmarks(row){
   row?.querySelectorAll(':scope > .ap-bookmark-chain:not([data-title-path])').forEach(chain=>chain.replaceWith(...chain.children));
 }
 
+// A linked ethnicity or subject can share its name with a region.
+function tagRegion(tag){
+  const href=tag.getAttribute('href');
+  if(href?.startsWith('#/region/'))return regionByHref(href);
+  if(href?.startsWith('#/ethnic/')||tag.closest('[data-geo-path]'))return;
+  return regionById(tag.dataset.tagId)||(!tag.classList.contains('ap-community-tag')&&regionByName(tag.textContent.trim()));
+}
+
 function normalizeRow(row){
   const seen=new Map(),labels=new Map();
+  const explicit=new Set([...row.querySelectorAll('[data-geo-path] a[href^="#/region/"]')].map(a=>a.getAttribute('href')));
   for(let tag of row.querySelectorAll(':scope > .ap-bookmark-tag:not(button),:scope > .ap-bookmark-chain > .ap-bookmark-tag:not(button)')){
     const name=tag.textContent.trim().normalize('NFKC').replace(/\s+/g,' ');
     if(!name||tag.hasAttribute('aria-pressed'))continue;
     const original=tag.getAttribute('href');
     const fixed=original?.startsWith('#/region/');
-    const p=regionById(tag.dataset.tagId)||regionByName(name);
+    const p=tagRegion(tag);
     const href=fixed?original:p?.href;
     const key=href||name;
     const prior=seen.get(key)||labels.get(name);
@@ -87,6 +96,7 @@ function normalizeRow(row){
       else {tag.remove();continue;}
     }
     labels.set(name,tag);
+    if(fixed||p)tag.dataset.geoTag='';
     if(href&&!row.closest('a')){
       if(tag.tagName!=='A'){
         const link=document.createElement('a');
@@ -102,15 +112,37 @@ function normalizeRow(row){
   }
   for(const tag of [...seen.values()]){
     if(tag.parentNode!==row)continue;
-    const p=regionByHref(tag.getAttribute('href'))||regionByName(tag.textContent.trim());
+    const p=tagRegion(tag);
     for(const parent of regionTrail(p).slice(0,-1)){
-      if(seen.has(parent.href))continue;
+      if(seen.has(parent.href)||explicit.has(parent.href))continue;
       const a=document.createElement(row.closest('a')?'span':'a');
       a.className='ap-bookmark-tag';a.textContent=parent.label;
       if(a.tagName==='A')a.setAttribute('href',parent.href);
       a.dataset.tagId=parent.id;
+      a.dataset.geoTag='';
       tag.before(a);seen.set(parent.href,a);
     }
+  }
+}
+
+// Only a country standing on its own gets a broader M49 location. Keep
+// curated paths (including historical divisions) and sibling branches intact.
+function finishLocations(row){
+  if(!row.matches('.mp-asset-links')||row.closest('a'))return;
+  const tags=[...row.querySelectorAll(':scope > [data-geo-tag],:scope > .ap-bookmark-chain > [data-geo-tag]')];
+  const parents=new Set(tags.flatMap(t=>regionTrail(tagRegion(t)).slice(0,-1).map(p=>p.id)));
+  const used=new Set(tags.map(t=>t.getAttribute('href')));
+  for(const tag of tags){
+    if(tag.parentNode!==row)continue;
+    const place=tagRegion(tag);
+    if(place?.dimension!=='country'||parents.has(place.id))continue;
+    const area=regionParent(place);
+    if(!area?.id.startsWith('area-')||used.has(area.href))continue;
+    used.add(area.href);
+    const chain=document.createElement('span'),link=document.createElement('a');
+    chain.className='ap-bookmark-chain';chain.dataset.titlePath='';
+    link.className='ap-bookmark-tag';link.dataset.geoTag='';link.href=area.href;link.textContent=area.label;
+    tag.before(chain);chain.append(link,tag);
   }
 }
 
@@ -140,13 +172,12 @@ export function joinBookmarks(root,nodes=[]){
     if(row.classList.contains('cloth-filter'))continue;
     splitBookmarks(row);
     normalizeRow(row);
-    if(row.hasAttribute('data-doll-bookmarks'))continue;
     const tags=[...row.querySelectorAll(':scope > .ap-bookmark-tag')];
-    if(tags.length<2)continue;
+    if(tags.length<2||row.hasAttribute('data-doll-bookmarks')){finishLocations(row);continue;}
     const keys=tags.map(tag=>{
       const href=tag.getAttribute('href');
       if(href?.startsWith('#/region/'))return href;
-      const p=regionById(tag.dataset.tagId)||regionByName(tag.textContent.trim());
+      const p=tagRegion(tag);
       return p?.href||(tag.dataset.tagId?'tag:'+tag.dataset.tagId:href||'');
     });
     if(!hierarchy&&keys.some(key=>key.startsWith('tag:')))hierarchy=tagHierarchy(nodes);
@@ -156,5 +187,6 @@ export function joinBookmarks(root,nodes=[]){
       tags[Math.min(...group)].before(chain);
       chain.append(...group.map(i=>tags[i]));
     }
+    finishLocations(row);
   }
 }

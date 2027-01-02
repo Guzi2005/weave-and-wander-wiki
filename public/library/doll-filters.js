@@ -20,11 +20,14 @@ export function filterDolls(params,records,books,kindOf){
   const entries=records.map(record=>{
     const kind=kindOf(record);
     const values={kind:[[kind.id,kind.name]]};
+    if(record.place)values.locality=[[record.place,record.place]];
+    if(record.place==='哈萨克苏维埃社会主义共和国')values.locality.push(['苏联','苏联']);
     for(const [key,pair] of Object.entries(catalogFacets(record)))if(pair)values[key]=[pair];
     for(const [key,labels] of Object.entries(dollValues(record)))values[key]=labels.map(label=>[label,dollLabel(key,label)]);
     return {record,values};
   });
   const choices={kind:'分类',catalog:'目录',ip:'IP',country:'目录国别',...dollFields};
+  if(params.has('locality'))choices.locality='著录地点';
   const selected={},options={};
   for(const key of Object.keys(choices)){
     const available=['style','variant'].includes(key)?entries.filter(({values})=>

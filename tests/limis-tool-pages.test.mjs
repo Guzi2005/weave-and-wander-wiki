@@ -51,7 +51,7 @@ test('工具地名用详情标签，逐级嵌套并可返回地图或对应筛�
   const paths=new Map(),filters=new Map();
   for(const row of tools){
     const {html}=limisEntry(row);
-    const group=html.match(/<span class="limis-place" role="group"[^>]*><span class="ap-bookmark-chain" data-primary-tag data-title-path>(.*?)<\/span><\/span>/s);
+    const group=html.match(/<span data-geo-path class="limis-place" role="group"[^>]*><span class="ap-bookmark-chain" data-primary-tag data-title-path>(.*?)<\/span><\/span>/s);
     assert.ok(group,row.href);
     const links=[...group[1].matchAll(/<a class="ap-bookmark-tag"[^>]*href="([^"]+)">([^<]+)<\/a>/g)];
     const names=links.map(m=>m[2]);

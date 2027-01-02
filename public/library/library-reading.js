@@ -3,6 +3,7 @@ import {dollKind} from './doll-directory.js';
 import {displayTitle,titleTags} from './title-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {splitBookmarks} from './bookmark-tags.js';
+import {mountMuseumPlaces} from './museum-place-tags.js';
 import {culturalGroups,groupArticle} from './cultural-groups.js';
 import {mountEntryTags} from './entry-tag-picker.js';
 import {sameMedia} from './media-identity.js';
@@ -74,6 +75,7 @@ export function createLibraryReading(store,knowledge){
       if(row&&physicalDoll(record)){
         row.innerHTML=dollBookmarks(record,dollKind(record),esc);
         row.dataset.dollBookmarks='';
+        mountMuseumPlaces(root,row,record);
         picker(topics);
         if(record.note)root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend','<p class="lr-record-note">'+esc(record.note)+'</p>');
         return;
@@ -119,6 +121,7 @@ export function createLibraryReading(store,knowledge){
       }
       row?.querySelectorAll(':scope > :not([data-primary-tag])').forEach(tag=>tag.remove());
       row?.insertAdjacentHTML('beforeend',[...badges.values()].join(''));
+      if(!isBookRecord(record))mountMuseumPlaces(root,row,record);
       picker(topics);
       const note=root.querySelector('.ap-book-overview')?bookReadingNote(record):record.note;
       if(note)root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend',`<p class="lr-record-note">${esc(note)}</p>`);

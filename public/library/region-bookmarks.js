@@ -1,7 +1,10 @@
 import poland from './polish-divisions/directory.json' with {type:'json'};
+import counties from './lt-register.json' with {type:'json'};
 import provinces from './research/provinces.json' with {type:'json'};
 import {placeTags} from './place-tags.js';
 import {chinaDivisions} from './china-prefectures.js';
+import {localities} from './localities.js';
+import sichuan from './sichuan/directory.json' with {type:'json'};
 import {adminCountries,divisionHref} from './adm1.js';
 import world from './world-m49.json' with {type:'json'};
 
@@ -25,13 +28,20 @@ for(const node of placeTags){
     register({...node,href:node.href?.startsWith('#/region/')?node.href:'#/region/world-tag-'+slug(node.id)});
   }
 }
+// County routes exist independently of which garment origins use them.
+for(const county of counties){
+  const href='#/region/world-440/adm1/'+county.registerCode;
+  if(!routes.has(href))register({id:county.id.slice(3).toLowerCase(),href,label:county.name,
+    aliases:[county.nativeName,county.registerName],parentId:'world-440',dimension:'region'});
+}
 for(const [code,country] of Object.entries(adminCountries)){
   for(const row of country.rows){
     const id=row.id.toLowerCase();
     if(!byId.has(id))register({id,label:row.name,parentId:'world-'+code,href:divisionHref(code,row)});
   }
 }
-for(const f of [...chinaDivisions,...provinces.map(({id,name})=>({id,name,parent:'world-156'}))]){
+const sichuanPlaces=Object.entries(sichuan).flatMap(([parent,children])=>children.map(([id,name])=>({id,name,parent})));
+for(const f of [...chinaDivisions,...sichuanPlaces,...localities,...provinces.map(({id,name})=>({id,name,parent:'world-156'}))]){
   register({id:f.id,label:f.name,aliases:[f.name.replace(/(?:特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/,'')],parentId:f.parent,href:'#/region/'+f.id});
 }
 // The final TERYT digit distinguishes a town, a rural commune and a mixed commune.

@@ -53,7 +53,7 @@ export function matchesToolTag(row,tag){
 
 export function placeTags(row,heading=false){
   const {role,path}=locationFor(row);
-  return '<span class="'+(heading?'limis-place':'mp-card-tags')+'" role="group" aria-label="'+role+'" title="'+role+'">'+titleTags(path)+'</span>';
+  return '<span data-geo-path class="'+(heading?'limis-place':'mp-card-tags')+'" role="group" aria-label="'+role+'" title="'+role+'">'+titleTags(path)+'</span>';
 }
 
 export function toolMap(row){

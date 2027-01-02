@@ -1,4 +1,5 @@
 import {findTags} from './place-tags.js';
+import {regionById} from './region-bookmarks.js';
 import {expandSelection} from './contribution-trees.js';
 import {saveEntryTags} from './entry-tags.js';
 
@@ -101,6 +102,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
       el.type='button';el.className='et-choice';
       const tag=document.createElement('span');
       tag.className='ap-bookmark-tag'+(node.href?' ap-community-tag':'');
+      if(regionById(node.id))tag.dataset.geoTag='';
       tag.textContent=node.label;el.append(tag);
       if(term&&node.parentId){
         const hint=document.createElement('small');

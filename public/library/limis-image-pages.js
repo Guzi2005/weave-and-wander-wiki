@@ -7,6 +7,8 @@ import {modelsForImage} from './prop-catalog.js';
 import {institutionReference} from './institution-reference.js';
 import {mountRelationEntry} from './relation-entry.js';
 import {matchesToolTag,placeTags,toolMap} from './limis-tool-place.js';
+import {photoLocation} from './limis-photo-place.js';
+import {geoTags} from './museum-place-tags.js';
 import {pictureActions,mountPictures} from './limis-pictures.js';
 import {objectTitle,accessionHTML} from './catalog-type.js';
 import {imageLibraryHref,cardsHref} from './image-navigation.js';
@@ -282,8 +284,8 @@ export function topicDirectory(topic,rows,category,tag,permissions={}){
     <div class="deck-grid deck-postcards loose-prints">${tile}</div></section>`,mount(){}};
 }
 export function looseDirectory(tag){
-  const list=tag?limisImages.filter(row=>row.tags.includes(tag)):looseImages;
-  const heading=tag?'LIMIS · '+esc(tag):'散张';
+  const list=tag?limisImages.filter(row=>row.tags.includes(tag)||(!isTool(row)&&photoLocation(row).path.some(([name])=>name===tag))):looseImages;
+  const heading=tag?esc(tag):'散张';
   return {html:albumStyles+`<section class="ap-image-library deck-page deck-directory">
     ${breadcrumbHTML(...trail,heading)}<header class="deck-heading"><h1>${heading}</h1>
     <span class="deck-count" aria-label="收录 ${list.length} 件">${list.length}</span></header>
@@ -337,6 +339,9 @@ export function limisEntry(row,permissions={}){
   const {record:r,title,postcard,views,source,shelf}=row;
   const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.titlePath[1],shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
   if(tool)return toolEntry(row,path,permissions);
+  const location=photoLocation(row);
+  const labels=new Set([...row.titlePath,...location.path.map(([name])=>name)]);
+  const subjects=row.tags.filter(t=>!labels.has(t)).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('');
   const author=r.authors?.map(a=>[a.title,names(a.roles)].filter(Boolean).join(' · ')).join('；');
   const grouped=row.members.length>1;
   const info=r.inventoryInfo||{};
@@ -381,7 +386,7 @@ export function limisEntry(row,permissions={}){
     ${breadcrumbHTML(...path,title)}
     <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
       <h1 class="page-title"><span data-entry-title>${objectTitle([row.accession,title].filter(Boolean).join(' · '),row.accession)}</span>${additionalNames(title,[{lang:'lt',text:r.title}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)||(t===row.type&&(row.slide||row.tool))).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
+    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${subjects}${geoTags(location.path,location.role)}</div></div></header>
     <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>viewPanel(v,i,views.length,title,grouped)).join('')}</div>
     <dl class="ich-facts">${facts}</dl></div>
     ${row.show&&[90000004428975,284624331].includes(r.id)?exhibitNote(row):''}

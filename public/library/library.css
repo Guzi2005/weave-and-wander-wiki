@@ -827,6 +827,26 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
   clip-path:polygon(.55em 0,100% 0,calc(100% - .55em) 50%,100% 100%,.55em 100%,0 50%);
 }
 .mp-asset-links .ap-bookmark-chain a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.2em;filter:brightness(.94)}
+/* Geographic bookmarks share one palette across map links, catalogue filters and non-link cards. */
+:is(.mp-asset-links,.mp-card-tags) .ap-bookmark-tag:is([data-geo-tag],[href^="#/region/"],[data-geo-path] .ap-bookmark-tag){
+  background:#e6dcf2;color:#51376f
+}
+:is(.mp-asset-links,.mp-card-tags) .ap-bookmark-chain>.ap-bookmark-tag:is([data-geo-tag],[href^="#/region/"],[data-geo-path] .ap-bookmark-tag):nth-child(even){
+  background:#d7c8e9;color:#462d62
+}
+:is(.mp-asset-links,.mp-card-tags) .ap-bookmark-chain>.ap-bookmark-tag:is([data-geo-tag],[href^="#/region/"],[data-geo-path] .ap-bookmark-tag):nth-child(3n){
+  background:#eee6f6;color:#5c4078
+}
+.mp-asset-links [data-geo-path]{display:flex;max-width:100%;min-width:0}
+.mp-asset-links [data-geo-path] .ap-bookmark-tag,.mp-asset-links .ap-bookmark-tag[data-geo-tag]{font:400 .75rem/1.65 var(--sans)}
+.mp-asset-links .ap-bookmark-chain:has(>[data-geo-tag]),.mp-asset-links [data-geo-path] .ap-bookmark-chain{
+  flex-wrap:wrap;row-gap:.35rem;padding-inline-start:.42rem
+}
+.mp-asset-links .ap-bookmark-chain:has(>[data-geo-tag])>.ap-bookmark-tag,.mp-asset-links [data-geo-path] .ap-bookmark-chain>.ap-bookmark-tag{
+  flex:none;margin-inline-start:-.56em
+}
+.mp-asset-links[data-sampler-places]{margin-block:.65rem}
+@media(max-width:600px){.mp-asset-links[data-sampler-places]{padding-inline-end:2.5rem}}
 .ap-book-contents .ap-contents-scan { display:block; width:100%; height:auto; }
 .ap-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1.25rem .85rem}
 .ap-catalog-grid .ap-card-image{aspect-ratio:4/5}
@@ -1663,6 +1683,8 @@ dd .org-reference .org-mark{max-height:2rem;max-width:7rem}
 }
 .et-choice[aria-pressed=true]::after{mask-image:url('./icons/tabler/circle-dot.svg')}
 .et-choice:is([aria-expanded=true],[aria-pressed=true]) .ap-bookmark-tag{background:var(--sage);color:var(--paper)}
+.et-picker .et-choice .ap-bookmark-tag[data-geo-tag]{background:#e6dcf2;color:#51376f}
+.et-picker .et-choice:is([aria-expanded=true],[aria-pressed=true]) .ap-bookmark-tag[data-geo-tag]{background:#644586;color:var(--paper)}
 .et-picker footer{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--ink-soft)}
 .et-picker footer button{padding:6px 16px;background:var(--sage);color:var(--paper);border-radius:5px;white-space:nowrap}
 .et-picker footer button:enabled:hover{background:var(--ink)}
