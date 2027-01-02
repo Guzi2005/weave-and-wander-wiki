@@ -176,3 +176,7 @@ body .section-toolbar{width:max-content}
 #view dl .catalog-before{box-shadow:inset 0 2px var(--sage)}
 #view dl .catalog-after{box-shadow:inset 0 -2px var(--sage)}
 #view .kamon-metadata dd.catalog-before,#view .kamon-metadata dt.catalog-after{box-shadow:none}
+
+#view .book-edit-bar[data-section-tools]:empty{display:none}
+#view dt[data-edit-field]{cursor:text}
+#view dt[data-edit-field]:focus-visible{outline:2px solid var(--sage);outline-offset:2px}

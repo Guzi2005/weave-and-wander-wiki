@@ -78,6 +78,7 @@ export function mountAuthority(root,row){
     if(!pairs.has(label)){
       const term=document.createElement('dt'),value=document.createElement('dd');
       term.textContent=label;
+      value.dataset.standardValue='';
       facts.append(term,value);
       pairs.set(label,value);
     }
@@ -340,17 +341,25 @@ function indexSearch(el,key,items,selected){
   ]);
 }
 
-export function renderExternalStandard(view,el,key,code,admin,loaded){
-  const scheme=systems[key],items=register(key,admin);
-  const selected=items.find(i=>i.value.toLowerCase()===code?.toLowerCase())||(!code&&items.length===1?items[0]:null);
-  const directory=items.length>1?indexSearch(el,key,items,selected):null;
-  const overview=items.length>1&&selected?el('a',{href:systemHref(key),text:'全部编码',class:'ref-back'}):null;
+export function renderExternalStandard(view,el,key,code,loaded){
+  const scheme=systems[key],items=register(key);
+  const selected=items.find(i=>i.value.toLowerCase()===code?.toLowerCase());
+  const directory=items.length?indexSearch(el,key,items,selected):null;
+  const overview=code?el('a',{href:systemHref(key),text:'方案介绍',class:'ref-back'}):null;
   const content=el('div',{class:'ref-content'},[
     !loaded?el('p',{role:'alert',text:'修订加载失败，仅显示内置记录。'}):null,
-    selected?conceptPanel(el,key,selected):(!items.length||code)?el('p',{text:'本站暂未收录该编码。'}):null,
+    selected?conceptPanel(el,key,selected):code?el('p',{text:'本站暂未收录该编码。'}):
+      el('section',{class:'ref-scope','data-ai-section':'standard-'+scheme.slug+':scope'},[
+        el('h2',{text:'编码方案'}),
+        el('p',{},[scheme.scope,el('sup',{},[el('a',{href:scheme.source,title:scheme.label,target:'_blank',rel:'noopener',text:'[1]'})])]),
+        el('dl',{class:'ref-facts'},[
+          el('dt',{text:'参照版本'}),el('dd',{text:scheme.edition}),
+          el('dt',{text:'本站收录'}),el('dd',{text:items.length+' 个编码'})
+        ])
+      ]),
     directory
   ]);
-  view.replaceChildren(el('article',{class:'ref-standard'+(directory&&selected?' ref-split':'')},[
+  view.replaceChildren(el('article',{class:'ref-standard'+(directory?' ref-split':'')},[
     breadcrumb(el,['研究资料','#/research'],['元数据著录规范','#/research/metadata?section=authority'],scheme.label),
     el('div',{class:'ap-detail-heading'},[el('div',{class:'ap-title-row'},[
       el('h1',{text:scheme.label}),iconLink(el,scheme.source,'打开'+scheme.label+'官网'),

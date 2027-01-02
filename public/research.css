@@ -852,12 +852,6 @@ img[data-silhouette]{background:none!important}
 #view img.research-institution-logo[src$="/sarafan/rmlogo.svg"],img[src$="/sarafan/rmlogo.svg"]{background-color:#293e54;padding:.6rem;box-sizing:border-box}
 
 .standard-links{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:.65rem 0}
-.mapping-editor{margin:1rem 0}
-.mapping-editor summary{cursor:pointer;color:#176e64}
-.mapping-form fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.65rem;align-items:end;border:0;background:#237d700a;margin:.5rem 0;min-width:0}
-.mapping-form :is(input,select){width:100%;font:inherit;box-sizing:border-box;border:0;border-bottom:1px solid #528880;background:transparent;padding:.3rem}
-.mapping-form button{font:inherit;padding:.35rem .65rem;border:0;background:#d9ebe4;color:#135e58;cursor:pointer;margin-right:.55rem}
-.mapping-form output{color:#953822}
 /* External identifiers and national registers */
 #view .ref-standard,#view .gb-standard{margin: .6rem auto 3rem;min-width:0;line-height:1.55}
 .ref-standard .ap-title-row{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
@@ -867,6 +861,9 @@ img[data-silhouette]{background:none!important}
 .ref-standard a:is(.ref-out,.ref-back,.ref-entry,.ref-item,.ref-jump),.ref-version a,.gb-standard a.archive-badge{text-decoration:none}
 .ref-standard .ref-out,.ref-standard .ref-back{background:#24766412;color:#176e63;display:inline-grid;place-items:center;font:500 1.2rem/1 var(--sans);height:1.8rem;min-width:1.8rem}
 .ref-standard .ref-back{margin-left:auto;font-size:.9rem;padding:0 .55rem}
+.ref-standard .ref-scope{margin:0;min-width:0}
+.ref-standard .ref-scope h2{margin-top:0}
+.ref-standard .ref-scope p{line-height:1.85;max-width:42em}
 .ref-standard .ref-content{display:grid;gap:1.4rem;grid-template-columns:minmax(0,1fr)}
 .ref-standard :is(.ref-panel,.ref-directory,.ref-item,.ref-term,.ref-name h2){min-width:0;overflow-wrap:anywhere}
 .ref-standard .ref-content>[role=alert]{grid-column:1/-1}

@@ -700,7 +700,7 @@ async function route({switchView=false}={}) {
     const system=routeSystem(pathPart);
     if(system){
       setNavCurrent('research');
-      renderExternalStandard(view,el,system,params.get('code'),hasPermission(currentUser,'content'),loaded);
+      renderExternalStandard(view,el,system,params.get('code'),loaded);
       return;
     }
     if(pathPart===gbPath||pathPart===wnsPath){
@@ -837,13 +837,6 @@ async function route({switchView=false}={}) {
   if(!libraryPath){
     decorateArchive(view,location.hash);
     mountSubjects(view,routeMapping(location.hash));
-  }
-  if(loaded&&routeMapping(location.hash)){
-    void contentReady().then(async allowed=>{
-      if(!allowed)return;
-      const {mappingEditor}=await import('./library/authority-editor.js');
-      if(!isStale(token))view.querySelector('[data-authority],dl.research-info')?.after(mappingEditor(el,routeMapping(location.hash)));
-    }).catch(console.error);
   }
   mountFavorites();
   if(!switchView)window.dispatchEvent(new Event('wiki-route-ready'));

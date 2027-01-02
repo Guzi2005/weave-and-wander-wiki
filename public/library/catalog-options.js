@@ -15,7 +15,12 @@ const aliases={
   著者:'作者 creator author',题名:'名称 title',语言:'语种 language',主题词:'关键词 subject',ISBN:'国际标准书号',来源:'出处 source'
 };
 const fold=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
-export const managed=label=>/^(档案编号|档案号|本地标识|站内代码|区划代码|行政区划代码|县代码|页面地址|修订号|id)$/.test(fold(label));
+// 兼容旧模板中的标准徽标，保护整行，包括徽标旁的概念名称。
+export const standardValue=dd=>dd?.matches('dd')&&(
+  dd.matches('.ref-topics,[data-standard-value]')||
+  !!dd.querySelector('.archive-badge,.archive-permalink,a[href^="#/research/standards/"]')
+);
+export const managed=label=>/^(档案编号|档案号|本地标识|站内代码|区划代码|行政区划代码|县代码|标准号|名录编号|国家名录编号|gb\/t3304-1991|glottocode|iso639-3|wikidata|gettyaat|wns登记号|页面地址|修订号|id)$/.test(fold(label));
 const equivalent=new Map(Object.entries({作者:'著者',馆藏:'收藏机构',地域:'地区',出版者:'出版社',语种:'语言',正文语种:'语言',关键词:'主题词',材料:'材质'}));
 const key=s=>equivalent.get(fold(s))||fold(s);
 export function hasField(names,name){return names.some(other=>key(other)===key(name));}
