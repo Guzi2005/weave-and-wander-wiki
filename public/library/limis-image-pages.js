@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -55,7 +56,7 @@ const tagLink=(row,t)=>row.shelf+'&tag='+encodeURIComponent(t);
 
 function exhibitions(rows,entry){
   const ids=[...new Set(rows.map(showId))];
-  return '<nav class="limis-shows" aria-label="关联展览">'+ids.map(id=>{
+  return '<div class="limis-shows" role="group" aria-label="关联展览">'+ids.map(id=>{
     const show=resource(id);
     // When the poster is only available remotely, identify a local exhibit as such.
     const display=show.cover||tools.find(r=>showId(r)===id&&r.cover.startsWith('/')).cover;
@@ -63,43 +64,44 @@ function exhibitions(rows,entry){
     const title=show.title.replace(' · ','　');
     return `<div><button type="button" class="limis-poster" aria-haspopup="dialog" aria-label="放大${label}${show.cover?'封面':'展品'}"><img width="54" height="66" src="${display}" alt="${esc(title)}${show.cover?'':'（展品）'}"></button>
       <a href="${researchEntryHref(show)}" title="${esc(title)}"><small>${entry?pageLabel(entry):'线上展览'}</small>${label}</a></div>`;
-  }).join('')+'</nav>';
+  }).join('')+'</div>';
 }
 
 function mountGallery(root,signal,permissions){
   mountPictures(root,signal,permissions);
   const posters=[...root.querySelectorAll('.limis-poster')];
-  for(const [index,button] of posters.entries()){
-    button.addEventListener('click',()=>{
-      const image=button.querySelector('img'),caption=document.createElement('div');
-      caption.className='limis-caption limis-show-caption';
-      const link=button.nextElementSibling.cloneNode(false);
-      link.textContent=image.alt+'　查看展览 →';
-      caption.append(link);
-      openImageReader({thumbs:[image],trigger:button,signal,caption,zoomFrom:image});
-      const dialog=caption.closest('dialog');
-      if(!dialog||posters.length<2)return;
-      const move=step=>{
-        const next=posters[(index+step+posters.length)%posters.length];
-        dialog.addEventListener('close',()=>{if(!signal.aborted)next.click();},{once:true});
-        dialog.close();
-      };
-      for(const [step,label] of [[-1,'上一展览'],[1,'下一展览']]){
-        const control=document.createElement('button');
-        control.type='button';
-        control.textContent=step<0?'←':'→';
-        control.setAttribute('aria-label',label);
-        control.onclick=()=>move(step);
-        if(step<0)caption.prepend(control);else caption.append(control);
-      }
-      dialog.addEventListener('keydown',event=>{
-        if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-          event.preventDefault();
-          move(event.key==='ArrowLeft'?-1:1);
-        }
-      });
-    },{signal});
+  for(const button of posters)button.addEventListener('click',()=>openPoster(button,posters,signal),{signal});
+}
+
+function openPoster(button,posters,signal){
+  const index=posters.indexOf(button);
+  const image=button.querySelector('img'),caption=document.createElement('div');
+  caption.className='limis-caption limis-show-caption';
+  const link=button.nextElementSibling.cloneNode(false);
+  link.textContent=image.alt+'　查看展览 →';
+  caption.append(link);
+  openImageReader({thumbs:[image],trigger:button,signal,caption,zoomFrom:image});
+  const dialog=caption.closest('dialog');
+  if(!dialog||posters.length<2)return;
+  const move=step=>{
+    const next=posters[(index+step+posters.length)%posters.length];
+    dialog.addEventListener('close',()=>{if(!signal.aborted)next.click();},{once:true});
+    dialog.close();
+  };
+  for(const [step,label] of [[-1,'上一展览'],[1,'下一展览']]){
+    const control=document.createElement('button');
+    control.type='button';
+    control.textContent=step<0?'←':'→';
+    control.setAttribute('aria-label',label);
+    control.onclick=()=>move(step);
+    if(step<0)caption.prepend(control);else caption.append(control);
   }
+  dialog.addEventListener('keydown',event=>{
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();
+      move(event.key==='ArrowLeft'?-1:1);
+    }
+  });
 }
 
 function toolDirectory(rows,crumbs,tag,permissions){
@@ -121,12 +123,64 @@ function toolDirectory(rows,crumbs,tag,permissions){
 function toolHeader(row,path){
   const {record:r,title}=row;
   const tags=row.tags.filter(t=>!row.titlePath.includes(t)&&t!==row.place?.city&&t!=='Nežinomas amatininkas');
-  const models=modelsForImage(row.href).map(({model,role})=>titleTags([[model.imageEntry===row.href?'三维复刻':role+'模型',model.href]])).join('');
   return `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
     <h1>${accessionHTML(row.accession)}<span data-entry-title>${esc(title)}</span>${additionalNames(title,[{lang:r.attachment?'en':'lt',text:r.title}],{inline:true})}</h1></div>
     <nav class="mp-asset-links" aria-label="标签">${titleTags([...path.slice(2),[row.type,tagLink(row,row.type)]])}
-    ${tags.map(t=>titleTags([[t,tagLink(row,t)]])).join('')}${placeTags(row)}${models}</nav></div>
-    ${exhibitions([row],row)}</header>`;
+    ${tags.map(t=>titleTags([[t,tagLink(row,t)]])).join('')}${placeTags(row)}</nav></div>
+    ${toolSequence(row)}</header>`;
+}
+
+const materialNames={medis:'木材',molis:'黏土','beržo mediena':'桦木',metalas:'金属'};
+const techniqueNames={
+  'drožyba':'木雕',tekinimas:'车木','dažymas':'着色',kalyba:'锻造',
+  'gilusis pjaustinėjimas':'深刻','kontūrinis pjaustinėjimas':'轮廓刻',
+  'reljefinis pjaustinėjimas':'浮雕','kiaurapjūvis pjaustinėjimas':'透雕',
+  'monochrominis dažymas':'单色彩绘','polichrominis dažymas':'多色彩绘'
+};
+const measureNames={
+  'aukštis':'高','skersmuo':'直径','ilgis':'长','plotis':'宽','skersmuo (angos)':'孔径',
+  'aukštis (visos verpstės)':'通高','aukštis x plotis (mentelės)':'板面高 × 宽',
+  'ilgis (galvos)':'头部长','plotis (galvos)':'头部宽','ilgis (pasėstės)':'座板长',
+  'skersmuo (rato)':'轮径','plotis (per vidurį)':'中宽','plotis (viršuje)':'上宽',
+  'plotis (apačioje)':'下宽','ilgis (smeigtuko)':'插针长'
+};
+function dimensions(measurements){
+  return measurements?.map(value=>{
+    const [name,size]=value.split(' – ');
+    if(!size||!measureNames[name])return esc(value);
+    return measureNames[name]+' '+esc(size.replaceAll(',','.').replaceAll('x',' × '));
+  }).join('<br>');
+}
+function period(value){
+  if(!value)return '';
+  if(value==='I tūkst. pr. Kr.')return '公元前 1 千纪';
+  const centuries={'XVIII':'18','XIX':'19','XX':'20'};
+  return value.replace(/^~/,'约 ').replace(/(\d+) m\./g,'$1 年')
+    .replace(/(XVIII|XIX|XX) a\./g,(_,roman)=>centuries[roman]+' 世纪')
+    .replace(' I p.','上半叶').replace(' II p.','下半叶').replace(' vid.','中叶')
+    .replace(' pab.','末').replace(' pr.','初').replace(' – ','至');
+}
+function toolFacts(row){
+  const r=row.record;
+  const terms=(list,dict)=>list?.map(({title})=>esc(dict[title]||title)).join('、');
+  const maker=r.authors?.filter(a=>!a.title.startsWith('Nežinomas ')).map(a=>esc(a.title)).join('、');
+  const fields=field('年代',esc(period(r.creationDateStr||r.manufactureDateStr)))+
+    field('作者',maker)+field('尺寸',dimensions(r.measurements))+
+    field('材料',terms(r.materials,materialNames))+field('工艺',terms(r.techniques,techniqueNames));
+  return fields?'<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="藏品元数据">'+fields+'</dl>':'';
+}
+
+function toolMetadata(row){
+  const r=row.record,licence=row.views[0].obj.licence;
+  const fields=field('保存状况',esc(glosses.get(r.condition?.title)||r.condition?.title))+
+    field('登记号',r.primaryAccountingNo&&r.primaryAccountingNo!==row.accession?accessionHTML(r.primaryAccountingNo):'')+
+    field('图像许可',licence.link?`<a href="${esc(licence.link)}" target="_blank" rel="noopener noreferrer">${esc(licence.abbreviation)}${licence.link.includes('/4.0/')?' 4.0':''}</a>`:'');
+  return fields?'<template data-asset-metadata><dl class="kamon-metadata limis-meta" aria-label="元数据">'+fields+'</dl></template>':'';
+}
+
+function plateLabel(view){
+  const file=view.member.attachment?.attachment.fileName||view.obj.media?.originalFile?.name;
+  return ['查看馆方图版',file,view.width+' × '+view.height+' px'].filter(Boolean).join('　');
 }
 
 function toolSidebar(row){
@@ -134,31 +188,79 @@ function toolSidebar(row){
   const models=modelsForImage(row.href).map(({model,role})=>
     `<template data-source-site><div class="rm-toc-site"><small>${model.imageEntry===row.href?'三维复刻':role}</small>
     <a class="limis-model" href="${model.href}"><img width="160" src="${model.cover}" alt="">${model.title}</a></div></template>`).join('');
-  return toolMap(row)+institutionReference(resource(row.institution),'馆藏机构')+models+
-    `<template data-source-site><div class="rm-toc-site"><small>来源站点</small><a class="rm-site-brand" href="${researchEntryHref(site)}"><img src="${site.logo}" alt="LIMIS"></a></div></template>`;
+  const source=`<template data-source-site><div class="rm-toc-site limis-source">
+    <div class="rm-source-identity"><a class="rm-site-brand" href="${researchEntryHref(site)}"><img src="${site.logo}" alt="LIMIS"></a></div>
+    <div class="rm-source-actions"><a class="rm-site-original" data-site-article href="${esc(row.source)}" target="_blank" rel="noopener noreferrer">${row.record.attachment?'查看展览原文':'查看馆藏记录'}</a>
+    <a data-image-original href="${esc(row.views[0].source)}" aria-label="查看馆方图版" title="${esc(plateLabel(row.views[0]))}" target="_blank" rel="noopener noreferrer">${lineIcon('images')}</a></div>
+    </div></template>`;
+  return toolMap(row)+toolMetadata(row)+institutionReference(resource(row.institution),'馆藏机构')+
+    '<template data-source-site><div class="rm-toc-site limis-exhibit"><small>关联展览</small>'+exhibitions([row],row)+'</div></template>'+
+    models+source;
 }
 
 function toolSequence(row){
   const group=limisImages.filter(t=>showId(t)===showId(row)).sort((a,b)=>(a.slide||a.page)-(b.slide||b.page));
   const index=group.indexOf(row);
-  return '<nav class="limis-sequence" aria-label="同展图版">'+[group[index-1],group[index+1]].map((r,i)=>r?
-    '<a rel="'+(i?'next':'prev')+'" href="'+r.href+'">'+(i?'':'← ')+pageLabel(r)+'　'+esc(r.title)+(i?' →':'')+'</a>':'').join('')+'</nav>';
+  return '<nav class="limis-sequence" aria-label="同展图版">'+[group[index-1],group[index+1]].map((r,i)=>{
+    if(!r)return '';
+    const label=(i?'下一件':'上一件')+'　'+pageLabel(r)+'　'+esc(r.title);
+    return `<a rel="${i?'next':'prev'}" href="${r.href}" title="${label}" aria-label="${label}">${lineIcon(i?'chevron-right':'chevron-left')}</a>`;
+  }).join('')+'</nav>';
 }
 
 function toolPanel(row,v,i){
-  const label=(row.views.length>1?'图 '+(i+1)+'　':'')+row.title;
+  const label=row.views.length>1?'图 '+(i+1):'';
+  const alt=[row.title,label].filter(Boolean).join('　');
   const credit=v.member.attachment?.author?.trim();
-  return `<figure><div class="limis-frame"><button class="limis-zoom" type="button" aria-label="放大${esc(label)}" aria-haspopup="dialog">
-    <img src="${v.src}" width="${v.width}" height="${v.height}" alt="${esc(label)}" referrerpolicy="no-referrer"></button>${pictureActions(v)}</div>
-    <figcaption class="ap-caption" data-image-caption><span>${esc(label)}${credit?'　摄影　'+esc(credit):''}</span>${pictureNote(v)}</figcaption></figure>`;
+  return `<figure${i?' hidden':''}><div class="limis-frame"><button class="limis-zoom" type="button" aria-label="放大${esc(alt)}" aria-haspopup="dialog">
+    <img src="${v.src}" width="${v.width}" height="${v.height}" alt="${esc(alt)}" referrerpolicy="no-referrer"></button>${pictureActions(v)}</div>
+    <figcaption class="ap-caption" data-image-caption><span>${[label,credit?'摄影　'+esc(credit):''].filter(Boolean).join('　')}</span>${pictureNote(v)}</figcaption></figure>`;
 }
 
-function toolCatalog({obj,member,source,width,height},i){
-  const {licence}=obj;
-  return '<p>'+external(source,'图 '+(i+1)+'　LIMIS '+obj.id)+'　'+esc(obj.title||member.title)+'　'+
-    esc(member.attachment?.attachment.fileName||obj.media?.originalFile?.name)+'　'+width+' × '+height+' px　'+
-    (member.attachment?.owner?esc(member.attachment.owner)+'　':'')+
-    (licence.link?external(licence.link,licence.abbreviation):'未注明开放许可')+'</p>';
+function toolGallery(row){
+  const thumbs=row.views.length<2?'':'<div class="ap-thumbnails" role="group" aria-label="切换图片">'+
+    row.views.map((v,i)=>`<button type="button" data-tool-view="${i}" aria-label="查看图 ${i+1}" aria-pressed="${i===0}"><img src="${v.src}" alt="" referrerpolicy="no-referrer"></button>`).join('')+'</div>';
+  return '<div class="limis-views">'+row.views.map((v,i)=>toolPanel(row,v,i)).join('')+thumbs+'</div>';
+}
+
+function mountToolEntry(root,row,signal,permissions){
+  mountPictures(root,signal,permissions);
+  const shell=root.closest('.rm-shell')||root;
+  // The article navigation clones the source templates after the gallery mounts.
+  shell.addEventListener('click',event=>{
+    const poster=event.target.closest('.limis-exhibit .limis-poster');
+    if(poster)openPoster(poster,[poster],signal);
+  },{signal});
+  const figures=root.querySelectorAll('.limis-views figure');
+  const thumbs=root.querySelectorAll('[data-tool-view]');
+  for(const [index,button] of thumbs.entries()){
+    button.addEventListener('click',()=>{
+      figures.forEach((f,i)=>{f.hidden=i!==index;});
+      thumbs.forEach((thumb,i)=>thumb.setAttribute('aria-pressed',String(i===index)));
+      const source=shell.querySelector('.limis-source [data-image-original]');
+      if(source){
+        source.href=row.views[index].source;
+        source.title=plateLabel(row.views[index]);
+      }
+    },{signal});
+  }
+  mountRelationEntry(root,row.href);
+}
+
+function toolEntry(row,path,permissions){
+  const {record:r,views,slide,caption,source}=row;
+  const count=[532576653,532581802,533059599,452990746].includes(r.id)?2:1;
+  const description=slide?'<p>'+esc(caption)+paragraphNote('lnm-spinning-'+slide,row.reference,caption)+'</p>':
+    excerpt(views[0],text(r.publicityInformation).split(/(?<=\.)\s+/).slice(0,count).join(' '),caption,
+      '馆藏说明及著录项　'+(r.inventoryInfo?.author?.title||r.museum.title),'caption',row.accessed);
+  return {html:`<article class="limis-tools ap-image-library limis-image" data-limis-id="${r.id}" data-inline-citations>
+    ${breadcrumbHTML(...path,row.title)}${toolHeader(row,path)}
+    <div class="limis-layout">${toolGallery(row)}
+      <div class="limis-copy">${toolFacts(row)}
+      <section data-ai-section="limis-image-${r.id}:description" data-content-origin="original-edited" data-origin-url="${source}">
+        <h2>${slide?'展签摘译':'馆方说明与摘译'}</h2>${description}
+      </section></div>
+    </div>${toolSidebar(row)}</article>`,mount(root,signal){mountToolEntry(root,row,signal,permissions);}};
 }
 
 export function topicDirectory(topic,rows,category,tag,permissions={}){
@@ -229,22 +331,23 @@ export function limisEntry(row,permissions={}){
   const tool=isTool(row);
   const {record:r,title,postcard,views,source,shelf}=row;
   const path=[...trail,...(row.topic?[[row.topic.name,row.topic.href],[row.titlePath[1],shelf]]:postcard?[['卡片',cardsHref],['明信片',shelf]]:[['散张',shelf]])];
+  if(tool)return toolEntry(row,path,permissions);
   const author=r.authors?.map(a=>[a.title,names(a.roles)].filter(Boolean).join(' · ')).join('；');
   const grouped=row.members.length>1;
-  const plate=r.attachment,info=r.inventoryInfo||{};
-  const siblings=!tool&&row.show?limisImages.filter(x=>x.show===row.show):[];
+  const info=r.inventoryInfo||{};
+  const siblings=row.show?limisImages.filter(x=>x.show===row.show):[];
   const showName=({'limis-spindles':'早期纺纱工具 · 纺杆与纺锤','limis-sky':'奥克施泰蒂亚纹样中的天象','limis-harvest':'黑麦收割节','limis-buracas':'巴利斯·布拉恰斯镜头下的民族服饰'})[row.show];
-  const exhibit=!tool&&row.show?field('参展记录',`<a href="#/research/item/${row.show}">${showName} · 第 ${row.page} 图</a>`+
+  const exhibit=row.show?field('参展记录',`<a href="#/research/item/${row.show}">${showName} · 第 ${row.page} 图</a>`+
     [siblings[row.page-2],siblings[row.page]].map((t,i)=>t?`　<a href="${t.href}">${i?'下一张':'上一张'}</a>`:'').join('')):'';
   const book=row.sash?field(row.sash.uncertain?'待核图录':'收录图录',row.sash.locators.map(({figure,page})=>
     `<a href="#/asset/WW-BIB-LT-TUMENAS-2002?pdfPage=${page-1}">Tumėnas（2002），${figure}，第 ${page} 页</a>`).join('<br>')):'';
   const facts=book+exhibit+
-    field('馆藏号',!r.inventoryNo?(plate?'展签未列':'馆录未列，见初始登记号'):grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
-    field('馆藏类型',esc(row.type)+(plate?'　展览图版':(tool?'　':' · ')+'<span lang="lt">'+esc(r.type.title)+'</span>'))+
+    field('馆藏号',!r.inventoryNo?'馆录未列，见初始登记号':grouped?views.map(v=>external(v.source,v.member.inventoryNo)).join('<br>'):external(source,r.inventoryNo))+
+    field('馆藏类型',esc(row.type)+' · <span lang="lt">'+esc(r.type.title)+'</span>')+
     (row.institution?field('收藏机构',`<a href="#/research/institutions/entries/${row.institution}">${esc(row.museumName)}</a><br><span lang="lt">${esc(r.museum.title)}</span>`):lt('收藏机构',r.museum.title))+lt(row.show?'初始登记号':'总登记号',grouped?'':r.primaryAccountingNo)+lt('馆藏类别',r.fund)+lt('所属藏集',r.set)+
     lt('所属收藏',r.valuableCollection?.parentTitle)+lt('原件与复制',r.authenticity?.title)+
-    lt(r.authors?.some(a=>a.roles?.some(role=>role.title==='pateikėjas'))?'相关人物':'作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',tool?'':r.creationLocation?.detailedInfo)+
-    (tool?(row.place?field(row.place.role,esc(row.place.address)):''):row.place?field(row.place.role,`<a href="${row.place.href}">${esc(row.place.city)}</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', '+(row.place.country||'Lithuania')),'地图检索')}`):'')+
+    lt(r.authors?.some(a=>a.roles?.some(role=>role.title==='pateikėjas'))?'相关人物':'作者',author)+lt('创作时间',r.creationDateStr)+lt('创作地点',r.creationLocation?.detailedInfo)+
+    (row.place?field(row.place.role,`<a href="${row.place.href}">${esc(row.place.city)}</a>　${external('https://www.openstreetmap.org/search?query='+encodeURIComponent(row.place.address+', '+(row.place.country||'Lithuania')),'地图检索')}`):'')+
     lt('制作方',names(r.manufacturers))+lt('制作时间',r.manufactureDateStr)+lt('制作地点',r.manufactureLocation?.detailedInfo)+
     lt('相关时期',names(r.creationRelatedPeriodEvents))+lt('出版资料',r.publicationInfo?.title)+
     (r.publicationInfo?field('插图标记',r.publicationInfo.illustrated?'是':'否'):'')+
@@ -253,14 +356,14 @@ export function limisEntry(row,permissions={}){
     lt('权利人',names(r.copyright?.owners))+lt('编目',info.author?.title)+
     field('发布',date(info.publicationDateTime))+field('更新',date(info.updateDateTime))+
     (r.id===542492690?field('参展记录','<a href="#/research/item/limis-weddings">立陶宛民族志博物馆藏婚礼照片 · 第 29 幅</a>'):'')+
-    field('原始记录',plate?external(source,'LIMIS 展览 · 第 '+row.slide+' 页'):row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
+    field('原始记录',row.members.map(m=>external('https://www.limis.lt/valuables/e/'+m.museum.id+'/'+m.id,'LIMIS · '+m.id)).join('<br>'));
   const summary=text(r.publicityInformation);
-  const citations=row.caption&&!row.show&&!row.slide?views.map(v=>{
+  const citations=row.caption&&!row.show?views.map(v=>{
     const m=v.member;
     return (grouped?'<h3>'+esc(m.inventoryNo)+'</h3>':'')+
       excerpt(v,text(m.publicityInformation),galleryById.get(m.id).caption,'馆藏说明第 1 段','caption',row.accessed);
-  }).join(''):row.show?excerpt(views[0],summary.split(/(?<=\.)\s+/).slice(0,[532576653,532581802,533059599,452990746].includes(r.id)?2:r.id===90000004428975?4:r.id===90000004118379?3:1).join(' '),
-    row.caption,'馆藏说明及著录项 · '+(info.author?.title||r.museum.title),'caption',row.accessed):row.slide?'<p>'+esc(row.caption)+paragraphNote('lnm-spinning-'+row.slide,row.reference,row.caption)+'</p>':translations[r.id]?views.map(v=>{
+  }).join(''):row.show?excerpt(views[0],summary.split(/(?<=\.)\s+/).slice(0,r.id===90000004428975?4:r.id===90000004118379?3:1).join(' '),
+    row.caption,'馆藏说明及著录项 · '+(info.author?.title||r.museum.title),'caption',row.accessed):translations[r.id]?views.map(v=>{
     const m=v.member;
     const original=text(m.publicityInformation).split(/\n+/).map(s=>s.trim()).filter(Boolean);
     return (grouped?'<h3>'+esc(m.inventoryNo)+'</h3>':'')+
@@ -269,24 +372,23 @@ export function limisEntry(row,permissions={}){
   const bio=r.id===1301050546?excerpt(views[0],'Benjaminas Pocius (1939 – 2023) – fotožurnalistas, fotomenininkas iš Tauragės.',
     '本雅米纳斯·波丘斯（1939—2023）是来自陶拉格的摄影记者和摄影艺术家。','说明第 2 段首句','bio',row.accessed):'';
   const key='limis-image-'+r.id;
-  return {html:(tool?'':albumStyles)+`<article class="${tool?'limis-tools ap-image-library':'ich-page stamp-album'} limis-image" data-limis-id="${r.id}">
+  return {html:albumStyles+`<article class="ich-page stamp-album limis-image" data-limis-id="${r.id}">
     ${breadcrumbHTML(...path,title)}
-    ${tool?toolHeader(row,path):`<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
-      <h1 class="page-title"><span data-entry-title>${objectTitle([row.accession,title].filter(Boolean).join(' · '),row.accession)}</span>${additionalNames(title,[{lang:plate?'en':'lt',text:r.title}],{inline:true})}</h1>
-    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)||(t===row.type&&(row.slide||row.tool))).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>`}
-    <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>tool?toolPanel(row,v,i):viewPanel(v,i,views.length,title,grouped)).join('')}</div>
+    <header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
+      <h1 class="page-title"><span data-entry-title>${objectTitle([row.accession,title].filter(Boolean).join(' · '),row.accession)}</span>${additionalNames(title,[{lang:'lt',text:r.title}],{inline:true})}</h1>
+    </div><div class="mp-asset-links">${titleTags(path.slice(2))}<a class="ap-bookmark-tag" href="#/research/item/limis">LIMIS</a>${row.tags.filter(t=>!row.titlePath.includes(t)||(t===row.type&&(row.slide||row.tool))).map(t=>`<a class="ap-bookmark-tag" href="${imageLibraryHref}&topic=limis&tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div></header>
+    <div class="limis-layout"><div class="limis-views">${views.map((v,i)=>viewPanel(v,i,views.length,title,grouped)).join('')}</div>
     <dl class="ich-facts">${facts}</dl></div>
     ${row.show&&[90000004428975,284624331].includes(r.id)?exhibitNote(row):''}
-    ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>${row.slide?'展签摘译':'馆方说明与摘译'}</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
+    ${citations?`<section data-ai-section="${key}:description" data-content-origin="original-edited" data-origin-url="${source}"><h2>馆方说明与摘译</h2>${citations}${bio?'<h3>摄影者</h3>'+bio:''}</section>`:summary?`<section data-ai-section="${key}:description" data-content-origin="original" data-origin-url="${source}">
       <h2>馆方说明</h2><blockquote class="entry-original" lang="lt" cite="${source}">${esc(summary)}</blockquote>
       <p>${esc(info.author?.title)} · ${external(source,'LIMIS · '+r.inventoryNo)}</p></section>`:''}
     <section data-ai-section="${key}:catalog" data-content-origin="original" data-origin-url="${source}"><h2>数字图版与著录</h2>
-      ${tool?views.map(toolCatalog).join(''):views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(plate?plate.attachment.fileName:obj.media.originalFile.name)} · ${esc(plate?plate.size.join('x'):obj.media.highestQualityImage.resolution)} px</p>`).join('')}
-      <details><summary>${row.sash?'馆方著录字段':plate?'展览附件著录':r.id===90000004118379?'馆方元数据 · 仅展览选用图版':[150000030049408,150000029994450,542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
+      ${views.map(({obj,source},i)=>`<p>${external(source,'#'+obj.id)} · ${esc(obj.title||r.title)} · ${esc(obj.media.originalFile.name)} · ${esc(obj.media.highestQualityImage.resolution)} px</p>`).join('')}
+      <details><summary>${row.sash?'馆方著录字段':r.id===90000004118379?'馆方元数据 · 仅展览选用图版':[150000030049408,150000029994450,542492690,1176562640,363432024].includes(r.id)?'馆方元数据 · 仅正面图版':'完整馆方元数据 · LIMIS 原始字段'}</summary><pre>${esc(JSON.stringify(grouped?row.members:r,null,2))}</pre></details>
       <p>${external(source,'LIMIS · '+r.museum.title)} · ${row.accessed} 采录</p></section>
-    ${tool?toolSequence(row)+toolSidebar(row):`<template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo||r.primaryAccountingNo||'展览第 '+row.slide+' 页')}</span></a></div></template>`}
+    <template data-source-site><div class="rm-toc-site"><small>馆藏记录</small><a class="rm-site-brand" href="${source}" target="_blank" rel="noopener noreferrer"><span>LIMIS · ${esc(r.inventoryNo||r.primaryAccountingNo||'展览第 '+row.slide+' 页')}</span></a></div></template>
     </article>`,mount(root,signal){
-      if(tool){mountGallery(root,signal,permissions);mountRelationEntry(root,row.href);return;}
       for(const button of root.querySelectorAll('.limis-zoom')){
         const image=button.querySelector('img');
         const fallback=()=>{

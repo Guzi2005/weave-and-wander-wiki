@@ -66,12 +66,36 @@ test('两馆的每件工具具有真实参展页、馆方回链、地点范围�
     assert.equal(captions.length,row.views.length);
     for(const [,caption] of captions){
       assert.doesNotMatch(caption,/×|CC BY|LIMIS ·|未注明/);
-      assert.ok(caption.includes(row.title));
+      assert.ok(!caption.includes(row.title));
+      if(row.views.length>1)assert.match(caption,/图 \d+/);
       if(row.record.attachment)assert.ok(caption.includes(row.record.attachment.author.trim()));
     }
     if([5,13,20].includes(row.slide))assert.match(html,/data-tool-map=""[^>]+data-place="旧/);
     if(!row.place)assert.match(html,/data-role="馆藏国家"/);
     if(row.record.id===532576653)assert.match(html,/data-tool-map="WW-LT-COUNTY-UT" data-role="制作地" data-place="乌捷纳县"/);
+  }
+});
+
+test('纺织工具正文只展示当前馆图及说明，著录和出处由侧栏承载',()=>{
+  for(const row of tools){
+    const {html}=limisEntry(row);
+    assert.doesNotMatch(html,/<pre\b|<details\b|<summary\b|数字图版与著录|未注明开放许可|class="ich-facts"/);
+    assert.match(html,/data-inline-citations/);
+    assert.match(html,/<template data-source-site><div class="rm-toc-site limis-exhibit">/);
+    assert.match(html,/<template data-source-site><div class="rm-toc-site limis-source">/);
+    assert.match(html,/data-image-original/);
+    const article=html.replace(/<template\b[^>]*>[\s\S]*?<\/template>/g,'');
+    assert.doesNotMatch(article,/<a [^>]*href="https?:|\.tiff?\b|\.jpg　|原始记录/);
+    assert.equal((article.match(/<figure>/g)||[]).length,1);
+    assert.equal((article.match(/<figure hidden>/g)||[]).length,row.views.length-1);
+    assert.equal((article.match(/data-tool-view=/g)||[]).length,row.views.length===1?0:row.views.length);
+    if(row.record.id===532576653){
+      assert.match(html,/<template data-asset-metadata><dl class="kamon-metadata limis-meta"/);
+      assert.match(html,/class="ich-facts ap-entry-metadata ap-sampler-facts"/);
+      assert.match(html,/<dt>尺寸<\/dt><dd>高 35 cm<br>直径 2.9 cm<\/dd>/);
+      assert.match(html,/<dt>工艺<\/dt><dd>车木<\/dd>/);
+      assert.equal(html.match(/aria-label="馆藏号 ČDM Lt 2165"/g).length,1);
+    }
   }
 });
 

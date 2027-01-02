@@ -48,19 +48,58 @@
 .limis-show-caption a,.limis-show-caption button{pointer-events:auto;color:inherit}
 .limis-show-caption button{cursor:pointer;background:transparent;border:1px solid currentColor;min-width:2.4rem;min-height:2.4rem}
 .limis-model img{display:block;width:100%;max-height:10rem;object-fit:contain}
-.limis-sequence{border-top:1px solid var(--line);display:flex;gap:1rem;justify-content:space-between;margin-block:2rem;padding-top:1rem}
-.limis-sequence [rel=next]{margin-left:auto;text-align:right}
+.limis-sequence{display:flex;gap:.4rem;align-self:flex-start}
+#view .limis-sequence a{display:grid;place-items:center;color:var(--sage);height:2.2rem;width:2.2rem}
+#view .limis-sequence a:is(:hover,:focus-visible){background:var(--paper-deep)}
+.limis-sequence svg{width:1.3rem;height:1.3rem}
+#view .limis-tools .limis-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,3vw,3rem)}
+#view .limis-copy{min-width:0}
+#view .limis-copy .ap-entry-metadata{margin:0 0 1.6rem;line-height:1.55}
+#view .limis-tools .ap-caption:has(>span:first-child:empty):has([data-edit-note][hidden]){display:none}
+#view .limis-tools [data-edit-note]{margin-inline-start:.5em}
+@media(max-width:1120px){#view .limis-copy .ap-entry-metadata{grid-template-columns:max-content minmax(0,1fr)}}
+#view .limis-tools .limis-layout h2{margin-top:0}
+#view .limis-tools .limis-layout section p{font-size:1.08rem;line-height:1.85}
+#view .limis-tools .limis-layout .entry-original{font-size:1rem;line-height:1.6}
+#view .limis-tools .limis-layout figure{margin:0}
+#view .limis-tools .limis-layout figure[hidden]{display:none}
+#view .limis-tools .limis-layout .limis-frame{width:fit-content;max-width:100%;margin-inline:auto}
+#view .limis-tools .limis-zoom img{width:auto;max-width:100%;max-height:min(62vh,38rem);margin:auto}
+#view .limis-tools .limis-layout .ap-caption{margin:.5rem auto}
+#view .limis-tools .ap-thumbnails{flex-flow:row wrap;justify-content:center;gap:.45rem;margin-top:.65rem;overflow:visible;max-height:none}
+#view .limis-tools .ap-thumbnails button{width:min(17%,3.75rem);background:transparent}
+#view .limis-tools .ap-thumbnails img{object-fit:contain}
+#view .limis-tools sup a[data-section-tools=ref]{color:var(--sage);text-decoration:none;margin-inline-start:.25em}
+#view .limis-tools sup a[data-section-tools=ref]:hover{text-decoration:underline}
+#view .limis-exhibit .limis-shows{margin:0}
+#view .limis-exhibit button.limis-poster{display:block;overflow:hidden}
+#view .limis-exhibit .limis-poster img{display:block;width:100%;height:100%;object-fit:contain}
+#view .rm-toc-body:has(>.limis-meta){display:flex;flex-direction:column}
+#view .rm-toc-body:has(>.limis-meta)>*{flex:none}
+#view .rm-toc-body:has(>.limis-meta)>.rm-toc-site{order:1}
+#view .limis-exhibit .limis-shows>div{width:100%}
+#view .limis-exhibit .limis-shows a{flex:1}
+#view .limis-source .rm-site-brand img{max-width:7rem}
+#view .rm-toc-body .limis-meta{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.4rem .75rem;border-top:1px solid var(--line);padding-top:.7rem;line-height:1.5}
+#view .limis-meta :is(dt,dd){margin:0}
+#view .limis-meta a{color:var(--sage)}
+@media(max-width:760px){
+  #view .limis-tools .limis-layout{grid-template-columns:minmax(0,1fr)}
+  #view .limis-image.limis-tools .ap-heading-copy{flex-basis:0}
+  #view .limis-tools .limis-zoom img{max-height:51vh}
+}
 .limis-tile,.limis-frame,.limis-views{min-width:0}
 .limis-tile,.limis-frame{position:relative}
 #view .limis-frame .limis-zoom{display:block}
 #view .limis-layout .ap-caption{margin:.65rem 0 1.6rem;text-align:center;line-height:1.65;color:var(--ink-soft)}
-#view .limis-actions{display:flex;position:absolute;right:.65rem;bottom:.65rem;align-items:center;justify-content:end;gap:.45rem;z-index:2;max-width:95%}
+#view .limis-actions{display:flex;flex-direction:column;position:absolute;right:.65rem;bottom:.65rem;align-items:center;justify-content:end;gap:.45rem;z-index:2;max-width:95%}
 #view .limis-tile .limis-actions{top:.45rem;bottom:auto;right:.45rem}
 #view .limis-actions button.ap-expand{position:static;display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;cursor:pointer;opacity:1;pointer-events:auto}
 #view .limis-actions [data-enlarge]{cursor:zoom-in}
 #view .limis-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7}
 #view .limis-actions[hidden],#view .limis-actions [hidden]{display:none}
-#view .limis-actions output:not(:empty){background:var(--paper);font-size:.85rem;padding:.4rem}
+#view .limis-actions output:empty{display:none}
+#view .limis-actions output:not(:empty){position:absolute;right:2.7rem;width:max-content;max-width:min(14rem,46vw);background:var(--paper);font-size:.85rem;padding:.4rem}
 @media(hover:hover){
   #view :is(.limis-tile,.limis-frame):not(:hover):not(:focus-within) .limis-actions:not(:has(output:not(:empty))){opacity:0;pointer-events:none}
   #view :is(.limis-tile,.limis-frame):not(:hover):not(:focus-within) .limis-actions button.ap-expand{pointer-events:none}
@@ -73,5 +112,6 @@
   #view .limis-shows a{font-size:.8rem}
   .limis-shows>div{gap:.4rem}
   #view .limis-frame .limis-actions{right:auto;left:.6rem}
+  #view .limis-actions output:not(:empty){left:2.7rem;right:auto}
   #view .limis-tools .limis-tile .limis-actions{left:.25rem;right:auto}
 }
