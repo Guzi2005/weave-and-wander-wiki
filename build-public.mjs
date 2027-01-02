@@ -326,6 +326,7 @@ const publicRecords = sourceRecords.map(r => ({
     place:r.source?.place || null,url:r.source?.url || null,license:r.source?.license || null},
   media:(r.media || []).filter(m => publicMediaPath.test(m.path)||isLithuanianPhoto(r.id,m.path)||isMuseumPair(r.id,m))
     .map(m => ({path:m.path, sha256:mediaDigests.get(m.path), role:m.role, coverId:m.coverId, title:m.title, label:m.label, originalUrl:m.originalUrl, ...(isLithuanianPhoto(r.id,m.path)?{sourcePage:m.sourcePage}:{}), passage:m.passage, width:m.width, height:m.height,
+      ...(r.collection_id==='neprajz-dolls'?{objectId:m.objectId,accession:m.accession,dimensions:m.dimensions}:{}),
       ...(['fu-clothing','neprajz-dolls'].includes(r.collection_id)?{thumb:m.thumb,commons:m.commons,credit:m.credit,license:m.license,licenseUrl:m.licenseUrl,originalSize:m.originalSize,qid:m.qid}:{}),
       ...(r.collection_id==='kcisa-traditional-patterns'?{credit:m.credit,license:m.license,licenseUrl:m.licenseUrl}:{}), focus:m.focus || {x:50,y:50}})),
   revision:r.revision, created_at:r.created_at, updated_at:r.updated_at,
