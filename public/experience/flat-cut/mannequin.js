@@ -56,9 +56,9 @@ function levels(kind){
   if(kind==='toddler')return toddlerZones;
   return {hip:.514,waist:.611,bust:kind==='female'?.729:.745};
 }
-export function readForm(bytes,kind,requested){
+export function readForm(bytes,kind,requested,contact=false){
   const data=rawForm(bytes,kind);
-  if(kind!=='toddler')sizeForm(data,kind,requested,levels(kind),section);
+  if(kind!=='toddler')sizeForm(data,kind,requested,levels(kind),section,contact);
   return data;
 }
 function rawForm(bytes,kind){
@@ -256,9 +256,12 @@ export function createForm(bytes,kind,assets,redraw,requested){
   }
   pose();
   const restPad=child?H*.012:.02;
+  // Keep the calibrated collision envelope for existing flat-cut patterns.
+  // Render and measure the refined surface independently of the solver grid.
+  const envelope=kind==='female'?readForm(bytes,kind,requested,true).points:points;
   const rows=Array.from({length:101},()=>({rx:restPad,front:restPad,back:restPad}));
   for(let i=0;i<points.length;i+=3){
-    const x=Math.abs(points[i]),y=points[i+1],z=points[i+2];
+    const x=Math.abs(envelope[i]),y=envelope[i+1],z=envelope[i+2];
     if(child){if(armMask[i/3]||y>headBase)continue;}
     else if(x>S+(s.y-y)*.34-.014*H)continue;
     const row=rows[Math.round(y/H*100)];

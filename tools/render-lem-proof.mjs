@@ -1,6 +1,6 @@
 // Run from the Wiki root. PLAYWRIGHT_CORE may point to a local browser harness.
 import {createRequire} from 'node:module';
-import {readFile} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
 import sharp from 'sharp';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core');
 const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -32,6 +32,8 @@ try{
  for(const [name,size] of Object.entries(jobs)){
    if(process.argv[2]&&!name.includes(process.argv[2]))continue;
    const folder='public/assets/research/'+(name.startsWith('eiv')?'polissia/':'limis/')+name.replaceAll('_','-');
+   const proofPath=name.startsWith('eiv_')?'.local-snapshots/polissia/'+name.replaceAll('_','-'):folder;
+   if(name.startsWith('eiv_'))await mkdir('.local-snapshots/polissia',{recursive:true});
    const raw=await page.evaluate(async ({name,size:[w,h,y]})=>{
      const T=await import('/vendor/three/build/three.module.js');
      const {GLTFLoader}=await import('/vendor/three/addons/loaders/GLTFLoader.js');
@@ -97,7 +99,7 @@ try{
    for(const [i,data] of raw.entries()){
      const image=sharp(Buffer.from(data,'base64'));
      if(!i&&!name.endsWith('_flat'))await image.clone().resize({height:880}).webp({quality:94}).toFile(folder+'-model.webp');
-     if((name!=='lem_ad_631'||i)&&!name.endsWith('set')&&name!=='lem_ad_7241_2'&&name!=='lem_ad_7241_1'&&!(name==='lem_ad_7241_1_flat'&&i))await image.clone().webp({quality:96,effort:5}).toFile(folder.replace(/-flat$/,'')+'-proof-'+(name==='lem_ad_631'?i:i+1)+'.webp');
+     if((name!=='lem_ad_631'||i)&&!name.endsWith('set')&&name!=='lem_ad_7241_2'&&name!=='lem_ad_7241_1'&&!(name==='lem_ad_7241_1_flat'&&i))await image.clone().webp({quality:96,effort:5}).toFile(proofPath.replace(/-flat$/,'')+'-proof-'+(name==='lem_ad_631'?i:i+1)+'.webp');
      if(process.env.PROOF_DIR)await image.clone().resize({width:520,height:655,fit:'inside'}).flatten({background:'#faf9f5'}).png().toFile(process.env.PROOF_DIR+'/'+name+i+'.png');
    }
    console.log(name);

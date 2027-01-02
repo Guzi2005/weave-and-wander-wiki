@@ -139,7 +139,19 @@ for(const piece of ['vest','skirt','set']){
     }
   }
   if(piece!=='vest'){
-    const silk=mat('Blue cotton','#243f82',.87,woven),cobalt=mat('Waistband','#1d356c',.89);
+    // Satin finish on cotton. Warp runs vertically on the skirt and
+    // along the length of each applied band. No baked highlight stripes.
+    json.extensionsUsed=['KHR_materials_anisotropy','KHR_materials_sheen','KHR_materials_specular'];
+    function satin(name,color,band=false){
+      const i=mat(name,color,band?.46:.42,band?null:woven);
+      json.materials[i].extensions={
+        KHR_materials_specular:{specularFactor:band?.38:.83},
+        KHR_materials_anisotropy:{anisotropyStrength:band?.68:.81,anisotropyRotation:band?0:PI/2},
+        KHR_materials_sheen:{sheenColorFactor:band?[.19,.16,.15]:[.105,.16,.32],sheenRoughnessFactor:.43}
+      };
+      return i;
+    }
+    const silk=satin('Blue cotton satin','#203977'),cobalt=satin('Waistband','#1d356c');
     const thread=mat('Topstitch','#384d7b'),brass=mat('Waist fastening','#81603e',.62);
     // Plates 9 and 10 show a plain front and folded sides/back. Interpolate
     // the pressed returns between the two edges of the unpleated panel.
@@ -162,10 +174,10 @@ for(const piece of ['vest','skirt','set']){
     for(const t of [.006,.044,.049,.107,.112,.98])grid('Skirt_seam'+t,thread,720,1,(u,v)=>skirt(u,t+v*.00135,.0018));
     const colors=['#ea4382','#9cdfee','#de481b','#b9cc22','#e82e52','#f5eddb','#1b93c0','#df2c19','#ffcb0c'];
     colors.forEach((color,i)=>{
-      const m=mat('Applied ribbon '+(i+1),color,.73);
+      const m=satin('Applied ribbon '+(i+1),color,true);
       grid('Skirt_ribbon'+i,m,720,8,(u,v)=>{
         const p=skirt(u,.474+.0435*i+.028*v,.00135+.00018*sin(v*PI));
-        p[5]*=v===.125||v===.875?1.08:1;
+        p[3]=u;p[4]=v;
         return p;
       });
     });

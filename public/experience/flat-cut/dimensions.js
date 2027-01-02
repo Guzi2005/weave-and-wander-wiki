@@ -34,15 +34,66 @@ function fair(points,indices){
   }
 }
 
+// Fair only the dense centre rings. Fit curvature to the surrounding
+// surface in a tangent frame, without shrinking the entire cross section.
+function fairChest(points,indices){
+  for(const id of [1782,8454]){
+    const center=new Vector3().fromArray(points,id*3);
+    const nx=Math.sign(center.x)*.53,nz=Math.sqrt(1-nx*nx);
+    const patch=new Map(),matrix=Array.from({length:6},()=>new Float64Array(7));
+    const basis=(u,v)=>[1,u,v,u*u,u*v,v*v];
+    for(let i=0;i<points.length;i+=3){
+      const x=points[i]-center.x,y=points[i+1]-center.y,z=points[i+2]-center.z;
+      if(Math.hypot(x,y,z)>.045)continue;
+      const u=(x*nz-z*nx)/.03,v=y/.03,w=(x*nx+z*nz)/.03,r=Math.hypot(u,v);
+      patch.set(i,{u,v,w,r,links:new Set()});
+      if(r<.52||r>1.1)continue;
+      const terms=basis(u,v);
+      for(let a=0;a<6;a++){
+        for(let b=0;b<6;b++)matrix[a][b]+=terms[a]*terms[b];
+        matrix[a][6]+=terms[a]*w;
+      }
+    }
+    for(let a=0;a<6;a++){
+      const row=matrix[a],pivot=row[a];
+      if(Math.abs(pivot)<1e-8)throw Error('Degenerate form patch');
+      for(let b=a;b<=6;b++)row[b]/=pivot;
+      for(const other of matrix)if(other!==row){
+        const k=other[a];
+        for(let b=a;b<=6;b++)other[b]-=k*row[b];
+      }
+    }
+    for(let i=0;i<indices.length;i+=3)for(let k=0;k<3;k++){
+      const a=patch.get(3*indices[i+k]),b=patch.get(3*indices[i+(k+1)%3]);
+      if(a&&b){a.links.add(b);b.links.add(a);}
+    }
+    for(let pass=0;pass<24;pass++)for(const p of patch.values()){
+      if(p.r>.48||!p.links.size)continue;
+      let u=0,v=0;
+      for(const q of p.links){u+=q.u;v+=q.v;}
+      p.u=lerp(p.u,u/p.links.size,.55);p.v=lerp(p.v,v/p.links.size,.55);
+    }
+    for(const [i,{u,v,w,r}] of patch){
+      if(r>=1)continue;
+      const curve=basis(u,v).reduce((sum,b,j)=>sum+b*matrix[j][6],0);
+      const h=lerp(curve,w,smoothstep(r,.52,1));
+      points[i]=center.x+.03*(nz*u+nx*h);
+      points[i+1]=center.y+.03*v;
+      points[i+2]=center.z+.03*(nz*h-nx*u);
+    }
+  }
+}
+
 // All changes start from a fresh bind pose. Move the whole head and hands
 // rigidly and apply the same joint displacement to their skin weights.
-export function sizeForm(data,kind,request,zones,section){
+export function sizeForm(data,kind,request,zones,section,contact=false){
   const {links,positions,eye,joints,weights,indices}=data;
   const points=data.points=data.points.slice(),at=name=>positions[links.findIndex(([id])=>id===name)];
   const child=kind==='child',s=at('LeftArm'),elbow=at('LeftForeArm'),w=at('LeftHand');
   let H=0;
   for(let i=1;i<points.length;i+=3)H=Math.max(H,points[i]);
-  fair(points,indices);
+  if(kind==='female'&&!contact)fairChest(points,indices);
+  else fair(points,indices);
   const arms=links.map(([name])=>/Arm|Hand/.test(name));
   const influence=new Float32Array(points.length/3);
   for(let i=0;i<joints.length;i++)if(arms[joints[i]])influence[i>>2]+=weights[i];
@@ -55,6 +106,14 @@ export function sizeForm(data,kind,request,zones,section){
   }
   const arm=s.distanceTo(elbow)+elbow.distanceTo(w);
   const measure=(h,height)=>section(points,indices,h*height,height,skip).length;
+  // Keep the original 79 cm size block while changing local curvature.
+  if(kind==='female'&&!contact){
+    const scale=.79/measure(zones.bust,H);
+    for(let i=0;i<points.length;i+=3){
+      const f=lerp(1,scale,(1-influence[i/3])*(1-smoothstep(Math.abs(points[i+1]/H-zones.bust),.012,.089)));
+      points[i]*=f;points[i+2]*=f;
+    }
+  }
   const base={height:Math.round(H*100),shoulder:Math.round(200*s.x),arm:Math.round(arm*100)};
   for(const [key,h] of Object.entries(zones))base[key]=Math.round(measure(h,H)*100);
   data.defaults=base;

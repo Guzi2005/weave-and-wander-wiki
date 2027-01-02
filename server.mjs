@@ -235,6 +235,15 @@ async function handlePageWorkspace(req, res, pathname, workspace, intake, aiOpti
 }
 
 async function serveStatic(req, res, pathname) {
+  const localPlate=/^\/assets\/research\/polissia\/(eiv-15332-(?:vest|skirt)-proof-[12]\.webp)$/.exec(pathname);
+  if(localPlate){
+    try{
+      const bytes=await readFile(path.join(HERE,'.local-snapshots','polissia',localPlate[1]));
+      res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, no-store'});
+      res.end(bytes);
+    }catch{res.writeHead(404);res.end();}
+    return;
+  }
   let rel;
   try {
     rel = decodeURIComponent(pathname);

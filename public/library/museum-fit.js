@@ -170,7 +170,9 @@ async function body(kind,signal,relax,fullTop,redraw){
   if(doll){
     bindDollPelvis(model);
     applyAvatarFlat(model);
-    if(fullTop){
+    if(fullTop==='accessory'){
+      model.traverse(o=>{if(o.isMesh&&/ClosedEye/.test(o.name))o.visible=false;});
+    }else if(fullTop){
       model.traverse(o=>{
         if(o.isMesh&&/LongSkirt|Ribbon|ClosedEye/.test(o.name))o.visible=false;
       });
@@ -203,7 +205,7 @@ async function body(kind,signal,relax,fullTop,redraw){
   }else{
     const form=model.userData.form;
     form.pose(relax?[0,0]:[15,15]);
-    model.getObjectByName('FittingKnit').material.color.set(0xe2e6e3);
+
   }
   model.updateMatrixWorld(true);
   const bone=id=>model.getObjectByName(id).getWorldPosition(new T.Vector3());
@@ -778,7 +780,7 @@ export function fitting(root,asset,model,getViewer,signal){
     try{
       const onStand=kind==='bust'&&eligible;
       const support=onStand?(await new GLTFLoader().loadAsync(bustFile)).scene:null;
-      const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0,separate,()=>getViewer()?.invalidate());
+      const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0,asset.endsWith('_necklace')?'accessory':separate,()=>getViewer()?.invalidate());
       if(cancelled||signal.aborted||request.signal.aborted){freeStand(support);return;}
       dispose();
       current=next;
