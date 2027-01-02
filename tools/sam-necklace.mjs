@@ -37,7 +37,8 @@ const fronts=[
  [[296,167],[295,192],[297,217],[303,243],[317,278],[333,301],[353,318],[370,325],[387,328],[407,324],[429,314],[448,298],[465,278],[483,246],[495,217],[500,192],[499,170]],
  [[286,184],[284,204],[286,230],[294,267],[305,297],[321,330],[342,349],[365,360],[383,364],[404,361],[428,353],[447,340],[462,320],[479,292],[491,262],[504,226],[511,198],[510,181]]
 ];
-import {samBeads} from '../public/experience/beads/necklace-sam.js';
+import {formWarp} from '../public/experience/beads/materials.js';
+import {amberForm,samBeads} from '../public/experience/beads/necklace-sam.js';
 function loop(k){
   const knots=fronts[k].map(([x,y])=>{
     let lo=0,hi=PI/2;
@@ -98,7 +99,7 @@ export function finishAmber(name,mat,json){
   if(clear){
     ext.KHR_materials_transmission={transmissionFactor:.96*preset.bead.finish.surface.transmit};
     ext.KHR_materials_ior={ior:1.54};
-    ext.KHR_materials_volume={thicknessFactor:.008,attenuationDistance:.013,attenuationColor:[1,.89,.32]};
+    ext.KHR_materials_volume={thicknessFactor:.008,attenuationDistance:.013,attenuationColor:[1,.78,.24]};
   }
   json.extensionsUsed=[...new Set([...(json.extensionsUsed||[]),...Object.keys(ext)])];
 }
@@ -108,25 +109,20 @@ export function axialProfile(x,{flat,radius,half}){
   return flat?x*(radius-(radius-half)*x**4):x*half;
 }
 
-// The clear preset already filters blue light. Use a pale resin tint
-// on the surface so the body absorption does not stain it red a second time.
-// Density varies through the resin and around the bore. Surface highlights
-// and silhouette reflection remain view-dependent in the glTF material.
-function resin(seed,density){
-  const depth=density??clamp(.48+.26*sin(seed*1.53)+.22*cos(seed)+.08*sin(seed*4.1));
-  const light=new Color('#ffe78a'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#9c4507');
-  const tilt=.46*sin(seed*2.3),lift=.26+.16*cos(seed*1.37);
-  return (a,x,r,down)=>{
-    const swirl=sin(4.5*x+2.1*sin(2*a+seed)+seed)+.43*sin(13*x+3.4*cos(a+seed));
-    const bend=down+tilt*x+.115*swirl;
-    const core=exp(-((x-.16*cos(seed))**2*1.48+(bend-lift)**2*(2.7+1.25*sin(seed))));
-    const border=smooth((hypot(x,down)-.60)/.46);
-    const dark=clamp(.04+.40*depth+border*(.41+.14*cos(a+seed))+.048*swirl-.25*core);
-    const colour=body.clone().lerp(light,clamp(.16+.73*core+.12*swirl)).lerp(edge,dark);
-    colour.r=min(1,colour.r*(1.28+.24*core));
-    colour.g*=1.05-.48*depth+.29*core;
-    colour.b*=.89+.56*core;
-    return colour.multiplyScalar((.67+.33*smooth(r/.45))*(1-.29*smooth((depth-.52)/.52)));
+// Pigment stays attached to the stone. Angular flow and absorption along
+// the drill vary within a bead without baking a light source into its colour.
+function resin(seed,depth){
+  const body=new Color(gold.bead.finish.layers[0].color);
+  const honey=new Color('#ffbf4a'),cognac=new Color('#a3370f');
+  return (a,x,r)=>{
+    const flow=sin(4*x+2.1*sin(2*a+seed)+seed)+.43*sin(13*x+3.4*cos(a+seed));
+    const band=sin(a+seed)*r+.37*x*cos(seed*1.3)+.1*flow;
+    const bore=1-smooth(r/.48);
+    const wisp=sin(12*band+2.7*sin(3*x+seed)+.7*flow);
+    const amber=body.clone().lerp(honey,clamp(.42-.58*depth+.32*flow+.09*wisp));
+    amber.lerp(cognac,clamp(.06+.84*depth**2+.14*flow+.21*band+.27*bore-.09*wisp));
+    amber.g*=.99-.39*depth;
+    return amber;
   };
 }
 
@@ -136,18 +132,26 @@ function jewel(grid,bead){
   const base=new Color(wax.bead.color),flow=wax.bead.finish.layers[0];
   const pale=new Color(flow.color),bore=.82;
   const edge=Math.asin(bore/radius),tint=flat?null:resin(seed,bead.density);
+  const warp=flat?null:formWarp(amberForm(seed));
   // Revolve a pierced oval around the actual cord, then close its bore.
   grid(24,18,(u,f,i,j)=>{
     const a=turn*u,phi=mix(edge,PI-edge,min(j,17)/17);
     const r=radius*sin(phi)*(1+(flat?.046:.022)*sin(3*a+seed)*sin(phi)+.032*(-cos(phi))*sin(seed));
     const axial=j===18?-cos(edge):-cos(phi);
     const z=axialProfile(axial,bead);
-    const p=centre.clone().addScaledVector(t,z).addScaledVector(n,r*cos(a)).addScaledVector(v,r*sin(a)*bead.depth);
+    let y=r*cos(a),depth=r*sin(a);
+    if(warp){
+      const [dy,dz]=warp(axial,y/radius,depth/radius);
+      const blend=smooth((r-bore)/(radius*.45));
+      y=mix(y,dy*radius,blend);
+      depth=mix(depth,dz*radius,blend);
+    }
+    const p=centre.clone().addScaledVector(t,z).addScaledVector(n,y).addScaledVector(v,depth*bead.depth);
     const bend=cos(phi)+.21*sin(phi)*cos(a+seed);
     const vein=sin(8*bend+seed+1.3*cos(3*a+seed)*sin(phi)+.61*sin(15*bend+2*a));
     const colour=flat
       ?base.clone().lerp(pale,clamp(.41+.08*vein+.22*cos(seed*1.3)+.035*sin(23*bend)+.1*sin(2*phi+seed+sin(a)))).multiplyScalar(1.01+.21*sin(phi))
-      :tint(a,axial,sin(phi),(p.y-centre.y)/radius);
+      :tint(a,axial,sin(phi));
     return [...p.toArray(),0,0,colour.toArray()];
   });
 }

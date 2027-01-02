@@ -14,6 +14,10 @@ const tints=[
   [.46,.79,.92,.35,.98,.75,.65,.37,.61,.71,.41]
 ];
 const {sin,cos}=Math;
+// Stable per stone across the two model exports and editor reloads.
+export function amberForm(seed){
+  return {randomForm:true,seed:Math.round(seed*1000)+37,variation:.61+.23*sin(1.41*seed)};
+}
 export function samBeads(k,length=rings[k][0]){
   const count=rings[k][1];
   const row=Array.from({length:count},(_,j)=>{
@@ -35,7 +39,8 @@ function strand(k){
     bead.form={id:style.id,length:+(half/radius).toFixed(4),depth:+depth.toFixed(3),taper:+(.032*sin(seed)).toFixed(3)};
     bead.angle=Math.round(180+173*cos(seed));
     if(!flat){
-      const g=Math.round(194-78*density);
+      Object.assign(bead,amberForm(seed));
+      const g=Math.round(165-86*density);
       bead.color='#ed'+g.toString(16)+'10';
       bead.finish.surface.transmit=+(.99-.14*density).toFixed(3);
     }

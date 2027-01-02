@@ -47,6 +47,19 @@ test('琥珀样珠渲染图像彼此不同',()=>{
   }
 });
 
+test('金珀中部透出底色，保留橙红色，蜜蜡仍以散射为主',()=>{
+  const centre=id=>{
+    const {bead}=materialStyles.amber.find(style=>style.id===id);
+    const pixels=renderPixels(bead,.5,.32,'studio',92,28);
+    const start=(46*92+46)*4;
+    return pixels.slice(start,start+4);
+  };
+  const [r,g,b,alpha]=centre('amber-gold');
+  assert.ok(r>g*1.5&&g>b*2&&g>60);
+  assert.ok(alpha>90&&alpha<195);
+  assert.ok(centre('amber-wax')[3]>230);
+});
+
 test('琥珀样式换到自定义米珠保留珠形参数并清除旧工艺',()=>{
   const style=materialStyles.amber.find(item=>item.name==='金珀');
   assert.ok(style,'缺少金珀配方');

@@ -293,6 +293,8 @@ test('胸台按弧长放置不同长度的项链，同长叠戴分开落位',asy
 test('双圈项链的预设能往返编辑，两串独立，与模型逐珠同序同尺寸',async()=>{
   const {makePreset,parseStrand,strandLayers}=await import('../public/experience/beads/model.js');
   const {strands}=await import('../tools/sam-necklace.mjs');
+  const {amberForm}=await import('../public/experience/beads/necklace-sam.js');
+  const seeds=new Set();
   const design=parseStrand(JSON.parse(JSON.stringify(makePreset('sam-eo-23'))));
   assert.equal(design.mode,'necklace');
   const layers=strandLayers(design);
@@ -304,6 +306,13 @@ test('双圈项链的预设能往返编辑，两串独立，与模型逐珠同�
       const source=strands[k].beads[i];
       assert.equal(b.material,'amber');
       assert.equal(b.finish.surface.transmit>.5,!source.flat);
+      if(source.flat){
+        assert.ok(!b.randomForm&&b.seed===undefined);
+      }else{
+        assert.deepEqual({randomForm:b.randomForm,seed:b.seed,variation:b.variation},amberForm(source.seed));
+        assert.ok(!seeds.has(b.seed)&&b.variation>0);
+        seeds.add(b.seed);
+      }
       assert.ok(Math.abs(b.size-1.44*source.radius)<.002);
       assert.ok(Math.abs(b.size*b.form.length-1.44*source.half)<.002);
     }

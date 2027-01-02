@@ -14,7 +14,7 @@ export const materialStyles={
   stone:['turquoise','jade','agate','lapis','malachite','tiger','moonstone','rose','amethyst','blue-agate','eye','coral'].map(studio),
   glass:['glass','crystal','bubble','goldstone','tourmaline','rutile','frost'].map(studio),
   amber:[
-    style('amber','gold','金珀','#efa519',.115,.98,[layer('flow','#ffc232',2.6,.45),layer('bubbles','#fff4bb',6,.15)]),
+    style('amber','gold','金珀','#df7417',.115,.98,[layer('flow','#ffa028',2.6,.45),layer('bubbles','#fff4bb',6,.15)]),
     style('amber','blood','血珀','#861909',.11,.72,[layer('flow','#f16914',2.4,.53)]),
     style('amber','wax','蜜蜡','#db8316',.26,.09,[layer('flow','#fff1bf',3.5,.86),layer('cloud','#ffca60',2,.47)]),
     style('amber','swirl','金绞蜜','#b85006',.14,.54,[layer('flow','#fff1b4',3.5,.99),layer('cloud','#ffae2f',2,.38)]),
