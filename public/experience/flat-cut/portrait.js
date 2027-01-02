@@ -247,7 +247,7 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
         for(const mat of materials)if(mat!==hairMat)mat.dispose();
       }
       current=look.hair;
-      hair=current==='bare'?null:kit&&current!=='coil'?kit.hair(current):groom(current,eye,pivot,shoulderY,kind,hairMat);
+      hair=current==='bare'?null:kit?kit.hair(current):groom(current,eye,pivot,shoulderY,kind,hairMat);
       if(hair)skull.add(hair);
     }
     const white=look.mode==='white';
@@ -278,6 +278,8 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     hairMat.color.set(white?'#e3dfd6':look.locks);
   }
   apply(lookFor(kind));
+  apply.advanceHair=(dt,turn,pose)=>hair?.userData.motion?.advance(dt,turn,pose);
+  apply.resetHair=()=>hair?.userData.motion?.reset();
   apply.dispose=()=>{
     kit?.dispose();
     if(hair?.material!==hairMat)hairMat.dispose();

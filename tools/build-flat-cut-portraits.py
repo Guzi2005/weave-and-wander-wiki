@@ -146,3 +146,6 @@ for name in styles:
 header=json.dumps(table,separators=(',',':')).encode()
 header+=b' '*(-len(header)%2)
 (out/'heads.bin').write_bytes(len(header).to_bytes(2,'little')+header+blob)
+# Recompute the fibre directions after all five atlases have been written.
+import runpy
+runpy.run_path(str(Path(__file__).with_name('bake-hair-flow.py')))

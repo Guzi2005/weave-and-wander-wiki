@@ -283,7 +283,9 @@ export function preview(host,signal,select,notice,onReady){
     obj?.traverse(n=>{if(obj.userData.gathered)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
     obj?.removeFromParent();
   }
+  let poseChanged=false;
   function pose(values){
+    poseChanged=true;
     legs=null;
     joints.restore();
     angles=values;
@@ -414,7 +416,10 @@ export function preview(host,signal,select,notice,onReady){
       garment.userData.fasten?.(value);
       if(paused)garment.userData.reset();
     }
-    if(action==='reset')for(const obj of stack)obj.userData.reset();
+    if(action==='reset'){
+      for(const obj of stack)obj.userData.reset();
+      avatar?.userData.form?.appearance?.resetHair();
+    }
     if(action==='stiffness')garment.userData.stiffness(value);
     highlight(active);
   }
@@ -452,11 +457,14 @@ export function preview(host,signal,select,notice,onReady){
   controls.addEventListener('change',()=>dirty=true);
   function tick(now){
     const yaw=controls.getAzimuthalAngle(),delta=yaw-oldYaw;
+    const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+    const hairMoving=!paused&&host.clientWidth>0&&avatar?.userData.form?.appearance?.advanceHair((now-last)/1000,turn,poseChanged);
+    if(!paused)poseChanged=false;
     let moving=false;
     if(!paused&&!inspect&&host.clientWidth>0)for(let i=stack.length-1;i>=0;i--){
       const obj=stack[i];
       if(moving)obj.userData.wake?.();
-      moving=obj.userData.advance?.((now-last)/1000,Math.atan2(Math.sin(delta),Math.cos(delta)))||moving;
+      moving=obj.userData.advance?.((now-last)/1000,turn)||moving;
     }
     if(dirty&&avatar){
       // Subpixel flyaways break up at 1x. Reserve supersampling for a
@@ -467,7 +475,7 @@ export function preview(host,signal,select,notice,onReady){
       const ratio=close?Math.max(native,Math.min(2,Math.sqrt(2600000/Math.max(1,pixels)))):native;
       if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     }
-    if(dirty||moving)renderStack();
+    if(dirty||moving||hairMoving)renderStack();
     if(dirty)joints.project(bones);
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);
   }
