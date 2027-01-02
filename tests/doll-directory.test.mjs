@@ -31,6 +31,7 @@ includeTextileBooks(db);
 const books=db.records.map(record=>({record,id:record.id,title:record.title,cover:record.media[0].path}));
 addDollRecords(db);
 const render=href=>plain(imageLibrary(db,new URLSearchParams(href.split('?')[1]),books).html);
+const neprajz=db.records.filter(r=>r.collection_id==='neprajz-dolls');
 const products=db.records.filter(r=>r.collection_id==='doll-catalogs');
 const dollIds=[549322,549323,549324,549325,516627,516628,2004161,1512117,3247455,1515933,549062,538517,548756,1611581,1578689,572073].map(id=>'WW-MEK-'+id);
 const others=['WW-DOLL-JP-FURISODE','WW-DOLL-JP-HAORI','WW-DOLL-PH-SIQUIJOR','WW-AM-2001-25-960'];
@@ -41,7 +42,7 @@ test('重复补入人偶保留人工校订和旧分类的归属',()=>{
   const other={records:[saved]};
   addDollRecords(other);
   addDollRecords(other);
-  assert.equal(other.records.length,dollIds.length+others.length+products.length+paperSheets().length+1+45);
+  assert.equal(other.records.length,dollIds.length+others.length+products.length+paperSheets().length+1+45+neprajz.length);
   assert.equal(other.records[0],saved);
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'萨米服饰人偶'}}).id,'souvenir');
   assert.equal(dollKind({museumObject:{topic:'dolls',type:'换装纸偶'}}).id,'paper');
@@ -110,7 +111,7 @@ test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在�
 
 test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归档',()=>{
   const seen=new Set();
-  const counts={souvenir:9+22+5+16+10,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+51+1+45,gifts:2,creative:9};
+  const counts={souvenir:9+22+5+16+10+416,costume:5+4+128+70+16+32+25+12+17+22+30+36+106+51+1+45,gifts:2,creative:9};
   for(const kind of [...dollKinds,...dollGroups.filter(g=>g.sheets)]){
     const page=render(dollHref(kind));
     assert.ok(page.includes('value="'+dollHref(kind)+'" selected'));
@@ -129,7 +130,7 @@ test('旅行纪念品跨来源，实物分类和四个馆藏纸偶 IP 各自归�
       seen.add(id);
     }
   }
-  assert.deepEqual(seen,new Set([...dollIds,...others,...products.map(r=>r.id),'WW-GSM-39450',...db.records.filter(r=>r.collection_id==='swedish-dolls').map(r=>r.id)]));
+  assert.deepEqual(seen,new Set([...dollIds,...others,...neprajz.map(r=>r.id),...products.map(r=>r.id),'WW-GSM-39450',...db.records.filter(r=>r.collection_id==='swedish-dolls').map(r=>r.id)]));
 });
 
 test('按原目录著录，IP、目录国别和服饰文化区交叉筛选，不混入纸偶',async()=>{

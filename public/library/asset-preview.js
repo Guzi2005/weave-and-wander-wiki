@@ -530,7 +530,13 @@ export function createAssetPreview(data,options={}){
         facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('')+row+'</dl>';
     }
     if(isDoll(record)&&c){
-      const fields=[
+      const archive=record.collection_id==='neprajz-dolls';
+      const fields=archive?[
+        ['馆藏号',object.accession],['馆方题名',object.original],['制作年代',record.date_text],['制作地',record.place],
+        ['IP',c.ipName],['品牌',object.brand],['制作者',object.maker],['服饰与地域',record.culture?.text],
+        ['材质',object.material],['工艺',object.craft],['尺寸',object.dimensions],['使用地',object.usePlace],
+        ['征集地',object.acquisitionPlace],['配件',object.accessories],['馆录说明',object.catalogNote]
+      ].filter(([,value])=>value):[
         [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
         ['所属文化区',object.cultures?.length?object.cultures.map(v=>dollLabel('culture',v)).join('、'):dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
@@ -538,7 +544,7 @@ export function createAssetPreview(data,options={}){
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>{
-          const text=escape(value);
+          const text=label==='馆藏号'?'<bdi class="ap-accession">'+escape(value)+'</bdi>':escape(value);
           return '<dt>'+label+'</dt><dd>'+text+'</dd>';
         }).join('')+row+'</dl>';
     }
@@ -1022,6 +1028,7 @@ export function createAssetPreview(data,options={}){
         field('称呼（摄影者）',object.localName);
         field(photoNote?'服饰（摄影者）':'服饰',object.costume);
         field('面部（摄影者）',object.technique);
+        field('工艺',object.craft);
         field('相似类型（摄影者）',object.similarTo);
         field('品牌',object.brand);
         field('实物标记',object.mark);

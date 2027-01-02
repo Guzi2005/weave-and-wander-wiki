@@ -46,6 +46,11 @@ function photoSection(name,href,dolls,series){
     const photo=dollPhoto(record);
     if(!photo)return '';
     const {catalog}=record.museumObject;
+    if(catalog?.id==='neprajz'){
+      const number=record.museumObject.accession;
+      return '<a class="doll-edition" href="'+recordHref(record.id)+'"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+
+        esc(photo.thumb||photo.path)+'" alt="'+esc(record.title)+'"><span>'+esc(record.title)+'</span><small class="ap-accession">'+esc(number)+'</small></a>';
+    }
     if(catalog?.sourceLabel){
       const subject=dollLabel('culture',record.culture.text);
       const details=[dollLabel('variant',record.museumObject.variant),catalog.id!=='asahi'&&record.date_text].filter(Boolean).join(' · ');
@@ -78,7 +83,7 @@ function photoSection(name,href,dolls,series){
   const cards=[...styles].flatMap(([style,rows])=>rows.map(r=>card(r,style,rows.length>1))).filter(Boolean);
   if(!cards.length)return '';
   return '<section class="doll-sources"><div class="doll-heading"><h2><a href="'+esc(href)+'">'+
-    esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+styles.size+' 款 · '+dolls.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
+    esc(name)+'</a></h2>'+(series?'<span>'+esc(series)+'</span>':'')+'<small>'+(dolls[0].collection_id==='neprajz-dolls'?'':styles.size+' 款 · ')+dolls.length+' 条</small></div><div class="doll-photos">'+cards.join('')+'</div></section>';
 }
 
 function physicalDirectory(params,dolls,series,items){
@@ -87,12 +92,16 @@ function physicalDirectory(params,dolls,series,items){
   for(const record of visible){
     const catalog=record.museumObject.catalog;
     if(!catalog){others.push(record);continue}
-    const key=catalog.ip?'ip/'+catalog.ip:catalog.family?'family/'+catalog.family:catalog.id+'/'+catalog.series;
+    const key=catalog.id==='neprajz'?catalog.id:catalog.ip?'ip/'+catalog.ip:catalog.family?'family/'+catalog.family:catalog.id+'/'+catalog.series;
     if(!collections.has(key))collections.set(key,[]);
     collections.get(key).push(record);
   }
   const catalogs=[...collections.values()].map(rows=>{
     const {source,museumObject:{catalog:c}}=rows[0];
+    if(c.id==='neprajz'){
+      rows.sort((a,b)=>a.museumObject.accession.localeCompare(b.museumObject.accession,'en',{numeric:true}));
+      return photoSection(source.site,filterHref({catalog:c.id}),rows,'纪念人偶');
+    }
     if(c.id==='polskie-stroje'){
       rows.sort((a,b)=>a.id.localeCompare(b.id));
       return photoSection(dollLabel('line',c.series),filterHref({catalog:c.id}),rows,'De Agostini');

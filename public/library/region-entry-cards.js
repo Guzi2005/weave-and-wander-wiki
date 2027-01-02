@@ -25,7 +25,7 @@ export function recordCard(record,assets){
   const book=isBookRecord(record);
   const image=/\.(?:png|webp|jpe?g|avif|gif|svg)(?:[?#]|$)/i;
   const cover=book?[record._previewCover,record.thumbnail,...(record.media||[]).map(m=>m.path)].find(path=>image.test(path))
-    :image.test(file?.path)?file.path:null;
+    :image.test(file?.path)?(record.collection_id==='neprajz-dolls'&&file.thumb||file.path):null;
   const {title,path}=displayTitle(record.museumObject?.regionalDress?record.museumObject.kind:record.title,record);
   const album=albumPreview(record);
   const model=assets?.[record.id];

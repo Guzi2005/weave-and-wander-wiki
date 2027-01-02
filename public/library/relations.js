@@ -337,7 +337,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     const topic=kind?dollTopic(kind):samplerTopic(record);
     add(topic.href,topic.name,'topic');
     const href=assetPage(record.id);
-    if(record.media?.[0])nodes.get(href).cover=record.media[0].path;
+    if(record.media?.[0])nodes.get(href).cover=record.media[0].thumb||record.media[0].path;
     reference(href,topic.href,'所属专题',record.museumObject.type);
     if(kind&&!kind.paper){
       const shelf=dollHref(kind);
