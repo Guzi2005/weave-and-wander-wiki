@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {limisImages} from '../public/library/limis-images.js';
 import {limisEntry,topicDirectory} from '../public/library/limis-image-pages.js';
 import {applyLimisPictures,pictureKey} from '../public/library/limis-pictures.js';
@@ -14,6 +15,21 @@ const graph=buildRelations({data:{records:[],collections:[]}});
 const auditPair=(a,b)=>{
   for(const [from,to] of [[a,b],[b,a]])assert.ok(graph.get(from)?.edges.some(e=>e.href===to),from+' → '+to);
 };
+
+test('条目样式随首页打包，展览缩略图在样式加载前已有尺寸',()=>{
+  const head=readFileSync(new URL('../public/index.html',import.meta.url),'utf8').split('</head>')[0];
+  assert.match(head,/<link rel="stylesheet" href="\/library\/limis-images\.css">/);
+  const directory=topicDirectory(tools[0].topic,tools,'textile-tools');
+  for(const {html} of [directory,...tools.map(row=>limisEntry(row))]){
+    assert.doesNotMatch(html,/<link rel="stylesheet"/);
+    const posters=[...html.matchAll(/<button [^>]*class="limis-poster"[^>]*><img ([^>]+)>/g)];
+    assert.equal(posters.length,html===directory.html?2:1);
+    for(const [,attrs] of posters){
+      assert.match(attrs,/width="[1-9]\d?"/);
+      assert.match(attrs,/height="[1-9]\d?"/);
+    }
+  }
+});
 
 test('纺织工具目录两展同排，筛选保留目录与分类，逐幅编辑键唯一',()=>{
   const list=tag=>topicDirectory(tools[0].topic,tools,'textile-tools',tag).html;

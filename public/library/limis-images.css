@@ -28,7 +28,8 @@
 #view .limis-tools h1 .entry-inline-names .entry-name{font-size:.66em;line-height:1.2;margin:0;overflow-wrap:anywhere}
 .limis-count{white-space:nowrap;font-size:.95rem;color:var(--ink-soft)}
 #view .limis-tools .ap-title-row h1 [data-entry-title]{display:inline-block;max-width:100%}
-#view .limis-tools .ap-accession{white-space:nowrap}
+#view .limis-tools .ap-accession{white-space:nowrap;max-width:100%}
+#view .limis-tools h1 .ap-accession{white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 #view .limis-tools .limis-actions button[hidden]{display:none}
 #view .limis-tools .limis-actions button:focus-visible{outline:2px solid var(--sage)}
 #view .limis-tools .limis-actions button:hover{border-color:var(--sage)}
@@ -37,11 +38,11 @@
 #view .limis-tools>.mp-asset-links{margin:0 0 1.6rem}
 #view .limis-tools .mp-asset-links [aria-current]{background:var(--sage);color:var(--paper,#fff)}
 .limis-shows,.limis-shows>div{display:flex;align-items:center;min-width:0;gap:.65rem}
-.limis-shows{gap:clamp(.65rem,1.8vw,1.8rem);margin-left:auto}
+.limis-shows{gap:clamp(.65rem,1.8vw,1.8rem);margin-left:auto;max-width:100%}
 #view .limis-shows a{display:grid;gap:.18rem;color:var(--ink);font:500 .88rem/1.4 var(--sans);text-decoration:none}
 #view .limis-shows a:hover{color:var(--sage);text-decoration:underline}
 .limis-shows small{color:var(--ink-soft);font-size:.76rem}
-#view button.limis-poster{width:3.4rem;height:4.1rem;flex:none;background:none;padding:0;border:none;box-shadow:none;cursor:zoom-in}
+#view button.limis-poster{width:3.4rem;height:4.1rem;flex:none;contain:size;background:none;padding:0;border:none;box-shadow:none;cursor:zoom-in}
 .limis-poster img{width:100%;height:100%;object-fit:contain;display:block}
 .limis-show-caption{display:flex;justify-content:center;align-items:center;gap:1rem}
 .limis-show-caption a,.limis-show-caption button{pointer-events:auto;color:inherit}
@@ -49,6 +50,7 @@
 .limis-model img{display:block;width:100%;max-height:10rem;object-fit:contain}
 .limis-sequence{border-top:1px solid var(--line);display:flex;gap:1rem;justify-content:space-between;margin-block:2rem;padding-top:1rem}
 .limis-sequence [rel=next]{margin-left:auto;text-align:right}
+.limis-tile,.limis-frame,.limis-views{min-width:0}
 .limis-tile,.limis-frame{position:relative}
 #view .limis-frame .limis-zoom{display:block}
 #view .limis-layout .ap-caption{margin:.65rem 0 1.6rem;text-align:center;line-height:1.65;color:var(--ink-soft)}
@@ -64,6 +66,7 @@
   #view :is(.limis-tile,.limis-frame):not(:hover):not(:focus-within) .limis-actions button.ap-expand{pointer-events:none}
 }
 @media(max-width:600px){
+  #view .limis-tools .limis-tile .ap-accession{white-space:normal;overflow-wrap:anywhere}
   #view .limis-tools .ap-detail-heading{align-items:flex-start}
   .limis-shows{margin:0;justify-content:space-between;width:100%}
   #view button.limis-poster{width:2.65rem;height:3.2rem}
