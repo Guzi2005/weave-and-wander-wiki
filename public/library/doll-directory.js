@@ -9,6 +9,7 @@ import {esc} from './region-entry-cards.js';
 import {dollStyle,dollLabel} from './doll-tags.js';
 import {filterDolls,filterHref} from './doll-filters.js';
 import {watchDollThumbnails,dollPhoto} from './doll-thumbnail.js';
+import {languageText} from './web-reference.js';
 
 import {dollGroups,recordIps} from './ip-tags.js';
 export {dollGroups};
@@ -129,15 +130,44 @@ function platePortrait({file,height,box}){
   return '<svg viewBox="'+box+'" focusable="false"><image width="510" height="'+height+
     '" href="/assets/research/paper-dolls/'+file+'.webp"/></svg>';
 }
+// Directory translations stay separate from the original IP tags and book search keys.
+const paperNames={
+  dolly:'多莉·丁格尔',lettie:'莱蒂·莱恩',popon:'换装娃娃波蓬',
+  'inge-maria':'英格·玛丽亚',elfchen:'小精灵','hans-lutz':'汉斯·卢茨',hildegard:'希尔德加德'
+};
+const paperLanguages={popon:'ja',kisekae:'ja','norske-bunader':'no',bunad:'no',mariette:'no'};
+function groupLabel(group){
+  if(!group.paper)return group.name;
+  if(group.sheets)return group.sheets.map(s=>paperNames[s.plate]||s.title).join('与');
+  return paperNames[group.id]||group.alias||group.albums?.[0]?.title||group.name;
+}
+function originalLabel(group){
+  if(group.sheets)return group.sheets.map(s=>languageText(s.title,'de')).join(' 与 ');
+  return languageText(group.name,paperLanguages[group.id]||'en');
+}
+function singleTitle(group){
+  if(group.albums?.length!==1)return;
+  const [album]=group.albums;
+  if(album.collectionHref||album.title===groupLabel(group))return album;
+}
+function paperHeading(group){
+  const album=singleTitle(group);
+  const label=esc(groupLabel(group));
+  const title=album?'<a href="'+album.href+'">'+label+'</a>':label;
+  return '<div class="doll-heading"><h1 class="doll-ip-title" data-paper-href="'+dollHref(group)+'">'+title+'</h1>'+
+    '<span class="doll-original">'+originalLabel(group)+'</span></div>';
+}
 function paperIndex(groups){
   return '<div class="doll-covers">'+groups.map(group=>
     '<h2 class="doll-cover" data-ip="'+group.id+'"><a href="'+dollHref(group)+'">'+
-    '<span class="doll-cast" aria-hidden="true">'+(group.portrait?platePortrait(group.portrait):'')+'</span>'+esc(group.name)+'</a></h2>'
+    '<span class="doll-cast" aria-hidden="true">'+(group.portrait?platePortrait(group.portrait):'')+'</span>'+esc(groupLabel(group))+
+    '<small>'+originalLabel(group)+'</small></a></h2>'
   ).join('')+'</div>';
 }
 
 function museumSection(sheet,paired){
-  return (paired?'<h2>'+esc(sheet.title)+'</h2>':'')+'<section class="doll-single"><figure class="doll-play"><a href="'+dressHref(sheet)+'" title="为 '+sheet.title+' 换装">'+
+  const title=esc(paperNames[sheet.plate]||sheet.title);
+  return (paired?'<h2>'+title+'</h2>':'')+'<section class="doll-single"><figure class="doll-play"><a href="'+dressHref(sheet)+'" title="为 '+title+' 换装">'+
     '<img src="'+sheet.src+'" alt=""><canvas hidden data-dress="'+sheet.plate+'"></canvas><span>换装</span></a></figure>'+
     '<a href="'+recordHref(sheet.recordId)+'"><img src="'+sheet.src+'" alt="'+sheet.title+'"><span>馆藏图像</span></a></section>';
 }
@@ -170,15 +200,19 @@ export function ipPublications(current,items){
 
 function groupSection(group,items){
   const books=group.books.map(id=>items.find(item=>item.id===id)).filter(Boolean);
-  const heading='<h2><a href="'+dollHref(group)+'">'+group.name+'</a></h2>';
+  const heading=group.paper?paperHeading(group):'<div class="doll-heading"><h2><a href="'+dollHref(group)+'">'+esc(group.name)+'</a></h2><span lang="ja">'+esc(group.alias)+'</span></div>';
   if(group.albums||group.portrait){
     const editions=books.map(book=>editionCard(book)).join('');
-    const shelves=(group.albums||[]).map(album=>'<h3><a href="'+album.href+'">'+album.title+'</a>　<small>'+(album.collectionHref?album.stamp:'<a href="'+albumBook(album)+'">'+album.stamp+'</a>')+'</small></h3>'+
-      '<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>').join('');
-    return '<section class="doll-journey"><div class="doll-heading">'+heading+(group.albums?'<small>点人物换装，点名字看图版</small>':'')+'</div>'+
+    const shelves=(group.albums||[]).map(album=>{
+      const stamp=album.collectionHref?(album.year||''):'<a href="'+albumBook(album)+'">'+esc(album.stamp)+'</a>';
+      const subtitle=singleTitle(group)===album?(stamp?'<small class="doll-year">'+stamp+'</small>':''):
+        '<h3><a href="'+album.href+'">'+esc(album.title)+'</a>　<small>'+stamp+'</small></h3>';
+      return subtitle+'<div data-doll-album="'+album.key+'"><p role="status">正在翻开图版…</p></div>';
+    }).join('');
+    return '<section class="doll-journey">'+heading+
       (books.length?'<h3>'+(group.albums?'原刊与选本':'原刊')+'</h3><nav class="doll-editions" aria-label="'+group.name+' 版本">'+editions+'</nav>':'')+shelves+'</section>';
   }
-  return '<section class="doll-volumes"><div class="doll-heading">'+heading+'<span lang="ja">'+group.alias+'</span></div>'+
+  return '<section class="doll-volumes">'+heading+
     '<div class="doll-books">'+books.map(book=>'<a href="#/asset/'+book.id+'" lang="ja">'+
       (book.cover?'<img src="'+esc(book.cover)+'" loading="lazy" alt="">':'')+
       esc(book.title.replace(/^ジェニー\s+/,''))+'</a>').join('')+'</div></section>';
@@ -200,17 +234,17 @@ export function dollDirectory(params,items,records,requested){
     const href='#/research/books?magazine=KNK&view=dolls';
     return {html:'<a href="'+href+'">随刊人偶画廊</a>',mount(){location.replace(href)}};
   }
-  const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],current.name):breadcrumbHTML(...path,topic.name);
-  const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+group.name+'</option>').join('');
+  const crumb=current?breadcrumbHTML(...path,[topic.name,topic.href],groupLabel(current)):breadcrumbHTML(...path,topic.name);
+  const options=groups=>groups.map(group=>'<option value="'+dollHref(group)+'"'+(group===current?' selected':'')+'>'+esc(groupLabel(group))+'</option>').join('');
   const {filters,content}=paper?{
     filters:'<a href="'+paperBooksHref+'">图书与文献</a>'+
       '<label>IP<select data-doll-filter><option value="'+topic.href+'">全部</option>'+options(series)+'</select></label>',
-    content:(!current?paperIndex(series):current.sheets?current.sheets.filter(s=>dolls.some(r=>r.id===s.recordId)).map(s=>museumSection(s,current.sheets.length>1)).join(''):groupSection(current,items))+
+    content:(!current?paperIndex(series):current.sheets?paperHeading(current)+current.sheets.filter(s=>dolls.some(r=>r.id===s.recordId)).map(s=>museumSection(s,current.sheets.length>1)).join(''):groupSection(current,items))+
       paperPlates(dolls,current?.id)
   }:physicalDirectory(params,dolls,series,items);
   return {
     html:'<link rel="stylesheet" href="/library/stamps/pages.css"><link rel="stylesheet" href="/library/doll-directory.css">'+
-      '<section class="ap-image-library doll-directory">'+crumb+'<h1 class="image-heading">'+(current?current.name:topic.name)+'</h1>'+
+      '<section class="ap-image-library doll-directory">'+crumb+(current?.paper?'':'<h1 class="image-heading">'+esc(current?current.name:topic.name)+'</h1>')+
       '<div class="image-toolbar">'+imageNavigation(topic.href)+'<div class="image-filters">'+filters+'</div></div>'+
       content+'</section>',
     async mount(root,signal){

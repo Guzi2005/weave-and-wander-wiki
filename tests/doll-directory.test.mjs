@@ -97,6 +97,45 @@ test('纸偶和人偶各有入口与筛选项，旧纸偶链接仍指向原分�
   }
 });
 
+test('纸偶系列中文标题保留外文原名和各自的收藏地址，单册标题直接打开图版',()=>{
+  for(const group of dollGroups.filter(g=>g.paper)){
+    const href=dollHref(group),html=render(href);
+    const titles=[...html.matchAll(/<h1 class="doll-ip-title" data-paper-href="([^"]+)">([\s\S]*?)<\/h1>/g)];
+    assert.equal(titles.length,1,group.id);
+    assert.equal(titles[0][1],href);
+    assert.match(titles[0][2],/\p{Script=Han}/u);
+    assert.match(html,/class="doll-original"/);
+    assert.doesNotMatch(html,/点人物换装|点名字看图版|收藏图版/);
+    for(const album of group.albums||[])assert.ok(html.includes('href="'+album.href+'"'),album.key);
+  }
+  const popon=render(paperDollsHref+'&ip=popon');
+  assert.match(popon,/换装娃娃波蓬<\/a><\/h1>/);
+  assert.match(popon,/日本语|日语/);
+  assert.match(popon,/きせかえ人形のポポンちゃん/);
+});
+
+test('图版、图册、馆图与工坊缩略图不强制铺白底',()=>{
+  const targets={
+    'library/doll-directory.css':['.doll-photos a img'],
+    'library/bookcase.css':['.journal-dolls img'],
+    'library/library.css':['.ap-paper-scan'],
+    'library/node-detail.css':['.ap-paper-scan'],
+    'library/wear-rail.css':['.fc-stock button','.wear-flying'],
+    'library/lt-op-proof.css':['.lop-thumb svg'],
+    'admin.css':['.bt-thumb-btn'],'research.css':['.site-collage-tile'],
+    'experience/pattern/studio.css':['.mu-layer [data-pick] svg'],
+    'experience/ribbon/editor.css':['.rb-ghost']
+  };
+  for(const [file,selectors] of Object.entries(targets)){
+    const css=readFileSync(new URL('../public/'+file,import.meta.url),'utf8');
+    for(const selector of selectors){
+      const rules=[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].filter(m=>m[1].trim().endsWith(selector));
+      assert.ok(rules.length,selector);
+      for(const rule of rules)assert.doesNotMatch(rule[2],/background(?:-color)?\s*:\s*(?:white|#fff(?:fff)?)\b/i,selector);
+    }
+  }
+});
+
 test('荷兰篇的多莉居中，十位旅伴分列两侧，玩偶宠物留在图集',()=>{
   const cast=coverCast('dolly',bookPlates);
   assert.equal(cast.length,11);

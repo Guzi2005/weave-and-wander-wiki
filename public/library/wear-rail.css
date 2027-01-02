@@ -29,7 +29,7 @@
 .wear-closet header button{padding:8px;color:#176961}
 .fc-stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:6px}
 .fc-stock h3{grid-column:1/-1;font:13px var(--sans);color:#586562;margin:16px 0 3px}
-:is(.wear-closet,.fc-closet) .fc-stock button{cursor:pointer;border:0;color:inherit;height:auto;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:8px;background:white;padding:10px;font-size:13px}
+:is(.wear-closet,.fc-closet) .fc-stock button{cursor:pointer;border:0;color:inherit;height:auto;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:8px;background:transparent;padding:10px;font-size:13px}
 .fc-stock img{width:100%;height:112px;object-fit:contain}
 :is(.wear-closet,.fc-closet) .fc-stock button:hover{background:#e4efee}
 
@@ -44,7 +44,7 @@
 :is(.wear-closet,.fc-closet) .fc-stock button[data-garment]{touch-action:pan-y;user-select:none;cursor:grab}
 .fc-stock button[data-garment] img{-webkit-user-drag:none;pointer-events:none}
 .fc-stock button.wear-lifting{opacity:.42}
-.wear-flying{position:fixed;pointer-events:none;z-index:2147483646;box-sizing:border-box;padding:3px;object-fit:contain;aspect-ratio:1;background:#fff;border:1px solid #0002;box-shadow:0 6px 18px #0002;border-radius:3px;transition:transform .12s ease,box-shadow .12s ease}
+.wear-flying{position:fixed;pointer-events:none;z-index:2147483646;box-sizing:border-box;padding:3px;object-fit:contain;aspect-ratio:1;background:transparent;border:1px solid #0002;box-shadow:0 6px 18px #0002;border-radius:3px;transition:transform .12s ease,box-shadow .12s ease}
 .wear-flying.snapped{transform:scale(.9);box-shadow:0 2px 6px #0001}
 .wear-list .wear-target{display:block;flex:none;width:100%;aspect-ratio:1;box-sizing:border-box;border:1px dashed var(--accent,#247d72);background:#92d0c733;pointer-events:none}
 .wear-list:has(.wear-target){overflow-anchor:none}

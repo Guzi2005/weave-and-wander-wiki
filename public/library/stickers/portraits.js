@@ -143,8 +143,9 @@ export function showCovers(covers,edits,signal){
   }
 }
 
+const portraitName=(page,p)=>page.id==='popon'&&p.name==='ポポンちゃん'?'波蓬':p.name;
 function portraitLabel(page,p){
-  if(page.sourceId)return page.title+' · '+p.name;
+  if(page.sourceId)return page.title+' · '+portraitName(page,p);
   if(page.album!=='world'&&!p.toy&&!p.pet)return p.name;
   if(p.id==='dolly'||(p.toy&&['玩偶','小人玩偶'].includes(p.name)))return page.title+'篇';
   if(p.id==='wagon-doll')return '车上玩偶';
@@ -155,7 +156,7 @@ function portraitLabel(page,p){
 
 function portrait(row,page,doll,scan,signal){
   const figure=document.createElement('figure'),play=document.createElement('a'),read=document.createElement('a');
-  const href=pageHref(page,doll),label=page.title+'篇 · '+doll.name;
+  const href=pageHref(page,doll),label=page.title+'篇 · '+portraitName(page,doll);
   play.href=href+'&view=play';
   const dressable=page.pieces.some(p=>wearable(p)&&p.owner===doll.id);
   play.title=label+(doll.toy||doll.pet?' · 带入布景':dressable?' · 换装':' · 进入布景');

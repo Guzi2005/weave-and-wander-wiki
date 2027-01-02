@@ -118,7 +118,7 @@ body:has([data-app=pattern]) .rm-page-history{display:none}
 .mu-layer{display:flex;align-items:center;padding:3px 6px;border-left:3px solid transparent}
 .mu-layer[aria-current=true]{background:var(--paper-deep);border-color:var(--indigo)}
 .xp[data-app=pattern] .mu .mu-layer [data-pick]{background:transparent;color:var(--ink);flex:1;justify-content:flex-start;padding:3px 4px;gap:9px;text-align:left}
-.mu-layer [data-pick] svg{width:38px;height:38px;background:white;border:1px solid var(--line)}
+.mu-layer [data-pick] svg{width:38px;height:38px;background:transparent;border:1px solid var(--line)}
 .mu-layer[data-hidden=true] [data-pick]{opacity:.5}
 .mu-layer small{display:block;color:var(--ink-soft);font:11px var(--sans)}
 .xp[data-app=pattern] .mu-layer [data-eye]{padding:5px;color:var(--ink-soft)}

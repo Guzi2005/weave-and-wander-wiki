@@ -7,7 +7,7 @@ function preset(item){
   const contain=item.fit==='contain';
   return {src:item.src,fit:contain?'contain':'cover',caption:true,
     position:[50,item.kind==='home'?0:50],
-    background:validBackground(item.background)?item.background:contain?'#f4f1e8':'#ffffff'};
+    background:validBackground(item.background)?item.background:'transparent'};
 }
 
 // Object-position uses fractions of the overflow. A different card width can

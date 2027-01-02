@@ -4,6 +4,12 @@
 }
 .doll-directory>section{min-width:0;margin:0 0 1.8rem}
 .doll-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .9rem;font:400 1.4rem/1.4 var(--doll-type)}
+#view .doll-directory .doll-ip-title{display:inline-flex;align-items:center;min-width:0;max-width:100%;margin:0;gap:.25em;font:500 clamp(1.5rem,3.2cqi,2rem)/1.35 var(--doll-type);text-wrap:balance}
+#view .doll-ip-title .wiki-fav-btn{flex:none;margin:0;transform:none;width:1.3em;height:1.3em;font-size:inherit}
+#view .doll-ip-title .wiki-fav-btn svg{width:.78em;height:.78em}
+#view .doll-heading .doll-original,.doll-cover small,.doll-year{color:var(--ink-soft);font:400 1.05rem/1.4 var(--doll-type)}
+.doll-cover small{display:block;font-size:.88rem;margin-top:.24rem;overflow-wrap:anywhere}
+.doll-journey>.doll-heading+[data-doll-album],.doll-journey>.doll-year+[data-doll-album]{margin:.6rem 0 1.4rem}
 #view .doll-directory h2{font:500 2rem/1.35 var(--doll-type);margin:0}
 #view .doll-directory h3{font:400 1.35rem/1.4 var(--doll-type);margin:1rem 0 0}
 #view .doll-heading a,#view .doll-line a,#view .doll-books a,#view .doll-photos a{color:var(--ink);text-decoration:none}
@@ -65,7 +71,7 @@
 .doll-books img{display:block;height:14rem;max-width:100%;margin:0 auto .6rem;object-fit:contain;object-position:bottom}
 .doll-photos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.5rem 1rem;margin-top:.9rem;align-items:start}
 .doll-photos a{display:block;min-width:0;overflow-wrap:anywhere;text-align:center;font:400 .98rem/1.42 var(--doll-type);text-wrap:balance}
-#view .doll-photos a img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#fff;margin:0 0 .55rem}
+#view .doll-photos a img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:transparent;margin:0 0 .55rem}
 .doll-photos small,.doll-heading>span,.doll-directory .image-filters>a{font:400 .85rem/1.5 var(--sans);color:var(--ink-soft)}
 .doll-photos small{display:block;margin-top:.15rem;line-height:1.4;font-variant-numeric:tabular-nums}
 .doll-directory .image-filters{max-width:100%;gap:.5rem .85rem}
@@ -115,6 +121,7 @@
 @media(max-width:560px){
   .doll-heading small{flex-basis:100%}
   .doll-line figure{font-size:1rem}
+  .doll-lead .doll-line figure:only-child{flex-basis:min(70%,14rem)}
   [data-doll-album]:is([data-doll-album=mckim],[data-doll-album=many-lands]) .doll-lead .doll-line{--columns:2}
   :is([data-doll-album=mckim],[data-doll-album=many-lands]) .doll-line figure{font-size:.95rem;text-wrap:balance}
   :is(.doll-toys,.doll-pets) .doll-line{--columns:3}

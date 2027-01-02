@@ -47,7 +47,8 @@
 #view .lop-tools button[aria-pressed=true]{background:#187b74;color:#fff}
 .lop-vector img{display:block;width:100%;height:100%}
 .lop-thumb{display:grid;position:relative}
-.lop-thumb svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;overflow:hidden;background:#fff}
+.lop-thumb svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;overflow:hidden;background:transparent}
+.lop nav a:is(:hover,:focus-visible) .lop-thumb>img{opacity:0}
 .lop nav a:is(:hover,:focus-visible) svg{opacity:1}
 @media(max-width:600px){.lop-tools,.lop-hint{padding-right:2.7rem}#view .lop-tools select{min-width:3.7rem;padding-inline:.28rem}}
 
@@ -93,7 +94,6 @@
 .lop-tabs a small{opacity:.75}
 .lop .lop-tabs a[aria-current]{color:var(--paper);background:var(--sage)}
 .lop .lop-samples a{flex-direction:column;gap:.12rem;padding:.12rem .25rem;font-size:.72rem}
-.lop .lop-samples .lop-thumb svg{background:var(--paper)}
 .lop .lop-samples .lop-thumb svg image{mix-blend-mode:multiply}
 .lop .lop-check{display:block;color:var(--ink-soft);margin-top:.5rem}
 .lop-pair [data-mode=mix] .lop-vector{mix-blend-mode:plus-lighter}

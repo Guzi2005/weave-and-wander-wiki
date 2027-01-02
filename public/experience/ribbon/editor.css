@@ -81,7 +81,7 @@
 .rb-stack{position:relative;max-height:clamp(72px,19dvh,186px);overflow:auto;scrollbar-width:thin;touch-action:none}
 .rb-stack button{transition:transform .14s ease-out}
 .rb-work .rb-stack img{height:34px}
-.rb-ghost{position:fixed;top:0;left:0;z-index:30;pointer-events:none;padding:0;background:white;box-shadow:0 3px 10px #0002}
+.rb-ghost{position:fixed;top:0;left:0;z-index:30;pointer-events:none;padding:0;background:transparent;box-shadow:0 3px 10px #0002}
 .rb-slot{position:absolute;left:0;right:0;pointer-events:none;z-index:1}
 .rb-ghost img,.rb-slot img{width:100%;height:34px;display:block}
 .rb-slot>div{position:relative}

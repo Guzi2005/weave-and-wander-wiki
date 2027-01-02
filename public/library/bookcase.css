@@ -40,7 +40,7 @@
 .journal-dolls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.5rem 1rem;align-items:start;padding-bottom:3rem}
 #view .journal-dolls a{min-width:0;overflow-wrap:anywhere;text-align:center;text-decoration:none;color:var(--ink);font:400 1rem/1.42 Ysabeau,"Wiki RunYuan 45W",var(--serif);text-wrap:balance}
 #view :is(.journal-views,.journal-dolls) a:is(:focus-visible,:hover){color:var(--sage)}
-.journal-dolls img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:white;margin-bottom:.55rem}
+.journal-dolls img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:transparent;margin-bottom:.55rem}
 .journal-dolls small{display:block;margin-top:.15rem;font:400 .85rem/1.4 var(--sans);color:var(--ink-soft);font-variant-numeric:tabular-nums}
 @container(max-width:52rem){.journal-dolls{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container(max-width:40rem){.journal-dolls{grid-template-columns:repeat(3,minmax(0,1fr))}}

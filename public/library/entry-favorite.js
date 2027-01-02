@@ -11,6 +11,14 @@ const ENTRY_PATTERNS = [
 const BOOKMARK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4.2L6 21V4Z"/></svg>';
 
 function currentEntryMeta(view) {
+  // Unlike record routes, the IP is in the query. Save its canonical directory link.
+  const paper=view.querySelector('.doll-ip-title[data-paper-href]');
+  if(paper){
+    const img=view.querySelector('.paper-plates img, .doll-single img, .doll-editions img');
+    const src=img?.getAttribute('src')||'';
+    return {href:paper.dataset.paperHref,title:paper.textContent.trim().slice(0,120),
+      cover:src.startsWith('/')&&src.length<=240?src:'',kind:'纸偶',h1:paper};
+  }
   const hash = location.hash.split('?')[0];
   const overview = view.querySelector('.ap-book-overview');
   const book = Boolean(overview) || isBookFavorite({href:hash});
@@ -38,7 +46,7 @@ function currentEntryMeta(view) {
 export function mountEntryFavorite({ view, getUser, setUser }) {
   view.querySelector('.wiki-fav-btn')?.remove();
   const user = getUser?.();
-  if (!user) return;
+  if (!user && !view.querySelector('.doll-ip-title[data-paper-href]')) return;
   const meta = currentEntryMeta(view);
   if (!meta) return;
 
@@ -54,14 +62,18 @@ export function mountEntryFavorite({ view, getUser, setUser }) {
     const saved = isSaved();
     btn.setAttribute('aria-pressed', String(saved));
     btn.classList.toggle('is-saved', saved);
-    btn.title = saved ? '已收藏，点击取消' : '收藏到个人主页';
+    btn.title = !getUser?.() ? '登录后收藏' : saved ? '已收藏，点击取消' : '收藏到个人主页';
     btn.setAttribute('aria-label', btn.title);
   }
   sync();
 
   let busy = false;
   btn.onclick = async () => {
-    if (busy || !getUser()) return;
+    if (busy) return;
+    if (!getUser?.()) {
+      document.querySelector('.wiki-account-link')?.click();
+      return;
+    }
     busy = true;
     btn.disabled = true;
     const prev = list();
@@ -75,9 +87,13 @@ export function mountEntryFavorite({ view, getUser, setUser }) {
         body: JSON.stringify({ favorites: next }),
       });
       const data = await res.json();
-      if (res.ok && data.user) setUser?.(data.user);
+      if (!res.ok || !data.user) throw Error('收藏未更新，请稍后重试');
+      setUser?.(data.user);
       sync();
-    } catch {}
+    } catch {
+      btn.title = '收藏未更新，请稍后重试';
+      btn.setAttribute('aria-label',btn.title);
+    }
     finally {
       busy = false;
       btn.disabled = false;
