@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {formChoices,clothChain} from '../public/library/museum-fit.js';
+import {cutWaist,hangingSkirt,clearSeat} from '../public/library/doll-skirt.js';
 import {samShirt} from '../public/library/sam-shirt.js';
 import {GLTFLoader} from '../public/vendor/three/addons/loaders/GLTFLoader.js';
 import {Vector3} from '../public/vendor/three/build/three.module.js';
@@ -123,4 +124,32 @@ test('SAM 小人以参考图的腰线与裙长为准',()=>{
   fitSamLayer(p,[0,.914,.11,0,.009,.19],'Skirt_full',{doll:true,W:samWaist,S:1.936});
   assert.ok(Math.abs((2.64-p[1])/2.64-575/1361)<.005);
   assert.ok(Math.abs((2.64-p[4])/2.64-1199/1361)<.01);
+});
+
+test('平裁小人半裙固定自然腰，重力预垂、转身滞后和停转后回稳',()=>{
+  assert.equal(cutWaist,1.52);
+  const cloth=hangingSkirt(cutWaist,1.26,.47);
+  const base=[0,cutWaist,.16,0,1.18,.246,0,.26,.362,.46,.26,0];
+  const p=base.slice(),follow=cloth.bind(base);
+  follow(p);
+  const rest=p.slice();
+  assert.ok(rest[7]<base[7]);
+  for(let frame=0;frame<16;frame++)cloth.advance(1/60,.08);
+  follow(p);
+  assert.deepEqual(p.slice(0,3),base.slice(0,3));
+  assert.ok(p[6]<rest[6]-.04);
+  assert.ok(Math.abs(p[6]-rest[6])>Math.abs(p[3]-rest[3]));
+  assert.ok(Math.hypot(p[9],p[11])<.56);
+  for(let frame=0;frame<158;frame++)cloth.advance(1/60,0);
+  follow(p);
+  assert.deepEqual(p,rest);
+  assert.equal(cloth.advance(1/60,0),false);
+});
+
+test('贴近大腿的褶谷向外让位，腰头和裙摆不受挤压',()=>{
+  const p=[.195,cutWaist,0,.16,1.12,.105,.36,.26,0];
+  clearSeat(p,cutWaist);
+  assert.ok(p[3]>.16&&p[5]>.105);
+  assert.equal(p[0],.195);
+  assert.equal(p[6],.36);
 });
