@@ -19,12 +19,10 @@ export function cropCrown(g){
         const x=p.getX(j),z=p.getZ(j),y=p.getY(j);
         const cut=-.172+.009*sin(137*x+53*z)+.007*cos(83*z-74*x);
         const fade=smoothstep(-y,.103,-cut);
-        // The front panels end beside the cheek. Tuck only the rear
-        // overlap inward, otherwise the trimmed temples cut into the jaw.
-        const temple=smoothstep(z,-.02,.02)*smoothstep(-y,.104,.15);
-        const side=Math.sign(x);
-        const lateral=lerp(x*(1-.14*fade),side*Math.max(Math.abs(x),.069),temple);
-        xyz.push(lateral,Math.max(cut,y),z*(1-.17*fade));
+        // Let the temples taper under the moving locks at their native
+        // position. The front surface of the face supplies the clearance.
+        const rear=smoothstep(-z,-.02,.02);
+        xyz.push(x*(1-.14*fade*rear),Math.max(cut,y),z*(1-.17*fade*rear));
         st.push(uv.getX(j),uv.getY(j));
       }
       indices.push(map.get(j));
@@ -33,6 +31,53 @@ export function cropCrown(g){
   g.setIndex(indices);
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(st,2));
+}
+
+// A small height field in the head's rest frame. Sample the brow and cheek
+// mesh once, then limit the slope of the envelope between sparse vertices.
+// Unlike a radial constraint this allows hair to slide across the forehead.
+function faceField(body,lateral=false){
+  const a=body.geometry.attributes.position,top=vec().fromBufferAttribute(a,881);
+  const size=101,scale=500,mid=50,depth=new Float32Array(size*size);
+  for(let i=0;i<a.count;i++){
+    const dx=a.getX(i)-top.x,dz=a.getZ(i)-top.z;
+    const x=mid+Math.round((lateral?dz:dx)*scale),y=Math.round((top.y-a.getY(i))*scale);
+    if(x<0||x>=size||y<0||y>=size)continue;
+    const k=y*size+x;
+    depth[k]=Math.max(depth[k],lateral?Math.abs(dx):dz);
+  }
+  // Bound the falloff across the temples more loosely than down the cheek.
+  for(let i=0;i<depth.length;i++){
+    if(i%size)depth[i]=Math.max(depth[i],depth[i-1]-.0024);
+    if(i>=size)depth[i]=Math.max(depth[i],depth[i-size]-.0012);
+  }
+  for(let i=depth.length-1;i>=0;i--){
+    if((i+1)%size)depth[i]=Math.max(depth[i],depth[i+1]-.0024);
+    if(i+size<depth.length)depth[i]=Math.max(depth[i],depth[i+size]-.0012);
+  }
+  return p=>{
+    const x=(lateral?p.z:p.x)*scale+mid,y=-p.y*scale,i=Math.floor(x),j=Math.floor(y),k=j*size+i;
+    if(i<0||i>=size-1||j<0||j>=size-1)return;
+    const z=lerp(lerp(depth[k],depth[k+1],x-i),lerp(depth[k+size],depth[k+size+1],x-i),y-j);
+    if(lateral)p.x=Math.sign(p.x)*Math.max(Math.abs(p.x),z+.009);
+    else p.z=Math.max(p.z,z+.007);
+  };
+}
+
+// Off-centre part. Short locks brush the brow, longer ones pass outside
+// the eye and turn back in towards the cheek, then fall in front of the ear.
+function fringePath(side,q,child,male,phase){
+  const length=.080+.120*q+(male?.009:0)-(child?.007:0)+.006*cos(phase);
+  const x=.011+.056*smoothstep(q,-.055,.49)+.007*q;
+  const depth=.101-.057*smoothstep(q,.07,.96);
+  const root=.006+side*.002;
+  const points=[vec(root,-.009,.048-.017*q),
+    vec(root+side*(.001+.026*q),-.032,.083-.016*q),
+    vec(side*(x*.6+.004*sin(phase))+.005,-.060,.099-.028*q)];
+  if(length>.107)points.push(vec(side*x,-.093,depth+.002));
+  if(length>.155)points.push(vec(side*(x-.005),-.132,depth-.005));
+  points.push(vec(side*(x+.004+.008*sin(phase)),-length,depth-.005-.003*q));
+  return new T.CatmullRomCurve3(points);
 }
 
 export function shoulderLocks(hair,crown,kind,body){
@@ -44,17 +89,27 @@ export function shoulderLocks(hair,crown,kind,body){
   const signed=()=>random()*2-1;
   const detail=hair.getObjectByName('FineHair');
   const fibres=[],axes=[],tones=[],widths=[],faces=[];
-  for(let layer=0;layer<2;layer++){
-    const count=layer?27:34;
+  const fitFace=faceField(body),fitSide=faceField(body,true);
+  function clearTemple(p){
+    if(p.y>-.052||p.z<-.038||Math.abs(p.x)<.025)return;
+    const x=p.x;
+    fitSide(p);
+    p.x=lerp(x,p.x,smoothstep(-p.y,.052,.075)*smoothstep(p.z,-.038,-.01));
+  }
+  for(let layer=0;layer<3;layer++){
+    const fringe=layer===2,count=fringe?30:layer?27:34;
     for(let j=0;j<count;j++){
       const a=2.26*(2*(j+.18*signed())/(count-1)-1);
       const side=Math.sign(a),front=smoothstep(Math.abs(a),1.4,2.28);
       const phase=random()*PI*2,bend=signed()*.013,wave=.004+random()*.009;
       const root=.064+.024*random()+front*.005;
       const end=(child?.25:male?.28:.272)-.014*layer-.025*front+.019*signed();
-      const width=(layer?.012:.014)*(.84+random()*.36);
-      const chain={base:points.length/3,nodes:[],strands:[],
+      const q=clamp(Math.abs((2*j+1)/count-1)+.04*sin(phase),0,1);
+      const path=fringe&&fringePath(side,q,child,male,phase);
+      const width=(fringe?.006+.003*q:layer?.012:.014)*(.84+random()*.36);
+      const chain={fringe,layer,base:points.length/3,nodes:[],strands:[],
         stiffness:.004+.007*random()+layer*.0006,drag:.897+.036*random(),mass:.68+.41*random()};
+      if(fringe){chain.stiffness+=.048-.032*q;chain.mass*=.18+.47*q}
       chains.push(chain);
       const tex=.065+random()*.18;
       for(let i=0;i<=segments;i++){
@@ -70,9 +125,24 @@ export function shoulderLocks(hair,crown,kind,body){
         const rear=(male?.143:child?.116:.108);
         const z=-r*cos(angle)
           -smoothstep(cos(angle),-.28,1)*(rear-(male?.095:.089))*spread+f*(front*.014-.015)+.005*f*cos(phase+5*t);
-        const rest=vec(x,-d,z),prev=chain.nodes.at(-1);
-        const w=width*(1-.72*smoothstep(t,.33+.15*cos(phase),1)**1.2);
-        const twist=angle+.36*sin(phase+4*t)*t;
+        const rest=path?path.getPointAt(t):vec(x,-d,z),prev=chain.nodes.at(-1);
+        if(fringe)fitFace(rest);
+        else if(layer){
+          // Sweep each outer card up over the crown. Vary the emergence
+          // depth so that there is no shared horizontal junction at the ear.
+          const depth=lerp(.004+.007*sin(phase),end,t);
+          const arc=Math.sqrt(1-clamp(1-depth/.105,0,1)**2);
+          const join=smoothstep(t,.29,.67);
+          const radius=.012+.088*arc+(male?.003:0)+.003*sin(phase+4*t);
+          const back=smoothstep(cos(a),-.22,1)*(rear-.094);
+          rest.lerp(vec(radius*sin(a)+.003,-depth,-radius*cos(a)-back),1-join);
+        }else{
+          const inset=.048*(1-smoothstep(t,.03,.51))*(1-front);
+          rest.x*=1-inset;
+          rest.z*=1-inset;
+        }
+        const w=width*(1-(fringe?.93:.77)*smoothstep(t,.33+.15*cos(phase),1)**1.2);
+        const twist=fringe?side*(PI-.84*q*smoothstep(t,.2,.76)):angle+.36*sin(phase+4*t)*t;
         const across=vec(cos(twist),0,sin(twist)),out=vec(sin(twist),0,-cos(twist));
         const node={rest,pos:rest.clone(),last:rest.clone(),across,out,w,
           length:i?rest.distanceTo(prev.rest):0};
@@ -83,7 +153,7 @@ export function shoulderLocks(hair,crown,kind,body){
           points.push(p.x,p.y,p.z);
           flow.push(0,-1,0);
           coords.push(tex+u*width*.98,.78-.606*t);
-          fade.push(Math.min(t*3.2,1,(1-t)*3.4)*(1-.83*Math.abs(u)**3));
+          fade.push(Math.min(t*(layer===1?5:3.2),1,(1-t)*3.4)*(1-.83*Math.abs(u)**3));
           if(k&&i)indices.push(index-columns-1,index-columns,index,index-columns-1,index,index-1);
         }
       }
@@ -118,16 +188,23 @@ export function shoulderLocks(hair,crown,kind,body){
     mesh.frustumCulled=false;
     return view;
   }
+  const p=vec();
   const crownPoints=[hair,detail].map(mesh=>{
     const rest=mesh.geometry.attributes.position.array.slice(),ids=[];
-    for(let i=0;i<rest.length;i+=3)if(rest[i+1]<crown.y-.125)ids.push(i);
+    for(let i=0;i<rest.length;i+=3){
+      p.fromArray(rest,i).sub(crown);
+      clearTemple(p);
+      rest[i]=p.x+crown.x;
+      mesh.geometry.attributes.position.array[i]=rest[i];
+      if(p.y<-.125)ids.push(i);
+    }
     return {mesh,rest,ids};
   });
   const cards=append(hair,{position:points,flow,normal:new Float32Array(points.length),uv:coords,coverage:fade},indices);
   const fine=append(detail,{position:fibres,axis:axes,color:tones,radius:widths},faces);
   const head=body.skeleton.bones.find(b=>b.name==='Head');
   const field=contactField(body,head,crown,kind);
-  const tangent=vec(),across=vec(),out=vec(),p=vec(),vel=vec(),delta=vec();
+  const tangent=vec(),across=vec(),out=vec(),vel=vec(),delta=vec();
   function paint(){
     for(const {mesh,rest,ids} of crownPoints){
       const a=mesh.geometry.attributes.position.array;
@@ -137,16 +214,20 @@ export function shoulderLocks(hair,crown,kind,body){
         a[i+1]=p.y+crown.y;
       }
     }
-    for(const {nodes,base,strands} of chains){
+    for(const {nodes,base,strands,fringe,layer} of chains){
       for(let i=0;i<=segments;i++){
         const n=nodes[i],t=i/segments;
-        tangent.subVectors(nodes[Math.min(i+1,segments)].pos,nodes[Math.max(0,i-1)].pos).normalize();
+        // Pin the orientation too. A moving first tangent would pivot the
+        // outer vertices and fine fibres around a stationary centre point.
+        if(i===0)tangent.subVectors(nodes[1].rest,n.rest).normalize();
+        else tangent.subVectors(nodes[Math.min(i+1,segments)].pos,nodes[i-1].pos).normalize();
         across.copy(n.across).addScaledVector(tangent,-n.across.dot(tangent)).normalize();
         out.crossVectors(across,tangent).normalize();
-        out.lerp(n.out,.92*(1-smoothstep(t,.31,.68))).normalize();
+        if(!layer)out.lerp(n.out,.92*(1-smoothstep(t,.31,.68))).normalize();
         for(let j=0;j<columns;j++){
           const u=2*j/(columns-1)-1,k=base+i*columns+j;
           p.copy(n.pos).addScaledVector(across,n.w*u).addScaledVector(out,-.23*n.w*u*u);
+          if(fringe)fitFace(p);else clearTemple(p);
           field.clear(p);p.add(crown);
           cards.position.setXYZ(k,p.x,p.y,p.z);
           cards.flow.setXYZ(k,tangent.x,tangent.y,tangent.z);
@@ -156,6 +237,7 @@ export function shoulderLocks(hair,crown,kind,body){
           const k=s.first+i*2;
           p.copy(n.pos).addScaledVector(across,n.w*s.u+.004*sin(s.phase+t*5)*t*t)
             .addScaledVector(out,s.lift-.23*n.w*s.u*s.u).addScaledVector(tangent,.008*t*t*sin(s.phase));
+          if(fringe)fitFace(p);else clearTemple(p);
           field.clear(p);p.add(crown);
           for(let j=k;j<k+2;j++){
             fine.position.setXYZ(j,p.x,p.y,p.z);
@@ -168,7 +250,7 @@ export function shoulderLocks(hair,crown,kind,body){
     g.normal.needsUpdate=g.position.needsUpdate=g.flow.needsUpdate=h.position.needsUpdate=h.axis.needsUpdate=true;
   }
   function solve(speed,accel){
-    for(const {nodes,stiffness,drag,mass} of chains){
+    for(const {nodes,stiffness,drag,mass,fringe} of chains){
       for(let i=1;i<=segments;i++){
         const {pos,last,rest}=nodes[i],t=i/segments;
         vel.subVectors(pos,last).multiplyScalar(drag);
@@ -195,9 +277,14 @@ export function shoulderLocks(hair,crown,kind,body){
         delta.multiplyScalar(1-n.length/Math.max(.00001,delta.length()));
         n.pos.addScaledVector(delta,i===1?-1:-.6);
         if(i>1)prev.pos.addScaledVector(delta,.4);
-        const min=Math.min(Math.hypot(n.rest.x,n.rest.z+offset),lerp(.084,child?.057:.065,smoothstep(-n.pos.y,.16,.224)));
-        const r=Math.hypot(n.pos.x,n.pos.z+offset);
-        if(r<min&&r>1e-6){n.pos.x*=min/r;n.pos.z=(n.pos.z+offset)*min/r-offset}
+        if(fringe){
+          fitFace(n.pos);
+        }else{
+          clearTemple(n.pos);
+          const min=Math.min(Math.hypot(n.rest.x,n.rest.z+offset),lerp(.084,child?.057:.065,smoothstep(-n.pos.y,.16,.224)));
+          const r=Math.hypot(n.pos.x,n.pos.z+offset);
+          if(r<min&&r>1e-6){n.pos.x*=min/r;n.pos.z=(n.pos.z+offset)*min/r-offset}
+        }
         field.slide(n,iter===4);
       }
     }

@@ -97,6 +97,23 @@ test('齐肩发的独立发束避让移动的衣领和抬起的肩膀',()=>{
       parent[find(idx[i+1])]=find(idx[i]);
       parent[find(idx[i+2])]=find(idx[i]);
     }
+    // Follow connected cards in the head frame. A shoulder-length card
+    // should continue past the old join near the ear and into the crown.
+    const origin=hair.worldToLocal(top.clone()),spans=new Map(),bangs=new Set(),temples=new Set();
+    const coverage=hair.geometry.attributes.coverage;
+    for(let i=0;i<a.count;i++){
+      const root=find(i),x=rest[3*i]-origin.x,d=origin.y-rest[3*i+1],z=rest[3*i+2]-origin.z;
+      const span=spans.get(root)??[Infinity,-Infinity];
+      span[0]=Math.min(span[0],d);
+      span[1]=Math.max(span[1],d);
+      spans.set(root,span);
+      if(coverage.getX(i)<.5||distance(a.array,rest,3*i)<.0001)continue;
+      if(d>.06&&d<.098&&Math.abs(x)<.033&&z>.09)bangs.add(Math.sign(x));
+      if(d>.116&&d<.174&&Math.abs(x)<.069&&z>.056)temples.add(Math.sign(x));
+    }
+    assert.equal(bangs.size,2,kind+' 两侧刘海可随转身移动');
+    assert.equal(temples.size,2,kind+' 耳前鬓发延至面颊');
+    assert.ok([...spans.values()].filter(([start,end])=>start<.025&&end>.195).length>=12,kind+' 头顶到肩部发束连续');
     const peaks=new Map();
     for(let i=0;i<a.count;i++){
       const d=distance(a.array,rest,3*i);
