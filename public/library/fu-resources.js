@@ -99,6 +99,35 @@ function exhibition(prefix,id,title,foreign,url){
     summaryReference:intro,summaryOrigin:'original-edited',summarySourceUrl:url,sections,exhibits,sources,
     relatedResources:[siteId,...(isLiv?['skm-fi','erm-ee','lnvm']:orgs.map(m=>m.id))],relatedLinks:[hub]};
 }
-export const fuResources=[...orgs,site,
+// The museum owns the objects. Its catalogue and the Finno-Ugric portal
+// describe the same coat under different identifiers.
+const museum=orgs.find(row=>row.id==='neprajz');
+const home='https://gyujtemeny.neprajz.hu/hu/';
+const ref=(title,url,section)=>({title,url,section,author:'Néprajzi Múzeum',accessed:'2027-01-02'});
+const collections=ref('Online gyűjtemény',home,'Gyűjteményeink');
+const search=ref('Műtárgyak',home+'collection/','Összetett keresés');
+const textiles=ref('Collection of Textiles and Costumes',
+  'https://www.neprajz.hu/en/gyujtemenyek/collections-of-artefacts/collection-of-textiles/collection_of_textiles_and_costumes.html',
+  '馆藏范围与早期征集，第 1–2 段');
+const collection={id:'neprajz-collection',kind:'websites',title:'匈牙利民族志博物馆馆藏数据库',
+  names:[{lang:'hu',text:'Online gyűjtemény'},{lang:'en',text:'Online Collection'}],
+  host:museum.title,catalogLabel:'馆藏数据库',url:home,country:museum.country,place:museum.place,regionId:museum.regionId,
+  nodeRefs:[...museum.nodeRefs],relatedResources:[museum.id],curated:true,
+  logo:museum.logo,cover:folder+'neprajz-collection.jpg',coverFit:'contain',
+  siteImages:[{src:museum.logo,alt:'Néprajzi Múzeum',view:{scale:.86}},
+    {src:folder+'neprajz-collection.jpg',alt:'Online gyűjtemény ｜ Online Collection'}],
+  summary:'馆藏分为纺织与服饰、习俗与游戏、摄影、手稿等专藏。地域专藏包括非洲、美洲、亚洲、欧洲和大洋洲。',
+  summaryOrigin:'original-edited',summaryReference:collections,summarySourceUrl:home,
+  sections:[{key:'search',title:'馆藏检索',origin:'original-edited',reference:search,sourceUrl:search.url,
+    text:'高级检索可按藏品名称、题名或登录号查找。制作、使用和采集各有独立的起止时间，还可筛选附图、有题记、有文献引用或展出的藏品。'}],
+  sources:[collections,search,ref('Online gyűjtemény','https://gyujtemeny.neprajz.hu/hero.jpg','馆方首页分享题图 © Néprajzi Múzeum'),
+    ref('Online Collection','https://www.neprajz.hu/en','Collections 导航及页首馆徽')]};
+museum.names.push({lang:'zh',text:'匈牙利民族志博物馆'});
+museum.relatedResources.unshift(collection.id);
+museum.sections.push({key:'textiles',title:'纺织与服饰收藏',origin:'original-edited',reference:textiles,sourceUrl:textiles.url,
+  text:'这项专藏收录历史上匈牙利疆域内的匈牙利民间服饰、民族服装和家用织物，制作工具另行归类。早期征集与三次展览有关，分别是 1873 年维也纳世界博览会、1885 年布达佩斯全国展览会和 1896 年千年纪念展。'});
+museum.sources.push(textiles,collections);
+site.relatedLinks.push({label:'NM 97015 男式厚呢外套',category:'服饰图鉴',href:'#/asset/WW-FU-NM-97015'});
+export const fuResources=[...orgs,site,collection,
   exhibition('l',liv,'利沃尼亚传统服饰','Traditional Livonian Clothing','https://et.wikipedia.org/wiki/Vikipeedia:GLAM/Traditional_Livonian_Clothing/Introduction'),
   exhibition('s',set,'塞托传统服饰','Traditional Seto Clothing','https://et.wikipedia.org/wiki/Vikipeedia:GLAM/Traditional_Seto_Clothing')];

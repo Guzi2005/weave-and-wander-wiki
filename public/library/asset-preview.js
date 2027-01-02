@@ -1305,7 +1305,7 @@ export function createAssetPreview(data,options={}){
       const wikiLabel=site.id==='wikipedia'?({ja:'日文',en:'英文',de:'德文'}[source.language]||'')+'　'+source.title:'';
       siteCard=`<template data-source-site${wikiLabel?' data-wiki-label="'+escape(wikiLabel)+'"':''}><div class="rm-toc-site">
         <div class="rm-source-identity">
-          <a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}${site.kind==='institutions'&&site.cover&&!site.logoOnly&&(site.logo||site.backdropLogo)&&site.cover!==(site.logo||site.backdropLogo)?image(site.cover,''):''}</a>
+          ${site.catalogLabel?`<small>${escape(site.catalogLabel)}</small>`:''}<a class="rm-site-brand" href="${researchEntryHref(site)}">${site.backdropLogo||site.logo||site.cover?image(site.backdropLogo||site.logo||site.cover,site.title):escape(site.title)}${site.kind==='institutions'&&site.cover&&!site.logoOnly&&(site.logo||site.backdropLogo)&&site.cover!==(site.logo||site.backdropLogo)?image(site.cover,''):''}</a>
           <div class="rm-site-citations"><small>${webReference(source,{compact:true})}</small>${citations?`<ol>${citations}</ol>`:''}</div>
         </div>
         <div class="rm-source-actions">
@@ -1318,8 +1318,8 @@ export function createAssetPreview(data,options={}){
     if(owner&&owner!==institution&&owner!==site)siteCard+=institutionReference(owner,'收藏机构');
     if(institution?.institutionType==='文创品牌'&&institution!==site){
       siteCard+=institutionReference(institution,'品牌');
-    }else if(institution?.kind==='institutions'&&institution!==site&&!isDoll(item.record)){
-      siteCard+=institutionReference(institution,item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
+    }else if(institution?.kind==='institutions'&&institution!==site&&(!isDoll(item.record)||site?.catalogLabel)){
+      siteCard+=institutionReference(institution,site?.catalogLabel?'收藏机构':item.record?.collection_id==='estonian-dance'?'形制参考机构':'来源机构');
     }
     if(item.record?.id?.startsWith('WW-PD-'))siteCard+=bookLinks(item.record.id);
     const sheet=museumDoll(item.record?.id);
