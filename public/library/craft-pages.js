@@ -1,3 +1,4 @@
+import {toolMap,placeTags} from './limis-tool-place.js';
 import {spinningTools} from './lnm-spinning.js';
 import {limisDetails} from './limis.js';
 import {esc} from './region-entry-cards.js';
@@ -21,7 +22,7 @@ const available={
 };
 const meta={
   wheel:{
-    facts:[['使用地','立陶宛维尔纽斯'],['年代','20 世纪上半叶'],['高度','114 厘米'],['轮径','58 厘米'],['材料与工艺','木材、车削、雕刻'],['初始登记号',wheel.primaryAccountingNo]],
+    facts:[['使用地',placeTags(tool(28))],['年代','20 世纪上半叶'],['高度','114 厘米'],['轮径','58 厘米'],['材料与工艺','木材、车削、雕刻'],['初始登记号',wheel.primaryAccountingNo]],
     sources:[
       ['立陶宛国家博物馆，LIMIS，LNM EM 4969，描述与尺寸',tool(28).source],
       ['Laima Lapėnaitė，纺纱工具展，第 26、28、31 页。演示影像由 Silvestras Samsonas 拍摄，CC BY-NC-ND 4.0',tool(28).reference.url],
@@ -76,7 +77,7 @@ export function craftPage(p,heading,breadcrumb,resources){
   const source=resources.find(r=>r.id===p.site);
   const side='<template data-source-site><section class="prop-facts" data-ai-section="'+p.id+':facts"><h2>模型信息</h2><dl class="kamon-metadata">'+
     data.facts.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl></section></template>'+
-    (hasPhoto?institutionReference(resources.find(r=>r.id===p.museum),'馆藏机构')+
+    (hasPhoto?toolMap(tool(28))+institutionReference(resources.find(r=>r.id===p.museum),'馆藏机构')+
       '<template data-source-site><div class="rm-toc-site"><small>来源站点</small><a class="rm-site-brand" href="'+researchEntryHref(source)+'"><img src="'+esc(source.logo)+'" alt="LIMIS"></a></div></template>':'');
   const views=p.views.map((v,i)=>'<button type="button" data-view="'+i+'">'+v.label+'</button>').join('');
   const medium='<div class="prop-pair craft-stage '+(hasPhoto?'':'prop-game')+'" data-toc-title="三维复刻">'+
@@ -90,7 +91,8 @@ export function craftPage(p,heading,breadcrumb,resources){
     date:info.publicationDateTime.slice(0,10),modified:info.updateDateTime.slice(0,10)}},esc,{localViews:p.views}):'';
   return side+breadcrumb+heading+medium+section('description','描述',original+'<p>'+data.description+foot(1)+'</p>')+
     section('reconstruction','复刻依据',data.reconstruction.map(([t,i])=>'<p>'+t+foot(i)+'</p>').join('')+
-      (hasPhoto?'<p>站内馆图　'+[28,27,29].map(n=>'<a href="'+esc(tool(n).href)+'">'+tool(n).accession+'</a>').join('　')+'</p>':''))+
+      (hasPhoto?'<p>整机原型　<a href="'+esc(p.imageEntry)+'">'+p.accession+'</a>　<a href="'+researchEntryHref(resources.find(r=>r.id===p.exhibition))+'">纺纱工具展第 28 页</a></p>'+
+        p.componentEntries.map(([href,part])=>'<p>'+part+'参考　<a href="'+esc(href)+'">'+spinningTools.find(r=>r.href===href).accession+'</a></p>').join(''):''))+
     record+'<footer class="rm-reference-footer"><details class="rm-sources"><summary>资料来源与许可</summary><ol>'+
     data.sources.map(([t,url])=>'<li tabindex="-1"><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(t)+'</a></li>').join('')+
     '</ol><p>访问于 '+(p.craft==='yard'?'2027-01-02':'2027-01-01')+'。模型独立绘制，外部图版与演示影像的权利归各自权利人。</p></details></footer>';

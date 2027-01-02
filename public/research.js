@@ -27,7 +27,8 @@ import {mountBookIndex,createBookIndex,groupIssues,magazineMetadata} from './lib
 import {isBookRecord} from './library/book-subjects.js';
 import {researchCode,researchEntryHref} from './library/research-routes.js';
 import {exhibitionCaption,researchWall} from './library/research-wall.js';
-import {relatedProps} from './library/prop-catalog.js';
+import {applyLimisPictures,toolByHref} from './library/limis-pictures.js';
+import {relatedProps,modelsForImage} from './library/prop-catalog.js';
 import {breadcrumb} from './library/breadcrumb.js';
 import {createAssetItems,renderBookshelf,renderShelfBook} from './library/asset-preview.js';
 import {mountRelationEntry} from './library/relation-entry.js';
@@ -169,6 +170,7 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
   const [catalog,bootstrap,knowledge,edits]=await Promise.all([api('/api/research'),library,browse?null:loadKnowledgeBase(),api('/api/section-edits',{cache:'no-store'}).catch(()=>[])]);
   if(isStale(token))return;
   const ethnic=new Map(knowledge?ethnicOptions(knowledge):[]);
+  applyLimisPictures(edits);
   const resources=withResearchPresets(catalog.resources),records=atlasRecords(bootstrap,tagRows(edits));
   if(!readOnly&&canEditComposition&&!browse)Promise.all([import('./library/catalog-options.js'),import('./library/catalog-targets.js')])
     .then(([{catalogData},{catalogTargets}])=>{if(!isStale(token))catalogData(records,resources,catalogTargets(records,resources,knowledge))});
@@ -718,12 +720,13 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
       }
       if(section.tools){
         content.push(el('ol',{class:'show-object-index'},section.tools.map(t=>el('li',{value:t.slide},[
-          el('a',{href:t.href},[...(t.accession?[el('bdi',{class:'ap-accession',text:t.accession+' '})]:[]),el('span',{text:t.label})])
+          el('a',{href:t.href},[...(t.accession?[el('bdi',{class:'ap-accession',text:t.accession+' '})]:[]),el('span',{text:t.label})]),
+          ...modelsForImage(t.href).map(({model,role})=>el('a',{href:model.href,text:'　'+(t.href===model.imageEntry?'查看三维复刻':role+'模型')}))
         ]))));
       }
       if(section.plates?.length){
         const gallery=el('ol',{class:'limis-show-plates','aria-label':'展览图版'},section.plates.map(p=>{
-          const img=el('img',{src:p.cover,alt:p.title,loading:'lazy',referrerpolicy:'no-referrer'});
+          const img=el('img',{src:toolByHref(p.href)?.cover||p.cover,alt:p.title,loading:'lazy',referrerpolicy:'no-referrer'});
           img.onerror=()=>img.replaceWith(el('span',{text:'请从馆方图版查看'}));
           return el('li',{},[el('a',{href:p.href},[
             el('span',{class:'limis-show-frame'},[img]),
@@ -872,7 +875,12 @@ export async function renderResearch({view,el,api,setNavCurrent,pathPart,params,
         .map(style=>({title:style.title,href:assetHref('node-'+n.id)+'?preset='+encodeURIComponent(style.id),category:'节点样式',cover:style.image||n.image}))),
       ...(bootstrap.data.nodes||[]).filter(n=>n.record_id && siteRecordIds.has(n.record_id)).map(n=>({title:n.group==='ethnic-accessories'?'民族配饰 · '+n.label:n.label,href:assetHref('node-'+n.id),category:'节点样式',cover:n.image})),
       ...books.filter(book=>!book.cover&&museumBooks(book.record).has(entry.id)).map(book=>({title:book.title,href:assetHref(book.id),category:'相关文献'})),
-      ...(entry.relatedLinks||[]).filter(l=>!linkedBooks.has(l.href)).map(l=>({title:l.label,href:l.href,category:l.category,cover:l.cover})),
+      ...(entry.relatedLinks||[]).filter(l=>!linkedBooks.has(l.href)).map(l=>{
+        const row=toolByHref(l.href);
+        if(!row)return {title:l.label,href:l.href,category:l.category,cover:l.cover};
+        const primary=modelsForImage(l.href).find(({model})=>model.imageEntry===l.href);
+        return {title:row.title,titlePrefix:row.accession,href:l.href,category:row.type,cover:row.cover,modelHref:primary?.model.href};
+      }),
     ];
     for(const resource of related){
       if(shows.includes(resource)||institutions.includes(resource)||platforms.includes(resource))continue;

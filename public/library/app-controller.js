@@ -1,4 +1,6 @@
 import {mountNodeFitting} from './node-fitting.js';
+import {applyLimisPictures} from './limis-pictures.js';
+import {mountToolMaps} from './limis-tool-place.js';
 import {applyCardPictures} from './card-catalog.js';
 import {applyStampPictures} from './stamps/pictures.js';
 import {withResearchPresets} from './research-presets.js';
@@ -54,6 +56,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
   const [persistence,knowledge,covers]=await Promise.all([createProjectPersistence({readOnly}),loadKnowledgeBase(),readPageJSON('/api/section-edits',{cache:'no-store'},3500).catch(()=>[])]);
   applyStampPictures(covers);
   applyCardPictures(covers);
+  applyLimisPictures(covers);
   // 和研究资料页一样保留动态导入，避免打包器把联想词库内联成独立副本。
   // 直达图像页时身份确认可能晚于资料加载，沿用同一内容权限的异步结果。
   void Promise.resolve(canEditPictures).then(async allowed=>{
@@ -107,6 +110,7 @@ export function createProjectLibrary(view,{readOnly=false,canEditTags=false,canE
        decorateArchive(root,location.hash);
        if(id.startsWith('asset:')||id==='assets')mountSubjects(root,routeMapping(location.hash));
        instance.toc.mount(id,root);
+       mountToolMaps(root);
      };
      // World and ethnographic pages bypass renderExtraArticle, so release the previous editor.
      if(id==='assets'||id.startsWith('asset:'))instance.assets.mount(root,{onContentChanged:mountArticleDetails});

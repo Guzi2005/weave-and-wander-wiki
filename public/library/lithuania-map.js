@@ -71,8 +71,7 @@ function pathForGeometry(geometry){
 export function lithuaniaSwatch(layer,index){
   return 'lt-swatch-'+index;
 }
-export function renderLithuaniaFeatures(features,layer,selected=''){
-  const origin=lemOrigin(selected);
+export function renderLithuaniaFeatures(features,layer,selected='',origin=lemOrigin(selected)){
   if(origin)selected=origin.area;
   const label=lithuaniaLayers[layer].name;
   let marker='',credit='';
@@ -101,6 +100,10 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
     return `<a class="lt-map-area ${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}" ${selected===id?'aria-current="page"':''} aria-label="${esc(name+'（'+nativeName+'）')}"><title>${esc(name+'（'+nativeName+'）')}</title>${path}</a>`;
   }).join('');
   const svg=`<svg class="lt-map-svg" viewBox="0 0 585 449" role="group" aria-label="立陶宛${label}地图">${shapes}${marker}</svg>`;
+  if(origin&&!selected){
+    return svg+'<p class="lt-map-caption">'+esc(origin.role)+'　'+esc(origin.place)+'</p>'+
+      '<a class="lt-map-parent" href="#/region/world-440?layer=counties">立陶宛行政县地图</a><figcaption>'+renderCredit(layer)+'</figcaption>';
+  }
   if(selected){
     const current=features.find(f=>f.properties.id===selected);
     if(!current)return '';
@@ -120,18 +123,18 @@ export function renderLithuaniaFeatures(features,layer,selected=''){
   const rows=features.filter(f=>f.properties.id).map(({properties:{id,name,nativeName}},index)=>`<li><a class="${lithuaniaSwatch(layer,index)}" href="${recordHref(id)}"><i></i><span>${esc(name)}<small>${languageText(nativeName,'lt')}</small></span></a></li>`).join('');
   return `${svg}<ul class="lt-map-legend">${rows}</ul>${renderCredit(layer)}`;
 }
-function loadInto(element,layer,id=''){
+export function loadInto(element,layer,id='',origin=lemOrigin(id)){
   element.dataset.ltVisible=layer;
   element.innerHTML='<p class="lt-map-note" role="status">正在加载地区地图…</p>';
   loadLithuaniaLayer(layer).then(data=>{
     if(element.dataset.ltVisible!==layer)return;
-    element.innerHTML=renderLithuaniaFeatures(data.features,layer,id);
-    if(lemOrigin(id))installMapInfo(element);
+    element.innerHTML=renderLithuaniaFeatures(data.features,layer,id,origin);
+    if(origin)installMapInfo(element);
   }).catch(()=>{
     if(element.dataset.ltVisible!==layer)return;
     const retry=document.createElement('button');
     retry.type='button';retry.textContent='重新加载地区地图';
-    retry.onclick=()=>loadInto(element,layer,id);
+    retry.onclick=()=>loadInto(element,layer,id,origin);
     element.replaceChildren(retry);
   });
 }

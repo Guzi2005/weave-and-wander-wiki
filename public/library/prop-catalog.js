@@ -7,9 +7,14 @@ const folder='/assets/guide/props/';
 export const props=[{
   id:'WW-LIMIS-LNM-EM-4969',accession:'LNM EM 4969',title:'立式脚踏纺车',craft:'wheel',
   original:'Verpimo ratelis',lang:'lt',english:'Upright spinning wheel',date:'20 世纪上半叶',
-  tagPaths:[['家具','工坊器具','纺车'],['纺纱'],['木材'],['车木'],['立陶宛','维尔纽斯']],
+  tagPaths:[['家具','工坊器具','纺车'],['纺纱'],['木材'],['车木'],['立陶宛','维尔纽斯县','维尔纽斯']],
   keywords:['LNM GRD 902','957198741','立陶宛国家博物馆','飞轮','纺锭','踏板','线轴'],
   museum:'national-museum-of-lithuania',site:'limis',country:'world-440',placeRole:'使用地',
+  area:'WW-LT-COUNTY-VL',exhibition:'limis-spinning',
+  componentEntries:[
+    ['#/assets?type=images&topic=tools&category=textile-tools&item=960910684','车腿与轮毂'],
+    ['#/assets?type=images&topic=tools&category=textile-tools&item=960941749','轮辐']
+  ],
   imageEntry:'#/assets?type=images&topic=tools&category=textile-tools&item=957198741',
   model:folder+'lnm-em-4969.glb',cover:folder+'lnm-em-4969.webp',turned:true,initial:0,
   views:[
@@ -143,7 +148,16 @@ export const props=[{
 }].map(row=>({...row,displayTitle:[row.accession,row.title].filter(Boolean).join(' '),tags:row.tagPaths.flat(),href:propsHref+'/'+row.id,category:'模型资产',
   areaHref:geography(row.area)?.href,countryHref:row.country&&'#/region/'+row.country}));
 
+export function modelsForImage(href){
+  if(!href)return [];
+  return props.flatMap(model=>{
+    if(model.imageEntry===href)return [{model,role:'整机原型'}];
+    const part=model.componentEntries?.find(([key])=>key===href);
+    return part?[{model,role:part[1]+'参考'}]:[];
+  });
+}
+
 export function relatedProps(id){
-  return props.filter(p=>id&&[p.museum,p.site,p.country,p.area].includes(id))
+  return props.filter(p=>id&&[p.museum,p.site,p.country,p.area,p.exhibition].includes(id))
     .map(p=>({...p,titlePrefix:p.accession,titlePath:p.tagPaths[0]}));
 }

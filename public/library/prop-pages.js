@@ -9,6 +9,7 @@ import {lineIcon} from './line-icons.js?v=download-types';
 import {createArticleToc} from './article-toc.js';
 import {institutionReference} from './institution-reference.js';
 import {withResearchPresets} from './research-presets.js';
+import {mountToolMaps} from './limis-tool-place.js';
 import {mountRelationEntry} from './relation-entry.js';
 import {esc} from './region-entry-cards.js';
 import {limisDetails} from './limis.js';
@@ -277,6 +278,7 @@ export function renderProps(view,path,params){
   mountActionMenu(page,events.signal);
   mountRelationEntry(page,p.href);
   toc.mount(p.id,page);
+  mountToolMaps(page);
   hostPage.addEventListener('click',event=>{
     const note=event.target.closest('[data-prop-note]');
     if(note){

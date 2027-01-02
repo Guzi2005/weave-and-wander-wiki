@@ -215,7 +215,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(section){
     const rows=limisImages.filter(r=>r.topic===section);
     const item=rows.find(r=>String(r.record.id)===params.get('item'));
-    return item?limisEntry(item):topicDirectory(section,rows,params.get('category'));
+    return item?limisEntry(item,permissions):topicDirectory(section,rows,params.get('category'),params.get('tag'),permissions);
   }
   if(params.get('topic')==='loose'){
     const row=looseImages.find(r=>r.members.some(m=>String(m.id)===params.get('item')));

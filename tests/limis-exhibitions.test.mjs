@@ -24,7 +24,7 @@ test('逐图核对四个展览的站内页面、图版编号、许可和出处',
   for(const r of rows){
     const {html}=limisEntry(r);
     assert.match(html,/data-section-cite/);
-    assert.ok(html.includes('#/research/item/'+r.show));
+    assert.ok(html.includes((r.tool?'#/research/exhibitions/entries/':'#/research/item/')+r.show));
     if(!r.tool)assert.equal(r.views.length,1);
     if(!r.views[0].obj.licence.abbreviation)assert.ok(museumImageSources.includes(r.cover));
     const p=plates.flat().find(t=>t.href===r.href);

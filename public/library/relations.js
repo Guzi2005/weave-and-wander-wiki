@@ -1,7 +1,7 @@
 import {referencePhotos,referenceHref} from './reference-photos.js';
 import {limisImages} from './limis-images.js';
 import {cover2015,coverHref,postalIssues,coverForNumber} from './lt-postal.js';
-import {props,propsHref,propFilter} from './prop-catalog.js';
+import {props,propsHref,propFilter,modelsForImage} from './prop-catalog.js';
 import {tagRows} from './entry-tags.js';
 import {applyMediaOrder} from './record-media.js';
 import {museumBooks,repositoryId} from './museum-credits.js';
@@ -23,7 +23,7 @@ import {ethnicBranches,branchWearables} from './ethnic-branches.js';
 import {sichuanDivision} from './sichuan-divisions.js';
 import {projectCover} from './ich/project-covers.js';
 import {guizhouDivision,guizhouTown} from './guizhou-divisions.js';
-import {recordHref,geography} from './geography.js';
+import {recordHref,geography,geographicId} from './geography.js';
 import {peopleById} from './world-peoples.js';
 import {bookSubjects, isBookRecord} from './book-subjects.js';
 import {atlasNodes, atlasRecords} from '../atlas.js';
@@ -309,12 +309,18 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     }
   }
 
+  // Direct links can build the graph before the geographic records have loaded.
+  add('#/region/world-440','立陶宛','region');
+  for(const row of limisImages){
+    const county=geography(geographicId(row.place?.href))?.county;
+    if(county&&(row.slide||row.tool))add(row.place.href,county.name,'region');
+  }
   add(propsHref,'模型资产','directory');
   for(const p of props){
     add(p.href,p.displayTitle,'record');
     nodes.get(p.href).cover=p.cover;
     reference(p.href,propsHref,'所属栏目','模型资产');
-    if(p.imageEntry)reference(p.href,p.imageEntry,'实物图像','三维复刻');
+    if(p.exhibition)reference(p.href,researchPage(p.exhibition),'原型参展','展品复刻');
     if(p.museum)reference(p.href,researchPage(p.museum),'馆藏机构','模型资产');
     if(p.site)reference(p.href,researchPage(p.site),'来源站点','模型资产');
     for(const href of [p.countryHref,p.areaHref])if(href)reference(p.href,href,p.placeRole||'制作地','模型资产');
@@ -367,13 +373,16 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
   // 邮票的编目关系独立于非遗名录，发行地和描绘地区分别连边。
   for(const row of limisImages){
     add(row.href,row.title,row.topic?'image':row.postcard?'postcard':'photo');
+    for(const {model,role} of modelsForImage(row.href)){
+      reference(model.href,row.href,role,model.imageEntry===row.href?'三维复刻':'部件参考模型');
+    }
     if(row.show)reference(row.href,researchPage(row.show),'参展记录','展出图版');
     if(row.slide)reference(row.href,researchPage('limis-spinning'),'参展记录','展出工具');
     if(row.record.id===542492690)reference(row.href,researchPage('limis-weddings'),'参展记录','展出照片');
-    if(row.institution)reference(row.href,researchPage(row.institution),'收藏机构',(row.slide?row.type:row.topic?.label)||(row.postcard?'馆藏明信片':'馆藏照片'));
+    if(row.institution)reference(row.href,researchPage(row.institution),'收藏机构',(row.slide||row.tool?row.type:row.topic?.label)||(row.postcard?'馆藏明信片':'馆藏照片'));
     if(row.place)reference(row.href,row.place.href,row.place.role,'相关影像');
     nodes.get(row.href).cover=row.cover;
-    reference(row.href,researchPage('limis'),'来源站点',(row.slide?row.type:row.topic?.label)||(row.postcard?'馆藏明信片':'馆藏照片'));
+    reference(row.href,researchPage('limis'),'来源站点',(row.slide||row.tool?row.type:row.topic?.label)||(row.postcard?'馆藏明信片':'馆藏照片'));
   }
   add(coverHref,cover2015.title,'first-day-cover');
   nodes.get(coverHref).cover=cover2015.scansByFace[0].original;

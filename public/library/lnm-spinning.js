@@ -19,7 +19,7 @@ export const spinningTools=spinningData.map(({slide,title,caption,city,area,tags
     const [width,height]=obj.media.highestQualityImage.resolution.split('x').map(Number);
     return {member:record,source:source+'?digitalObjectId='+obj.id,width,height,obj,src:folder+'image-'+obj.id+'.jpg'};
   });
-  const role=({3:'出土地',26:'工匠所在地',29:'购藏地',33:'原藏者所在地'})[slide]||'展签地名';
+  const role=({3:'出土地',26:'工匠所在地',28:'使用地',29:'购藏地',33:'原藏者所在地'})[slide]||'展签地名';
   const place=city?{role,city,address:city,href:'#/region/world-440'+(area?'/adm1/'+area:'')}:null;
   return {record,topic,accessed,members:[record],views,title,type:tags[2],institution,museumName,tags,place,accession,
     postcard:false,shelf,href:shelf+'&item='+id,source,titlePath:['工具','纺织工具',tags[2]],cover:views[0].src,
