@@ -46,9 +46,9 @@ function recipe([k,id,variant]){
 }
 const origin='https://khirin.rekihaku.ac.jp/pid/nmjh_collection/';
 function plate(r){
-  const views=r.photos.map((path,i)=>{
+  const views=r.photos.map((_,i)=>{
     const label='在国立历史民俗博物馆查看 '+r.id+' 馆照 '+(i+1);
-    return '<a class="ap-bookmark-tag" target="_blank" rel="noopener noreferrer" aria-label="'+label+'" title="'+label+'" href="https://www.rekihaku.ac.jp/GAZO/data7/'+path+'">'+lineIcon('images')+' 馆照 '+(i+1)+'</a>';
+    return '<button type="button" class="ap-bookmark-tag" data-photo="'+i+'" aria-label="'+label+'" title="'+label+'">'+lineIcon('images')+' 馆照 '+(i+1)+'</button>';
   }).join('');
   return '<details data-plate="'+r.id+'"><summary><code>'+r.id+'</code>　<span lang="ja">'+escape(r.label)+'</span>　<small>卷 '+r.volume+' · 图 '+r.figure+'</small></summary>'+
     '<p>图录题名　<span lang="ja">'+escape(r.caption)+'</span>　'+cite(6+r.volume,'第 '+r.pages+' 页，图 '+r.figure)+'</p>'+
@@ -77,6 +77,13 @@ export function japaneseIndex(reference,download){
 export function mountJapaneseIndex(root,signal){
   const bar=root.querySelector('[data-jp-filter]');
   if(!bar)return;
+  root.querySelector('[data-jp-rows]').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-photo]');
+    if(!button)return;
+    const row=plates.find(p=>p.id===button.closest('[data-plate]').dataset.plate);
+    const path=row?.photos[Number(button.dataset.photo)];
+    if(path)window.open('https://www.rekihaku.ac.jp/GAZO/data7/'+path,'_blank','noopener,noreferrer');
+  },{signal});
   const [category,group,motif]=bar.querySelectorAll('select'),field=bar.querySelector('input');
   const fold=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   function refresh(){

@@ -16,7 +16,7 @@ test('日本画与油画并列且校方图录分记描绘年代与绘制年代',
   const archive=ochaResources.find(r=>r.id==='ocha-archive');
   assert.ok(archive.siteImages.some(a=>a.homepage&&a.src===archive.cover));
   const index=japaneseIndex(()=>'',()=>'');
-  assert.equal(index.split('href="https://www.rekihaku.ac.jp/GAZO/data7/').length-1,73);
+  assert.equal(index.split('data-photo="').length-1,73);
   assert.doesNotMatch(index,/src="https:\/\/www.rekihaku.ac.jp\/GAZO/);
   assert.ok(!html.includes('src="'+p.image+'"'));
   assert.match(japaneseIndex(()=>'',()=>''),/item=da0024-4/);

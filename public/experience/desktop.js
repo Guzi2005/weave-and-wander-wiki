@@ -111,7 +111,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       ${pane('works',[
         ['tape','纸胶带创作','组合纹样，设计循环胶带'],
         ['knots','结艺编辑器','走线、挑压与编结'],
-        ['fabric-layout','纸样配布','选纸样，分片配布、对花与试穿'],
+        ['fabric-layout','纸样配布','分片配布、对花，绘制服装设计稿'],
         ['flat-cut','传统平裁','编辑纸样、配缝与试穿'],
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
         ['beads','珠串','手串与项链'],
