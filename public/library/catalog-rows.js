@@ -1,4 +1,4 @@
-import {managed} from './catalog-options.js';
+import {managed,standardValue} from './catalog-options.js';
 import {validLink,catalogText,rowLinks} from './catalog-links.js';
 
 // 保持每个 dt 与其所有 dd 同行移动。用栏名及同名次序定位原栏，保留旧文本槽位。
@@ -8,7 +8,7 @@ export function catalogRows(list,state){
     const field=term.textContent.trim(),count=seen.get(field)||0,values=[];
     seen.set(field,count+1);
     for(let el=term.nextElementSibling;el&&!el.matches('dt');el=el.nextElementSibling)if(el.matches('dd'))values.push(el);
-    if(!values.length||managed(field))continue;
+    if(!values.length||managed(field)||values.some(standardValue))continue;
     const value=values[0],anchor=value.querySelector(':scope > a:only-child');
     const original=values.length===1&&anchor?.getAttribute('href')?.startsWith('#/')&&
       anchor.textContent.trim()===value.textContent.trim()&&!anchor.querySelector('svg,button')?anchor:null;

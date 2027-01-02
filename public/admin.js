@@ -9,7 +9,7 @@ const permissionLabels={content:'内容编辑',reviews:'图书验收',invites:'�
 const labels={records:'档案条目',media:'图像管理',users:'人员账户',applications:'权限申请',invites:'邀请码'};
 const columns={records:['条目','类别','状态','操作'],users:['账户','权限','操作'],applications:['申请人','申请说明','申请时间','操作'],invites:['编号','到期时间','使用状态','操作']};
 const placeholders={records:'搜索标题或条目编号',users:'搜索用户名或邮箱',applications:'搜索申请人或申请说明',invites:'搜索邀请编号或状态'};
-const tabPermissions={pages:'content',records:'content',tags:'content',media:'content',users:'users',applications:'users',invites:'invites'};
+const tabPermissions={pages:'content',records:'content',tags:'content',standards:'content',media:'content',users:'users',applications:'users',invites:'invites'};
 const production=document.querySelector('meta[name="ww-public"]')?.content==='true';
 const data={records:[],media:[],users:[],applications:[],invites:[]};
 let self,tab,page=0,editing,accessTarget,loadVersion=0,mediaTable,pageWorkspace,tagsWorkspace;
@@ -32,6 +32,18 @@ async function load() {
   $('#media-panel').hidden=true;
   $('#pages-panel').hidden=true;
   $('#tags-panel').hidden=true;
+  const standards=$('#standards-panel');
+  standards.hidden=tab!=='standards';
+  if(tab==='standards'){
+    for(const button of document.querySelectorAll('[data-tab]')){
+      button.setAttribute('aria-current',button.dataset.tab===tab?'page':'false');
+    }
+    standards.textContent='正在读取标准词典…';
+    const {mountStandards}=await import('./library/admin-standards.js');
+    if(version!==loadVersion)return;
+    await mountStandards(standards,$('[data-tab="standards"] b'),()=>version===loadVersion);
+    return;
+  }
   if(tab==='tags'){
     for(const button of document.querySelectorAll('[data-tab]')){
       button.setAttribute('aria-current',button.dataset.tab==='tags'?'page':'false');
@@ -198,9 +210,9 @@ function render() {
 }
 function syncTabHash(){
   try{
-    const next=tab==='tags'?'#tags':'';
+    const next=['tags','standards'].includes(tab)?'#'+tab:'';
     if(next){if(location.hash!==next)history.replaceState(null,'',next);}
-    else if(location.hash==='#tags')history.replaceState(null,'',location.pathname+location.search);
+    else if(['#tags','#standards'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
   }catch{}
 }
 for(const button of document.querySelectorAll('[data-tab]')) button.onclick=async()=>{

@@ -1,0 +1,22 @@
+#standards-panel{margin:1.35rem 0;min-width:0}
+.dict-groups,.dict-tools,.dict-entries details>div>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:.45rem .9rem}
+.dict-groups button{color:var(--ink);font:inherit;background:transparent;border:0;border-radius:0;padding:.35rem .6rem;cursor:pointer}
+.dict-groups button:is(:hover,[aria-pressed=true]){color:var(--paper);background:var(--sage)}
+.dict-tools{margin:.9rem 0;justify-content:space-between}
+#standards-panel input{min-width:0;width:min(100%,26rem);border:0;border-bottom:1px solid var(--sage);border-radius:0;background:none;font:inherit;padding:.35rem 0}
+.dict-entries details{border-top:1px solid var(--line);overflow-wrap:anywhere}
+.dict-entries summary{display:grid;grid-template-columns:1rem 9rem 10rem minmax(0,1fr) auto;gap:.65rem;align-items:center;cursor:pointer;padding:.6rem .35rem;list-style:none}
+.dict-entries summary::before{content:'＋';color:var(--sage)}
+.dict-entries details[open]>summary::before{content:'−'}
+.dict-entries summary:is(:hover,:focus-visible),.dict-entries details[open]{background:color-mix(in srgb,var(--sage) 6%,transparent)}
+.dict-entries bdi{justify-self:start}
+.dict-entries small,.dict-tools span{color:var(--ink-soft);font-size:.85rem}
+.dict-entries details>div{padding:.6rem 1.9rem;line-height:1.9}
+.dict-entries details>div>div{margin-top:.35rem}
+#standards-panel>.btn{margin-top:1rem}
+@media(max-width:760px){
+ .dict-entries summary{grid-template-columns:1rem minmax(0,1fr) auto;gap:.25rem .55rem}
+ .dict-entries summary span{grid-column:2}
+ .dict-entries details>div{padding:.4rem 1rem}
+ .dict-groups{gap:.25rem}
+}

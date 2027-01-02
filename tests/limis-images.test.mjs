@@ -20,10 +20,17 @@ test('LIMIS 四张明信片与散张与照片组分栏，附图不重复计件',
     assert.equal(rows.filter(row=>row.href===item.href).length,1);
     const {html,mount}=page(item.href);
     assert.equal(typeof mount,'function');
-    for(const term of [item.record.title,item.accession,item.record.primaryAccountingNo,item.record.inventoryInfo?.author?.title,item.record.museum.title].filter(Boolean))assert.ok(html.includes(term),term);
-    if(!item.accession)assert.match(html,/展签未列|馆录未列/);
-    else assert.ok(html.includes('aria-label="馆藏号 '+item.accession+'"'));
-    assert.match(html,/lang="lt"/);
+    const tool=item.tool||item.slide;
+    const terms=[item.record.title,item.accession,item.record.primaryAccountingNo];
+    if(tool){
+      assert.ok(html.includes('#/research/institutions/entries/'+item.institution));
+      assert.ok(html.includes(item.source));
+      assert.doesNotMatch(html,/展签未列|馆录未列/);
+    }else terms.push(item.record.inventoryInfo?.author?.title,item.record.museum.title);
+    for(const term of terms.filter(Boolean))assert.ok(html.includes(term),term);
+    if(item.accession)assert.ok(html.includes('aria-label="馆藏号 '+item.accession+'"'));
+    else if(!tool)assert.match(html,/展签未列|馆录未列/);
+    assert.ok(html.includes(item.record.attachment?'lang="en"':'lang="lt"'));
     assert.doesNotMatch(html,/imageBinary|undefined|null<\/dd>/);
   }
 });
@@ -33,7 +40,11 @@ test('数字对象逐件核实许可、文件分辨率与深链',async()=>{
   assert.equal(views.filter(v=>v.src.startsWith('/assets/')).length,107);
   for(const item of limisImages)for(const v of item.views){
     const html=page(item.href).html;
-    assert.ok(html.includes(v.source)&&html.includes((v.member.attachment?.attachment.fileName||v.obj.media.originalFile.name)));
+    const name=v.member.attachment?.attachment.fileName||v.obj.media.originalFile.name;
+    assert.ok(name&&v.source.startsWith('https://www.limis.lt/'));
+    if((item.tool||item.slide)&&v!==item.views[0]){
+      assert.ok(html.includes('data-tool-view="'+item.views.indexOf(v)+'"'));
+    }else assert.ok(html.includes(v.source)&&html.includes(name));
     assert.ok(html.includes(v.src));
     if(v.src.startsWith('https:')){
       assert.ok(v.src.startsWith('https://www.limis.lt/api/media/image/'+v.member.id+'/'));

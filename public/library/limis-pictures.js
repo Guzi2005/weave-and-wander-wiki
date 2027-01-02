@@ -32,7 +32,7 @@ export function pictureActions(view){
 }
 export function pictureNote(view){
   const pic=pictures.get(pictureKey(view));
-  return '<span data-edit-note'+(pic.original===view.src?' hidden':'')+'>　编辑版　<a href="'+pic.original+'" target="_blank" rel="noopener">查看原图</a></span>';
+  return '<span data-edit-note'+(pic.original===view.src?' hidden':'')+'>编辑版</span>';
 }
 
 function mountEdit(panel,image,pic,signal){
@@ -65,6 +65,9 @@ function mountEdit(panel,image,pic,signal){
       const result=await write('/api/admin/section-edits','PUT',{id,revision,changes});
       applyLimisPictures([{id,revision:result.revision,changes:JSON.stringify(changes)}]);
       image.src=view.src;
+      const gallery=panel.closest('.limis-views');
+      const thumb=gallery?.querySelector('[data-tool-view="'+pic.row.views.indexOf(view)+'"] img');
+      if(thumb)thumb.src=view.src;
       reset.hidden=!path;
       const note=panel.closest('figure')?.querySelector('[data-edit-note]');
       if(note)note.hidden=!path;
@@ -114,7 +117,7 @@ export function mountPictures(root,signal,permissions){
     const show=event=>{
       const caption=document.createElement('div');
       caption.className='limis-caption';
-      caption.textContent=frame.closest('figure')?.querySelector('figcaption')?.firstElementChild?.textContent||pic.row.title;
+      caption.textContent=image.alt||pic.row.title;
       openImageReader({thumbs:[image],trigger:event.currentTarget,signal,caption});
     };
     enlarge.onclick=show;

@@ -135,8 +135,18 @@ async function bookAside(block,id,anchor){
 export function refreshFootnotes(view){
   view.querySelectorAll('.section-note-row,.section-book-aside,[data-section-tools="ref"]').forEach(n=>n.remove());
   const refs=new Map();
+  let inlineNumber=0;
   for(const sup of view.querySelectorAll('sup[data-section-cite]')){
     const source=JSON.parse(sup.dataset.sectionCite);
+    if(sup.closest('[data-inline-citations]')&&!source.bookId&&webSource(source.url)){
+      const link=element('a','['+(++inlineNumber)+']');
+      link.dataset.sectionTools='ref';
+      link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';
+      link.title=[source.title,source.locator].filter(Boolean).join('　');
+      link.setAttribute('aria-label','注 '+inlineNumber+' '+link.title);
+      sup.append(link);
+      continue;
+    }
     const key=sup.dataset.sectionCite;
     if(!refs.has(key))refs.set(key,{source,fragments:[]});
     const item=refs.get(key);
