@@ -93,6 +93,12 @@ export function workThumbnail(row,transparent=false){
         ctx.fillRect(0,0,side,side);
       }
       src=canvas.toDataURL();
+    }else if(payload.schema==='ww-fabric-layout'){
+      const {payload:design}=readRecipe(payload);
+      if(design.preview)src=design.preview;
+      else src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sheet(design.paper));
+    }else if(payload.schema==='ww-atles'){
+      src=tile(parseAtles(payload),120).toDataURL();
     }else if(payload.schema==='ww-wiki-image'){
       src=assetImagePath(payload.path);if(!src)throw Error();
     }else if(transparent&&payload.schema==='ww-layered-skirt'&&typeof document!=='undefined'){
@@ -125,4 +131,5 @@ export function workThumbnail(row,transparent=false){
   }
 }
 
+import {tile,parseAtles} from './atles/fabric.js';
 import {clothSvg} from './sansheng/masi.js';

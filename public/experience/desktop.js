@@ -105,11 +105,13 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
         ['plaid','色织编辑器','编排经纬色序与织法'],
         ['pattern','纹样编辑器','绘制、变形与组合纹样单元'],
         ['sansheng','三生万物','编辑原型与连续纹样'],
+        ['atles','艾德莱斯','设计经线错位、花形与配色'],
         ['material-lab','材质实验室','调节珠型、纹理与透光']
       ])}
       ${pane('works',[
         ['tape','纸胶带创作','组合纹样，设计循环胶带'],
         ['knots','结艺编辑器','走线、挑压与编结'],
+        ['fabric-layout','纸样配布','选纸样，分片配布、对花与试穿'],
         ['flat-cut','传统平裁','编辑纸样、配缝与试穿'],
         ['skirt','百褶裙','调整裙片与褶数，试穿配色'],
         ['beads','珠串','手串与项链'],
@@ -136,7 +138,12 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
   }
 
   function cut(){const url='/experience/papercut/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):'');frame(`<iframe class="xp-cut-frame" src="${escape(url)}" title="剪贴编辑器" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>`);}
-  function plaid(){frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):preset?'?preset='+encodeURIComponent(preset):'')+'" title="色织编辑器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
+  function plaid(){
+    window.addEventListener('message',e=>{
+      if(e.origin===location.origin&&e.source===root.querySelector('.xp-cut-frame')?.contentWindow&&e.data?.type==='ww-layout-cloth')
+        onNavigate('fabric-layout?preset=cloth');
+    },{signal:abort.signal});
+    frame('<iframe class="xp-cut-frame" src="/experience/plaid/index.html'+(drawing?'?drawing='+encodeURIComponent(drawing):preset?'?preset='+encodeURIComponent(preset):'')+'" title="色织编辑器与格纹图鉴" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-forms"></iframe>');}
   function paletteOptions(key,index){
     if(key==='print')return fabricPicker(entries(),'skirt',skirt.layers[index].pattern);
     const palettes=entries().filter(row=>row.kind==='palette' && row.payload?.schema!=='ww-color-set');
@@ -359,7 +366,7 @@ export function mountExperience(root,{user=null,onUserChange=()=>{},app='home',d
       initialLoomImage=null;
     }catch(error){if(!disposed && root.contains(host))notice('IrisLoom 未能打开：'+error.message,true);}
   }
-  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='tape')import('./tape/editor.js').then(({mountTape})=>{if(!disposed)return mountTape({root,frame,shelf,drawing,signal:abort.signal,notice})}).catch(e=>notice(e.message,true));else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,shelf,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
+  function redraw(){const scrollTop=root.querySelector('.xp-inspector-scroll')?.scrollTop||0;generation++;closeLoom?.();closeLoom=null;hemEditor?.dispose();hemEditor=null;preview?.cleanup();preview=null;if(app==='home')home();else if(app==='gallery')import('./gallery.js').then(({mountGallery})=>{if(!disposed)mountGallery({root,frame,user,shelf,signal:abort.signal})});else if(app==='tape')import('./tape/editor.js').then(({mountTape})=>{if(!disposed)return mountTape({root,frame,shelf,drawing,signal:abort.signal,notice})}).catch(e=>notice(e.message,true));else if(app==='knots')import('./knots/editor.js').then(({mountKnots})=>{if(!disposed)mountKnots({root,frame,preset,shelf,signal:abort.signal,notice});});else if(app==='pattern')mountStudio({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='ribbon')mountRibbon({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='fabric-layout'||app==='chapan')import('./fabric-layout/editor.js').then(({mountLayout})=>{if(!disposed)mountLayout({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice})}).catch(e=>notice(e.message,true));else if(app==='atles')import('./atles/editor.js').then(({mountAtles})=>{if(!disposed)mountAtles({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice})});else if(app==='sansheng')mountSansheng({root,frame,shelf,drawing,preset,download,signal:abort.signal,notice});else if(app==='flat-cut')import('./flat-cut/editor.js').then(({mountCut})=>{if(!disposed)mountCut({root,frame,download,shelf,drawing,preset,signal:abort.signal,notice});});else if(app==='cut')cut();else if(app==='plaid')plaid();else if(app==='woodblock')mountWoodblock(root,frame,shelf);else if(app==='skirt')skirtView();else if(app==='material-lab')mountMaterialLab({root,frame,preset,shelf,drawing,signal:abort.signal,notice});else if(app==='beads')mountBeads({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='aigala')mountAigala({root,frame,shelf,drawing,preset,signal:abort.signal,notice});else if(app==='swatches')mountSwatches({root,frame,shelf,drawing,sourceImage,sourceName,signal:abort.signal,notice});else if(app==='palette')paletteView();else shelfView();const scroll=root.querySelector('.xp-inspector-scroll');if(scroll)scroll.scrollTop=scrollTop;}
   async function importFile(file,paletteOnly=false) {
     if(!file)return;
     if(paletteOnly&&!/\.json$/i.test(file.name))throw Error('请选择 JSON 条带文件。');

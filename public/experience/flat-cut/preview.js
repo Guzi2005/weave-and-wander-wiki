@@ -39,7 +39,10 @@ export function framingHeight(form,angles,w,h,margin){
 
 export function preview(host,signal,select,notice,onReady){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.02,50);
-  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  let renderer;
+  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}
+  catch{renderer=new T.WebGLRenderer({alpha:true,antialias:false})}
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{dirty=true},{signal});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   host.append(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);
@@ -63,6 +66,9 @@ export function preview(host,signal,select,notice,onReady){
     const visible=slot=>Object.values(parts).find(m=>m?.visible&&m.userData.graph.slot===slot);
     if(doll)syncDollHead(doll,visible('hat'),visible('braidStyle')?.children[0]);
     for(const [shoe,on] of footwear)shoe.visible=on&&!visible('shoes');
+    if(lining&&host.classList.contains('at-live')){
+      lining.material.color.set('#522932');lining.material.opacity=1;lining.material.depthWrite=true;
+    }
     if(lining)lining.visible=!inspect&&!Object.values(parts).some(m=>m?.visible&&(m.userData.fit||m.userData.gathered||m.userData.graph?.slot==='bottom'));
     dirty=true;
   }
@@ -284,7 +290,7 @@ export function preview(host,signal,select,notice,onReady){
   function dispose(obj){
     obj?.userData.form?.appearance?.dispose?.();
     if(obj?.userData.release){obj.userData.release();obj.removeFromParent();return}
-    obj?.traverse(n=>{if(obj.userData.gathered)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
+    obj?.traverse(n=>{if(obj.userData.gathered||obj.userData.paper||obj.userData.printed)n.material?.map?.dispose();n.geometry?.dispose();n.material?.dispose();n.skeleton?.dispose()});
     obj?.removeFromParent();
   }
   let poseChanged=false;
@@ -389,7 +395,9 @@ export function preview(host,signal,select,notice,onReady){
     applyAvatarFlat(model);
     model.traverse(n=>{if(n.isMesh)originals.set(n,n.material)});
     // Open cloth shell. Keep the waist fixed when changing the hem.
-    const waistY=1.46,hemY=.88;
+    const fitting=host.classList.contains('at-live');
+    const short=host.classList.contains('fl-short');
+    const waistY=fitting?1.84:1.46,hemY=fitting?.79:.88;
     lining=new T.Mesh(new T.CylinderGeometry(1,1,1,48,28,true),new T.MeshStandardMaterial({
       color:'#52686c',side:T.DoubleSide,transparent:true,opacity:.58,depthWrite:false,roughness:1
     }));
@@ -398,7 +406,12 @@ export function preview(host,signal,select,notice,onReady){
       const y=T.MathUtils.lerp(hemY,waistY,pos.getY(i)+.5);
       const hips=hipBlend(y);
       const curve=x=>Math.sign(x)*Math.abs(x)**(2/hipPower(hips));
-      pos.setXYZ(i,curve(pos.getX(i))*(.188+.074*hips),y,hipCentre(hips)+curve(pos.getZ(i))*(.138+.021*hips));
+      // Stay inside the solver's hip envelope, including between simulation vertices.
+      // The exposed underskirt of a short top needs ease over both thighs.
+      const ease=short?T.MathUtils.smoothstep(1.44-y,0,.29):0;
+      const rx=fitting?.179+.059*hips+.053*ease:.188+.074*hips;
+      const rz=fitting?.133+.012*hips+.027*T.MathUtils.smoothstep(y,1.48,1.68)+.049*ease:.138+.021*hips;
+      pos.setXYZ(i,curve(pos.getX(i))*rx,y,hipCentre(hips)+curve(pos.getZ(i))*rz);
     }
     lining.geometry.computeVertexNormals();
     model.add(lining);
@@ -437,12 +450,12 @@ export function preview(host,signal,select,notice,onReady){
     }
     dirty=true;
   }
-  function update(p){
+  function update(p,prints){
     legs=null;
-    const next=assemble(p,avatar);next.userData.graph=p;next.visible=!inspect;
+    const next=assemble(p,avatar,prints);next.userData.printed=!!prints;next.userData.graph=p;next.visible=!inspect;
     visibility();
     for(const mesh of next.children)mesh.userData.originalColor=mesh.material.color.clone();
-    dispose(garment);garment=next;scene.add(next);highlight(active);
+    dispose(garment);garment=next;scene.add(next);visibility();highlight(active);
   }
   // Keep the targets in screen space for touch, even at wide zoom.
   let start;
@@ -503,5 +516,10 @@ export function preview(host,signal,select,notice,onReady){
     camera.position.copy(controls.target).add(new T.Vector3(.11,.008,Math.max(1.08,.71/camera.aspect)));
     controls.update();dirty=true;
   }
-  return {appearance,portraitView,setLayers,layerParts,pose,resetJoints:joints.reset,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
+  function refreshPrint(i){
+    const map=garment?.children[i]?.material.map;
+    if(map)map.needsUpdate=true;
+    dirty=true;
+  }
+  return {refreshPrint,appearance,portraitView,setLayers,layerParts,pose,resetJoints:joints.reset,highlight,update,fit,check,shade,physics,setBody,measure,get togaFit(){return garment?.userData.fit}};
 }

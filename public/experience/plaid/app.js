@@ -1,3 +1,4 @@
+import {pendingFabric,sendFabric} from '../fabric-layout/transfer.js';
 import {guardPreview} from '../../library/preview-input.js';
 import {createShelf} from '../shelf-store.js';
 import {fromBallFlower} from './ball-flower.js';
@@ -32,7 +33,11 @@ let axis = 'warp', selectedBand = 0, zoom = 1, pan = { x: 0, y: 0 }, tile, dragg
 let savedId;
 const drawing=new URLSearchParams(location.search).get('drawing');
 const clanPreset=new URLSearchParams(location.search).get('preset');
-if(!drawing&&clanPreset){
+if(!drawing&&clanPreset==='layout'&&pendingFabric()?.data?.schema==='ww-plaid'){
+  state=validateProject(pendingFabric().data.project);
+  $('layout-return').hidden=false;
+  $('layout-return').onclick=()=>sendFabric({schema:'ww-plaid',version:1,project:validateProject(state)},state.name,true);
+}else if(!drawing&&clanPreset){
   try{state=clanPreset.startsWith('ball-')?fromBallFlower(clanPreset):clanPreset.startsWith('hickman-')?fromPlaid(clanPreset):clanPreset.startsWith('by1953-')?blockTemplate(clanPreset):fromClan(clanPreset);
     if(state.geometry?.type==='quilt')$('structure-section').open=true;}catch(e){toast(e.message);}
 }
@@ -81,7 +86,7 @@ function icon(name) { return `<svg aria-hidden="true"><use href="#i-${name}"/></
 function toast(text) { $('toast').textContent = text; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 2400); }
 function persist() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    if(clanPreset!=='layout')localStorage.setItem(storageKey, JSON.stringify(state));
     $('save-status').textContent = '已保存在此浏览器';
   }
   catch { $('save-status').textContent = '浏览器存储不可用，请保存项目'; }

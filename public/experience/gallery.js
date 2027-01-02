@@ -9,7 +9,7 @@ const home='#/experience/gallery';
 const link=(id,v)=>home+'?id='+encodeURIComponent(id)+(v?'&version='+Number(v):'');
 const labels={view:'仅展示',use:'允许引用',adapt:'允许改编'};
 const states={blocked:'已下架',withdrawn:'已撤回',public:'已公开'};
-const formats={'ww-tape':'纸胶带','ww-color-set':'色卡','ww-stripe-palette':'条带','ww-ribbon':'织带','ww-bead-weave':'珠织','ww-layered-skirt':'百褶裙','ww-bead-strand':'串珠','ww-bead-material':'珠子','ww-tessellation':'三生万物','ww-button':'纽扣','ww-cloth':'布料','ww-motif':'纹样','ww-plaid':'色织','ww-ethnic-pendant':'挂件','weave-papercut':'剪贴','ww-wiki-image':'图像','ww-drawing-file':'图像','ww-flat-cut-1':'平裁','ww-flat-cut-2':'平裁'};
+const formats={'ww-fabric-layout':'纸样配布','ww-atles':'艾德莱斯','ww-tape':'纸胶带','ww-color-set':'色卡','ww-stripe-palette':'条带','ww-ribbon':'织带','ww-bead-weave':'珠织','ww-layered-skirt':'百褶裙','ww-bead-strand':'串珠','ww-bead-material':'珠子','ww-tessellation':'三生万物','ww-button':'纽扣','ww-cloth':'布料','ww-motif':'纹样','ww-plaid':'色织','ww-ethnic-pendant':'挂件','weave-papercut':'剪贴','ww-wiki-image':'图像','ww-drawing-file':'图像','ww-flat-cut-1':'平裁','ww-flat-cut-2':'平裁'};
 const date=t=>new Date(t).toISOString().slice(0,10);
 async function api(query={},data){
   const r=await fetch('/api/auth/gallery?'+new URLSearchParams(query),{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});

@@ -1,4 +1,5 @@
 import {skirtMarks,uaPreset,cutParams,warp,warpWidths,repeats} from './ua-cut.js';
+import {cutPatch} from './chapan-cloth.js';
 import {measurements,cutDepth} from '../../library/toga-pattern.js';
 import {bounds,same,findSeam} from './graph.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -74,7 +75,8 @@ export function sheet(g,state,fit){
     const marks=g.source?.preset===uaPreset&&name.endsWith('裙片')?skirtMarks(g.source.variant,b.h,cutParams(g.source)).map(m=>
       m.color?`<rect x="${b.x}" y="${b.y+m.y}" width="${b.w}" height="${m.h}" fill="${m.color}"/>`:
       [0,.5,1].map(f=>`<path d="${markLine(m.y+f*m.h)}" fill="none" stroke="#fff" stroke-width="${.55*unit}" stroke-dasharray="${f===.5?'2 1':'none'}"/>`).join('')).join(''):'';
-    const image=museum&&(pattern||lining||short)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="0 0 1 1" preserveAspectRatio="none">${clothImage()}</svg></g>`:'';
+    const patch=cutPatch(g,name);
+    const image=patch?`<clipPath id="fc-print-${i}"><polygon points="${path(v)}"/></clipPath><image pointer-events="none" clip-path="url(#fc-print-${i})" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" href="${patch.toDataURL('image/webp',.88)}" preserveAspectRatio="none"/>`:museum&&(pattern||lining||short)?`<clipPath id="fc-cut-${i}"><polygon points="${path(v)}"/></clipPath><g pointer-events="none" clip-path="url(#fc-cut-${i})"><svg x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" viewBox="0 0 1 1" preserveAspectRatio="none">${clothImage()}</svg></g>`:'';
     return `<g data-id="${i}"><polygon points="${path(v)}" fill="${fills[pattern]||color}" fill-opacity="${sel?.97:.63}" stroke="${sel?'#253536':'none'}" stroke-width="${3*unit}"/>${image}<g pointer-events="none"><g opacity="${sel?.98:.82}">${stripeFill}</g>${marks}</g>
       <path pointer-events="none" transform="translate(${cx} ${cy}) rotate(${cross?90:0})" d="M0 ${r}V${-r}l-1.5 2m1.5-2 1.5 2" stroke="#48535b" stroke-width="${unit}" fill="none"/>
       ${text(cx,b.y-5*unit,name,'#252e31',Math.min(11,b.w*scale/name.length))}${edges}

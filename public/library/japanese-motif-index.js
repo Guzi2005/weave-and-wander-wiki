@@ -1,3 +1,4 @@
+import {lineIcon} from './line-icons.js';
 import {painting} from './ocha.js';
 import {plates} from './nomura-plates.js';
 import {termById,ancestors,names} from './motif-vocabulary.js';
@@ -45,10 +46,14 @@ function recipe([k,id,variant]){
 }
 const origin='https://khirin.rekihaku.ac.jp/pid/nmjh_collection/';
 function plate(r){
+  const views=r.photos.map((path,i)=>{
+    const label='在国立历史民俗博物馆查看 '+r.id+' 馆照 '+(i+1);
+    return '<a class="ap-bookmark-tag" target="_blank" rel="noopener noreferrer" aria-label="'+label+'" title="'+label+'" href="https://www.rekihaku.ac.jp/GAZO/data7/'+path+'">'+lineIcon('images')+' 馆照 '+(i+1)+'</a>';
+  }).join('');
   return '<details data-plate="'+r.id+'"><summary><code>'+r.id+'</code>　<span lang="ja">'+escape(r.label)+'</span>　<small>卷 '+r.volume+' · 图 '+r.figure+'</small></summary>'+
     '<p>图录题名　<span lang="ja">'+escape(r.caption)+'</span>　'+cite(6+r.volume,'第 '+r.pages+' 页，图 '+r.figure)+'</p>'+
     '<p>'+escape(r.note)+' '+cite(6+r.volume,'图 '+r.figure)+'</p><small>馆照 '+r.count+' 幅（含重复视图）　'+
-    (r.terms.length?r.terms.map(k=>termById.get(k).zh).join(' · '):'暂不归类')+'</small></details>';
+    (r.terms.length?r.terms.map(k=>termById.get(k).zh).join(' · '):'暂不归类')+'</small><div class="mp-asset-links">'+views+'</div></details>';
 }
 export function japaneseIndex(reference,download){
   const sidebar=refs.map(([k,title,pages,pdfPage])=>reference({record_id:'WW-BIB-'+k,title,pages,pdfPage})).join('');

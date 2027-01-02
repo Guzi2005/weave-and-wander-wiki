@@ -56,7 +56,7 @@ export function jointControls(host,camera,signal,repose){
   const byForm=new Map(),bases=new WeakMap(),handles=[];
   let model,offsets,shown,drag;
   const rad=Math.PI/180;
-  const bar=host.parentElement.querySelector('.fc-pose');
+  const bar=host.parentElement.querySelector('.fc-pose')??host;
   const dials=bar.querySelectorAll('[data-bend]');
   let limb='UpperArm',selected=false;
   function wrist(bone,q,delta=0){

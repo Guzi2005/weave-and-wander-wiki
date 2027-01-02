@@ -11,7 +11,11 @@ import {validateProject} from './plaid/weave.js';
 import {parseWeave} from './beads/weave-model.js';
 import {readCloth} from './sansheng/masi.js';
 import {buttonParams} from './beads/button.js';
+import {parseAtles} from './atles/fabric.js';
+import {readLayout} from './fabric-layout/model.js';
 const recipes=new Map([
+  ['ww-fabric-layout',['fabric-layout','drawing',readLayout]],
+  ['ww-atles',['atles','drawing',parseAtles]],
   ['ww-button',['material-lab','drawing',buttonParams]],
   ['ww-cloth',['sansheng','drawing',readCloth]],
   ['ww-motif',['pattern','drawing',parseUnit]],

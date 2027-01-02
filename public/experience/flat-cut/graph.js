@@ -2,6 +2,8 @@ import {settings as skirtSettings} from '../../library/ua-dress.js';
 import {normalizeToga} from '../../library/toga-model.js';
 import {draft,parseDraft,presets} from './draft.js';
 import {seediqRecipe} from './seediq.js';
+import {readClothStudy} from './chapan-cloth.js';
+import {chapanRecipe} from './chapan.js';
 import {atayalRecipe} from './atayal.js';
 import {uaTuckedSkirtRecipe,uaPresetVariant} from './ua-cut.js';
 
@@ -67,6 +69,7 @@ export function atayalBlock(recipe=atayalRecipe()){
   }
   for(const {a,b,flip} of recipe.seams)sew(g,a,b,flip);
   g.source={...recipe.source};
+  if(recipe.atles)g.atles=readClothStudy(recipe.atles);
   return g;
 }
 export function fromBlock(p){
@@ -134,7 +137,7 @@ export function togaBlock(parameters={},x=0,y=0){
   ]);
   return {...empty(),name:'托加',toga,pieces:[piece(points,'托加 · 整幅','front',0,0,toga.color)]};
 }
-export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?atayalBlock(seediqRecipe()):k==='atayal'?atayalBlock():uaPresetVariant(k)?atayalBlock(uaTuckedSkirtRecipe(uaPresetVariant(k))):fromBlock(draft(k));
+export const start=k=>k==='blank'?empty():k==='toga'?togaBlock():k==='seediq'?atayalBlock(seediqRecipe()):k==='chapan'?atayalBlock(chapanRecipe()):k==='atayal'?atayalBlock():uaPresetVariant(k)?atayalBlock(uaTuckedSkirtRecipe(uaPresetVariant(k))):fromBlock(draft(k));
 // The long shirt defaults to light linen. Persist material overrides even
 // after the garment is renamed or fitted to another mannequin.
 export const linenRigidity=.18;
@@ -214,6 +217,7 @@ export function readGraph(raw){
   for(const {a,b,flip} of raw.seams){
     sew(g,a,b,!!flip);
   }
+  if(raw.atles!==undefined)g.atles=readClothStudy(raw.atles);
   if(raw.source!==undefined){
     if(!raw.source||typeof raw.source!=='object'||Array.isArray(raw.source))fail();
     const entries=Object.entries(raw.source);

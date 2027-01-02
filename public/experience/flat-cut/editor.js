@@ -8,6 +8,9 @@ import {createCutLayers} from './layers.js';
 import {preview} from './preview.js';
 import {installLooks} from './looks.js';
 import {bodyFields} from './mannequin.js';
+import {atayalBlock} from './graph.js';
+import {chapanRecipe} from './chapan.js';
+import {currentStudy} from '../atles/editor.js';
 import {atayalInfo} from './atayal.js';
 import {uaCutColors,uaCutInfo,uaPreset,uaPresetVariant,uaCutVariants,uaTuckedSkirtRecipe,cutParams,tuckPlan} from './ua-cut.js';
 
@@ -17,7 +20,7 @@ const modes={move:'选择',draw:'画片',sew:'缝合',pan:'平移'};
 const round=n=>Math.round(n*10)/10;
 const pair=(v,k)=>[v[k],v[(k+1)%v.length]];
 export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice}){
-  const incoming=!drawing&&(['sarafan','rubakha','seediq','atayal'].includes(preset)||!!uaPresetVariant(preset));
+  const incoming=!drawing&&(['layout','sarafan','rubakha','seediq','atayal','chapan'].includes(preset)||!!uaPresetVariant(preset));
   let g=adultShirt(),entry,view,drag,space=false,layout=preset==='body'?'body':'both';
   const past=[],future=[],angles=layout==='body'?[58,58]:[0,0];
   const s={x:0,y:0,zoom:3,index:-1,mode:'move',pending:[],edge:null};
@@ -25,9 +28,10 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(drawing)entry=shelf.list().find(row=>row.id===drawing);
     let saved=entry?.payload;
     if(incoming){
-      const key='ww-cut-'+preset,source=sessionStorage.getItem(key),fixed=preset==='atayal'||preset==='seediq'||!!uaPresetVariant(preset);
+      const key='ww-cut-'+preset,source=sessionStorage.getItem(key),fixed=preset==='chapan'||preset==='atayal'||preset==='seediq'||!!uaPresetVariant(preset);
+      if(preset==='layout'&&source)saved=readGraph(JSON.parse(source));
       if(!source&&!fixed)saved=JSON.parse(localStorage.getItem(storage+'.'+preset));
-      if(!saved)saved=preset==='seediq'?start('seediq'):preset==='atayal'?start('atayal'):uaPresetVariant(preset)?(source?{schema:'ww-node-recipe-v1',id:uaPreset,parameters:{...JSON.parse(source),uaBlack:uaPresetVariant(preset)}}:start(preset)):russianBlock(preset,source?JSON.parse(source):{museum:true});
+      if(!saved)saved=preset==='chapan'?atayalBlock(chapanRecipe(currentStudy())):preset==='seediq'?start('seediq'):preset==='atayal'?start('atayal'):uaPresetVariant(preset)?(source?{schema:'ww-node-recipe-v1',id:uaPreset,parameters:{...JSON.parse(source),uaBlack:uaPresetVariant(preset)}}:start(preset)):russianBlock(preset,source?JSON.parse(source):{museum:true});
       if(!fixed)localStorage.setItem(storage+'.'+preset,JSON.stringify(saved));
       sessionStorage.removeItem(key);
     }else if(!saved)saved=preset==='toga'?start('toga'):JSON.parse(localStorage.getItem(storage));
@@ -36,14 +40,14 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
   frame(`<link rel="stylesheet" href="/experience/flat-cut/editor.css">
     <div class="fc" data-layout="${layout}">
       <div class="fc-tools">
-      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫 · Сорочка</option><option value="reference">女子衬衫 · Рубаха женская（60 × 50 直袖）</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="atayal">${atayalInfo.label}</option><option value="ua-tucked-skirt">${uaCutInfo.label}</option></select>${button('custom','定尺寸')}
+      <select aria-label="起版" id="fc-block"><option value="">新建起版…</option><option value="blank">空白</option><option value="long">乌克兰长衬衫 · Сорочка</option><option value="reference">女子衬衫 · Рубаха женская（60 × 50 直袖）</option><option value="short">短罩衫</option><option value="coat">对襟外衣</option><option value="toga">托加 · 一块布</option><option value="seediq">赛德克族女子短上衣</option><option value="chapan">喀什 · 艾德莱斯袷袢</option><option value="atayal">${atayalInfo.label}</option><option value="ua-tucked-skirt">${uaCutInfo.label}</option></select>${button('custom','定尺寸')}
       <select aria-label="裙款与配色" id="fc-ua-variant" hidden>${Object.values(uaCutVariants).map(v=>`<option value="${v.key}">${v.label}</option>`).join('')}</select>
       ${button('undo','撤销','arrow-left')}${button('redo','重做','arrow-right')}
       <span class="fc-gap"></span>
       ${button('paper','纸样')}${button('both','对照')}${button('model','试穿')}${button('body','检查素体')}
       <span class="fc-gap"></span>
       ${button('import','导入')}<input type="file" hidden accept=".json" id="fc-json">
-      ${button('json','配方')}${button('svg','导出纸样')}${button('save','存入抽屉')}</div>
+      ${button('layout','纸样配布')}${button('json','配方')}${button('svg','导出纸样')}${button('save','存入抽屉')}</div>
       <section class="fc-paper">
         <div class="fc-board"></div>
         <section class="fc-closet" hidden aria-label="衣橱">
@@ -388,6 +392,12 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     if(k==='json')download(g.name+'.json',g);
     if(k==='svg')download(g.name+'.svg',sheet(g,null,view?.togaFit),'image/svg+xml');
     if(k==='import')q('#fc-json').click();
+    if(k==='layout'){
+      if(!g.pieces.length||g.toga||g.source?.preset==='ua-tucked-skirt')return notice('请选择可分片配布的纸样',true);
+      try{if(preset==='layout')sessionStorage.setItem('ww-layout-resize','1');else sessionStorage.removeItem('ww-layout-resize');sessionStorage.setItem('ww-layout-input',JSON.stringify(g));location.hash='#/experience/fabric-layout?preset=paper'}
+      catch{notice('纸样传递失败，请先存入抽屉',true)}
+      return;
+    }
     if(k==='save'){
       try{entry=shelf.put({kind:'drawing',id:entry?.id,name:'平裁 · '+g.name,payload:structuredClone(g)});notice('已存入抽屉')}
       catch(e){notice(e.message,true)}
@@ -410,7 +420,7 @@ export function mountCut({root,frame,download,shelf,drawing,preset,signal,notice
     try{const next=onForm(readGraph(data));modal.close();replace(next)}
     catch{notice('请检查衣长是否足够容纳插片与开衩',true)}
   });
-  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='long'?adultShirt():key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'?start('atayal'):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
+  listen(q('#fc-block'),'change',e=>{const key=e.target.value||'blank';replace(key==='long'?adultShirt():key==='reference'?referenceSleeves():key==='seediq'?start('seediq'):key==='atayal'||key==='chapan'?start(key):key==='ua-tucked-skirt'||uaPresetVariant(key)?start(key):key==='toga'?start(key):onForm(dimensions&&key!=='blank'?readGraph(sizedBlock(key,dimensions)):start(key)));e.target.value=''});
   listen(q('#fc-ua-variant'),'change',e=>{
     const key=e.target.value;
     const next=structuredClone(g);

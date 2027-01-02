@@ -1,7 +1,8 @@
 import {skirt,radius,settings,warpTexture} from "../../library/ua-dress.js";
 import {skirtMarks,stripeWidth,repeats,uaPreset,cutParams,tuckPlan,uaTuckedSkirtRecipe} from './ua-cut.js';
+import {cutPatch} from './chapan-cloth.js';
 import {assembleToga} from './toga.js';
-import {plateMaterial,coatBlock} from '../../library/nmp-cut.js';
+import {plateMaterial} from '../../library/nmp-cut.js';
 import * as T from '../../vendor/three/build/three.module.js';
 import {bounds,clothRigidity,frontSlit,wearDefaults} from './graph.js';
 
@@ -389,7 +390,7 @@ function gathered(g,avatar){
  root.userData.gathered=true;
  return root;
 }
-export function assemble(g,initialAvatar){
+export function assemble(g,initialAvatar,prints){
  if(g.source?.preset===uaPreset){
   const fitted=gathered(g,initialAvatar);
   if(fitted)return fitted;
@@ -401,7 +402,7 @@ export function assemble(g,initialAvatar){
   for(const [i,p] of g.pieces.entries()){
     const selfSeam=g.seams.some(({a,b})=>a[0]===i&&b[0]===i&&Math.min(a[1],b[1])===3&&Math.max(a[1],b[1])===5);
     const box=bounds(p.points),data=tessellate(p.points,N,selfSeam?3:1);
-    const sleeve=data.straightSleeve&&['L','R'].includes(p.place);
+    const sleeve=['L','R'].includes(p.place)&&(data.straightSleeve||!!g.atles||['20051700036','20060300008'].includes(g.source?.collection));
     const ids=data.samples.map(([x,y])=>{
       const q={pos:new T.Vector3(),id:nodes.length,body:data.body,u:x-box.x-box.w/2,v:y-box.y};
       nodes.push(q);return q;
@@ -464,8 +465,19 @@ export function assemble(g,initialAvatar){
         geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[.5,q.v/box.h]),2));
       }
     }
+    const patch=prints?.[i]??cutPatch(g,p.name);
+    if(patch){
+      const map=new T.CanvasTexture(patch);map.colorSpace=T.SRGBColorSpace;
+      mesh.material.color.set(0xffffff);mesh.material.map=map;
+      // Front patch includes the opening, which has already been cut away.
+      // Offset its origin instead of displaying the lining twice.
+      const front=!prints&&p.name.endsWith('前身'),width=front?32:box.w;
+      const shift=front&&p.x>0?width-box.w:0;
+      const uv=ids.flatMap(q=>[T.MathUtils.clamp((q.u+box.w/2+shift)/width,0,1),T.MathUtils.clamp(1-q.v/box.h,0,1)]);
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    }
     const short=g.source?.collection==='20060300008';
-    if((short||g.source?.collection==='20051700036')&&!p.name.includes('包边')){
+    if(!prints&&(short||g.source?.collection==='20051700036')&&!p.name.includes('包边')){
       const part=p.name.endsWith('里布')?'lining':p.name.includes('袖')?'sleeve':short&&p.name.endsWith('通幅')?'fold':'body';
       mesh.material.dispose();
       mesh.material=plateMaterial(short,part,p.place==='back');
@@ -474,6 +486,9 @@ export function assemble(g,initialAvatar){
         return [q.u/box.w+.5,1-(p.name.includes('挑花带')?.76+.24*v:part==='sleeve'&&!short?.76*v:v)];
       }),2));
     }
+
+    mesh.name=p.name;
+    if(g.atles&&!geometry.attributes.uv)geometry.setAttribute('uv',new T.Float32BufferAttribute(ids.flatMap(q=>[T.MathUtils.clamp(q.u/box.w+.5,0,1),T.MathUtils.clamp(1-q.v/box.h,0,1)]),2));
     mesh.userData.index=i;
     if(sleeve)mesh.userData.warpDivisions=selfSeam?3:1;
     mesh.frustumCulled=false;root.add(mesh);
@@ -553,9 +568,10 @@ export function assemble(g,initialAvatar){
   // Paired cut pieces share the same material coordinates. Couple corresponding
   // vertices gently while leaving the hem and opening welds untouched.
   const pairs=[];
-  if(g.source?.collection==='20051700036')for(const inner of panels.filter(p=>p.p.name.endsWith('里布'))){
+  if(g.atles||g.source?.collection==='20051700036')for(const inner of panels.filter(p=>p.p.name.endsWith('里布'))){
     const outer=panels.find(p=>p.p.name+'里布'===inner.p.name);
     if(!outer||outer.ids.length!==inner.ids.length)continue;
+    if(outer.ids.every((v,i)=>Math.hypot(v.u-inner.ids[i].u,v.v-inner.ids[i].v)<1e-5))inner.shell=outer;
     inner.ids.forEach((v,i)=>{
       const a=outer.ids[i];
       if(a.point!==v.point&&Math.hypot(a.u-v.u,a.v-v.v)<1e-5)pairs.push([a.point,v.point,inner.p.place==='back'?-1:1]);
@@ -632,8 +648,23 @@ export function assemble(g,initialAvatar){
     const a=fall[i]??form.profile[i],b=fall[i+1]??form.profile[i+1];
     return {rx:a.rx+(b.rx-a.rx)*(t-i),rz:a.rz+(b.rz-a.rz)*(t-i),z:a.z+(b.z-a.z)*(t-i)};
   }
-  const museumBlock=['20060300008','20051700036'].includes(g.source?.collection)?
-    coatBlock(g.source.collection==='20060300008',{length:1,width:1,sleeve:1,wear:true}):null;
+  const studyCut=!!g.atles||['20060300008','20051700036'].includes(g.source?.collection);
+  const bindings=[],hemEdges=[];
+  if(studyCut)for(const {edges,p} of panels){
+    const hem=p.name.endsWith('身')?[p.place==='front'?3:4]:p.name.endsWith('襟缘')?[1,3]:p.name.endsWith('侧摆')?[1]:p.name.endsWith('幅')?[p.name.endsWith('通幅')?4:5]:[];
+    for(const k of hem){
+      const row=edges[k];
+      if(row&&g.atles&&!p.name.endsWith('襟缘')){
+        // Resist shearing at the hem. The constraint depends only on
+        // distances in the cut piece, independently of world orientation.
+        for(let j=0;j<row.length-2;j++){
+          const a=row[j],b=row[j+2];
+          hemEdges.push([a.point,b.point,Math.hypot(a.u-b.u,a.v-b.v)/100]);
+        }
+      }
+      if(row)for(let i=1;i<row.length-1;i++)bindings.push([row[i-1].point,row[i].point,row[i+1].point]);
+    }
+  }
   function fit(avatar,reset=false){
     form=avatar?.userData?.form;
     if(form&&avatar!==lastAvatar)fall=hangingProfile(form.profile);
@@ -641,7 +672,12 @@ export function assemble(g,initialAvatar){
     arms.length=0;
     for(const side of ['L','R']){
       const joints=['UpperArm','Forearm','Hand'].map(name=>avatar?.getObjectByName(name+side)?.getWorldPosition(new T.Vector3()));
-      if(joints.some(j=>!j))continue;
+      if(joints.some(j=>!j)){
+        if(!studyCut)continue;
+        // The unmounted node still needs a collision volume in each sleeve.
+        const s=side==='L'?-1:1;
+        joints.splice(0,3,new T.Vector3(s*.155,1.79,0),new T.Vector3(s*.2275,1.48,.0125),new T.Vector3(s*.3,1.17,.025));
+      }
       arms.push(...armContact(avatar,form,side,joints));
     }
     const cuffEnds={};
@@ -739,6 +775,11 @@ export function assemble(g,initialAvatar){
             d.set(Math.sign(x)*(.215+.035*reach)*Math.sin(angle),(form?.shoulderY??1.95)-reach-.04*Math.abs(x),
               face*.174*Math.cos(angle)*T.MathUtils.smoothstep(reach,0,.14));
           }
+          if(studyCut&&!folded&&face>0&&Math.abs(x)<.01){
+            point.frontTie=true;
+            if(g.spread)d.x+=Math.sign(p.x)*.12*T.MathUtils.smoothstep(v,0,52);
+          }
+          if(folded&&face>0&&g.spread)d.x+=Math.sign(p.x)*.13*T.MathUtils.smoothstep(v/box.h,.6,1);
           point.face+=face;
           if(!folded&&body&&p.y===0){
             const scale=form?.S??.19;
@@ -753,28 +794,13 @@ export function assemble(g,initialAvatar){
             d.y=T.MathUtils.lerp(d.y,y+(form?.027:-.02)-.038*neck*(face>0?(opening?.39:1):.18)-.07*Math.max(0,Math.abs(x)/scale-.65),shoulder);
           }
         }
-        if(museumBlock&&!arm&&!form&&/通幅$|[前后]幅(里布)?$|领黑包边$/.test(p.name)&&['front','back'].includes(p.place)){
-          const side=Math.sign(p.x)||1,folded=p.name.endsWith('通幅');
-          const rear=folded?v<box.h/2:p.place==='back';
-          const t=folded?Math.abs(2*v/box.h-1):v/box.h;
-          const collar=p.name.includes('包边');
-          // Use the original cutting scale so edits to a paper edge
-          // actually move that edge, instead of normalising them away.
-          const span=collar?10:folded?35:36;
-          const across=side*x*100/span;
-          const bandWidth=folded?1:.833+.167*T.MathUtils.smoothstep(t,.29,1);
-          const fraction=collar?across*museumBlock.neckU:T.MathUtils.clamp(across/bandWidth,0,1);
-          const n=folded?Math.max(0,1-Math.abs(x)/.09)**.5*.16:0;
-          const down=collar?.018*t:Math.max(0,t-n*(1-T.MathUtils.smoothstep(t,.15,.56)));
-          const q=museumBlock.surface(side,rear,fraction,down);
-          d.set(...q);
-          d.x+=side*(across-T.MathUtils.clamp(across,0,bandWidth))*span/100;
-          d.y-=p.y/100+t*(box.h-(collar?2.5:100))/(folded?200:100);
-          point.museumGuide=true;
-          point.boundEdge=collar||fraction<.04||down<.025;
-        }
         point.target.add(d);
       }
+    }
+    if(studyCut)for(const {p,edges} of panels){
+      // The finished edges retain some stiffness, but remain free to swing.
+      if(p.name.endsWith('襟缘'))for(const e of [1,3])for(const {point} of edges[e])point.placket=true;
+      if(p.name.endsWith('通幅'))for(const {point} of edges[5])point.frontTie=true;
     }
     idle=0;
     const restart=reset||!initialized||lastAvatar!==avatar;
@@ -821,7 +847,7 @@ export function assemble(g,initialAvatar){
       // Establish a free rest height first, even when loading a saved pull.
       const drop=wear.drop;
       wear.drop=0;
-      for(let i=0;i<18;i++)step(0);
+      for(let i=0;i<(studyCut?8:18);i++)step(0);
       for(const row of throat)for(const q of row)q.relaxedY=q.pos.y;
       wear.drop=drop;
       for(const q of particles)q.prev.copy(q.pos);
@@ -878,7 +904,14 @@ export function assemble(g,initialAvatar){
             q.pos.addScaledVector(q.axis,(slip-Math.sign(slip)*.02)*.36*friction);
           }
         }else if(!q.sleeve){
-          if(!q.body)q.pos.lerp(q.goal,.024);
+          if(studyCut){
+            // Suspend from the shoulder fold. Below it only the seams, contact
+            // and inertia determine the shape of the cloth.
+            const nearShoulder=q.goal.y>(form?.shoulderY??1.955)-.075;
+            if(nearShoulder)q.pos.lerp(q.goal,.19);
+            else if(q.frontTie)q.pos.x+=(q.goal.x-q.pos.x)*.12;
+            else if(q.placket)q.pos.x+=(q.goal.x-q.pos.x)*.032;
+          }else if(!q.body)q.pos.lerp(q.goal,.024);
           else{
             // The opening is free vertically. Retain the lateral registration
             // of the placket while allowing either lap to be pulled aside.
@@ -894,9 +927,21 @@ export function assemble(g,initialAvatar){
         delta.subVectors(x,y);
         const dist=delta.length();
         if(dist<1e-7)continue;
-        const strength=bend ? (sleeve?.001:.002)+.012*rigidity : dist>length ? k : sleeve?.002:.003;
+        const strength=studyCut&&!bend&&dist<length ? (length<.045?.14:.025) : bend ? (sleeve?.001:.002)+.012*rigidity : dist>length ? k : sleeve?.002:.003;
         delta.multiplyScalar((1-length/dist)*strength);
         x.sub(delta);y.add(delta);
+      }
+      for(const [a,b,rest] of hemEdges){
+        delta.subVectors(b.pos,a.pos);
+        const length=delta.length();
+        if(length<1e-6)continue;
+        delta.multiplyScalar(.21*(1-rest/length));
+        a.pos.add(delta);b.pos.sub(delta);
+      }
+      // A bound edge has a continuous reinforcing tape along its grain.
+      for(const [a,b,c] of bindings){
+        delta.copy(a.pos).lerp(c.pos,.5).sub(b.pos).multiplyScalar(.42);
+        b.pos.add(delta);a.pos.addScaledVector(delta,-.5);c.pos.addScaledVector(delta,-.5);
       }
       for(const [outside,inside,side] of pairs){
         delta.subVectors(outside.pos,inside.pos);
@@ -1093,7 +1138,6 @@ export function assemble(g,initialAvatar){
         }
       }
       for(const q of particles){
-        if(q.museumGuide&&!form&&!q.sleeve)q.pos.lerp(q.goal,q.boundEdge?.81:.18);
         collide(q.pos,q.goal,q.sleeve,Math.sign(q.face),q);
       }
     }
@@ -1251,9 +1295,15 @@ export function assemble(g,initialAvatar){
     }
     // Smoothing a bent cuff can move the interpolated cloth back inside the arm.
     if(form)for(const q of particles)collide(q.surface,q.goal,q.sleeve,Math.sign(q.face),q);
-    for(const {geometry,ids} of panels){
+    for(const {geometry,ids,shell,p} of panels){
       const a=geometry.attributes.position;
-      ids.forEach(({point:{surface:pos}},i)=>a.setXYZ(i,pos.x,pos.y,pos.z));
+      ids.forEach(({point:{surface:pos}},i)=>{
+        if(!shell)return a.setXYZ(i,pos.x,pos.y,pos.z);
+        // Keep matched lining under the outer panel even as folds smooth at seams.
+        const outer=shell.ids[i].point.surface;
+        const sleeve=p.place==='L'||p.place==='R';
+        a.setXYZ(i,outer.x*(sleeve?1:.991),outer.y,outer.z*(sleeve?.966:.983));
+      });
       a.needsUpdate=true;geometry.computeVertexNormals();geometry.boundingSphere=null;
       ids.forEach(({point},i)=>{
         if(point.count<2)return;
@@ -1292,7 +1342,7 @@ export function assemble(g,initialAvatar){
     pendingTurn+=turn;
     elapsed+=T.MathUtils.clamp(dt,0,.05);
     const count=Math.floor(elapsed*60);
-    if(!count)return false;
+    if(!count)return true;
     elapsed-=count/60;
     for(let i=0;i<count;i++){
       const speed=step(T.MathUtils.clamp(pendingTurn/count,-.16,.16));
@@ -1300,5 +1350,15 @@ export function assemble(g,initialAvatar){
     }
     pendingTurn=0;paint();return true;
   };
+
+  if(studyCut){
+    // Keep the grain coordinates and welded boundaries available to fittings.
+    root.userData.paper=g;
+    root.userData.edge=(i,k,u,out=new T.Vector3())=>{
+      const row=panels[i].edges[k],x=T.MathUtils.clamp(u,0,1)*(row.length-1),j=Math.min(row.length-2,Math.floor(x));
+      return out.copy(row[j].point.surface).lerp(row[j+1].point.surface,x-j);
+    };
+    root.userData.clothStats={particles:particles.length,links:links.length,seams:g.seams.length};
+  }
   fit(initialAvatar);return root;
 }

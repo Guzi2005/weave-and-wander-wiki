@@ -1,3 +1,4 @@
+import {pendingFabric,sendFabric} from '../fabric-layout/transfer.js';
 import {templateUnit} from '../pattern/templates.js';
 import {reviseUnit} from '../pattern/bridge.js';
 import {receivedUnit} from '../pattern/transfer.js';
@@ -531,9 +532,15 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
   }
   try{
     const query=new URLSearchParams(location.hash.split('?')[1]);
+    if(preset==='layout'){
+      const send=document.createElement('button');send.dataset.cmd='layout';send.textContent='返回设计稿';
+      q('.ss-foot').prepend(send);
+    }
     const shared=query.get('recipe');
     const template=!drawing&&!shared&&templateUnit(preset||query.get('stamp'));
-    if(!drawing&&(preset==='unit'||template)){
+    if(!drawing&&preset==='layout'&&pendingFabric()?.data?.schema==='ww-tessellation'){
+      const packet=pendingFabric();load({name:packet.name,payload:packet.data},false);
+    }else if(!drawing&&(preset==='unit'||template)){
       const label=preset==='by1953-16'?'图版 16 · 红白变格棋盘纹':stamps[preset||query.get('stamp')]?.name||'自制纹样';
       load({name:label,payload:patternFromUnit(template||receivedUnit())},false);
       tab='motif';selected=recipe.nodes[0].id;
@@ -979,6 +986,10 @@ export function mountSansheng({root,frame,shelf,signal,drawing,notice,download,p
       tab='nodes';return edit(next,n.id);
     }
     if(cmd==='remove')return edit(...removeNode(recipe,selected));
+    if(cmd==='layout'){
+      try{sendFabric(parsePattern(recipe),name,preset==='layout')}catch(e){flash(e.message,true)}
+      return;
+    }
     if(cmd==='save')return save();
     if(cmd==='publish')return publish();
     if(cmd==='prev'||cmd==='next')return browse(page+(cmd==='prev'?-1:1));

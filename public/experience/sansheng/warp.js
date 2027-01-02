@@ -1,10 +1,11 @@
 // Work in repeat units. Every row on a given warp thread shares one phase.
 // Split at the vertical seam and wrap the displaced part into the same column.
-export function warpBands({kasuri=0,ribs=0,ends=128},width,height){
-  const noise=i=>{const a=Math.sin(84.31*(i+23))*35489;return a-Math.floor(a)-.5};
+export function warpBands({kasuri=0,ribs=0,ends=128,seed=0,bundle=4,drift=25},width,height){
+  const noise=i=>{const a=Math.sin(84.31*(i+23+seed*317))*35489;return a-Math.floor(a)-.5};
   const bars=[];
   for(let i=0;i<ends;i++){
-    const phase=(noise(i)*1.5+noise(i>>2)*.5)*kasuri/256;
+    const shared=drift/50;
+    const phase=(noise(i)*(2-shared)+noise(Math.floor(i/bundle))*shared)*kasuri/256;
     bars.push({x:i*width/ends,right:(i+1)*width/ends,dy:phase*height,tint:ribs*noise(i+124)/100});
   }
   return bars;
