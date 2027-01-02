@@ -1,3 +1,5 @@
+import {languageText} from './web-reference.js';
+import {dressPaths} from './dress-paths.js';
 import {belarusRoot,regionalSymbols} from './by-symbols.js';
 import {wordGloss} from './word-gloss.js';
 import {regionCover} from './region-cover.js';
@@ -211,6 +213,29 @@ function worldDirectoryArticle(countries){
 
 export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],placeKey=null){
   if(id==='abroad'&&data?.countries?.length)return worldDirectoryArticle(data.countries);
+  if(/^world(?:-\d{3})?-place-/.test(id)){
+    const href='#/region/'+id;
+    const cards=[];
+    let trail;
+    for(const r of records){
+      const path=dressPaths(r).find(path=>path.some(p=>p.href===href));
+      if(!path)continue;
+      trail??=path.slice(0,path.findIndex(p=>p.href===href)+1);
+      cards.push(recordCard(r));
+    }
+    if(trail){
+      const {label,town,native}=trail.pop();
+      const wilamowice=native==='Wilamowice';
+      const authority='https://gmina.wilamowice.pl/sites/default/files/2025/10/3181/Strategia_Gmina%20WIlamowice_24.07.pdf#page=24';
+      const note=wilamowice?regionSection(id,'location','地理位置',
+        '<p>维拉莫维采位于波兰西里西亚省别尔斯科县，是同名市镇的行政中心。<sup><a href="'+authority+'">[1]</a></sup></p>'+
+        '<p>波兰民族服饰图集第 34 卷以当地服饰为题。<sup><a href="'+esc(town.url)+'">[2]</a></sup></p>'):'';
+      return breadcrumbHTML(['地图','#/atlas'],...trail.map(p=>[p.label,p.href]),label)+
+        '<h1>'+esc(label)+(native?' <small lang="pl">'+languageText(native,'pl')+'</small>':'')+'</h1>'+
+        '<div class="mp-asset-links"><span class="ap-bookmark-tag">'+(town?'城镇':'服饰文化地域')+'</span></div>'+
+        note+regionSection(id,'related','相关条目',regionCardGrid(cards));
+    }
+  }
   const people=peopleById.get(id);
   if(people){
     const cards=records.filter(record=>record.ethnicities?.includes(id)).map(recordCard);
@@ -270,6 +295,14 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
     ?[row,{isoAlpha2:'PS',isoAlpha3:'PSE'}]:[row];
   const entries=records.filter(record=>belongsTo(record,'#/region/'+id) || labels.includes(record.place));
   const children=id==='world-156'?(knowledge?.provinces||[]).map(row=>({title:row.name,href:'#/region/'+row.id})):[];
+  const dressAreas=new Map();
+  for(const record of records){
+    for(const path of dressPaths(record)){
+      if(path[0].href!=='#/region/'+id)continue;
+      for(const p of path.slice(1))if(p.href.includes('-place-'))dressAreas.set(p.href,{title:p.label,href:p.href,category:p.town?'城镇':'服饰文化地域'});
+    }
+  }
+  children.push(...dressAreas.values());
   if(adminCountries[code]){
     for(const row of country.rows)children.push({title:row.name,href:divisionHref(code,row),category:divisionType(country,row)});
   }

@@ -69,6 +69,7 @@ export function splitBookmarks(row){
 export function joinBookmarks(root,nodes=[]){
   let hierarchy;
   for(const row of root.querySelectorAll('.mp-asset-links, .mp-card-tags')){
+    if(row.hasAttribute('data-doll-bookmarks'))continue;
     splitBookmarks(row);
     const tags=[...row.querySelectorAll(':scope > .ap-bookmark-tag')];
     if(tags.length<2)continue;

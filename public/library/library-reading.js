@@ -1,3 +1,5 @@
+import {dollBookmarks,physicalDoll,dressPaths} from './dress-paths.js';
+import {dollKind} from './doll-directory.js';
 import {displayTitle,titleTags} from './title-tags.js';
 import {ethnicBranches} from './ethnic-branches.js';
 import {splitBookmarks} from './bookmark-tags.js';
@@ -30,9 +32,9 @@ export function createLibraryReading(store,knowledge){
   };
   const recordTags=record=>store.snapshot.nodes.filter(n=>record._tagIds?.includes(n.id)&&(n.dimension!=='group'||n.id==='tree-ip'));
   function topicCard(record) {
-    const tags = recordTags(record).map(n=>`<span class="ap-bookmark-tag" data-tag-id="${esc(n.id)}">${esc(n.label)}</span>`).join('');
+    const tags = physicalDoll(record)?dollBookmarks(record,dollKind(record),esc,false):recordTags(record).map(n=>`<span class="ap-bookmark-tag" data-tag-id="${esc(n.id)}">${esc(n.label)}</span>`).join('');
     const shown=displayTitle(record.title,record);
-    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(shown.title):shown.title)}</h3><div class="mp-card-tags">${titleTags(shown.path,false)}${tags}</div></a>`;
+    return `<a class="mp-card" href="${assetHref(record)}"><div>${image(record)}</div><h3>${esc(record._tagIds?.some(id=>id.startsWith('book-format-'))?bookLinkTitle(shown.title):shown.title)}</h3><div class="mp-card-tags">${physicalDoll(record)?'':titleTags(shown.path,false)}${tags}</div></a>`;
   }
   const link=(id,name)=>`<a class="ap-bookmark-tag" href="${topicRoute(id)}">${esc(name)}</a>`;
   function render(id,options={}){
@@ -69,6 +71,14 @@ export function createLibraryReading(store,knowledge){
         picker([]);return;
       }
       const topics=store.snapshot.topics.filter(topic=>store.records(topic.id).some(row=>row.id===recordId));
+      if(row&&physicalDoll(record)){
+        row.innerHTML=dollBookmarks(record,dollKind(record),esc);
+        row.dataset.dollBookmarks='';
+        picker(topics);
+        if(record.note)root.querySelector('.ap-detail-heading')?.insertAdjacentHTML('afterend','<p class="lr-record-note">'+esc(record.note)+'</p>');
+        return;
+      }
+      const places=dressPaths(record).flat();
       const badges=new Map();
       for(const topic of topics){
         if(topic.id==='topic-unassigned')continue;
@@ -83,7 +93,8 @@ export function createLibraryReading(store,knowledge){
           (record.museumObject?.limis||record.museumObject?.dimu))continue;
         const name=dollNodeLabel(node).trim();
         if(!name||primary.has(name)||badges.has(name))continue;
-        const href=node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):node.dimension==='country'||node.id.startsWith('lt-county-')?node.href:dollTagHref(node);
+        const place=['region','culture'].includes(node.filter)&&places.find(p=>p.label===name);
+        const href=place?place.href:node.id==='tree-ip'||node.parentId==='tree-ip'?ipBookmarkHref(node,record,isBookRecord(record)):node.dimension==='country'||node.id.startsWith('lt-county-')?node.href:dollTagHref(node);
         const tag=href?'a':'span';
         badges.set(name,`<${tag} class="ap-bookmark-tag" data-tag-id="${esc(node.id)}"${href?' href="'+esc(href)+'"':''}>${esc(name)}</${tag}>`);
       }

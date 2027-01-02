@@ -796,7 +796,7 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .ap-book-catalog .ap-imprint { display:block; width:100%; height:auto; }
 .ap-media-modes[hidden] { display:none; }
 
-.ap-detail-heading .mp-asset-links{margin:.45rem 0 0;gap:.35rem .5rem}
+.ap-detail-heading .mp-asset-links{display:flex;flex-wrap:wrap;align-items:center;margin:.45rem 0 0;gap:.35rem .5rem}
 .ap-detail-heading .mp-asset-links:empty{display:none}
 .mp-asset-links .ap-bookmark-tag,.mp-card-tags .ap-bookmark-tag {
   display:inline-block; padding:.2em 1.25em .2em .65em;
@@ -809,6 +809,8 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .mp-card-tags.title-tags{display:flex;flex-wrap:wrap;align-items:center;max-width:100%;gap:.25em;font:400 .74rem/1.5 var(--sans);margin:.25em 0}
 .ap-image-title .title-tags span{margin-left:0;opacity:1}
 .mp-card-tags.title-tags .ap-bookmark-tag{white-space:normal;overflow-wrap:anywhere;text-align:start}
+.mp-asset-links[data-doll-bookmarks] :is(.ap-bookmark-tag,.ap-bookmark-chain){margin-block:0;vertical-align:middle}
+.mp-asset-links[data-doll-bookmarks] .ap-bookmark-tag:is(a,span){display:inline-flex;align-items:center;font:400 .75rem/1.65 var(--sans);padding-block:.2em;min-height:2.05em}
 .ap-bookmark-chain{display:inline-flex;max-width:100%;align-items:stretch}
 :is(.mp-asset-links,.mp-card-tags) .ap-bookmark-chain > .ap-bookmark-tag:is(a,span){
   display:flex;align-items:center;min-width:0;overflow-wrap:anywhere;

@@ -31,7 +31,16 @@ export async function drawWeaveLocator(holder){
   if(/^(world-\d{3}|area-15[01]|JP-\d{2})$/.test(id)){
     try{
       const {drawDollLocator}=await import('./doll-locator.js');
-      await drawDollLocator(holder,id);
+      const point=holder.dataset.placePoint?.split(',').map(Number);
+      await drawDollLocator(holder,id,point?{point}:undefined);
+      if(point){
+        const credit=document.createElement('figcaption');
+        credit.innerHTML='<a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth 5.1.1</a> · <a href="https://www.geonames.org/">GeoNames CC BY 4.0</a> · 城镇参考点';
+        holder.classList.add('lt-map-location');
+        holder.append(credit);
+        const {installMapInfo}=await import('./map-information.js');
+        installMapInfo(holder);
+      }
     }catch{/* Keep the region link when the map is unavailable. */}
     return;
   }

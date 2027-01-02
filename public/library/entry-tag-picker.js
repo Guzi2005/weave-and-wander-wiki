@@ -15,7 +15,7 @@ export function mountEntryTags(row,id,store,knowledge,topics,signal){
     if(!nodes.some(n=>n.id===group))nodes.push({id:group,dimension:'group',label});
     for(const item of items||[])nodes.push({id:item.id,label:item.name,parentId:group,href:'#/'+route+'/'+encodeURIComponent(item.id)});
   }
-  const labels=new Set([...row.children].map(el=>el.textContent.trim()));
+  const labels=new Set([...row.querySelectorAll('.ap-bookmark-tag')].map(el=>el.textContent.trim()));
   const added=new Set(expandSelection(nodes,original.ids));
   const byId=new Map(nodes.map(node=>[node.id,node]));
   for(const node of nodes){

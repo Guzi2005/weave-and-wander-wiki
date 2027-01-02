@@ -36,7 +36,7 @@ export function dollValues(record){
 }
 
 
-const aliases=new Map([['文化人型','文化人形'],['壺装束','壶装束'],['Eisa 舞','エイサー'],['Мотанка','莫坦卡']]);
+const aliases=new Map([['随刊赠品','随刊人偶'],['文化人型','文化人形'],['壺装束','壶装束'],['Eisa 舞','エイサー'],['Мотанка','莫坦卡']]);
 export const dollSubject=name=>aliases.get(name)||name;
 export const dollSubjects=labels=>[...new Set(labels.map(dollSubject).filter(Boolean))];
 

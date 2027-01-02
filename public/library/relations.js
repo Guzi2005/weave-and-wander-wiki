@@ -16,6 +16,7 @@ import {culturalGroups} from './cultural-groups.js';
 import {topic as stampTopic,series,stamps,clothing} from './stamps/catalog.js';
 import {isSampler,samplerTopic,isDoll} from './image-navigation.js';
 import {dollGroups,dollHref,dollKind,dollTopic} from './doll-directory.js';
+import {dressPaths} from './dress-paths.js';
 import {catalogFacets,filterHref} from './doll-filters.js';
 import {adminCountries,divisionHref} from './adm1.js';
 import {sourceStyles} from './source-styles.js';
@@ -347,6 +348,14 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         reference(shelf,topic.href,'所属专题',topic.name+'分类');
       }
       reference(href,shelf,'所属分类',record.museumObject.type);
+      for(const path of dressPaths(record)){
+        for(const [i,p] of path.entries()){
+          if(!nodes.has(p.href))add(p.href,p.label,'region');
+          if(!nodes.get(href).edges.some(e=>e.href===p.href))reference(href,p.href,'服饰地域','相关人偶');
+          if(i&&p.href.includes('-place-')&&!nodes.get(p.href).edges.some(e=>e.href===path[i-1].href))
+            reference(p.href,path[i-1].href,'关联地域','相关地名');
+        }
+      }
       const facets=catalogFacets(record);
       for(const key of ['catalog','ip']){
         if(!facets[key])continue;

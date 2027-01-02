@@ -76,6 +76,7 @@ import {isSampler,samplerTopic,isDoll,samplerPeople,illustrationSourceHref} from
 import {illustrationOrigin} from './illustration-directory.js';
 import {museumDoll,dressCover,dressHref} from './stickers/berlin.js';
 import {dollGroups,dollHref,dollKind,dollTopic,ipPublications} from './doll-directory.js';
+import {dressPaths,dressMaps,physicalDoll,dollBookmarks} from './dress-paths.js';
 import {dollStyle,dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
 import {filterHref} from './doll-filters.js';
 import {imageInfo} from './image-attribution.js';
@@ -539,12 +540,13 @@ export function createAssetPreview(data,options={}){
       ].filter(([,value])=>value):[
         [c.numberLabel||'商品编号',object.model],['系列',dollValues(record).line.map(value=>dollLabel('line',value)).join(' · ')],['版次',object.edition],
         [record.date_text?.length===7?'发行年月':'发行年',record.date_text],
-        ['所属文化区',object.cultures?.length?object.cultures.map(v=>dollLabel('culture',v)).join('、'):dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
-        ['选项',dollLabel('variant',object.variant)],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.map(v=>dollLabel('tag',v)).join('、')],['文化区依据',object.cultureBasis]
+        [dressPaths(record).flat().some(p=>p.town)?'服饰地名':'所属文化区',object.cultures?.length?object.cultures.map(v=>dollLabel('culture',v)).join('、'):dollLabel('culture',record.culture?.text)],['尺寸',object.dimensions],
+        ['选项',dollLabel('variant',object.variant)],['发售范围',object.distribution],['服饰与主题',dollValues(record).tag.filter(v=>!['随刊人偶','订户赠品','民族服饰','历史服饰','男装','女装','童装','婚服'].includes(v)).map(v=>dollLabel('tag',v)).join('、')],['文化区依据',object.cultureBasis]
       ].filter(([,value])=>value);
       return '<dl class="ich-facts ap-entry-metadata ap-sampler-facts" aria-label="人偶元数据" data-toc-title="著录项">'+
         fields.map(([label,value])=>{
-          const text=label==='馆藏号'?'<bdi class="ap-accession">'+escape(value)+'</bdi>':escape(value);
+          const place=label==='服饰地名'&&dressPaths(record).flat().find(p=>p.label===value);
+          const text=place?'<a href="'+escape(place.href)+'">'+escape(value)+'</a>':label==='馆藏号'?'<bdi class="ap-accession">'+escape(value)+'</bdi>':escape(value);
           return '<dt>'+label+'</dt><dd>'+text+'</dd>';
         }).join('')+row+'</dl>';
     }
@@ -939,7 +941,11 @@ export function createAssetPreview(data,options={}){
       }
       if(isDoll(record)&&object.cultures?.length){
         rows.push('<dt>所属文化区</dt><dd>'+object.cultures.map(v=>escape(dollLabel('culture',v))).join('、')+'</dd>');
-      }else if(isDoll(record)&&record.culture?.text)field('所属文化区',object.catalog?dollLabel('culture',record.culture.text):record.culture.text);
+      }else if(isDoll(record)&&record.culture?.text){
+        const label=dollLabel('culture',record.culture.text);
+        const place=dressPaths(record).flat().find(p=>p.label===label);
+        field(place?.town?'服饰地名':'所属文化区',object.catalog?label:record.culture.text,place?.town?place.href:undefined);
+      }
       else if(!record.ethnicities?.length)field('文化',record.culture?.text);
       if(!object.limis&&!object.dimu&&!isFu(record))field(object.catalog?.year?(record.date_text?.length===7?'发行年月':'发行年'):'年代',record.date_text,object.catalog?.year&&filterHref({year:object.catalog.year}));
       field('流行年代',object.popularity);
@@ -982,7 +988,7 @@ export function createAssetPreview(data,options={}){
         }else if(!record.media.length)field('照片','原条目未附照片');
         else field('照片',record.media[0].label);
       }else if(!object.limis&&!object.dimu)field(isDoll(record)?object.placeRole||'来源地':isSampler(record)?object.placeRole||'制作地':'产地',record.place);
-      field('类别',object.type);
+      field('类别',object.type==='随刊人偶'?'随刊赠品':object.type);
       if(isDoll(record)){
         const photoNote=source.site_id==='wikimedia-commons'&&!object.repository;
         const catalog=object.catalog;
@@ -991,7 +997,8 @@ export function createAssetPreview(data,options={}){
           const scope=catalog.ip?{ip:catalog.ip}:catalog.family?{line:catalog.family}:{};
           const links=(label,key,items,divider='、')=>{
             if(!items.length)return;
-            const list=items.map(text=>'<a href="'+escape(filterHref({[key]:text}))+'">'+escape(dollLabel(key,text))+'</a>');
+            const paths=key==='region'?dressPaths(record).flat():[];
+            const list=items.map(text=>'<a href="'+escape(paths.find(p=>p.label===text)?.href||filterHref({[key]:text}))+'">'+escape(dollLabel(key,text))+'</a>');
             rows.push('<dt>'+label+'</dt><dd>'+list.join(divider)+'</dd>');
           };
           field('IP',dollLabel('ip',catalog.ipName),filterHref({ip:catalog.ip}));
@@ -1231,7 +1238,7 @@ export function createAssetPreview(data,options={}){
     for(const place of places||[]){
       if(!place.locator||!(place.href?.startsWith('#/region/')||place.href==='#/atlas'))continue;
       const country=place.adminCountry?' data-admin-country="'+escape(place.adminCountry)+'"':'';
-      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'"'+country+'>'+
+      siteCard+='<template data-source-site><div class="rm-toc-site" data-weave-locator="'+escape(place.locator)+'"'+country+(place.point?' data-place-point="'+place.point.join(',')+'"':'')+'>'+
         '<small>'+escape(place.caption||'现代区位参照')+'</small><a href="'+escape(place.href)+'">'+escape(place.label)+'</a></div></template>';
     }
     return siteCard;
@@ -1347,7 +1354,7 @@ export function createAssetPreview(data,options={}){
         '<img src="'+escape(photo.path)+'" alt="'+escape(item.title)+'，查看馆藏全图"></a></div></template>'+siteCard;
     }
     if(source?.site_id==='ellis-island-vintage')siteCard+=polissiaMap();
-    siteCard+=placeCards(source?.places);
+    siteCard+=placeCards(isDoll(item.record)?dressMaps(item.record):source?.places);
     if(referencesOnly)return bookCard+siteCard;
     const sidebar=bookCard+siteCard;
     if(source?.site_id==='black-silk'||isBasicModel(item))return sidebar;
@@ -1498,7 +1505,7 @@ export function createAssetPreview(data,options={}){
       `<a href="${escape(style.href)}">${image(style.cover,'')}<span>${escape(style.title)}</span></a>`).join('')}</div></template>`:'';
     const simuna=item.record?.source?.parish==='simuna'||item.record?.collection_id==='simuna';
     const sampler=isSampler(item.record);
-    const attribute=item.record?.id===princeId?imageLink+titleTags(shown.path)+
+    const attribute=physicalDoll(item.record)?dollBookmarks(item.record,dollKind(item.record),escape):item.record?.id===princeId?imageLink+titleTags(shown.path)+
       [['object-type-photo-postcard','摄影明信片'],['feature-royal-romania','罗马尼亚王室'],['object-type-cusma','cușmă']]
         .map(([key,label])=>'<span class="ap-bookmark-tag" data-primary-tag data-tag-id="'+key+'">'+label+'</span>').join(''):
       item.record?.id===bandId?bandTags()+imageLink:isFu(item.record)?fuTags(item.record).map(t=>'<a class="ap-bookmark-tag" data-primary-tag href="'+escape(t.href)+'">'+escape(t.label)+'</a>').join(''):isLatgale(item.record)?garmentTags(item.record)

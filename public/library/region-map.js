@@ -192,6 +192,7 @@ export async function mountRegionMap(host, {geoUrl = new URL('./china.geo.json',
     }
   }
   function mapTarget(id){
+    if(id.includes('-place-')&&id.startsWith('world-'))return id.match(/^world-\d{3}/)?.[0]||'abroad';
     return peopleById.get(id)?.region||(id.startsWith('asset:')&&geography(id.slice(6))?.parent)||id;
   }
   async function select(id) {

@@ -405,6 +405,7 @@ const labels=new Map([
   ["不二家 Peko & Poko","不二家佩可与波可"]]);
 
 export function displayDollLabel(key,value){
+  if(value==='随刊人偶')return '随刊赠品';
   if(!value)return value;
   if(key==='culture'&&value.includes('·')&&!labels.has(value)&&!value.startsWith('纪伊'))return value.split('·').at(-1).trim();
   if(key==="variant")return labels.get(value)||value.replace(/ cm/g," 厘米");
