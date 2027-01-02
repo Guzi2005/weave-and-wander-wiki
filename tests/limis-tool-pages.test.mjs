@@ -47,6 +47,36 @@ test('纺织工具目录两展同排，筛选保留目录与分类，逐幅编�
   }
 });
 
+test('工具地名用详情标签，逐级嵌套并可返回地图或对应筛选，不混淆旧区划',()=>{
+  const paths=new Map(),filters=new Map();
+  for(const row of tools){
+    const {html}=limisEntry(row);
+    const group=html.match(/<span class="limis-place" role="group"[^>]*><span class="ap-bookmark-chain" data-primary-tag data-title-path>(.*?)<\/span><\/span>/s);
+    assert.ok(group,row.href);
+    const links=[...group[1].matchAll(/<a class="ap-bookmark-tag"[^>]*href="([^"]+)">([^<]+)<\/a>/g)];
+    const names=links.map(m=>m[2]);
+    assert.ok(names.length>=2&&names.includes('立陶宛'));
+    assert.equal(new Set(names).size,names.length);
+    paths.set(row.slide||'图'+row.page,names);
+    for(const [,link,name] of links){
+      if(link.startsWith('#/region/'))continue;
+      assert.equal(link.replaceAll('&amp;','&'),row.shelf+'&tag='+encodeURIComponent(name));
+      if(!filters.has(name))filters.set(name,topicDirectory(row.topic,tools,'textile-tools',name).html);
+      assert.ok(filters.get(name).includes('href="'+row.href+'"'));
+    }
+  }
+  assert.deepEqual(paths.get('图2'),['立陶宛','乌捷纳县']);
+  assert.deepEqual(paths.get('图1'),['北欧','立陶宛']);
+  assert.deepEqual(paths.get(15),['北欧','立陶宛']);
+  assert.deepEqual(paths.get(19),['立陶宛','旧 Švenčionys 县','旧 Ceikiniai 乡','Dainiai']);
+  assert.deepEqual(paths.get(28),['立陶宛','维尔纽斯县','维尔纽斯']);
+  assert.deepEqual(paths.get(34),['立陶宛','泰尔夏伊县','Plungė 区','Žlibinų apyl.','Purvaičiai']);
+  assert.deepEqual(paths.get(42),['立陶宛','泰尔夏伊县','里塔瓦斯区','Giliogiris']);
+  assert.deepEqual(paths.get(44),['立陶宛','克莱佩达县','Kretinga 区','Klausgalvai']);
+  assert.equal(filters.get('莫莱泰区').match(/class="limis-tile"/g).length,2);
+  assert.equal(filters.get('旧 Švenčionys 县').match(/class="limis-tile"/g).length,7);
+});
+
 test('两馆的每件工具具有真实参展页、馆方回链、地点范围、标准图注及关联图谱',()=>{
   for(const row of tools){
     const {html}=limisEntry(row);

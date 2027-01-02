@@ -34,7 +34,9 @@
 #view .limis-tools .limis-actions button:focus-visible{outline:2px solid var(--sage)}
 #view .limis-tools .limis-actions button:hover{border-color:var(--sage)}
 #view .rm-shell:has(.limis-tools) .lt-map-location a:not(.lt-map-area){color:var(--sage);text-decoration:none}
-#view .limis-tools .mp-asset-links{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+#view .limis-tools .limis-place{display:flex;min-width:0;max-width:100%}
+#view .limis-image.limis-tools .ap-bookmark-chain{flex-wrap:wrap;row-gap:.35rem;padding-inline-start:.42rem}
+#view .limis-image.limis-tools .ap-bookmark-chain>.ap-bookmark-tag{flex:none;white-space:nowrap;margin-inline-start:-.56em}
 #view .limis-tools>.mp-asset-links{margin:0 0 1.6rem}
 #view .limis-tools .mp-asset-links [aria-current]{background:var(--sage);color:var(--paper,#fff)}
 .limis-shows,.limis-shows>div{display:flex;align-items:center;min-width:0;gap:.65rem}
@@ -83,7 +85,10 @@
 #view .limis-meta a{color:var(--sage)}
 @media(max-width:760px){
   #view .limis-tools .limis-layout{grid-template-columns:minmax(0,1fr)}
-  #view .limis-image.limis-tools .ap-heading-copy{flex-basis:0}
+  #view .limis-image.limis-tools .ap-detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:.45rem}
+  #view .limis-image.limis-tools .ap-heading-copy{display:contents}
+  #view .limis-image.limis-tools .limis-sequence{grid-area:1/2}
+  #view .limis-image.limis-tools .mp-asset-links{grid-column:1/-1;margin:0}
   #view .limis-tools .limis-zoom img{max-height:51vh}
 }
 .limis-tile,.limis-frame,.limis-views{min-width:0}

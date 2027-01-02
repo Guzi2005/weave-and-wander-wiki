@@ -6,7 +6,7 @@ import {researchEntryHref} from './research-routes.js';
 import {modelsForImage} from './prop-catalog.js';
 import {institutionReference} from './institution-reference.js';
 import {mountRelationEntry} from './relation-entry.js';
-import {placeTags,toolMap} from './limis-tool-place.js';
+import {matchesToolTag,placeTags,toolMap} from './limis-tool-place.js';
 import {pictureActions,mountPictures} from './limis-pictures.js';
 import {objectTitle,accessionHTML} from './catalog-type.js';
 import {imageLibraryHref,cardsHref} from './image-navigation.js';
@@ -107,8 +107,9 @@ function openPoster(button,posters,signal){
 
 function toolDirectory(rows,crumbs,tag,permissions){
   const shelf=rows[0].shelf;
-  const selected=tag&&rows.some(t=>t.tags.includes(tag))?tag:'';
-  const filtered=rows.filter(t=>!selected||t.tags.includes(selected));
+  const matches=tag?rows.filter(t=>matchesToolTag(t,tag)):[];
+  const selected=matches.length?tag:'';
+  const filtered=selected?matches:rows;
   const filters=[...new Set(rows.map(t=>t.type))];
   if(selected&&!filters.includes(selected))filters.push(selected);
   return {html:`<section class="ap-image-library deck-page deck-directory limis-tools">${breadcrumbHTML(...crumbs)}
@@ -127,7 +128,7 @@ function toolHeader(row,path){
   return `<header class="ap-detail-heading"><div class="ap-heading-copy"><div class="ap-title-row">
     <h1>${accessionHTML(row.accession)}<span data-entry-title>${esc(title)}</span>${additionalNames(title,[{lang:r.attachment?'en':'lt',text:r.title}],{inline:true})}</h1></div>
     <nav class="mp-asset-links" aria-label="标签">${titleTags([...path.slice(2),[row.type,tagLink(row,row.type)]])}
-    ${tags.map(t=>titleTags([[t,tagLink(row,t)]])).join('')}${placeTags(row)}</nav></div>
+    ${tags.map(t=>titleTags([[t,tagLink(row,t)]])).join('')}${placeTags(row,true)}</nav></div>
     ${toolSequence(row)}</header>`;
 }
 
