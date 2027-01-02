@@ -72,10 +72,10 @@ function propTransform(p,a,sheetScale){
   return new DOMMatrix().translate(a.x,a.y).rotate(a.angle).scale(scale).translate(-x-w/2,-y-h/2);
 }
 export function propAt(ctx,page,s,x,y,view,behind=false){
-  const {scale}=castFrames(page,s,view)[0];
+  const {scale,propScale:propSize=scale}=castFrames(page,s,view)[0];
   for(const a of [...s.props].reverse()){
     if(!!a.behind!==behind)continue;
-    const p=furnitureById(a.id)||byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,scale).inverse().transformPoint({x,y});
+    const p=furnitureById(a.id)||byId(page,a.id),pos=propTransform(p,view?inView(a,view):a,propSize).inverse().transformPoint({x,y});
     if(ctx.isPointInPath(shape(p),pos.x,pos.y,'evenodd'))return p;
     const look=p.toy&&s.looks[p.id];
     if(look&&hitLayer(ctx,page,p,look,pos.x,pos.y))return p;
@@ -156,10 +156,10 @@ export function hitLayer(ctx,page,doll,look,x,y){
   }
   return behind;
 }
-// Bring the selected figure forward without changing the print-order layout.
+// Pick in reverse paint order. In a folded room the nearest feet take priority.
 function paintOrder(page,s,view){
   const frames=castFrames(page,s,view);
-  if(s.positions)frames.sort((a,b)=>(a.id===s.actor)-(b.id===s.actor));
+  if(s.folded||s.positions)frames.sort((a,b)=>(s.folded?a.y-b.y:0)||(a.id===s.actor)-(b.id===s.actor));
   return frames;
 }
 export function actorAt(ctx,page,s,x,y,view){
@@ -293,8 +293,14 @@ export function stage(canvas,img,page,s,{fold,ghost,active,frame,view}={}){
   ctx.save();
   if(view)ctx.translate(view.x,view.y);
   const frames=frame?[{...singleFrame(frame),id:s.actor}]:paintOrder(page,s,view);
-  const {scale}=frames[0];
+  const scale=frames[0].propScale??frames[0].scale;
   ctx.imageSmoothingQuality='high';
+  for(const f of frames)if(f.shadow){
+    ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.shadow,f.shadow*.16);
+    const contact=ctx.createRadialGradient(0,0,0,0,0,1);
+    contact.addColorStop(0,'#38241582');contact.addColorStop(1,'#38241500');
+    ctx.fillStyle=contact;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
   for(const a of s.props)if(a.behind)drawProp(a);
   for(const f of frames){
     const doll=byId(page,f.id);

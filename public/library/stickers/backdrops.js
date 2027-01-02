@@ -8,13 +8,13 @@ export const pressPlate='https://library.osu.edu/finding-aids/cartoons/sfaca/htm
 export const kitchenPlate='https://udspace.udel.edu/server/api/core/bitstreams/247c7bb2-e4b2-4eee-89ef-2c2892507227/content#page=27';
 export const cambridgePlate='https://discovery.ucl.ac.uk/id/eprint/1462464/1/Nancy%27s%20thesis%20final%20copy_Jan.2015-signed.pdf#page=156';
 const folding=[
-  ['fold-376543','Juguetes recortables de 1953','376543218818877233',524],
-  ['fold-984458','Vintage Paper Dolls · 45 Albums','984458799784144740',523],
-  ['fold-310537','DINETTE 2','310537336780307965',855],
+  ['fold-376543','Juguetes recortables de 1953','376543218818877233',524,[736,953]],
+  ['fold-984458','Vintage Paper Dolls · 45 Albums','984458799784144740',523,[736,953]],
+  ['fold-310537','DINETTE 2','310537336780307965',855,[1200,1555]],
   ['salle-de-bain','SALLE DE BAIN','52424783149773147',[[43,91],[242,90],[745,88],[944,86],[44,436],[244,435],[750,431],[950,430],[46,711],[951,707]]],
   ['ma-cuisine','MA CUISINE','367184175843941626',[[43,87],[246,89],[751,94],[953,97],[40,468],[241,470],[748,475],[951,477],[82,703],[902,711]]]
-].map(([id,title,pin,fold])=>({id,title,fold,url:'https://jp.pinterest.com/pin/'+pin+'/',label:title,
-  detail:(typeof fold==='number'?'直角折景':'三面折景')+' · 3D'}));
+].map(([id,title,pin,fold,foldSize=[1024,752]])=>({id,title,fold,foldSize,url:'https://jp.pinterest.com/pin/'+pin+'/',label:title,
+  detail:typeof fold==='number'?'直角折景':'三面折景'}));
 export const sceneGroups=[
   {title:'折叠布景',credit:'前两张未印题名，沿用收藏页标题。其余沿用收藏说明或图上题名。',prints:folding},
   {title:'The House That Glue Built · ',credit:'Clara Andrews Williams / George Alfred Williams · 1905 年。书房与家具取自 What Shall We Do Now?（1907）第 244 页对页的单色转载。',prints:[

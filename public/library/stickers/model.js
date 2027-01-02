@@ -6,7 +6,7 @@ import {byId,people,players,movable,toyOutfit,wearable,slot,editKey,fitting,wear
 import {upgradeWorldCuts} from './world-cuts.js';
 import {upgradeMatsue} from './matsue-cuts.js';
 import {priorCuts,priorFolds} from './first-outlines.js';
-import {foldFor,roomFrame} from './fold-room.js';
+import {foldFor,roomFrame,roomProjection} from './fold-room.js';
 import {sets} from './backdrops.js';
 
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -153,8 +153,10 @@ export function scene(page,old={}){
     state.yaw=Number.isFinite(old.yaw)?clamp(old.yaw,-30,30):0;
   }
   for(const doll of players(page)){
-    const pos=old?.positions?.[doll.id];
-    if(numbers(pos,2)&&pos.every(v=>v>=0&&v<=1))(state.positions??={})[doll.id]=pos.slice();
+    for(const key of ['positions','floorPositions']){
+      const pos=old?.[key]?.[doll.id];
+      if(numbers(pos,2)&&pos.every(v=>v>=0&&v<=1))(state[key]??={})[doll.id]=pos.slice();
+    }
   }
   invite(page,state,actor);
   return state;
@@ -208,6 +210,7 @@ export function layout(page,actor){
 export function castFrames(page,s,view){
   const ids=s.cast?.includes(s.actor)?s.cast:[s.actor];
   const frames=ids.map(id=>({id,...layout(page,id),x:380,y:878}));
+  if(s.folded)return standOnFloor(page,s,frames,view);
   if(ids.length===1)return positionFrames(page,s,frames,view);
   const valid=Number.isFinite(view?.left)&&Number.isFinite(view.right)&&view.right-view.left>=230;
   const left=valid?view.left:0,right=valid?view.right:760;
@@ -224,6 +227,27 @@ export function castFrames(page,s,view){
   }
   return positionFrames(page,s,frames,view);
 }
+// Use the bottom of the actual doll and worn shoes, not the longest piece in its wardrobe.
+function standOnFloor(page,s,frames,view){
+  const room=roomProjection(s.background,s.yaw,view);
+  const {zoom}=roomFrame(view,s.background);
+  const height=room.height*.86*Math.min(1,3/frames.length);
+  return frames.map((f,i)=>{
+    const doll=byId(page,f.id),[,y,w,h]=doll.box;
+    const at=s.floorPositions?.[f.id]??[(i+.5)/frames.length,.56];
+    const foot=room.floorPoint(at);
+    let baseline=y+h;
+    for(const id of Object.values(s.looks[f.id])){
+      const piece=byId(page,id);
+      if(piece?.kind!=='shoe')continue;
+      const shoe=wearAs(piece,f.id);
+      if(shoe)baseline=Math.max(baseline,shoe.fit[1]+shoe.box[3]*(1+(shoe.printScale??1))/2);
+    }
+    const scale=f.scale/805*height*room.factor*foot.r;
+    return {...f,x:foot.x,y:foot.y,baseline,scale,shadow:w*scale*.29,propScale:f.scale*.68*zoom,
+      scaleSlope:room.depthSlope/foot.r};
+  });
+}
 // Save the body center as a fraction of the window. Adding a companion changes
 // the shared scale, so the feet and the crown are unreliable grab anchors.
 function bodyOffset(page,f){
@@ -238,11 +262,7 @@ function centerInView(view,x,y){
 function positionFrames(page,s,frames,view){
   const {width=760,height=940,x=0,y=0}=view||{};
   for(const f of frames){
-    if(s.folded){
-      const {zoom,center}=roomFrame(view,s.background);
-      f.scale*=.68*zoom;
-      f.y=center+230*zoom;
-    }else if(foldFor(s.background)&&view){
+    if(foldFor(s.background)&&view){
       const aspect=Array.isArray(foldFor(s.background))?752/1024:953/736;
       const height=Math.min(view.height,view.width*aspect);
       f.scale*=Math.min(1,height/1010);
@@ -255,10 +275,21 @@ function positionFrames(page,s,frames,view){
   }
   return frames;
 }
-export function moveActor(page,s,id,view,dx,dy){
+export function moveActor(page,s,id,view,dx,dy,grab){
   if(!s.cast.includes(id)||!Number.isFinite(dx)||!Number.isFinite(dy))return;
   const f=castFrames(page,s,view).find(f=>f.id===id);
   if(!f)return;
+  if(s.folded){
+    const room=roomProjection(s.background,s.yaw,view);
+    // Keep the grabbed point under the pointer as the figure changes size.
+    if(grab){
+      dy/=1+(grab[1]-f.y)*f.scaleSlope;
+      dx-=(grab[0]-f.x)*f.scaleSlope*dy;
+    }
+    (s.floorPositions??={})[id]=room.floorPosition(f.x+dx,f.y+dy,.05);
+    s.actor=id;
+    return;
+  }
   const {width=760,height=940,x=0,y=0}=view||{};
   const [cx,cy]=centerInView(view,f.x+dx,f.y-bodyOffset(page,f)+dy);
   (s.positions??={})[id]=[(cx+x)/width,(cy+y)/height];
