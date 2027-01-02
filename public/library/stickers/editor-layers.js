@@ -187,7 +187,7 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
   name.onblur=()=>{name.value=region()?.name||''};
   action('layer-paint',()=>setPen(false));action('layer-erase',()=>setPen(true));
 
-  function draw(ctx){
+  function draw(ctx,guides,scale){
     const {image,item,actor}=current(),body=doll();
     ctx.clearRect(0,0,page.width,page.height);
     cut(ctx,image,body);
@@ -199,10 +199,10 @@ export function layerEditor({page,q,button,action,press,current,snapshot,record,
     ctx.translate(-x-w/2,-y-h/2);
     ctx.globalAlpha=.18;cut(ctx,image,outfit);ctx.restore();
     if(!region()?.path)return;
-    ctx.save();ctx.clip(new Path2D([body.path,...body.holes].join(' ')),'evenodd');
+    guides.save();guides.clip(new Path2D([body.path,...body.holes].join(' ')),'evenodd');
     const path=new Path2D(region().path);
-    ctx.fillStyle='#15807d66';ctx.fill(path,'evenodd');
-    ctx.strokeStyle='#005c59';ctx.lineWidth=1;ctx.stroke(path);ctx.restore();
+    guides.fillStyle='#15807d66';guides.fill(path,'evenodd');
+    guides.strokeStyle='#005c59';guides.lineWidth=1.6/scale;guides.stroke(path);guides.restore();
   }
   function hover(ctx,point,scale,ruler=1){
     redraw();

@@ -4,9 +4,28 @@ import {clamp} from './model.js';
 // A tool returns move / end / cancel handlers, or leaves the gesture to the view.
 export function canvasView(host,{start,hover,leave,change,double,resize,margin=()=>12}){
   const canvas=host.querySelector('canvas');
+  // Keep the bitmap at scan resolution. Only the visible guides need device pixels.
+  const overlay=document.createElement('canvas');
+  overlay.className='sb-guides';
+  overlay.setAttribute('aria-hidden','true');
+  host.append(overlay);
+  const guides=overlay.getContext('2d');
   const points=new Map();
   let scale=1,left=0,top=0,fit=1,gesture,pinch,focus;
   const size=()=>[host.clientWidth,host.clientHeight];
+  function beginGuides(){
+    const [w,h]=size(),dpr=window.devicePixelRatio||1;
+    const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
+    if(overlay.width!==width)overlay.width=width;
+    if(overlay.height!==height)overlay.height=height;
+    guides.resetTransform();
+    guides.clearRect(0,0,width,height);
+    guides.scale(width/(w||1),height/(h||1));
+    guides.translate(left,top);
+    guides.scale(scale,scale);
+    guides.lineJoin='round';
+    return guides;
+  }
   function place(){
     const [w,h]=size();
     if(!w||!h)return;
@@ -93,6 +112,14 @@ export function canvasView(host,{start,hover,leave,change,double,resize,margin=(
   host.ondblclick=e=>double?.(coords(local(e)));
   const observer=new ResizeObserver(()=>{resize?.();reset()});
   observer.observe(host);
-  return {host,canvas,reset,zoom,cancel,get active(){return !!gesture||!!pinch},get scale(){return scale},
-    destroy(){observer.disconnect()}};
+  // Moving a window between screens can change DPR without resizing the pane.
+  let resolution;
+  function watchResolution(){
+    resolution=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+    resolution.addEventListener('change',rescale,{once:true});
+  }
+  function rescale(){watchResolution();change?.(scale,scale/fit)}
+  watchResolution();
+  return {host,canvas,guides,beginGuides,reset,zoom,cancel,get active(){return !!gesture||!!pinch},get scale(){return scale},
+    destroy(){observer.disconnect();resolution.removeEventListener('change',rescale);overlay.remove()}};
 }

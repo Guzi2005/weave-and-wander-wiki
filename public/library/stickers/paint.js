@@ -276,23 +276,30 @@ export function avatar(canvas,img,page,doll,look){
   ctx.translate(-x-w/2,-y-h*.48);
   drawDoll(ctx,img,page,doll,look);
 }
-export function stage(canvas,img,page,s,{fold,ghost,active,guides,frame,view}={}){
+const singleFrame=frame=>({...frame,x:380,y:878});
+function positionDoll(ctx,f){
+  ctx.translate(f.x,f.y);ctx.scale(f.scale,f.scale);ctx.translate(-f.center,-f.baseline);
+}
+export function fitGuides(ctx,doll,frame,view,scale){
+  const [x,,w]=doll.box,unit=1/(frame.scale*scale);
+  ctx.save();ctx.translate(view.x,view.y);positionDoll(ctx,singleFrame(frame));
+  ctx.strokeStyle='#228473';ctx.lineWidth=1.7*unit;ctx.setLineDash([4*unit,5*unit]);
+  for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
+  ctx.restore();
+}
+export function stage(canvas,img,page,s,{fold,ghost,active,frame,view}={}){
   canvas.width=view?.width||760;canvas.height=view?.height||940;
   const ctx=canvas.getContext('2d');
   ctx.save();
   if(view)ctx.translate(view.x,view.y);
-  const frames=frame?[{...frame,id:s.actor,x:380,y:878}]:paintOrder(page,s,view);
+  const frames=frame?[{...singleFrame(frame),id:s.actor}]:paintOrder(page,s,view);
   const {scale}=frames[0];
   ctx.imageSmoothingQuality='high';
   for(const a of s.props)if(a.behind)drawProp(a);
   for(const f of frames){
-    const doll=byId(page,f.id),[x,,w]=doll.box;
-    ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.scale,f.scale);ctx.translate(-f.center,-f.baseline);
+    const doll=byId(page,f.id);
+    ctx.save();positionDoll(ctx,f);
     drawDoll(ctx,img,page,doll,s.looks[f.id],fold?.actor===f.id?fold:null,ghost);
-    if(guides){
-      ctx.strokeStyle='#228473';ctx.lineWidth=2;ctx.setLineDash([4,5]);
-      for(const line of [doll.neck,doll.legs]){ctx.beginPath();ctx.moveTo(x-60,line);ctx.lineTo(x+w+60,line);ctx.stroke()}
-    }
     ctx.restore();
   }
   for(const a of s.props)if(!a.behind)drawProp(a);

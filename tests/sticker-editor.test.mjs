@@ -5,6 +5,45 @@ import {layout,checkedPage} from '../public/library/stickers/model.js';
 import {moveFit,recut,noteBox,reassign,history,brimPath,brushSegment,revertedPiece} from '../public/library/stickers/editor-model.js';
 import {brim} from '../public/library/stickers/paint.js';
 import {editorHTML} from '../public/library/stickers/editor-ui.js';
+import {canvasView} from '../public/library/stickers/editor-view.js';
+
+test('示意线按视窗和屏幕密度重画，最大缩放及平移后仍与取点坐标重合',t=>{
+  const scan={width:800,height:600,style:{}},screen={devicePixelRatio:1};
+  let calls,changeResolution,point;
+  const ctx={
+    resetTransform(){calls=[]},clearRect(...args){calls.push(args)},
+    scale(...args){calls.push(args)},translate(...args){calls.push(args)}
+  };
+  const overlay={getContext:()=>ctx,setAttribute(){},remove(){}};
+  const host={
+    clientWidth:400,clientHeight:300,querySelector:()=>scan,append(node){assert.equal(node,overlay)},
+    getBoundingClientRect:()=>({left:0,top:0}),dataset:{},focus(){},setPointerCapture(){}
+  };
+  const mocks={
+    window:screen,document:{createElement:()=>overlay},ResizeObserver:class{observe(){}disconnect(){}},
+    matchMedia:()=>({addEventListener(_,fn){changeResolution=fn},removeEventListener(){}})
+  };
+  for(const [key,value] of Object.entries(mocks)){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key);
+    t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
+    globalThis[key]=value;
+  }
+  const view=canvasView(host,{margin:()=>0,change:()=>view.beginGuides(),hover:at=>{point=at}});
+  view.reset();
+  assert.deepEqual(calls,[[0,0,400,300],[1,1],[0,0],[.5,.5]]);
+  view.zoom(16);
+  host.onpointerdown({button:1,pointerId:1,clientX:200,clientY:150});
+  host.onpointermove({pointerId:1,clientX:232,clientY:134});
+  screen.devicePixelRatio=2;changeResolution();
+  assert.deepEqual([overlay.width,overlay.height],[800,600]);
+  assert.deepEqual(calls,[[0,0,800,600],[2,2],[-2968,-2266],[8,8]]);
+  assert.deepEqual([scan.width,scan.height],[800,600]);
+  host.removeAttribute=()=>{};
+  host.onpointerup({pointerId:1,clientX:232,clientY:134});
+  host.onpointermove({clientX:232,clientY:134});
+  assert.deepEqual(point,[400,300]);
+  view.destroy();
+});
 
 test('分片线可双向描画并自动延长至帽檐两侧，校订保留材质原图和贴片角度',()=>{
   const page=plates.find(p=>p.id==='japan'),edit=structuredClone(page);

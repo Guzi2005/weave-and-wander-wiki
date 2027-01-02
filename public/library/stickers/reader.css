@@ -569,12 +569,13 @@ dialog.sb-editor{
 .sb-window[data-dragging]{cursor:grabbing!important}
 .sb-window[data-pan]{cursor:grab!important}
 .sb-window canvas{position:absolute;display:block;max-width:none;max-height:none;pointer-events:none}
-.sb-source canvas,.sb-editor:is([data-mode=paper],[data-mode=cover]) .sb-fit canvas{box-shadow:0 2px 9px #203b3824,0 0 1px #1e3e3b29}
+.sb-window .sb-guides{inset:0;width:100%;height:100%}
+.sb-source canvas:first-child,.sb-editor:is([data-mode=paper],[data-mode=cover]) .sb-fit canvas:first-child{box-shadow:0 2px 9px #203b3824,0 0 1px #1e3e3b29}
 .sb-editor[data-mode=fit] .sb-fit .sb-window:not(.sb-isolated){
   background:radial-gradient(#becfc98a .8px,transparent .95px) center/20px 20px;
   background-clip:content-box
 }
-.sb-editor[data-mode=fit] .sb-fit canvas{filter:drop-shadow(1px 4px 2px #34261325)}
+.sb-editor[data-mode=fit] .sb-fit canvas:first-child{filter:drop-shadow(1px 4px 2px #34261325)}
 .sb-fit .sb-isolated.sb-dark{background:#364850}
 .sb-ed-notes{min-height:0;padding:5px var(--ed-pad) 12px;flex:1;overflow:auto;overscroll-behavior:contain;display:grid;align-items:safe center}
 .sb-ed-notes>div{display:grid;gap:17px;width:min(100%,480px);margin:auto}

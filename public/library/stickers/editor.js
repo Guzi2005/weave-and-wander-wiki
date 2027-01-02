@@ -1,6 +1,6 @@
 import {people,byId,editKey,wearable,movable,pieceKind,fitting,wearAs,wearers} from './plates.js';
 import {scene,layout,applyPiece,checkedPage,clamp,stageView} from './model.js';
-import {stage,tile,pick,cut,brim,hitLayer} from './paint.js';
+import {stage,tile,pick,cut,brim,hitLayer,fitGuides} from './paint.js';
 import {bounds,corners,noteBox,recut,moveFit,reassign,history,brimPath,setWearer,initialPosition,brushSegment,revertedPiece} from './editor-model.js';
 import {sheetCanvas,corrected,brushMask,inkPath,markSheet,toPage} from './editor-tools.js';
 import {canvasView} from './editor-view.js';
@@ -67,11 +67,11 @@ export function editPlate(base,source,selected,api,saved,look){
     double:()=>{if(points.length>=3)finish();else if(mode==='fit')focusPiece()}
   });
   const right=canvasView(q('.sb-fit .sb-window'),{
-    start:startRight,hover:pos=>{
+    start:startRight,change:drawRightGuides,hover:pos=>{
       if(mode==='layers'){
         if(layers.sorting()){right.host.style.cursor='grab';return}
         right.host.style.cursor='crosshair';
-        layers.hover(preview.getContext('2d'),pos,right.scale,frame.scale);
+        layers.hover(right.guides,pos,right.scale,frame.scale);
       }else right.host.style.cursor=hitOutfit(pos)?'grab':'default';
     },leave:()=>{if(mode==='layers')drawRight()},
     double:()=>{if(mode!=='layers')right.reset(null)},resize:drawRight,margin:()=>mode==='fit'&&!movable(p)?0:12
@@ -130,14 +130,26 @@ export function editPlate(base,source,selected,api,saved,look){
   }
   action('undo',()=>historyStep('undo'));
   action('redo',()=>historyStep('redo'));
+  let displayed;
   function drawLeft(){
     if(sorting())return;
-    if(mode==='layers')return layers.draw(ctx);
-    if(mode==='cover'){
-      ctx.clearRect(0,0,page.width,page.height);ctx.drawImage(image,0,0);
-      covers.draw(ctx,left.scale);return;
+    const guides=left.beginGuides();
+    if(mode==='layers'){
+      displayed=null;
+      return layers.draw(ctx,guides,left.scale);
     }
-    markSheet(scan,mode==='paper'?input:image,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft,painting:paintingBrim()});
+    const source=mode==='paper'?input:image;
+    if(displayed!==source){
+      ctx.clearRect(0,0,page.width,page.height);ctx.drawImage(source,0,0);
+      displayed=source;
+    }
+    if(mode==='cover')return covers.draw(guides,left.scale);
+    markSheet(guides,source,draft||p,left.scale,{mode,hover,points,quad:paper.corners,active,seam:tool==='brim'&&!!draft,painting:paintingBrim()});
+  }
+  const showFit=()=>mode==='fit'&&wearable(p)&&(ghost||moving);
+  function drawRightGuides(){
+    const guides=right.beginGuides();
+    if(showFit())fitGuides(guides,byId(page,state.actor),frame,view,right.scale);
   }
   function drawRight(){
     if(mode==='notes'){
@@ -168,11 +180,11 @@ export function editPlate(base,source,selected,api,saved,look){
       c.translate(preview.width/2,preview.height/2);
       c.rotate((p.angle||0)*Math.PI/180);c.translate(-x-w/2,-y-h/2);cut(c,image,p);
     }else{
-      const show=wearable(p)&&mode==='fit'&&(ghost||moving);
       view=stageView(Math.max(1,right.host.clientWidth),Math.max(1,right.host.clientHeight));
       view.y=(view.height-940)/2;
-      stage(preview,image,page,state,{frame,view,ghost:show?p.id:null,guides:show});
+      stage(preview,image,page,state,{frame,view,ghost:showFit()?p.id:null});
     }
+    drawRightGuides();
   }
   function redraw(){drawLeft();drawRight()}
   function updateLabel(){
@@ -559,6 +571,7 @@ export function editPlate(base,source,selected,api,saved,look){
     return {move,end(){thumbs();record(before)},cancel(){p[kind][index]=old;redraw()}};
   }
   function previewLine(from,to,diameter){
+    const ctx=left.guides;
     ctx.save();ctx.beginPath();ctx.lineWidth=diameter;ctx.lineCap='round';
     ctx.strokeStyle=paintingBrim()?(brimMode==='back'?'#ed851d99':'#3936a599'):tool==='erase'?'#bf334c99':'#007565a8';
     ctx.moveTo(...from);ctx.lineTo(...to);ctx.stroke();ctx.restore();
@@ -653,7 +666,7 @@ export function editPlate(base,source,selected,api,saved,look){
   function hoverLeft(at,e,scale){
     const pt=toPage(page,at),r=10/scale;
     if(mode==='layers'){
-      if(!panTool&&!sorting())layers.hover(ctx,at,scale);
+      if(!panTool&&!sorting())layers.hover(left.guides,at,scale);
     }else if(mode==='fit'){
       const hit=inside([0,0,page.width,page.height],at)&&pick(ctx,page,...pt);
       if(hover!==hit){hover=hit;drawLeft()}
@@ -664,6 +677,7 @@ export function editPlate(base,source,selected,api,saved,look){
       drawLeft();
       brushHover=pt;
       if(e.shiftKey&&anchor)previewLine(anchor,pt,value('size'));
+      const ctx=left.guides;
       ctx.save();ctx.beginPath();ctx.arc(...pt,value('size')/2,0,Math.PI*2);
       ctx.lineWidth=1/scale;ctx.strokeStyle=paintingBrim()?(brimMode==='back'?'#b85100':'#3936a5'):tool==='erase'?'#b73640':'#087767';ctx.stroke();ctx.restore();
     }else if(mode==='notes'||mode==='cover'){

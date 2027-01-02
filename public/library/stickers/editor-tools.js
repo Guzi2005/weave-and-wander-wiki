@@ -60,9 +60,8 @@ export function brushMask(page,piece,previous){
   return {draft,stroke,finish};
 }
 
-export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,seam,painting}){
-  const ctx=canvas.getContext('2d'),unit=1/scale;
-  ctx.drawImage(image,0,0);
+export function markSheet(ctx,image,p,scale,{mode,hover,points,quad,active,seam,painting}){
+  const unit=1/scale;
   ctx.save();
   const line=(path,color,fill)=>{
     ctx.lineWidth=1.7*unit;ctx.strokeStyle=color;ctx.stroke(path);
@@ -75,14 +74,14 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,se
   };
   const indigo='#3936a5',sage='#08776b',red='#b2394b';
   if(mode==='paper'){
-    const veil=new Path2D();veil.rect(0,0,canvas.width,canvas.height);veil.addPath(polygon(quad));
+    const veil=new Path2D();veil.rect(0,0,image.width,image.height);veil.addPath(polygon(quad));
     ctx.fillStyle='#1c28445c';ctx.fill(veil,'evenodd');
     line(polygon(quad),indigo);
     for(const point of quad)dot(point,indigo,6);
   }else{
     const shape=new Path2D([p.path,...p.holes].join(' '));
     if(mode==='fit'){
-      const veil=new Path2D();veil.rect(0,0,canvas.width,canvas.height);veil.addPath(shape);
+      const veil=new Path2D();veil.rect(0,0,image.width,image.height);veil.addPath(shape);
       ctx.fillStyle='#fbfaf343';ctx.fill(veil,'evenodd');
       if(hover&&hover!==p)line(new Path2D(hover.path),sage,'#29978e22');
     }
@@ -102,7 +101,7 @@ export function markSheet(canvas,image,p,scale,{mode,hover,points,quad,active,se
         ctx.fillStyle=front?'#ed851d69':'#3936a550';ctx.fill(shape,'evenodd');
         if(front){
           ctx.clip(new Path2D(front));
-          ctx.drawImage(image,0,0);ctx.fillStyle='#3936a550';ctx.fill(shape,'evenodd');
+          ctx.clearRect(0,0,image.width,image.height);ctx.fillStyle='#3936a550';ctx.fill(shape,'evenodd');
         }
         ctx.restore();
       }else if(front){
