@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {dictionary} from '../public/library/admin-standards.js';
+import {dictionary,dictionaryGroups} from '../public/library/admin-standards.js';
 import {systems,systemHref} from '../public/library/authority-systems.js';
 import {register} from '../public/library/authority-register.js';
 import {managed} from '../public/library/catalog-options.js';
@@ -27,4 +27,18 @@ test('条目不加载标准编辑器，著录编号受保护',()=>{
   }
   for(const term of ['GB/T 3304-1991','名录编号','档案编号','区划代码','ISO 639-3'])assert.ok(managed(term));
   for(const term of ['作者','题名','年代','出版社'])assert.ok(!managed(term));
+});
+
+test('列表和导图共用标准、编码、关联条目三层，筛选保留原始关联',()=>{
+  const entries=dictionary(),all=dictionaryGroups(entries,'','');
+  assert.equal(all.size,8);
+  assert.deepEqual([...all.values()].flat(),entries);
+  const gb='GB/T 3304-1991';
+  const found=dictionaryGroups(entries,gb,'ＭＧ 02');
+  assert.equal(found.size,1);
+  assert.deepEqual(found.get(gb).map(r=>r.value),['02 MG']);
+  assert.equal(found.get(gb)[0].uses[0].name,'蒙古族');
+  assert.equal(dictionaryGroups(entries,'WNS','蒙古族 02 MG').size,0);
+  const many=entries.find(r=>r.uses.length>100);
+  assert.ok(dictionaryGroups(entries,many.system,many.value).get(many.system).includes(many));
 });
