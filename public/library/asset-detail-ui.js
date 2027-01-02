@@ -122,7 +122,7 @@ export function modelControls(item,fullscreen=false){
   const belt=item.asset?.model==='sam_eo_23_belt';
   const ends=[['fringe','红白散穗'],['cross','横穿彩穗']];
   const polissia=item.asset?.model==='eiv_15332_set';
-  const layers=formChoices(item.asset?.model,item.id)+(sam||belt||polissia||item.asset?.model==='lem_ad_7241_set'?
+  const layers=formChoices(item.asset?.model)+(sam||belt||polissia||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
     (polissia?[['Skirt','百褶裙'],['Vest','马甲']]:sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
       belt?[['tape','织带'],...ends]:[['Shirt','衬衫'],['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>

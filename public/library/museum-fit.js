@@ -1,6 +1,7 @@
 import {wovenSurface} from '../experience/skirt-weave.js';
 import {createSkirtRig} from '../experience/skirt-rig.js';
 import {applyAvatarFlat} from './avatar-flat.js';
+import {fitsBust,bustFile} from '../experience/beads/bust-fit.js';
 import {fabric,movingLinen} from './linen-cloth.js';
 import {contactFit} from './lem-contact.js';
 import * as T from '../vendor/three/build/three.module.js';
@@ -26,17 +27,12 @@ export function block(name){
   if(['fur_hat_nicolae','bkm_gek_4217'].includes(name))return [0,0,0,'hat'];
   if(name==='lem_ad_631')return [0,.40,0,'band'];
 }
-// The throat is about 33 cm around. The longest loop fitted to this
-// shoulder and foot is 69.7 cm. These are model limits, not catalogue data.
-export function fitsSamBust(lengths){
-  return Array.isArray(lengths)&&lengths.length>0&&lengths.every(mm=>Number.isFinite(mm)&&mm>=350&&mm<=700);
-}
-export function formChoices(name,id){
+export function formChoices(name){
   if(!block(name))return '';
   return '<div class="museum-fit" role="group" aria-label="试穿体型">'+
     [['source','原尺寸'],['female','成人'],['child','10 岁儿童'],['doll','本站小人']].map(([id,label])=>
       '<button type="button" data-fit-form="'+id+'" aria-pressed="'+(id==='source')+'">'+label+'</button>').join('')+
-    (name==='sam_eo_23_necklace'&&id==='WW-LIMIS-SAM-EO-23-NECKLACE'?
+    (name.endsWith('_necklace')?
       '<button type="button" data-sam-bust hidden aria-pressed="false">白色胸台</button>':'')+
     '<span role="status"></span></div>';
 }
@@ -724,8 +720,9 @@ export function fitting(root,asset,model,getViewer,signal){
   if(!ui)return;
   const items=[],buttons=[...ui.querySelectorAll('[data-fit-form]')],label=ui.querySelector('span');
   const stand=ui.querySelector('[data-sam-bust]');
-  const lengths=model.getObjectByName('Necklace_inner_gold')?.userData.strandLengthsMm;
-  const eligible=stand&&fitsSamBust(lengths);
+  let lengths;
+  if(stand)model.traverse(o=>{lengths??=o.userData?.strandLengthsMm;});
+  const eligible=stand&&fitsBust(lengths);
   let cancelled=false;
   function freeStand(scene){
     scene?.removeFromParent();
@@ -780,7 +777,7 @@ export function fitting(root,asset,model,getViewer,signal){
     request=new AbortController();
     try{
       const onStand=kind==='bust'&&eligible;
-      const support=onStand?(await new GLTFLoader().loadAsync('/assets/research/limis/sam-bust.glb')).scene:null;
+      const support=onStand?(await new GLTFLoader().loadAsync(bustFile)).scene:null;
       const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0,separate,()=>getViewer()?.invalidate());
       if(cancelled||signal.aborted||request.signal.aborted){freeStand(support);return;}
       dispose();

@@ -1655,7 +1655,9 @@ export function createAssetPreview(data,options={}){
       return `${breadcrumbHTML(['服饰图鉴','#/assets'],['节点样式','#/assets?type=nodes'],['民族配饰',assetHref('node-ethnic-accessories')],['项链',assetHref('node-necklaces')],'西良卡')}
         <header class="ap-detail-heading"><div class="ap-heading-copy"><h1>西良卡 <small lang="uk">${verifiedName('Силянка','uk')}</small></h1><div class="mp-asset-links"></div></div>
           ${nodeActions(editorButton('beads?preset=sylianka','',syliankaVariants),downloadIcons(current))}</header>
-        <div class="ap-sylianka"><img src="${current.cover}" alt="西良卡窄领珠织模型">
+        <div class="ap-sylianka"><div><img src="${current.cover}" alt="西良卡窄领珠织模型"><div class="modern-acc-actions">
+          <button type="button" aria-haspopup="dialog" data-collar-display="narrow">窄领上胸台</button>
+          <button type="button" aria-haspopup="dialog" data-collar-display="wide">宽领上胸台</button></div></div>
         <div><section data-ai-section="node-sylianka:weave"><h2>馆藏窄领试编</h2>
         <p>Зеленська Парасковія Юріївна，1970 年，3.5 × 30 厘米。以正中的黄色菱形为起点，向两侧交替织入 X 纹和彩色菱形，每条菱格边含两端共四颗珠，菱心十字每臂两颗。内缘每五颗红珠排成一个三角，相邻顶点之间穿一颗蓝珠。绿珠底边下方的半圆珠环依次错开、重叠。按<a href="${assetHref(current.entry.record_id)}">馆藏影像 [1]</a>试编，两端有遮挡，珠径、环数、每环颗数和背面穿线为推定，实物总珠数尚待核对。</p></section>
         <section data-ai-section="node-sylianka:wide"><h2>当代宽领</h2>
@@ -1837,6 +1839,14 @@ export function createAssetPreview(data,options={}){
     if(current?.record?.blackSilk || root.querySelector('.ap-sakura-plate'))return;
     mountActionMenu(root,events.signal);
     if(root.querySelector('.tm-book-notes'))mountNotes(root,events.signal);
+    for(const button of root.querySelectorAll('[data-collar-display]')){
+      const {signal}=events;
+      button.addEventListener('click',async()=>{
+        const [{displayNecklace},{makeWeave,museumIndex,syliankaIndex}]=await Promise.all([
+          import('../experience/beads/bust-fit.js'),import('../experience/beads/weave-model.js')]);
+        displayNecklace({weave:makeWeave(button.dataset.collarDisplay==='wide'?syliankaIndex:museumIndex)},signal);
+      },{signal});
+    }
     mountTextilePalette(root,events.signal);
     root.querySelector('[data-citation-url]')?.addEventListener('click',async event=>{
       const button=event.currentTarget;

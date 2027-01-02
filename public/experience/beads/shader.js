@@ -355,8 +355,11 @@ export function makeShader(bead,environment,rotate=p=>p){
     const vein=amber?noise(x*6+noise(y*4,z*5,x*3),y*3,z*5)-.5:0;
     const glowBand=amber?clamp(.31*nx+.71*ny+.63*nz+.12*vein)**5:0;
     const amberRim=amber?ease(clamp((.62-nz)*2.3)):0;
+    // The clear phase passes more light behind the curved surface.
+    // Leave low-transmission wax and opaque inclusions on their own path.
+    const clarity=amber?ease(clamp((transmit-.45)/.48)):0;
     const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m)*(1-.79*tintDepth);
-    const alpha=1-clear*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
+    const alpha=1-(clear+.18*clarity*(1-amberRim))*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
       (1-.69*Math.min(1,Math.abs(returnLight)+Math.abs(crown)*.7));
     // Frost scatters light from both sides. The core occludes the cord,
     // while the shell transmits the background and a little colour bleed.
@@ -376,6 +379,12 @@ export function makeShader(bead,environment,rotate=p=>p){
         const gold=(k===0?.94:k===1?.68:.09)*glowBand*clamp(pigment[1]*1.6);
         const wax=c*(.17*(1-key)+.14*vein+.15*glowBand);
         value=mix(value+wax,through+gold,resin)*(1-amberRim*(.13+.37*resin));
+        if(clarity){
+          const inner=clamp(.86*nz+.23*ny+vein*.2);
+          const crescent=clamp(.28*nx+.8*ny+.53*nz)**16;
+          const honey=k===0?1:k===1?.79:.21;
+          value+=clarity*honey*(.24*inner+.31*crescent)*(1-.76*amberRim)*clamp(pigment[1]*1.7);
+        }
       }
       value=mix(value,c*(.22+sky*.93-.34*horizon+.3*clamp(ry)+reflection*1.06),m);
       value=mix(value,sky,fresnel*(1-m)*(.78-.51*rough));

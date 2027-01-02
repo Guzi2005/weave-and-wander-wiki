@@ -15,7 +15,7 @@ const optics=`
   // a local unit sphere. Densely coloured beads transmit less of the key.
   vec3 insideRay = refract(-eye,normal,1./material.ior);
   vec3 exitNormal = normal - 2.*dot(normal,insideRay)*insideRay;
-  float lightness = smoothstep(.12,.63,diffuseColor.g);
+  float lightness = smoothstep(.07,.70,diffuseColor.g);
   vec3 exitRay = refract(insideRay,-exitNormal,material.ior);
   vec3 behind = normalize(reflect(lightDir,eye)-(.17+.43*lightness)*eye);
   float returning = max(0.,dot(exitRay,behind));
@@ -25,9 +25,14 @@ const optics=`
   float edgeLight = (1.-smoothstep(.04,.36,facing))*max(0.,-dot(normal,lightDir));
   float halo = smoothstep(.45,.78,facing)*(1.-smoothstep(.78,.94,facing));
   float glint = pow(max(0.,dot(reflected,normalize(mat3(viewMatrix)*vec3(.92,-.23,.15)))),28.);
-  outgoingLight *= 1.-shadowEdge-.14*halo;
-  outgoingLight += vec3(1.,.62,.056)*lens*.64 + vec3(.38,.115,.002)*lightness*facing;
-  outgoingLight += vec3(1.,.89,.68)*(.36*softBox+.22*edgeLight+.052*glint);
+  // The far surface gathers a broad patch of skylight and a narrower
+  // transmitted crescent. Keep the upper silhouette in shadow.
+  float pool = smoothstep(.28,.95,facing)*(.27+.73*lightness);
+  float crescent = pow(returning,46.)*(.32+.68*lightness);
+  outgoingLight *= 1.-shadowEdge-.09*halo;
+  outgoingLight += vec3(1.,.67,.10)*lens*.78 + vec3(.42,.19,.024)*pool;
+  outgoingLight += vec3(1.,.82,.32)*crescent*.47;
+  outgoingLight += vec3(1.,.89,.68)*(.47*softBox+.36*edgeLight+.072*glint);
 `;
 export function lightSamAmber(model){
   model.traverse(node=>{

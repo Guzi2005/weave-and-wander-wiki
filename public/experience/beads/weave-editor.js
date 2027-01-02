@@ -1,4 +1,5 @@
 import {guardPreview} from '../../library/preview-input.js';
+import {displayNecklace,fitsCollar} from './bust-fit.js';
 import {mountWeaveModel} from './weave-fit.js';
 import {rocailles} from './rocailles.js';
 import {canShiftRow} from './weave-model.js';
@@ -93,7 +94,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       <div class="bw-scroll">
         <section data-page="styles" hidden><div class="bw-thumbs"></div></section>
         <section data-page="dress" hidden>
-          <div class="bw-line">${button('detail','近景')}${button('whole','全身')}${button('camera','AR 试戴')}</div>
+          <div class="bw-line">${button('detail','近景')}${button('whole','全身')}${button('camera','AR 试戴')}${button('bust','白色胸台')}</div>
           <label class="bw-scale">佩戴比例 <output></output><input type="range" min="50" max="180"></label>
           <div class="bw-fields bw-outfit">
             ${Object.entries({top:'上衣',bottom:'下装',shoes:'鞋履'}).map(([slot,label])=>`<label>${label}<select data-outfit="${slot}"></select>${icon('down')}</label>`).join('')}
@@ -179,8 +180,11 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     }
   }
   signal.addEventListener('abort',()=>model?.dispose(),{once:true});
+  // Use assembled pitch even when the canvas shows the expanded chart.
+  const fitsStand=()=>['collar','choker'].includes(d.kind)&&fitsCollar(d,beadLayout(d,true));
   scale.oninput=()=>{
     beforeScale??=snapshot();d.wearScale=+scale.value;
+    btn('bust').hidden=!fitsStand();
     q('.bw-scale output').value=scale.value+'%';model?.update();
   };
   scale.onchange=()=>{
@@ -326,6 +330,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
   tie.oninput=()=>{
     beforeTie??=snapshot();
     d.cordLength=+tie.value;
+    btn('bust').hidden=!fitsStand();
     q('.bw-tie output').value=tie.value+' cm';
     draw();
   };
@@ -348,6 +353,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
     if(d.kind==='pin'&&model){showModel(false);position()}
     btn('wear').hidden=btn('dress').hidden=d.kind==='pin';
     btn('camera').disabled=!g.beads.length;
+    btn('bust').hidden=!fitsStand();
     pressed('wear',model);pressed('whole',full);pressed('detail',!full);
     scale.value=d.wearScale??100;q('.bw-scale output').value=scale.value+'%';
     stage.dataset.tool=reading?'pan':tool;
@@ -428,6 +434,7 @@ export function mountWeave({root,frame,shelf,entry,signal,notice,museum=false}){
       if(!model)refresh();
       return;
     }
+    if(k==='bust'&&fitsStand())return displayNecklace({weave:structuredClone(d)},signal);
     if(k==='camera')return model?.camera();
     if(k==='whole'||k==='detail'){
       full=k==='whole';pressed('whole',full);pressed('detail',!full);model?.update();return;

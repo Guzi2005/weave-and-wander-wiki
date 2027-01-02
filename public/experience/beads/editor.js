@@ -4,6 +4,7 @@ import {isRocaille,rocailles} from './rocailles.js';
 import {nameDrawing} from '../drawing-name.js';
 import {beadWidth} from './mesh.js';
 import {updatePose} from './recess.js';
+import {canDisplayStrands,displayNecklace} from './bust-fit.js';
 import {boardRenderer,boardSpec,movedSamples,presetSamples,sampleLayout,sampleTarget,strandSamples,takeSample,wellPoint} from './board.js';
 import {animateDrop,landingPoints,toss} from './drop.js';
 import {cordDrawing,cordMaterials,defaultCord,updateCordPath} from './cord.js';
@@ -623,6 +624,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
     drawRing(typing&&placed());
     if(page==='tray')syncCurrentBin();
     const {beads,length}=current(),bead=brush(),slot=placed()?null:currentSlot();
+    action('bust').hidden=!canDisplayStrands(state);
     action('try-on').disabled=!state.layers.some(s=>s.beads.length);
     const picker=get('[data-layer-choice]');
     if(picker.children.length!==state.layers.length)
@@ -1004,6 +1006,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       case 'zoom-in':zoomView(1.35);break;
       case 'zoom-out':zoomView(1/1.35);break;
       case 'dye':dye=dye===null?brush().color:null;draw();break;
+      case 'bust':if(canDisplayStrands(state))displayNecklace(state,signal);break;
       case 'try-on':tryOn();break;
       case 'undo':history(false);break;
       case 'redo':history(true);break;

@@ -223,17 +223,52 @@ test('正面重投影保留短带第 3、4 组红点，点间露出底色',async
   }
 });
 
-test('胸台仅供项链条目按长度选用，审核工具不在公开目录',async()=>{
-  const {formChoices,fitsSamBust}=await import('../public/library/museum-fit.js');
+test('胸台按实际长度开放，审核工具不在公开目录',async()=>{
+  const {formChoices}=await import('../public/library/museum-fit.js');
+  const {fitsBust,canDisplayStrands,fitsCollar}=await import('../public/experience/beads/bust-fit.js');
+  const {makePreset,strandLayers}=await import('../public/experience/beads/model.js');
+  const {makeWeave,museumIndex,syliankaIndex}=await import('../public/experience/beads/weave-model.js');
+  const {beadLayout}=await import('../public/experience/beads/weave-layout.js');
+  for(const key of [2,'clover','simuna-multicolor-1','simuna-multicolor-2','simuna-red-1','simuna-red-2','sam-eo-23','ainu-necklace','nmp-seeds',0]){
+    const d=makePreset(key);
+    const mode=d.mode,layers=strandLayers(d);
+    assert.equal(canDisplayStrands({mode,layers}),!['ainu-necklace','nmp-seeds',0].includes(key));
+    if(mode==='necklace'){
+      layers.push({length:127,beads:[d.beads[0]]});
+      assert.equal(canDisplayStrands({mode,layers}),false);
+    }
+  }
+  for(const i of [museumIndex,syliankaIndex]){
+    const d=makeWeave(i),g=beadLayout(d,true);
+    assert.ok(fitsCollar(d,g));
+    assert.ok(!fitsCollar({...d,cordLength:40},g));
+  }
   const id='WW-LIMIS-SAM-EO-23-NECKLACE',model='sam_eo_23_necklace';
   assert.match(formChoices(model,id),/data-sam-bust hidden aria-pressed="false"/);
-  assert.doesNotMatch(formChoices(model,'other')+formChoices('sam_eo_23_set',id),/data-sam-bust/);
+  assert.doesNotMatch(formChoices('sam_eo_23_set'),/data-sam-bust/);
   const bytes=readFileSync('public/assets/models/'+model+'.glb');
   const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
-  assert.ok(fitsSamBust(doc.nodes.find(n=>n.name==='Necklace_inner_gold').extras.strandLengthsMm));
-  for(const bad of [[],null,[639,701],[300],[NaN]])assert.ok(!fitsSamBust(bad));
+  assert.ok(fitsBust(doc.nodes.find(n=>n.name==='Necklace_inner_gold').extras.strandLengthsMm));
+  for(const bad of [[],null,[639,761],[300],[NaN]])assert.ok(!fitsBust(bad));
   for(const file of ['library/sam-study.js','library/sam-tape-study.js','library/sam-dot-study.js','assets/research/limis/sam-eo-23-front.webp'])
     assert.throws(()=>readFileSync('public/'+file),{code:'ENOENT'});
+});
+test('胸台按弧长放置不同长度的项链，同长叠戴分开落位',async()=>{
+  const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
+  const {supportSurface,drape}=await import('../public/experience/beads/bust-viewer.js');
+  const data=readFileSync('public/assets/research/limis/sam-bust.glb');
+  const {scene}=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'');
+  const surface=supportSurface(scene);
+  let last=Infinity;
+  for(const mm of [350,400,420,503,571,636,697,760]){
+    const curve=drape(surface,mm,.004);
+    assert.ok(Math.abs(1000*curve.getLength()-mm)<1.5);
+    const front=curve.getPointAt(0),nape=curve.getPointAt(.5);
+    assert.ok(front.y<nape.y&&front.y<last&&front.z>0&&nape.z<0);
+    last=front.y;
+  }
+  const a=drape(surface,400,.003),b=drape(surface,400,.003,13);
+  assert.ok(a.getPointAt(0).distanceTo(b.getPointAt(0))>.006);
 });
 test('双圈项链的预设能往返编辑，两串独立，与模型逐珠同序同尺寸',async()=>{
   const {makePreset,parseStrand,strandLayers}=await import('../public/experience/beads/model.js');

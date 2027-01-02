@@ -35,9 +35,9 @@ function strand(k){
     bead.form={id:style.id,length:+(half/radius).toFixed(4),depth:+depth.toFixed(3),taper:+(.032*sin(seed)).toFixed(3)};
     bead.angle=Math.round(180+173*cos(seed));
     if(!flat){
-      const g=Math.round(186-86*density);
+      const g=Math.round(194-78*density);
       bead.color='#ed'+g.toString(16)+'10';
-      bead.finish.surface.transmit=+(.97-.23*density).toFixed(3);
+      bead.finish.surface.transmit=+(.99-.14*density).toFixed(3);
     }
     return bead;
   });

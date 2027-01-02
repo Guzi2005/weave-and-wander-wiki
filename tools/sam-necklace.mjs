@@ -93,12 +93,12 @@ export function finishAmber(name,mat,json){
   if(!clear&&name!=='wax')return;
   mat.extras={preset:preset.id};
   mat.doubleSided=false;
-  mat.pbrMetallicRoughness.roughnessFactor=clear?.205:.255;
-  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.12:.09,clearcoatRoughnessFactor:clear?.19:.21}};
+  mat.pbrMetallicRoughness.roughnessFactor=clear?.135:.255;
+  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.17:.09,clearcoatRoughnessFactor:clear?.19:.21}};
   if(clear){
-    ext.KHR_materials_transmission={transmissionFactor:.78*preset.bead.finish.surface.transmit};
+    ext.KHR_materials_transmission={transmissionFactor:.96*preset.bead.finish.surface.transmit};
     ext.KHR_materials_ior={ior:1.54};
-    ext.KHR_materials_volume={thicknessFactor:.0076,attenuationDistance:.008,attenuationColor:[1,.86,.38]};
+    ext.KHR_materials_volume={thicknessFactor:.008,attenuationDistance:.013,attenuationColor:[1,.89,.32]};
   }
   json.extensionsUsed=[...new Set([...(json.extensionsUsed||[]),...Object.keys(ext)])];
 }
@@ -114,19 +114,19 @@ export function axialProfile(x,{flat,radius,half}){
 // and silhouette reflection remain view-dependent in the glTF material.
 function resin(seed,density){
   const depth=density??clamp(.48+.26*sin(seed*1.53)+.22*cos(seed)+.08*sin(seed*4.1));
-  const light=new Color('#ffda59'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#9c4507');
+  const light=new Color('#ffe78a'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#9c4507');
   const tilt=.46*sin(seed*2.3),lift=.26+.16*cos(seed*1.37);
   return (a,x,r,down)=>{
     const swirl=sin(4.5*x+2.1*sin(2*a+seed)+seed)+.43*sin(13*x+3.4*cos(a+seed));
     const bend=down+tilt*x+.115*swirl;
     const core=exp(-((x-.16*cos(seed))**2*1.48+(bend-lift)**2*(2.7+1.25*sin(seed))));
     const border=smooth((hypot(x,down)-.60)/.46);
-    const dark=clamp(.06+.47*depth+border*(.34+.14*cos(a+seed))+.065*swirl-.21*core);
+    const dark=clamp(.04+.40*depth+border*(.41+.14*cos(a+seed))+.048*swirl-.25*core);
     const colour=body.clone().lerp(light,clamp(.16+.73*core+.12*swirl)).lerp(edge,dark);
     colour.r=min(1,colour.r*(1.28+.24*core));
-    colour.g*=1.02-.60*depth+.31*core;
+    colour.g*=1.05-.48*depth+.29*core;
     colour.b*=.89+.56*core;
-    return colour.multiplyScalar((.67+.33*smooth(r/.45))*(1-.46*smooth((depth-.52)/.52)));
+    return colour.multiplyScalar((.67+.33*smooth(r/.45))*(1-.29*smooth((depth-.52)/.52)));
   };
 }
 

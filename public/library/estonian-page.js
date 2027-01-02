@@ -13,6 +13,9 @@ import {skinStaticArmMeshesToHost} from './umbrella-hold.js';
 import {ties} from './pastlad.js';
 import {buildEstonianBlouse,buildShift,buildKiutkuub,kaisedDefaults,shiftDefaults,islandDefaults,fitPastlad,fabrics,leathers,skirtDefaults,pastladDefaults,pastladSpecs,estonianOutfit,buildPastlad,buildEstonianSkirt} from './estonian-model.js';
 const north='https://rahvaroivad.ee/regioonid/pohja-eesti/';
+import {displayNecklace,canDisplayStrands} from '../experience/beads/bust-fit.js';
+import {SIMUNA_STRANDS} from '../experience/beads/necklace-simuna.js';
+import {minimumLength} from '../experience/beads/model.js';
 import {simunaSpecs,simunaControls,simunaOutfit} from './simuna-style.js';
 import {mountHatFit} from './hat-fit.js';
 const specs={...simunaSpecs,
@@ -44,7 +47,7 @@ function page(id){
    ['simuna-multicolor-1','彩珠一'],['simuna-multicolor-2','彩珠二'],['simuna-red-1','红珠一'],['simuna-red-2','红珠二']
  ]):'',nodeDownloads('data-save'))}</header>${estonianLocator(special)}
     <div class="shell-band-editor outfit-editor"><div class="ap-stage" data-est-stage></div>
-    <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button></div>
+    <div class="outfit-fields"><div class="modern-acc-actions"><button data-zoom>${key==='skirt'||key==='simuna'?'局部特写':'全身'}</button><button data-spin>转身</button>${key==='beads'?'<button type="button" data-beads-display aria-haspopup="dialog">白色胸台</button>':''}</div>
  ${!special&&!['island','shift','skirt'].includes(key)?recipe:''}
  ${shoe?`<label>系法<select data-tie>${ties.map(([id,title])=>`<option value="${id}" ${defaults.tie===id?'selected':''}>${title}</option>`).join('')}</select></label><small>按舞蹈照片左起两人的鞋带走向推演，背面和结芯在原图中不可见。</small>`:''}
  <label ${special||key==='island'||key==='skirt'?'hidden':''}>皮革<select data-leather>${leathers.map(([c,t])=>`<option value="${c}">${t}</option>`).join('')}</select></label>
@@ -139,7 +142,20 @@ async function mount(root,signal,id){
    Object.assign(part,readBelt());
  }
  const simunaParams=()=>kind==='braid'?{...part,hat:false}:part;
+ const stand=$('[data-beads-display]');
+ function strands(){
+   const layers=SIMUNA_STRANDS.filter(row=>part[row.role]).map(row=>{
+     const beads=row.beads.map(b=>({...b,size:b.size*part.beadSize,...(row.role==='red'?{color:part.redColor}:{})}));
+     return {beads,length:Math.max(row.length*part.drop,minimumLength(beads))};
+   });
+   return {mode:'necklace',layers};
+ }
+ if(stand){
+   stand.hidden=!canDisplayStrands(strands());
+   stand.addEventListener('click',()=>displayNecklace(strands(),signal),{signal});
+ }
  function updateNode(section){
+   if(stand)stand.hidden=!canDisplayStrands(strands());
    const options=[...section.querySelectorAll('[data-piece]')];
    section.querySelector('[data-part-fields]').hidden=options.length>0&&!options.some(input=>input.checked);
    const key=section.dataset.simunaPart;
