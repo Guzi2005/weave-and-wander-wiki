@@ -122,9 +122,13 @@ export function preview(host,signal,select,notice,onReady){
   const buffers=new WeakMap();
   let legs;
   renderer.localClippingEnabled=true;
-  function renderStack(){
+  function renderStack(advance){
+    const draw=()=>{
+      advance();
+      renderer.render(scene,camera);
+    };
     const cloth=stack.filter(m=>!m.userData.graph.slot||['top','bottom'].includes(m.userData.graph.slot));
-    if(inspect||!cloth.length||cloth.length===1&&!bottom(cloth[0])&&!cloth[0].userData.graph.apron)return renderer.render(scene,camera);
+    if(inspect||!cloth.length||cloth.length===1&&!bottom(cloth[0])&&!cloth[0].userData.graph.apron)return draw();
     const form=avatar?.userData.form,waist=form?.waistY??(form?form.H*.611:1.52);
     const saved=[],v=new T.Vector3();
     const skirt=stack.findIndex(bottom);
@@ -243,7 +247,7 @@ export function preview(host,signal,select,notice,onReady){
       }
       levels.set(next);
     }
-    renderer.render(scene,camera);
+    draw();
     for(const mat of clips)mat.clippingPlanes=null;
     for(const [a,buf] of saved){a.array.set(buf);a.needsUpdate=true}
   }
@@ -458,8 +462,6 @@ export function preview(host,signal,select,notice,onReady){
   function tick(now){
     const yaw=controls.getAzimuthalAngle(),delta=yaw-oldYaw;
     const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
-    const hairMoving=!paused&&host.clientWidth>0&&avatar?.userData.form?.appearance?.advanceHair((now-last)/1000,turn,poseChanged);
-    if(!paused)poseChanged=false;
     let moving=false;
     if(!paused&&!inspect&&host.clientWidth>0)for(let i=stack.length-1;i>=0;i--){
       const obj=stack[i];
@@ -475,7 +477,13 @@ export function preview(host,signal,select,notice,onReady){
       const ratio=close?Math.max(native,Math.min(2,Math.sqrt(2600000/Math.max(1,pixels)))):native;
       if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     }
-    if(dirty||moving||hairMoving)renderStack();
+    const apply=avatar?.userData.form?.appearance;
+    const advance=()=>apply?.advanceHair(paused?0:(now-last)/1000,paused?0:turn,poseChanged,inspect?null:stack,moving||dirty);
+    // Sample after cloth simulation and layer separation, before renderStack
+    // restores the unprojected cloth buffers.
+    if(dirty||moving||poseChanged)renderStack(advance);
+    else if(!paused&&host.clientWidth>0&&advance())renderStack(()=>{});
+    poseChanged=false;
     if(dirty)joints.project(bones);
     oldYaw=yaw;last=now;dirty=false;frame=requestAnimationFrame(tick);
   }

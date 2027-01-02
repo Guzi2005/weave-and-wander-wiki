@@ -278,7 +278,7 @@ export function portrait(skull,pivot,eye,points,shoulderY,kind,body,data,redraw=
     hairMat.color.set(white?'#e3dfd6':look.locks);
   }
   apply(lookFor(kind));
-  apply.advanceHair=(dt,turn,pose)=>hair?.userData.motion?.advance(dt,turn,pose);
+  apply.advanceHair=(...args)=>hair?.userData.motion?.advance(...args);
   apply.resetHair=()=>hair?.userData.motion?.reset();
   apply.dispose=()=>{
     kit?.dispose();

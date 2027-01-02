@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {Mesh,PlaneGeometry,Vector3} from '../public/vendor/three/build/three.module.js';
 import {createForm} from '../public/experience/flat-cut/mannequin.js';
 import {lookFor} from '../public/experience/flat-cut/portrait.js';
 
@@ -53,3 +54,56 @@ for(const [kind,hair] of [['female','tail'],['child','shoulder'],['male','bob']]
     set.dispose();
   });
 }
+
+test('齐肩发的独立发束避让移动的衣领和抬起的肩膀',()=>{
+  for(const kind of ['female','male','child']){
+    const model=createForm(body,kind,assets),form=model.userData.form;
+    const set=form.appearance;
+    set({...lookFor(kind),hair:'shoulder'});
+    const hair=model.getObjectByName('ShoulderHair'),detail=hair.getObjectByName('FineHair');
+    const top=model.getObjectByName('DressForm').getVertexPosition(881,new Vector3());
+    // Two broad triangles, with no vertices near the hair, exercise the
+    // interior of the collision surface and not just a vertex proximity test.
+    const collar=new Mesh(new PlaneGeometry(.6,.6));
+    collar.rotation.x=-Math.PI/2;
+    collar.position.copy(top);
+    const layers=[collar],p=new Vector3();
+    const minY=mesh=>{
+      let y=Infinity;
+      const a=mesh.geometry.attributes.position;
+      for(let i=0;i<a.count;i++)y=Math.min(y,a.getY(i));
+      return mesh.localToWorld(p.set(0,y,0)).y;
+    };
+    for(const [i,depth] of [.245,.192,.161,.212].entries()){
+      form.pose(i%2?[90,10]:[0,85]);
+      collar.position.y=top.y-depth;
+      set.advanceHair(i===2?0:1/30,i%2?.09:-.12,true,layers,true);
+      for(const mesh of [hair,detail])assert.ok(minY(mesh)>collar.position.y+.002,kind+' 衣领');
+    }
+    collar.visible=false;
+    form.pose([0,0]);
+    for(let i=0;i<75;i++)set.advanceHair(1/60,0,!i,layers,!i);
+    assert.ok(minY(hair)<top.y-.218,kind+' 解除衣领接触');
+    const a=hair.geometry.attributes.position,rest=a.array.slice();
+    for(let i=0;i<6;i++)set.advanceHair(1/60,.076,false,layers);
+    // Count separate, dynamically displaced pieces via the index topology.
+    const parent=Array.from({length:a.count},(_,i)=>i);
+    function find(i){
+      while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}
+      return i;
+    }
+    const idx=hair.geometry.index.array;
+    for(let i=0;i<idx.length;i+=3){
+      parent[find(idx[i+1])]=find(idx[i]);
+      parent[find(idx[i+2])]=find(idx[i]);
+    }
+    const peaks=new Map();
+    for(let i=0;i<a.count;i++){
+      const d=distance(a.array,rest,3*i);
+      if(d>.001)peaks.set(find(i),Math.max(peaks.get(find(i))||0,d));
+    }
+    assert.ok(peaks.size>=50,kind+' 独立运动的发束数 '+peaks.size);
+    assert.ok(Math.max(...peaks.values())-Math.min(...peaks.values())>.006);
+    set.dispose();
+  }
+});

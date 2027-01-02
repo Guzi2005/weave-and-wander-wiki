@@ -7,12 +7,12 @@ const vector=(...xyz)=>new Vector3(...xyz);
 // Head-local guide chains. Use the same two neighbouring guides for every
 // layer of a lock, including the fine translucent strips and the inner cap.
 export function hairMotion(hair,style,crown,kind,body){
-  const tail=style==='tail',loose=style==='shoulder'||style==='bob';
+  const tail=style==='tail',loose=style==='bob';
   const sectors=tail?6:12,steps=tail||loose?7:4,stride=steps+1;
   const back=kind==='male'?.166:kind==='child'?.14:.133;
-  const root=tail?.079:style==='bob'?.068:loose?.1:.036;
-  const end=tail?.273:style==='bob'?.194:loose?.247:.155;
-  const freedom=tail?1:style==='shoulder'?.92:style==='bob'?.72:style==='crop'?.15:.07;
+  const root=tail?.079:loose?.068:.036;
+  const end=tail?.273:loose?.194:.155;
+  const freedom=tail?1:loose?.72:style==='crop'?.15:.07;
   const height=(end-root)/steps;
   const guides=[];
   for(let j=0;j<sectors;j++){

@@ -157,7 +157,7 @@ export function groomCards(geo,key,crown,field){
       const a=((s-x)*t-(h-y)*w)/det,b=((h-y)*u-(s-x)*v)/det;
       if(a<-.00001||b<-.00001||a+b>1.00001)continue;
       const pt=p.clone().addScaledVector(q,a).addScaledVector(r,b);
-      if(key==='long01'&&pt.y<-.244)continue;
+      if(key==='long01'&&pt.y<-.137)continue;
       if(!prev||pt.distanceToSquared(prev)<.00016)return pt;
     }
   }

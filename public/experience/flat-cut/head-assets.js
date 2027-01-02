@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three/build/three.module.js';
 
+import {cropCrown,shoulderLocks} from './shoulder-locks.js';
 import {hairMotion} from './hair-motion.js';
 import {refine,groomCards,flowField} from './hair-groom.js';
 
@@ -39,6 +40,7 @@ export function headAssets(data,points,pivot,kind,body,redraw){
     geo.setAttribute('uv',new T.BufferAttribute(uv,2,true));
     geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(pos,x=>x/50000),3));
     if(style)refine(geo,style,kind);
+    if(style==='shoulder')cropCrown(geo);
     const field=style&&flowField(key,data);
     const detail=style&&groomCards(geo,key,xyz,field);
     if(field&&!maps.has(key+'Flow')){
@@ -47,11 +49,10 @@ export function headAssets(data,points,pivot,kind,body,redraw){
       texture.needsUpdate=true;
       maps.set(key+'Flow',texture);
     }
-    if(key==='long01'){
-      const attr=geo.attributes.position;
-      const trim=new Float32Array(attr.count);
-      for(let j=0;j<attr.count;j++)trim[j]=attr.getY(j);
-      geo.setAttribute('dropLength',new T.BufferAttribute(trim,1));
+    if(style==='shoulder'){
+      const p=geo.attributes.position;
+      const coverage=Float32Array.from({length:p.count},(_,i)=>T.MathUtils.smoothstep(p.getY(i),-.175,-.129));
+      geo.setAttribute('coverage',new T.BufferAttribute(coverage,1));
     }
     geo.translate(xyz.x,xyz.y,xyz.z);
     geo.computeVertexNormals();
@@ -90,9 +91,9 @@ export function headAssets(data,points,pivot,kind,body,redraw){
             #include <opaque_fragment>`);
         }
         if(key==='long01'){
-          shader.vertexShader='attribute float dropLength; varying float vLength;\n'+
-            shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLength=dropLength;');
-          shader.fragmentShader='varying float vLength;\n'+shader.fragmentShader;
+          shader.vertexShader='attribute float coverage; varying float vCoverage;\n'+
+            shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCoverage=coverage;');
+          shader.fragmentShader='varying float vCoverage;\n'+shader.fragmentShader;
         }
         shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
           #include <map_fragment>
@@ -112,12 +113,10 @@ export function headAssets(data,points,pivot,kind,body,redraw){
               diffuseColor.rgb=diffuse*depth*(1.+contrast);
             `:''}
             ${key==='long01'?`
-              float u=vMapUv.x*1536.;
-              float group=u*.074;
-              vec2 phase=floor(group)+vec2(0.,1.);
-              vec2 l=fract(sin(phase*9.18)*4327.312);
-              float taper=.014*(mix(l.x,l.y,smoothstep(.0,1.,fract(group)))-.5)+.005*sin(u*.111+sin(u*.029));
-              diffuseColor.a*=smoothstep(-.252,-.216,vLength+taper+.003*sin(u*.69)+(strand-.5)*.049);
+              float strandId=vMapUv.x*1200.;
+              float jitter=sin(strandId*1.31+sin(strandId*.29));
+              float cut=vCoverage+.17*(strand-.5)+.035*jitter;
+              diffuseColor.a*=smoothstep(.09,.82,cut);
             `:''}
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78+.105*strand),monochrome);
           #endif`);
@@ -130,7 +129,7 @@ export function headAssets(data,points,pivot,kind,body,redraw){
   function hair(style){
     const key={coil:'ponytail01',crop:'short02',bob:'bob01',shoulder:'long01',tail:'ponytail01',crew:'short04'}[style];
     const hair=mesh(key,style==='shoulder'?'ShoulderHair':'HairStrands',style);
-    if(style==='shoulder'||style==='tail'||style==='coil'){
+    if(style==='tail'||style==='coil'){
       // Inset the upper cards to fill gaps between the parting and temples.
       // Keep the soft tips single so they do not form a hard second fringe.
       const under=hair.geometry.clone(),pos=under.attributes.position;
@@ -147,7 +146,7 @@ export function headAssets(data,points,pivot,kind,body,redraw){
       layer.name='HairRoots';
       hair.add(layer);
     }
-    hair.userData.motion=hairMotion(hair,style,xyz,kind,body);
+    hair.userData.motion=style==='shoulder'?shoulderLocks(hair,xyz,kind,body):hairMotion(hair,style,xyz,kind,body);
     return hair;
   }
   function tint(hair,white,color){
