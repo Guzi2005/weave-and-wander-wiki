@@ -1,3 +1,5 @@
+import {painting} from './ocha.js';
+import {japanesePainting} from './japanese-painting.js';
 import {referenceHref} from './reference-photos.js';
 import {limisImages,looseImages} from './limis-images.js';
 import {topicDirectory,limisEntry,looseDirectory} from './limis-image-pages.js';
@@ -171,6 +173,8 @@ export function imageCatalog(data,items=[]){
     if(set.photoTone)meta.photoTone=set.photoTone;
     rows.push({...meta,title,titlePath,source:set.postalCover?'first-day-covers':'cards',card:pic,cover:pic.cover,href:pic.href});
   }
+  rows.push({title:painting.id+' · '+painting.title,titlePath:['画作','日本画'],cover:painting.cover,accession:painting.id,
+    href:painting.href,width:320,height:400,imageKind:'image',source:'paintings'});
   for(const row of limisImages){
     const {width,height}=row.views[0];
     rows.push({title:[row.accession,row.title].filter(Boolean).join(' · '),titlePath:row.titlePath,cover:row.cover,href:row.href,accession:row.accession,width,height,
@@ -213,6 +217,7 @@ export function imageLibrary(data,params=new URLSearchParams(),items=[],permissi
   if(params.get('topic')==='limis')return looseDirectory(params.get('tag'));
   const section=imageTopics.find(t=>t.id===params.get('topic'));
   if(section){
+    if(section.id==='paintings'&&params.get('item')===painting.id)return japanesePainting();
     const rows=limisImages.filter(r=>r.topic===section);
     const item=rows.find(r=>String(r.record.id)===params.get('item'));
     return item?limisEntry(item,permissions):topicDirectory(section,rows,params.get('category'),params.get('tag'),permissions);

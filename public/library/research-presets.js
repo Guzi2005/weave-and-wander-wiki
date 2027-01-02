@@ -1,3 +1,4 @@
+import {ochaResources} from './ocha.js';
 import {ellisSite} from './ellis-books.js';
 import {stomffResources} from './stomff.js';
 import {heritageBySite} from './heritage-by-site.js';
@@ -292,7 +293,7 @@ const presets=[
       {author:'东华大学',title:'校徽',url:'https://www.dhu.edu.cn/_upload/tpl/0b/3f/2879/template2879/image/logo.png',accessed:'2026-12-13'},
       {author:'东华大学',title:'2025 年本科新生报到手册 · 图书馆介绍',url:'https://zs.dhu.edu.cn/_upload/article/files/4e/4e/a603a73a4cb98975c903b200161d/21df7fa6-0237-4b1d-b266-34e226c9f091.pdf#page=7',accessed:'2026-12-13'}]
   },
-  ...mapInstitutions,
+  ...ochaResources,...mapInstitutions,
   ...polishInstitutions,
   ...swedishMuseums,
   ...catalogMuseums,

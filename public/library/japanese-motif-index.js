@@ -1,3 +1,4 @@
+import {painting} from './ocha.js';
 import {plates} from './nomura-plates.js';
 import {termById,ancestors,names} from './motif-vocabulary.js';
 import {newBackground} from '../experience/sansheng/background.js';
@@ -63,7 +64,8 @@ export function japaneseIndex(reference,download){
     '<details><summary>查看分类路径与词表</summary>'+tree+'<p>本站综合服装图鉴与割付目录整理。青海波可按自然现象或割付查找。'+cite(0,'自然現象の文様')+cite(1,'割付文様')+'</p><div class="mi-actions">'+download(false)+download(true)+'</div></details>')+
     section('browse','按层查找','<div class="mi-filter" data-jp-filter><select aria-label="分类"><option value="">全部分类</option>'+['geometric','plants','nature'].map(k=>opt(k,termById.get(k).zh)).join('')+'</select>'+
     '<select aria-label="种类"></select><select aria-label="纹样"></select><input type="search" aria-label="查馆号、日文、图号" placeholder="H-35-273、麻葉、图 314"><button type="button">重置</button><span aria-live="polite"></span></div>'+
-    '<p>点选纹样，换色、调节大小和细节，下载平铺背景或无缝单元。</p><div class="mi-gallery" data-jp-studies>'+studies.map(recipe).join('')+'</div>')+
+    '<p>点选纹样，换色、调节大小和细节，下载平铺背景或无缝单元。</p><div class="mi-gallery" data-jp-studies>'+studies.map(recipe).join('')+'</div>'+
+    '<div data-jp-painting><h3>画作中的矢絣</h3><a class="ap-bookmark-tag" href="'+painting.href+'">'+painting.title+'</a></div>')+
     section('nomura','野村收藏 · 意匠与图号','<p>两册选取 28 条，依馆方备注定位卷页和图号，并核对馆藏照片。尚未核对印刷原页。六条涉及纱绫地料，一条南天题名有异，均只在未归类记录中保留。'+cite(7,'卷一')+cite(8,'卷二')+'</p>'+
     '<div data-jp-rows>'+plates.map(plate).join('')+'</div><p data-jp-empty hidden>所选范围没有可确认的馆藏图号。</p>')+sidebar+sourceCards+'</article>';
 }
@@ -93,10 +95,14 @@ export function mountJapaneseIndex(root,signal){
       const key=item.dataset.study;
       item.hidden=!match(key)||!fold(names(key).join(' ')+item.textContent).includes(q);
     }
+    const example=root.querySelector('[data-jp-painting]');
+    example.hidden=!match(painting.motif)||!fold([example.textContent,painting.ja,painting.id,...names(painting.motif)].join(' ')).includes(q);
     bar.querySelector('span').textContent=n+' 条题录';
     root.querySelector('[data-jp-empty]').hidden=!!n;
   }
   bar.addEventListener('input',refresh,{signal});
   bar.querySelector('button').addEventListener('click',()=>{category.value=group.value=motif.value=field.value='';refresh()},{signal});
+  const initial=new URLSearchParams(location.hash.split('?')[1]).get('motif');
   refresh();
+  if(keys.includes(initial)){motif.value=initial;refresh();bar.scrollIntoView({block:'start'})}
 }

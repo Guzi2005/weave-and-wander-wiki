@@ -1,3 +1,4 @@
+import {painting} from './ocha.js';
 import {limisImages} from './limis-images.js';
 import {isFu,fuTags,fuTitle,fuHref} from './fu-index.js';
 import {kashubianNodes,kashubianRoot} from './kashubian.js';
@@ -158,6 +159,8 @@ export function readIndex() {
       const sub='爱沙尼亚 · '+cardPlaces.get(tag.parentId)+' · 历史教区';
       items.push({group:'地域与民族',title:tag.label,sub,href:tag.href,search:fold(tag.label+' '+sub+' kihelkond')});
     }
+    items.push({group:'研究资料',title:painting.title,titlePath:['画作','日本画'],sub:painting.id+' · '+painting.creator,
+      href:painting.href,cover:painting.cover,search:fold([painting.title,painting.ja,painting.id,painting.creator,painting.series,painting.uni,'坂内青岚 矢絣 矢羽纹 女学生 明治 1902 1934 日本画'].join(' '))});
     for(const row of limisImages){
       const {title,titlePath,href,cover,record:r}=row;
       const sub=[row.accession,row.type,row.year].filter(Boolean).join(' · ');

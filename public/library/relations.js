@@ -1,3 +1,4 @@
+import {painting} from './ocha.js';
 import {referencePhotos,referenceHref} from './reference-photos.js';
 import {limisImages} from './limis-images.js';
 import {cover2015,coverHref,postalIssues,coverForNumber} from './lt-postal.js';
@@ -384,6 +385,13 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
     nodes.get(row.href).cover=row.cover;
     reference(row.href,researchPage('limis'),'来源站点',(row.slide||row.tool?row.type:row.topic?.label)||(row.postcard?'馆藏明信片':'馆藏照片'));
   }
+  add(painting.href,painting.title,'image');
+  nodes.get(painting.href).cover=painting.cover;
+  for(const [key,role] of [['university','收藏机构'],['library','校图书馆'],['archive','数字档案']])
+    reference(painting.href,researchPage('ocha-'+key),role,'日本画');
+  add(painting.index,'矢絣','motif');
+  reference(painting.href,painting.index,'服饰纹样','画作例证');
+  reference(painting.index,'#/asset/WW-PAT-JP','所属索引','纹样');
   add(coverHref,cover2015.title,'first-day-cover');
   nodes.get(coverHref).cover=cover2015.scansByFace[0].original;
   reference(coverHref,researchPage('vdkm'),'收藏机构','馆藏首日封');

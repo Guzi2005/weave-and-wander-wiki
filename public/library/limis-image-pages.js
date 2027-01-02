@@ -1,3 +1,4 @@
+import {painting} from './ocha.js';
 import {breadcrumbHTML} from './breadcrumb.js';
 import {withResearchPresets} from './research-presets.js';
 import {researchEntryHref} from './research-routes.js';
@@ -163,6 +164,8 @@ function toolCatalog({obj,member,source,width,height},i){
 
 export function topicDirectory(topic,rows,category,tag,permissions={}){
   const groups=[[topic.category,topic.label,rows.filter(r=>!r.slide&&!r.tool)]];
+  if(topic.id==='paintings')groups.push(['nihonga','日本画',[{href:painting.href,accession:painting.id,title:painting.title,
+    record:{title:'校方图录题签'},cover:painting.cover,views:[{width:320,height:400}]}]]);
   if(topic.id==='tools')groups.push(['textile-tools','纺织工具',rows.filter(r=>r.slide||r.tool)]);
   const child=groups.find(([key])=>category===key);
   const heading=child?child[1]:topic.name;
@@ -171,7 +174,7 @@ export function topicDirectory(topic,rows,category,tag,permissions={}){
   const tile=child?child[2].map(museumTile).join(''):groups.map(([key,label,items])=>
     `<div><a href="${topic.href}&category=${key}"><span class="deck-print"><img src="${items[0].cover}" alt=""></span><span class="deck-label">${label}（${items.length}）</span></a></div>`).join('');
   return {html:albumStyles+`<section class="ap-image-library deck-page deck-directory">${breadcrumbHTML(...crumbs)}
-    <header class="deck-heading"><h1>${heading}</h1><span class="deck-count">${child?child[2].length:rows.length}</span></header>
+    <header class="deck-heading"><h1>${heading}</h1><span class="deck-count">${child?child[2].length:groups.reduce((sum,g)=>sum+g[2].length,0)}</span></header>
     <div class="deck-grid deck-postcards loose-prints">${tile}</div></section>`,mount(){}};
 }
 export function looseDirectory(tag){
