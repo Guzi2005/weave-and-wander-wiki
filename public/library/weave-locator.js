@@ -18,6 +18,7 @@ const datasets=new Map();
 async function administrativeLayer(holder,id){
   const country=holder.dataset.adminCountry||holder.dataset.calendarCountry;
   if(/^\d{6}$/.test(id)&&id.endsWith('0000'))return 'china';
+  if(country==='616'&&/^PL-(?:\d{4}|\d{7})$/.test(id))return 'polish-divisions/'+id.slice(3,id.length===7?5:7);
   if(!country)return;
   if(country==='440'&&id.startsWith('LT-'))return 'lithuania-counties';
   if(country==='156'&&/^\d{6}$/.test(id)){
@@ -74,6 +75,7 @@ export async function drawWeaveLocator(holder){
     await loadDefault().catch(()=>{});
     setPalette(readPalette());
     ctx.strokeStyle=currentStyle.lines.division;ctx.lineWidth=1.7;
+    const polish=file.startsWith('polish-divisions/');
     const choices=[];
     for(const f of areas){
       const boundary=new Path2D();
@@ -99,14 +101,19 @@ export async function drawWeaveLocator(holder){
       }
       const code=key(f);
       const parent=holder.dataset.adminCountry||holder.dataset.calendarCountry||adminByKey[file]?.code||({usa:'840',russia:'643',finland:'246',uk:'826'})[file];
-      const route=/^\d{6,9}$/.test(code)?code:file==='lithuania-counties'?'world-440/adm1/'+f.properties.registerCode:
+      const route=polish?'world-616-teryt-'+code.slice(3):/^\d{6,9}$/.test(code)?code:file==='lithuania-counties'?'world-440/adm1/'+f.properties.registerCode:
         parent?'world-'+parent+'/adm1/'+code.toLowerCase():null;
       const name=adminByKey[file]?.rows.find(row=>row.id===code)?.name||f.properties.name||f.properties.NAME||code;
-      if(route)choices.push({name,href:'#/region/'+route,path:boundary});
+      if(route)choices.push({name,href:polish&&code===id?holder.querySelector('a').getAttribute('href'):'#/region/'+route,path:boundary});
+    }
+    if(polish&&holder.dataset.placePoint){
+      const [x,y]=holder.dataset.placePoint.split(',').map(Number);
+      ctx.globalAlpha=1;ctx.beginPath();ctx.arc(5+(x-west)*sx,5+(north-y)*sy,12,0,2*Math.PI);
+      ctx.fillStyle='#ae4653';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
     }
     const interact=()=>{
       if(holder.dataset.calendarAreas)return;
-      const source=file.startsWith('china-divisions/')?['DataV','https://geo.datav.aliyun.com/areas_v3/bound/'+file.split('/')[1]+'_full.json']:file==='lithuania-counties'?'lithuania':file;
+      const source=polish?['Geoportal · 波兰行政区划','https://github.com/waszkiewiczja/GeoJSON-Polska-Wojewodztwa-Powiaty-Gminy','2025-08 · 公共领域 · 简化边界'+(holder.dataset.placePoint?' · 城镇点 GeoNames CC BY 4.0':'')]:file.startsWith('china-divisions/')?['DataV','https://geo.datav.aliyun.com/areas_v3/bound/'+file.split('/')[1]+'_full.json']:file==='lithuania-counties'?'lithuania':file;
       interactiveLocator(holder,canvas,choices,source);
     };
     // Small oblasts disappear at sidebar scale. Ring the feature, not a town.

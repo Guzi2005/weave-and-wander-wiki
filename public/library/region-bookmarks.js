@@ -1,3 +1,4 @@
+import poland from './polish-divisions/directory.json' with {type:'json'};
 import provinces from './research/provinces.json' with {type:'json'};
 import {placeTags} from './place-tags.js';
 import {chinaDivisions} from './china-prefectures.js';
@@ -33,6 +34,19 @@ for(const [code,country] of Object.entries(adminCountries)){
 for(const f of [...chinaDivisions,...provinces.map(({id,name})=>({id,name,parent:'world-156'}))]){
   register({id:f.id,label:f.name,aliases:[f.name.replace(/(?:特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/,'')],parentId:f.parent,href:'#/region/'+f.id});
 }
+// The final TERYT digit distinguishes a town, a rural commune and a mixed commune.
+// Municipal cities with county rights appear once and keep their original town URI.
+export function polishArea(code){
+  const row=poland.areas[code];
+  if(!row)return;
+  const county=code.length===4;
+  const type=county?(Number(code.slice(2))>=60?'县级市':'县'):code.endsWith('3')?'城乡市镇':code.endsWith('2')?'乡村市镇':'城市市镇';
+  return {id:'pl-'+code,code,href:'#/region/world-616-teryt-'+code,native:row[0],label:row[1],type,
+    parentId:'pl-'+code.slice(0,county?2:4)};
+}
+for(const code of Object.keys(poland.areas))register(polishArea(code));
+export const polishChildren=id=>Object.keys(poland.areas).map(polishArea).filter(p=>p.parentId===id);
+export const polishCode=native=>poland.towns[native];
 export const regionById=id=>byId.get(id);
 export const regionByName=name=>names.get(name);
 export const regionByHref=href=>routes.get(href);
@@ -50,6 +64,7 @@ export function regionTrail(p){
 export const subregions=world.subRegions.filter(s=>s.code);
 export function regionLocator(href){
   const p=routes.get(href);
+  if(p?.code&&p.id.startsWith('pl-'))return {id:'PL-'+p.code,country:'616'};
   const m=href?.match(/^#\/region\/world-(\d{3})\/adm1\/([a-z\d-]+)$/);
   if(m)return {id:m[1]==='440'?'LT-'+m[2]:m[2].toUpperCase(),country:m[1]};
   if(/^#\/region\/\d{6,9}$/.test(href))return {id:href.slice(9),country:'156'};

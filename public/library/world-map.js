@@ -1,5 +1,5 @@
 import {languageText} from './web-reference.js';
-import {regionByHref,regionTrail,subregions} from './region-bookmarks.js';
+import {regionByHref,regionTrail,subregions,polishChildren,polishArea} from './region-bookmarks.js';
 import {dressPaths} from './dress-paths.js';
 import {belarusRoot,regionalSymbols} from './by-symbols.js';
 import {wordGloss} from './word-gloss.js';
@@ -212,8 +212,35 @@ function worldDirectoryArticle(countries){
   return breadcrumbHTML(['地图','#/atlas'],'世界地图')+'<h1>世界地图</h1><div class="world-directory">'+sections.join('')+'</div>';
 }
 
+const polishLocator=(p,town)=>'<template data-source-site><div class="rm-toc-site" data-admin-country="616" data-weave-locator="PL-'+p.code+'"'+
+  (town?' data-place-point="'+town.lon+','+town.lat+'"':'')+'><a href="'+esc(p.href)+'">'+esc(p.label)+'</a></div></template>';
+function polishDirectory(id,node,records){
+  const cards=new Map();
+  const related=[];
+  for(const r of records){
+    const path=dressPaths(r).find(path=>path.some(p=>p.href===node.href));
+    if(!path)continue;
+    const leaf=path.at(-1);
+    if(leaf!==path.find(p=>p.href===node.href))cards.set(leaf.href,{title:leaf.label,href:leaf.href,category:leaf.type});
+    related.push(recordCard(r));
+  }
+  const children=polishChildren(node.id).map(p=>({title:p.label,href:p.href,category:p.type}));
+  return (children.length?regionSection(id,'teryt',node.code.length===2?'县与县级市':'市镇',regionCardGrid(children)):'')+
+    (cards.size?regionSection(id,'towns','服饰地名',regionCardGrid([...cards.values()])):'')+
+    (related.length?regionSection(id,'costumes','相关服饰资料',regionCardGrid(related)):'');
+}
 export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],placeKey=null){
   if(id==='abroad'&&data?.countries?.length)return worldDirectoryArticle(data.countries);
+  if(id.startsWith('world-616-teryt-')){
+    const p=polishArea(id.slice('world-616-teryt-'.length));
+    if(p){
+      const trail=regionTrail(p).slice(0,-1);
+      return breadcrumbHTML(['地图','#/atlas'],...trail.map(n=>[n.label,n.href]),p.label)+
+        '<h1>'+esc(p.label)+(p.label===p.native?'':' <small>'+languageText(p.native,'pl')+'</small>')+'</h1>'+
+        '<dl class="ich-facts"><dt>区划类型</dt><dd>'+p.type+'</dd><dt>TERYT</dt><dd>'+p.code+'</dd></dl>'+
+        polishLocator(p)+polishDirectory(id,p,records);
+    }
+  }
   if(/^world(?:-\d{3})?-place-/.test(id)){
     const href='#/region/'+id;
     const cards=[];
@@ -225,7 +252,8 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
       cards.push(recordCard(r));
     }
     if(trail){
-      const {label,town,native}=trail.pop();
+      const leaf=trail.pop();
+      const {label,town,native}=leaf;
       const wilamowice=native==='Wilamowice';
       const authority='https://gmina.wilamowice.pl/sites/default/files/2025/10/3181/Strategia_Gmina%20WIlamowice_24.07.pdf#page=24';
       const note=wilamowice?regionSection(id,'location','地理位置',
@@ -233,7 +261,9 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
         '<p>波兰民族服饰图集第 34 卷以当地服饰为题。<sup><a href="'+esc(town.url)+'">[2]</a></sup></p>'):'';
       return breadcrumbHTML(['地图','#/atlas'],...trail.map(p=>[p.label,p.href]),label)+
         '<h1>'+esc(label)+(native?' <small lang="pl">'+languageText(native,'pl')+'</small>':'')+'</h1>'+
-        '<div class="mp-asset-links"><span class="ap-bookmark-tag">'+(town?'城镇':'服饰文化地域')+'</span></div>'+
+        '<div class="mp-asset-links"><span class="ap-bookmark-tag">'+(leaf.type||(town?'城镇':'服饰文化地域'))+'</span></div>'+
+        (leaf.code?polishLocator(leaf,town):'')+
+        (wilamowice?'<dl class="ich-facts"><dt>TERYT</dt><dd><a href="https://bdl.stat.gov.pl/bdl/dane/teryt/jednostka/2855">2402094</a></dd></dl>':'')+
         note+regionSection(id,'related','相关条目',regionCardGrid(cards));
     }
   }
@@ -290,6 +320,7 @@ export function renderWorldArticle(id,data,records=[],knowledge=null,nodes=[],pl
         breadcrumbHTML(['地图','#/atlas'],[country.name,'#/region/world-'+countryCode],division.name)+
         `<dl class="ich-facts" aria-label="元数据"><dt>区域类型</dt><dd>${divisionType(country,division)}</dd><dt>${division.local||division.id==='AU-JBT'?'站内代码':'区划代码'}</dt><dd>${esc(division.id)}</dd><dt>档案编号</dt><dd>WW-GEO-${countryCode}-ADM1-${esc(division.id)}</dd></dl>`+
         (local.length?regionSection(id,'local-entries','本地区收录条目',regionCardGrid(local)):'')+
+        (countryCode==='616'?polishDirectory(id,{id:division.id.toLowerCase(),code:division.id.slice(3),href},records):'')+
         (division.id==='GB-SCT'?regionSection(id,'places','关联地区',regionCardGrid(places.filter(p=>!p.parent).map(p=>({title:p.name,href:p.href}))))+regionSection(id,'tartan-places','以地名区分的格纹',regionCardGrid(
           accessibleTartans.filter(t=>t.place).map(t=>{
             const {label,href,cover}=patternCard(t);

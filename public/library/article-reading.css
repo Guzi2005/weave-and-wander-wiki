@@ -86,9 +86,10 @@
 .entry-example > strong { margin-inline-end: 1em; color: #50575b; }
 
 /* Shared entry section headings, excluding navigation, controls and overlays. */
-#view.wiki-entry-reading :is(.ap-detail-section,.rm-knowledge-section,[data-ai-section]) > h3:not(:where(aside *,nav *,dialog *,[role="dialog"] *,.xp *)) {
+#view.wiki-entry-reading :is(.rm-article,article,section,.ap-detail-section,.rm-knowledge-section,[data-ai-section]) > h3:not(:where(aside *,nav *,dialog *,[role="dialog"] *,.xp *)) {
   background:color-mix(in srgb,currentColor 7%,transparent);
-  padding:.1em 0;
+  font-size:clamp(1.2rem,1.02rem + .46vw,1.48rem);
+  padding:.18em .45em;
   margin-inline:0;
   box-sizing:border-box;
   line-height:1.35;

@@ -1,4 +1,4 @@
-import {regionByName,regionTrail} from './region-bookmarks.js';
+import {regionByName,regionTrail,polishArea,polishCode} from './region-bookmarks.js';
 import world from './world-m49.json' with {type:'json'};
 import {costumeLocalities} from './costume-localities.js';
 import {dollValues,dollRegionPath,dollLabel} from './doll-tags.js';
@@ -42,6 +42,14 @@ export function dressPaths(record){
     else if(paths.length===1)paths[0].push(make(name,paths[0].at(-1)));
   }
   return paths.filter(p=>p.length).map(path=>{
+    const leaf=path.at(-1),code=leaf.town&&polishCode(leaf.native);
+    if(code){
+      const countyCity=Number(code.slice(2,4))>=60;
+      const parent=polishArea(countyCity?code.slice(0,4):code);
+      const trail=regionTrail(parent);
+      if(parent.label===leaf.label)trail.pop();
+      return [...trail,{...leaf,code:parent.code,type:countyCity?'县级市':code.endsWith('2')?'村落':'城镇'}];
+    }
     const first=regionByName(path[0].label);
     return first?.id.startsWith('area-')?[...regionTrail(first).slice(0,-1),...path]:path;
   });
@@ -52,7 +60,7 @@ export function dressMaps(record){
   const path=dressPaths(record)[0],leaf=path?.at(-1);
   if(!leaf?.town)return places;
   return places.map(p=>p.locator==='world-616'&&p.caption!=='制作地参照'?
-    {...p,label:path[0].label+' · '+leaf.label,href:leaf.href,point:[leaf.town.lon,leaf.town.lat],caption:'服饰地名定位'}:p);
+    {...p,...(leaf.code?{locator:'PL-'+leaf.code,adminCountry:'616'}:{}),label:leaf.label,href:leaf.href,point:[leaf.town.lon,leaf.town.lat],caption:'服饰地名定位'}:p);
 }
 
 export function dollBookmarks(record,kind,esc,links=true){

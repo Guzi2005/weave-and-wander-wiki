@@ -942,6 +942,8 @@ body:has(.ap-directory){display:flex;flex-direction:column;height:100dvh}
 .lt-map-legend li{margin:0!important}.lt-map-legend a{display:flex;gap:.45rem;align-items:baseline;padding:.2rem 0;line-height:1.5}
 .lt-map-legend small{display:block;color:var(--ink-soft);font-size:.78em}.lt-map-legend i,.lt-map-caption i{display:inline-block;flex:none;width:.76em;height:.76em;background:var(--lt-fill);border:1px solid #5f8a80b3}
 .lt-map-note,.lt-map-credit{font-size:.8rem;line-height:1.65;color:var(--ink-soft);margin:.6rem 0}
+.ap-bookmark-chain:has(> :nth-child(4)){flex-wrap:wrap;row-gap:.25em}
+.ap-bookmark-chain:has(> :nth-child(4)) > .ap-bookmark-tag{flex:none;max-width:100%}
 .interactive-locator{position:relative}
 .interactive-locator .locator-hint{position:absolute;inset:4px auto auto 4px;background:var(--paper,#faf8ef);padding:.15em .5em;pointer-events:none;color:var(--ink);font:400 .8rem/1.5 var(--sans);box-shadow:0 1px 4px #162b2926}
 .interactive-locator canvas{cursor:pointer}

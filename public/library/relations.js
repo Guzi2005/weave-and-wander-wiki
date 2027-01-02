@@ -352,7 +352,7 @@ export function buildRelations(bootstrap, resources = [], knowledge, relations =
         for(const [i,p] of path.entries()){
           if(!nodes.has(p.href))add(p.href,p.label,'region');
           if(!nodes.get(href).edges.some(e=>e.href===p.href))reference(href,p.href,'服饰地域','相关人偶');
-          if(i&&p.href.includes('-place-')&&!nodes.get(p.href).edges.some(e=>e.href===path[i-1].href))
+          if(i&&(p.href.includes('-place-')||p.href.includes('-teryt-'))&&!nodes.get(p.href).edges.some(e=>e.href===path[i-1].href))
             reference(p.href,path[i-1].href,'关联地域','相关地名');
         }
       }
