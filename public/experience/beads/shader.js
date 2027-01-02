@@ -350,7 +350,11 @@ export function makeShader(bead,environment,rotate=p=>p){
     // The pale wax scatters light while the clearer resin filters the light
     // behind the bead. Keep a saturated rim instead of fading into grey.
     const resin=amber?transmit*(.48+.52*tintDepth):0;
-    const glowBand=amber?clamp(.38*nx+.81*ny+.5*nz)**4:0;
+    // Cloud density is evaluated in bead space. The transmitted pool
+    // follows the light, while the flecks turn with the piece.
+    const vein=amber?noise(x*6+noise(y*4,z*5,x*3),y*3,z*5)-.5:0;
+    const glowBand=amber?clamp(.31*nx+.71*ny+.63*nz+.12*vein)**5:0;
+    const amberRim=amber?ease(clamp((.62-nz)*2.3)):0;
     const clear=clamp(.64*strength)*(1-.8*rough*rough)*(1-m)*(1-.79*tintDepth);
     const alpha=1-clear*(1-fresnel)*(1-.77*edge)*(1-.58*Math.min(1,reflection))*
       (1-.69*Math.min(1,Math.abs(returnLight)+Math.abs(crown)*.7));
@@ -367,9 +371,11 @@ export function makeShader(bead,environment,rotate=p=>p){
         +.13*clamp(-returnLight)*(.7+.19*k)+.13*clamp(crown);
       let value=mix(body,glass,transmit);
       if(amber){
-        const filtered=c*Math.exp(-(1-c)*(.85*path+.64*edge));
-        const through=filtered*(.6+.51*nz+.2*ny+.98*glowBand+1.32*caustic+.38*returnLight);
-        value=mix(value,through,resin);
+        const filtered=c*Math.exp(-(1-c)*(.53*path+.82*edge));
+        const through=filtered*(.66+.39*nz+.16*ny+.52*caustic+.28*returnLight+.25*vein);
+        const gold=(k===0?.94:k===1?.68:.09)*glowBand*clamp(pigment[1]*1.6);
+        const wax=c*(.17*(1-key)+.14*vein+.15*glowBand);
+        value=mix(value+wax,through+gold,resin)*(1-amberRim*(.13+.37*resin));
       }
       value=mix(value,c*(.22+sky*.93-.34*horizon+.3*clamp(ry)+reflection*1.06),m);
       value=mix(value,sky,fresnel*(1-m)*(.78-.51*rough));

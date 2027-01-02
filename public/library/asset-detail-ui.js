@@ -98,7 +98,7 @@ export function downloadIcons(item){
   const recipes=variants?variants.map(([id,label])=>`<a href="#" data-bead-recipe="${id}">${lineIcon('download-recipe')}<span>${label} JSON</span></a>`).join(''):
     item.entry?.recipe?link(item.entry.recipe,'下载配方','download-recipe','配方 '+item.entry.recipe.split('.').pop().toUpperCase()):'';
   const choices=(item.asset?.modelAvailable?link('/assets/models/'+item.asset.model+'.glb','下载模型','download-model','模型 GLB'):'')+recipes;
-  const editor=item.entry?.href?.startsWith('#/experience/')?editorButton(item.entry.href.slice('#/experience/'.length)):'';
+  const editor=item.id==='WW-LIMIS-SAM-EO-23-NECKLACE'?editorButton('beads?preset=sam-eo-23'):item.entry?.href?.startsWith('#/experience/')?editorButton(item.entry.href.slice('#/experience/'.length)):'';
   return editor+downloadMenu(choices);
 }
 
@@ -122,7 +122,7 @@ export function modelControls(item,fullscreen=false){
   const belt=item.asset?.model==='sam_eo_23_belt';
   const ends=[['fringe','红白散穗'],['cross','横穿彩穗']];
   const polissia=item.asset?.model==='eiv_15332_set';
-  const layers=formChoices(item.asset?.model)+(sam||belt||polissia||item.asset?.model==='lem_ad_7241_set'?
+  const layers=formChoices(item.asset?.model,item.id)+(sam||belt||polissia||item.asset?.model==='lem_ad_7241_set'?
     '<div class="ap-lem-layers" role="group" aria-label="穿着图层">'+
     (polissia?[['Skirt','百褶裙'],['Vest','马甲']]:sam?[['Necklace','双圈项链'],['Vest','马甲'],['Skirt','半裙'],['Belt','腰带'],['Apron','围裙'],...ends]:
       belt?[['tape','织带'],...ends]:[['Shirt','衬衫'],['Skirt','竖纹裙'],['Apron','围裙'],['Vest','马甲']]).map(([key,label])=>

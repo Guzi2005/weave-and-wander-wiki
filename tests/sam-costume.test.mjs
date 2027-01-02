@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {picks,face,inverse} from '../public/library/sam-bands.js';
 import {element,tapeColour,locate,dotFields,dotLines,dotPosition} from '../public/library/sam-tape.js';
-import {tapeStudy} from '../public/library/sam-tape-study.js';
+// Frozen front projection for belt regression only. Never served by the Wiki.
+const studyPath=file=>(file.startsWith('sam-')?'tests/fixtures/':'public/assets/research/limis/')+file;
 import {addSamCostume} from '../lib/sam-costume.mjs';
 import {limisDetails} from '../public/library/limis.js';
 import {limisImages} from '../public/library/limis-images.js';
@@ -30,10 +31,10 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
   addSamCostume(db);addSamCostume(db);
   const [set,...parts]=db.records;
   assert.equal(parts.length,5);
-  for(const item of db.records)assert.equal(tapeStudy(item).includes('data-tape-study'),item===set||item.id.endsWith('-BELT'));
+
   assert.ok(parts.every(p=>p.parent_id===set.id&&!p.museumObject&&p.status==='试作'));
   assert.equal(set.museumObject.accession,'ŠAM E–O 23/1-5');
-  assert.match(limisDetails(set,String),/data-sam-study[\s\S]*短带流苏[\s\S]*长带流苏/);
+  assert.doesNotMatch(limisDetails(set,String),/data-(sam|tape|dot)-study/);
   const {assets}=JSON.parse(readFileSync('public/assets/catalog.json'));
   for(const entry of db.records){
     const {model,cover}=assets[entry.id];
@@ -43,10 +44,10 @@ test('ŠAM E–O 23 共用一个馆号，六个 GLB 均有对应网格与封面'
     const names=doc.nodes.map(n=>n.name);
     const groups=new Set(names.map(n=>n.split('_')[0].toLowerCase()));
     const part=model.split('_').at(-1);
-    const expected=entry===set?['vest','apron','skirt','belt','necklace','display']:part==='necklace'?[part,'display']:[part];
+    const expected=entry===set?['vest','apron','skirt','belt','necklace']:[part];
     assert.deepEqual(groups,new Set(expected));
     if(groups.has('necklace')){
-      assert.ok(names.includes('Display_bust'));
+      assert.ok(!names.includes('Display_bust'));
       for(const ring of ['inner','outer']){
         const bead=kind=>doc.meshes[doc.nodes[names.indexOf('Necklace_'+ring+'_'+kind)].mesh].primitives[0];
         const clear=bead('gold'),wax=bead('wax');
@@ -115,7 +116,7 @@ function verifyFringe(bytes,doc,tag){
 
 test('原图同坐标叠合，左右织带和前腰的 RGB 逐通道平均绝对差',async()=>{
   const [a,b]=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(async f=>{
-    const im=sharp('public/assets/research/limis/'+f);
+    const im=sharp(studyPath(f));
     const {width,height}=await im.metadata();
     assert.deepEqual([width,height],[781,2048]);
     return im.ensureAlpha().raw().toBuffer();
@@ -165,7 +166,7 @@ test('希奥利艾织带分区按元素排布，长带循环，短带保留错�
 
 test('希奥利艾长短带的内外边纹分别比对原图',async()=>{
   const [a,b]=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(f=>
-    sharp('public/assets/research/limis/'+f).removeAlpha().raw().toBuffer()));
+    sharp(studyPath(f)).removeAlpha().raw().toBuffer()));
   for(const long of [false,true])for(const sign of [-1,1]){
     let sum=0,count=0;
     for(let row=10;row<=250;row+=.5)for(let x=7.6;x<11.8;x+=.5){
@@ -201,7 +202,7 @@ test('两带斜列逐行换相，短带中段不补齐空格，长带末端截�
 
 test('正面重投影保留短带第 3、4 组红点，点间露出底色',async()=>{
   const imgs=await Promise.all(['limis-211140388.jpg','sam-eo-23-front.webp'].map(file=>
-    sharp('public/assets/research/limis/'+file).removeAlpha().raw().toBuffer()));
+    sharp(studyPath(file)).removeAlpha().raw().toBuffer()));
   for(const field of dotFields.slice(2,4))for(const line of dotLines(field)){
     const scores=imgs.map(pixels=>{
       const redness=([x,y])=>{
@@ -222,6 +223,39 @@ test('正面重投影保留短带第 3、4 组红点，点间露出底色',async
   }
 });
 
+test('胸台仅供项链条目按长度选用，审核工具不在公开目录',async()=>{
+  const {formChoices,fitsSamBust}=await import('../public/library/museum-fit.js');
+  const id='WW-LIMIS-SAM-EO-23-NECKLACE',model='sam_eo_23_necklace';
+  assert.match(formChoices(model,id),/data-sam-bust hidden aria-pressed="false"/);
+  assert.doesNotMatch(formChoices(model,'other')+formChoices('sam_eo_23_set',id),/data-sam-bust/);
+  const bytes=readFileSync('public/assets/models/'+model+'.glb');
+  const doc=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+  assert.ok(fitsSamBust(doc.nodes.find(n=>n.name==='Necklace_inner_gold').extras.strandLengthsMm));
+  for(const bad of [[],null,[639,701],[300],[NaN]])assert.ok(!fitsSamBust(bad));
+  for(const file of ['library/sam-study.js','library/sam-tape-study.js','library/sam-dot-study.js','assets/research/limis/sam-eo-23-front.webp'])
+    assert.throws(()=>readFileSync('public/'+file),{code:'ENOENT'});
+});
+test('双圈项链的预设能往返编辑，两串独立，与模型逐珠同序同尺寸',async()=>{
+  const {makePreset,parseStrand,strandLayers}=await import('../public/experience/beads/model.js');
+  const {strands}=await import('../tools/sam-necklace.mjs');
+  const design=parseStrand(JSON.parse(JSON.stringify(makePreset('sam-eo-23'))));
+  assert.equal(design.mode,'necklace');
+  const layers=strandLayers(design);
+  assert.equal(layers.length,2);
+  for(const [k,layer] of layers.entries()){
+    assert.equal(layer.beads.length,strands[k].beads.length);
+    assert.ok(Math.abs(layer.length*10-strands[k].length*.72)<1);
+    for(const [i,b] of layer.beads.entries()){
+      const source=strands[k].beads[i];
+      assert.equal(b.material,'amber');
+      assert.equal(b.finish.surface.transmit>.5,!source.flat);
+      assert.ok(Math.abs(b.size-1.44*source.radius)<.002);
+      assert.ok(Math.abs(b.size*b.form.length-1.44*source.half)<.002);
+    }
+  }
+  layers[0].beads[0].finish.surface.transmit=0;
+  assert.ok(makePreset('sam-eo-23').beads[0].finish.surface.transmit>.5);
+});
 test('两圈按穿线方向交替闭合，垂点和颈侧间距以正面照为准',async()=>{
   const {strands,axialProfile}=await import('../tools/sam-necklace.mjs');
   for(const [k,{beads}] of strands.entries()){

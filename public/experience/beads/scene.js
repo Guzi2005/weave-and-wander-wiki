@@ -1,4 +1,4 @@
-import {cordPoint,strandLayout,projectKnot,layerViewBox} from './model.js';
+import {cordPoint,strandLayout,projectKnot,layerViewBox,strandLayers} from './model.js';
 import {galleryStrand} from './gallery.js';
 import {beadSupport,renderPixels} from './render.js';
 import {beadWidth} from './mesh.js';
@@ -12,9 +12,12 @@ export function renderThumbnail({material,preset,width,height,density}){
   if(material)return cordSwatch(material,width,height);
   const strand=galleryStrand(preset);
   const mode=strand.mode??'bracelet';
-  const unit=density?density/strandLayout(strand,{pitch:0}).pixelsPerMm:height/Math.max(388,Number(layerViewBox([strand],0,mode).split(' ')[3]));
+  const layers=strandLayers(strand);
+  const scales=layers.map(layer=>strandLayout(layer,{pitch:0,mode}).pixelsPerMm);
+  const common=Math.min(...scales);
+  const unit=density?density/common:height/Math.max(388,Number(layerViewBox(layers,0,mode).split(' ')[3]));
   return renderScene({width,height,cx:width/2,cy:height/2,unit,
-    layers:[{strand,dx:0,dy:0,scale:1}],stock:[],mode,view:{},pitch:0,environment:'studio'});
+    layers:layers.map((layer,i)=>({strand:layer,dx:0,dy:0,scale:common/scales[i]})),stock:[],mode,view:{},pitch:0,environment:'studio'});
 }
 
 // Curved runs between bore centres are sampled by arc length. The thread's

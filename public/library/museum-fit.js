@@ -23,11 +23,18 @@ export function block(name){
   if(['fur_hat_nicolae','bkm_gek_4217'].includes(name))return [0,0,0,'hat'];
   if(name==='lem_ad_631')return [0,.40,0,'band'];
 }
-export function formChoices(name){
+// The throat is about 33 cm around. The longest loop fitted to this
+// shoulder and foot is 69.7 cm. These are model limits, not catalogue data.
+export function fitsSamBust(lengths){
+  return Array.isArray(lengths)&&lengths.length>0&&lengths.every(mm=>Number.isFinite(mm)&&mm>=350&&mm<=700);
+}
+export function formChoices(name,id){
   if(!block(name))return '';
   return '<div class="museum-fit" role="group" aria-label="试穿体型">'+
     [['source','原尺寸'],['female','成人'],['child','10 岁儿童'],['doll','本站小人']].map(([id,label])=>
       '<button type="button" data-fit-form="'+id+'" aria-pressed="'+(id==='source')+'">'+label+'</button>').join('')+
+    (name==='sam_eo_23_necklace'&&id==='WW-LIMIS-SAM-EO-23-NECKLACE'?
+      '<button type="button" data-sam-bust hidden aria-pressed="false">白色胸台</button>':'')+
     '<span role="status"></span></div>';
 }
 
@@ -704,8 +711,19 @@ export function fitting(root,asset,model,getViewer,signal){
   const ui=root.querySelector('.museum-fit');
   if(!ui)return;
   const items=[],buttons=[...ui.querySelectorAll('[data-fit-form]')],label=ui.querySelector('span');
-  const display=model.getObjectByName('Display_bust');
-  model.traverse(o=>{if(o.isMesh&&o!==display)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
+  const stand=ui.querySelector('[data-sam-bust]');
+  const lengths=model.getObjectByName('Necklace_inner_gold')?.userData.strandLengthsMm;
+  const eligible=stand&&fitsSamBust(lengths);
+  let cancelled=false;
+  function freeStand(scene){
+    scene?.removeFromParent();
+    scene?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+  }
+  if(eligible){
+    stand.hidden=false;
+    stand.onclick=()=>change(stand.getAttribute('aria-pressed')==='true'?'source':'bust');
+  }
+  model.traverse(o=>{if(o.isMesh)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
   let current,cloth,drape,request,original=block(asset),busy=false;
   if(original[3]==='band')unwind(items);
   const loose=items.filter(({o})=>/^Shirt_Sleeve_/.test(o.name)||
@@ -724,16 +742,22 @@ export function fitting(root,asset,model,getViewer,signal){
     current.model.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     current=null;cloth=null;drape=null;
   };
-  const cancel=()=>{request?.abort();dispose();for(const b of buttons)b.onclick=null;};
+  const cancel=()=>{
+    cancelled=true;request?.abort();dispose();
+    if(stand)stand.onclick=null;
+    for(const b of buttons)b.onclick=null;
+  };
   signal.addEventListener('abort',cancel,{once:true});
   async function change(kind){
     if(busy||ui.dataset.body===kind)return;
     busy=true;
-    label.textContent='正在计算试穿…';
+    label.textContent=kind==='bust'?'正在加载胸台…':'正在计算试穿…';
     request=new AbortController();
     try{
-      const next=kind==='source'?null:await body(kind,request.signal,loose.length>0);
-      if(signal.aborted||request.signal.aborted)return;
+      const onStand=kind==='bust'&&eligible;
+      const support=onStand?(await new GLTFLoader().loadAsync('/assets/research/limis/sam-bust.glb')).scene:null;
+      const next=kind==='source'||onStand?null:await body(kind,request.signal,loose.length>0);
+      if(cancelled||signal.aborted||request.signal.aborted){freeStand(support);return;}
       dispose();
       current=next;
       if(next){
@@ -744,7 +768,11 @@ export function fitting(root,asset,model,getViewer,signal){
           drape=skirtCloth(next,(W-H*.052)*(asset.startsWith('eiv')?.65405/.87:1));
         }
       }
-      if(display)display.visible=!next;
+      if(support){
+        model.add(support);
+        current={model:support};
+      }
+      stand?.setAttribute('aria-pressed',String(!!support));
       const sole=next&&original[3]==='sole'?soleFit(next):null;
       for(const item of items){
         const {o,rest}=item,geo=o.geometry,p=geo.attributes.position;
@@ -800,9 +828,9 @@ export function fitting(root,asset,model,getViewer,signal){
       ui.dataset.body=kind;
       label.textContent=next?(next.doll?'本站小人体型':next.shape.dims.height+' cm')+' · 试穿推定':'';
       if(sole)label.textContent+=' · 单只足底位置推定';
-      getViewer()?.refit({fullBody:!!next});getViewer()?.resetView();
+      getViewer()?.refit({fullBody:!!next,...(support?{height:.312,minWidth:.37}:{})});getViewer()?.resetView();
       if(sole)getViewer()?.inspect(-12,next.H*.04,4,-next.H*.8);
-    }catch(e){if(!request.signal.aborted){label.textContent='试穿加载失败，请重试';console.warn(e);}}
+    }catch(e){if(!request.signal.aborted){label.textContent=kind==='bust'?'胸台加载失败，请重试':'试穿加载失败，请重试';console.warn(e);}}
     finally{busy=false;}
   }
   for(const b of buttons)b.onclick=()=>change(b.dataset.fitForm);
@@ -810,7 +838,7 @@ export function fitting(root,asset,model,getViewer,signal){
   return {
     change,cancel,
     inspect([,angle,y,zoom,lift,x]){
-      if(!current)return getViewer()?.inspect(angle,y,zoom,lift,x);
+      if(!current?.H)return getViewer()?.inspect(angle,y,zoom,lift,x);
       if(!zoom||zoom<=1.2)return getViewer()?.inspect(angle);
       const [waist,top,origin,type]=original;
       const {H,S,W,B,wrist}=current;

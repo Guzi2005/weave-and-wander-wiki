@@ -10,6 +10,7 @@ import {beadStamp, PITCH} from './facets.js';
 import {glassParams} from './lighting.js';
 import {AINU_NECKLACE,AINU_BRACELET} from './necklace-ainu.js';
 import {SIMUNA_STRANDS} from './necklace-simuna.js';
+import {SAM_NECKLACE} from './necklace-sam.js';
 import {SEED_NECKLACE} from './necklace-seeds.js';
 import {COWRIE_COLOR} from '../../library/cowrie.js';
 import {hasOrganicSurface,organicShadow} from './organic.js';
@@ -76,6 +77,7 @@ export const PRESETS = [
   // Appended last so existing saved drawings and preset indices keep their meaning.
   ...SIMUNA_STRANDS,...SHIBAZI,
   {id:'nmp-seeds',name:'种子项链',...SEED_NECKLACE},
+  SAM_NECKLACE,
 ];
 export function presetIndex(key){
   const index=typeof key==='number'||/^\d+$/.test(key)?Number(key):PRESETS.findIndex(p=>p.id===key);
@@ -84,9 +86,9 @@ export function presetIndex(key){
 export function makePreset(key) {
   const index=presetIndex(key);
   if(index<0)throw Error('未知的串珠款式。');
-  const {length,pattern,repeat,beads:preset,mode,pinApex,board,cord}=PRESETS[index];
+  const {length,pattern,repeat,beads:preset,mode,pinApex,board,cord,layers}=PRESETS[index];
   const beads=preset?preset.map(b=>structuredClone(b)):Array.from({length:repeat},()=>pattern.map(i=>({...BEAD_SAMPLES[i].bead}))).flat();
-  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(cord?{cord:{...cord}}:{}),...(board?{board}:{}),...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
+  return {schema:'ww-bead-strand',version:1,length:Math.max(length,minimumLength(beads)),beads,...(layers?{layers:structuredClone(layers)}:{}),...(cord?{cord:{...cord}}:{}),...(board?{board}:{}),...(mode?{mode}:{}),...(pinApex?{pinApex}:{})};
 }
 export const minimumLength = beads => Math.max(MIN_LENGTH, Math.ceil(beads.reduce((sum,b)=>sum+b.size*beadWidth(b),0)-1e-8)/10);
 function parseLayer(raw) {

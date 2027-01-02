@@ -148,35 +148,6 @@
 .ap-lem-layers {display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:14px var(--sans)}
 .ap-lem-layers label {display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .ap-lem-layers input {width:15px;height:15px;margin:0;accent-color:var(--indigo)}
-:is([data-sam-study],[data-tape-study],[data-dot-study]) [hidden]{display:none!important}
-:is([data-sam-study],[data-tape-study],[data-dot-study]) button{font:inherit;background:transparent;border:1px solid #82968b;padding:.28em .85em;cursor:pointer;color:inherit}
-:is([data-sam-study],[data-tape-study],[data-dot-study]) button[aria-pressed=true]{background:#236c60;color:white}
-:is([data-sam-study],[data-tape-study],[data-dot-study]) select{max-width:100%;width:auto;min-height:2.35em;font:inherit}
-:is([data-sam-study],[data-tape-study],[data-dot-study]) small{display:block;margin-top:.5em}
-.sam-compare-controls {display:flex;gap:.45em;flex-wrap:wrap;align-items:center}
-@media(max-width:560px) {
-  .sam-compare-controls {padding-right:34px}
-  .sam-compare-controls>select {flex-basis:100%}
-  :is([data-sam-study],[data-tape-study],[data-dot-study]) button {padding:.3em .5em}
-}
-
-[data-tape-study] canvas {display:block;width:100%;max-height:46vh;object-fit:contain;margin:.55em 0;background:#ebe7dd}
-[data-tape-study] canvas:nth-of-type(2) {image-rendering:pixelated}
-[data-tape-study] .sam-compare-controls>select {flex:0 1 auto;min-width:0}
-[data-tape-study] .sam-compare-controls {padding-right:0}
-[data-tape-study] .sam-tape-opacity {display:flex;gap:.85em;align-items:center;margin-top:.8em}
-.sam-tape-opacity input {flex:1;min-width:0}
-.sam-tape-opacity output {min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
-
-.sam-tape-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5em}
-[data-tape-study] .sam-tape-details button {padding:.35em;font-size:.85em}
-[data-tape-study] .sam-tape-details canvas {height:58px;margin:0 0 .3em;background:transparent;image-rendering:pixelated}
-[data-tape-study] .sam-tape-details button:hover {background:#82968b22}
-@media(max-width:560px) {
-  [data-tape-study] {padding-right:32px}
-  [data-tape-study] .sam-tape-opacity {gap:.35em}
-}
-
 .museum-fit {display:flex;flex-wrap:wrap;gap:5px;align-items:center;flex-basis:100%}
 .ap-viewer-controls .museum-fit button {font-size:14px;padding:6px 12px;cursor:pointer}
 .ap-viewer-controls .museum-fit button[aria-pressed=true] {background:var(--indigo);color:white}
@@ -187,23 +158,11 @@
 .museum-turn img {display:block;width:600%;max-width:none;height:400%;pointer-events:none}
 .museum-turn:focus-visible {outline:2px solid var(--indigo);outline-offset:-3px}
 
-[data-dot-study] .sam-tape-opacity {display:flex;gap:.7em;align-items:center;margin:.7em 0}
-[data-dot-study] label:has([data-dot-zoom]) {display:inline-flex;align-items:center;gap:.4em}
-[data-dot-zoom] {width:1em;height:1em;accent-color:var(--indigo);margin:0}
-.sam-dot-views {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em;margin:.6em 0;text-align:center}
-.sam-dot-views figure {margin:0}
-.sam-dot-views canvas {width:100%;height:auto;max-height:54vh;object-fit:contain;display:block;margin:.35em auto}
-.sam-dot-views figcaption {font-size:.88em}
-.sam-dot-zoom .sam-dot-views {grid-template-columns:minmax(0,1fr)}
-.sam-dot-zoom figure:not(:nth-child(2)) {display:none}
-.sam-dot-zoom canvas {max-height:78vh}
-[data-sam-study] .sam-tape-opacity {display:flex;align-items:center;gap:.8em;margin:.8em 0}
-[data-sam-study] input[type=range] {flex:1;min-width:0}
-[data-sam-study] output {text-align:right;min-width:4em}
-[data-sam-study] canvas {display:block;width:100%;max-height:76vh;object-fit:contain;background:#e9e8e5}
-@media(max-width:560px) {
-  [data-dot-study] {padding-right:44px}
-  [data-dot-study] .sam-compare-controls {padding:0}
-  .sam-dot-views {gap:4px}
-  [data-dot-study] .sam-tape-opacity {gap:.25em}
-}
+
+.rm-toc-site a.sam-crop {display:block;overflow:hidden;aspect-ratio:1;width:100%}
+#view .rm-toc-site a.sam-crop img {display:block;margin:0;width:100%;height:auto;max-height:none;transform-origin:top left}
+.sam-crop-necklace img {transform:scale(2.84) translate(-33.3%,-5.85%)}
+.sam-crop-vest img {transform:scale(1.37) translate(-14%,-9.5%)}
+.sam-crop-belt img {transform:scale(1.36) translate(-15%,-32%)}
+.sam-crop-apron img {transform:scale(1.14) translate(-6%,-54%)}
+.sam-crop-skirt img {transform:scale(2.3) translate(-17%,-80%)}

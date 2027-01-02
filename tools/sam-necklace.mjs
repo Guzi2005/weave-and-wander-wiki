@@ -1,4 +1,4 @@
-// ŠAM E–O 23/1-5, LIMIS 211140388. Coordinates in the frontal photograph.
+// 艩AM E鈥揙 23/1-5, LIMIS 211140388. Coordinates in the frontal photograph.
 // Cross sections, concealed returns and bead sizes are reconstruction choices.
 import {Vector3,CatmullRomCurve3,Color} from '../public/vendor/three/build/three.module.js';
 import {materialStyles} from '../public/experience/beads/material-styles.js';
@@ -37,12 +37,7 @@ const fronts=[
  [[296,167],[295,192],[297,217],[303,243],[317,278],[333,301],[353,318],[370,325],[387,328],[407,324],[429,314],[448,298],[465,278],[483,246],[495,217],[500,192],[499,170]],
  [[286,184],[284,204],[286,230],[294,267],[305,297],[321,330],[342,349],[365,360],[383,364],[404,361],[428,353],[447,340],[462,320],[479,292],[491,262],[504,226],[511,198],[510,181]]
 ];
-// Relative density of visible clear beads, from left to right about
-// the two low points. The photograph does not resolve the hidden return.
-const tintAtFront=[
-  [.31,.24,.21,.63,.97,.52,.96,.68,.86,.46,.18],
-  [.46,.79,.92,.35,.98,.75,.65,.37,.61,.71,.41]
-];
+import {samBeads} from '../public/experience/beads/necklace-sam.js';
 function loop(k){
   const knots=fronts[k].map(([x,y])=>{
     let lo=0,hi=PI/2;
@@ -81,18 +76,14 @@ function loop(k){
   for(let s=0;s<length;s+=.2)if(at(s).y>at(phase).y)phase=s;
   // Start on a clear bead at the bottom. Allocate pitch by the two
   // different axial thicknesses. An even count closes the repeat at the nape.
-  const count=2*Math.round(length/(k?20.15:20.9)),pitch=length/count;
-  const beads=Array.from({length:count},(_,j)=>{
-    const s=phase+j*pitch,centre=at(s),tangent=at(s+.5).sub(at(s-.5)).normalize();
-    const flat=j%2===1,seed=j*17.91+k*9.4;
-    // Keep both centres and the pair pitch. Wax starts as a round bead
-    // and only loses height close to the two entrances of the bore.
-    const half=pitch*(flat?.463:.538);
-    const radius=half*(flat?1.18+.033*sin(seed):1.01+.041*cos(seed*2.5));
-    const order=j>count/2?j-count:j;
-    const density=!flat?tintAtFront[k][5+order/2]:undefined;
-    return {centre,tangent,radius,flat,seed,half,density};
-  });
+  const beads=samBeads(k,length);
+  let s=phase-beads[0].half;
+  for(const bead of beads){
+    s+=bead.half;
+    bead.centre=at(s);
+    bead.tangent=at(s+.5).sub(at(s-.5)).normalize();
+    s+=bead.half;
+  }
   return {beads,at,length};
 }
 export const strands=[loop(0),loop(1)];
@@ -102,12 +93,12 @@ export function finishAmber(name,mat,json){
   if(!clear&&name!=='wax')return;
   mat.extras={preset:preset.id};
   mat.doubleSided=false;
-  mat.pbrMetallicRoughness.roughnessFactor=clear?.17:.225;
-  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.27:.14,clearcoatRoughnessFactor:clear?.19:.21}};
+  mat.pbrMetallicRoughness.roughnessFactor=clear?.205:.255;
+  const ext=mat.extensions={KHR_materials_clearcoat:{clearcoatFactor:clear?.12:.09,clearcoatRoughnessFactor:clear?.19:.21}};
   if(clear){
-    ext.KHR_materials_transmission={transmissionFactor:.90*preset.bead.finish.surface.transmit};
+    ext.KHR_materials_transmission={transmissionFactor:.78*preset.bead.finish.surface.transmit};
     ext.KHR_materials_ior={ior:1.54};
-    ext.KHR_materials_volume={thicknessFactor:.0076,attenuationDistance:.008,attenuationColor:[1,.78,.32]};
+    ext.KHR_materials_volume={thicknessFactor:.0076,attenuationDistance:.008,attenuationColor:[1,.86,.38]};
   }
   json.extensionsUsed=[...new Set([...(json.extensionsUsed||[]),...Object.keys(ext)])];
 }
@@ -123,7 +114,7 @@ export function axialProfile(x,{flat,radius,half}){
 // and silhouette reflection remain view-dependent in the glTF material.
 function resin(seed,density){
   const depth=density??clamp(.48+.26*sin(seed*1.53)+.22*cos(seed)+.08*sin(seed*4.1));
-  const light=new Color('#ffda59'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#a7540b');
+  const light=new Color('#ffda59'),body=new Color(gold.bead.finish.layers[0].color),edge=new Color('#9c4507');
   const tilt=.46*sin(seed*2.3),lift=.26+.16*cos(seed*1.37);
   return (a,x,r,down)=>{
     const swirl=sin(4.5*x+2.1*sin(2*a+seed)+seed)+.43*sin(13*x+3.4*cos(a+seed));
@@ -133,7 +124,7 @@ function resin(seed,density){
     const dark=clamp(.06+.47*depth+border*(.34+.14*cos(a+seed))+.065*swirl-.21*core);
     const colour=body.clone().lerp(light,clamp(.16+.73*core+.12*swirl)).lerp(edge,dark);
     colour.r=min(1,colour.r*(1.28+.24*core));
-    colour.g*=.96-.49*depth+.31*core;
+    colour.g*=1.02-.60*depth+.31*core;
     colour.b*=.89+.56*core;
     return colour.multiplyScalar((.67+.33*smooth(r/.45))*(1-.46*smooth((depth-.52)/.52)));
   };
@@ -148,24 +139,27 @@ function jewel(grid,bead){
   // Revolve a pierced oval around the actual cord, then close its bore.
   grid(24,18,(u,f,i,j)=>{
     const a=turn*u,phi=mix(edge,PI-edge,min(j,17)/17);
-    const r=radius*sin(phi)*(1+.018*sin(3*a+seed)*sin(phi));
+    const r=radius*sin(phi)*(1+(flat?.046:.022)*sin(3*a+seed)*sin(phi)+.032*(-cos(phi))*sin(seed));
     const axial=j===18?-cos(edge):-cos(phi);
     const z=axialProfile(axial,bead);
-    const p=centre.clone().addScaledVector(t,z).addScaledVector(n,r*cos(a)).addScaledVector(v,r*sin(a)*(.96+.035*sin(seed)));
-    const vein=sin(3*phi+seed+1.5*cos(a+seed)+.45*sin(5*a+2*phi));
+    const p=centre.clone().addScaledVector(t,z).addScaledVector(n,r*cos(a)).addScaledVector(v,r*sin(a)*bead.depth);
+    const bend=cos(phi)+.21*sin(phi)*cos(a+seed);
+    const vein=sin(8*bend+seed+1.3*cos(3*a+seed)*sin(phi)+.61*sin(15*bend+2*a));
     const colour=flat
-      ?base.clone().lerp(pale,.53+.17*vein+.19*cos(seed)).multiplyScalar(.99+.18*sin(phi))
+      ?base.clone().lerp(pale,clamp(.41+.08*vein+.22*cos(seed*1.3)+.035*sin(23*bend)+.1*sin(2*phi+seed+sin(a)))).multiplyScalar(1.01+.21*sin(phi))
       :tint(a,axial,sin(phi),(p.y-centre.y)/radius);
     return [...p.toArray(),0,0,colour.toArray()];
   });
 }
 
-function display(grid,set){
-  const end=set?404:438;
+export function bust(batch){
+  batch('Display_bust','porcelain',grid=>display(grid));
+}
+function display(grid){
+  const end=438;
   // Flared shoulders with a recessed, shallow back. Keep the cord bed unchanged.
   function stand(a,y){
     const p=surface(a,y);
-    if(set)return p;
     const fall=smooth((y-208)/185);
     const shoulder=39*smooth((y-193)/72)*(1-smooth((y-265)/143));
     p.x+=(shoulder-19*fall)*sin(a)*smooth((abs(p.x-cx)-115)/51);
@@ -179,26 +173,12 @@ function display(grid,set){
     const a=(u-.5)*turn,y=mix(34,end,t),p=stand(a,y);
     const cap=smooth((90-y)/56);
     p.y+=cap*(1+6*cos(a)-4*sin(a));
-    // The ensemble support tucks inside the vest below the neckline.
-    if(set){
-      // Tuck the lateral surface behind the vest. Keep the bead support
-      // untouched along the centre. Round the two shoulders at the top.
-      const side=abs(sin(a));
-      const lip=146*sqrt(max(0,1-((y-166)/218)**2));
-      const x=abs(p.x-396);
-      const shoulder=51*smooth((y-160)/41)*(1-smooth((y-201)/39))*side**16;
-      p.x+=Math.sign(sin(a))*shoulder;
-      if(p.z>0){
-        const inset=smooth((x-lip+26)/24)*smooth((y-211)/29)*(1-smooth((y-300)/54));
-        p.z*=1-.19*inset-.15*smooth((y-364)/40);
-      }else p.z*=1-.28*smooth((y-155)/82);
-    }
     let contact=0;
     for(const {centre:c} of near[Math.round(y)]){
       const d=p.distanceToSquared(c);
-      if(d<640)contact+=exp(-d/79)*.42+exp(-d/202)*.05;
+      if(d<640)contact+=exp(-d/79)*.52+exp(-d/202)*.092;
     }
-    const tone=(1-min(.58,contact))*(.99-.11*smooth((y-380)/58));
+    const tone=(1-min(.69,contact))*(.99-.11*smooth((y-380)/58));
     return [...p.toArray(),0,0,[tone,.982*tone,.943*tone]];
   });
   // Rounded rim and recessed top, plus a closed foot.
@@ -208,15 +188,13 @@ function display(grid,set){
       const a=(u-.5)*turn,p=stand(a,y),r=1-t;
       p.x=cx+(p.x-cx)*r;p.z*=r;
       if(top)p.y+=1+r*(6*cos(a)-4*sin(a))-1.1*sin(min(1,t*6)*PI)+6*smooth(t*5);
-      else if(set)p.z*=p.z<0?.612:.85;
       else p.y+=1.2*smooth(t*5);
       const c=top?.99-.26*smooth(t*5):.8;
       return [...p.toArray(),0,0,[c,c*.98,c*.94]];
     },top);
   }
 }
-export function necklace(batch,set){
-  batch('Display_bust','porcelain',grid=>display(grid,set));
+export function necklace(batch){
   for(const [k,s] of strands.entries()){
     const key='Necklace_'+(k?'outer':'inner');
     for(const name of ['gold','wax'])batch(key+'_'+name,name,grid=>{

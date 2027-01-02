@@ -1,4 +1,4 @@
-import {projectKnot,cordPoint,makePreset,PRESETS,strandLayout} from './model.js';
+import {strandLayers,projectKnot,cordPoint,makePreset,PRESETS,strandLayout} from './model.js';
 import {beadWidth} from './mesh.js';
 
 export function galleryStrand(key){
@@ -8,21 +8,25 @@ export function galleryStrand(key){
 // Measurements in millimetres. Leave the inside of each loop available to
 // other pieces. Both the render and the hit path use this overhead projection.
 function footprint(key){
-  const strand=galleryStrand(key);
-  const {radius,pixelsPerMm,positions}=strandLayout(strand,{pitch:0});
-  const path=Array.from({length:128},(_,i)=>{
-    const p=cordPoint(i*Math.PI/64,0,strand.mode);
-    return {x:p.x*radius/pixelsPerMm,y:p.y*radius/pixelsPerMm,r:7};
+  const design=galleryStrand(key);
+  const discs=[];
+  const paths=strandLayers(design).map(strand=>{
+    const {radius,pixelsPerMm,positions}=strandLayout({...strand,mode:design.mode},{pitch:0});
+    const path=Array.from({length:128},(_,i)=>{
+      const p=cordPoint(i*Math.PI/64,0,design.mode);
+      return {x:p.x*radius/pixelsPerMm,y:p.y*radius/pixelsPerMm,r:7};
+    });
+    discs.push(...path,...positions.map(({x,y},i)=>{
+      const b=strand.beads[i];
+      return {x:x/pixelsPerMm,y:y/pixelsPerMm,r:b.size*Math.max(1,beadWidth(b))/2+6};
+    }));
+    for(const [i,b] of strand.beads.entries())if(b.knot){
+      const p=positions[i];
+      for(const v of projectKnot(b,p,0,1))if(v.bead)
+        discs.push({x:p.x/pixelsPerMm+v.x,y:p.y/pixelsPerMm+v.y,r:v.bead.size/2+6});
+    }
+    return path;
   });
-  const discs=path.concat(positions.map(({x,y},i)=>{
-    const b=strand.beads[i];
-    return {x:x/pixelsPerMm,y:y/pixelsPerMm,r:b.size*Math.max(1,beadWidth(b))/2+6};
-  }));
-  for(const [i,b] of strand.beads.entries())if(b.knot){
-    const p=positions[i];
-    for(const v of projectKnot(b,p,0,1))if(v.bead)
-      discs.push({x:p.x/pixelsPerMm+v.x,y:p.y/pixelsPerMm+v.y,r:v.bead.size/2+6});
-  }
   const w=Math.ceil(Math.max(...discs.map(p=>Math.abs(p.x)+p.r))/3)*2;
   const h=Math.ceil(Math.max(...discs.map(p=>Math.abs(p.y)+p.r))/3)*2;
   // A 3 mm occupancy grid keeps the search small even for a long necklace.
@@ -36,7 +40,7 @@ function footprint(key){
       mask.fill(1,i*w+left,i*w+Math.min(w,right));
     }
   }
-  return {key,path,mask,w,h};
+  return {key,path:paths[0],paths,mask,w,h};
 }
 
 let gallery;
@@ -94,7 +98,7 @@ export function arrangeGallery(wall){
   });
   // The keyboard target sits on the first bead. The rest of the strand is
   // clickable along its centreline, leaving the openings transparent to input.
-  for(const {key,path,w,h,x,y} of pieces){
+  for(const {key,path,paths,w,h,x,y} of pieces){
     const button=wall.querySelector('[data-bead-preset="'+key+'"]');
     const [canvas,svg]=button.children;
     const W=w*3,H=h*3,top=path[0].y,hit=22;
@@ -105,7 +109,7 @@ export function arrangeGallery(wall){
       width:W*100/hit+'%',height:H*100/hit+'%'});
     svg.setAttribute('viewBox',[-W/2,-H/2,W,H].join(' '));
     svg.firstElementChild.setAttribute('stroke-width',hit);
-    svg.firstElementChild.setAttribute('d','M'+path.filter((_,i)=>i%2===0).map(p=>p.x.toFixed(2)+' '+p.y.toFixed(2)).join('L')+'Z');
+    svg.firstElementChild.setAttribute('d',paths.map(loop=>'M'+loop.filter((_,i)=>i%2===0).map(p=>p.x.toFixed(2)+' '+p.y.toFixed(2)).join('L')+'Z').join(' '));
     wall.append(button);
   }
 }

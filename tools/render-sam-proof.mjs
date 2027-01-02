@@ -37,7 +37,7 @@ try{
  r.render(scene,camera);const data=r.domElement.toDataURL();r.dispose();return data;
 },key);
 const s=sharp(Buffer.from(pixels.split(',')[1],'base64'));
-if(key==='set')await s.clone().webp({quality:96}).toFile(dir+'sam-eo-23-front.webp');
+if(key==='set'&&process.env.SAM_LOCAL_PROOF)await s.clone().webp({quality:96}).toFile(process.env.SAM_LOCAL_PROOF);
 await s.clone().trim().resize(key==='necklace'?1200:720,key==='necklace'?1200:1100,{fit:'inside'}).webp({quality:92}).toFile(dir+'sam-eo-23-'+key+'.webp');
  }
 }finally{await b.close();}

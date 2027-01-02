@@ -16,8 +16,6 @@ import {lemOrigin} from './lem-origins.js';
 import {dimuDetails} from './dimu.js';
 import {lemProof,mountLemProof} from './lem-proof.js';
 import {vestClothPanel,mountVestCloth} from './lem-vest-cloth.js';
-import {tapeStudy} from './sam-tape-study.js';
-import {necklaceStudy} from './sam-study.js';
 import {lightSamAmber} from './sam-amber.js';
 import {limisDetails,mountLemDetails,fitting7241} from './limis.js';
 import {skirtViews} from './lem-study.js';
@@ -1199,6 +1197,7 @@ export function createAssetPreview(data,options={}){
     return '<section class="ap-detail-section" data-ai-section="'+escape(slug)+':band-references"><h2>参考实物</h2>'+[...new Set(links)].join('、')+'</section>';
   }
   function related(item){
+    if(item.id==='WW-LIMIS-SAM-EO-23')return relatedStickers(item,items)||'';
     if(item.record?.museumObject?.limis||item.record?.museumObject?.dimu)return '';
     const lhasa=lhasaDetails(item,lhasaRecipe,items,card);
     if(lhasa!==null)return lhasa;
@@ -1332,6 +1331,13 @@ export function createAssetPreview(data,options={}){
       const cross='<template data-source-site><div class="rm-toc-site node-object" data-asset-reference>'+
         '<small>'+(fromModel?'参考实物':'三维复刻')+'</small>'+rows+set+'</div></template>';
       siteCard=cross+(fromModel&&item.paired?'':siteCard);
+    }
+    if(item.kind==='models'&&item.record?.parent_id==='WW-LIMIS-SAM-EO-23'){
+      const parent=byId.get(item.record.parent_id),photo=parent?.record.media[0];
+      const part=item.asset.model.slice('sam_eo_23_'.length);
+      if(photo)siteCard='<template data-source-site><div class="rm-toc-site node-object" data-asset-reference>'+
+        '<small>参考影像 · 局部</small><a class="sam-crop sam-crop-'+escape(part)+'" href="'+assetHref('images-'+parent.id)+'">'+
+        '<img src="'+escape(photo.path)+'" alt="'+escape(item.title)+'，查看馆藏全图"></a></div></template>'+siteCard;
     }
     if(source?.site_id==='ellis-island-vintage')siteCard+=polissiaMap();
     siteCard+=placeCards(source?.places);
@@ -1568,8 +1574,6 @@ export function createAssetPreview(data,options={}){
       ${textilePalette(item.record)}
       ${eiv?(localFitting()?polissiaDetails(item.record,escape):''):replica?'':plateDescription(item.record)}
       ${dimu?dimuDetails(item.record,escape,replica):limis?limisDetails(item.record,escape,{replica,archive:item.paired&&!replica}):''}
-      ${archive?'':tapeStudy(item.record)}
-      ${archive?'':necklaceStudy(item.record)}
       ${isSampler(item.record)?samplerDetails(item.record):''}
       ${locationMap}
       ${switchesByStage?'':switches}
@@ -1998,7 +2002,7 @@ export function createAssetPreview(data,options={}){
             const first=binary;binary=null;return first;
           },
           onReady:()=>status.remove(),focusNodes:current.asset.focusNodes,initialYaw:current.asset.initialYaw,staticPose:!!current.asset.staticPreview,physicalMaterials:current.asset.physicalMaterials,onFrame:controls?.querySelector('.museum-fit')?((dt,yaw,turn)=>tryOn?.frame(dt,turn)):umbrella?.onFrame || (['beret','doctorate','lhasa-black-hat'].includes(current.entry?.id)?(delta,yaw,turn,options)=>updateHatPhysics(beretModel,delta,options):undefined),
-      ...(current.asset.model==='sam_eo_23_necklace'?{portraitHeight:.312,portraitMinWidth:.32,portraitLift:.014}:{}),
+      ...(current.asset.model==='sam_eo_23_necklace'?{portraitHeight:.22,portraitMinWidth:.225,portraitLift:0}:{}),
       ...(current.record?.id===princeId?{portraitHeight:.21,portraitMinWidth:.26,portraitLift:.028}:{}),
       focusOffsetY:current.asset.focusOffsetY,
       prepareModel:model=>{

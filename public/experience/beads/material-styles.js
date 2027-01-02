@@ -14,9 +14,9 @@ export const materialStyles={
   stone:['turquoise','jade','agate','lapis','malachite','tiger','moonstone','rose','amethyst','blue-agate','eye','coral'].map(studio),
   glass:['glass','crystal','bubble','goldstone','tourmaline','rutile','frost'].map(studio),
   amber:[
-    style('amber','gold','金珀','#dd750c',.085,.96,[layer('flow','#ffba38',1.8,.4),layer('bubbles','#fff4bb',5,.28)]),
+    style('amber','gold','金珀','#e69912',.15,.94,[layer('flow','#ffc232',2.6,.45),layer('bubbles','#fff4bb',6,.15)]),
     style('amber','blood','血珀','#861909',.11,.72,[layer('flow','#f16914',2.4,.53)]),
-    style('amber','wax','蜜蜡','#e49b22',.28,.13,[layer('flow','#fff0a3',2.2,.91),layer('cloud','#ffd06d',3,.39)]),
+    style('amber','wax','蜜蜡','#db8316',.26,.09,[layer('flow','#fff1bf',3.5,.86),layer('cloud','#ffca60',2,.47)]),
     style('amber','swirl','金绞蜜','#b85006',.14,.54,[layer('flow','#fff1b4',3.5,.99),layer('cloud','#ffae2f',2,.38)]),
     style('amber','flower','花珀','#a73b08',.12,.74,[layer('flow','#f69317',2,.58),layer('spangle','#ffe386',4.6,.95)]),
     style('amber','white','白蜜','#e3bf87',.33,.06,[layer('flow','#fff6d9',2.9,.96),layer('cloud','#fffce9',4,.45)])

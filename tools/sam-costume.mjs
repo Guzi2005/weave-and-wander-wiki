@@ -1,4 +1,4 @@
-import {necklace,finishAmber} from './sam-necklace.mjs';
+import {necklace,finishAmber,bust,strands} from './sam-necklace.mjs';
 import {fringe} from './sam-fringe.mjs';
 import {axis,strips,knife,lap} from '../public/library/sam-bands.js';
 // node tools/sam-costume.mjs — ŠAM E–O 23/1-5, front elevation registered to 781 × 2048.
@@ -19,7 +19,7 @@ function interpolate(t,stops){
   return stops.at(-1)[1];
 }
 const groups=['Vest','Skirt','Apron','Belt','Necklace'];
-for(const only of ['Set',...groups]){
+for(const only of ['Set',...groups,'Display']){
  const {mesh,json,encode,view}=garment('');
  json.asset.generator='W&W Wiki · ŠAM E–O 23/1-5 · frontal study';
  const ids=new Map();
@@ -36,7 +36,7 @@ for(const only of ['Set',...groups]){
    ids.set(name,id);return id;
  }
  function batch(name,mat,draw){
-   if(only!=='Set'&&!name.startsWith(only+'_')&&!(only==='Necklace'&&name==='Display_bust'))return;
+   if(only!=='Set'&&!name.startsWith(only+'_'))return;
    const pos=[],uv=[],idx=[],colors=[];
    function grid(w,h,point,reverse=false){
      const off=pos.length/3;
@@ -255,6 +255,12 @@ for(const only of ['Set',...groups]){
    });
    fringe(batch,end,side,tag);
  }
- if(only==='Set'||only==='Necklace')necklace(batch,only==='Set');
+ if(only==='Set'||only==='Necklace')necklace(batch);
+ if(only==='Necklace')json.nodes[0].extras={strandLengthsMm:strands.map(s=>Math.round(s.length*unit*1000))};
+ if(only==='Display'){
+   bust(batch);
+   await writeFile(new URL('../public/assets/research/limis/sam-bust.glb',import.meta.url),encode());
+   continue;
+ }
  await writeFile(new URL('../public/assets/models/sam_eo_23_'+only.toLowerCase()+'.glb',import.meta.url),encode());
 }

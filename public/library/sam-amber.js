@@ -21,13 +21,13 @@ const optics=`
   float returning = max(0.,dot(exitRay,behind));
   float flank = smoothstep(.15,.66,facing);
   float lens = pow(returning,22.-12.*lightness) * (.34+.66*lightness);
-  float shadowEdge = (1.-flank)*(.28+.19*dot(normal,lightDir));
+  float shadowEdge = (1.-flank)*(.45+.21*dot(normal,lightDir));
   float edgeLight = (1.-smoothstep(.04,.36,facing))*max(0.,-dot(normal,lightDir));
   float halo = smoothstep(.45,.78,facing)*(1.-smoothstep(.78,.94,facing));
   float glint = pow(max(0.,dot(reflected,normalize(mat3(viewMatrix)*vec3(.92,-.23,.15)))),28.);
-  outgoingLight *= 1.-shadowEdge-.22*halo;
-  outgoingLight += vec3(1.,.55,.038)*lens*.91;
-  outgoingLight += vec3(1.,.89,.68)*(.34*softBox+.35*edgeLight+.13*glint);
+  outgoingLight *= 1.-shadowEdge-.14*halo;
+  outgoingLight += vec3(1.,.62,.056)*lens*.64 + vec3(.38,.115,.002)*lightness*facing;
+  outgoingLight += vec3(1.,.89,.68)*(.36*softBox+.22*edgeLight+.052*glint);
 `;
 export function lightSamAmber(model){
   model.traverse(node=>{

@@ -550,8 +550,8 @@ export function mountViewer(container, options={}) {
     options.portraitHeight=pose.height;options.portraitMinWidth=pose.minWidth;options.target=pose.home.clone();
     transitionTo(pose);
   }
-  function refit({fullBody}={}){
-    if(fullBody!==undefined){cropHeight=fullBody?undefined:options.portraitHeight;cropWidth=fullBody?0:options.portraitMinWidth||0;}
+  function refit({fullBody,height=options.portraitHeight,minWidth=options.portraitMinWidth}={}){
+    if(fullBody!==undefined){cropHeight=fullBody?undefined:height;cropWidth=fullBody?0:minWidth||0;}
     if(!model)return;
     const bounds=new T.Box3().setFromObject(model),oldDistance=homeCamera.distanceTo(homeTarget),offset=camera.position.clone().sub(orbit.target);
     bounds.getSize(modelSize);bounds.getCenter(homeTarget);fitHome();

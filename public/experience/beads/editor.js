@@ -85,8 +85,7 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
   let state={boardBeads:strand.boardBeads?.filter(p=>p.used===undefined)??[],layers:strandLayers(strand),index:strand.activeLayer??0,mode:strand.mode??'bracelet',
     pinApex:Boolean(strand.pinApex),board:strand.board??'none',environment:strand.environment??'studio',matColor:strand.matColor??'#eeeee6',name,tray,selected:-1,slot:'free'};
   const current=()=>state.layers[state.index];
-  function stockForPreset(layer,mode,board){
-    const layers=state.layers.map((s,i)=>i===state.index?layer:s);
+  function stockForPreset(layer,mode,board,layers=state.layers.map((s,i)=>i===state.index?layer:s)){
     return presetSamples(boardSpec(layers,mode,board,strandLayout),layer.beads,state.boardBeads,MAX_BEADS);
   }
   if(!drawing)state.boardBeads=stockForPreset(current(),state.mode,state.board);
@@ -958,7 +957,8 @@ function mountStrand({root,frame,shelf,drawing,signal,notice,preset,recipe}){
       const {mode=state.mode,pinApex,board=state.board}=next??{};
       const strand=empty?{...current(),beads:[]}:{...next,cord:next.cord??current().cord};
       if(!empty)view={...view,...startingView(strand),zoom:1,panX:0,panY:0};
-      apply({strand,selected:-1,boardBeads:stockForPreset(strand,mode,board),mode,board,pinApex:Boolean(pinApex),
+      const layers=next?.layers?strandLayers(strand):undefined;
+      apply({...(layers?{layers,index:0}:{strand}),selected:-1,boardBeads:stockForPreset(strand,mode,board,layers),mode,board,pinApex:Boolean(pinApex),
         name:id?state.name:empty?'我的串珠':PRESETS[presetIndex(key)].name,slot:'free'});return;
     }
     switch(b.dataset.beadAction){
