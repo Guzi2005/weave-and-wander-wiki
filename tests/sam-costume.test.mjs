@@ -253,6 +253,26 @@ test('胸台按实际长度开放，审核工具不在公开目录',async()=>{
   for(const file of ['library/sam-study.js','library/sam-tape-study.js','library/sam-dot-study.js','assets/research/limis/sam-eo-23-front.webp'])
     assert.throws(()=>readFileSync('public/'+file),{code:'ENOENT'});
 });
+test('没有半裙骨骼时，胸台能反复切换并随条目卸载',async t=>{
+  const {fitting}=await import('../public/library/museum-fit.js');
+  const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
+  const {Group}=await import('../public/vendor/three/build/three.module.js');
+  const model=new Group(),stand={setAttribute(k,v){this[k]=v;}};
+  model.userData.strandLengthsMm=[639,697];
+  const ui={dataset:{},querySelectorAll:()=>[],querySelector:key=>key==='[data-sam-bust]'?stand:{}};
+  const controller=new AbortController();
+  t.mock.method(GLTFLoader.prototype,'loadAsync',async()=>({scene:new Group()}));
+  const fit=fitting({querySelector:()=>ui},'sam_eo_23_necklace',model,()=>null,controller.signal);
+  for(const kind of ['bust','source','bust']){
+    await fit.change(kind);
+    assert.equal(ui.dataset.body,kind);
+    assert.equal(model.children.length,kind==='bust'?1:0);
+  }
+  fit.cancel();
+  assert.equal(model.children.length,0);
+  assert.equal(stand.onclick,null);
+});
+
 test('胸台按弧长放置不同长度的项链，同长叠戴分开落位',async()=>{
   const {GLTFLoader}=await import('../public/vendor/three/addons/loaders/GLTFLoader.js');
   const {supportSurface,drape}=await import('../public/experience/beads/bust-viewer.js');

@@ -735,7 +735,7 @@ export function fitting(root,asset,model,getViewer,signal){
   model.traverse(o=>{if(o.isMesh)items.push({o,rest:o.geometry.attributes.position.array.slice()});});
   const original=block(asset);
   const separate=/^(bm78875|lem_ad_(1062|1246|1045|1065|1138))$/.test(asset);
-  const band=separate&&items.find(item=>item.o.name==='Waistband');
+  const band=separate?items.find(item=>item.o.name==='Waistband'):null;
   const box=band&&new T.Box3().setFromArray(band.rest);
   const rig=box&&createSkirtRig({length:original[0]*100,waist:Math.PI*100*(box.max.x+box.max.z),
     hem:asset==='bm78875'?283:Math.PI*200*max(...items.map(({rest})=>new T.Box3().setFromArray(rest).max.x)),
